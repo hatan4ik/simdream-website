@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.0) — 2026-11-28
+
+#### Features
+
+- **marketing:** wire authentic Tel Aviv 737 MAX cockpit photography and muted approach loop (#381) (e86f54a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.0).
+
 ### [v1.39.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.39.0) — 2026-11-28
 
 #### Features

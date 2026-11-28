@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.0](https://github.com/hatan4ik/simdream-website/compare/v1.39.0...v1.40.0) (2026-11-28)
+
+
+### Features
+
+* **marketing:** wire authentic Tel Aviv 737 MAX cockpit photography and muted approach loop ([#381](https://github.com/hatan4ik/simdream-website/issues/381)) ([e86f54a](https://github.com/hatan4ik/simdream-website/commit/e86f54a9ddeaedcdc442efa18317b78f1f981d07))
+
 ## [1.39.0](https://github.com/hatan4ik/simdream-website/compare/v1.38.1...v1.39.0) (2026-11-28)
 
 
