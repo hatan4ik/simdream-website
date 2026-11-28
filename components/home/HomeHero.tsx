@@ -11,7 +11,7 @@ export function HomeHero() {
   const { t, language } = useLanguage();
 
   return (
-    <section className="relative flex items-center justify-center overflow-hidden px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-[calc(var(--consent-banner-offset,0px)+3rem)] sm:pb-20 hud-grid">
+    <section className="relative min-h-[75vh] sm:min-h-[85vh] flex items-center justify-center overflow-hidden px-4 sm:px-6 lg:px-8 pt-10 sm:pt-16 pb-[calc(var(--consent-banner-offset,0px)+3rem)] sm:pb-20 hud-grid">
       {/* Glowing atmospheric cockpit backdrops */}
       <div className="absolute inset-0 bg-gradient-to-b from-sky-950/20 via-slate-950/80 to-aviation-darkest pointer-events-none" />
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-sky-500/10 blur-[130px] rounded-full pointer-events-none" />
