@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.2](https://github.com/hatan4ik/simdream-website/compare/v1.40.1...v1.40.2) (2026-11-29)
+
+
+### Bug Fixes
+
+* **home:** follow-ups from the verification of [#383](https://github.com/hatan4ik/simdream-website/issues/383) ([#385](https://github.com/hatan4ik/simdream-website/issues/385)) ([926c5e7](https://github.com/hatan4ik/simdream-website/commit/926c5e74045668f6e7aaf630c949b842acff824a))
+
 ## [1.40.1](https://github.com/hatan4ik/simdream-website/compare/v1.40.0...v1.40.1) (2026-11-29)
 
 
