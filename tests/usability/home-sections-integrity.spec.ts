@@ -134,6 +134,7 @@ test.describe('home packages: the featured card is marked in every theme', () =>
   const CASES: readonly { name: string; theme: UiTheme; tone?: string }[] = [
     { name: 'Classic Night', theme: 'cockpit', tone: 'classic' },
     { name: 'Cobalt Navy', theme: 'cockpit', tone: 'cobalt' },
+    { name: 'Squadron Mid-Navy', theme: 'cockpit', tone: 'squadron' },
     { name: 'SimDream Day', theme: 'brand' },
     { name: 'Clean Studio', theme: 'studio' },
   ];
@@ -158,11 +159,16 @@ test.describe('home packages: the featured card is marked in every theme', () =>
           canvas.width = 1;
           canvas.height = 1;
           const context = canvas.getContext('2d', { willReadFrequently: true });
-          if (!context) return { featured: card.getAttribute('data-featured'), rgba: [0, 0, 0, 0], width: 0 };
+          if (!context) return { featured: card.getAttribute('data-featured'), rgba: [0, 0, 0, 0], width: 0, shadow: '' };
           const style = getComputedStyle(card);
           context.fillStyle = style.borderTopColor;
           context.fillRect(0, 0, 1, 1);
-          return { featured: card.getAttribute('data-featured'), rgba: [...context.getImageData(0, 0, 1, 1).data], width: parseFloat(style.borderTopWidth) };
+          return {
+            featured: card.getAttribute('data-featured'),
+            rgba: [...context.getImageData(0, 0, 1, 1).data],
+            width: parseFloat(style.borderTopWidth),
+            shadow: style.boxShadow,
+          };
         })
       );
       // Brand orange is #ff5500; a translucent border over the card still reads as orange.
@@ -172,6 +178,10 @@ test.describe('home packages: the featured card is marked in every theme', () =>
         expect(isOrange(border.rgba), `${border.featured === 'true' ? 'featured' : 'ordinary'} card border ${border.rgba.join(',')}`).toBe(border.featured === 'true');
         if (border.featured === 'true') expect(border.width, 'the border is painted').toBeGreaterThanOrEqual(1);
       }
+      // By day the featured card also keeps its ring; Clean Studio cards carry no shadow at all.
+      const featuredShadow = borders.find((border) => border.featured === 'true')?.shadow ?? '';
+      if (theme === 'brand') expect(featuredShadow, 'the ring by day').not.toBe('none');
+      if (theme === 'studio') expect(featuredShadow, 'no shadow in Clean Studio').toBe('none');
     });
   }
 });
@@ -188,7 +198,10 @@ test.describe('home how it works: step labels are copy, not English stamps', () 
       expect(await texts('[data-step-phase]')).toEqual(copy.steps.map((step) => step.phase));
       expect(await texts('[data-step-phase-label]')).toEqual(copy.steps.map(() => copy.phaseLabel));
       expect(await texts('[data-step-waypoint]')).toEqual([...HOME_TIMELINE_WAYPOINTS]);
-      const waypointDirections = await section.locator('[data-step-waypoint]').evaluateAll((all) => all.map((element) => getComputedStyle(element).direction));
+      const waypointDirections = await section
+        .locator('[data-step-waypoint] bdi')
+        .evaluateAll((all) => all.map((element) => getComputedStyle(element).direction));
+      expect(waypointDirections).toHaveLength(HOME_TIMELINE_WAYPOINTS.length);
       expect([...new Set(waypointDirections)], 'waypoint codes read left-to-right').toEqual(['ltr']);
       // Invented instrument wording and anything that sounds like a logbook entry (AGENTS.md section 2).
       await expect(section).not.toContainText(/PFD STAGE|PRE-FLT|LOG \/ COMPLETE/i);

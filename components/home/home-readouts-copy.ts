@@ -6,16 +6,16 @@ import type { SupportedLanguage } from '@/lib/i18n/translations';
  * designation or a number that reads the same in every language (an aircraft type, a count, a
  * vendor name) and is always shown left-to-right; everything else is copy in the page language.
  *
- * Every fact here is stated elsewhere by the business: the 1:1 Boeing 737 MAX cockpit, the dual
- * Sismo FMS/CDUs and the CPflight MCP in components/pro/pro-copy.ts, the 24,000+ airports and the
- * one-on-one airline-pilot coaching in AGENTS.md section 1, the airlines in AGENTS.md section 2.
- * Nothing here names a certification or a standard: a session grants no licence or type rating.
+ * Every fact here is stated elsewhere by the business: the 1:1 Boeing 737 MAX cockpit in
+ * components/pro/pro-copy.ts, the 24,000+ airports and the one-on-one airline-pilot coaching in
+ * AGENTS.md section 1, the three PRO session lengths in the package registry (a unit test compares
+ * them) and the airlines in AGENTS.md section 2. Nothing here names a certification or a standard
+ * (a session grants no licence or type rating), and no vendor hardware: those specifications stay in
+ * the drawer on /pro (AGENTS.md section 2).
  */
 export interface HomeReadout {
   label: string;
   value: string;
-  /** The label is a code (for example "FMS / CDU"): same in every language, left-to-right. */
-  labelIsCode?: boolean;
   /** The value is a code: same in every language, left-to-right. */
   valueIsCode?: boolean;
 }
@@ -36,9 +36,8 @@ export interface HomeReadoutsCopy {
 const AIRCRAFT = 'B737 MAX · LEAP-1B';
 const AIRPORTS = '24,000+';
 const COCKPIT = '1:1 · B737 MAX';
-const FMS_LABEL = 'FMS / CDU';
-const FMS = '2 × Sismo';
-const AVIONICS = 'CPflight MCP · EFIS';
+/** The three PRO session lengths, in minutes (SIMULATOR_PACKAGES, category `training`). */
+export const HOME_PRO_SESSION_MINUTES = '60 · 90 · 120';
 const AIRLINES = 'EL AL · ARKIA · RYANAIR';
 
 /** Waypoint codes of the three steps; the same in every language. */
@@ -52,7 +51,7 @@ interface Words {
   coaching: string;
   coachingValue: string;
   cockpit: string;
-  avionics: string;
+  sessionMinutes: string;
   airlines: string;
   phase: string;
   steps: readonly [HomeTimelineStepCopy, HomeTimelineStepCopy, HomeTimelineStepCopy];
@@ -67,9 +66,9 @@ const build = (words: Words): HomeReadoutsCopy => ({
   ],
   pro: [
     { label: words.cockpit, value: COCKPIT, valueIsCode: true },
-    { label: FMS_LABEL, value: FMS, labelIsCode: true, valueIsCode: true },
-    { label: words.avionics, value: AVIONICS, valueIsCode: true },
+    { label: words.sessionMinutes, value: HOME_PRO_SESSION_MINUTES, valueIsCode: true },
     { label: words.airlines, value: AIRLINES, valueIsCode: true },
+    { label: words.coaching, value: words.coachingValue },
   ],
   timeline: { phaseLabel: words.phase, steps: words.steps },
 });
@@ -83,7 +82,7 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
     coaching: 'Coaching',
     coachingValue: 'Airline pilot, 1-on-1',
     cockpit: 'Cockpit',
-    avionics: 'Avionics',
+    sessionMinutes: 'Session minutes',
     airlines: 'Airlines',
     phase: 'Phase',
     steps: [
@@ -100,7 +99,7 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
     coaching: 'ליווי',
     coachingValue: 'טייס חברת תעופה, 1-על-1',
     cockpit: 'תא הטייס',
-    avionics: 'אוויוניקה',
+    sessionMinutes: 'דקות למפגש',
     airlines: 'חברות תעופה',
     phase: 'שלב',
     steps: [
@@ -112,12 +111,12 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
   ru: build({
     aircraft: 'Самолёт',
     controls: 'Органы управления',
-    controlsValue: '1:1, с приводом',
+    controlsValue: '1:1, моторизованные',
     airports: 'Аэропорты',
     coaching: 'Инструктор',
     coachingValue: 'Пилот авиакомпании, один на один',
     cockpit: 'Кабина',
-    avionics: 'Авионика',
+    sessionMinutes: 'Минут за сессию',
     airlines: 'Авиакомпании',
     phase: 'Этап',
     steps: [
@@ -134,7 +133,7 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
     coaching: 'Coaching',
     coachingValue: 'Pilote de ligne, en tête-à-tête',
     cockpit: 'Cockpit',
-    avionics: 'Avionique',
+    sessionMinutes: 'Minutes par séance',
     airlines: 'Compagnies',
     phase: 'Phase',
     steps: [
@@ -146,12 +145,12 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
   ar: build({
     aircraft: 'الطائرة',
     controls: 'أدوات التحكم',
-    controlsValue: '1:1، بمحركات',
+    controlsValue: '1:1، آلية',
     airports: 'المطارات',
     coaching: 'المرافقة',
     coachingValue: 'طيار خطوط جوية، فردياً',
     cockpit: 'قمرة القيادة',
-    avionics: 'إلكترونيات الطيران',
+    sessionMinutes: 'دقائق الجلسة',
     airlines: 'شركات الطيران',
     phase: 'المرحلة',
     steps: [
@@ -168,7 +167,7 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
     coaching: 'Instrucción',
     coachingValue: 'Piloto de aerolínea, individual',
     cockpit: 'Cabina',
-    avionics: 'Aviónica',
+    sessionMinutes: 'Minutos por sesión',
     airlines: 'Aerolíneas',
     phase: 'Fase',
     steps: [
@@ -185,7 +184,7 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
     coaching: 'Coaching',
     coachingValue: 'Linienpilot, 1-zu-1',
     cockpit: 'Cockpit',
-    avionics: 'Avionik',
+    sessionMinutes: 'Minuten pro Session',
     airlines: 'Airlines',
     phase: 'Phase',
     steps: [

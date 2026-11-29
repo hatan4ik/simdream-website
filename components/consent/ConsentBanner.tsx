@@ -55,12 +55,18 @@ export function ConsentBanner({ inUse }: { /** Test seam; defaults to the catego
       aria-label={copy.bannerLabel}
       className="fixed inset-x-0 bottom-0 z-[45] px-safe-area-3 pb-safe-area-2 pointer-events-none"
     >
-      {/* From `lg` the text and the controls share one row, so the banner is about half as tall and
-          leaves the page's first actions free on a short laptop screen (tests/usability/consent-hero-clearance.spec.ts). */}
-      <div className="pointer-events-auto mx-auto max-w-4xl rounded-2xl border border-slate-700 bg-slate-900 p-3.5 text-start shadow-2xl sm:p-5 lg:flex lg:max-w-7xl lg:items-center lg:gap-4 lg:px-5 lg:py-2.5">
-        <div className="lg:min-w-0 lg:flex-1">
+      {/* The notice (one button, two links): from `lg` its text and controls share one row, so the banner
+          is about half as tall and leaves the page's first actions free on a short laptop screen
+          (tests/usability/consent-hero-clearance.spec.ts). The choice banner has a title and three
+          buttons, which would squeeze the text to a narrow column in one row, so it stays stacked. */}
+      <div
+        className={`pointer-events-auto mx-auto max-w-4xl rounded-2xl border border-slate-700 bg-slate-900 p-3.5 text-start shadow-2xl sm:p-5 ${
+          mode === 'notice' ? 'lg:flex lg:max-w-7xl lg:items-center lg:gap-4 lg:px-5 lg:py-2.5' : ''
+        }`}
+      >
+        <div className={mode === 'notice' ? 'lg:min-w-0 lg:flex-1' : undefined}>
           {mode === 'choice' && <p className="mb-1 text-sm font-semibold text-white">{copy.choiceTitle}</p>}
-          <p className="text-[13px] leading-snug text-slate-300 sm:text-sm sm:leading-relaxed lg:leading-snug">
+          <p className={`text-[13px] leading-snug text-slate-300 sm:text-sm sm:leading-relaxed ${mode === 'notice' ? 'lg:leading-snug' : ''}`}>
             {mode === 'choice' ? copy.choiceBody : copy.noticeBody}
           </p>
         </div>
@@ -70,7 +76,7 @@ export function ConsentBanner({ inUse }: { /** Test seam; defaults to the catego
           className={
             mode === 'notice'
               ? 'mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 lg:mt-0 lg:shrink-0 lg:flex-nowrap'
-              : 'mt-2.5 grid grid-cols-2 items-stretch gap-2 sm:flex sm:flex-wrap sm:items-center lg:mt-0 lg:shrink-0 lg:flex-nowrap'
+              : 'mt-2.5 grid grid-cols-2 items-stretch gap-2 sm:flex sm:flex-wrap sm:items-center'
           }
         >
           {mode === 'notice' ? (

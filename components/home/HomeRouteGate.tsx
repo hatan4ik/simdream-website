@@ -150,7 +150,7 @@ export function HomeRouteGate() {
               <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
                 <Icon className="w-7 h-7" />
               </div>
-              <span className={`text-[11px] font-mono uppercase tracking-wider font-bold border px-3 py-1 rounded-full ${item.badgeClass}`}>
+              <span className={`text-[11px] font-mono uppercase tracking-wider rtl:tracking-normal font-bold border px-3 py-1 rounded-full ${item.badgeClass}`}>
                 {item.badge}
               </span>
             </div>
@@ -179,7 +179,7 @@ export function HomeRouteGate() {
                       data-readout-label
                       className="text-slate-400 text-[9px] lg:text-[10px] uppercase tracking-wider rtl:tracking-normal block font-semibold"
                     >
-                      {readout.labelIsCode ? <bdi dir="ltr">{readout.label}</bdi> : readout.label}
+                      {readout.label}
                     </span>
                     <span
                       data-readout-value
@@ -194,7 +194,7 @@ export function HomeRouteGate() {
           </div>
 
           <div className="pt-6 mt-6 border-t border-slate-800 flex items-center justify-between text-sm font-semibold text-sky-400 group-hover:text-sky-300 relative z-10">
-            <span className="font-mono tracking-wide">{item.cta}</span>
+            <span className="font-mono tracking-wide rtl:tracking-normal">{item.cta}</span>
             <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} />
           </div>
         </Card>
@@ -220,7 +220,7 @@ export function HomeRouteGate() {
               <div className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
                 <Icon className="w-6 h-6" />
               </div>
-              <span className={`text-[10px] font-mono uppercase tracking-wider font-bold border px-2.5 py-1 rounded-full ${item.badgeClass}`}>
+              <span className={`text-[10px] font-mono uppercase tracking-wider rtl:tracking-normal font-bold border px-2.5 py-1 rounded-full ${item.badgeClass}`}>
                 {item.badge}
               </span>
             </div>
@@ -235,7 +235,7 @@ export function HomeRouteGate() {
           </div>
 
           <div className="pt-4 mt-4 border-t border-slate-800 flex items-center justify-between text-xs font-semibold text-sky-400 group-hover:text-sky-300">
-            <span className="font-mono tracking-wide">{item.cta}</span>
+            <span className="font-mono tracking-wide rtl:tracking-normal">{item.cta}</span>
             <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} />
           </div>
         </Card>

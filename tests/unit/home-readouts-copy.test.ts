@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_READOUTS_COPY, HOME_TIMELINE_WAYPOINTS, type HomeReadout } from '@/components/home/home-readouts-copy';
+import { HOME_PRO_SESSION_MINUTES, HOME_READOUTS_COPY, HOME_TIMELINE_WAYPOINTS, type HomeReadout } from '@/components/home/home-readouts-copy';
+import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
 import { LANGUAGES } from '@/lib/i18n/translations';
 
 // The home page readouts were English literals in all seven languages, and two of them stated things
@@ -18,7 +19,7 @@ const readoutsOf = (language: (typeof languages)[number]): HomeReadout[] => [
 const wordsOf = (language: (typeof languages)[number]): string[] => {
   const copy = HOME_READOUTS_COPY[language];
   return [
-    ...readoutsOf(language).flatMap((readout) => [readout.labelIsCode ? '' : readout.label, readout.valueIsCode ? '' : readout.value]),
+    ...readoutsOf(language).flatMap((readout) => [readout.label, readout.valueIsCode ? '' : readout.value]),
     copy.timeline.phaseLabel,
     ...copy.timeline.steps.flatMap((step) => [step.tag, step.phase]),
   ].filter(Boolean);
@@ -37,14 +38,10 @@ describe('home readouts copy', () => {
   });
 
   it('keeps every code identical across languages, and marks the same cells as codes', () => {
-    const shape = (language: (typeof languages)[number]) =>
-      readoutsOf(language).map((readout) => [
-        readout.labelIsCode ? readout.label : null,
-        readout.valueIsCode ? readout.value : null,
-      ]);
+    const shape = (language: (typeof languages)[number]) => readoutsOf(language).map((readout) => (readout.valueIsCode ? readout.value : null));
     for (const language of languages) expect(shape(language), language).toEqual(shape('en'));
-    const codes = shape('en').flat().filter(Boolean) as string[];
-    expect(codes.length).toBeGreaterThanOrEqual(6);
+    const codes = shape('en').filter(Boolean) as string[];
+    expect(codes.length).toBeGreaterThanOrEqual(5);
     // A code must read the same everywhere: no Hebrew, Arabic or Cyrillic letters in it.
     for (const code of codes) expect(code).not.toMatch(new RegExp(`${HEBREW.source}|${ARABIC.source}|${CYRILLIC.source}`));
   });
@@ -70,12 +67,21 @@ describe('home readouts copy', () => {
     }
   });
 
-  it('states no certification, standard or unsupported hardware', () => {
+  it('states no certification or standard and names no vendor hardware', () => {
     for (const language of languages) {
       const everything = JSON.stringify(HOME_READOUTS_COPY[language]);
       expect(everything).not.toMatch(/pegasus/i);
       expect(everything).not.toMatch(/type[- ]rating/i);
       expect(everything).not.toMatch(/certif|licen[cs]e|logbook/i);
+      // Hardware specifications stay in the drawer on /pro (AGENTS.md section 2).
+      expect(everything).not.toMatch(/sismo|cpflight|efis|\bmcp\b|\bfms\b|\bcdu\b/i);
     }
+  });
+
+  it('takes the PRO session lengths from the package registry', () => {
+    const proMinutes = SIMULATOR_PACKAGES.filter((pkg) => pkg.category === 'training')
+      .map((pkg) => pkg.durationMinutes)
+      .sort((a, b) => a - b);
+    expect(HOME_PRO_SESSION_MINUTES).toBe(proMinutes.join(' · '));
   });
 });

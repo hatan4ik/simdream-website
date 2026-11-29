@@ -398,26 +398,26 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
 test.describe('mobile 390x844 multi-addon & RTL sticky clearance (CI guard)', () => {
   test.use({ viewport: { width: 390, height: 844 }, quarantineMobileLayoutDefects: false });
 
-  // When the wizard changes step it scrolls the page to the top, in an effect that runs after the new
-  // step has painted (components/booking/hooks/use-booking-step.ts), and the page's CSS makes that a
-  // smooth scroll that travels for a few hundred milliseconds. A test that brings the first add-on
-  // into view and measures at once usually measures before the page has moved. On a loaded runner
-  // the measurement arrives late, the page is near the top again and the add-on is back behind the
-  // sticky bar: Firefox did that once on 2026-11-28 (pull request 376, "top should clear bottom
-  // sticky bar", top 754 against 682). This holds the wizard's scroll until the first add-on has
-  // been scrolled into view twice, then lets it arrive at once, as it has by the time a slow
-  // measurement runs.
+  // When the wizard changes step it scrolls the page to the top (components/booking/hooks/use-booking-step.ts),
+  // and `scroll-smooth` on <html> (app/layout.tsx) makes that a scroll that travels for a few hundred
+  // milliseconds. A test that brings the first add-on into view and measures at once usually measures
+  // before the page has moved far. When the measurement arrives late the page is near the top again
+  // and the add-on is back behind the sticky bar: Firefox did that once on 2026-11-28 (pull request
+  // 376, "top should clear bottom sticky bar", top 754 against 682). What made that one measurement
+  // late is not known. This test forces the same end state: it holds the wizard's scroll until the
+  // first add-on has been scrolled into view twice, then lets it arrive at once.
   test('an add-on can still be brought clear of the sticky bar when the step scroll lands late (AR)', async ({ page, schedule }) => {
     await page.addInitScript(() => {
       const state = { held: null as (() => void) | null, addonScrolls: 0, released: 0 };
       (window as unknown as { __stepScrollTest: typeof state }).__stepScrollTest = state;
-      const scrollTo = window.scrollTo.bind(window) as (options?: ScrollToOptions) => void;
-      window.scrollTo = ((options?: ScrollToOptions | number) => {
-        if (typeof options === 'object' && options?.top === 0 && state.released === 0) {
-          state.held = () => scrollTo({ ...options, behavior: 'instant' });
+      const scrollTo = window.scrollTo.bind(window) as (...args: unknown[]) => void;
+      window.scrollTo = ((...args: unknown[]) => {
+        const options = args[0];
+        if (typeof options === 'object' && options !== null && (options as ScrollToOptions).top === 0 && state.released === 0) {
+          state.held = () => scrollTo({ ...(options as ScrollToOptions), behavior: 'instant' });
           return;
         }
-        scrollTo(options as ScrollToOptions);
+        scrollTo(...args);
       }) as typeof window.scrollTo;
       const scrollIntoView = Element.prototype.scrollIntoView;
       Element.prototype.scrollIntoView = function patched(this: Element, argument?: boolean | ScrollIntoViewOptions) {
