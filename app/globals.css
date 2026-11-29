@@ -63,6 +63,9 @@
 
 /* `standalone:` / `not-standalone:` follow the installed display mode. */
 @custom-variant standalone (@media (display-mode: standalone));
+/* A laptop-sized window that is short: 1280x720, 1366x768, 1440x800, 1536x730. The home hero is
+   trimmed there so its actions end above the first-visit cookie notice (components/home/HomeHero.tsx). */
+@custom-variant short-desktop (@media (min-width: 1024px) and (max-height: 820px));
 @custom-variant not-standalone (@media not all and (display-mode: standalone));
 
 /* Padding that clears a safe-area inset: pb-safe-area-3 = inset + spacing(3). Insets are
@@ -603,6 +606,17 @@ html[data-ui="brand"] .bg-slate-900\/90 {
   background-color: #ffffff !important;
   border-color: #e2e8f0 !important;
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
+}
+
+/* Featured package card (home page): keeps its brand-orange border and ring by day, as it has at
+   night. The rule above repaints every slate card border; orange-500 is allowed as a border or an
+   indicator on a light surface, never as small text (AGENTS.md section 1, item 4). */
+html[data-ui="brand"] [data-package-card][data-featured="true"] {
+  border-color: var(--color-orange-500) !important;
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--color-orange-500) 30%, transparent),
+    0 10px 25px -5px rgba(15, 23, 42, 0.06),
+    0 4px 6px -2px rgba(15, 23, 42, 0.03);
 }
 
 /* Sticky buy box: keeps its amber accent border */
@@ -1158,6 +1172,11 @@ html[data-look="studio"] .bg-slate-800\/50,
 html[data-look="studio"] .bg-slate-800\/60 {
   background-color: #f5f5f7 !important;
   border-color: transparent !important;
+  box-shadow: none !important;
+}
+/* Clean Studio keeps the featured package's orange hairline; its cards carry no shadow. */
+html[data-look="studio"] [data-package-card][data-featured="true"] {
+  border-color: var(--color-orange-500) !important;
   box-shadow: none !important;
 }
 html[data-look="studio"] .border-slate-800,

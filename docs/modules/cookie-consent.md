@@ -274,6 +274,12 @@ run and need attribution.
 * **Targets and focus:** every banner control is at least 44px tall (asserted at 320px). The dialog is a native modal
   `<dialog>` (`useNativeModal()`), so the browser provides the focus trap, Escape and focus return to the opener; the banner
   is a named non-blocking `region`.
+* **Size and what it may cover.** Below `lg` the banner is a stacked panel (text, then controls). From `lg` the text and
+  the controls share one row in a `max-w-7xl` panel, about 68px tall for a two-line notice against 141px stacked, so it
+  covers less of a short laptop screen. Nothing on the page reacts to it. The home hero is trimmed for short laptop
+  windows (`short-desktop` in `app/globals.css`) so its three actions end above the banner at 1280x720 and 1366x768 in
+  all seven languages; on a 390px phone the booking action is free in every language and the second row of actions is
+  still covered in the four longest ones (`tests/usability/consent-hero-clearance.spec.ts`, `docs/DECISIONS.md`, Open).
 * **Accessibility:** axe (WCAG 2.x A/AA, zero violations of any impact) on the banner and the dialog in cockpit, brand and
   studio themes and in all six languages.
 
