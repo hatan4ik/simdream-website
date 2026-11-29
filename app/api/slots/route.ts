@@ -28,6 +28,10 @@ function availabilitySummary(slots: Awaited<ReturnType<typeof store.getAvailable
   };
 }
 
+function sanitizeForLog(value: unknown): string {
+  return String(value).replace(/[\r\n\x00-\x1F\x7F]/g, ' ');
+}
+
 async function getWixAdaptedResponse(
   date: string,
   packageId: string,
@@ -96,7 +100,8 @@ export async function GET(request: Request) {
 
     return NextResponse.json(slots);
   } catch (error) {
-    console.error('Slot availability lookup failed', error instanceof Error ? error.message : 'unknown error');
+    const safeErrorMessage = sanitizeForLog(error instanceof Error ? error.message : 'unknown error');
+    console.error('Slot availability lookup failed', safeErrorMessage);
     return NextResponse.json({ error: 'Availability is temporarily unavailable.' }, { status: 503 });
   }
 }
