@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.5) — 2026-11-29
+
+#### Bug Fixes
+
+- **booking:** align Wix birthday pricing for 120m upgrades and Extra Seat (#389) (5eac539)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.5).
+
 ### [v1.40.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.4) — 2026-11-29
 
 #### Bug Fixes
