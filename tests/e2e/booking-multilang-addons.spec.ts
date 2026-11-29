@@ -5,6 +5,7 @@ import { completeBookingExtras } from '../support/booking-extras';
 import { expect, recordRequests, test } from './fixtures';
 import { PAYMENTS_UNAVAILABLE } from './pages/booking-page';
 import { waitUntilInteractive } from './pages/hydration';
+import { assertClearOfStickyChrome } from './pages/sticky-clearance';
 import { israelDate } from './pages/format';
 import type { ScheduleApi } from './pages/schedule-api';
 
@@ -53,49 +54,6 @@ function pickTime(startTimes: readonly string[], position: 'first' | 'middle' | 
 }
 
 /** Verifies a control scrolled via standard CSSOM `scrollIntoView({ behavior: 'instant', block: 'nearest' })` clears both `<header>` and sticky bottom bars. */
-async function assertClearOfStickyChrome(locator: Locator, label: string): Promise<void> {
-  await locator.waitFor({ state: 'visible' });
-  await locator.evaluate(async (element) => {
-    element.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    element.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
-  });
-  const metrics = await locator.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    const header = document.querySelector('header[data-site-chrome]');
-    const headerBottom = header ? header.getBoundingClientRect().bottom : 0;
-    const stickyBottomTops = [
-      ...document.querySelectorAll('.sticky'),
-      ...document.querySelectorAll('[data-consent-banner]'),
-    ]
-      .filter((el) => {
-        const style = getComputedStyle(el);
-        const box = el.getBoundingClientRect();
-        return (
-          style.display !== 'none' &&
-          box.height > 0 &&
-          (style.position === 'sticky' || style.position === 'fixed') &&
-          box.top > window.innerHeight * 0.4 &&
-          parseFloat(style.bottom) >= 0
-        );
-      })
-      .map((el) => el.getBoundingClientRect().top);
-    const limitBottom = stickyBottomTops.length ? Math.min(...stickyBottomTops) : window.innerHeight;
-    return {
-      top: Math.round(rect.top),
-      bottom: Math.round(rect.bottom),
-      headerBottom: Math.round(headerBottom),
-      limitBottom: Math.round(limitBottom),
-    };
-  });
-  expect(metrics.bottom, `${label} bottom should clear sticky header (${JSON.stringify(metrics)})`).toBeGreaterThan(
-    metrics.headerBottom
-  );
-  expect(metrics.top, `${label} top should clear bottom sticky bar (${JSON.stringify(metrics)})`).toBeLessThan(
-    metrics.limitBottom
-  );
-}
-
 async function preferPageLanguage(page: Page, language: Language): Promise<void> {
   await page.addInitScript((value) => {
     try {
@@ -439,6 +397,54 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
 
 test.describe('mobile 390x844 multi-addon & RTL sticky clearance (CI guard)', () => {
   test.use({ viewport: { width: 390, height: 844 }, quarantineMobileLayoutDefects: false });
+
+  // When the wizard changes step it scrolls the page to the top (components/booking/hooks/use-booking-step.ts),
+  // and `scroll-smooth` on <html> (app/layout.tsx) makes that a scroll that travels for a few hundred
+  // milliseconds. A test that brings the first add-on into view and measures at once usually measures
+  // before the page has moved far. When the measurement arrives late the page is near the top again
+  // and the add-on is back behind the sticky bar: Firefox did that once on 2026-11-28 (pull request
+  // 376, "top should clear bottom sticky bar", top 754 against 682). What made that one measurement
+  // late is not known. This test forces the same end state: it holds the wizard's scroll until the
+  // first add-on has been scrolled into view twice, then lets it arrive at once.
+  test('an add-on can still be brought clear of the sticky bar when the step scroll lands late (AR)', async ({ page, schedule }) => {
+    await page.addInitScript(() => {
+      const state = { held: null as (() => void) | null, addonScrolls: 0, released: 0 };
+      (window as unknown as { __stepScrollTest: typeof state }).__stepScrollTest = state;
+      const scrollTo = window.scrollTo.bind(window) as (...args: unknown[]) => void;
+      window.scrollTo = ((...args: unknown[]) => {
+        const options = args[0];
+        if (typeof options === 'object' && options !== null && (options as ScrollToOptions).top === 0 && state.released === 0) {
+          state.held = () => scrollTo({ ...(options as ScrollToOptions), behavior: 'instant' });
+          return;
+        }
+        scrollTo(...args);
+      }) as typeof window.scrollTo;
+      const scrollIntoView = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function patched(this: Element, argument?: boolean | ScrollIntoViewOptions) {
+        scrollIntoView.call(this, argument);
+        if (!(this instanceof HTMLInputElement) || !this.id.endsWith('-addon-cold-dark')) return;
+        state.addonScrolls += 1;
+        if (state.addonScrolls === 2 && state.held) {
+          const release = state.held;
+          state.held = null;
+          state.released += 1;
+          release();
+        }
+      };
+    });
+    const { date, startTimes } = await findMultiAddonDay(schedule, 120);
+    await openLocalizedBook(page, 'ar');
+    await page.locator('[data-booking-view="wizard"]').filter({ visible: true }).first().click();
+    await clickCalendarDateAndWait(page, date);
+    await slotButtonByTime(page, startTimes[startTimes.length - 1]!).click();
+    await page.getByRole('button', { name: translations.ar.booking.continueToAddons }).click();
+
+    const firstAddon = page.locator('input[id$="-addon-cold-dark"]').first();
+    await assertClearOfStickyChrome(firstAddon, 'late-step-scroll-addon-cold-dark');
+
+    const released = await page.evaluate(() => (window as unknown as { __stepScrollTest: { released: number } }).__stepScrollTest.released);
+    expect(released, 'the wizard scrolled to the top after the add-on was first brought into view').toBe(1);
+  });
 
   for (const lang of ['ar', 'he', 'de'] as const) {
     test(`keeps wizard slots, 3 add-ons and consents clear of sticky bars on 390x844 (${lang.toUpperCase()})`, async ({

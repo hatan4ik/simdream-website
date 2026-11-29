@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, preferLanguage, preferTheme, type Language, type UiTheme } from '../support/e2e';
+import { HOME_READOUTS_COPY, HOME_TIMELINE_WAYPOINTS } from '../../components/home/home-readouts-copy';
+import { expect, expectThemeApplied, LANGUAGES, preferLanguage, preferTheme, RTL_LANGUAGES, type Language, type UiTheme } from '../support/e2e';
 import { test } from './support/fixtures';
 import { expectLanguageRendered, freezeCssMotion, gotoSettled, isolateFromThirdParties } from './support/page';
 
@@ -100,27 +101,112 @@ test.describe('home packages: labels do not collide', () => {
 });
 
 test.describe('home packages: the three cards form one row', () => {
-  for (const language of ['he', 'en', 'de'] as const) {
-    for (const width of [1024, 1280, 1440]) {
-      test(`${language} at ${width}px: level cards, level duration lines and titles, none scaled`, async ({ page, baseURL }) => {
+  // The three-column row starts at 768px, where a card is narrow and a long badge wraps to three
+  // lines; the badge row reserves that much there, and two lines from 1024px.
+  for (const language of LANGUAGES) {
+    test(`${language}: level cards, level duration lines and titles, none scaled, 768px to 1440px`, async ({ page, baseURL }) => {
+      await openHome(page, baseURL, language);
+      for (const width of [768, 820, 900, 1024, 1280, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        await openHome(page, baseURL, language);
         const cards = await readPackageCards(page);
-        expect(cards).toHaveLength(3);
+        expect(cards, `${width}px`).toHaveLength(3);
         for (const [index, card] of cards.entries()) {
-          const label = `card ${index + 1}`;
+          const label = `card ${index + 1} at ${width}px`;
           expect(card.transforms.filter((value) => value !== 'none' && value !== 'matrix(1, 0, 0, 1, 0, 0)'), `${label} is not scaled or moved`).toEqual([]);
           expect(near(card.top, cards[0].top), `${label}: tops level`).toBe(true);
           expect(near(card.bottom, cards[0].bottom), `${label}: bottoms level`).toBe(true);
           expect(near(card.right - card.left, cards[0].right - cards[0].left), `${label}: equal widths`).toBe(true);
-          // A badge that wraps, or a card without one, must not push that card's text out of line.
           expect(card.eyebrow, `${label} shows its duration line`).not.toBeNull();
           expect(card.title, `${label} shows its title`).not.toBeNull();
+          // A badge that wraps, or a card without one, must not push that card's text out of line.
           expect(near(card.eyebrow?.top ?? Number.NaN, cards[0].eyebrow?.top ?? Number.NaN), `${label}: duration line level with the first card`).toBe(true);
           expect(near(card.title?.top ?? Number.NaN, cards[0].title?.top ?? Number.NaN), `${label}: title level with the first card`).toBe(true);
         }
-      });
-    }
+      }
+    });
+  }
+});
+
+test.describe('home packages: the featured card is marked in every theme', () => {
+  // Its orange border is the one emphasis left after the scale was removed. The light themes repaint
+  // slate card borders, so the featured card needs its own rule there (AGENTS.md section 1, item 4:
+  // orange-500 may be a border or an indicator on a light surface, never small text).
+  const CASES: readonly { name: string; theme: UiTheme; tone?: string }[] = [
+    { name: 'Classic Night', theme: 'cockpit', tone: 'classic' },
+    { name: 'Cobalt Navy', theme: 'cockpit', tone: 'cobalt' },
+    { name: 'Squadron Mid-Navy', theme: 'cockpit', tone: 'squadron' },
+    { name: 'SimDream Day', theme: 'brand' },
+    { name: 'Clean Studio', theme: 'studio' },
+  ];
+  for (const { name, theme, tone } of CASES) {
+    test(`${name}: exactly one card carries the brand-orange border`, async ({ page, baseURL }) => {
+      if (tone) {
+        await page.addInitScript((saved) => {
+          try {
+            window.localStorage.setItem('simdream_cockpit_tone', saved);
+          } catch {
+            /* sandboxed frame */
+          }
+        }, tone);
+      }
+      await openHome(page, baseURL, 'en', theme);
+      await expectThemeApplied(page, theme);
+      await page.locator(PACKAGES).scrollIntoViewIfNeeded();
+      const borders = await page.locator(`${PACKAGES} [data-package-card]`).evaluateAll((cards) =>
+        cards.map((card) => {
+          // Through a canvas, so oklch(), color-mix() and rgb() all come back as sRGB bytes.
+          const canvas = document.createElement('canvas');
+          canvas.width = 1;
+          canvas.height = 1;
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          if (!context) return { featured: card.getAttribute('data-featured'), rgba: [0, 0, 0, 0], width: 0, shadow: '' };
+          const style = getComputedStyle(card);
+          context.fillStyle = style.borderTopColor;
+          context.fillRect(0, 0, 1, 1);
+          return {
+            featured: card.getAttribute('data-featured'),
+            rgba: [...context.getImageData(0, 0, 1, 1).data],
+            width: parseFloat(style.borderTopWidth),
+            shadow: style.boxShadow,
+          };
+        })
+      );
+      // Brand orange is #ff5500; a translucent border over the card still reads as orange.
+      const isOrange = ([red, green, blue, alpha]: number[]) => alpha >= 120 && red >= 200 && green >= 40 && green <= 140 && blue <= 60;
+      expect(borders.map((border) => border.featured)).toEqual(['false', 'false', 'true']);
+      for (const border of borders) {
+        expect(isOrange(border.rgba), `${border.featured === 'true' ? 'featured' : 'ordinary'} card border ${border.rgba.join(',')}`).toBe(border.featured === 'true');
+        if (border.featured === 'true') expect(border.width, 'the border is painted').toBeGreaterThanOrEqual(1);
+      }
+      // By day the featured card also keeps its ring; Clean Studio cards carry no shadow at all.
+      const featuredShadow = borders.find((border) => border.featured === 'true')?.shadow ?? '';
+      if (theme === 'brand') expect(featuredShadow, 'the ring by day').not.toBe('none');
+      if (theme === 'studio') expect(featuredShadow, 'no shadow in Clean Studio').toBe('none');
+    });
+  }
+});
+
+test.describe('home how it works: step labels are copy, not English stamps', () => {
+  for (const language of LANGUAGES) {
+    test(`${language}: tags and phases come from the page language`, async ({ page, baseURL }) => {
+      await openHome(page, baseURL, language);
+      const section = page.locator('[data-home-how-it-works]');
+      await section.scrollIntoViewIfNeeded();
+      const copy = HOME_READOUTS_COPY[language].timeline;
+      const texts = (selector: string) => section.locator(selector).evaluateAll((all) => all.map((element) => (element.textContent ?? '').trim()));
+      expect(await texts('[data-step-tag]')).toEqual(copy.steps.map((step) => step.tag));
+      expect(await texts('[data-step-phase]')).toEqual(copy.steps.map((step) => step.phase));
+      expect(await texts('[data-step-phase-label]')).toEqual(copy.steps.map(() => copy.phaseLabel));
+      expect(await texts('[data-step-waypoint]')).toEqual([...HOME_TIMELINE_WAYPOINTS]);
+      const waypointDirections = await section
+        .locator('[data-step-waypoint] bdi')
+        .evaluateAll((all) => all.map((element) => getComputedStyle(element).direction));
+      expect(waypointDirections).toHaveLength(HOME_TIMELINE_WAYPOINTS.length);
+      expect([...new Set(waypointDirections)], 'waypoint codes read left-to-right').toEqual(['ltr']);
+      // Invented instrument wording and anything that sounds like a logbook entry (AGENTS.md section 2).
+      await expect(section).not.toContainText(/PFD STAGE|PRE-FLT|LOG \/ COMPLETE/i);
+      expect(RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr').toBe(await section.evaluate((element) => getComputedStyle(element).direction));
+    });
   }
 });
 

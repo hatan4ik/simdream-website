@@ -16,6 +16,7 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { HOME_READOUTS_COPY, type HomeReadout } from './home-readouts-copy';
 
 interface RouteCardItem {
   href: string;
@@ -27,12 +28,15 @@ interface RouteCardItem {
   accent: 'sky' | 'amber' | 'emerald' | 'purple';
   colorClass: string;
   badgeClass: string;
-  telemetry?: { label: string; value: string; color?: string }[];
+  /** Readouts of an anchor card, with the colour of each value. */
+  readouts?: readonly HomeReadout[];
+  readoutColors?: readonly string[];
 }
 
 export function HomeRouteGate() {
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, language } = useLanguage();
   const rg = t.routeGate;
+  const readouts = HOME_READOUTS_COPY[language] ?? HOME_READOUTS_COPY.en;
 
   // Group 1, flights for everyone. Anchor: Consumer Flight Experiences
   const experiencesAnchor: RouteCardItem = {
@@ -45,12 +49,8 @@ export function HomeRouteGate() {
     accent: 'sky',
     colorClass: 'text-sky-400 bg-sky-500/10 border-sky-500/30 group-hover:bg-sky-500/20',
     badgeClass: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-    telemetry: [
-      { label: 'FLEET', value: 'B737-MAX LEAP-1B', color: 'text-sky-300' },
-      { label: 'SIMULATOR', value: '1:1 MOTORIZED YOKE', color: 'text-emerald-400' },
-      { label: 'GLOBAL NAV', value: '24,000+ AIRPORTS', color: 'text-white' },
-      { label: 'COACHING', value: '1-ON-1 AIRLINE PILOT', color: 'text-amber-400' },
-    ],
+    readouts: readouts.experiences,
+    readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-amber-400'],
   };
 
   // Group 1, secondary: Gift Vouchers
@@ -90,12 +90,8 @@ export function HomeRouteGate() {
     accent: 'sky',
     colorClass: 'text-sky-400 bg-sky-500/10 border-sky-500/30 group-hover:bg-sky-500/20',
     badgeClass: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-    telemetry: [
-      { label: 'AVIONICS', value: 'CPflight DUAL MCP/EFIS', color: 'text-sky-300' },
-      { label: 'CDU / FMC', value: '1:1 HARDWARE PEGASUS', color: 'text-emerald-400' },
-      { label: 'AIRLINES', value: 'EL AL / ARKIA / RYR', color: 'text-white' },
-      { label: 'STANDARD', value: 'TYPE-RATING COCKPIT', color: 'text-sky-400' },
-    ],
+    readouts: readouts.pro,
+    readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-sky-400'],
   };
 
   // Group 2, secondary: Fear of Flying Coaching
@@ -155,7 +151,7 @@ export function HomeRouteGate() {
               <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
                 <Icon className="w-7 h-7" />
               </div>
-              <span className={`text-[11px] font-mono uppercase tracking-wider font-bold border px-3 py-1 rounded-full ${item.badgeClass}`}>
+              <span className={`text-[11px] font-mono uppercase tracking-wider rtl:tracking-normal font-bold border px-3 py-1 rounded-full ${item.badgeClass}`}>
                 {item.badge}
               </span>
             </div>
@@ -169,22 +165,28 @@ export function HomeRouteGate() {
               </p>
             </div>
 
-            {/* Instrument-style readouts: left-to-right in every language (AGENTS.md §5.3), wrapping
-                instead of cutting text off, and a 2 x 2 block beside the stacked secondary routes.
-                `mt-auto` rests the panel on the link row when the card is stretched to the pair's height. */}
-            {item.telemetry && (
+            {/* Instrument-style readouts (home-readouts-copy.ts): labels and words are copy in the page
+                language; codes (designations and numbers) are the same everywhere and stay left-to-right
+                (AGENTS.md §5.3). Text wraps instead of being cut off; a 2 x 2 block from `lg`; `mt-auto`
+                rests the panel on the link row when the card is stretched to the pair's height. */}
+            {item.readouts && (
               <div
-                dir="ltr"
                 data-route-telemetry
                 className="mt-auto grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 lg:gap-x-6 lg:gap-y-4 p-3.5 lg:p-5 rounded-xl bg-slate-950/70 border border-slate-800/90 font-mono text-[11px] lg:text-[13px]"
               >
-                {item.telemetry.map((tItem, tIdx) => (
-                  <div key={tIdx} className="space-y-0.5">
-                    <span className="text-slate-400 text-[9px] lg:text-[10px] uppercase tracking-wider block font-semibold">
-                      {tItem.label}
+                {item.readouts.map((readout, index) => (
+                  <div key={index} data-readout className="space-y-0.5">
+                    <span
+                      data-readout-label
+                      className="text-slate-400 text-[9px] lg:text-[10px] uppercase tracking-wider rtl:tracking-normal block font-semibold"
+                    >
+                      {readout.label}
                     </span>
-                    <span className={`font-bold tabular-nums break-words block ${tItem.color || 'text-white'}`}>
-                      {tItem.value}
+                    <span
+                      data-readout-value
+                      className={`font-bold tabular-nums break-words block ${item.readoutColors?.[index] ?? 'text-white'}`}
+                    >
+                      {readout.valueIsCode ? <bdi dir="ltr">{readout.value}</bdi> : readout.value}
                     </span>
                   </div>
                 ))}
@@ -193,7 +195,7 @@ export function HomeRouteGate() {
           </div>
 
           <div className="pt-6 mt-6 border-t border-slate-800 flex items-center justify-between text-sm font-semibold text-sky-400 group-hover:text-sky-300 relative z-10">
-            <span className="font-mono tracking-wide">{item.cta}</span>
+            <span className="font-mono tracking-wide rtl:tracking-normal">{item.cta}</span>
             <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} />
           </div>
         </Card>
@@ -220,7 +222,7 @@ export function HomeRouteGate() {
               <div className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
                 <Icon className="w-6 h-6" />
               </div>
-              <span className={`text-[10px] font-mono uppercase tracking-wider font-bold border px-2.5 py-1 rounded-full ${item.badgeClass}`}>
+              <span className={`text-[10px] font-mono uppercase tracking-wider rtl:tracking-normal font-bold border px-2.5 py-1 rounded-full ${item.badgeClass}`}>
                 {item.badge}
               </span>
             </div>
@@ -235,7 +237,7 @@ export function HomeRouteGate() {
           </div>
 
           <div className="pt-4 mt-4 border-t border-slate-800 flex items-center justify-between text-xs font-semibold text-sky-400 group-hover:text-sky-300">
-            <span className="font-mono tracking-wide">{item.cta}</span>
+            <span className="font-mono tracking-wide rtl:tracking-normal">{item.cta}</span>
             <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} />
           </div>
         </Card>

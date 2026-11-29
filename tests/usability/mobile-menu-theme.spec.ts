@@ -86,6 +86,19 @@ for (const { name, theme, tone, panel, languages } of CASES) {
 
         // axe can only judge an opaque panel, so a light panel must leave nothing "incomplete" either:
         // that is what proves the check evaluated the links rather than skipping them.
+        //
+        // The panel is opaque and painted above the page, yet axe's own stacking model can rank a page
+        // element above it. When that element's edge crosses a menu link, axe calls the link
+        // "partially obscuring" and gives up, so the result depended on what the home page happened to
+        // place behind the open menu (a hero caption did, once the phone hero moved up by 32px). An
+        // opaque panel hides the page, so the page is hidden for the scan as well.
+        if (panel === 'light') {
+          const panelFill = await page.locator('#mobile-navigation').evaluate((element) => getComputedStyle(element).backgroundColor);
+          expect(panelFill, 'the light panel is opaque, so nothing behind it can change its contrast').toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+          await page.locator('main').evaluate((main) => {
+            (main as HTMLElement).style.visibility = 'hidden';
+          });
+        }
         const axe = await new AxeBuilder({ page }).include('#mobile-navigation').withTags(WCAG_A_AA_TAGS).analyze();
         const failing = axe.violations
           .filter((violation) => violation.id === 'color-contrast')

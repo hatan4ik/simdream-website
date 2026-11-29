@@ -4,10 +4,13 @@ import React from 'react';
 import { Compass, Gauge, MessageSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { HOME_READOUTS_COPY, HOME_TIMELINE_WAYPOINTS } from './home-readouts-copy';
 
 export function HomeHowItWorks() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const hiw = t.howItWorks;
+  // Step tags and phases are copy in the page language; the waypoint codes are the same everywhere.
+  const timeline = (HOME_READOUTS_COPY[language] ?? HOME_READOUTS_COPY.en).timeline;
 
   const steps = [
     {
@@ -15,32 +18,32 @@ export function HomeHowItWorks() {
       title: hiw.step1Title,
       desc: hiw.step1Desc,
       icon: Compass,
-      tag: 'BRIEFING ROOM',
-      wpt: 'WPT-01',
-      pfdBadge: 'NAV / PRE-FLT',
+      tag: timeline.steps[0].tag,
+      wpt: HOME_TIMELINE_WAYPOINTS[0],
+      phase: timeline.steps[0].phase,
     },
     {
       num: hiw.step2Number,
       title: hiw.step2Title,
       desc: hiw.step2Desc,
       icon: Gauge,
-      tag: 'LEAP-1B COCKPIT',
-      wpt: 'WPT-02',
-      pfdBadge: 'CMD / ACTIVE',
+      tag: timeline.steps[1].tag,
+      wpt: HOME_TIMELINE_WAYPOINTS[1],
+      phase: timeline.steps[1].phase,
     },
     {
       num: hiw.step3Number,
       title: hiw.step3Title,
       desc: hiw.step3Desc,
       icon: MessageSquare,
-      tag: 'PILOT DEBRIEF',
-      wpt: 'WPT-03',
-      pfdBadge: 'LOG / COMPLETE',
+      tag: timeline.steps[2].tag,
+      wpt: HOME_TIMELINE_WAYPOINTS[2],
+      phase: timeline.steps[2].phase,
     },
   ];
 
   return (
-    <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-950 border-t border-slate-900 relative overflow-hidden">
+    <section data-home-how-it-works className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-950 border-t border-slate-900 relative overflow-hidden">
       {/* Background radial atmosphere */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[300px] bg-sky-500/5 blur-[140px] rounded-full pointer-events-none" />
 
@@ -81,8 +84,8 @@ export function HomeHowItWorks() {
                     <div className="flex flex-col items-start gap-1">
                       <div className="flex items-center gap-1.5 border border-slate-800 bg-slate-950/70 px-2 py-0.5 rounded">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-                        <span className="text-[10px] font-mono font-bold text-slate-300 tracking-wider">
-                          {step.wpt}
+                        <span data-step-waypoint className="text-[10px] font-mono font-bold text-slate-300 tracking-wider">
+                          <bdi dir="ltr">{step.wpt}</bdi>
                         </span>
                       </div>
                       <div className="flex items-baseline gap-2">
@@ -93,7 +96,8 @@ export function HomeHowItWorks() {
                           {step.num}
                         </span>
                         <span
-                          className="text-[10px] font-mono tracking-widest text-slate-400 uppercase font-semibold"
+                          data-step-tag
+                          className="text-[10px] font-mono tracking-widest rtl:tracking-normal text-slate-400 uppercase font-semibold"
                           aria-hidden="true"
                         >
                           {step.tag}
@@ -104,9 +108,9 @@ export function HomeHowItWorks() {
 
                   {/* Waypoint Content Card with motion-safe hover elevation */}
                   <div className="w-full bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 space-y-3 transition-all duration-300 group-hover:border-slate-700/80 motion-safe:group-hover:-translate-y-1">
-                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 uppercase tracking-wider">
-                      <span>BOEING PFD STAGE</span>
-                      <span className="text-sky-400 font-bold">{step.pfdBadge}</span>
+                    <div className="flex items-center justify-between gap-3 text-[10px] font-mono text-slate-400 uppercase tracking-wider rtl:tracking-normal">
+                      <span data-step-phase-label>{timeline.phaseLabel}</span>
+                      <span data-step-phase className="text-sky-400 font-bold">{step.phase}</span>
                     </div>
                     <h3 className="text-xl font-bold text-white group-hover:text-sky-300 transition-colors">
                       {step.title}
