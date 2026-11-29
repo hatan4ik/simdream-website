@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { HOME_READOUTS_COPY, HOME_TIMELINE_WAYPOINTS, type HomeReadout } from '@/components/home/home-readouts-copy';
+import { LANGUAGES } from '@/lib/i18n/translations';
+
+// The home page readouts were English literals in all seven languages, and two of them stated things
+// the business says nowhere else ("1:1 HARDWARE PEGASUS", "TYPE-RATING COCKPIT"). They are copy now:
+// translated words, plus codes (designations and numbers) that are identical in every language.
+
+const HEBREW = /[֐-׿]/;
+const ARABIC = /[؀-ۿ]/;
+const CYRILLIC = /[Ѐ-ӿ]/;
+const languages = LANGUAGES.map((language) => language.code);
+
+const readoutsOf = (language: (typeof languages)[number]): HomeReadout[] => [
+  ...HOME_READOUTS_COPY[language].experiences,
+  ...HOME_READOUTS_COPY[language].pro,
+];
+const wordsOf = (language: (typeof languages)[number]): string[] => {
+  const copy = HOME_READOUTS_COPY[language];
+  return [
+    ...readoutsOf(language).flatMap((readout) => [readout.labelIsCode ? '' : readout.label, readout.valueIsCode ? '' : readout.value]),
+    copy.timeline.phaseLabel,
+    ...copy.timeline.steps.flatMap((step) => [step.tag, step.phase]),
+  ].filter(Boolean);
+};
+
+describe('home readouts copy', () => {
+  it('covers the seven languages with the same shape', () => {
+    expect(Object.keys(HOME_READOUTS_COPY).sort()).toEqual([...languages].sort());
+    for (const language of languages) {
+      const copy = HOME_READOUTS_COPY[language];
+      expect(copy.experiences).toHaveLength(4);
+      expect(copy.pro).toHaveLength(4);
+      expect(copy.timeline.steps).toHaveLength(HOME_TIMELINE_WAYPOINTS.length);
+      for (const text of wordsOf(language)) expect(text.trim(), language).not.toBe('');
+    }
+  });
+
+  it('keeps every code identical across languages, and marks the same cells as codes', () => {
+    const shape = (language: (typeof languages)[number]) =>
+      readoutsOf(language).map((readout) => [
+        readout.labelIsCode ? readout.label : null,
+        readout.valueIsCode ? readout.value : null,
+      ]);
+    for (const language of languages) expect(shape(language), language).toEqual(shape('en'));
+    const codes = shape('en').flat().filter(Boolean) as string[];
+    expect(codes.length).toBeGreaterThanOrEqual(6);
+    // A code must read the same everywhere: no Hebrew, Arabic or Cyrillic letters in it.
+    for (const code of codes) expect(code).not.toMatch(new RegExp(`${HEBREW.source}|${ARABIC.source}|${CYRILLIC.source}`));
+  });
+
+  it('translates the words: no language other than English shows the English label', () => {
+    const english = new Set(wordsOf('en'));
+    // French, Spanish and German share a few international words with English.
+    const shared = new Set(['Cockpit', 'Coaching', 'Phase', 'Airlines', 'Debriefing']);
+    for (const language of languages.filter((code) => code !== 'en')) {
+      const same = wordsOf(language).filter((text) => english.has(text) && !shared.has(text));
+      expect(same, language).toEqual([]);
+    }
+    for (const text of wordsOf('he')) expect(text, 'Hebrew copy is written in Hebrew').toMatch(HEBREW);
+    for (const text of wordsOf('ar')) expect(text, 'Arabic copy is written in Arabic').toMatch(ARABIC);
+    for (const text of wordsOf('ru')) expect(text, 'Russian copy is written in Russian').toMatch(CYRILLIC);
+  });
+
+  it('keeps scripts apart (AGENTS.md section 5 rule 2)', () => {
+    for (const text of wordsOf('ar')) expect(text).not.toMatch(HEBREW);
+    for (const text of wordsOf('he')) expect(text).not.toMatch(ARABIC);
+    for (const language of ['en', 'ru', 'fr', 'es', 'de'] as const) {
+      for (const text of wordsOf(language)) expect(text, language).not.toMatch(new RegExp(`${HEBREW.source}|${ARABIC.source}`));
+    }
+  });
+
+  it('states no certification, standard or unsupported hardware', () => {
+    for (const language of languages) {
+      const everything = JSON.stringify(HOME_READOUTS_COPY[language]);
+      expect(everything).not.toMatch(/pegasus/i);
+      expect(everything).not.toMatch(/type[- ]rating/i);
+      expect(everything).not.toMatch(/certif|licen[cs]e|logbook/i);
+    }
+  });
+});

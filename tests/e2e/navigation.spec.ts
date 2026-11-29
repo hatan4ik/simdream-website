@@ -77,8 +77,14 @@ test.describe('primary navigation', () => {
     await expect(page.getByRole('heading', { level: 1, name: /Command the\s+Boeing 737 MAX/ })).toBeVisible();
   });
 
+  // The footer is not rendered below `md` (components/layout/Footer.tsx, `hidden md:block`): on a phone
+  // its links live in the menu, which tests/e2e/mobile.spec.ts covers. CI runs the phone projects on
+  // that file only; these skips keep the whole folder green on a phone project too.
+  const FOOTER_IS_DESKTOP_ONLY = 'The footer is hidden below md; phones reach these links through the menu.';
+
   for (const target of FOOTER_NAV) {
-    test(`reaches ${target.path} from the footer`, async ({ page, chrome }) => {
+    test(`reaches ${target.path} from the footer`, async ({ page, chrome, isMobile }) => {
+      test.skip(isMobile, FOOTER_IS_DESKTOP_ONLY);
       await page.goto('/');
       await follow(chrome.footerLink(target.link), target.path);
 
@@ -97,7 +103,8 @@ test.describe('primary navigation', () => {
     { link: 'Fear of Flying Overcoming Course', slug: 'fear-of-flying-course', duration: 60 },
   ];
   for (const { link, slug, duration } of FOOTER_PACKAGES) {
-    test(`opens the booking engine on "${link}" from the footer`, async ({ page, chrome }) => {
+    test(`opens the booking engine on "${link}" from the footer`, async ({ page, chrome, isMobile }) => {
+      test.skip(isMobile, FOOTER_IS_DESKTOP_ONLY);
       await page.goto('/');
       await follow(chrome.footerLink(link), `/book?package=${slug}`);
 
@@ -111,7 +118,9 @@ test.describe('primary navigation', () => {
   test('offers the official social channels in the footer and hides the admin board from visitors', async ({
     page,
     chrome,
+    isMobile,
   }) => {
+    test.skip(isMobile, FOOTER_IS_DESKTOP_ONLY);
     await page.goto('/');
     for (const channel of ['Instagram', 'Facebook', 'YouTube']) {
       const social = chrome.footer.getByRole('link', { name: channel, exact: true });

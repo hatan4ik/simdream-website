@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { HOME_READOUTS_COPY } from '../../components/home/home-readouts-copy';
 import { expect, expectThemeApplied, LANGUAGES, preferLanguage, preferTheme, RTL_LANGUAGES, type Language, type UiTheme } from '../support/e2e';
 import { WCAG_A_AA_TAGS } from '../a11y/support/axe-baseline';
 import { test } from './support/fixtures';
@@ -223,18 +224,52 @@ test.describe('home route gate: seven languages in the three themes', () => {
   }
 });
 
-test.describe('home route gate: cockpit readouts', () => {
-  // The readouts are Latin-script aviation text. Inside a right-to-left paragraph the browser moves
-  // their leading digits to the far end ("ON-1 AIRLINE PILOT-1"), so they stay left-to-right (AGENTS.md §5.3).
-  for (const language of RTL_LANGUAGES) {
-    test(`${language}: the readouts of both anchors keep left-to-right order`, async ({ page, baseURL }) => {
+test.describe('home route gate: readouts', () => {
+  // A readout is a translated label with a value. Words follow the page language and direction;
+  // codes (designations and numbers) are identical in every language and stay left-to-right, so a
+  // right-to-left paragraph cannot move their digits ("ON-1 AIRLINE PILOT-1" was one result).
+  for (const language of LANGUAGES) {
+    test(`${language}: labels and values come from the page language, codes stay left-to-right`, async ({ page, baseURL }) => {
       await openHome(page, baseURL, language);
-      const panels = page.locator(`${GATE} a[data-route-card="anchor"] [data-route-telemetry]`);
-      await expect(panels).toHaveCount(2);
-      const directions = await panels.evaluateAll((all) =>
-        all.flatMap((panel) => [panel, ...panel.querySelectorAll('span')]).map((element) => getComputedStyle(element).direction)
-      );
-      expect([...new Set(directions)]).toEqual(['ltr']);
+      const pageDirection = RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
+      const copy = HOME_READOUTS_COPY[language];
+      for (const [href, readouts] of [
+        ['/experiences', copy.experiences],
+        ['/pro', copy.pro],
+      ] as const) {
+        const cells = await page.locator(`${GATE} a[href="${href}"] [data-route-telemetry] [data-readout]`).evaluateAll((all) =>
+          all.map((cell) => {
+            const part = (name: string) => {
+              const element = cell.querySelector(`[data-readout-${name}]`);
+              const code = element?.querySelector('bdi');
+              return {
+                text: (element?.textContent ?? '').trim(),
+                direction: element ? getComputedStyle(element).direction : null,
+                codeDirection: code ? getComputedStyle(code).direction : null,
+                codeText: (code?.textContent ?? '').trim(),
+              };
+            };
+            return { label: part('label'), value: part('value') };
+          })
+        );
+        expect(cells.map((cell) => [cell.label.text, cell.value.text]), href).toEqual(readouts.map((readout) => [readout.label, readout.value]));
+        for (const [index, readout] of readouts.entries()) {
+          for (const [part, isCode, text] of [
+            [cells[index].label, readout.labelIsCode, readout.label],
+            [cells[index].value, readout.valueIsCode, readout.value],
+          ] as const) {
+            expect(part.direction, `${href} "${text}" sits in the page direction`).toBe(pageDirection);
+            if (isCode) {
+              expect(part.codeText, `${href} "${text}" is isolated as a code`).toBe(text);
+              expect(part.codeDirection, `${href} "${text}" reads left-to-right`).toBe('ltr');
+            } else {
+              expect(part.codeDirection, `${href} "${text}" is ordinary copy`).toBeNull();
+            }
+          }
+        }
+      }
+      // Two readouts shipped in release 1.37.0 named hardware and a standard the business states nowhere.
+      await expect(page.locator(GATE)).not.toContainText(/pegasus|type-rating/i);
     });
   }
 });

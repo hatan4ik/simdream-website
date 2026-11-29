@@ -47,6 +47,7 @@ export function HomeFeaturedPackages() {
               <Card
                 key={pkg.id}
                 data-package-card
+                data-featured={isFlagship ? 'true' : 'false'}
                 glow={isFlagship}
                 borderAccent={isFlagship ? 'orange' : 'none'}
                 className={`flex flex-col justify-between relative overflow-hidden transition-all duration-200 ${
@@ -57,9 +58,10 @@ export function HomeFeaturedPackages() {
               >
                 <div className="space-y-5 p-2">
                   {/* The badge has its own row, so it cannot sit on the duration line or the title in any
-                      language. From `md` the row reserves two badge lines, so a card whose badge wraps to
-                      two lines (or has none) keeps its duration line level with its neighbours. */}
-                  <div data-package-badge className="flex justify-end items-start min-h-7 md:min-h-[2.375rem]">
+                      language. The row reserves the height a wrapped badge needs, so a card whose badge
+                      wraps (or has none) keeps its duration line level with its neighbours: three
+                      lines in the narrow three-column row from `md`, two from `lg`. */}
+                  <div data-package-badge className="flex justify-end items-start min-h-7 md:min-h-[3.375rem] lg:min-h-[2.375rem]">
                     {pkg.badge && <Badge variant={isFlagship ? 'orange' : 'slate'}>{pkg.badge}</Badge>}
                   </div>
                   <div className="space-y-1.5">
