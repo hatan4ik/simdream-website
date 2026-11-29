@@ -9,6 +9,7 @@ import {
   evaluateBirthdayField,
   findBookingBlocker,
   firstMissingConsent,
+  resolveBirthdayDiscountBaseIls,
   resolveBirthdayPathMode,
   type BirthdayFieldInputs,
 } from '@/lib/booking/client';
@@ -46,6 +47,25 @@ describe('resolveBirthdayPathMode', () => {
     [{ wixAuthoritative: true, isWixSubscriptionRedemption: true }, 'subscription'],
   ] as const)('%j is the %s path', (inputs, mode) => {
     expect(resolveBirthdayPathMode(inputs)).toBe(mode);
+  });
+});
+
+describe('resolveBirthdayDiscountBaseIls', () => {
+  it('uses the full subtotal on local checkout and the flight tier price on native Wix checkout', () => {
+    // Local checkout discounts the full subtotal (base + Extra Seat).
+    expect(
+      resolveBirthdayDiscountBaseIls({ canUseWixNativeCheckout: false, subtotalIls: 940, basePriceIls: 490, effectiveTierPriceIls: 850 })
+    ).toBe(940);
+    // Native Wix checkout discounts only the flight tier because Wix adds native Extra Seat on top of calculatedPrice.
+    expect(
+      resolveBirthdayDiscountBaseIls({ canUseWixNativeCheckout: true, subtotalIls: 940, basePriceIls: 490, effectiveTierPriceIls: 850 })
+    ).toBe(850);
+    expect(
+      resolveBirthdayDiscountBaseIls({ canUseWixNativeCheckout: true, subtotalIls: 780, basePriceIls: 690 })
+    ).toBe(690);
+    expect(
+      resolveBirthdayDiscountBaseIls({ canUseWixNativeCheckout: true, subtotalIls: 1290, basePriceIls: 490, effectiveTierPriceIls: 1200 })
+    ).toBe(1200);
   });
 });
 

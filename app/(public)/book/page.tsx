@@ -60,7 +60,7 @@ function BookContent() {
   const { currentStep, setCurrentStep } = useBookingStep(isNoiseFreeBooking);
 
   const manifestInput = { activePackage, selectedSlot, selectedAddons, scopedAddons: selection.scopedAddons };
-  const { subtotalIls, upgradePromo } = useBookingManifest(manifestInput, 0);
+  const { basePriceIls, subtotalIls, upgradePromo } = useBookingManifest(manifestInput, 0);
   const effectivePackageId = upgradePromo?.isPromoActive ? upgradePromo.effectivePackageId : activePackage.id;
   const { canUseWixNativeCheckout, requiresUnsupportedLocalCheckout } = resolveCheckoutMode({
     isWixSubscriptionRedemption,
@@ -75,6 +75,8 @@ function BookContent() {
     packageId: effectivePackageId,
     flightDate: selectedDate,
     subtotalIls,
+    basePriceIls,
+    effectiveTierPriceIls: upgradePromo?.isPromoActive ? upgradePromo.effectiveTierPriceIls : undefined,
     wixAuthoritative: schedule.wixBookingsAuthoritative,
     canUseWixNativeCheckout,
     isWixSubscriptionRedemption,

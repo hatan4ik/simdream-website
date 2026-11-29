@@ -67,6 +67,11 @@ const GROUP_IDS_BY_PACKAGE: Readonly<Record<string, Readonly<Record<AddOnGroupKi
     trios: '68fbc811-7d12-466c-aca1-8ee3f0699737',
     guests: '7f64dd49-af54-4af1-93fc-ff9099f0f67b',
   },
+  'pkg-grand-120': {
+    mission: 'd20f6d61-1268-4878-b1b5-06463706feae',
+    trios: 'c69ce01b-f72e-4027-8ec0-dd0d58c1523a',
+    guests: '08c84946-5cd7-4090-8b33-13e839f68081',
+  },
 };
 
 export const WIX_NATIVE_ADDON_PACKAGE_IDS: readonly string[] = Object.keys(GROUP_IDS_BY_PACKAGE);

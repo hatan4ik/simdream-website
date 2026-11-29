@@ -40,6 +40,23 @@ export function resolveBirthdayPathMode(inputs: {
   return inputs.wixBirthdayPricingProviderEnabled ? 'wix-pricing' : 'wix';
 }
 
+/**
+ * The amount the birthday percentage applies to on `/book`.
+ * - Local Stripe checkout discounts the whole subtotal (flight + add-ons).
+ * - Native Wix checkout prices only the flight service through Wix's Bookings Pricing Provider and
+ *   adds standalone native add-ons (such as Extra Seat, ₪90) on top, so previewing on the flight
+ *   tier price keeps `/book` and Wix Hosted Checkout 1:1 to the shekel.
+ */
+export function resolveBirthdayDiscountBaseIls(inputs: {
+  canUseWixNativeCheckout: boolean;
+  subtotalIls: number;
+  basePriceIls: number;
+  effectiveTierPriceIls?: number;
+}): number {
+  if (!inputs.canUseWixNativeCheckout) return inputs.subtotalIls;
+  return inputs.effectiveTierPriceIls ?? inputs.basePriceIls;
+}
+
 function shiftYears(date: CivilDate, years: number): CivilDate {
   const year = date.year + years;
   return { year, month: date.month, day: Math.min(date.day, daysInMonth(year, date.month)) };

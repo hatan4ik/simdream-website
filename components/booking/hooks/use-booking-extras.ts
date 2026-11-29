@@ -1,6 +1,6 @@
 'use client';
 
-import { buildCheckoutExtraPayload, buildWixConsentNote } from '@/lib/booking/client';
+import { buildCheckoutExtraPayload, buildWixConsentNote, resolveBirthdayDiscountBaseIls } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingBirthday } from './use-booking-birthday';
 import { useBookingConsent } from './use-booking-consent';
@@ -11,6 +11,10 @@ interface UseBookingExtrasArgs {
   flightDate: string;
   /** Registry subtotal in whole shekels, before any voucher or discount. */
   subtotalIls: number;
+  /** Base flight tier price in whole shekels (before add-ons). */
+  basePriceIls: number;
+  /** Effective upgraded flight tier price in whole shekels when a mission promo upgrade is active. */
+  effectiveTierPriceIls?: number;
   wixAuthoritative: boolean;
   canUseWixNativeCheckout: boolean;
   isWixSubscriptionRedemption: boolean;
@@ -26,7 +30,15 @@ interface UseBookingExtrasArgs {
  */
 export function useBookingExtras(args: UseBookingExtrasArgs) {
   const { language } = useLanguage();
-  const birthday = useBookingBirthday(args);
+  const birthday = useBookingBirthday({
+    ...args,
+    subtotalIls: resolveBirthdayDiscountBaseIls({
+      canUseWixNativeCheckout: args.canUseWixNativeCheckout,
+      subtotalIls: args.subtotalIls,
+      basePriceIls: args.basePriceIls,
+      effectiveTierPriceIls: args.effectiveTierPriceIls,
+    }),
+  });
   const consent = useBookingConsent();
 
   /** The first thing missing, as a localized message; the first invalid control takes focus, every error shows. */

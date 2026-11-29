@@ -169,6 +169,31 @@ describe('Wix Bookings birthday price calculator', () => {
     ).resolves.toEqual({ ok: true, calculatedPrice: 722, birthdayApplied: true });
   });
 
+  it('issues and prices a 15% birthday claim for pkg-grand-120 (120m, ₪1,200 → ₪1,020)', async () => {
+    const claim120 = await issueWixBirthdayPricingClaim(
+      { packageId: 'pkg-grand-120', birthDate: '1990-11-25', flightDate: '2026-11-14', ...PILOT },
+      { config: CONFIG, now: NOW, today: '2026-11-01' }
+    );
+    expect(claim120).toMatchObject({ ok: true, applied: true });
+    if (!claim120.ok || !claim120.applied) throw new Error('expected an eligible 120m birthday claim');
+    await expect(
+      calculateWixBirthdayBookingPrice(
+        {
+          bookedEntity: {
+            slot: {
+              serviceId: wixServiceIdFor('pkg-grand-120')!,
+              startDate: '2026-11-14T09:30:00.000Z',
+              timezone: 'Asia/Jerusalem',
+            },
+          },
+          additionalFields: [{ id: claim120.fieldId, value: claim120.token }],
+          contactDetails: PILOT_CONTACT,
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toEqual({ ok: true, calculatedPrice: 1020, birthdayApplied: true });
+  });
+
   it('fails closed when a claim is bound to a different flight date or service', async () => {
     const token = await createWixBirthdayPricingClaim({
       packageId: 'pkg-captain-60',
@@ -483,6 +508,7 @@ describe('Wix pricing provider binds every priced booking to a departure the cal
     'pkg-promo-45': '10:00',
     'pkg-captain-60': '10:15',
     'pkg-ultimate-90': '10:45',
+    'pkg-grand-120': '11:30',
     'pkg-pro-60': '10:15',
     'pkg-pro-90': '10:45',
     'pkg-assessment-prep-120': '11:30',
