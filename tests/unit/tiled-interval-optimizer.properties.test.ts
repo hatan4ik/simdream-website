@@ -78,7 +78,8 @@ function bestCompatibleValue({ date, existingBookings, requests }: CapacityOptim
         (choice, i) =>
           choice.start >= openMinutes &&
           choice.end <= closeMinutes &&
-          (choice.request.durationMinutes !== 45 || is45MinutePromoDay(date)) &&
+          (choice.request.durationMinutes !== 45 ||
+            (is45MinutePromoDay(date) && choice.start >= 10 * 60 && choice.start <= 18 * 60)) &&
           !existing.some((interval) => overlaps(interval, choice)) &&
           !chosen.slice(i + 1).some((other) => overlaps(other, choice))
       );

@@ -5,7 +5,6 @@ import {
   evaluateDailyEfficiency,
   generateKantorovichSlots,
   getDayOperatingConfig,
-  getKantorovichPricing,
   getReservedMinutesForFlight,
   is45MinutePromoDay,
   minutesToTime,
@@ -44,10 +43,8 @@ function safeStarts(date: string, duration: number, bookings: readonly Booking[]
   for (let start = config.openMinutes; start + reserved <= config.closeMinutes; start += 15) {
     const interval = { start, end: start + reserved };
     if (live.some((booked) => overlaps(booked, interval))) continue;
-    if (
-      duration === 45 &&
-      (!is45MinutePromoDay(date) || getKantorovichPricing(45, start, config.isSaturday).isPrimeTime)
-    ) {
+    // The promotion departs 10:00-18:00 inclusive on its days; stated here independently of the engine.
+    if (duration === 45 && (!is45MinutePromoDay(date) || start < 10 * 60 || start > 18 * 60)) {
       continue;
     }
     const candidate = makeBooking({ bookingDate: date, startTime: minutesToTime(start), durationMinutes: duration });

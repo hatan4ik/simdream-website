@@ -4925,7 +4925,7 @@ const PROMO_45_TRANSLATIONS: LocalizedRecord<{
     badge: 'Discounted Promotion • Sun–Tue • Until 18:00',
     shortDesc: 'A special Sun–Tue daytime tariff (10:00–18:00). A 45-minute flight with two landings and custom weather.',
     description:
-      'Available Sunday through Tuesday before 18:00. Enjoy 45 minutes of pure cockpit flight time with a full takeoff, circuit navigation, and two approaches at international airports.',
+      'Available Sunday through Tuesday, departures from 10:00 to 18:00. Enjoy 45 minutes of pure cockpit flight time with a full takeoff, circuit navigation, and two approaches at international airports.',
     features: [
       '45 Minutes pilot-in-command flight time',
       'Available Sunday–Tuesday during daytime hours (10:00–18:00)',
@@ -4939,7 +4939,7 @@ const PROMO_45_TRANSLATIONS: LocalizedRecord<{
     badge: 'מבצע מוזל • א׳–ג׳ • עד 18:00',
     shortDesc: 'תעריף מיוחד לימי א׳–ג׳ בשעות היום (10:00–18:00). חוויית טיסה של 45 דקות הכוללת שתי נחיתות ומזג אוויר מותאם.',
     description:
-      'זמין בימי א׳–ג׳ עד 18:00. 45 דקות טיסה מלאות בקוקפיט המאפשרות לבצע המראה מלאה, ניווט וגישה לשתי נחיתות בשדות תעופה בינלאומיים.',
+      'זמין בימי א׳–ג׳, יציאות בין 10:00 ל-18:00. 45 דקות טיסה מלאות בקוקפיט המאפשרות לבצע המראה מלאה, ניווט וגישה לשתי נחיתות בשדות תעופה בינלאומיים.',
     features: [
       '45 דקות זמן הטסה נטו כקברניט',
       'זמין בימי א׳–ג׳ בשעות היום בלבד (10:00–18:00)',
@@ -4953,7 +4953,7 @@ const PROMO_45_TRANSLATIONS: LocalizedRecord<{
     badge: 'Промо со скидкой • Вс–Вт • До 18:00',
     shortDesc: 'Специальный тариф по воскресеньям–вторникам (10:00–18:00). 45 минут полёта, два захода на посадку и выбор погоды.',
     description:
-      'Доступно с воскресенья по вторник до 18:00. 45 минут чистого полёта в кабине для полноценного взлёта, маршрута по кругу и двух посадок в международных аэропортах.',
+      'Доступно с воскресенья по вторник, начало с 10:00 до 18:00. 45 минут чистого полёта в кабине для полноценного взлёта, маршрута по кругу и двух посадок в международных аэропортах.',
     features: [
       '45 минут чистого времени за штурвалом',
       'Действует по воскресеньям–вторникам днём (10:00–18:00)',
@@ -4967,7 +4967,7 @@ const PROMO_45_TRANSLATIONS: LocalizedRecord<{
     badge: 'Promotion • Dim–Mar • Jusqu’à 18h00',
     shortDesc: 'Tarif spécial du dimanche au mardi (10h00–18h00). 45 minutes de vol, deux atterrissages et météo au choix.',
     description:
-      'Disponible du dimanche au mardi avant 18h00. Profitez de 45 minutes de vol pur aux commandes avec un décollage complet, un tour de piste et deux approches sur des aéroports internationaux.',
+      'Disponible du dimanche au mardi, départs de 10h00 à 18h00. Profitez de 45 minutes de vol pur aux commandes avec un décollage complet, un tour de piste et deux approches sur des aéroports internationaux.',
     features: [
       '45 minutes de vol commandant de bord',
       'Disponible du dimanche au mardi en journée (10h00–18h00)',
@@ -4981,7 +4981,7 @@ const PROMO_45_TRANSLATIONS: LocalizedRecord<{
     badge: 'عرض مخفّض • الأحد–الثلاثاء • حتى 18:00',
     shortDesc: 'تعرفة خاصة من الأحد إلى الثلاثاء (10:00–18:00). جلسة طيران لمدة 45 دقيقة تشمل هبوطين كاملين وأجواء مناخية مخصصة.',
     description:
-      'متاحة من الأحد إلى الثلاثاء قبل 18:00. استمتع بـ 45 دقيقة من الطيران الصافي في قمرة القيادة تشمل إقلاعاً كاملاً وملاحة وهبوطين في مطارات دولية.',
+      'متاحة من الأحد إلى الثلاثاء، ومواعيد البدء من 10:00 إلى 18:00. استمتع بـ 45 دقيقة من الطيران الصافي في قمرة القيادة تشمل إقلاعاً كاملاً وملاحة وهبوطين في مطارات دولية.',
     features: [
       '45 دقيقة طيران فعلي كقائد طائرة',
       'متاح من الأحد إلى الثلاثاء خلال ساعات النهار (10:00–18:00)',
@@ -4995,7 +4995,7 @@ const PROMO_45_TRANSLATIONS: LocalizedRecord<{
     badge: 'Promoción • Dom–Mar • Hasta las 18:00',
     shortDesc: 'Tarifa especial de domingo a martes (10:00–18:00). 45 minutos de vuelo con dos aterrizajes y clima a medida.',
     description:
-      'Disponible de domingo a martes antes de las 18:00. Disfruta de 45 minutos de vuelo en cabina con despegue completo, navegación en circuito y dos aproximaciones en aeropuertos internacionales.',
+      'Disponible de domingo a martes, con salidas de 10:00 a 18:00. Disfruta de 45 minutos de vuelo en cabina con despegue completo, navegación en circuito y dos aproximaciones en aeropuertos internacionales.',
     features: [
       '45 minutos de vuelo como piloto al mando',
       'Disponible de domingo a martes en horario diurno (10:00–18:00)',
@@ -5009,7 +5009,7 @@ const PROMO_45_TRANSLATIONS: LocalizedRecord<{
     badge: 'Aktionsangebot • So–Di • Bis 18:00',
     shortDesc: 'Sondertarif für Sonntag bis Dienstag tagsüber (10:00–18:00). Ein 45-Minuten-Flug mit zwei Landungen und Wunschwetter.',
     description:
-      'Verfügbar von Sonntag bis Dienstag vor 18:00 Uhr. Genießen Sie 45 Minuten reine Cockpit-Flugzeit mit vollständigem Start, Platzrunde und zwei Anflügen an internationalen Flughäfen.',
+      'Verfügbar von Sonntag bis Dienstag, Startzeiten von 10:00 bis 18:00 Uhr. Genießen Sie 45 Minuten reine Cockpit-Flugzeit mit vollständigem Start, Platzrunde und zwei Anflügen an internationalen Flughäfen.',
     features: [
       '45 Minuten Flugzeit als Pilot-in-Command',
       'Verfügbar Sonntag–Dienstag tagsüber (10:00–18:00)',

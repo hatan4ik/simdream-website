@@ -51,7 +51,7 @@ Production-grade website, multi-step booking engine, Amazon-style flight storefr
    - **Core Reservation Mapping (Under the Hood)**: capacity is reserved through the server's canonical duration map (`30m -> 45m`, `45m -> 60m`, `60m -> 75m`, `90m -> 105m`, `120m -> 150m`); integrations must not infer the buffer themselves.
    - **Tariff Matrix & Promotional Tier Upgrade Ladder**:
      - `30 min Discovery Flight` (`45m` block): `₪450` (Guided takeoff, hands-on flight and landing; customizable in Step 2).
-     - `45 min Promo` (`60m` block): `₪490` (`₪8.17/min` — available Sunday–Tuesday before 18:00; outside that window it remains visible with zero available slots rather than disappearing).
+     - `45 min Promo` (`60m` block): `₪490` (`₪8.17/min` — available Sunday–Tuesday, departures 10:00–18:00; outside that window it remains visible with zero available slots rather than disappearing).
      - `60 min Standard` (`75m` block): `₪690` (`₪9.20/min` — base anchor slot).
      - `90 min Long` (`105m` block): `₪850` flat all day (`₪8.10/min` — no evening or weekend surcharge).
      - `120 min Grand Captain's Odyssey` (`150m` double block): `₪1,200` (`₪8.00/min` — consumer 2-hour flagship; `₪1,412` anchor / `≥15% OFF` when reached via promotional upgrades).

@@ -40,8 +40,8 @@ export const SIMULATOR_PACKAGES: SimulatorPackage[] = [
     daytimeOnly: true,
     kantorovichVar: 'x2',
     yieldPerMinIls: 8.17,
-    shortDesc: 'Discounted promotion tariff, Sunday–Tuesday before 18:00. A 45-minute flight session with two landings and weather scenarios.',
-    description: 'Available Sunday through Tuesday before 18:00. Enjoy 45 minutes of pure cockpit flight time, allowing you to complete a full takeoff, circuit navigation, and two approaches at international airports.',
+    shortDesc: 'Discounted promotion tariff, Sunday–Tuesday, departures 10:00–18:00. A 45-minute flight session with two landings and weather scenarios.',
+    description: 'Available Sunday through Tuesday, departures from 10:00 to 18:00. Enjoy 45 minutes of pure cockpit flight time, allowing you to complete a full takeoff, circuit navigation, and two approaches at international airports.',
     featured: false,
     badge: 'Discounted Promotion • Sun–Tue • Until 18:00',
     features: [

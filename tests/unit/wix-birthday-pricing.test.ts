@@ -475,7 +475,7 @@ describe('Wix pricing provider reads the flight date and tariff on the Israel cl
 });
 
 describe('Wix pricing provider binds every priced booking to a departure the calendar offers', () => {
-  // A Tuesday in Israel standard time (UTC+2), so the 45-minute Discounted Promotion is on sale before 18:00.
+  // A Tuesday in Israel standard time (UTC+2), so the 45-minute Discounted Promotion departs 10:00-18:00.
   const GRID_DAY = '2026-11-10';
   // The second departure of each package's empty-day cadence: 09:00 plus one reserved block.
   const SECOND_DEPARTURE: Readonly<Record<string, string>> = {
@@ -543,9 +543,18 @@ describe('Wix pricing provider binds every priced booking to a departure the cal
     ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
   });
 
-  it('rejects the 45-minute promotion outside its Sunday-Tuesday daytime grid', async () => {
+  it('prices the 45-minute promotion at its 18:00 last departure', async () => {
     await expect(
       calculateWixBookingPrice(slotAt('pkg-promo-45', israelTime('18:00')), { config: CONFIG, now: NOW })
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 490 });
+  });
+
+  it('rejects the 45-minute promotion outside its Sunday-Tuesday 10:00-18:00 window', async () => {
+    await expect(
+      calculateWixBookingPrice(slotAt('pkg-promo-45', israelTime('19:00')), { config: CONFIG, now: NOW })
+    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
+    await expect(
+      calculateWixBookingPrice(slotAt('pkg-promo-45', israelTime('09:00')), { config: CONFIG, now: NOW })
     ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
     await expect(
       calculateWixBookingPrice(slotAt('pkg-promo-45', '2026-11-13T08:00:00.000Z'), { config: CONFIG, now: NOW })

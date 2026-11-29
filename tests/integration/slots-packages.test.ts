@@ -224,7 +224,10 @@ describe('GET /api/slots', () => {
           expect(slot.totalReservedMinutes).toBe(RESERVED_MINUTES[minutes]);
           expect(toMinutes(slot.startTime)).toBeGreaterThanOrEqual(open);
           expect(toMinutes(slot.startTime) + slot.totalReservedMinutes).toBeLessThanOrEqual(close);
-          if (minutes === 45) expect(toMinutes(slot.startTime)).toBeLessThan(18 * 60);
+          if (minutes === 45) {
+            expect(toMinutes(slot.startTime)).toBeGreaterThanOrEqual(10 * 60);
+            expect(toMinutes(slot.startTime)).toBeLessThanOrEqual(18 * 60);
+          }
         }
       }),
       { numRuns: 120 }

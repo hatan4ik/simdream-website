@@ -390,34 +390,38 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
 });
 
 describe('daytime promo (45 minutes)', () => {
-  it('is never offered at or after 18:00 on its eligible promotion days', () => {
-    let prime = 0;
+  const FIRST_START = 10 * 60;
+  const LAST_START = 18 * 60;
+
+  it('departs only from 10:00 to 18:00 inclusive on its eligible promotion days', () => {
+    let outside = 0;
     fc.assert(
       fc.property(dateArb, bookingStepsArb, (date, steps) => {
         if (!is45MinutePromoDay(date)) return;
-        const primeSlots = generateKantorovichSlots(date, 45, bookEngineOfferedSlots(date, steps)).filter(
-          (slot) => timeToMinutes(slot.startTime) >= PRIME_TIME_START
-        );
-        prime += primeSlots.length;
-        for (const slot of primeSlots) {
-          expect(slot).toMatchObject({ available: false, disabledReason: 'daytime_only_promo', isPrimeTime: true });
+        const closed = generateKantorovichSlots(date, 45, bookEngineOfferedSlots(date, steps)).filter((slot) => {
+          const start = timeToMinutes(slot.startTime);
+          return start < FIRST_START || start > LAST_START;
+        });
+        outside += closed.length;
+        for (const slot of closed) {
+          expect(slot).toMatchObject({ available: false, disabledReason: 'daytime_only_promo' });
         }
       }),
       RUNS
     );
-    expect(prime).toBeGreaterThan(100);
+    expect(outside).toBeGreaterThan(100);
   });
 
-  it('keeps the evening promo departures listed as unavailable instead of hiding them', () => {
+  it('keeps the departures outside the window listed as unavailable instead of hiding them', () => {
     const slots = generateKantorovichSlots(WEEKDAY_DATES.sunday, 45, []);
-    for (const time of ['18:00', '19:00', '20:00', '21:00', '22:00']) {
+    for (const time of ['09:00', '19:00', '20:00', '21:00', '22:00']) {
       expect(slotAt(slots, time)).toMatchObject({ available: false, disabledReason: 'daytime_only_promo' });
     }
   });
 
-  it('offers the promo on its 60-minute reserved cadence on an open weekday', () => {
+  it('offers the promo on its 60-minute reserved cadence, with 18:00 as the last departure', () => {
     const slots = generateKantorovichSlots(WEEKDAY_DATES.tuesday, 45, []);
-    expect(availableStarts(slots)).toEqual(['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00']);
+    expect(availableStarts(slots)).toEqual(['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00']);
     expect(slotAt(slots, '16:00')?.smartRecommendation).toBe('daytime_promo_fit');
     expect(slotAt(slots, '13:00')?.totalReservedMinutes).toBe(60);
   });
