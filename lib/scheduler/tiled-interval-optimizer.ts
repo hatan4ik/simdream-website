@@ -7,6 +7,7 @@ import {
   minutesToTime,
   timeToMinutes,
 } from './kantorovich-engine';
+import { isWithin45MinutePromoWindow } from './promo-45-window';
 
 /**
  * A bounded, exact allocator for admin-only draft requests.
@@ -157,7 +158,7 @@ function prepareCandidates(input: CapacityOptimizationInput, existing: ReservedI
           (candidate) =>
             candidate.start >= config.openMinutes &&
             candidate.end <= config.closeMinutes &&
-            (request.durationMinutes !== 45 || isPromoDay) &&
+            (request.durationMinutes !== 45 || (isPromoDay && isWithin45MinutePromoWindow(candidate.start))) &&
             !existing.some((interval) => intervalsOverlap(candidate, interval))
         )
         .sort((a, b) => a.start - b.start);

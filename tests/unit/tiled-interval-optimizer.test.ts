@@ -63,3 +63,17 @@ test('draft optimizer refuses schedules that make orphan capacity worse', () => 
   assert.deepEqual(preview.unallocatedRequestIds, ['creates-30-minute-tail']);
   assert.equal(preview.recommendations.length, 0);
 });
+
+test('draft optimizer places the 45-minute promotion only from 10:00 to 18:00', () => {
+  const preview = optimizeTiledCapacity({
+    date: '2026-10-25',
+    existingBookings: [],
+    requests: [
+      { id: 'too-early', durationMinutes: 45, valueIls: 490, candidateStartTimes: ['09:00'] },
+      { id: 'too-late', durationMinutes: 45, valueIls: 490, candidateStartTimes: ['19:00'] },
+      { id: 'last-departure', durationMinutes: 45, valueIls: 490, candidateStartTimes: ['18:00'] },
+    ],
+  });
+
+  assert.deepEqual(preview.recommendations.map((recommendation) => recommendation.requestId), ['last-departure']);
+});

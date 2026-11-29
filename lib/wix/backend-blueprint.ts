@@ -55,7 +55,8 @@ export interface WixServiceBlueprintSpec {
   type: 'APPOINTMENT';
   daytimePromoWindow: {
     days: readonly ('SUN' | 'MON' | 'TUE')[];
-    beforeLocalTime: '18:00';
+    firstDepartureLocalTime: '10:00';
+    lastDepartureLocalTime: '18:00';
   } | null;
 }
 
@@ -137,7 +138,7 @@ const SERVICE_BLUEPRINTS: readonly WixServiceBlueprintSpec[] = SIMULATOR_PACKAGE
     type: 'APPOINTMENT',
     daytimePromoWindow:
       pkg.id === 'pkg-promo-45'
-        ? { days: ['SUN', 'MON', 'TUE'] as const, beforeLocalTime: '18:00' as const }
+        ? { days: ['SUN', 'MON', 'TUE'] as const, firstDepartureLocalTime: '10:00' as const, lastDepartureLocalTime: '18:00' as const }
         : null,
   };
 });

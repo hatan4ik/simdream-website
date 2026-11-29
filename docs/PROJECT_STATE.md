@@ -24,7 +24,8 @@ Facts here are checked against the repo; where a number is a measurement, the co
 
 ## In progress
 
-- **Dynamic start times while the Wix pricing provider is on (branch `devel/provider-dynamic-starts`, in a pull request, not released):** staging, where the provider is on, offers only fixed-grid starts (found by the owner on 2026-11-28: 90 minutes at 10:45 after a 09:00-10:00 booking, instead of 10:15). The change makes the calendar re-anchor again and the provider price from the same list. Staging keeps the old behaviour until it is merged and published. Still to prove on staging: a re-anchored start completes checkout with the Wix price. `devel/fix-birthday-checkout-bugs` edits the same pricing file in other places.
+- **45-minute promotion departs 10:00–18:00 inclusive (branch `devel/promo-45-window`, in review).** Owner decisions of 2026-11-29 that the app does not follow yet: the Wix buffer on the consumer services stays 0, and the Wix hours are the source of truth (`docs/DECISIONS.md`, "Open").
+- **Dynamic start times while the Wix pricing provider is on (merged, PR #388, not yet released):** staging, where the provider is on, offers only fixed-grid starts (found by the owner on 2026-11-28: 90 minutes at 10:45 after a 09:00-10:00 booking, instead of 10:15). The change makes the calendar re-anchor again and the provider price from the same list. Staging keeps the old behaviour until it is merged and published. Still to prove on staging: a re-anchored start completes checkout with the Wix price. `devel/fix-birthday-checkout-bugs` edits the same pricing file in other places.
 - **Performance audit, Batch A (first paint) merged (#339, release 1.34.1):** First-time and Hebrew visitors no longer wait for hydration to see the page (mobile-emulated first paint 3788 ms to 1288 ms). Batch B shipped separately (next bullet); the rest of the audit is awaiting the owner's go-ahead.
 - **Performance audit, Batch B (reliability) merged (#341, release 1.34.2):** Deadlines on idempotent outbound reads (none on writes), overlapped member and voucher reads in checkout, concurrent efficiency read in Wix-mode `/api/slots`, the voucher confirmation email through `after()`. Still to verify on the deployed staging Worker once the release is published: `AbortSignal.timeout` and `after()`. Approved by the owner on 2026-11-26 and being done one PR at a time (next bullet): bookings read scope, bundle splitting, admin lockout pre-check, throttling the Wix routes, choosing the auth provider by token shape.
 - **Performance audit, bounded bookings read, merged (#345):** Availability, the efficiency report, the reschedule check and the admin optimizer preview read one day's bookings from the database instead of the whole table.
@@ -51,4 +52,4 @@ Open items with owners and details are listed in `docs/DECISIONS.md`.
 
 ## Last updated
 
-2026-11-28 (UTC)
+2026-11-29 (UTC)

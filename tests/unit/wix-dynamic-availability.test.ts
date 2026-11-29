@@ -168,3 +168,19 @@ describe('the engine rule for the time left next to a departure', () => {
     expect(midday90.find((slot) => slot.startTime === '14:00')?.available).toBe(false);
   });
 });
+
+describe('the 45-minute promotion window against a Wix list', () => {
+  it('offers 10:00 through 18:00 on an empty Sunday when Wix lists starts until 22:15', async () => {
+    const date = '2026-11-22';
+    const wix: WixTimeSlot[] = [];
+    for (let start = timeToMinutes('10:00'); start <= timeToMinutes('22:15'); start += 5) {
+      wix.push({
+        localStartDate: `${date}T${minutesToTime(start)}:00`,
+        localEndDate: `${date}T${minutesToTime(start + 45)}:00`,
+        bookable: true,
+      });
+    }
+    const offered = open(await getWixBackedKantorovichSlots(date, 45, wix));
+    expect(offered).toEqual(['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00']);
+  });
+});

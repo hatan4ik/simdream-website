@@ -165,14 +165,14 @@ The scheduling system is defined in [`KANTOROVICH_SCHEDULER_SPEC.md`](KANTOROVIC
 ### Capacity Buffer Map
 Always reserve operating capacity via `getReservedMinutesForFlight()`:
 - `30 min` flight &rarr; `45 min` reserved block
-- `45 min` flight &rarr; `60 min` reserved block (Discounted Promotion, `< 18:00` Sunday–Tuesday only)
+- `45 min` flight &rarr; `60 min` reserved block (Discounted Promotion, Sunday–Tuesday only, departures `10:00`–`18:00` inclusive)
 - `60 min` flight &rarr; `75 min` reserved block
 - `90 min` flight &rarr; `105 min` reserved block
 - `120 min` flight &rarr; `150 min` reserved block
 - `240 min` workshop &rarr; `255 min` reserved block
 
 ### Operating Window
-- **Sunday–Saturday**: `09:00–24:00` (900 min). This mirrors the Wix Bookings business schedule and the Nathanel S staff schedule.
+- **Sunday–Saturday**: `09:00–24:00` (900 min). This is the window the app assumes. The Wix Bookings hours are the source of truth (owner decision, 2026-11-29); they differ per service and from this window, and the app does not read them yet (`docs/DECISIONS.md`, "Open").
 - Saturday retains its `saturday_prime` operating-window metadata and forbids the Sunday–Tuesday-only 45m promotion; all package tariffs (including 90m at ₪850) run flat all day with no evening or weekend surcharge.
 
 ### Duration-Aware Cadence (product decision)

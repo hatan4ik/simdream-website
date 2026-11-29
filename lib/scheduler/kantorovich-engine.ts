@@ -9,6 +9,7 @@ import {
 } from '@/types';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { hasDeparted } from './israel-clock';
+import { isWithin45MinutePromoWindow } from './promo-45-window';
 
 export const TURNAROUND_MINUTES = 15;
 
@@ -140,7 +141,7 @@ export function canTileIntervalZeroWaste(
 /**
  * Dynamic Shadow Pricing per Kantorovich Model:
  * - 30 min (45m reserved): 450 ILS (10.00 ILS/min)
- * - 45 min Promo (60m reserved): 490 ILS (8.17 ILS/min) - Strictly daytime (< 18:00)
+ * - 45 min Promo (60m reserved): 490 ILS (8.17 ILS/min) - Departures 10:00-18:00 only
  * - 60 min Standard (75m reserved): 690 ILS (9.20 ILS/min)
  * - 90 min Long (105m reserved): 850 ILS flat all day (8.10 ILS/min)
  * - 120 min Grand Consumer (150m reserved): 1200 ILS (8.00 ILS/min)
@@ -302,8 +303,7 @@ export type ReservedBooking = Pick<Booking, 'bookingDate' | 'startTime' | 'endTi
  * - A 09:00-24:00 operating window, Sunday through Saturday
  * - 150-minute block Smart Pairing (e.g. 30m at 18:00 -> highlights 18:45 for 90m)
  * - Anti-Gap Zero-Waste protection (disables slots that create 15m/30m/un-tileable orphan windows)
- * - Discounted Promotion rule (45m is sold Sunday–Tuesday before 18:00 only;
- *   90m runs flat at 850 ILS across daytime and evening/weekend)
+ * - Discounted Promotion: 45m departs Sunday–Tuesday 10:00-18:00; 90m is a flat 850 ILS
  */
 export function generateKantorovichSlots(
   dateString: string,
@@ -389,7 +389,7 @@ export function generateKantorovichSlots(
       continue;
     }
 
-    // 2. The discounted 45-minute promotion only runs Sunday–Tuesday, before 18:00.
+    // 2. The discounted 45-minute promotion only runs Sunday–Tuesday, departing 10:00-18:00.
     // Keep closed candidate departures in the result for diagnostics and the zero-slots UX.
     if (durationMinutes === 45 && !isPromoDay) {
       slots.push(closedSlot({
@@ -399,10 +399,10 @@ export function generateKantorovichSlots(
       continue;
     }
 
-    if (durationMinutes === 45 && pricing.isPrimeTime) {
+    if (durationMinutes === 45 && !isWithin45MinutePromoWindow(startMin)) {
       slots.push(closedSlot({
         disabledReason: 'daytime_only_promo',
-        disabledNote: 'Discounted 45-minute promotion (₪490) is available before 18:00 only.',
+        disabledNote: 'Discounted 45-minute promotion (₪490) departs from 10:00 to 18:00 only.',
       }));
       continue;
     }

@@ -5,7 +5,7 @@ The **single canonical architecture and reconstruction document** for this repos
 - **Phase 1, codebase analysis**: what the system is, how it is built, and why.
 - **Phase 2, the Genesis Prompt**: a self-contained prompt that instructs an AI coding agent to rebuild this exact system from scratch.
 
-<!-- GENESIS-SOURCE-FINGERPRINT: sha256:6ebce26d184683f5128fcfef5ba7548bed1f63cc4a49aa3df7a0aa34d5996317 -->
+<!-- GENESIS-SOURCE-FINGERPRINT: sha256:3a33937a5dc3e403bc02c33237a5639b55046c3ab1c57bbcdfe34b6d248a03ff -->
 
 ## Verification contract
 
@@ -222,7 +222,7 @@ Build **simdream.co.il**, the booking and marketing platform for **Sim Dream LTD
 | id | Category | Flight | Price | Notes |
 | --- | --- | --- | --- | --- |
 | `pkg-discovery-30` | recreational | 30 min | 450 | Guided Discovery Flight |
-| `pkg-promo-45` | recreational | 45 min | 490 | Discounted Promotion: Sunday–Tuesday, starts before 18:00 only |
+| `pkg-promo-45` | recreational | 45 min | 490 | Discounted Promotion: Sunday–Tuesday only, departures 10:00–18:00 inclusive |
 | `pkg-captain-60` | recreational | 60 min | 690 | Most popular |
 | `pkg-ultimate-90` | recreational | 90 min | 850 | Flat ₪850 all day |
 | `pkg-grand-120` | recreational | 120 min | 1,200 | Grand Captain's Odyssey (120m; ₪1,412 anchor / 15% OFF when reached via promo upgrades) |
@@ -267,7 +267,7 @@ Add 3 curated one-click combos. Localize every package and add-on in all seven l
   | Day | Window | Minutes | Notes |
   | --- | --- | --- | --- |
   | Sunday–Saturday | 09:00–24:00 | 900 | Saturday retains `saturday_prime` operating metadata while all package tariffs (including 90m at ₪850) run flat all day; the 45-minute promotion is forbidden on Saturday and remains Sunday–Tuesday only |
-- **Slot generation**: `generateKantorovichSlots(date, duration, bookings)` returns every departure on a grid derived from the reserved blocks. The ₪490 45-minute Discounted Promotion is sellable Sunday–Tuesday before 18:00 only; the zero-waste solver also removes its 60-minute block on every other day so it never classifies an unsellable gap as capacity. Saturday 60-minute departures follow the full 09:00–24:00 duration-aware cadence and retain prime-time pricing. Each slot carries:
+- **Slot generation**: `generateKantorovichSlots(date, duration, bookings)` returns every departure on a grid derived from the reserved blocks. The ₪490 45-minute Discounted Promotion is sellable Sunday–Tuesday only, departing 10:00–18:00 inclusive (`isWithin45MinutePromoWindow()` in `lib/scheduler/promo-45-window.ts`); the zero-waste solver also removes its 60-minute block on every other day so it never classifies an unsellable gap as capacity. Saturday 60-minute departures follow the full 09:00–24:00 duration-aware cadence and retain prime-time pricing. Each slot carries:
   - `available`;
   - a `disabledReason`: booked, orphan_gap, promo day/time restriction, exceeds window, or departed;
   - a smart recommendation: optimal 150-minute pair, zero-waste fit, and so on.
