@@ -9,7 +9,6 @@ import {
 } from '@/lib/scheduler/kantorovich-engine';
 import { wixServiceIdFor } from './catalog';
 import { listWixAvailability, type WixTimeSlot } from './bookings';
-import { isWixBirthdayPricingProviderEnabled } from './birthday-pricing-config';
 import { wixBlockedBookings } from './wix-blocked-bookings';
 
 const AVAILABILITY_PACKAGE_BY_DURATION: Readonly<Record<number, string>> = {
@@ -100,12 +99,14 @@ export async function getWixBackedKantorovichSlots(
   wixTimeSlots?: readonly WixTimeSlot[]
 ): Promise<FlightSlot[]> {
   const resolvedWixTimeSlots = wixTimeSlots ?? (await listWixBookableSlotsForDuration(date, durationMinutes));
-  // The Bookings Pricing provider accepts only fixed-grid starts, so while it is active nothing else may be
-  // offered. Otherwise the engine re-anchors on the bookings Wix reports and sells any gap a customer can use.
-  // A day with nothing booked stays exactly the fixed grid.
-  const blocked = isWixBirthdayPricingProviderEnabled()
-    ? []
-    : wixBlockedBookings(date, durationMinutes, resolvedWixTimeSlots.flatMap((slot) => wixSlotStartTime(slot.localStartDate) ?? []));
+  // The engine re-anchors on the bookings Wix reports and sells any gap a customer can use. A day with nothing
+  // booked stays exactly the fixed grid. The Bookings Pricing provider prices from this same list
+  // (offeredWixDepartureFor), so a start offered here is priced while the booking is unpaid and the day unchanged.
+  const blocked = wixBlockedBookings(
+    date,
+    durationMinutes,
+    resolvedWixTimeSlots.flatMap((slot) => wixSlotStartTime(slot.localStartDate) ?? [])
+  );
   const generated = generateKantorovichSlots(date, durationMinutes, blocked, { minSellableGaps: blocked.length > 0 });
   return intersectKantorovichSlotsWithWix(closeDepartedSlots(generated, new Date()), resolvedWixTimeSlots);
 }
