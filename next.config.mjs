@@ -1,4 +1,10 @@
+import nextEnv from '@next/env';
 import { collectAllowedDevOrigins } from './lib/config/allowed-dev-origins.mjs';
+
+// Load `.env*` files before reading NEXT_PUBLIC_KEPLOY_INGEST_KEY so dev/staging
+// captures resolve the real `@keploy/capture-sdk` while SANDBOX_ENV (`''`) and
+// production builds without a key keep the zero-weight disabled stub.
+nextEnv.loadEnvConfig(process.cwd(), process.env.NODE_ENV !== 'production');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -30,6 +36,13 @@ const nextConfig = {
   },
   turbopack: {
     root: process.cwd(),
+    ...(process.env.NEXT_PUBLIC_KEPLOY_INGEST_KEY?.trim()
+      ? {}
+      : {
+          resolveAlias: {
+            '@keploy/capture-sdk': './lib/testing/keploy-capture-disabled.ts',
+          },
+        }),
   },
   async redirects() {
     return [

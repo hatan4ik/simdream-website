@@ -39,6 +39,7 @@ export const SANDBOX_ENV: Record<string, string> = {
   NEXT_PUBLIC_WIX_CLIENT_ID: '',
   WIX_SITE_ID: '',
   WIX_AVAILABILITY_ADAPTER_ENABLED: 'false',
+  NEXT_PUBLIC_KEPLOY_INGEST_KEY: '',
   NEXT_PUBLIC_APP_URL: '',
   ALLOW_IN_MEMORY_STORE: '',
   // Deterministic local dates for seed data and servers, whatever the machine's zone.

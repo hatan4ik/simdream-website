@@ -2,12 +2,14 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { requireAdmin } from '@/lib/auth/admin-guard';
 import { languageFromLocalePathname, stripLocalePrefix } from '@/lib/i18n/locale-routing';
+import { KEPLOY_INGEST_ORIGIN, isKeployCaptureEnabled } from '@/lib/testing/keploy-capture';
 
 const REQUEST_LANGUAGE_HEADER = 'x-simdream-locale';
 
 function createContentSecurityPolicy(nonce: string): string {
   const development = process.env.NODE_ENV === 'development';
-  return [
+  const keployEnabled = isKeployCaptureEnabled();
+  const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ''}`,
     // React and the existing utility-first UI render style attributes. Unlike script-src,
@@ -24,14 +26,17 @@ function createContentSecurityPolicy(nonce: string): string {
     // The browser-side Wix Headless client mints its anonymous visitor token
     // and calls Bookings/Cart V2 at www.wixapis.com, while @wix/members calls
     // edge.wixapis.com for the signed-in member profile. Keep both explicit instead
-    // of allowing a broad third-party wildcard.
-    `connect-src 'self'${development ? ' ws: wss:' : ''} https://*.supabase.co wss://*.supabase.co https://www.wixapis.com https://edge.wixapis.com`,
+    // of allowing a broad third-party wildcard. Keploy ingest is added only when
+    // NEXT_PUBLIC_KEPLOY_INGEST_KEY is explicitly configured for local/staging QA.
+    `connect-src 'self'${development ? ' ws: wss:' : ''} https://*.supabase.co wss://*.supabase.co https://www.wixapis.com https://edge.wixapis.com${keployEnabled ? ` ${KEPLOY_INGEST_ORIGIN}` : ''}`,
+    ...(keployEnabled ? ["worker-src 'self' blob:"] : []),
     'frame-src https://www.google.com https://maps.google.com',
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self' https://checkout.stripe.com",
     "frame-ancestors 'none'",
-  ].join('; ');
+  ];
+  return directives.join('; ');
 }
 
 function applyContentSecurityPolicy(response: NextResponse, nonce: string): NextResponse {
