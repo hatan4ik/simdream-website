@@ -19,7 +19,7 @@ import {
 import { getWixBirthdayPricingProviderConfig, type WixBirthdayPricingProviderConfig } from './birthday-pricing-config';
 import { birthdayClaimIdentityKeys, contactMatchesIdentityKeys, type WixPricingContactDetails } from './birthday-claim-identity';
 import { parseWixBirthdayClaimRequest } from './birthday-claim-request';
-import { strictWixGridDepartureFor } from './booking-grid-policy';
+import { offeredWixDepartureFor } from './booking-grid-policy';
 
 // The configuration lives in its own module so `npm run wix:readiness` can read it outside Next.
 export {
@@ -85,6 +85,7 @@ export async function issueWixBirthdayPricingClaim(
 }
 
 export interface WixPricingProviderBooking {
+  status?: string;
   bookedEntity?: {
     slot?: { serviceId?: string; startDate?: string; timezone?: string };
   };
@@ -153,10 +154,11 @@ export async function calculateWixBookingPrice(
   if (!slot || !serviceId || !packageId || !pkg) return { ok: false, code: 'unsupported-service' };
 
   if (!slot.startDate || !Number.isFinite(Date.parse(slot.startDate))) return { ok: false, code: 'invalid-flight-date' };
-  // The browser creates the Wix booking, so only this check binds it to the local grid, claim or not.
+  // The browser creates the Wix booking, so only this check binds it to a departure the calendar offers,
+  // claim or not.
   // The flight date and the tariff are read on the Israel clock from the instant, never from the
   // booking's `timezone` label, which the browser sets.
-  const departure = strictWixGridDepartureFor(packageId, slot.startDate);
+  const departure = await offeredWixDepartureFor(packageId, serviceId, slot.startDate, booking.status);
   if (!departure) return { ok: false, code: 'off-grid-departure' };
   const basePriceIls = packagePriceForSlot(pkg, departure.isPrimeTime);
   const value = booking.additionalFields?.find(

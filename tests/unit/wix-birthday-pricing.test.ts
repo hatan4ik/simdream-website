@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SignJWT, exportSPKI, generateKeyPair } from 'jose';
 import {
   createWixBirthdayPricingClaim,
@@ -26,6 +26,7 @@ import { wixGridEnforcement, wixGridEnforcementReport } from '@/lib/wix/booking-
 import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
 import { minutesToTime } from '@/lib/scheduler/kantorovich-engine';
 import { signLegacyUnboundBirthdayClaimForTests } from '../support/legacy-birthday-claim';
+import { emptyDayAvailability } from '../support/wix-empty-day';
 
 // Only the grid-agreement test reads these: Wix itself stays out of the unit suite.
 const wix = vi.hoisted(() => ({ listWixServices: vi.fn(), listWixAvailability: vi.fn() }));
@@ -38,6 +39,14 @@ vi.mock('@/lib/wix/bookings', async (importOriginal) => ({
   listWixServices: wix.listWixServices,
   listWixAvailability: wix.listWixAvailability,
 }));
+
+// Nothing booked, so the calendar's list is the fixed grid. The clock is pinned before the sample dates, so a
+// refusal comes from that list and never from a departed start.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-01T06:00:00Z'));
+  wix.listWixAvailability.mockImplementation(emptyDayAvailability);
+});
 
 const SECRET = 'birthday-pricing-secret-that-is-longer-than-thirty-two-bytes';
 const CONFIG: WixBirthdayPricingProviderConfig = {
@@ -435,6 +444,7 @@ describe('Wix pricing provider reads the flight date and tariff on the Israel cl
   });
 
   it('reads a summer-time (UTC+3) instant on the Israel clock', async () => {
+    vi.setSystemTime(new Date('2026-07-01T06:00:00Z'));
     // Tuesday 2026-07-14: 07:45Z is 10:45 in Israel summer time (on the grid); read at UTC+2 it would be 09:45 (off it).
     for (const startDate of ['2026-07-14T07:45:00.000Z', '2026-07-14T10:45:00+03:00']) {
       await expect(calculateWixBirthdayBookingPrice(odysseyAt(startDate), { config: CONFIG, now: NOW }), startDate).resolves.toEqual({
@@ -464,7 +474,7 @@ describe('Wix pricing provider reads the flight date and tariff on the Israel cl
   });
 });
 
-describe('Wix pricing provider binds every priced booking to the local zero-waste grid', () => {
+describe('Wix pricing provider binds every priced booking to a departure the calendar offers', () => {
   // A Tuesday in Israel standard time (UTC+2), so the 45-minute Discounted Promotion is on sale before 18:00.
   const GRID_DAY = '2026-11-10';
   // The second departure of each package's empty-day cadence: 09:00 plus one reserved block.

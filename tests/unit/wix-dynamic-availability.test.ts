@@ -4,9 +4,6 @@ import { wixBlockedBookings } from '@/lib/wix/wix-blocked-bookings';
 import { generateKantorovichSlots, minutesToTime, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import type { WixTimeSlot } from '@/lib/wix/bookings';
 
-const provider = vi.hoisted(() => ({ enabled: false }));
-vi.mock('@/lib/wix/birthday-pricing-config', () => ({ isWixBirthdayPricingProviderEnabled: () => provider.enabled }));
-
 const DATE = '2026-11-24'; // a Tuesday; the Wix raster is "every 5 minutes"
 
 // The slot engine drops starts that are already in the past on today's date. With a fixed DATE and the real
@@ -91,19 +88,6 @@ describe('Wix-backed availability re-anchors on the real bookings', () => {
     const grid = open(generateKantorovichSlots(DATE, 60, []));
     const gridInsideWix = grid.filter((start) => wix.some((slot) => slot.localStartDate.endsWith(`T${start}:00`)));
     expect(dynamic).toEqual(gridInsideWix);
-  });
-});
-
-describe('while the Bookings Pricing provider is active', () => {
-  it('offers only fixed-grid starts, because the provider refuses every other start', async () => {
-    provider.enabled = true;
-    try {
-      const offered = open(await getWixBackedKantorovichSlots(DATE, 60, wixStartsFor([['12:45', '14:20']])));
-      expect(offered).not.toContain('14:20');
-      expect(offered).toEqual(['09:00', '10:15', '11:30', '15:15', '16:30', '17:45', '19:00', '20:15', '21:30']);
-    } finally {
-      provider.enabled = false;
-    }
   });
 });
 

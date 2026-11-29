@@ -1,10 +1,11 @@
 import { getWixBirthdayPricingProviderConfig } from './birthday-pricing-config';
 
 /**
- * Who binds Wix-created bookings to the local zero-waste grid.
+ * Who binds Wix-created bookings to the departures the calendar offers.
  *
  * - `provider`: the Wix Bookings Pricing provider is fully configured, and it refuses to price a
- *   booking whose start is off the grid (`off-grid-departure`, lib/wix/booking-grid-policy.ts).
+ *   booking on any other start (`off-grid-departure`, lib/wix/booking-grid-policy.ts, which names the two
+ *   cases judged by the empty-day grid instead: a confirmed booking and a failed availability read).
  * - `none`: nothing in this repository does. With `WIX_AVAILABILITY_ADAPTER_ENABLED=true` the
  *   browser creates the Wix booking itself and can pick any start Wix offers.
  *

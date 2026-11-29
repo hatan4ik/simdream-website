@@ -17,26 +17,33 @@ credit remains allowed as tender.
 
 ## Grid enforcement
 
-With `WIX_AVAILABILITY_ADAPTER_ENABLED=true` the server accepts a requested start only on the strict local zero-waste
-grid (`resolveWixBookingCheckout()` in `lib/wix/booking-checkout.ts`), but the browser then calls Wix Create Booking
+With `WIX_AVAILABILITY_ADAPTER_ENABLED=true` the server accepts a requested start only when the calendar offers it
+(`resolveWixBookingCheckout()` in `lib/wix/booking-checkout.ts`), but the browser then calls Wix Create Booking
 itself, so a caller can book any other start Wix offers. **The availability adapter alone does not bind Wix bookings to
-the local grid; this provider does.**
+the calendar's departures; this provider does.** "Grid" in `off-grid-departure` and in the readiness line means that
+list: the fixed grid on an empty day, re-anchored on the bookings otherwise.
 
 - For every booking of a mapped service the provider reads `bookedEntity.slot.startDate` (Wix documents it as an
-  RFC 3339 instant), converts it to the Israel wall clock and prices it only when that start is an open departure of
-  the package's empty-day grid: `strictWixGridDepartureFor()` in `lib/wix/booking-grid-policy.ts`, which shares its
-  lookup with `isOnStrictWixGrid()`, the function the server resolver uses. The same Israel reading gives the flight
-  date that a claim must match and the tariff (Saturday or 18:00 onward is prime time, as the grid itself decides). The
-  booking's `timezone` label is ignored for all three because the browser sets it. A start without an explicit UTC
-  offset, or not on a whole minute, cannot be placed on the grid and is refused too.
-- While this provider is active the calendar and the checkout offer only fixed-grid starts (`getWixBackedKantorovichSlots()` falls back to the empty-day grid), so a start the provider would refuse is never offered. The re-anchored starts that follow a booking (14:20 after a 14:05 end) need this provider extended first.
-- An off-grid start is refused with `off-grid-departure`, claim or no claim, through the same path as an altered claim:
+  RFC 3339 instant), converts it to the Israel wall clock and prices it only when that start is a departure the
+  calendar offers now: `offeredWixDepartureFor()` in `lib/wix/booking-grid-policy.ts`, which reads Wix availability
+  for that service and day and applies `getWixBackedKantorovichSlots()`, the function the calendar and the checkout
+  resolver use. So the re-anchored starts that follow a booking (10:15 after a 09:00-10:00 flight) are priced, and an
+  empty-day grid time that the bookings have moved (10:45 for 90 minutes that day) is refused, as is a departed one.
+  The same Israel reading gives the flight date that a claim must match. The booking's `timezone` label is ignored
+  because the browser sets it. A start without an explicit UTC offset, or not on a whole minute, is refused too.
+- Two cases are judged by the empty-day grid instead, which is what every start was judged by before 2026-11-28:
+  a booking Wix reports as `CONFIRMED` (it occupies its own start, so Wix no longer lists it), and a failed
+  availability read (a grid start is priced and logged; any other start answers 503, never `off-grid-departure`).
+- **Not yet proven on staging:** whether Wix prices a booking again after confirming it (a re-anchored one would then
+  be refused), how long Wix waits for this provider while it reads availability, and the `status` Wix sends.
+- A booking that is still unpaid can lose its start when another booking is confirmed and re-anchors the day; its next
+  price calculation is then refused and the customer must pick again.
+- Any other start is refused with `off-grid-departure`, claim or no claim, through the same path as an altered claim:
   the endpoint answers 400 and returns no `calculatedPrice`. Wix's Bookings Pricing API documents that Calculate Price
   then fails with `ERROR_CONTACTING_PRICING_PROVIDER` ("the provider may be unavailable or returned an error"), so the
   booking cannot be priced at checkout. Confirm it with the off-grid row of the verification matrix below.
-- An on-grid booking is priced exactly as before, and a service that maps to no SimDream package keeps
-  `unsupported-service`. The provider has no clock: closing departures that have already left and the add-on fit checks
-  stay in the server resolver, and Wix still guards its own capacity.
+- A service that maps to no SimDream package keeps `unsupported-service`. The add-on fit checks stay in the server
+  resolver, and Wix still guards its own capacity.
 - `npm run wix:readiness` prints `Scheduling grid enforcement: provider` when the provider configuration is complete
   (`wixGridEnforcement()` in `lib/wix/booking-grid-enforcement.ts`, which is `getWixBirthdayPricingProviderConfig() !==
   null`) and `none` otherwise. With `none` while the adapter flag is on it adds a WARN line: off-grid Wix bookings are
@@ -45,7 +52,7 @@ the local grid; this provider does.**
   changes the exit code; run it with the deployment's values to judge that deployment. `GET /api/offers/capabilities`
   does not report it.
 - Before activating, check whether Wix prices staff-created dashboard bookings and bookings paid with a Pricing Plan
-  through the provider. Staff bookings at an off-grid time would then be refused as well; Pricing Plan bookings that Wix
+  through the provider. Unconfirmed staff bookings at a time the calendar does not offer, and confirmed ones off the empty-day grid, would then be refused as well; Pricing Plan bookings that Wix
   does not price through the provider are not bound by this check.
 
 ## Identity binding and issuance limits
@@ -190,7 +197,8 @@ Before advertising this offer or connecting live payments, execute and record ea
 | Claim issued for one email and phone, booking created with another email and phone | standard price; no birthday reduction |
 | Claim issued for the pilot, booking created with the same email (any letter case) | registry price minus tiered birthday discount (10% on 60m, 15% on 90m/120m; confirms Wix passes `contactDetails` to the provider) |
 | Sixth claim request for one email within an hour (on the Wix Worker the fallback counts per instance) | the claim request answers 429; the booking page shows the "could not be verified" message |
-| Off-grid start (5 minutes after a grid departure, booked straight through Wix Create Booking), with and without a claim | booking cannot be priced (`off-grid-departure`); it never reaches payment; afterwards the refused booking no longer holds the Wix slot: Wix availability offers the off-grid start and the grid departure it overlaps again, without a staff action. If the slot stays held, record for how long, because an unpriceable booking then blocks real customers |
+| Day with a 09:00-10:00 booking: book 90 minutes at 10:15 from the site, with and without a claim | the calendar offers 10:15, the booking is priced and checkout completes |
+| Off-grid start (on a day with no booking, 5 minutes after a grid departure, booked straight through Wix Create Booking), with and without a claim | booking cannot be priced (`off-grid-departure`); it never reaches payment; afterwards the refused booking no longer holds the Wix slot: Wix availability offers the off-grid start and the grid departure it overlaps again, without a staff action. If the slot stays held, record for how long, because an unpriceable booking then blocks real customers |
 | Birthday price with a native Gift Card | gift-card credit applies to the reduced balance |
 | Birthday price with a promo coupon | UI refuses combination; Wix service coupon scope must also prevent it |
 | Non-birthday normal booking | original price, duration and email service name unchanged |

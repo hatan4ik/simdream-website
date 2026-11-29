@@ -3,16 +3,17 @@ import 'server-only';
 import type { FlightSlot } from '@/types';
 import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
 import { generateKantorovichSlots } from '@/lib/scheduler/kantorovich-engine';
+import { getWixBackedKantorovichSlots } from './availability-adapter';
+import { listWixAvailability, type WixTimeSlot } from './bookings';
 
 /**
- * The one rule that binds a Wix-created booking to the local zero-waste grid (AGENTS.md §4).
+ * Which departures a Wix-created booking may sit on (AGENTS.md §4).
  *
- * The browser creates Wix bookings itself, so a caller can ask Wix for any start Wix offers.
- * `resolveWixBookingCheckout` (before the browser books, `isOnStrictWixGrid`) and the Wix Bookings
- * Pricing provider (when Wix prices the booking, `strictWixGridDepartureFor`) both read the same
- * open grid departure, so the two can never drift.
- * The grid is the empty-day grid: no bookings and no clock. Wix guards its own capacity, and
- * the resolver alone closes departures that have already left.
+ * The browser creates Wix bookings itself, so a caller can ask Wix for any start Wix offers, and the
+ * Wix Bookings Pricing provider refuses to price an unconfirmed booking on a start the calendar would
+ * not show (`offeredWixDepartureFor`, which also names the two cases judged by the empty-day grid). The calendar, the checkout resolver and the provider all take their
+ * list from `getWixBackedKantorovichSlots`, so they cannot drift. On an empty day that list is the
+ * strict grid below; with bookings it re-anchors on them.
  */
 
 // The simulator runs on the Israel wall clock (lib/scheduler/israel-clock.ts).
@@ -74,4 +75,47 @@ export function strictWixGridDepartureFor(packageId: string, startDate: string |
   const departure = startDate ? israelDepartureOf(startDate) : null;
   const slot = departure ? openStrictGridSlot(packageId, departure.flightDate, departure.startTime) : undefined;
   return departure && slot ? { ...departure, isPrimeTime: slot.isPrimeTime } : null;
+}
+
+/**
+ * The departure the provider may price: a start the calendar offers now, re-anchored on the bookings
+ * Wix holds. Null for any other start, including an empty-day grid start the bookings have moved.
+ *
+ * Two cases read the empty-day grid instead, never anything looser than it:
+ * - a booking Wix reports as `CONFIRMED` already occupies its own start, so Wix no longer lists it;
+ * - Wix availability cannot be read. A grid start is then priced (and logged); any other start throws,
+ *   so the route answers 503, never "off the grid".
+ */
+export async function offeredWixDepartureFor(
+  packageId: string,
+  serviceId: string,
+  startDate: string | undefined,
+  bookingStatus: string | undefined
+): Promise<StrictWixGridDeparture | null> {
+  const gridDeparture = strictWixGridDepartureFor(packageId, startDate);
+  if (bookingStatus === 'CONFIRMED') return gridDeparture;
+
+  const departure = startDate ? israelDepartureOf(startDate) : null;
+  const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId);
+  if (!departure || !pkg) return null;
+  const { flightDate, startTime } = departure;
+
+  let timeSlots: WixTimeSlot[];
+  try {
+    ({ timeSlots } = await listWixAvailability({
+      serviceId,
+      fromLocalDate: `${flightDate}T00:00:00`,
+      toLocalDate: `${flightDate}T23:59:59`,
+    }));
+  } catch (error) {
+    if (!gridDeparture) throw error;
+    console.warn(
+      'Wix availability unavailable; pricing an empty-day grid start',
+      error instanceof Error ? error.message : 'unknown error'
+    );
+    return gridDeparture;
+  }
+  const offered = await getWixBackedKantorovichSlots(flightDate, pkg.durationMinutes, timeSlots);
+  const slot = offered.find((candidate) => candidate.available && candidate.startTime === startTime);
+  return slot ? { ...departure, isPrimeTime: slot.isPrimeTime } : null;
 }

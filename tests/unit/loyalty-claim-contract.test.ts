@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createWixBirthdayPricingClaim,
   issueBirthdayClaim,
@@ -13,6 +13,19 @@ import {
   type WixBirthdayPricingProviderConfig,
 } from '@/lib/wix/birthday-pricing-server';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
+import { emptyDayAvailability } from '../support/wix-empty-day';
+
+// Wix is replaced by a day with nothing booked; the clock is pinned before the sample dates.
+const wix = vi.hoisted(() => ({ listWixAvailability: vi.fn() }));
+vi.mock('@/lib/wix/bookings', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/wix/bookings')>()),
+  listWixAvailability: wix.listWixAvailability,
+}));
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-01T06:00:00Z'));
+  wix.listWixAvailability.mockImplementation(emptyDayAvailability);
+});
 
 const SECRET = 'loyalty-pricing-secret-that-is-longer-than-thirty-two-bytes';
 const CONFIG: WixBirthdayPricingProviderConfig = {
