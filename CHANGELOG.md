@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.3](https://github.com/hatan4ik/simdream-website/compare/v1.40.2...v1.40.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* **wix:** offer and price re-anchored start times while the pricing provider is on ([#388](https://github.com/hatan4ik/simdream-website/issues/388)) ([14564d7](https://github.com/hatan4ik/simdream-website/commit/14564d7b0baa3781c3908bc4e5eecb8c3c6614b6))
+
 ## [1.40.2](https://github.com/hatan4ik/simdream-website/compare/v1.40.1...v1.40.2) (2026-11-29)
 
 
