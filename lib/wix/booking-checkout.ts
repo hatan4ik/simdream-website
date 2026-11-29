@@ -5,7 +5,7 @@ import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
 import { computeRequiredMissionMinutes } from '@/lib/booking/client/slot-selection';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
 import { isoDate } from '@/lib/validation';
-import { getWixBackedKantorovichSlots, listWixBookableSlotsForDuration } from './availability-adapter';
+import { getWixCapacityPreservingSlots, listWixBookableSlotsForDuration } from './availability-adapter';
 import { listWixAvailability, listWixServices, wixResourceTypeIdsForService, type WixTimeSlot } from './bookings';
 import { wixServiceIdFor } from './catalog';
 import { isWixConfigured, WIX_TIME_ZONE } from './config';
@@ -137,16 +137,35 @@ export async function resolveWixBookingCheckout(
   // fixed-tier preflight probe, which is kept only for flows that book the base slot.
   const extendedTier =
     availabilityAddOnIds.length > 0 ? null : extendedWixDurationTier(requiredMissionMinutes, durationMinutes);
-  const [availability, extendedSlots, nativeExtended] = await Promise.all([
+  const extendedSlotsPromise = extendedTier
+    ? listWixBookableSlotsForDuration(input.bookingDate, extendedTier)
+    : Promise.resolve(null);
+  const capacitySlotsPromise =
+    availabilityAddOnIds.length > 0
+      ? getWixCapacityPreservingSlots(input.bookingDate, input.packageId, {
+          selectedAvailabilityAddOnIds: availabilityAddOnIds,
+        })
+      : extendedSlotsPromise.then((extendedSlots) => {
+          const selectedTimeSlot = extendedSlots?.find((slot) =>
+            slot.bookable !== false && matchesLocalStart(slot, input.bookingDate, input.startTime)
+          );
+          // A hosted subscription checkout still books the base service, but its
+          // preflight must protect the actual upgraded interval, not a 60-minute
+          // projection that would reject every time-extending add-on.
+          return selectedTimeSlot
+            ? getWixCapacityPreservingSlots(input.bookingDate, input.packageId, { selectedTimeSlot })
+            : getWixCapacityPreservingSlots(input.bookingDate, input.packageId);
+        });
+  const [availability, extendedSlots, nativeExtended, offeredSlots] = await Promise.all([
     listWixAvailability({ ...dayWindow, includeResourceTypeIds: resourceTypeIds }),
-    extendedTier ? listWixBookableSlotsForDuration(input.bookingDate, extendedTier) : Promise.resolve(null),
+    extendedSlotsPromise,
     availabilityAddOnIds.length > 0
       ? listWixAvailability({ ...dayWindow, includeResourceTypeIds: resourceTypeIds, addOnIds: availabilityAddOnIds })
       : Promise.resolve(null),
+    capacitySlotsPromise,
   ]);
 
   // The very list the calendar shows, so the checkout accepts exactly the departures a customer could pick.
-  const offeredSlots = await getWixBackedKantorovichSlots(input.bookingDate, durationMinutes, availability.timeSlots);
   const canonicalSlot = offeredSlots.find((slot) => slot.startTime === input.startTime && slot.available);
   const wixSlot = availability.timeSlots.find(
     (slot) => slot.bookable !== false && matchesLocalStart(slot, input.bookingDate, input.startTime)

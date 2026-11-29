@@ -4,6 +4,7 @@
  * are in `components/booking/hooks`.
  */
 export { formatBookingTemplate } from './booking-format';
+export { buildSlotsApiUrl, type SlotsApiUrlInput } from './slots-api';
 export {
   DEFAULT_PACKAGE_SLUG,
   PACKAGE_SLUG_ALIASES,

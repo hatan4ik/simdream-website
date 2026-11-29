@@ -14,6 +14,7 @@ const BOOKING_INPUT = {
 afterEach(() => {
   vi.resetModules();
   vi.doUnmock('@/lib/wix/bookings');
+  vi.doUnmock('@/lib/wix/bookings-reader');
   vi.doUnmock('@/lib/wix/catalog');
   vi.doUnmock('@/lib/wix/config');
   vi.doUnmock('@/lib/wix/booking-checkout');
@@ -46,6 +47,7 @@ describe('Wix subscription booking checkout slot', () => {
       wixResourceTypeIdsForService: () => ['simulator-resource'],
     }));
     vi.doMock('@/lib/wix/catalog', () => ({ wixServiceIdFor: () => 'svc-captain-60' }));
+    vi.doMock('@/lib/wix/bookings-reader', () => ({ listConfirmedWixBookingIntervals: async () => [] }));
     vi.doMock('@/lib/wix/config', () => ({ isWixConfigured: () => true, WIX_TIME_ZONE: 'Asia/Jerusalem' }));
 
     const { resolveWixSubscriptionBookingCheckout } = await import('@/lib/wix/subscription-booking');
@@ -63,12 +65,12 @@ describe('Wix subscription booking checkout slot', () => {
     });
   });
 
-  it('refuses a Wix start that is neither a cadence start nor the first start after a booking', async () => {
+  it('keeps a raw Wix start on an empty day instead of forcing a local cadence', async () => {
     vi.doMock('@/lib/wix/bookings', () => ({
       listWixAvailability: async () => ({
         timeSlots: [
-          // Wix lists every 5 minutes: 10:00 is the first free start after something booked from 09:00,
-          // so 10:05 is neither a cadence start nor an anchor.
+          // Wix lists every 5 minutes. With no confirmed booking, raw Wix
+          // availability is authoritative; the app must not impose a cadence.
           { serviceId: 'svc-captain-60', localStartDate: `${BOOKING_DATE}T10:00:00`, localEndDate: `${BOOKING_DATE}T11:00:00`, bookable: true },
           { serviceId: 'svc-captain-60', localStartDate: `${BOOKING_DATE}T10:05:00`, localEndDate: `${BOOKING_DATE}T11:05:00`, bookable: true },
         ],
@@ -85,14 +87,13 @@ describe('Wix subscription booking checkout slot', () => {
       wixResourceTypeIdsForService: () => ['simulator-resource'],
     }));
     vi.doMock('@/lib/wix/catalog', () => ({ wixServiceIdFor: () => 'svc-captain-60' }));
+    vi.doMock('@/lib/wix/bookings-reader', () => ({ listConfirmedWixBookingIntervals: async () => [] }));
     vi.doMock('@/lib/wix/config', () => ({ isWixConfigured: () => true, WIX_TIME_ZONE: 'Asia/Jerusalem' }));
 
-    const { resolveWixSubscriptionBookingCheckout, WixSubscriptionBookingUnavailableError } = await import(
-      '@/lib/wix/subscription-booking'
-    );
-    await expect(resolveWixSubscriptionBookingCheckout({ ...BOOKING_INPUT, startTime: '10:05' })).rejects.toBeInstanceOf(
-      WixSubscriptionBookingUnavailableError
-    );
+    const { resolveWixSubscriptionBookingCheckout } = await import('@/lib/wix/subscription-booking');
+    await expect(resolveWixSubscriptionBookingCheckout({ ...BOOKING_INPUT, startTime: '10:05' })).resolves.toMatchObject({
+      slotAvailability: { localStartDate: `${BOOKING_DATE}T10:05:00` },
+    });
   });
 });
 

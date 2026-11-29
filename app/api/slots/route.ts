@@ -1,17 +1,24 @@
 import { NextResponse } from 'next/server';
 import { store } from '@/lib/db/store';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
 import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { toPublicCapacityReport } from '@/lib/scheduler/kantorovich-engine';
 import { isoDate } from '@/lib/validation';
 import {
-  getWixBackedKantorovichSlots,
+  getWixCapacityPreservingSlots,
   isWixAvailabilityAdapterEnabled,
-  listWixBookableSlotsForDuration,
 } from '@/lib/wix';
+import { wixAvailabilityAddOnIds } from '@/lib/wix/native-addons';
 
 const VALID_DURATIONS = new Set([30, 45, 60, 90, 120]);
-const SUPPORTED_DURATIONS = [30, 45, 60, 90, 120] as const;
+
+function selectedAddonIds(raw: string | null): string[] | null {
+  if (!raw) return [];
+  const ids = raw.split(',').map((id) => id.trim());
+  if (ids.length === 0 || ids.length > 20 || ids.some((id) => !id) || new Set(ids).size !== ids.length) return null;
+  return ids.every((id) => FLIGHT_ADDONS.some((addon) => addon.id === id)) ? ids : null;
+}
 
 function availabilitySummary(slots: Awaited<ReturnType<typeof store.getAvailableSlots>>) {
   const available = slots.filter((slot) => slot.available);
@@ -21,57 +28,42 @@ function availabilitySummary(slots: Awaited<ReturnType<typeof store.getAvailable
   };
 }
 
-async function getWixAdaptedSlots(date: string, duration: number) {
-  // Wix owns the bookings in this mode, so its answer decides; the engine re-anchors on what Wix reports.
-  // The local calendar is only a fallback while Wix cannot be reached.
-  try {
-    const wixSlots = await listWixBookableSlotsForDuration(date, duration);
-    return await getWixBackedKantorovichSlots(date, duration, wixSlots);
-  } catch (wixError) {
-    // A fallback to local data is never silent. In Wix mode the local calendar does not know Wix bookings, so
-    // this is a degraded answer (checkout still fails closed when Wix and the registries disagree).
-    console.warn('Wix availability unavailable; serving the local calendar', wixError instanceof Error ? wixError.message : 'unknown error');
-    try {
-      return await store.getAvailableSlots(date, duration);
-    } catch {
-      throw wixError;
-    }
-  }
-}
+async function getWixAdaptedResponse(
+  date: string,
+  packageId: string,
+  addonIds: readonly string[],
+  requestedDuration: number,
+  includeEfficiency: boolean
+) {
+  // Wix owns both the raw bookability and the real booking intervals in this
+  // mode. A missing/failed Wix read must not be replaced by the local calendar.
+  const availabilityAddOnIds = wixAvailabilityAddOnIds(packageId, addonIds);
+  const slots =
+    availabilityAddOnIds.length > 0
+      ? await getWixCapacityPreservingSlots(date, packageId, { selectedAvailabilityAddOnIds: availabilityAddOnIds })
+      : await getWixCapacityPreservingSlots(date, packageId);
+  if (!includeEfficiency) return NextResponse.json(slots);
 
-async function getWixAdaptedResponse(date: string, duration: number, includeEfficiency: boolean) {
-  const durations: readonly number[] = includeEfficiency ? SUPPORTED_DURATIONS : [duration];
-  // The local efficiency read does not depend on what Wix answers, so it runs alongside the Wix reads. It is
-  // booking state (never cached) and has its own catch, so a failure here cannot reject the response.
-  const efficiencyRead = includeEfficiency ? store.getDailyEfficiencyReport(date).catch(() => null) : null;
-  const slotResults = await Promise.all(durations.map((candidate) => getWixAdaptedSlots(date, candidate)));
-  const slots = slotResults[durations.indexOf(duration)]!;
-
-  if (!efficiencyRead) return NextResponse.json(slots);
-
-  const durationAvailability = Object.fromEntries(
-    durations.map((candidate, index) => [candidate, availabilitySummary(slotResults[index]!)])
-  );
-  const efficiency = await efficiencyRead;
-
-  // A Wix-only deployment has no local booking identities to build a reliable
-  // efficiency report from. Omit it rather than presenting an empty calendar
-  // as operational truth; the customer-facing slot list remains authoritative.
   return NextResponse.json({
     slots,
-    durationAvailability,
+    // The client switches grids when a native Wix duration add-on promotes a
+    // recreational mission (for example 60m -> 90m). Key the summary by that
+    // active grid, rather than the base service duration, so add-on controls
+    // never mistake extended capacity for 60-minute availability.
+    durationAvailability: { [requestedDuration]: availabilitySummary(slots) },
     wixBookingsAuthoritative: true,
-    ...(efficiency ? { efficiency: toPublicCapacityReport(efficiency) } : {}),
   });
 }
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const date = searchParams.get('date');
+  const packageId = searchParams.get('packageId');
+  const addonIds = selectedAddonIds(searchParams.get('addonIds'));
   const duration = Number.parseInt(searchParams.get('duration') || '60', 10);
   const includeEfficiency = searchParams.get('includeEfficiency') === 'true';
 
-  if (!date || !isoDate.safeParse(date).success || !VALID_DURATIONS.has(duration)) {
+  if (!date || !isoDate.safeParse(date).success || !VALID_DURATIONS.has(duration) || addonIds === null) {
     return NextResponse.json({ error: 'Use a valid YYYY-MM-DD date and supported duration.' }, { status: 400 });
   }
   if (isBeyondBookingHorizon(date, israelToday())) {
@@ -80,7 +72,10 @@ export async function GET(request: Request) {
 
   try {
     if (isWixAvailabilityAdapterEnabled()) {
-      return await getWixAdaptedResponse(date, duration, includeEfficiency);
+      if (!packageId || !SIMULATOR_PACKAGES.some((pkg) => pkg.id === packageId)) {
+        return NextResponse.json({ error: 'Use a valid packageId when Wix Bookings is authoritative.' }, { status: 400 });
+      }
+      return await getWixAdaptedResponse(date, packageId, addonIds, duration, includeEfficiency);
     }
 
     const slots = await store.getAvailableSlots(date, duration);
@@ -101,7 +96,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json(slots);
   } catch (error) {
-    console.error('Slot availability lookup failed', error);
+    console.error('Slot availability lookup failed', error instanceof Error ? error.message : 'unknown error');
     return NextResponse.json({ error: 'Availability is temporarily unavailable.' }, { status: 503 });
   }
 }

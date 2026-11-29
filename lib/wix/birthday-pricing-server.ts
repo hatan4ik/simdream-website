@@ -87,7 +87,7 @@ export async function issueWixBirthdayPricingClaim(
 export interface WixPricingProviderBooking {
   status?: string;
   bookedEntity?: {
-    slot?: { serviceId?: string; startDate?: string; timezone?: string };
+    slot?: { serviceId?: string; startDate?: string; endDate?: string; timezone?: string };
   };
   additionalFields?: Array<{ id?: string; _id?: string; value?: string }>;
   contactDetails?: WixPricingContactDetails;
@@ -158,7 +158,7 @@ export async function calculateWixBookingPrice(
   // claim or not.
   // The flight date and the tariff are read on the Israel clock from the instant, never from the
   // booking's `timezone` label, which the browser sets.
-  const departure = await offeredWixDepartureFor(packageId, serviceId, slot.startDate, booking.status);
+  const departure = await offeredWixDepartureFor(packageId, slot.startDate, booking.status, slot.endDate);
   if (!departure) return { ok: false, code: 'off-grid-departure' };
   const basePriceIls = packagePriceForSlot(pkg, departure.isPrimeTime);
   const value = booking.additionalFields?.find(

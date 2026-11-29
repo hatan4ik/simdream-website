@@ -13,18 +13,32 @@ import {
   type WixBirthdayPricingProviderConfig,
 } from '@/lib/wix/birthday-pricing-server';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
-import { emptyDayAvailability } from '../support/wix-empty-day';
+
+async function providerAvailability({ fromLocalDate }: { fromLocalDate: string }) {
+  const date = fromLocalDate.slice(0, 10);
+  return {
+    timeZone: 'Asia/Jerusalem',
+    timeSlots: [
+      { localStartDate: `${date}T10:00:00`, localEndDate: `${date}T11:00:00`, bookable: true },
+      { localStartDate: `${date}T10:15:00`, localEndDate: `${date}T11:15:00`, bookable: true },
+    ],
+  };
+}
 
 // Wix is replaced by a day with nothing booked; the clock is pinned before the sample dates.
-const wix = vi.hoisted(() => ({ listWixAvailability: vi.fn() }));
+const wix = vi.hoisted(() => ({ listWixAvailability: vi.fn(), listConfirmedWixBookingIntervals: vi.fn() }));
 vi.mock('@/lib/wix/bookings', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/wix/bookings')>()),
   listWixAvailability: wix.listWixAvailability,
 }));
+vi.mock('@/lib/wix/bookings-reader', () => ({
+  listConfirmedWixBookingIntervals: wix.listConfirmedWixBookingIntervals,
+}));
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-01T06:00:00Z'));
-  wix.listWixAvailability.mockImplementation(emptyDayAvailability);
+  wix.listWixAvailability.mockImplementation(providerAvailability);
+  wix.listConfirmedWixBookingIntervals.mockResolvedValue([]);
 });
 
 const SECRET = 'loyalty-pricing-secret-that-is-longer-than-thirty-two-bytes';

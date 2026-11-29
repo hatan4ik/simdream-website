@@ -9,6 +9,7 @@ import {
   WixDraftPrepareError,
   appendWixMissionSummaryToNote,
   buildLocalCheckoutBody,
+  buildSlotsApiUrl,
   buildWixCheckoutDraftKey,
   buildWixMissionNotes,
   computeRequiredMissionMinutes,
@@ -112,6 +113,31 @@ describe('wizard steps', () => {
 });
 
 describe('departure selection', () => {
+  it('requests slots by the selected package as well as its active duration grid', () => {
+    expect(
+      buildSlotsApiUrl({
+        date: '2026-12-27',
+        packageId: 'pkg-fear-of-flying-90',
+        duration: 60,
+        includeEfficiency: true,
+      })
+    ).toBe('/api/slots?date=2026-12-27&packageId=pkg-fear-of-flying-90&duration=60&includeEfficiency=true');
+  });
+
+  it('carries selected add-ons so Wix can calculate the actual mission duration', () => {
+    expect(
+      buildSlotsApiUrl({
+        date: '2026-12-27',
+        packageId: 'pkg-captain-60',
+        duration: 90,
+        addonIds: ['addon-cold-dark', 'addon-extra-seat'],
+        includeEfficiency: true,
+      })
+    ).toBe(
+      '/api/slots?date=2026-12-27&packageId=pkg-captain-60&duration=90&addonIds=addon-cold-dark%2Caddon-extra-seat&includeEfficiency=true'
+    );
+  });
+
   it('reads both slot payload shapes', () => {
     const a = slot({ id: 'a' });
     expect(extractSlotList([a])).toEqual([a]);

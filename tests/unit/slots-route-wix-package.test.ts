@@ -1,0 +1,120 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { israelToday } from '@/lib/scheduler/israel-clock';
+
+const mocks = vi.hoisted(() => ({
+  getAvailableSlots: vi.fn(),
+  getWixCapacityPreservingSlots: vi.fn(),
+}));
+
+vi.mock('@/lib/db/store', () => ({
+  store: { getAvailableSlots: mocks.getAvailableSlots },
+}));
+vi.mock('@/lib/wix', () => ({
+  isWixAvailabilityAdapterEnabled: () => true,
+  getWixCapacityPreservingSlots: mocks.getWixCapacityPreservingSlots,
+}));
+
+import { GET } from '@/app/api/slots/route';
+
+function request(query: string) {
+  return new Request(`https://simdream.example.test/api/slots?date=${israelToday()}&${query}`);
+}
+
+beforeEach(() => {
+  mocks.getAvailableSlots.mockReset();
+  mocks.getWixCapacityPreservingSlots.mockReset();
+});
+
+describe('GET /api/slots package-specific Wix authority', () => {
+  it('rejects malformed add-on selections and unmapped packages before reading either calendar', async () => {
+    for (const query of [
+      'packageId=pkg-captain-60&duration=60&addonIds=not-a-real-addon',
+      'packageId=pkg-captain-60&duration=60&addonIds=addon-cold-dark,addon-cold-dark',
+      'packageId=not-a-real-package&duration=60',
+      'duration=60',
+    ]) {
+      const response = await GET(request(query));
+      expect(response.status).toBe(400);
+    }
+
+    expect(mocks.getWixCapacityPreservingSlots).not.toHaveBeenCalled();
+    expect(mocks.getAvailableSlots).not.toHaveBeenCalled();
+  });
+
+  it('uses Fear of Flying’s actual Wix service path, not the generic 60-minute Captain mapping', async () => {
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([]);
+
+    const response = await GET(request('packageId=pkg-fear-of-flying-90&duration=60'));
+
+    expect(response.status).toBe(200);
+    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(israelToday(), 'pkg-fear-of-flying-90');
+    expect(mocks.getAvailableSlots).not.toHaveBeenCalled();
+  });
+
+  it('translates selected native duration add-ons before querying the Wix capacity source', async () => {
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([]);
+
+    const response = await GET(request('packageId=pkg-captain-60&duration=90&addonIds=addon-cold-dark'));
+
+    expect(response.status).toBe(200);
+    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(israelToday(), 'pkg-captain-60', {
+      selectedAvailabilityAddOnIds: ['3f25e6d1-1c6b-4f6a-825e-10daf5603a02'],
+    });
+  });
+
+  it('reports only the selected Wix package capacity when the client requests the summary', async () => {
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([
+      { available: false, dynamicPriceIls: 690, basePriceIls: 690 },
+      { available: true, dynamicPriceIls: 0, basePriceIls: 450 },
+      { available: true, dynamicPriceIls: 600, basePriceIls: 690 },
+    ]);
+
+    const response = await GET(request('packageId=pkg-captain-60&duration=60&includeEfficiency=true'));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      durationAvailability: { 60: { availableCount: 2, minPriceIls: 450 } },
+      wixBookingsAuthoritative: true,
+    });
+  });
+
+  it('keys native add-on capacity by the upgraded duration grid the client requested', async () => {
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([
+      { available: true, dynamicPriceIls: 850, basePriceIls: 690 },
+    ]);
+
+    const response = await GET(
+      request('packageId=pkg-captain-60&duration=90&addonIds=addon-cold-dark&includeEfficiency=true')
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      durationAvailability: { 90: { availableCount: 1, minPriceIls: 850 } },
+      wixBookingsAuthoritative: true,
+    });
+  });
+
+  it('fails closed instead of serving a local calendar when the direct Wix capacity read fails', async () => {
+    mocks.getWixCapacityPreservingSlots.mockRejectedValue(new Error('Wix Bookings Reader unavailable'));
+    mocks.getAvailableSlots.mockResolvedValue([{ startTime: '09:00' }]);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await GET(request('packageId=pkg-fear-of-flying-90&duration=60'));
+
+    expect(response.status).toBe(503);
+    expect(mocks.getAvailableSlots).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'Wix Bookings Reader unavailable');
+    error.mockRestore();
+  });
+
+  it('sanitizes non-Error upstream failures as well', async () => {
+    mocks.getWixCapacityPreservingSlots.mockRejectedValue('reader transport failure');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await GET(request('packageId=pkg-captain-60&duration=60'));
+
+    expect(response.status).toBe(503);
+    expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'unknown error');
+    error.mockRestore();
+  });
+});

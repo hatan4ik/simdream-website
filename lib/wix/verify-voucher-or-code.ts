@@ -55,7 +55,7 @@ async function createProbeBookingLineItem(client: WixBrowserClient): Promise<{ a
   for (const offset of [5, 6, 7]) {
     const date = addDaysYmd(baseDate, offset);
     try {
-      const slotsRes = await fetch(`/api/slots?date=${date}&duration=60`);
+      const slotsRes = await fetch(`/api/slots?date=${date}&packageId=pkg-captain-60&duration=60`);
       if (!slotsRes.ok) continue;
       const slotsPayload = (await slotsRes.json()) as Array<{ startTime?: string; available?: boolean }>;
       const openSlot = Array.isArray(slotsPayload) ? slotsPayload.find((s) => s.available && s.startTime) : undefined;

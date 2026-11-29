@@ -15,29 +15,31 @@ This design avoids a second discounted service, preserves service duration/capac
 birth date or birth year to Wix. A birthday price and a promo coupon are intentionally non-stackable; native Gift Card
 credit remains allowed as tender.
 
-## Grid enforcement
+## Capacity enforcement
 
 With `WIX_AVAILABILITY_ADAPTER_ENABLED=true` the server accepts a requested start only when the calendar offers it
 (`resolveWixBookingCheckout()` in `lib/wix/booking-checkout.ts`), but the browser then calls Wix Create Booking
 itself, so a caller can book any other start Wix offers. **The availability adapter alone does not bind Wix bookings to
-the calendar's departures; this provider does.** "Grid" in `off-grid-departure` and in the readiness line means that
-list: the fixed grid on an empty day, re-anchored on the bookings otherwise.
+the calendar's departures; this provider does.** "Grid" in `off-grid-departure` and in the readiness line is the
+shared capacity-preserving list, not a fixed local timetable.
 
-- For every booking of a mapped service the provider reads `bookedEntity.slot.startDate` (Wix documents it as an
-  RFC 3339 instant), converts it to the Israel wall clock and prices it only when that start is a departure the
-  calendar offers now: `offeredWixDepartureFor()` in `lib/wix/booking-grid-policy.ts`, which reads Wix availability
-  for that service and day and applies `getWixBackedKantorovichSlots()`, the function the calendar and the checkout
-  resolver use. So the re-anchored starts that follow a booking (10:15 after a 09:00-10:00 flight) are priced, and an
-  empty-day grid time that the bookings have moved (10:45 for 90 minutes that day) is refused, as is a departed one.
-  The same Israel reading gives the flight date that a claim must match. The booking's `timezone` label is ignored
-  because the browser sets it. A start without an explicit UTC offset, or not on a whole minute, is refused too.
-- Two cases are judged by the empty-day grid instead, which is what every start was judged by before 2026-11-28:
-  a booking Wix reports as `CONFIRMED` (it occupies its own start, so Wix no longer lists it), and a failed
-  availability read (a grid start is priced and logged; any other start answers 503, never `off-grid-departure`).
-- **Not yet proven on staging:** whether Wix prices a booking again after confirming it (a re-anchored one would then
-  be refused), how long Wix waits for this provider while it reads availability, and the `status` Wix sends.
-- A booking that is still unpaid can lose its start when another booking is confirmed and re-anchors the day; its next
-  price calculation is then refused and the customer must pick again.
+- For every booking of a mapped service the provider reads `bookedEntity.slot.startDate` and `endDate` (Wix documents
+  them as RFC 3339 instants), converts them to the Israel wall clock and prices it only when that signed interval's
+  start is a departure the calendar offers now: `offeredWixDepartureFor()` in `lib/wix/booking-grid-policy.ts`, which calls the same
+  `getWixCapacityPreservingSlots()` policy as the calendar and checkout resolver. That policy combines Time Slots V2
+  with a narrow server-only Bookings Reader V2 projection of `CONFIRMED` intervals; it never infers bookings from
+  availability holes. Passing the signed end preserves a native add-on's real duration instead of recasting it as a
+  shorter base service. The same Israel reading gives the flight date that a claim must match. The booking's `timezone`
+  label is ignored because the browser sets it. A slot without an explicit UTC offset, a whole-minute boundary, or a
+  positive interval is refused.
+- A booking Wix reports as `CONFIRMED` is priced from its recorded native Wix start, not treated as a new capacity
+  request that must appear in Time Slots. Any failed Time Slots or Reader request remains an upstream failure: there
+  is no empty-day-grid or local-calendar fallback.
+- **Not yet proven on staging:** whether Wix prices a booking again after confirming it, the status delivered while
+  Create Booking is being priced, and whether the provider environment receives `WIX_BOOKINGS_READ_API_KEY` and
+  `WIX_SITE_ID` with the documented narrow Booking Reader calendar scope.
+- An unconfirmed booking can lose its start if a confirmed booking changes the live capacity result; its next price
+  calculation is refused and the customer must choose again.
 - Any other start is refused with `off-grid-departure`, claim or no claim, through the same path as an altered claim:
   the endpoint answers 400 and returns no `calculatedPrice`. Wix's Bookings Pricing API documents that Calculate Price
   then fails with `ERROR_CONTACTING_PRICING_PROVIDER` ("the provider may be unavailable or returned an error"), so the
@@ -52,7 +54,7 @@ list: the fixed grid on an empty day, re-anchored on the bookings otherwise.
   changes the exit code; run it with the deployment's values to judge that deployment. `GET /api/offers/capabilities`
   does not report it.
 - Before activating, check whether Wix prices staff-created dashboard bookings and bookings paid with a Pricing Plan
-  through the provider. Unconfirmed staff bookings at a time the calendar does not offer, and confirmed ones off the empty-day grid, would then be refused as well; Pricing Plan bookings that Wix
+  through the provider. Unconfirmed staff bookings at a time the calendar does not offer would then be refused; Pricing Plan bookings that Wix
   does not price through the provider are not bound by this check.
 
 ## Identity binding and issuance limits
