@@ -117,4 +117,15 @@ describe('GET /api/slots package-specific Wix authority', () => {
     expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'unknown error');
     error.mockRestore();
   });
+
+  it('keeps an upstream availability error on one log line', async () => {
+    mocks.getWixCapacityPreservingSlots.mockRejectedValue(new Error('Wix reader unavailable\r\nforged log entry'));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const response = await GET(request('packageId=pkg-captain-60&duration=60'));
+
+    expect(response.status).toBe(503);
+    expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'Wix reader unavailable  forged log entry');
+    error.mockRestore();
+  });
 });
