@@ -79,6 +79,7 @@ export {
   birthdayDateBounds,
   birthdayStatusKind,
   evaluateBirthdayField,
+  resolveBirthdayDiscountBaseIls,
   resolveBirthdayPathMode,
   type BirthdayFieldErrorKey,
   type BirthdayFieldInputs,

@@ -5,9 +5,8 @@ import { SUBSCRIPTION_PASSES, type SubscriptionPassId } from '@/lib/data/subscri
  * SimDream package id → Wix Bookings service id on the dedicated
  * "SimDream-Staging" Headless site (metasite 317b0c6d-6608-499a-bb3c-b1c37650e460).
  *
- * The services were created from this catalog, one APPOINTMENT per package (9 of 10
- * mapped on SimDream-Staging; pkg-grand-120 is pending in PENDING_WIX_PACKAGE_IDS),
- * so the pairing is one-to-one. `reconcileCatalog` in ./bookings checks that
+ * The services were created from this catalog, one APPOINTMENT per package (all 10 of 10
+ * mapped on SimDream-Staging), so the pairing is one-to-one. `reconcileCatalog` in ./bookings checks that
  * the live service still carries the same name, duration and fixed price; the
  * server stays the pricing authority either way (AGENTS.md §6.3).
  */
@@ -16,6 +15,7 @@ export const WIX_SERVICE_IDS: Readonly<Record<string, string>> = {
   'pkg-promo-45': '9542239d-9f18-4b89-a892-e47494aae340',
   'pkg-captain-60': '4d52163a-1985-48cb-bf8c-92535e56e76a',
   'pkg-ultimate-90': '97b47c8c-c7a5-4c3c-9596-8e5cf77e9e77',
+  'pkg-grand-120': 'e5ba4fbc-cf00-43be-9c82-76f2d66242a8',
   'pkg-pro-60': '3d282abe-e81b-4978-a84a-7d1df560879e',
   'pkg-pro-90': '93a46072-aad9-44a5-a58f-5bc207c2a85f',
   'pkg-assessment-prep-120': '23fa81db-b399-4d4a-b5e9-bd1d0a4ba7bd',
@@ -27,7 +27,7 @@ export const WIX_SERVICE_IDS: Readonly<Record<string, string>> = {
  * Packages in `SIMULATOR_PACKAGES` whose Wix Bookings service is pending creation
  * on `SimDream-Staging` via `npm run wix:provision` (or provided via env override).
  */
-export const PENDING_WIX_PACKAGE_IDS: readonly string[] = ['pkg-grand-120'];
+export const PENDING_WIX_PACKAGE_IDS: readonly string[] = [];
 
 function envGrand120ServiceId(): string | null {
   const id = (process.env.WIX_SERVICE_ID_GRAND_120 ?? process.env.NEXT_PUBLIC_WIX_SERVICE_ID_GRAND_120 ?? '').trim();
@@ -35,16 +35,15 @@ function envGrand120ServiceId(): string | null {
 }
 
 export function wixServiceIdFor(packageId: string): string | null {
-  if (packageId === 'pkg-grand-120') return envGrand120ServiceId();
+  if (packageId === 'pkg-grand-120') return envGrand120ServiceId() ?? WIX_SERVICE_IDS['pkg-grand-120'] ?? null;
   return WIX_SERVICE_IDS[packageId] ?? null;
 }
 
 export function packageIdForWixService(serviceId: string): string | null {
+  const grand120Override = envGrand120ServiceId();
+  if (grand120Override && grand120Override === serviceId) return 'pkg-grand-120';
   const match = Object.entries(WIX_SERVICE_IDS).find(([, id]) => id === serviceId);
-  if (match) return match[0];
-  const grand120 = envGrand120ServiceId();
-  if (grand120 && grand120 === serviceId) return 'pkg-grand-120';
-  return null;
+  return match ? match[0] : null;
 }
 
 /** Pending catalog packages not yet provisioned with a Wix Bookings service UUID. */
