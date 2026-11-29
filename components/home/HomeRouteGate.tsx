@@ -136,6 +136,7 @@ export function HomeRouteGate() {
       <Link
         href={item.href}
         data-route-card="anchor"
+        data-testid={`home-route-${item.href.slice(1)}`}
         className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl transition-transform duration-200 motion-safe:hover:-translate-y-1 h-full"
       >
         <Card
@@ -206,6 +207,7 @@ export function HomeRouteGate() {
       <Link
         href={item.href}
         data-route-card="secondary"
+        data-testid={`home-route-${item.href.slice(1)}`}
         className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl transition-transform duration-200 motion-safe:hover:-translate-y-1 h-full"
       >
         <Card
