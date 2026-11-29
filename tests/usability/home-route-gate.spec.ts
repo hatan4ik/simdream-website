@@ -255,8 +255,8 @@ test.describe('home route gate: readouts', () => {
         expect(cells.map((cell) => [cell.label.text, cell.value.text]), href).toEqual(readouts.map((readout) => [readout.label, readout.value]));
         for (const [index, readout] of readouts.entries()) {
           for (const [part, isCode, text] of [
-            [cells[index].label, readout.labelIsCode, readout.label],
-            [cells[index].value, readout.valueIsCode, readout.value],
+            [cells[index].label, false, readout.label],
+            [cells[index].value, Boolean(readout.valueIsCode), readout.value],
           ] as const) {
             expect(part.direction, `${href} "${text}" sits in the page direction`).toBe(pageDirection);
             if (isCode) {
@@ -270,6 +270,21 @@ test.describe('home route gate: readouts', () => {
       }
       // Two readouts shipped in release 1.37.0 named hardware and a standard the business states nowhere.
       await expect(page.locator(GATE)).not.toContainText(/pegasus|type-rating/i);
+    });
+  }
+
+  // Letter-spacing pulls Arabic letters apart and loosens Hebrew; the mono labels, badges and link
+  // texts of the cards switch it off on right-to-left pages.
+  for (const language of RTL_LANGUAGES) {
+    test(`${language}: card labels, badges and link texts carry no letter-spacing`, async ({ page, baseURL }) => {
+      await openHome(page, baseURL, language);
+      const spaced = await page.locator(`${GATE} a[href] span`).evaluateAll((spans) =>
+        spans
+          .filter((span) => span.children.length === 0 && /[\u0590-\u05FF\u0600-\u06FF]/.test(span.textContent ?? ''))
+          .map((span) => ({ text: (span.textContent ?? '').trim().slice(0, 24), spacing: getComputedStyle(span).letterSpacing }))
+          .filter((entry) => entry.spacing !== 'normal' && parseFloat(entry.spacing) !== 0)
+      );
+      expect(spaced).toEqual([]);
     });
   }
 });

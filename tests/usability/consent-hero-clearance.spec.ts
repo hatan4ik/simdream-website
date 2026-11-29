@@ -73,9 +73,12 @@ function expectActionsClear(clearance: Clearance, label: string, required: reado
 }
 
 test.describe('first visit: the cookie notice leaves the hero actions free', () => {
+  // 1024x768 is the narrowest and 1440x830 the tallest untrimmed window: just above `short-desktop`.
   for (const [width, height] of [
+    [1024, 768],
     [1280, 720],
     [1366, 768],
+    [1440, 830],
   ]) {
     for (const language of LANGUAGES) {
       test(`${language} at ${width}x${height}`, async ({ page, baseURL }) => {
@@ -104,7 +107,6 @@ test.describe('first visit: the cookie notice leaves the hero actions free', () 
 
   for (const [width, height] of [
     [1440, 800],
-    [1440, 830],
     [1440, 900],
     [1536, 730],
     [1920, 1080],

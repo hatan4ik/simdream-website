@@ -84,8 +84,8 @@ export function HomeHowItWorks() {
                     <div className="flex flex-col items-start gap-1">
                       <div className="flex items-center gap-1.5 border border-slate-800 bg-slate-950/70 px-2 py-0.5 rounded">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-                        <span data-step-waypoint dir="ltr" className="text-[10px] font-mono font-bold text-slate-300 tracking-wider">
-                          {step.wpt}
+                        <span data-step-waypoint className="text-[10px] font-mono font-bold text-slate-300 tracking-wider">
+                          <bdi dir="ltr">{step.wpt}</bdi>
                         </span>
                       </div>
                       <div className="flex items-baseline gap-2">

@@ -47,10 +47,11 @@ async function scrollIntoViewAndMeasure(locator: Locator): Promise<ClearanceMetr
  * cookie banner), so it can be seen and tapped.
  *
  * The page may still be moving when this runs: on a step change the booking wizard scrolls to the
- * top in an effect, as a smooth scroll (components/booking/hooks/use-booking-step.ts). A single
- * scroll-and-measure races that; the requirement is that the control CAN be brought clear, so the
- * scroll and the measurement are repeated until they agree or the time is up
- * (tests/e2e/booking-multilang-addons.spec.ts reproduces the late scroll).
+ * top (components/booking/hooks/use-booking-step.ts), and `scroll-smooth` on <html> makes that scroll
+ * travel for a while. A single scroll-and-measure races it; the requirement is that the control CAN
+ * be brought clear, so the scroll and the measurement are repeated until they agree or the time is
+ * up. A control that cannot be brought clear still fails, on every attempt
+ * (tests/e2e/booking-multilang-addons.spec.ts forces the late scroll).
  */
 export async function assertClearOfStickyChrome(locator: Locator, label: string): Promise<void> {
   await locator.waitFor({ state: 'visible' });
