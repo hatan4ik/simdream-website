@@ -135,7 +135,7 @@ export async function getWixCapacityPreservingSlots(
 ): Promise<FlightSlot[]> {
   const selectedPackage = packageForId(packageId);
   const selectedServiceId = selectedPackage ? wixServiceIdFor(packageId) : null;
-  if (!selectedPackage || !selectedServiceId) throw new Error(`No Wix availability service maps to ${packageId}.`);
+  if (!selectedPackage || !selectedServiceId) throw new Error('No Wix availability service maps to the requested package.');
   if (options.selectedTimeSlot && options.selectedAvailabilityAddOnIds?.length) {
     throw new Error('A Wix signed pricing slot cannot be combined with an availability add-on query.');
   }
