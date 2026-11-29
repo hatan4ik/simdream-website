@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.3) — 2026-11-29
+
+#### Bug Fixes
+
+- **wix:** offer and price re-anchored start times while the pricing provider is on (#388) (14564d7)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.3).
+
 ### [v1.40.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.2) — 2026-11-29
 
 #### Bug Fixes
