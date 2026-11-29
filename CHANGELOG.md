@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.4](https://github.com/hatan4ik/simdream-website/compare/v1.40.3...v1.40.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **booking:** sell the 45-minute promotion from 10:00 to 18:00 inclusive ([#391](https://github.com/hatan4ik/simdream-website/issues/391)) ([7d77dc2](https://github.com/hatan4ik/simdream-website/commit/7d77dc267042352713e59b61db55cd9edc523660))
+
 ## [1.40.3](https://github.com/hatan4ik/simdream-website/compare/v1.40.2...v1.40.3) (2026-11-29)
 
 

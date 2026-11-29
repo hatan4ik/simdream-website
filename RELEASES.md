@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.4) — 2026-11-29
+
+#### Bug Fixes
+
+- **booking:** sell the 45-minute promotion from 10:00 to 18:00 inclusive (#391) (7d77dc2)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.4).
+
 ### [v1.40.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.3) — 2026-11-29
 
 #### Bug Fixes
