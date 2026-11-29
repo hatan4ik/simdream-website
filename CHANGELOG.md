@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.1](https://github.com/hatan4ik/simdream-website/compare/v1.40.0...v1.40.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **home:** translate the readouts, free the hero from the cookie notice, mark the featured card by day ([#383](https://github.com/hatan4ik/simdream-website/issues/383)) ([8ed408e](https://github.com/hatan4ik/simdream-website/commit/8ed408e9dd8f07927c9df49571d273915bd5283e))
+
 ## [1.40.0](https://github.com/hatan4ik/simdream-website/compare/v1.39.0...v1.40.0) (2026-11-28)
 
 
