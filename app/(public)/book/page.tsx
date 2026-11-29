@@ -55,7 +55,7 @@ function BookContent() {
   const selection = useBookingSelection({ searchParams, intent, localizedPackages, localizedAddons });
   const { activePackage, isNoiseFreeBooking, isWixSubscriptionRedemption, selectedAddons } = selection;
   const pilot = usePilotDetails();
-  const schedule = useBookingSchedule({ selectedPackage: selection.selectedPackage, requiredMissionMinutes: selection.requiredMissionMinutes });
+  const schedule = useBookingSchedule({ selectedPackage: selection.selectedPackage, requiredMissionMinutes: selection.requiredMissionMinutes, selectedAddonIds: selection.selectedAddons });
   const { selectedDate, selectedSlot } = schedule;
   const { currentStep, setCurrentStep } = useBookingStep(isNoiseFreeBooking);
 

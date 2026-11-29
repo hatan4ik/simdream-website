@@ -34,8 +34,7 @@ export {
   type CatalogMismatch,
 } from './bookings';
 export {
-  getWixBackedKantorovichSlots,
-  intersectKantorovichSlotsWithWix,
+  getWixCapacityPreservingSlots,
   listWixBookableSlotsForDuration,
 } from './availability-adapter';
 export {

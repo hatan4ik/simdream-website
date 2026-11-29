@@ -1,45 +1,24 @@
 import 'server-only';
 
-import type { FlightSlot } from '@/types';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
-import { generateKantorovichSlots } from '@/lib/scheduler/kantorovich-engine';
-import { getWixBackedKantorovichSlots } from './availability-adapter';
-import { listWixAvailability, type WixTimeSlot } from './bookings';
-
-/**
- * Which departures a Wix-created booking may sit on (AGENTS.md §4).
- *
- * The browser creates Wix bookings itself, so a caller can ask Wix for any start Wix offers, and the
- * Wix Bookings Pricing provider refuses to price an unconfirmed booking on a start the calendar would
- * not show (`offeredWixDepartureFor`, which also names the two cases judged by the empty-day grid). The calendar, the checkout resolver and the provider all take their
- * list from `getWixBackedKantorovichSlots`, so they cannot drift. On an empty day that list is the
- * strict grid below; with bookings it re-anchors on them.
- */
+import { getWixCapacityPreservingSlots } from './availability-adapter';
 
 // The simulator runs on the Israel wall clock (lib/scheduler/israel-clock.ts).
 const ISRAEL_TIME_ZONE = 'Asia/Jerusalem';
 // RFC 3339 with an explicit offset: without one an instant cannot be placed on the Israel clock.
 const RFC3339_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i;
 
-/** Every departure the zero-waste engine plans for the package on an empty Israel day; none for an unknown package. */
-export function strictWixGridSlots(packageId: string, flightDate: string): FlightSlot[] {
-  const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId);
-  return pkg ? generateKantorovichSlots(flightDate, pkg.durationMinutes, []) : [];
-}
-
-function openStrictGridSlot(packageId: string, flightDate: string, startTime: string): FlightSlot | undefined {
-  return strictWixGridSlots(packageId, flightDate).find((slot) => slot.available && slot.startTime === startTime);
-}
-
-/** True when `startTime` (HH:MM, Israel wall clock) is an open departure of that grid on `flightDate`. */
-export function isOnStrictWixGrid(packageId: string, flightDate: string, startTime: string): boolean {
-  return openStrictGridSlot(packageId, flightDate, startTime) !== undefined;
+/** A Wix departure projected onto SimDream's Israel business clock. */
+export interface WixCapacityDeparture {
+  flightDate: string;
+  startTime: string;
+  /** The registry tariff decision: Saturday, or 18:00 onward. */
+  isPrimeTime: boolean;
 }
 
 /** The Israel flight date and HH:MM of an RFC 3339 instant; null without an explicit offset or off a whole minute. */
-function israelDepartureOf(instant: string): { flightDate: string; startTime: string } | null {
-  if (!RFC3339_INSTANT.test(instant)) return null;
-  const time = new Date(instant);
+export function wixDepartureFromStartDate(startDate: string | undefined): WixCapacityDeparture | null {
+  if (!startDate || !RFC3339_INSTANT.test(startDate)) return null;
+  const time = new Date(startDate);
   if (!Number.isFinite(time.getTime()) || time.getTime() % 60_000 !== 0) return null;
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: ISRAEL_TIME_ZONE,
@@ -48,74 +27,63 @@ function israelDepartureOf(instant: string): { flightDate: string; startTime: st
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    weekday: 'short',
     hourCycle: 'h23',
   }).formatToParts(time);
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((candidate) => candidate.type === type)?.value;
+  const year = part('year');
+  const month = part('month');
+  const day = part('day');
+  const hour = part('hour');
+  const minute = part('minute');
+  if (!year || !month || !day || !hour || !minute) return null;
   return {
-    flightDate: `${part('year')}-${part('month')}-${part('day')}`,
-    startTime: `${part('hour')}:${part('minute')}`,
+    flightDate: `${year}-${month}-${day}`,
+    startTime: `${hour}:${minute}`,
+    isPrimeTime: part('weekday') === 'Sat' || Number(hour) >= 18,
   };
 }
 
-/** An open departure of the strict grid, placed on the Israel wall clock. */
-export interface StrictWixGridDeparture {
-  flightDate: string;
-  startTime: string;
-  /** The scheduler's own tariff decision for this departure: Saturday, or 18:00 onward. */
-  isPrimeTime: boolean;
-}
-
 /**
- * The pricing provider's reading of a Wix slot `startDate` (an RFC 3339 instant): the open grid
- * departure it lands on, or null when it lands on none. The Israel date and time, and so the flight
- * date and the tariff, come from the instant itself, never from the booking's `timezone` label,
- * which the browser sets.
+ * Projects Wix's signed start/end instants onto the Israel appointment clock.
+ * The provider owns this interval, so we must not substitute a base service
+ * duration when native add-ons extend the booking.
  */
-export function strictWixGridDepartureFor(packageId: string, startDate: string | undefined): StrictWixGridDeparture | null {
-  const departure = startDate ? israelDepartureOf(startDate) : null;
-  const slot = departure ? openStrictGridSlot(packageId, departure.flightDate, departure.startTime) : undefined;
-  return departure && slot ? { ...departure, isPrimeTime: slot.isPrimeTime } : null;
+function signedWixTimeSlot(startDate: string | undefined, endDate: string | undefined) {
+  const start = wixDepartureFromStartDate(startDate);
+  const end = wixDepartureFromStartDate(endDate);
+  if (!start || !end || !startDate || !endDate || Date.parse(endDate) <= Date.parse(startDate)) return null;
+  return {
+    localStartDate: `${start.flightDate}T${start.startTime}:00`,
+    localEndDate: `${end.flightDate}T${end.startTime}:00`,
+    bookable: true,
+  };
 }
 
 /**
- * The departure the provider may price: a start the calendar offers now, re-anchored on the bookings
- * Wix holds. Null for any other start, including an empty-day grid start the bookings have moved.
- *
- * Two cases read the empty-day grid instead, never anything looser than it:
- * - a booking Wix reports as `CONFIRMED` already occupies its own start, so Wix no longer lists it;
- * - Wix availability cannot be read. A grid start is then priced (and logged); any other start throws,
- *   so the route answers 503, never "off the grid".
+ * The pricing provider accepts an unconfirmed booking only if the live shared
+ * capacity policy offers that exact start. It never reconstructs bookings from
+ * holes in Time Slots and never falls back to a fixed timetable. A confirmed
+ * native booking is already a final Wix state, so it is priced from its Wix
+ * start rather than treated as a new availability request.
  */
 export async function offeredWixDepartureFor(
   packageId: string,
-  serviceId: string,
   startDate: string | undefined,
-  bookingStatus: string | undefined
-): Promise<StrictWixGridDeparture | null> {
-  const gridDeparture = strictWixGridDepartureFor(packageId, startDate);
-  if (bookingStatus === 'CONFIRMED') return gridDeparture;
+  bookingStatus: string | undefined,
+  endDate?: string
+): Promise<WixCapacityDeparture | null> {
+  const departure = wixDepartureFromStartDate(startDate);
+  if (!departure) return null;
+  if (bookingStatus === 'CONFIRMED') return departure;
 
-  const departure = startDate ? israelDepartureOf(startDate) : null;
-  const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId);
-  if (!departure || !pkg) return null;
-  const { flightDate, startTime } = departure;
-
-  let timeSlots: WixTimeSlot[];
-  try {
-    ({ timeSlots } = await listWixAvailability({
-      serviceId,
-      fromLocalDate: `${flightDate}T00:00:00`,
-      toLocalDate: `${flightDate}T23:59:59`,
-    }));
-  } catch (error) {
-    if (!gridDeparture) throw error;
-    console.warn(
-      'Wix availability unavailable; pricing an empty-day grid start',
-      error instanceof Error ? error.message : 'unknown error'
-    );
-    return gridDeparture;
-  }
-  const offered = await getWixBackedKantorovichSlots(flightDate, pkg.durationMinutes, timeSlots);
-  const slot = offered.find((candidate) => candidate.available && candidate.startTime === startTime);
+  const selectedTimeSlot = endDate === undefined ? undefined : signedWixTimeSlot(startDate, endDate);
+  // An end date is part of the provider's signed slot. Reject malformed data
+  // rather than silently repricing a native 90/120-minute booking as its base.
+  if (endDate !== undefined && !selectedTimeSlot) return null;
+  const offered = selectedTimeSlot
+    ? await getWixCapacityPreservingSlots(departure.flightDate, packageId, { selectedTimeSlot })
+    : await getWixCapacityPreservingSlots(departure.flightDate, packageId);
+  const slot = offered.find((candidate) => candidate.available && candidate.startTime === departure.startTime);
   return slot ? { ...departure, isPrimeTime: slot.isPrimeTime } : null;
 }

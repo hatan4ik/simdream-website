@@ -38,6 +38,7 @@ export const SANDBOX_ENV: Record<string, string> = {
   // a live Wix Bookings checkout. Individual integration tests opt in explicitly.
   NEXT_PUBLIC_WIX_CLIENT_ID: '',
   WIX_SITE_ID: '',
+  WIX_BOOKINGS_READ_API_KEY: '',
   WIX_AVAILABILITY_ADAPTER_ENABLED: 'false',
   NEXT_PUBLIC_KEPLOY_INGEST_KEY: '',
   NEXT_PUBLIC_APP_URL: '',

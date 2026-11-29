@@ -10,6 +10,7 @@ import { useServerIsraelToday } from '../ServerIsraelToday';
 import {
   extractSlotList,
   filterMissionCompatibleSlots,
+  buildSlotsApiUrl,
   resolveScheduleDurationMinutes,
   resolveSlotsState,
   selectDepartureAfterLoad,
@@ -21,6 +22,8 @@ interface UseBookingScheduleArgs {
   selectedPackage: SimulatorPackage;
   /** Base flight plus selected add-ons: only departures that can hold all of it are offered. */
   requiredMissionMinutes: number;
+  /** Sent to Wix Time Slots so duration add-ons receive their true native interval. */
+  selectedAddonIds?: readonly string[];
 }
 
 /**
@@ -29,7 +32,7 @@ interface UseBookingScheduleArgs {
  * upgrades the tier (e.g. 60m -> 90m), switches to the upgraded duration's own schedule grid and
  * snaps to the nearest departure if needed, recording `slotAdjustment` so the UI explains the shift.
  */
-export function useBookingSchedule({ selectedPackage, requiredMissionMinutes }: UseBookingScheduleArgs) {
+export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, selectedAddonIds = [] }: UseBookingScheduleArgs) {
   // The server's reading seeds the first HTML; after hydration the browser's own clock decides, so a
   // page served just before Israel's midnight moves to the new day by itself.
   const browserIsraelToday = useClientValue(() => israelToday(), useServerIsraelToday());
@@ -59,6 +62,7 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes }: 
     requiredMissionMinutes,
     selectedPackage.category
   );
+  const selectedAddonIdsKey = selectedAddonIds.join(',');
 
   const [loadedGrid, setLoadedGrid] = useState<{ date: string; duration: number; slots: FlightSlot[] }>({
     date: '',
@@ -98,7 +102,13 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes }: 
       setSlotsLoadFailed(false);
       try {
         const res = await fetch(
-          `/api/slots?date=${selectedDate}&duration=${scheduleDurationMinutes}&includeEfficiency=true`,
+          buildSlotsApiUrl({
+            date: selectedDate,
+            packageId: selectedPackage.id,
+            duration: scheduleDurationMinutes,
+            addonIds: selectedAddonIds,
+            includeEfficiency: true,
+          }),
           { signal: controller.signal }
         );
         if (!res.ok) throw new Error(`Slots request failed with ${res.status}`);
@@ -200,7 +210,15 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes }: 
     }
     fetchSlots();
     return () => controller.abort();
-  }, [browserIsraelToday, selectedDate, selectedPackage.id, selectedPackage.durationMinutes, scheduleDurationMinutes, slotsReloadKey]);
+  }, [
+    browserIsraelToday,
+    selectedDate,
+    selectedPackage.id,
+    selectedPackage.durationMinutes,
+    scheduleDurationMinutes,
+    selectedAddonIdsKey,
+    slotsReloadKey,
+  ]);
 
   // Reconcile when mission minutes change within the already-loaded duration grid (e.g. non-recreational add-on).
   useEffect(() => {

@@ -151,7 +151,7 @@ At this stage both run against the Wix staging site only, `https://headless-ciws
 
 ## Manual studies
 
-[`docs/agents/slot-utilization-study.md`](docs/agents/slot-utilization-study.md) is the prompt for an owner-triggered agent that measures how much of the simulator's week can be sold and what it earns. It simulates the real scheduler, then places a few real orders on SimDream-Staging (at most 30, each cancelled afterwards). It is not part of `test:all` or CI, and it never runs against production Wix. Run it after a change to the scheduler, the packages, the promo tier ladder, the Wix availability adapter or the opening hours.
+[`docs/agents/slot-utilization-study.md`](docs/agents/slot-utilization-study.md) is the prompt for an owner-triggered agent that measures how much of the simulator's week can be sold and what it earns. It simulates the current policy with read-only Wix evidence; it never creates, confirms, cancels, or deletes a Wix booking. It is not part of `test:all` or CI, and it never runs against production Wix. Run it after a change to the scheduler, the packages, the promo tier ladder, the Wix availability adapter or the opening hours.
 
 ## CI
 

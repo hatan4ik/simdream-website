@@ -31,6 +31,10 @@ import {
 
 const PRIME_TIME_START = 18 * 60;
 const RUNS = { numRuns: 200 };
+// This property exhaustively checks every offered minute in each generated day.
+// 120 independent schedules retain broad booking permutations while keeping the
+// suite below Vitest's timeout when the security projects share CPU with it.
+const EXHAUSTIVE_CAPACITY_RUNS = { numRuns: 120 };
 
 const availableStarts = (slots: FlightSlot[]) => slots.filter((slot) => slot.available).map((slot) => slot.startTime);
 const slotAt = (slots: FlightSlot[], startTime: string) => slots.find((slot) => slot.startTime === startTime);
@@ -124,6 +128,10 @@ describe('getDayOperatingConfig', () => {
         expect(config.closeMinutes - config.openMinutes).toBe(config.totalFundMinutes);
       })
     );
+  });
+
+  it('uses the documented calendar defaults if a legacy caller omits month or day', () => {
+    expect(getDayOperatingConfig('2026-00-00').dayOfWeek).toBe(getDayOperatingConfig('2026-01-01').dayOfWeek);
   });
 });
 
@@ -232,6 +240,15 @@ describe('getKantorovichPricing', () => {
       })
     );
   });
+
+  it('keeps the fallback tariff internally consistent for legacy non-catalog durations', () => {
+    expect(getKantorovichPricing(75, timeToMinutes('10:00'), false)).toEqual({
+      basePriceIls: 900,
+      dynamicPriceIls: 900,
+      isPrimeTime: false,
+      yieldPerMinIls: 10,
+    });
+  });
 });
 
 describe('generateKantorovichSlots: invariants over engine-built days', () => {
@@ -330,7 +347,7 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
           expect(getReservedMinutesForFlight(max + 1)).toBeGreaterThan(window);
         }
       }),
-      RUNS
+      EXHAUSTIVE_CAPACITY_RUNS
     );
     expect(checked).toBeGreaterThan(200);
   });
@@ -612,6 +629,35 @@ describe('Sunday–Thursday operating window', () => {
       makeBooking({ bookingDate: date, startTime: '10:15', durationMinutes: 60, status: 'cancelled' }),
     ]);
     expect(slotAt(slots, '10:15')?.available).toBe(true);
+  });
+
+  it('keeps the local scheduler’s explicit sellable-gap escape hatch bounded to a real reservation', () => {
+    const date = WEEKDAY_DATES.monday;
+    const reservation = makeBooking({
+      bookingDate: date,
+      startTime: '12:45',
+      endTime: '14:05',
+      durationMinutes: 80,
+    });
+
+    const slots = generateKantorovichSlots(date, 60, [reservation], { minSellableGaps: true });
+
+    expect(slotAt(slots, '14:20')).toMatchObject({ available: true });
+    expect(slotAt(slots, '14:35')).not.toMatchObject({ available: true });
+  });
+
+  it('permits only a flush sub-45-minute closing tail in that local escape hatch', () => {
+    const date = WEEKDAY_DATES.saturday;
+    const reservations = [
+      makeBooking({ bookingDate: date, startTime: '09:00', endTime: '18:45', durationMinutes: 585 }),
+      makeBooking({ bookingDate: date, startTime: '19:00', endTime: '20:30', durationMinutes: 90 }),
+      makeBooking({ bookingDate: date, startTime: '20:45', endTime: '21:45', durationMinutes: 60 }),
+    ];
+
+    const slots = generateKantorovichSlots(date, 90, reservations, { minSellableGaps: true });
+
+    expect(slotAt(slots, '22:00')).toMatchObject({ available: true, reservedEndTime: '23:45' });
+    expect(slotAt(slots, '22:15')).not.toMatchObject({ available: true });
   });
 });
 

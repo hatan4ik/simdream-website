@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   listWixServices: vi.fn(),
   listWixAvailability: vi.fn(),
   listWixBookableSlotsForDuration: vi.fn(),
+  getWixCapacityPreservingSlots: vi.fn(),
 }));
 
 vi.mock('@/lib/wix/config', () => ({
@@ -25,6 +26,7 @@ vi.mock('@/lib/wix/availability-adapter', async (importOriginal) => {
   return {
     ...actual,
     listWixBookableSlotsForDuration: mocks.listWixBookableSlotsForDuration,
+    getWixCapacityPreservingSlots: mocks.getWixCapacityPreservingSlots,
   };
 });
 
@@ -71,6 +73,9 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
         payment: { options: { online: true, inPerson: false } },
       },
     ]);
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([
+      { startTime: '09:00', available: true, maxAvailableMinutes: 120 },
+    ]);
   });
 
   it('asks Wix for the slot with the add-ons and returns the extended slot to book', async () => {
@@ -93,6 +98,9 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
     expect(result.availabilityAddOnIds).toEqual([COLD_DARK_WIX_ID]);
     expect(result.nativeAddonIds).toEqual(['addon-cold-dark']);
     expect(mocks.listWixBookableSlotsForDuration).not.toHaveBeenCalled();
+    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith('2099-05-10', 'pkg-captain-60', {
+      selectedAvailabilityAddOnIds: [COLD_DARK_WIX_ID],
+    });
   });
 
   it('rejects when Wix has no slot with the add-on duration at that departure', async () => {
@@ -160,6 +168,51 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
     expect(result.availabilityAddOnIds).toEqual([]);
   });
 
+  it('uses the upgraded Wix interval for capacity validation when subscription checkout preflights an add-on', async () => {
+    mockWixAvailability([]);
+    mocks.listWixBookableSlotsForDuration.mockResolvedValue([
+      { localStartDate: '2099-05-10T09:00:00', localEndDate: '2099-05-10T10:30:00', bookable: true },
+    ]);
+    mocks.getWixCapacityPreservingSlots.mockImplementation(
+      async (_date, _packageId, options?: { selectedTimeSlot?: unknown }) =>
+        options?.selectedTimeSlot
+          ? [{ startTime: '09:00', available: true, maxAvailableMinutes: 90 }]
+          : [{ startTime: '09:00', available: true, maxAvailableMinutes: 60 }]
+    );
+
+    await expect(
+      resolveWixBookingCheckout(
+        {
+          packageId: 'pkg-captain-60',
+          bookingDate: '2099-05-10',
+          startTime: '09:00',
+          addonIds: ['addon-cold-dark'],
+        },
+        { nativeAddOns: false }
+      )
+    ).resolves.toMatchObject({
+      slotAvailability: { localEndDate: '2099-05-10T10:00:00' },
+    });
+    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith('2099-05-10', 'pkg-captain-60', {
+      selectedTimeSlot: expect.objectContaining({ localEndDate: '2099-05-10T10:30:00' }),
+    });
+  });
+
+  it('rejects a raw Wix slot that is absent from the shared capacity-preserving calendar', async () => {
+    mockWixAvailability([]);
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([
+      { startTime: '10:15', available: true, maxAvailableMinutes: 60 },
+    ]);
+
+    await expect(
+      resolveWixBookingCheckout({
+        packageId: 'pkg-captain-60',
+        bookingDate: '2099-05-10',
+        startTime: '09:00',
+      })
+    ).rejects.toThrow(WixBookingUnavailableError);
+  });
+
   it('keeps the preflight-only behaviour for a subscription redemption (nativeAddOns: false)', async () => {
     mocks.listWixAvailability.mockResolvedValue({ timeZone: 'Asia/Jerusalem', timeSlots: BASE_SLOTS });
     mocks.listWixBookableSlotsForDuration.mockResolvedValue([
@@ -223,7 +276,7 @@ describe('resolveWixBookingCheckout enforces the upgraded tier own grid (Option 
     return out;
   }
 
-  it('accepts a 90m grid departure (10:45) and rejects a fragmented 60m departure (11:30) for pkg-ultimate-90', async () => {
+  it('accepts a raw 90m Wix departure and applies the shared policy rather than a synthetic duration grid', async () => {
     const date = '2099-05-10';
     const slots90 = buildFiveMinSlots(date, 90, 9 * 60, 22 * 60 + 15);
     mocks.listWixAvailability.mockResolvedValue({
@@ -231,24 +284,19 @@ describe('resolveWixBookingCheckout enforces the upgraded tier own grid (Option 
       timeSlots: slots90,
     });
 
-    // 11:30 is on the 60m grid, not the 90m empty-day grid (09:00, 10:45, 12:30...) -> rejected.
-    await expect(
-      resolveWixBookingCheckout({
-        packageId: 'pkg-ultimate-90',
-        bookingDate: date,
-        startTime: '11:30',
-      })
-    ).rejects.toThrow(WixBookingUnavailableError);
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([
+      { startTime: '11:30', available: true, maxAvailableMinutes: 90 },
+    ]);
 
-    // 10:45 is on the 90m grid and bookable on Wix -> accepted directly without extra source-service queries.
     const resolved = await resolveWixBookingCheckout({
       packageId: 'pkg-ultimate-90',
       bookingDate: date,
-      startTime: '10:45',
+      startTime: '11:30',
     });
 
-    expect(resolved.slotAvailability.localStartDate).toBe(`${date}T10:45:00`);
-    expect(resolved.slotAvailability.localEndDate).toBe(`${date}T12:15:00`);
+    expect(resolved.slotAvailability.localStartDate).toBe(`${date}T11:30:00`);
+    expect(resolved.slotAvailability.localEndDate).toBe(`${date}T13:00:00`);
+    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(date, 'pkg-ultimate-90');
   });
 
   it('rejects a 90m grid departure when Wix does not offer the 90m slot at that time', async () => {
@@ -260,6 +308,9 @@ describe('resolveWixBookingCheckout enforces the upgraded tier own grid (Option 
       timeZone: 'Asia/Jerusalem',
       timeSlots: slots90,
     });
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([
+      { startTime: '10:45', available: true, maxAvailableMinutes: 90 },
+    ]);
 
     await expect(
       resolveWixBookingCheckout({

@@ -19,33 +19,28 @@ import {
 } from '@/lib/wix/birthday-pricing-server';
 import { wixBirthdayClaimRequestBody } from '@/lib/booking/client/wix-birthday-claim';
 import { normalizeWixBookingPhone } from '@/lib/wix/booking-checkout-client';
-import { WIX_SERVICE_IDS, wixServiceIdFor } from '@/lib/wix/catalog';
-import { resolveWixBookingCheckout, WixBookingUnavailableError } from '@/lib/wix/booking-checkout';
-import { isOnStrictWixGrid } from '@/lib/wix/booking-grid-policy';
+import { wixServiceIdFor } from '@/lib/wix/catalog';
+import { wixDepartureFromStartDate } from '@/lib/wix/booking-grid-policy';
 import { wixGridEnforcement, wixGridEnforcementReport } from '@/lib/wix/booking-grid-enforcement';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
-import { minutesToTime } from '@/lib/scheduler/kantorovich-engine';
 import { signLegacyUnboundBirthdayClaimForTests } from '../support/legacy-birthday-claim';
-import { emptyDayAvailability } from '../support/wix-empty-day';
 
-// Only the grid-agreement test reads these: Wix itself stays out of the unit suite.
-const wix = vi.hoisted(() => ({ listWixServices: vi.fn(), listWixAvailability: vi.fn() }));
+const policy = vi.hoisted(() => ({ offeredWixDepartureFor: vi.fn() }));
 vi.mock('@/lib/wix/config', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/wix/config')>()),
   isWixConfigured: () => true,
 }));
-vi.mock('@/lib/wix/bookings', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/wix/bookings')>()),
-  listWixServices: wix.listWixServices,
-  listWixAvailability: wix.listWixAvailability,
+vi.mock('@/lib/wix/booking-grid-policy', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/wix/booking-grid-policy')>()),
+  offeredWixDepartureFor: policy.offeredWixDepartureFor,
 }));
 
-// Nothing booked, so the calendar's list is the fixed grid. The clock is pinned before the sample dates, so a
-// refusal comes from that list and never from a departed start.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-01T06:00:00Z'));
-  wix.listWixAvailability.mockImplementation(emptyDayAvailability);
+  policy.offeredWixDepartureFor.mockReset();
+  policy.offeredWixDepartureFor.mockImplementation(async (_packageId: string, startDate: string | undefined) =>
+    wixDepartureFromStartDate(startDate)
+  );
 });
 
 const SECRET = 'birthday-pricing-secret-that-is-longer-than-thirty-two-bytes';
@@ -499,140 +494,6 @@ describe('Wix pricing provider reads the flight date and tariff on the Israel cl
   });
 });
 
-describe('Wix pricing provider binds every priced booking to a departure the calendar offers', () => {
-  // A Tuesday in Israel standard time (UTC+2), so the 45-minute Discounted Promotion departs 10:00-18:00.
-  const GRID_DAY = '2026-11-10';
-  // The second departure of each package's empty-day cadence: 09:00 plus one reserved block.
-  const SECOND_DEPARTURE: Readonly<Record<string, string>> = {
-    'pkg-discovery-30': '09:45',
-    'pkg-promo-45': '10:00',
-    'pkg-captain-60': '10:15',
-    'pkg-ultimate-90': '10:45',
-    'pkg-grand-120': '11:30',
-    'pkg-pro-60': '10:15',
-    'pkg-pro-90': '10:45',
-    'pkg-assessment-prep-120': '11:30',
-    'pkg-fear-of-flying-90': '10:15',
-    'pkg-corporate-crm': '13:15',
-  };
-
-  function slotAt(packageId: string, startDate: string, timezone = 'Asia/Jerusalem') {
-    return { bookedEntity: { slot: { serviceId: wixServiceIdFor(packageId)!, startDate, timezone } } };
-  }
-
-  function israelTime(time: string, minutesLater = 0): string {
-    const [hours, minutes] = time.split(':').map(Number);
-    const total = hours * 60 + minutes + minutesLater;
-    return `${GRID_DAY}T${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:00+02:00`;
-  }
-
-  async function captainClaim() {
-    const claim = await issueWixBirthdayPricingClaim(
-      { packageId: 'pkg-captain-60', birthDate: '1990-11-25', flightDate: GRID_DAY, ...PILOT },
-      { config: CONFIG, now: NOW, today: '2026-11-01' }
-    );
-    if (!claim.ok || !claim.applied) throw new Error('expected an eligible birthday claim');
-    return [{ id: claim.fieldId, value: claim.token }];
-  }
-
-  const MAPPED_PACKAGES = SIMULATOR_PACKAGES.filter((pkg) => Boolean(wixServiceIdFor(pkg.id)));
-
-  it('covers every mapped package', () => {
-    expect(Object.keys(SECOND_DEPARTURE).sort()).toEqual(MAPPED_PACKAGES.map((pkg) => pkg.id).sort());
-  });
-
-  it('prices an on-grid start of every package duration exactly as before, claim or no claim', async () => {
-    for (const pkg of MAPPED_PACKAGES) {
-      await expect(
-        calculateWixBirthdayBookingPrice(slotAt(pkg.id, israelTime(SECOND_DEPARTURE[pkg.id])), { config: CONFIG, now: NOW })
-      ).resolves.toEqual({ ok: true, calculatedPrice: pkg.priceIls, birthdayApplied: false });
-    }
-    await expect(
-      calculateWixBirthdayBookingPrice(
-        { ...slotAt('pkg-captain-60', israelTime('10:15')), additionalFields: await captainClaim(), contactDetails: PILOT_CONTACT },
-        { config: CONFIG, now: NOW }
-      )
-    ).resolves.toEqual({ ok: true, calculatedPrice: 621, birthdayApplied: true });
-  });
-
-  it('rejects a start 5 minutes after a grid departure with off-grid-departure, with or without a valid claim', async () => {
-    for (const pkg of MAPPED_PACKAGES) {
-      await expect(
-        calculateWixBookingPrice(slotAt(pkg.id, israelTime(SECOND_DEPARTURE[pkg.id], 5)), { config: CONFIG, now: NOW })
-      ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
-    }
-    await expect(
-      calculateWixBirthdayBookingPrice(
-        { ...slotAt('pkg-captain-60', israelTime('10:15', 5)), additionalFields: await captainClaim() },
-        { config: CONFIG, now: NOW }
-      )
-    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
-  });
-
-  it('prices the 45-minute promotion at its 18:00 last departure', async () => {
-    await expect(
-      calculateWixBookingPrice(slotAt('pkg-promo-45', israelTime('18:00')), { config: CONFIG, now: NOW })
-    ).resolves.toMatchObject({ ok: true, calculatedPrice: 490 });
-  });
-
-  it('rejects the 45-minute promotion outside its Sunday-Tuesday 10:00-18:00 window', async () => {
-    await expect(
-      calculateWixBookingPrice(slotAt('pkg-promo-45', israelTime('19:00')), { config: CONFIG, now: NOW })
-    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
-    await expect(
-      calculateWixBookingPrice(slotAt('pkg-promo-45', israelTime('09:00')), { config: CONFIG, now: NOW })
-    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
-    await expect(
-      calculateWixBookingPrice(slotAt('pkg-promo-45', '2026-11-13T08:00:00.000Z'), { config: CONFIG, now: NOW })
-    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
-  });
-
-  it('reads the Israel wall clock from the instant, never from the booking time-zone label', async () => {
-    // 08:15Z is 10:15 in Israel (on the 60-minute grid); 10:15Z is 12:15 in Israel (off it).
-    await expect(
-      calculateWixBirthdayBookingPrice(slotAt('pkg-captain-60', `${GRID_DAY}T08:15:00.000Z`, 'UTC'), { config: CONFIG, now: NOW })
-    ).resolves.toEqual({ ok: true, calculatedPrice: 690, birthdayApplied: false });
-    await expect(
-      calculateWixBookingPrice(slotAt('pkg-captain-60', `${GRID_DAY}T10:15:00.000Z`, 'UTC'), { config: CONFIG, now: NOW })
-    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
-  });
-
-  it('refuses a start it cannot place on the Israel wall clock to the minute', async () => {
-    for (const startDate of [`${GRID_DAY}T10:15:00`, `${GRID_DAY}T08:15:30.000Z`]) {
-      await expect(
-        calculateWixBookingPrice(slotAt('pkg-captain-60', startDate), { config: CONFIG, now: NOW })
-      ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
-    }
-  });
-
-  it('keeps today\'s answer for a service that maps to no SimDream package', async () => {
-    await expect(
-      calculateWixBookingPrice(
-        { bookedEntity: { slot: { serviceId: '0f0f0f0f-0000-4000-8000-000000000000', startDate: israelTime('10:20') } } },
-        { config: CONFIG, now: NOW }
-      )
-    ).resolves.toEqual({ ok: false, code: 'unsupported-service' });
-  });
-
-  it('keeps strict per-package grid enforcement and prices Saturday 90m at flat ₪850', async () => {
-    // Saturday 19:30 is on the 90m grid and prices flat ₪850 (never the retired ₪950 prime tariff).
-    await expect(
-      calculateWixBookingPrice(
-        slotAt('pkg-ultimate-90', '2026-11-14T17:30:00.000Z'),
-        { config: CONFIG, now: NOW }
-      )
-    ).resolves.toMatchObject({ ok: true, calculatedPrice: 850, discountApplied: false });
-
-    // Off-grid 60m/30m starts (11:30 for 90m, 09:45 for 60m) are refused so upgraded bookings stay on their own grid.
-    await expect(
-      calculateWixBookingPrice(slotAt('pkg-ultimate-90', israelTime('11:30')), { config: CONFIG, now: NOW })
-    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
-    await expect(
-      calculateWixBookingPrice(slotAt('pkg-captain-60', israelTime('09:45')), { config: CONFIG, now: NOW })
-    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
-  });
-});
-
 describe('Wix pricing-provider request authentication', () => {
   it('accepts only a current Wix RS256 envelope for the configured Custom App', async () => {
     const now = new Date('2026-11-01T12:00:00.000Z');
@@ -659,50 +520,6 @@ describe('Wix pricing-provider request authentication', () => {
       .sign(privateKey);
     await expect(verifiedWixBirthdayPricingBooking(wrongAudience, config, now)).resolves.toBeNull();
   });
-});
-
-describe('Strict Wix booking grid policy', () => {
-  // A Tuesday far enough ahead that no departure has left, so only the grid and Wix can refuse a start.
-  const SAMPLE_DAY = '2099-05-12';
-  const EVERY_FIVE_MINUTES = Array.from({ length: 180 }, (_, index) => minutesToTime(9 * 60 + index * 5));
-
-  it('accepts exactly the starts resolveWixBookingCheckout accepts on a sample day', async () => {
-    wix.listWixServices.mockResolvedValue(
-      Object.values(WIX_SERVICE_IDS).map((id) => ({
-        id,
-        locations: [{ id: 'location-id', type: 'BUSINESS' }],
-        payment: { options: { online: true, inPerson: false } },
-      }))
-    );
-    // Wix offers every five-minute start, so any start it refuses was refused by the local grid.
-    wix.listWixAvailability.mockResolvedValue({
-      timeZone: 'Asia/Jerusalem',
-      timeSlots: EVERY_FIVE_MINUTES.map((time) => ({
-        localStartDate: `${SAMPLE_DAY}T${time}:00`,
-        localEndDate: `${SAMPLE_DAY}T${time}:00`,
-        bookable: true,
-      })),
-    });
-
-    for (const pkg of SIMULATOR_PACKAGES.filter((candidate) => Boolean(wixServiceIdFor(candidate.id)))) {
-      const resolved: string[] = [];
-      for (const startTime of EVERY_FIVE_MINUTES) {
-        try {
-          await resolveWixBookingCheckout({ packageId: pkg.id, bookingDate: SAMPLE_DAY, startTime });
-          resolved.push(startTime);
-        } catch (error) {
-          if (!(error instanceof WixBookingUnavailableError)) throw error;
-        }
-      }
-      expect(resolved.length, pkg.id).toBeGreaterThan(0);
-      expect(EVERY_FIVE_MINUTES.filter((time) => isOnStrictWixGrid(pkg.id, SAMPLE_DAY, time)), pkg.id).toEqual(resolved);
-    }
-
-    expect(EVERY_FIVE_MINUTES.filter((time) => isOnStrictWixGrid('pkg-captain-60', SAMPLE_DAY, time))).toEqual([
-      '09:00', '10:15', '11:30', '12:45', '14:00', '15:15', '16:30', '17:45', '19:00', '20:15', '21:30', '22:45',
-    ]);
-    expect(isOnStrictWixGrid('pkg-unknown', SAMPLE_DAY, '09:00')).toBe(false);
-  }, 60_000);
 });
 
 describe('Scheduling grid enforcement state', () => {
@@ -737,8 +554,7 @@ describe('Scheduling grid enforcement state', () => {
     });
     expect(wixGridEnforcementReport({ enforcement: 'none', availabilityAdapterEnabled: true })).toEqual({
       line: 'Scheduling grid enforcement: none',
-      warning:
-        'WARN: off-grid Wix bookings are possible until the pricing provider is active or Wix service scheduling is configured to the same grid.',
+      warning: 'WARN: off-calendar Wix bookings are possible until the pricing provider is active.',
     });
   });
 });

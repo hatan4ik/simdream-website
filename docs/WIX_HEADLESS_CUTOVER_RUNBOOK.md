@@ -2,7 +2,7 @@
 
 This runbook prepares the current SimDream **self-managed Next.js frontend** to use the configured Wix Headless target as a business backend. It does not replace the frontend design or enable a payment provider by itself. The repository implements Wix-native guest/member checkout for mapped one-service base flights, but account configuration and a paid staging purchase must verify activation separately.
 
-With `WIX_AVAILABILITY_ADAPTER_ENABLED=true`, Wix Bookings is the calendar authority: `/api/slots` re-anchors the duration-aware engine on the bookings Wix reports (the fixed grid on a day with no booking), the browser revalidates and creates the Wix booking before hosted checkout, and `POST /api/checkout` refuses a competing local booking. Local Supabase/Stripe checkout remains available only while that adapter is disabled or for domains not yet represented natively in Wix.
+With `WIX_AVAILABILITY_ADAPTER_ENABLED=true`, Wix Bookings is the calendar authority: `/api/slots` evaluates raw package-specific Time Slots against direct `CONFIRMED` Booking Reader intervals and preserves every raw Wix start on an empty day; the browser revalidates and creates the Wix booking before hosted checkout, and `POST /api/checkout` refuses a competing local booking. A failed Wix capacity read returns 503 rather than a local fallback. Local Supabase/Stripe checkout remains available only while that adapter is disabled or for domains not yet represented natively in Wix.
 
 ## 1. Safety boundary
 
@@ -12,7 +12,7 @@ With `WIX_AVAILABILITY_ADAPTER_ENABLED=true`, Wix Bookings is the calendar autho
 - A guest must always be able to start a one-off booking without registration. Member identity may grant access to the matching customer's orders; it must never expose purchases by an unauthenticated email lookup.
 - A browser return from Wix checkout is not confirmation. The trusted server must verify the provider's confirmed booking/order state before showing a paid or confirmed result.
 - Keep `WIX_SHADOW_READS_ENABLED=false` unless diagnostic traffic is explicitly desired. Shadow reads are anonymous, redacted, and never create a booking or payment.
-- `WIX_AVAILABILITY_ADAPTER_ENABLED=true` is enabled on the staging Wix worker only. It makes Wix the sole calendar writer for mapped base-flight services: the browser revalidates and creates the native booking before Wix-hosted checkout, while the local checkout route rejects a duplicate writer. A separate member-only subscription redemption handoff resolves one strict-grid slot and opens Wix-hosted Bookings checkout, where Wix validates plan benefits and performs the reservation.
+- `WIX_AVAILABILITY_ADAPTER_ENABLED=true` is enabled on the staging Wix worker only. It makes Wix the sole calendar writer for mapped base-flight services: the browser revalidates and creates the native booking before Wix-hosted checkout, while the local checkout route rejects a duplicate writer. A separate member-only subscription redemption handoff resolves one live Wix slot and opens Wix-hosted Bookings checkout, where Wix validates plan benefits and performs the reservation.
 
 ## 2. Automated read-only readiness gate
 
