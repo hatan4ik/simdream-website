@@ -2,7 +2,7 @@
 
 **Start here when you need to understand the website.** This is a plain-English ownership map, not a second Genesis document. [`GENESIS.md`](../GENESIS.md) remains the canonical reconstruction blueprint; this page tells a human where a feature lives and which system is responsible for it.
 
-**Source reviewed:** `origin/main` at `ddfc5f7` (`v1.40.8`, 2026-11-29), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or database secret is enabled in a deployed environment.
+**Source reviewed:** `origin/main` at `0bccc43` (`v1.40.11`, 2026-11-30), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or database secret is enabled in a deployed environment.
 
 ## The 30-second answer
 
@@ -133,13 +133,13 @@ Customers never call these rules directly. They protect the business:
 | Database persistence | `lib/db/store.ts`, `schema.sql`, `migrations/` | Stores legacy bookings, vouchers, staff inquiries, refunds, consent and review snapshots. |
 | Stripe and email | `lib/stripe.ts`, `lib/sendgrid.ts` | Legacy payments/webhooks and transactional messages. |
 | Reviews and SEO | `lib/reviews/*`, `lib/seo/*` | Controlled Google review refresh/translation and one registry-backed public SEO graph. |
-| Outbound deadlines & concurrency | `lib/http/timeouts.ts`, `lib/booking/after-response.ts` | Enforces deadlines on idempotent reads (5s member, 8s Wix/Google, 20s availability query), overlapped checkout/slot reads, and post-response email dispatch. |
+| Outbound deadlines & concurrency | `lib/http/timeouts.ts`, `lib/booking/after-response.ts` | Enforces deadlines on idempotent reads (5s member, 8s Wix/Google, 20s availability query), overlapped checkout/slot reads, and bounded 3s confirmation email await (`runBoundedBestEffort`). |
 
 ## File map: where to start changing something
 
 | You want to change… | Start here | Do not forget |
 | --- | --- | --- |
-| Price, duration, allowed add-on | `lib/db/seed-data.ts` | Also reconcile `lib/wix/catalog.ts`; the UI must not hard-code prices. |
+| Price, duration, allowed add-on | `lib/catalog/flight-catalog.ts` (`lib/db/seed-data.ts` re-exports it for dev/test seed fixtures) | Also reconcile `lib/wix/catalog.ts`; the UI must not hard-code prices. |
 | Open hours, turnaround or calendar behavior | `lib/config/facility-info.ts` → `lib/scheduler/kantorovich-engine.ts` | Run scheduler and booking-horizon tests. |
 | Book button or Wix checkout/cart | `components/booking/` → `lib/booking/client/` → `lib/wix/booking-checkout*.ts` | Test one real staging checkout before release. |
 | A Wix Booking/Store/Plan identifier | `lib/wix/catalog.ts` | Run `npm run wix:smoke`; never point this repo at the live Editor site. |
@@ -184,6 +184,6 @@ Customers never call these rules directly. They protect the business:
 
 ## Review evidence
 
-- `npm run docs:verify` passed: 623/623 source-derived items, zero known-false claims and a current Genesis fingerprint.
-- `npm run lint` and `npm run test:quick` passed during the 2026-11-27 documentation sync (196 Vitest files, 3,759 tests). Expected failure-injection logs exercise fail-closed persistence, rate-limit and webhook paths; they are assertions, not test failures.
+- `npm run docs:verify` passed: 642/642 source-derived items, zero known-false claims and a current Genesis fingerprint.
+- `npm run lint` and `npm run test:quick` passed during the 2026-11-30 documentation sync (201 Vitest files, 3,802 tests). Expected failure-injection logs exercise fail-closed persistence, rate-limit and webhook paths; they are assertions, not test failures.
 - No application behavior was changed while syncing this map.
