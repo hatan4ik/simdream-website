@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.6](https://github.com/hatan4ik/simdream-website/compare/v1.40.5...v1.40.6) (2026-11-30)
+
+
+### Bug Fixes
+
+* **booking:** preserve Wix capacity across occupied slots ([#394](https://github.com/hatan4ik/simdream-website/issues/394)) ([5289c99](https://github.com/hatan4ik/simdream-website/commit/5289c99409e3e154196228f4c914325f82e0db7a))
+
 ## [1.40.5](https://github.com/hatan4ik/simdream-website/compare/v1.40.4...v1.40.5) (2026-11-29)
 
 
