@@ -52,7 +52,7 @@ import {
 import { parseWixBirthdayClaimRequest } from '@/lib/wix/birthday-claim-request';
 import { RateLimitUnavailableError } from '@/lib/security/rate-limit';
 import { resetBirthdayClaimFallbackForTests } from '@/lib/wix/birthday-claim-throttle';
-import { createFixedWindowLimiter } from '@/lib/wix/birthday-claim-fallback-limiter';
+import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 
 const config = {
   claimFieldId: 'a4722fd-b7a0-4df0-b01d-b9b81f01bd11',

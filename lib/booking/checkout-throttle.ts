@@ -2,6 +2,7 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { UNKNOWN_CLIENT } from '@/lib/security/client-address';
 import {
   consumeRateLimit,
   rateLimitClientAddress,
@@ -22,8 +23,6 @@ const CHECKOUT_UNAVAILABLE_MESSAGE = 'Unable to start checkout. Please try again
 const TEN_MINUTES = 10 * 60;
 const THIRTY_MINUTES = 30 * 60;
 
-/** rateLimitClientAddress() answers this when no usable forwarding header is present. */
-const UNKNOWN_CLIENT = 'unknown-client';
 const LIMIT_PER_ADDRESS = 10;
 /**
  * Every request without an address shares one bucket, so it gets a looser limit: one such visitor does not shut out the

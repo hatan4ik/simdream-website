@@ -3,19 +3,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import type { UserProfile } from '@/types';
-import { DEMO_USERS } from '../db/seed-data';
 import { isSupabaseConfigured, loadSupabase } from '../supabaseClient';
 import {
-  clearIfWixSessionRejected,
-  clearWixMemberSession,
-  getWixMemberAccessToken,
-  getWixMemberClient,
+  hasStoredWixMemberSession,
   isWixBrowserClientConfigured,
-  notifyWixMemberSessionChanged,
   WIX_MEMBER_SESSION_CHANGED_EVENT,
-  wixMemberOAuthStorageKey,
-} from '@/lib/wix/member-client';
+} from '@/lib/wix/member-client-config';
 import { userProfileFromWixMember } from '@/lib/wix/member-profile';
+
+const loadWixMemberClient = () => import('@/lib/wix/member-client');
+const loadDemoUsers = async (): Promise<UserProfile[]> => (await import('../db/seed-data')).DEMO_USERS;
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -172,12 +169,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshWixMemberSession = useCallback(async (): Promise<UserProfile | null> => {
     if (!isWixBrowserClientConfigured()) return null;
+    if (!hasStoredWixMemberSession()) {
+      setUser(null);
+      return null;
+    }
+    const wix = await loadWixMemberClient();
     try {
-      const client = getWixMemberClient();
+      const client = wix.getWixMemberClient();
       // A member access token can expire while a refresh token remains valid.
       // Refresh before checking the profile so a returning Wix member is never
       // rendered as a guest simply because a tab resumed later.
-      const accessToken = await getWixMemberAccessToken();
+      const accessToken = await wix.getWixMemberAccessToken();
       if (!accessToken || !client.auth.loggedIn()) {
         setUser(null);
         return null;
@@ -195,7 +197,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       void bootstrapMember(accessToken).catch(() => undefined);
       return profile;
     } catch (err: unknown) {
-      clearIfWixSessionRejected(err);
+      wix.clearIfWixSessionRejected(err);
       setUser(null);
       return null;
     }
@@ -282,10 +284,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!isWixBrowserClientConfigured()) throw new Error('Wix member authentication is not configured.');
     const target = new URL(returnPath, window.location.origin);
     if (target.origin !== window.location.origin) throw new Error('Invalid member return path.');
-    const client = getWixMemberClient();
+    const wix = await loadWixMemberClient();
+    const client = wix.getWixMemberClient();
     const redirectUri = `${window.location.origin}/wix/members/callback`;
     const oAuthData = client.auth.generateOAuthData(redirectUri, target.href);
-    window.sessionStorage.setItem(wixMemberOAuthStorageKey(), JSON.stringify(oAuthData));
+    window.sessionStorage.setItem(wix.wixMemberOAuthStorageKey(), JSON.stringify(oAuthData));
     const { authUrl } = await client.auth.getAuthUrl(oAuthData);
     window.location.assign(authUrl);
   };
@@ -310,7 +313,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       // Local-only simulation. It cannot be enabled in a production bundle.
       if (!isProduction) {
-        const matched = DEMO_USERS.find((candidate) => candidate.email.toLowerCase() === email.toLowerCase());
+        const demoUsers = await loadDemoUsers();
+        const matched = demoUsers.find((candidate) => candidate.email.toLowerCase() === email.toLowerCase());
         if (matched && password.length > 0) {
           setUser(matched);
           localStorage.setItem('simdream_demo_user', JSON.stringify(matched));
@@ -370,28 +374,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     setUser(null);
-    if (isWixBrowserClientConfigured()) {
-      try {
-        const client = getWixMemberClient();
-        if (client.auth.loggedIn()) {
-          void client.auth
-            .logout(window.location.href)
-            .then(({ logoutUrl }) => {
-              clearWixMemberSession();
-              notifyWixMemberSessionChanged();
+    if (isWixBrowserClientConfigured() && hasStoredWixMemberSession()) {
+      void loadWixMemberClient()
+        .then(async (wix) => {
+          try {
+            const client = wix.getWixMemberClient();
+            if (client.auth.loggedIn()) {
+              const { logoutUrl } = await client.auth.logout(window.location.href);
+              wix.clearWixMemberSession();
+              wix.notifyWixMemberSessionChanged();
               window.location.assign(logoutUrl);
-            })
-            .catch(() => {
-              clearWixMemberSession();
-              notifyWixMemberSessionChanged();
-            });
-          return;
-        }
-      } catch {
-        clearWixMemberSession();
-        notifyWixMemberSessionChanged();
-        return;
-      }
+              return;
+            }
+          } catch {
+            // Fall through to local session cleanup below.
+          }
+          wix.clearWixMemberSession();
+          wix.notifyWixMemberSessionChanged();
+        })
+        .catch(() => undefined);
+      return;
     }
     if (!isProduction) localStorage.removeItem('simdream_demo_user');
     void loadSupabase().then((supabase) => supabase?.auth.signOut(), () => undefined);
@@ -399,9 +401,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setDemoUser = (type: 'pilot' | 'admin'): boolean => {
     if (isProduction || isSupabaseConfigured) return false;
-    const selected = type === 'admin' ? DEMO_USERS[1] : DEMO_USERS[0];
-    setUser(selected);
-    localStorage.setItem('simdream_demo_user', JSON.stringify(selected));
+    void loadDemoUsers().then((demoUsers) => {
+      const selected = type === 'admin' ? demoUsers[1] : demoUsers[0];
+      if (!selected) return;
+      setUser(selected);
+      localStorage.setItem('simdream_demo_user', JSON.stringify(selected));
+    });
     return true;
   };
 

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { BIRTHDAY_DISCOUNT_PERCENT } from '@/lib/discounts/birthday/constants';
 
 export type SeoPageKey =

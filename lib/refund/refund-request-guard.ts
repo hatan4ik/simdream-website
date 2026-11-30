@@ -2,6 +2,8 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { readJsonBody } from '@/lib/http/read-json-body';
+import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 import {
   consumeRateLimit,
   rateLimitClientAddress,
@@ -20,7 +22,6 @@ export { rejectCrossOrigin };
  * Public routes that send email and read the order store need all four.
  */
 export const REFUND_MAX_BODY_BYTES = 16 * 1024;
-const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /** How to reach the desk when the form cannot take a request (shown in the 503 body). */
 export function refundDeskContact() {
@@ -28,48 +29,16 @@ export function refundDeskContact() {
   return { email, phone: phoneInternational, whatsapp: whatsappHref };
 }
 
-/** Reads a small JSON body, or returns the error response to send. */
+/** Reads a small JSON body with streaming UTF-8 byte enforcement, or returns the error response to send. */
 export async function readRefundJson(request: Request): Promise<{ body: unknown } | { error: NextResponse }> {
-  const fail = (error: string, status: number) => ({ error: NextResponse.json({ error }, { status, headers: NO_STORE }) });
-  if (!(request.headers.get('content-type') ?? '').toLowerCase().includes('application/json')) {
-    return fail('Send the request as application/json.', 415);
-  }
-  const declared = Number(request.headers.get('content-length') ?? 0);
-  if (Number.isFinite(declared) && declared > REFUND_MAX_BODY_BYTES) return fail('Request body is too large.', 413);
-  const text = await request.text();
-  if (text.length > REFUND_MAX_BODY_BYTES) return fail('Request body is too large.', 413);
-  try {
-    return { body: JSON.parse(text) as unknown };
-  } catch {
-    return fail('Invalid JSON request body.', 400);
-  }
+  const read = await readJsonBody(request, { maxBytes: REFUND_MAX_BODY_BYTES, requireJsonContentType: true });
+  return read.ok ? { body: read.body } : { error: read.response };
 }
 
 // Best-effort limiter used ONLY while the durable one is unavailable (a Wix worker without
 // Supabase). It lives in one process, so another instance has its own counters: it slows a script
 // down, it does not stop a determined one. Keys are hashed; nothing personal is kept.
-const fallbackBuckets = new Map<string, { count: number; expiresAt: number }>();
-const FALLBACK_MAX_ENTRIES = 5_000;
-
-async function fallbackKey(rule: RateLimitRule): Promise<string> {
-  const bytes = new TextEncoder().encode(`${rule.scope}\u0000${rule.subject}`);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-async function consumeFallback(rule: RateLimitRule, now = Date.now()): Promise<RateLimitDecision> {
-  if (fallbackBuckets.size > FALLBACK_MAX_ENTRIES) {
-    for (const [key, bucket] of fallbackBuckets) if (bucket.expiresAt <= now) fallbackBuckets.delete(key);
-    if (fallbackBuckets.size > FALLBACK_MAX_ENTRIES) fallbackBuckets.clear();
-  }
-  const key = await fallbackKey(rule);
-  const windowMs = rule.windowSeconds * 1_000;
-  const existing = fallbackBuckets.get(key);
-  const bucket = existing && existing.expiresAt > now ? existing : { count: 0, expiresAt: now + windowMs };
-  bucket.count += 1;
-  fallbackBuckets.set(key, bucket);
-  return { allowed: bucket.count <= rule.limit, retryAfterSeconds: Math.max(1, Math.ceil((bucket.expiresAt - now) / 1_000)) };
-}
+const fallbackLimiter = createFixedWindowLimiter({ maxBuckets: 5_000 });
 
 /** Consumes every rule; the first one over its limit answers 429 with Retry-After. */
 export async function throttleRefundRequest(request: Request, rules: RateLimitRule[]): Promise<NextResponse | null> {
@@ -79,7 +48,7 @@ export async function throttleRefundRequest(request: Request, rules: RateLimitRu
       decision = await consumeRateLimit(rule);
     } catch (error) {
       if (!(error instanceof RateLimitUnavailableError)) throw error;
-      decision = await consumeFallback(rule);
+      decision = await fallbackLimiter.consume(rule);
     }
     if (!decision.allowed) {
       return NextResponse.json({ error: 'Too many requests. Please wait and try again.' }, { status: 429, headers: rateLimitHeaders(decision) });

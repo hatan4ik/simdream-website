@@ -19,7 +19,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { FLIGHT_ADDONS } from '@/lib/db/seed-data';
+import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import {
   ADVENTURES,
   EXPERIENCE_ROUTES_COPY,

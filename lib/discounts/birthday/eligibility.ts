@@ -1,4 +1,4 @@
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import {
   BIRTHDAY_ELIGIBLE_CATEGORIES,
   BIRTHDAY_MIN_DURATION_MINUTES,

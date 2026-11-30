@@ -1,7 +1,7 @@
 import sgMail from '@sendgrid/mail';
 import { Booking, GiftVoucher } from '@/types';
 import { formatDate } from './utils';
-import { findOnRequestWorldRoute } from './data/experience-routes';
+import { findOnRequestRouteSummary } from './data/on-request-route-index';
 import { getGiftCardDesign } from './catalog/gift-card-designs';
 import { FACILITY_INFO } from './config/facility-info';
 
@@ -76,11 +76,11 @@ export async function sendContactInquiryEmail(inquiry: ContactInquiryEmail): Pro
 }
 
 export async function sendBookingConfirmationEmail(booking: Booking): Promise<{ success: boolean; message: string }> {
-  const requestedRoute = findOnRequestWorldRoute(booking.requestedRouteId);
+  const requestedRoute = findOnRequestRouteSummary(booking.requestedRouteId);
   const routeRequestRow = requestedRoute
     ? `<tr>
                 <td style="color: #94a3b8;">Route Request</td>
-                <td style="color: #fbbf24; font-weight: bold;">${escapeHtml(requestedRoute.copy.en.title)}<br><span style="color: #cbd5e1; font-weight: normal;">Saved with your booking. Your captain will confirm the final mission plan before your visit.</span></td>
+                <td style="color: #fbbf24; font-weight: bold;">${escapeHtml(requestedRoute.enTitle)}<br><span style="color: #cbd5e1; font-weight: normal;">Saved with your booking. Your captain will confirm the final mission plan before your visit.</span></td>
               </tr>`
     : '';
   // The birthday discount is already inside `totalIls`; this row only explains the amount.

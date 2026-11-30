@@ -1,5 +1,5 @@
 import { FACILITY_INFO, ROUTE_ORIGIN_PRESETS } from '@/lib/config/facility-info';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import type { Language } from '@/lib/i18n/translations';
 import type { SimulatorPackage } from '@/types';

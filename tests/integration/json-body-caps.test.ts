@@ -30,6 +30,14 @@ const pick = (module: Record<string, unknown>, method: string) => module[method]
 
 const CAPPED_ROUTES: CappedRoute[] = [
   { label: 'POST /api/checkout', method: 'POST', path: '/api/checkout', maxBytes: 16 * KIB, admin: false, handler: async (app) => pick(await app.routes.checkout(), 'POST') },
+  {
+    label: 'POST /api/contact',
+    method: 'POST',
+    path: '/api/contact',
+    maxBytes: 8 * KIB,
+    admin: false,
+    handler: async () => pick(await import('@/app/api/contact/route'), 'POST'),
+  },
   { label: 'POST /api/vouchers', method: 'POST', path: '/api/vouchers', maxBytes: 16 * KIB, admin: false, handler: async (app) => pick(await app.routes.vouchers(), 'POST') },
   {
     label: 'POST /api/ground-school/inquiries',

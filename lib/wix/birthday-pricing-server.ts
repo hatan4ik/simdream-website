@@ -5,7 +5,7 @@ import {
   isBirthdayDiscountApplicablePackage,
   resolveBookingBirthday,
 } from '@/lib/discounts/birthday';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
 import { packageIdForWixService, wixServiceIdFor } from './catalog';

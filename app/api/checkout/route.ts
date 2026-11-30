@@ -11,7 +11,7 @@ import {
   isWixConfigured,
   scheduleWixCheckoutShadow,
 } from '@/lib/wix';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
 export const runtime = 'nodejs';
 

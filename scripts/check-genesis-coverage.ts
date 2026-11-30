@@ -153,7 +153,7 @@ function checklist(): Item[] {
   add('Environment', 'ALLOW_IN_MEMORY_STORE');
 
   // Catalog: each package id and its price (written with or without a thousands separator).
-  const seed = read('lib/db/seed-data.ts');
+  const seed = read('lib/catalog/flight-catalog.ts');
   const packages = [...seed.matchAll(/id: '(pkg-[a-z0-9-]+)'[\s\S]*?priceIls: (\d+)/g)];
   for (const [, id, price] of packages) {
     add('Catalog', id, literal(id));
