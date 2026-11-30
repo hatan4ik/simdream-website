@@ -6,20 +6,18 @@ import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { isoDate } from '@/lib/validation';
 import { wixServiceIdFor } from './catalog';
 import { getWixSiteId } from './config';
+import {
+  getManagedWixAppCredentials,
+  getManagedWixAppToken,
+  invalidateManagedWixAppToken,
+  resetManagedWixAppAuthForTests,
+  WixManagedAppAuthError,
+} from './managed-app-auth';
 
 const QUERY_EXTENDED_BOOKINGS_URL = 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query';
-const OAUTH_TOKEN_URL = 'https://www.wixapis.com/oauth2/token';
 const PAGE_LIMIT = 100;
 const MAX_PAGES = 20;
-const OAUTH_REFRESH_MARGIN_MS = 60_000;
 const ISRAEL_TIME_ZONE = 'Asia/Jerusalem';
-
-const oauthTokenResponseSchema = z
-  .object({
-    access_token: z.string().min(1),
-    expires_in: z.number().positive().optional(),
-  })
-  .loose();
 
 const bookingReaderResponseSchema = z
   .object({
@@ -77,57 +75,9 @@ export class WixBookingsReaderError extends Error {
   }
 }
 
-interface ManagedWixAppCredentials {
-  clientId: string;
-  clientSecret: string;
-  instanceId: string;
-}
-
-let cachedAppToken: { cacheKey: string; accessToken: string; expiresAtMs: number } | null = null;
-
 /** Test seam: clears the cached Wix managed-app OAuth token. */
 export function resetWixBookingsReaderAuthForTests(): void {
-  cachedAppToken = null;
-}
-
-function managedWixAppCredentials(): ManagedWixAppCredentials | null {
-  const clientId = process.env.WIX_CLIENT_ID?.trim();
-  const clientSecret = process.env.WIX_CLIENT_SECRET?.trim();
-  const instanceId = process.env.WIX_CLIENT_INSTANCE_ID?.trim();
-  return clientId && clientSecret && instanceId ? { clientId, clientSecret, instanceId } : null;
-}
-
-async function getManagedWixAppToken(creds: ManagedWixAppCredentials, forceRefresh = false): Promise<string> {
-  const cacheKey = `${creds.clientId}\0${creds.instanceId}\0${creds.clientSecret}`;
-  if (!forceRefresh && cachedAppToken && cachedAppToken.cacheKey === cacheKey && Date.now() < cachedAppToken.expiresAtMs) {
-    return cachedAppToken.accessToken;
-  }
-  let response: Response;
-  try {
-    response = await fetch(OAUTH_TOKEN_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        grant_type: 'client_credentials',
-        client_id: creds.clientId,
-        client_secret: creds.clientSecret,
-        instance_id: creds.instanceId,
-      }),
-      signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'TimeoutError') {
-      throw new WixBookingsReaderError('Wix OAuth token endpoint did not respond before its read deadline.', 504);
-    }
-    throw error;
-  }
-  if (!response.ok) {
-    throw new WixBookingsReaderError(`Wix OAuth token endpoint returned HTTP ${response.status}.`, response.status);
-  }
-  const parsed = oauthTokenResponseSchema.parse(await response.json());
-  const ttlMs = Math.max(0, (parsed.expires_in ?? 3600) * 1000 - OAUTH_REFRESH_MARGIN_MS);
-  cachedAppToken = { cacheKey, accessToken: parsed.access_token, expiresAtMs: Date.now() + ttlMs };
-  return parsed.access_token;
+  resetManagedWixAppAuthForTests();
 }
 
 async function resolveBookingsReaderAuth(forceRefresh = false): Promise<{
@@ -147,9 +97,17 @@ async function resolveBookingsReaderAuth(forceRefresh = false): Promise<{
       canRetryOn401: false,
     };
   }
-  const appCreds = managedWixAppCredentials();
+  const appCreds = getManagedWixAppCredentials();
   if (appCreds) {
-    const accessToken = await getManagedWixAppToken(appCreds, forceRefresh);
+    let accessToken: string;
+    try {
+      accessToken = await getManagedWixAppToken(appCreds, forceRefresh);
+    } catch (error) {
+      if (error instanceof WixManagedAppAuthError) {
+        throw new WixBookingsReaderError(error.message, error.status);
+      }
+      throw error;
+    }
     return {
       headers: {
         Authorization: accessToken,
@@ -256,7 +214,7 @@ async function postBookingsReaderPage(body: unknown, forceRefresh = false): Prom
     throw error;
   }
   if (response.status === 401 && canRetryOn401) {
-    cachedAppToken = null;
+    invalidateManagedWixAppToken();
     return postBookingsReaderPage(body, true);
   }
   return response;
@@ -284,9 +242,11 @@ export async function listConfirmedWixBookingIntervals(date: string): Promise<Wi
 
     const parsed = bookingReaderResponseSchema.parse(await response.json());
     intervals.push(...capacityProjection(parsed));
-    if (parsed.pagingMetadata?.hasNext === false) return intervals;
-    cursor = parsed.pagingMetadata?.cursors?.next;
-    if (!cursor) return intervals;
+    if (!parsed.pagingMetadata?.hasNext) return intervals;
+    cursor = parsed.pagingMetadata.cursors?.next;
+    if (!cursor) {
+      throw new WixBookingsReaderError('Wix Bookings Reader reported another page without a cursor.', 502);
+    }
   }
 
   throw new WixBookingsReaderError(`Wix Bookings Reader exceeded the safe ${MAX_PAGES}-page capacity-read limit.`, 502);
