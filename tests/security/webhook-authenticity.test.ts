@@ -119,7 +119,7 @@ describe('Stripe webhook authenticity', () => {
     expect(await snapshotState(app)).toBe(before);
   });
 
-  it.each(['payment_intent.succeeded', 'charge.succeeded', 'checkout.session.async_payment_succeeded', 'customer.created'])(
+  it.each(['payment_intent.succeeded', 'charge.succeeded', 'invoice.paid', 'customer.created'])(
     'acknowledges but ignores the unrelated signed event %s',
     async (type) => {
       const { app, webhook, bookingId, voucherId } = await arrange();

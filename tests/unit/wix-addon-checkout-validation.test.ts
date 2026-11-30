@@ -100,6 +100,9 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
     expect(mocks.listWixBookableSlotsForDuration).not.toHaveBeenCalled();
     expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith('2099-05-10', 'pkg-captain-60', {
       selectedAvailabilityAddOnIds: [COLD_DARK_WIX_ID],
+      preloadedSelectedTimeSlots: [
+        { localStartDate: '2099-05-10T09:00:00', localEndDate: '2099-05-10T10:30:00', bookable: true },
+      ],
     });
   });
 
@@ -195,6 +198,7 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
     });
     expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith('2099-05-10', 'pkg-captain-60', {
       selectedTimeSlot: expect.objectContaining({ localEndDate: '2099-05-10T10:30:00' }),
+      preloadedSelectedTimeSlots: BASE_SLOTS,
     });
   });
 
@@ -296,7 +300,9 @@ describe('resolveWixBookingCheckout enforces the upgraded tier own grid (Option 
 
     expect(resolved.slotAvailability.localStartDate).toBe(`${date}T11:30:00`);
     expect(resolved.slotAvailability.localEndDate).toBe(`${date}T13:00:00`);
-    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(date, 'pkg-ultimate-90');
+    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(date, 'pkg-ultimate-90', {
+      preloadedSelectedTimeSlots: slots90,
+    });
   });
 
   it('rejects a 90m grid departure when Wix does not offer the 90m slot at that time', async () => {

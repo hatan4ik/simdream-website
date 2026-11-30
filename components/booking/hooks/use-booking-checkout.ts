@@ -174,7 +174,10 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           selectedAddons,
           activeRequestedRoute,
           addons,
-          upgradePromo?.isPromoActive ? upgradePromo.effectiveDurationMinutes : undefined
+          upgradePromo?.isPromoActive ? upgradePromo.effectiveDurationMinutes : undefined,
+          // Birthday checkouts omit `formSubmission` in favor of `additionalFields`,
+          // so preserve custom pilot notes inside the Cart V2 note instead.
+          birthdayDiscountApplied ? notes : undefined
         );
         if (note) await recordNoteOnWixDraft(draft, note, copy.paymentStartFailed);
         window.location.assign(await getWixCheckoutUrl(draft));

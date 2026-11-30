@@ -9,6 +9,7 @@ let eventSequence = 0;
 
 export type CheckoutSessionEventType =
   | 'checkout.session.completed'
+  | 'checkout.session.async_payment_succeeded'
   | 'checkout.session.expired'
   | 'checkout.session.async_payment_failed';
 

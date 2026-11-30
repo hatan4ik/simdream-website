@@ -32,6 +32,8 @@ export interface CheckoutRepository {
   createBooking(draft: BookingDraft): Promise<Booking>;
   updateBookingStatus(id: string, status: Booking['status']): Promise<Booking | undefined>;
   cancelPendingBooking(id: string): Promise<Booking | undefined>;
+  /** Removes a just-inserted voucher booking when voucher redemption throws or fails. */
+  deleteUnredeemedVoucherBooking?(id: string): Promise<void>;
   /**
    * Unpaid card holds (`status` and `paymentStatus` both `pending`, `paymentMethod` `stripe`) of one
    * pilot email, compared normalized.

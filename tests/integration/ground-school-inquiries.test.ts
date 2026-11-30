@@ -92,13 +92,29 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
     expect(response.headers.get('retry-after')).toMatch(/^\d+$/);
   });
 
-  it('fails closed when durable rate limiting is unavailable in production', async () => {
+  it('fails closed when neither durable storage nor SendGrid email fallback is available in production', async () => {
     const app = await loadApp({ env: { NODE_ENV: 'production', ALLOW_IN_MEMORY_STORE: '' } });
 
     const response = await submit(app, inquiryBody());
 
     expect(response.status).toBe(503);
-    expect(expectContract(errorBody, response.body).error).toMatch(/temporarily unavailable/i);
+    expect(expectContract(errorBody, response.body).error).toMatch(/unable to send|temporarily unavailable/i);
+  });
+
+  it('delivers via SendGrid fallback in production when Supabase is absent (Wix Hosting)', async () => {
+    const app = await loadApp({ env: { NODE_ENV: 'production', ALLOW_IN_MEMORY_STORE: '' } });
+    const sendGroundSchoolInquiryEmail = vi.fn().mockResolvedValue({ success: true, message: 'Delivered.' });
+    vi.doMock('@/lib/sendgrid', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/sendgrid')>()),
+      sendGroundSchoolInquiryEmail,
+    }));
+    try {
+      const response = await submit(app, inquiryBody());
+      expect(response.status).toBe(201);
+      expect(sendGroundSchoolInquiryEmail).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.doUnmock('@/lib/sendgrid');
+    }
   });
 
   it('fails closed without exposing an unexpected rate-limiter failure', async () => {
@@ -114,7 +130,7 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
 
       expect(response.status).toBe(503);
       expect(expectContract(errorBody, response.body).error).toMatch(/temporarily unavailable/i);
-      expect(consoleError).toHaveBeenCalledWith('Ground School rate limiter failed', expect.any(Error));
+      expect(consoleError).toHaveBeenCalledWith('Ground School rate limiter failed');
     } finally {
       consoleError.mockRestore();
       vi.doUnmock('@/lib/security/rate-limit');

@@ -33,7 +33,9 @@ const LIMITS = {
   // A visitor re-resolves the departure whenever the slot or the add-ons change, so this one is roomy.
   'wix-booking-checkout-ip': { perAddress: 30, shared: 240 },
   'subscription-checkout-ip': { perAddress: 10, shared: 60 },
+  'wix-gift-card-checkout-ip': { perAddress: 10, shared: 60 },
   'wix-voucher-verify-ip': { perAddress: 20, shared: 120 },
+  'wix-slots-read-ip': { perAddress: 120, shared: 600 },
 } as const;
 
 export type WixCheckoutStartScope = keyof typeof LIMITS;

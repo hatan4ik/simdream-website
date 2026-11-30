@@ -11,6 +11,10 @@ import {
   isWixConfigured,
   scheduleWixCheckoutShadow,
 } from '@/lib/wix';
+import {
+  throttleWixCheckoutStart,
+  wixCheckoutThrottledResponse,
+} from '@/lib/wix/checkout-start-throttle';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
 export const runtime = 'nodejs';
@@ -53,9 +57,12 @@ export async function POST(request: Request) {
     if (paymentsDisabled) return paymentsDisabled;
   }
 
-  // Every local checkout (card, voucher-funded, gift voucher) is throttled before a record exists.
-  // The Wix Gift Cards path is not: that deployment has no durable limiter store.
-  if (!isWixGiftCardCheckout) {
+  // Every checkout (local card/voucher or Wix Gift Card) is throttled before creating upstream state.
+  // Wix Gift Cards uses the in-process fallback throttle so Wix Managed Hosting stays bounded without Supabase.
+  if (isWixGiftCardCheckout) {
+    const decision = await throttleWixCheckoutStart(request, 'wix-gift-card-checkout-ip');
+    if (!decision.allowed) return wixCheckoutThrottledResponse(decision);
+  } else {
     const throttled = await throttleCheckout(request, parsed.data);
     if (throttled) return throttled;
   }

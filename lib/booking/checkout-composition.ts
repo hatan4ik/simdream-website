@@ -2,11 +2,15 @@ import 'server-only';
 
 import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
 import { getApplicationOrigin } from '@/lib/config/server-env';
-import { attachHostedCheckout, listUnpaidPendingBookings } from '@/lib/db/checkout-hold-store';
+import {
+  attachHostedCheckout,
+  deleteUnredeemedVoucherBooking,
+  listUnpaidPendingBookings,
+} from '@/lib/db/checkout-hold-store';
 import { BookingConflictError, store } from '@/lib/db/store';
 import { sendBookingConfirmationEmail } from '@/lib/sendgrid';
 import { createCheckoutSession, expireCheckoutSession } from '@/lib/stripe';
-import { runAfterResponse } from './after-response';
+import { runBoundedBestEffort } from './after-response';
 import {
   CheckoutDependencies,
   SlotReservationConflictError,
@@ -38,6 +42,7 @@ export function createRuntimeCheckoutDependencies(): CheckoutDependencies {
       createBooking: (draft: BookingDraft) => translateReservationConflict(store.createBooking(draft)),
       updateBookingStatus: (id, status) => store.updateBookingStatus(id, status),
       cancelPendingBooking: (id) => store.cancelPendingBooking(id),
+      deleteUnredeemedVoucherBooking: (id) => deleteUnredeemedVoucherBooking(id),
       listUnpaidPendingBookings: (pilotEmail) => listUnpaidPendingBookings(pilotEmail),
       attachHostedCheckout: (bookingId, session) => attachHostedCheckout(bookingId, session),
       createPendingVoucher: (draft: PendingVoucherDraft) => store.createPendingVoucher(draft),
@@ -53,9 +58,10 @@ export function createRuntimeCheckoutDependencies(): CheckoutDependencies {
     },
     confirmations: {
       // Only the voucher-funded booking uses this port (a card booking is confirmed by the Stripe webhook, which
-      // awaits its own email). The booking is already confirmed, so the email runs after the response.
-      sendBookingConfirmation: async (booking) =>
-        runAfterResponse(() => sendBookingConfirmationEmail(booking), 'voucher booking confirmation email'),
+      // awaits its own email). Bounded best-effort await ensures Wix Workers (whose fallback waitUntil cannot keep
+      // the isolate alive after the response flushes) still complete confirmation delivery before exit.
+      sendBookingConfirmation: (booking) =>
+        runBoundedBestEffort(() => sendBookingConfirmationEmail(booking), 'voucher booking confirmation email'),
     },
     origin: {
       resolve: (request) => getApplicationOrigin(request),

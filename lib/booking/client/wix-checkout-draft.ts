@@ -97,17 +97,20 @@ export function buildWixMissionNotes(
   return [trimmed, ...missionParts].filter(Boolean).join(' | ');
 }
 
-/** Appends requested route and add-ons to a Wix cart note while respecting Cart V2's 1000-char limit. */
+/** Appends optional pilot notes, requested route, and add-ons to a Wix cart note while respecting Cart V2's 1000-char limit. */
 export function appendWixMissionSummaryToNote(
   baseNote: string | null | undefined,
   addonIds?: readonly string[],
   requestedRoute?: WixMissionSummaryRoute,
   addons?: readonly Pick<FlightAddon, 'id' | 'name'>[],
-  promoDurationMinutes?: number
+  promoDurationMinutes?: number,
+  pilotNotes?: string
 ): string | null {
   const trimmedBase = baseNote?.trim() ?? '';
+  const trimmedPilotNotes = pilotNotes?.trim() ?? '';
+  const pilotNotePart = trimmedPilotNotes ? `Pilot note: ${trimmedPilotNotes}` : '';
   const missionParts = buildWixMissionSummaryParts(addonIds, requestedRoute, addons, promoDurationMinutes);
-  const combined = [trimmedBase, ...missionParts].filter(Boolean).join(' | ');
+  const combined = [trimmedBase, pilotNotePart, ...missionParts].filter(Boolean).join(' | ');
   if (!combined) return null;
   return combined.slice(0, WIX_CART_NOTE_MAX_LENGTH);
 }

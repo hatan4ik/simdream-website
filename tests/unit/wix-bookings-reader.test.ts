@@ -237,4 +237,32 @@ describe('Wix Bookings Reader capacity projection', () => {
     await expect(listConfirmedWixBookingIntervals('2026-12-27')).rejects.toThrow('WIX_BOOKINGS_READ_API_KEY');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('merges previous-day and target-day bookings into one 48-hour range query when includePreviousDay is true', async () => {
+    vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', 'reader-key');
+    vi.stubEnv('WIX_SITE_ID', SITE_ID);
+    let sentBody: unknown;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+        sentBody = JSON.parse(String(init?.body));
+        return Response.json({ extendedBookings: [], pagingMetadata: { hasNext: false } });
+      })
+    );
+    const { listConfirmedWixBookingIntervals } = await import('@/lib/wix/bookings-reader');
+
+    await expect(listConfirmedWixBookingIntervals('2026-12-27', { includePreviousDay: true })).resolves.toEqual([]);
+    expect(sentBody).toEqual({
+      query: {
+        filter: {
+          $and: [
+            { 'booking.startDate': { $gte: '2026-12-25T22:00:00.000Z' } },
+            { 'booking.startDate': { $lt: '2026-12-27T22:00:00.000Z' } },
+            { 'booking.status': { $eq: 'CONFIRMED' } },
+          ],
+        },
+        cursorPaging: { limit: 100 },
+      },
+    });
+  });
 });

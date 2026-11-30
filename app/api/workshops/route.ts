@@ -2,13 +2,9 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/admin-guard';
 import { store } from '@/lib/db/store';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { sendWorkshopInquiryEmail } from '@/lib/sendgrid';
 import { isHoneypotFilled } from '@/lib/security/honeypot';
-import {
-  consumeRateLimit,
-  rateLimitClientAddress,
-  rateLimitHeaders,
-  RateLimitUnavailableError,
-} from '@/lib/security/rate-limit';
+import { throttlePublicInquiry } from '@/lib/security/public-inquiry-throttle';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { adminWorkshopPatchSchema, validationError, workshopInquirySchema } from '@/lib/validation';
 
@@ -57,28 +53,27 @@ export async function POST(request: Request) {
   const parsed = workshopInquirySchema.safeParse(read.body);
   if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400, headers: NO_STORE });
 
-  try {
-    const decision = await consumeRateLimit({
-      scope: 'workshop-inquiry-ip',
-      subject: rateLimitClientAddress(request),
-      limit: 5,
-      windowSeconds: 60 * 60,
-    });
-    if (!decision.allowed) {
-      return NextResponse.json(
-        { error: 'Too many inquiries. Please wait and try again later.' },
-        { status: 429, headers: rateLimitHeaders(decision) }
-      );
-    }
-  } catch (error) {
-    if (!(error instanceof RateLimitUnavailableError)) console.error('Workshop inquiry rate limiter failed.');
-    return NextResponse.json({ error: 'Inquiries are temporarily unavailable. Please try again later.' }, { status: 503, headers: NO_STORE });
-  }
+  const limited = await throttlePublicInquiry(request, {
+    scope: 'workshop-inquiry-ip',
+    limit: 5,
+    sharedFallbackLimit: 30,
+    windowSeconds: 60 * 60,
+    tooManyMessage: 'Too many inquiries. Please wait and try again later.',
+    unavailableMessage: 'Inquiries are temporarily unavailable. Please try again later.',
+    errorLogLabel: 'Workshop inquiry rate limiter failed.',
+  });
+  if (limited) return limited;
 
   try {
     const inquiry = await store.createCorporateInquiry(parsed.data);
     return inquiryAccepted(inquiry.id, inquiry.status);
-  } catch {
+  } catch (error) {
+    // On Wix Managed Hosting (no Supabase configured), fall back to Dispatch email delivery.
+    // Still fails closed with 503 if SendGrid is also unavailable or rejects delivery.
+    if (error instanceof Error && error.name === 'PersistenceError') {
+      const delivery = await sendWorkshopInquiryEmail(parsed.data);
+      if (delivery.success) return inquiryAccepted(crypto.randomUUID(), 'new');
+    }
     // Fixed text only: the store's error can carry the submitted email or phone.
     console.error('Corporate inquiry creation failed.');
     return NextResponse.json({ error: 'Unable to submit your inquiry right now.' }, { status: 503, headers: NO_STORE });

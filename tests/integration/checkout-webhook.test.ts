@@ -530,4 +530,49 @@ describe('Gift voucher purchase lifecycle', () => {
       { numRuns: 30 }
     );
   });
+
+  it('confirms a pending booking and activates a pending voucher on checkout.session.async_payment_succeeded', async () => {
+    const app = await loadApp({ stripe: 'mocked' });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+
+    // 1) Booking async payment succeeded
+    const { booking } = await createPendingCardBooking(app, {
+      date: DAY,
+      pilotEmail: 'async.pilot@pilots.test',
+    });
+    const bookingAck = await deliverWebhook(
+      app,
+      checkoutSessionEvent('checkout.session.async_payment_succeeded', {
+        id: 'cs_test_async_booking',
+        payment_intent: 'pi_async_booking',
+        payment_status: 'paid',
+        metadata: { bookingId: booking.id },
+      })
+    );
+    expect(bookingAck.status).toBe(200);
+    expect(await app.store.getBookingById(booking.id)).toMatchObject({
+      status: 'confirmed',
+      paymentStatus: 'paid',
+      stripePaymentIntentId: 'pi_async_booking',
+    });
+
+    // 2) Voucher async payment succeeded
+    const { voucher } = await purchaseGiftVoucher(app, 500);
+    const voucherAck = await deliverWebhook(
+      app,
+      checkoutSessionEvent('checkout.session.async_payment_succeeded', {
+        id: 'cs_test_async_voucher',
+        payment_status: 'paid',
+        metadata: { voucherId: voucher.id },
+      })
+    );
+    expect(voucherAck.status).toBe(200);
+    expect(await app.store.getVoucherById(voucher.id)).toMatchObject({
+      paymentStatus: 'paid',
+      currentBalanceIls: 500,
+    });
+    expect(logged(info, BOOKING_CONFIRMATION_EMAIL)).toHaveLength(1);
+    expect(logged(info, VOUCHER_ACTIVATION_EMAIL)).toHaveLength(1);
+    info.mockRestore();
+  });
 });

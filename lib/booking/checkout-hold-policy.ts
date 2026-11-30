@@ -6,6 +6,8 @@ import type { CardCheckoutSession, CheckoutDependencies } from './checkout-ports
 
 /** One pilot email may hold at most this many unpaid card bookings at a time. */
 const MAX_UNPAID_HOLDS_PER_EMAIL = 2;
+/** Stripe expires Checkout Sessions after 30 minutes; an unattached hold past 35 minutes cannot have a live session. */
+const STALE_UNATTACHED_HOLD_MS = 35 * 60 * 1_000;
 
 /** A customer cannot cancel a hold, so the message names what they can do; Stripe closes a session after 30 minutes. */
 const UNPAID_HOLD_CAP_MESSAGE =
@@ -78,8 +80,16 @@ export async function resolveUnpaidHold(
 
   const payableIls = candidate.payableIls();
   const { stripeCheckoutSessionId: sessionId, stripeCheckoutUrl: url, stripeCheckoutExpiresAt: expiresAt } = held;
-  // Without a stored session and expiry nothing can be verified, so the hold stays until Stripe's own expiry releases it.
-  if (!sessionId || !expiresAt) throw new CheckoutError(HOLD_IN_PROGRESS_MESSAGE, 409);
+  // Without a stored session and expiry nothing can be verified while fresh; once older than
+  // Stripe's 30-minute session expiry (+5m margin), sweep the orphaned hold so it cannot lock the slot forever.
+  if (!sessionId || !expiresAt) {
+    const createdAtMs = Date.parse(held.createdAt);
+    if (Number.isFinite(createdAtMs) && candidate.now.getTime() - createdAtMs >= STALE_UNATTACHED_HOLD_MS) {
+      await dependencies.repository.cancelPendingBooking(held.id);
+      return null;
+    }
+    throw new CheckoutError(HOLD_IN_PROGRESS_MESSAGE, 409);
+  }
 
   const expiresAtMs = Date.parse(expiresAt);
   // An expiry that is not a time proves nothing, so the checkout is never treated as past it.
@@ -99,4 +109,42 @@ export async function resolveUnpaidHold(
   if (finalState !== 'expired') throw new CheckoutError(HOLD_IN_PROGRESS_MESSAGE, 409);
   await dependencies.repository.cancelPendingBooking(held.id);
   return null;
+}
+
+/**
+ * Debits a voucher after inserting its voucher-funded booking, rolling back the booking on
+ * either an unexpected persistence throw or a concurrent-spend refusal so neither a free
+ * flight nor a false "cancelled + paid" refund obligation can remain.
+ */
+export async function redeemVoucherOrRollback(
+  repository: Pick<
+    CheckoutDependencies['repository'],
+    'redeemVoucher' | 'deleteUnredeemedVoucherBooking' | 'updateBookingStatus'
+  >,
+  bookingId: string,
+  voucherCode: string,
+  payableIls: number
+): Promise<void> {
+  const rollback = async () => {
+    if (repository.deleteUnredeemedVoucherBooking) {
+      await repository.deleteUnredeemedVoucherBooking(bookingId);
+    } else {
+      await repository.updateBookingStatus(bookingId, 'cancelled');
+    }
+  };
+  let redemption: { success: boolean; newBalance: number; message: string };
+  try {
+    redemption = await repository.redeemVoucher(voucherCode, payableIls);
+  } catch (error) {
+    try {
+      await rollback();
+    } catch (rollbackError) {
+      console.error('Failed to roll back unredeemed voucher booking', rollbackError);
+    }
+    throw error;
+  }
+  if (!redemption.success) {
+    await rollback();
+    throw new CheckoutError(redemption.message, 409);
+  }
 }

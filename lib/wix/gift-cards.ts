@@ -13,7 +13,7 @@ import {
 } from './cart-v2-shared';
 import { normalizeWixPhone, patchWixCartCustomerInfo, splitWixContactName } from './checkout-prefill';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import { getWixClient, wixPost } from './client';
+import { createWixClient, wixPost } from './client';
 import { isWixConfigured } from './config';
 import {
   WIX_GIFT_CARDS_APP_ID,
@@ -200,9 +200,13 @@ export async function createWixGiftCardCheckout(
     catalogOptions.message = input.personalMessage.trim();
   }
 
+  // Request-scoped visitor client: concurrent gift card buyers on the same isolate
+  // must never share a Wix visitor context or leak customerInfo across carts.
+  const client = createWixClient();
   const cartResponse = await wixPost<WixCartCreateResponse>(
     WIX_CART_V2_URL,
-    wixCreateCartBody([wixCatalogLineItem(WIX_GIFT_CARDS_APP_ID, productId, catalogOptions)])
+    wixCreateCartBody([wixCatalogLineItem(WIX_GIFT_CARDS_APP_ID, productId, catalogOptions)]),
+    { client }
   );
 
   const cartId = cartResponse.cart?.id;
@@ -211,7 +215,6 @@ export async function createWixGiftCardCheckout(
   }
 
   const sender = splitWixContactName(input.senderName) ?? { firstName: 'SimDream', lastName: 'Guest' };
-  const client = getWixClient();
   try {
     const patchResponse = await patchWixCartCustomerInfo(
       (req, init) => client.fetchWithAuth(req, init),
@@ -232,10 +235,21 @@ export async function createWixGiftCardCheckout(
     console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', err);
   }
 
-  const checkoutResponse = await wixPost<WixCheckoutUrlResponse>(wixCartUrl(cartId, 'get-checkout-url'), {});
+  const checkoutResponse = await wixPost<WixCheckoutUrlResponse>(
+    wixCartUrl(cartId, 'get-checkout-url'),
+    {},
+    { client }
+  );
   const checkoutUrl = checkoutResponse.checkoutUrl;
-  // A value that is not a URL makes isHttpsCheckoutUrl throw the URL parser's TypeError, uncaught here.
-  if (!checkoutUrl || !isHttpsCheckoutUrl(checkoutUrl)) {
+  let hasSecureCheckoutUrl = false;
+  if (checkoutUrl) {
+    try {
+      hasSecureCheckoutUrl = isHttpsCheckoutUrl(checkoutUrl);
+    } catch {
+      hasSecureCheckoutUrl = false;
+    }
+  }
+  if (!checkoutUrl || !hasSecureCheckoutUrl) {
     throw new Error('Wix did not return a secure checkout URL for the gift card.');
   }
 

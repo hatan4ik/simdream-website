@@ -75,6 +75,109 @@ export async function sendContactInquiryEmail(inquiry: ContactInquiryEmail): Pro
   }
 }
 
+export interface WorkshopInquiryEmail {
+  companyName: string;
+  contactName: string;
+  email: string;
+  phone: string;
+  teamSize: number;
+  targetDate?: string;
+  primaryGoal: string;
+  message?: string;
+}
+
+/** Delivers a corporate workshop inquiry to Dispatch when database storage is absent (Wix Hosting). */
+export async function sendWorkshopInquiryEmail(
+  inquiry: WorkshopInquiryEmail
+): Promise<{ success: boolean; message: string }> {
+  if (!isSendgridConfigured) {
+    return { success: false, message: 'Workshop inquiry email delivery is unavailable.' };
+  }
+
+  const safeCompany = escapeHtml(inquiry.companyName);
+  const safeContact = escapeHtml(inquiry.contactName);
+  const safeEmail = escapeHtml(inquiry.email);
+  const safePhone = escapeHtml(inquiry.phone);
+  const safeGoal = escapeHtml(inquiry.primaryGoal);
+  const safeDate = escapeHtml(inquiry.targetDate || 'Flexible');
+  const safeMessage = escapeHtml(inquiry.message || 'None').replace(/\n/g, '<br>');
+  const text = [
+    'New SimDream Corporate Workshop Inquiry',
+    `Company: ${inquiry.companyName}`,
+    `Contact: ${inquiry.contactName}`,
+    `Email: ${inquiry.email}`,
+    `Phone: ${inquiry.phone}`,
+    `Team Size: ${inquiry.teamSize}`,
+    `Target Date: ${inquiry.targetDate || 'Flexible'}`,
+    `Primary Goal: ${inquiry.primaryGoal}`,
+    '',
+    inquiry.message || '',
+  ].join('\n');
+
+  try {
+    await sgMail.send({
+      to: contactInquiryRecipient,
+      from: senderEmail,
+      subject: `[SimDream Workshops] ${inquiry.companyName} (${inquiry.teamSize} pax)`,
+      text,
+      html: `<div style="font-family:Arial,sans-serif;max-width:640px;color:#0f172a"><h1>New SimDream Corporate Workshop Inquiry</h1><p><strong>Company:</strong> ${safeCompany}<br><strong>Contact:</strong> ${safeContact}<br><strong>Email:</strong> ${safeEmail}<br><strong>Phone:</strong> ${safePhone}<br><strong>Team Size:</strong> ${escapeHtml(inquiry.teamSize)}<br><strong>Target Date:</strong> ${safeDate}<br><strong>Goal:</strong> ${safeGoal}</p><p><strong>Notes</strong><br>${safeMessage}</p></div>`,
+    });
+    return { success: true, message: 'Workshop inquiry delivered.' };
+  } catch {
+    console.error('Workshop inquiry email delivery failed.');
+    return { success: false, message: 'Workshop inquiry email delivery failed.' };
+  }
+}
+
+export interface GroundSchoolInquiryEmail {
+  fullName: string;
+  email: string;
+  phone: string;
+  pathway: string;
+  modality: string;
+  focusTopics?: string;
+}
+
+/** Delivers a Ground School enrollment inquiry to Dispatch when database storage is absent (Wix Hosting). */
+export async function sendGroundSchoolInquiryEmail(
+  inquiry: GroundSchoolInquiryEmail
+): Promise<{ success: boolean; message: string }> {
+  if (!isSendgridConfigured) {
+    return { success: false, message: 'Ground School inquiry email delivery is unavailable.' };
+  }
+
+  const safeName = escapeHtml(inquiry.fullName);
+  const safeEmail = escapeHtml(inquiry.email);
+  const safePhone = escapeHtml(inquiry.phone);
+  const safePathway = escapeHtml(inquiry.pathway);
+  const safeModality = escapeHtml(inquiry.modality);
+  const safeTopics = escapeHtml(inquiry.focusTopics || 'Not specified').replace(/\n/g, '<br>');
+  const text = [
+    'New SimDream Ground School Enrollment Inquiry',
+    `Candidate: ${inquiry.fullName}`,
+    `Email: ${inquiry.email}`,
+    `Phone: ${inquiry.phone}`,
+    `Pathway: ${inquiry.pathway}`,
+    `Format: ${inquiry.modality}`,
+    '',
+    inquiry.focusTopics || '',
+  ].join('\n');
+
+  try {
+    await sgMail.send({
+      to: contactInquiryRecipient,
+      from: senderEmail,
+      subject: `[SimDream Ground School] ${inquiry.pathway.toUpperCase()} — ${inquiry.fullName}`,
+      text,
+      html: `<div style="font-family:Arial,sans-serif;max-width:640px;color:#0f172a"><h1>New SimDream Ground School Inquiry</h1><p><strong>Candidate:</strong> ${safeName}<br><strong>Email:</strong> ${safeEmail}<br><strong>Phone:</strong> ${safePhone}<br><strong>Pathway:</strong> ${safePathway}<br><strong>Format:</strong> ${safeModality}</p><p><strong>Focus Topics</strong><br>${safeTopics}</p></div>`,
+    });
+    return { success: true, message: 'Ground School inquiry delivered.' };
+  } catch {
+    console.error('Ground School inquiry email delivery failed.');
+    return { success: false, message: 'Ground School inquiry email delivery failed.' };
+  }
+}
+
 export async function sendBookingConfirmationEmail(booking: Booking): Promise<{ success: boolean; message: string }> {
   const requestedRoute = findOnRequestRouteSummary(booking.requestedRouteId);
   const routeRequestRow = requestedRoute
