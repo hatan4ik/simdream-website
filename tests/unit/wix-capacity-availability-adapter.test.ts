@@ -9,7 +9,7 @@ vi.mock('@/lib/wix/bookings', async (importOriginal) => {
 });
 vi.mock('@/lib/wix/bookings-reader', () => ({ listConfirmedWixBookingIntervals }));
 
-import { getWixCapacityPreservingSlots } from '@/lib/wix/availability-adapter';
+import { getWixCapacityPreservingSlots, resetWixAvailabilityCacheForTests } from '@/lib/wix/availability-adapter';
 import { WIX_SERVICE_IDS } from '@/lib/wix/catalog';
 
 const DATE = '2026-12-27';
@@ -21,6 +21,7 @@ function timeSlot(start: string, end: string) {
 beforeEach(() => {
   listWixAvailability.mockReset();
   listConfirmedWixBookingIntervals.mockReset();
+  resetWixAvailabilityCacheForTests();
 });
 
 describe('Wix capacity-preserving adapter', () => {
@@ -54,9 +55,15 @@ describe('Wix capacity-preserving adapter', () => {
     const slots = await getWixCapacityPreservingSlots(DATE, 'pkg-captain-60');
 
     expect(slots.map((candidate) => candidate.startTime)).toEqual(['13:00']);
-    expect(listConfirmedWixBookingIntervals).toHaveBeenCalledWith(DATE);
+    expect(listConfirmedWixBookingIntervals).toHaveBeenCalledTimes(1);
+    expect(listConfirmedWixBookingIntervals).toHaveBeenCalledWith(DATE, { includePreviousDay: true });
+    // Queries only 1 representative sellable service per distinct duration (30/45/60/90/120 = 5), skipping offline 240m corporate CRM.
+    expect(listWixAvailability).toHaveBeenCalledTimes(5);
     expect(listWixAvailability).toHaveBeenCalledWith(
       expect.objectContaining({ serviceId: WIX_SERVICE_IDS['pkg-captain-60'] })
+    );
+    expect(listWixAvailability).not.toHaveBeenCalledWith(
+      expect.objectContaining({ serviceId: WIX_SERVICE_IDS['pkg-corporate-crm'] })
     );
   });
 
@@ -77,24 +84,20 @@ describe('Wix capacity-preserving adapter', () => {
         serviceId === WIX_SERVICE_IDS['pkg-captain-60'] ? [timeSlot('00:35', '01:35')] : [],
       timeZone: 'Asia/Jerusalem',
     }));
-    listConfirmedWixBookingIntervals.mockImplementation(async (requestedDate: string) =>
-      requestedDate === '2026-12-26'
-        ? [
-            {
-              bookingId: 'previous-day-booking',
-              serviceId: WIX_SERVICE_IDS['pkg-captain-60'],
-              resourceId: 'simulator-resource',
-              // 23:30–00:30 Israel time across the winter UTC+2 midnight.
-              startDate: '2026-12-26T21:30:00.000Z',
-              endDate: '2026-12-26T22:30:00.000Z',
-            },
-          ]
-        : []
-    );
+    listConfirmedWixBookingIntervals.mockResolvedValue([
+      {
+        bookingId: 'previous-day-booking',
+        serviceId: WIX_SERVICE_IDS['pkg-captain-60'],
+        resourceId: 'simulator-resource',
+        // 23:30–00:30 Israel time across the winter UTC+2 midnight.
+        startDate: '2026-12-26T21:30:00.000Z',
+        endDate: '2026-12-26T22:30:00.000Z',
+      },
+    ]);
 
     await expect(getWixCapacityPreservingSlots(DATE, 'pkg-captain-60')).resolves.toEqual([]);
-    expect(listConfirmedWixBookingIntervals).toHaveBeenCalledWith('2026-12-26');
-    expect(listConfirmedWixBookingIntervals).toHaveBeenCalledWith(DATE);
+    expect(listConfirmedWixBookingIntervals).toHaveBeenCalledTimes(1);
+    expect(listConfirmedWixBookingIntervals).toHaveBeenCalledWith(DATE, { includePreviousDay: true });
   });
 
   it('asks Wix for the selected native duration add-ons while leaving other service candidates unchanged', async () => {
@@ -117,8 +120,14 @@ describe('Wix capacity-preserving adapter', () => {
     }
   });
 
-  it('uses a provider-signed native Wix interval as the selected candidate while retaining raw Wix sessions as fillers', async () => {
-    listWixAvailability.mockResolvedValue({ timeSlots: [], timeZone: 'Asia/Jerusalem' });
+  it('uses a provider-signed native Wix interval when grounded in raw Wix base starts and rejects closed days', async () => {
+    listWixAvailability.mockImplementation(async ({ serviceId }: { serviceId: string }) => ({
+      timeSlots:
+        serviceId === WIX_SERVICE_IDS['pkg-captain-60']
+          ? [timeSlot('12:20', '13:20'), timeSlot('12:50', '13:50')]
+          : [],
+      timeZone: 'Asia/Jerusalem',
+    }));
     listConfirmedWixBookingIntervals.mockResolvedValue([]);
 
     const slots = await getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', {
@@ -128,5 +137,39 @@ describe('Wix capacity-preserving adapter', () => {
     expect(slots).toEqual(
       expect.arrayContaining([expect.objectContaining({ startTime: '12:20', endTime: '13:50', durationMinutes: 90 })])
     );
+
+    // Closed day (empty Wix availability) must reject signed slots instead of inventing them.
+    listWixAvailability.mockResolvedValue({ timeSlots: [], timeZone: 'Asia/Jerusalem' });
+    await expect(
+      getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', {
+        selectedTimeSlot: timeSlot('12:20', '13:50'),
+      })
+    ).resolves.toEqual([]);
+  });
+
+  it('reuses preloadedSelectedTimeSlots and coalesces/caches public calendar reads when useCache is enabled', async () => {
+    listWixAvailability.mockResolvedValue({ timeSlots: [timeSlot('10:00', '11:00')], timeZone: 'Asia/Jerusalem' });
+    listConfirmedWixBookingIntervals.mockResolvedValue([]);
+
+    const preloaded = await getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', {
+      preloadedSelectedTimeSlots: [timeSlot('10:00', '11:00')],
+    });
+    expect(preloaded.map((s) => s.startTime)).toEqual(['10:00']);
+    // 4 other duration representatives only (target service skipped).
+    expect(listWixAvailability).toHaveBeenCalledTimes(4);
+
+    listWixAvailability.mockClear();
+    listConfirmedWixBookingIntervals.mockClear();
+
+    const [a, b] = await Promise.all([
+      getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', { useCache: true }),
+      getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', { useCache: true }),
+    ]);
+    const c = await getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', { useCache: true });
+
+    expect(a).toEqual(b);
+    expect(c).toEqual(a);
+    expect(listWixAvailability).toHaveBeenCalledTimes(5);
+    expect(listConfirmedWixBookingIntervals).toHaveBeenCalledTimes(1);
   });
 });

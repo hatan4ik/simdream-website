@@ -204,5 +204,63 @@ describe('Wix capacity-preserving availability', () => {
         confirmedBookings: [],
       }).map((c) => c.startTime)
     ).toEqual(['19:35']);
+
+    // Closed day (no raw Wix departures): signed slots are never invented.
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-captain-60',
+        date: '2026-12-05',
+        availability: [],
+        selectedCandidates: normalizeWixAvailability('pkg-captain-60', [slot('19:15', '20:15', '2026-12-05')]),
+        confirmedBookings: [],
+      })
+    ).toEqual([]);
+
+    // Before-open (03:00, 17:55) and off-grid (18:03) signed starts are rejected.
+    for (const bad of [
+      slot('03:00', '04:00', '2026-12-05'),
+      slot('17:55', '18:55', '2026-12-05'),
+      slot('18:03', '19:03', '2026-12-05'),
+    ]) {
+      expect(
+        filterCapacityPreservingStarts({
+          selectedPackageId: 'pkg-captain-60',
+          date: '2026-12-05',
+          availability,
+          selectedCandidates: normalizeWixAvailability('pkg-captain-60', [bad]),
+          confirmedBookings: [],
+        })
+      ).toEqual([]);
+    }
+  });
+
+  it('enforces 15-minute clearance before a trailing confirmed booking starting at or after dayClose', () => {
+    // pkg-promo-45 ends its promo window at 18:00–18:45 (dayClose = 18:45), while a confirmed booking starts at 18:45.
+    const availability = normalizeWixAvailability('pkg-promo-45', fiveMinuteRaster(10 * 60, 18 * 60, 45));
+    const offered = filterCapacityPreservingStarts({
+      selectedPackageId: 'pkg-promo-45',
+      date: DATE,
+      availability,
+      confirmedBookings: [occupied(18 * 60 + 45, 19 * 60 + 45)],
+    });
+
+    // Every offered departure must finish by 18:30 (15m turnaround before 18:45).
+    expect(offered.every((c) => c.endMinutes <= 18 * 60 + 30)).toBe(true);
+    expect(offered.map((c) => c.startTime)).not.toContain('18:00');
+  });
+
+  it('preserves the later-ending booking as left boundary when two confirmed bookings overlap', () => {
+    const availability = normalizeWixAvailability('pkg-captain-60', fiveMinuteRaster(9 * 60, 15 * 60, 60));
+    const offered = filterCapacityPreservingStarts({
+      selectedPackageId: 'pkg-captain-60',
+      date: DATE,
+      availability,
+      // Overlapping confirmed bookings: the second ends earlier (11:00) than the first (12:00).
+      confirmedBookings: [occupied(10 * 60, 12 * 60), occupied(10 * 60 + 30, 11 * 60)],
+    });
+
+    // After 12:00, earliest start with 15m clearance must be 12:15, never 12:00.
+    const afternoon = offered.filter((c) => c.startMinutes >= 12 * 60);
+    expect(afternoon[0]?.startTime).toBe('12:15');
   });
 });

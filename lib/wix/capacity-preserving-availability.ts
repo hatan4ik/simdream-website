@@ -146,20 +146,33 @@ function partitionFreeWindows(
   const windows: FreeWindow[] = [];
   let cursor = dayOpenMinutes;
   let leftBooking: WixCapacityInterval | undefined;
+  let trailingRightBooking: WixCapacityInterval | undefined;
   for (const booking of bookings) {
     if (booking.endMinutes <= dayOpenMinutes) {
-      leftBooking = booking;
+      if (!leftBooking || booking.endMinutes >= leftBooking.endMinutes) {
+        leftBooking = booking;
+      }
       continue;
     }
-    if (booking.startMinutes >= dayCloseMinutes) break;
+    if (booking.startMinutes >= dayCloseMinutes) {
+      trailingRightBooking = booking;
+      break;
+    }
     if (booking.startMinutes > cursor) {
       windows.push({ startMinutes: cursor, endMinutes: booking.startMinutes, leftBooking, rightBooking: booking });
     }
     cursor = Math.max(cursor, booking.endMinutes);
-    leftBooking = booking;
+    if (!leftBooking || booking.endMinutes >= leftBooking.endMinutes) {
+      leftBooking = booking;
+    }
   }
   if (cursor < dayCloseMinutes) {
-    windows.push({ startMinutes: cursor, endMinutes: dayCloseMinutes, leftBooking, rightBooking: undefined });
+    windows.push({
+      startMinutes: cursor,
+      endMinutes: dayCloseMinutes,
+      leftBooking,
+      rightBooking: trailingRightBooking,
+    });
   }
   return windows;
 }
@@ -202,8 +215,12 @@ function stepCadenceInWindows(
   const windows = partitionFreeWindows(dayOpen, dayClose, bookings);
 
   const pickInWindow = (window: FreeWindow, leftClearance: number, rightClearance: number): WixNormalizedAvailability[] => {
-    const minStart = window.leftBooking ? window.leftBooking.endMinutes + leftClearance : window.startMinutes;
-    const maxEnd = window.rightBooking ? window.rightBooking.startMinutes - rightClearance : window.endMinutes;
+    const minStart = window.leftBooking
+      ? Math.max(window.startMinutes, window.leftBooking.endMinutes + leftClearance)
+      : window.startMinutes;
+    const maxEnd = window.rightBooking
+      ? Math.min(window.endMinutes, window.rightBooking.startMinutes - rightClearance)
+      : window.endMinutes;
     const eligible = candidates.filter(
       (candidate) =>
         candidate.startMinutes >= minStart &&
@@ -266,9 +283,7 @@ export function filterCapacityPreservingStarts({
   return selectedCandidates.filter((signed) => {
     if (!isAllowedByPackageWindow(selectedPackageId, date, signed)) return false;
     if (bookings.some((booking) => hasOverlap(signed, booking))) return false;
-    if (baseSelected.length === 0) {
-      return stepCadenceInWindows([signed], bookings, availability).length > 0;
-    }
+    if (baseSelected.length === 0) return false;
     const dayClose = baseSelected.reduce((max, item) => Math.max(max, item.endMinutes), 0);
     const projected: WixNormalizedAvailability[] = [];
     const seenStarts = new Set<number>();
@@ -283,10 +298,7 @@ export function filterCapacityPreservingStarts({
         durationMinutes: signed.durationMinutes,
       });
     }
-    if (!seenStarts.has(signed.startMinutes) && signed.endMinutes <= dayClose) {
-      projected.push(signed);
-      projected.sort((left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes);
-    }
+    if (!seenStarts.has(signed.startMinutes)) return false;
     const offered = stepCadenceInWindows(projected, bookings, availability);
     return offered.some((candidate) => candidate.startMinutes === signed.startMinutes && candidate.endMinutes === signed.endMinutes);
   });

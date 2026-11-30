@@ -11,9 +11,11 @@ does not send a price to Wix. For an eligible customer it submits an opaque, sho
 email and phone, in a configured booking form field. Wix verifies a signed request to the provider endpoint, and the
 provider returns the final ILS price.
 
-This design avoids a second discounted service, preserves service duration/capacity/reporting, and never sends the full
-birth date or birth year to Wix. A birthday price and a promo coupon are intentionally non-stackable; native Gift Card
-credit remains allowed as tender.
+This design avoids a second discounted service, preserves service duration/capacity/reporting, and keeps the Bookings
+pricing claim and custom booking field free of birth date or birth year (the claim carries only month/day and keyed
+contact digests; Cart V2 customer prefill separately forwards optional `birthDate` to `_user_fields.form_field` for
+hosted checkout convenience, falling back without it if rejected). A birthday price and a promo coupon are intentionally
+non-stackable; native Gift Card credit remains allowed as tender.
 
 ## Capacity enforcement
 
@@ -191,7 +193,7 @@ Before advertising this offer or connecting live payments, execute and record ea
 | --- | --- |
 | Eligible 30-minute daytime flight | standard price (ineligible under Option A; 0% reduction) |
 | Eligible 60-minute flight | registry price minus exactly 10% (₪621 instead of ₪690) |
-| Eligible 90-minute flight (all day) | 15% off the flat ₪850 registry tariff (₪722.50 → ₪723) (#271, #276) |
+| Eligible 90-minute flight (all day) | 15% off the flat ₪850 registry tariff (₪127.50 discount rounds half-up to ₪128 → ₪722) (#271, #276) |
 | Eligible 120-minute flight | 15% off the ₪1,200 registry tariff (₪1,020) |
 | 45-minute discounted promotion | standard price; no claim/no birthday reduction |
 | PRO, Fear of Flying, corporate, subscription redemption | standard price; no birthday reduction |
@@ -207,8 +209,9 @@ Before advertising this offer or connecting live payments, execute and record ea
 | Non-birthday normal booking | original price, duration and email service name unchanged |
 
 Run `npm run wix:smoke`, `npm run wix:readiness`, and the local test suite before this manual matrix. Inspect the Wix
-order/booking: it must contain only the opaque claim in the custom field, never a full birth date. Confirm that the
-calculated cart price matches the hosted checkout and that no session is marked paid merely by a browser return.
+booking custom field: it must contain only the opaque claim (never a full birth date); Cart V2 customer prefill may
+separately populate `_user_fields.form_field` when Wix accepts it. Confirm that the calculated cart price matches the
+hosted checkout and that no session is marked paid merely by a browser return.
 
 ## Rollback
 

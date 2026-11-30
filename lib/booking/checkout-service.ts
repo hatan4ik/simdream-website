@@ -23,7 +23,7 @@ import { memberIdForBooking } from '@/lib/auth/member-ownership';
 import { bookingCheckoutSchema, voucherCheckoutSchema } from '@/lib/validation';
 import { resolveCheckoutExtras } from './checkout-extras';
 import { CheckoutError } from './checkout-error';
-import { resolveUnpaidHold } from './checkout-hold-policy';
+import { redeemVoucherOrRollback, resolveUnpaidHold } from './checkout-hold-policy';
 import { SlotReservationConflictError, type CardCheckoutSession, type CheckoutDependencies } from './checkout-ports';
 import { z } from 'zod';
 
@@ -280,11 +280,7 @@ async function createBookingFromRequest(
   }));
 
   if (voucher) {
-    const redemption = await dependencies.repository.redeemVoucher(voucher.code, payableIls);
-    if (!redemption.success) {
-      await dependencies.repository.updateBookingStatus(booking.id, 'cancelled');
-      throw new CheckoutError(redemption.message, 409);
-    }
+    await redeemVoucherOrRollback(dependencies.repository, booking.id, voucher.code, payableIls);
     dependencies.confirmations.sendBookingConfirmation(booking).catch(console.error);
   }
 

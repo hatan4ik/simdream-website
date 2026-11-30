@@ -512,3 +512,71 @@ test('checkout service starts neither the member nor the voucher lookup when a h
   expect(identity).not.toHaveBeenCalled();
   expect(voucher).not.toHaveBeenCalled();
 });
+
+test('checkout service deletes the unredeemed voucher booking when redeemVoucher throws or loses a concurrent race', async () => {
+  const activeVoucher = {
+    id: 'voucher-1',
+    code: 'SD-VOUCH-TEST',
+    initialValueIls: 1000,
+    currentBalanceIls: 1000,
+    recipientName: 'Pilot',
+    recipientEmail: 'pilot@example.test',
+    senderName: 'Sender',
+    senderEmail: 'sender@example.test',
+    personalMessage: '',
+    isRedeemed: false,
+    paymentStatus: 'paid' as const,
+    expiryDate: '2099-12-31',
+    createdAt: '2026-01-01T00:00:00Z',
+  };
+
+  // Case 1: redeemVoucher throws (e.g. transient Supabase RPC failure) -> must delete the unredeemed row.
+  const depsThrow = checkoutDependencies();
+  const deletedThrow: string[] = [];
+  depsThrow.repository.getVoucherByCode = async () => activeVoucher;
+  depsThrow.repository.deleteUnredeemedVoucherBooking = async (id) => void deletedThrow.push(id);
+  depsThrow.repository.redeemVoucher = async () => {
+    throw new Error('transient rpc error');
+  };
+  await expect(
+    createCheckoutService(depsThrow).startBookingCheckout(
+      checkoutRequest(),
+      bookingInput({ voucherCode: activeVoucher.code })
+    )
+  ).rejects.toThrow('transient rpc error');
+  expect(deletedThrow).toEqual(['booking-1']);
+
+  // Case 2: redeemVoucher returns { success: false } (concurrent spend) -> must delete row and throw 409.
+  const depsRace = checkoutDependencies();
+  const deletedRace: string[] = [];
+  depsRace.repository.getVoucherByCode = async () => activeVoucher;
+  depsRace.repository.deleteUnredeemedVoucherBooking = async (id) => void deletedRace.push(id);
+  depsRace.repository.redeemVoucher = async () => ({
+    success: false,
+    newBalance: 0,
+    message: 'Voucher cannot cover this purchase.',
+  });
+  await expect(
+    createCheckoutService(depsRace).startBookingCheckout(
+      checkoutRequest(),
+      bookingInput({ voucherCode: activeVoucher.code })
+    )
+  ).rejects.toMatchObject({ status: 409 });
+  expect(deletedRace).toEqual(['booking-1']);
+});
+
+test('checkout service sweeps an unattached hold older than 35 minutes instead of locking the slot forever', async () => {
+  const hold = {
+    ...(await storedHold()),
+    stripeCheckoutSessionId: undefined,
+    stripeCheckoutUrl: undefined,
+    stripeCheckoutExpiresAt: undefined,
+    createdAt: new Date(CLOCK.getTime() - 36 * 60_000).toISOString(),
+  };
+  const { dependencies, calls } = recordingDependencies([hold]);
+
+  const result = await createCheckoutService(dependencies).startBookingCheckout(checkoutRequest(), bookingInput());
+
+  expect(result.kind).toBe('stripe');
+  expect(calls).toContain(`cancelPendingBooking:${hold.id}`);
+});

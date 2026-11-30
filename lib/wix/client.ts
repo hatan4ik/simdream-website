@@ -29,6 +29,17 @@ export class WixNotConfiguredError extends Error {
   }
 }
 
+/**
+ * Fresh per-request anonymous visitor client for stateful writes (cart creation,
+ * customerInfo prefill, redirect sessions) so concurrent buyers on the same
+ * Worker isolate never share a Wix visitor context.
+ */
+export function createWixClient(): WixClient {
+  const clientId = getWixClientId();
+  if (!clientId) throw new WixNotConfiguredError();
+  return buildClient(clientId);
+}
+
 export function getWixClient(): WixClient {
   const clientId = getWixClientId();
   if (!clientId) throw new WixNotConfiguredError();
@@ -55,6 +66,8 @@ export class WixApiError extends Error {
 export interface WixPostOptions {
   /** A deadline for the whole request. Pass it for idempotent reads only (lib/http/timeouts.ts). */
   timeoutMs?: number;
+  /** Request-scoped client for stateful visitor mutations; defaults to the shared read client. */
+  client?: WixClient;
 }
 
 /**
@@ -62,9 +75,10 @@ export interface WixPostOptions {
  * a request that does not answer in time fails as a 504 `WixApiError`, like any other upstream failure.
  */
 export async function wixPost<T = unknown>(url: string, body: unknown, options: WixPostOptions = {}): Promise<T> {
+  const wixClient = options.client ?? getWixClient();
   let response: Response;
   try {
-    response = await getWixClient().fetchWithAuth(url, {
+    response = await wixClient.fetchWithAuth(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

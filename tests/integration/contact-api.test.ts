@@ -118,7 +118,7 @@ describe('POST /api/contact', () => {
     expect(actualTooLarge.sendContactInquiryEmail).not.toHaveBeenCalled();
   });
 
-  it('throttles repeated messages and fails closed when rate-limit persistence is unavailable', async () => {
+  it('falls back to in-process rate limiting when durable persistence is unavailable, and fails closed on unexpected errors', async () => {
     const throttled = await submitContact(contactInquiry, {
       rateDecision: { allowed: false, retryAfterSeconds: 321 },
     });
@@ -127,12 +127,10 @@ describe('POST /api/contact', () => {
     expect(throttled.response.headers.get('retry-after')).toBe('321');
     expect(throttled.sendContactInquiryEmail).not.toHaveBeenCalled();
 
+    // Wix Managed Hosting (no Supabase durable limiter): falls back to bounded in-process counting and delivers.
     const unavailable = await submitContact(contactInquiry, { rateFailure: 'unavailable' });
-    expect(unavailable.response.status).toBe(503);
-    expect(expectContract(errorBody, unavailable.response.body).error).toBe(
-      'Messages are temporarily unavailable. Please try again later.'
-    );
-    expect(unavailable.sendContactInquiryEmail).not.toHaveBeenCalled();
+    expect(unavailable.response.status).toBe(202);
+    expect(unavailable.sendContactInquiryEmail).toHaveBeenCalledTimes(1);
 
     const unexpectedFailure = await submitContact(contactInquiry, { rateFailure: 'unexpected' });
     expect(unexpectedFailure.response.status).toBe(503);

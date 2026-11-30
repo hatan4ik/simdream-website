@@ -151,17 +151,23 @@ function israelMidnightUtc(date: string): string {
   return new Date(wallClockUtc - israelOffsetMs(firstGuess)).toISOString();
 }
 
+function previousCalendarDate(date: string): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
+}
+
 function nextCalendarDate(date: string): string {
   const [year, month, day] = date.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
 }
 
-function dayStartFilter(date: string) {
+function dayStartFilter(date: string, includePreviousDay = false) {
+  const startDate = includePreviousDay ? previousCalendarDate(date) : date;
   // Wix Bookings Reader V2 rejects multiple operators inside one field object
   // (HTTP 400 INVALID_FILTER). Combine range bounds and status via `$and`.
   return {
     $and: [
-      { 'booking.startDate': { $gte: israelMidnightUtc(date) } },
+      { 'booking.startDate': { $gte: israelMidnightUtc(startDate) } },
       { 'booking.startDate': { $lt: israelMidnightUtc(nextCalendarDate(date)) } },
       { 'booking.status': { $eq: 'CONFIRMED' } },
     ],
@@ -220,12 +226,21 @@ async function postBookingsReaderPage(body: unknown, forceRefresh = false): Prom
   return response;
 }
 
+export interface ListConfirmedWixBookingIntervalsOptions {
+  /** Also include bookings starting on the prior Israel date in one range query (for midnight spillovers). */
+  includePreviousDay?: boolean;
+}
+
 /**
  * Reads the real Wix-confirmed appointment intervals that begin on one Israel
- * date. The Bookings Reader response contains customer data, but this module
- * immediately narrows it to the capacity fields above and never logs it.
+ * date (or the 48-hour window covering the previous date too). The Bookings Reader
+ * response contains customer data, but this module immediately narrows it to the
+ * capacity fields above and never logs it.
  */
-export async function listConfirmedWixBookingIntervals(date: string): Promise<WixConfirmedBookingInterval[]> {
+export async function listConfirmedWixBookingIntervals(
+  date: string,
+  options: ListConfirmedWixBookingIntervalsOptions = {}
+): Promise<WixConfirmedBookingInterval[]> {
   isoDate.parse(date);
   // Fail closed before issuing any paging loop when no valid server credentials exist.
   await resolveBookingsReaderAuth();
@@ -236,7 +251,12 @@ export async function listConfirmedWixBookingIntervals(date: string): Promise<Wi
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const body = cursor
       ? { query: { cursorPaging: { limit: PAGE_LIMIT, cursor } } }
-      : { query: { filter: dayStartFilter(date), cursorPaging: { limit: PAGE_LIMIT } } };
+      : {
+          query: {
+            filter: dayStartFilter(date, options.includePreviousDay === true),
+            cursorPaging: { limit: PAGE_LIMIT },
+          },
+        };
     const response = await postBookingsReaderPage(body);
     if (!response.ok) throw new WixBookingsReaderError(`Wix Bookings Reader returned HTTP ${response.status}.`, response.status);
 

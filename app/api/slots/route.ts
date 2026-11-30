@@ -9,9 +9,14 @@ import {
   getWixCapacityPreservingSlots,
   isWixAvailabilityAdapterEnabled,
 } from '@/lib/wix';
+import {
+  throttleWixCheckoutStart,
+  wixCheckoutThrottledResponse,
+} from '@/lib/wix/checkout-start-throttle';
 import { wixAvailabilityAddOnIds } from '@/lib/wix/native-addons';
 
 const VALID_DURATIONS = new Set([30, 45, 60, 90, 120]);
+const WIX_SLOTS_CACHE_HEADERS = { 'Cache-Control': 'public, max-age=15, stale-while-revalidate=15' };
 
 function selectedAddonIds(raw: string | null): string[] | null {
   if (!raw) return [];
@@ -44,19 +49,25 @@ async function getWixAdaptedResponse(
   const availabilityAddOnIds = wixAvailabilityAddOnIds(packageId, addonIds);
   const slots =
     availabilityAddOnIds.length > 0
-      ? await getWixCapacityPreservingSlots(date, packageId, { selectedAvailabilityAddOnIds: availabilityAddOnIds })
-      : await getWixCapacityPreservingSlots(date, packageId);
-  if (!includeEfficiency) return NextResponse.json(slots);
+      ? await getWixCapacityPreservingSlots(date, packageId, {
+          selectedAvailabilityAddOnIds: availabilityAddOnIds,
+          useCache: true,
+        })
+      : await getWixCapacityPreservingSlots(date, packageId, { useCache: true });
+  if (!includeEfficiency) return NextResponse.json(slots, { headers: WIX_SLOTS_CACHE_HEADERS });
 
-  return NextResponse.json({
-    slots,
-    // The client switches grids when a native Wix duration add-on promotes a
-    // recreational mission (for example 60m -> 90m). Key the summary by that
-    // active grid, rather than the base service duration, so add-on controls
-    // never mistake extended capacity for 60-minute availability.
-    durationAvailability: { [requestedDuration]: availabilitySummary(slots) },
-    wixBookingsAuthoritative: true,
-  });
+  return NextResponse.json(
+    {
+      slots,
+      // The client switches grids when a native Wix duration add-on promotes a
+      // recreational mission (for example 60m -> 90m). Key the summary by that
+      // active grid, rather than the base service duration, so add-on controls
+      // never mistake extended capacity for 60-minute availability.
+      durationAvailability: { [requestedDuration]: availabilitySummary(slots) },
+      wixBookingsAuthoritative: true,
+    },
+    { headers: WIX_SLOTS_CACHE_HEADERS }
+  );
 }
 
 export async function GET(request: Request) {
@@ -78,6 +89,10 @@ export async function GET(request: Request) {
     if (isWixAvailabilityAdapterEnabled()) {
       if (!packageId || !SIMULATOR_PACKAGES.some((pkg) => pkg.id === packageId)) {
         return NextResponse.json({ error: 'Use a valid packageId when Wix Bookings is authoritative.' }, { status: 400 });
+      }
+      const decision = await throttleWixCheckoutStart(request, 'wix-slots-read-ip');
+      if (!decision.allowed) {
+        return wixCheckoutThrottledResponse(decision, 'Too many availability requests. Please wait and try again.');
       }
       return await getWixAdaptedResponse(date, packageId, addonIds, duration, includeEfficiency);
     }

@@ -2,17 +2,13 @@ import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth/admin-guard';
 import { store } from '@/lib/db/store';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { sendGroundSchoolInquiryEmail } from '@/lib/sendgrid';
+import { throttlePublicInquiry } from '@/lib/security/public-inquiry-throttle';
 import {
   adminGroundSchoolInquiryPatchSchema,
   groundSchoolInquirySchema,
   validationError,
 } from '@/lib/validation';
-import {
-  consumeRateLimit,
-  rateLimitClientAddress,
-  rateLimitHeaders,
-  RateLimitUnavailableError,
-} from '@/lib/security/rate-limit';
 
 /** A full request (every field at its limit, non-Latin script) is under 7 KiB. */
 const INQUIRY_MAX_BODY_BYTES = 16 * 1024;
@@ -45,32 +41,29 @@ export async function POST(request: Request) {
   const parsed = groundSchoolInquirySchema.safeParse(read.body);
   if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400 });
 
-  try {
-    const decision = await consumeRateLimit({
-      scope: 'ground-school-inquiry-ip',
-      subject: rateLimitClientAddress(request),
-      limit: 5,
-      windowSeconds: 60 * 60,
-    });
-    if (!decision.allowed) {
-      return NextResponse.json(
-        { error: 'Too many enrollment requests. Please try again later.' },
-        { status: 429, headers: rateLimitHeaders(decision) }
-      );
-    }
-  } catch (error) {
-    if (!(error instanceof RateLimitUnavailableError)) console.error('Ground School rate limiter failed', error);
-    return NextResponse.json(
-      { error: 'Ground School enrollment requests are temporarily unavailable.' },
-      { status: 503, headers: { 'Cache-Control': 'no-store' } }
-    );
-  }
+  const limited = await throttlePublicInquiry(request, {
+    scope: 'ground-school-inquiry-ip',
+    limit: 5,
+    sharedFallbackLimit: 30,
+    windowSeconds: 60 * 60,
+    tooManyMessage: 'Too many enrollment requests. Please try again later.',
+    unavailableMessage: 'Ground School enrollment requests are temporarily unavailable.',
+    errorLogLabel: 'Ground School rate limiter failed',
+  });
+  if (limited) return limited;
 
+  const { consent: _consent, ...inquiryData } = parsed.data;
   try {
-    const { consent: _consent, ...inquiryData } = parsed.data;
     const inquiry = await store.createGroundSchoolInquiry(inquiryData);
     return NextResponse.json({ id: inquiry.id, status: inquiry.status }, { status: 201 });
   } catch (error) {
+    // On Wix Managed Hosting (no Supabase configured), fall back to Dispatch email delivery.
+    if (error instanceof Error && error.name === 'PersistenceError') {
+      const delivery = await sendGroundSchoolInquiryEmail(inquiryData);
+      if (delivery.success) {
+        return NextResponse.json({ id: crypto.randomUUID(), status: 'new' }, { status: 201 });
+      }
+    }
     console.error('Ground School inquiry creation failed', error);
     return NextResponse.json({ error: 'Unable to send your enrollment request right now.' }, { status: 503 });
   }

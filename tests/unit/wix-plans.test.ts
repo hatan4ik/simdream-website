@@ -110,11 +110,11 @@ describe('Wix Pricing Plans schema & resolution', () => {
       },
     });
 
-    vi.spyOn(clientModule, 'getWixClient').mockReturnValue({
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
       redirects: {
         createRedirectSession: mockCreateRedirectSession,
       },
-    } as any);
+    } as unknown as ReturnType<typeof clientModule.createWixClient>);
 
     const url = await createPlanCheckoutUrl({
       planId: 'test-plan-id',

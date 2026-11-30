@@ -59,10 +59,13 @@ await writeFile(
 
 const fallbackExecutionContext = {
   waitUntil(promise) {
-    // Wix's Worker-compatible runner omits Cloudflare's third
-    // ExecutionContext argument. Preserve non-blocking OpenNext work without
-    // allowing a rejected background task to become an unhandled error.
-    Promise.resolve(promise).catch(() => undefined);
+    // Wix's Worker-compatible runner omits Cloudflare's third ExecutionContext
+    // argument. Critical work must be awaited with a bounded timeout instead of
+    // relying on waitUntil; log any non-critical background rejection rather than
+    // silently swallowing it.
+    Promise.resolve(promise).catch((error) => {
+      console.error('Background waitUntil task failed:', error instanceof Error ? error.message : String(error));
+    });
   },
 };
 

@@ -15,14 +15,18 @@ vi.mock('@/lib/wix', () => ({
 }));
 
 import { GET } from '@/app/api/slots/route';
+import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
+import { resetWixCheckoutStartFallbackForTests } from '@/lib/wix/checkout-start-throttle';
 
-function request(query: string) {
-  return new Request(`https://simdream.example.test/api/slots?date=${israelToday()}&${query}`);
+function request(query: string, headers: Record<string, string> = {}) {
+  return new Request(`https://simdream.example.test/api/slots?date=${israelToday()}&${query}`, { headers });
 }
 
 beforeEach(() => {
   mocks.getAvailableSlots.mockReset();
   mocks.getWixCapacityPreservingSlots.mockReset();
+  resetInMemoryRateLimitsForTests();
+  resetWixCheckoutStartFallbackForTests();
 });
 
 describe('GET /api/slots package-specific Wix authority', () => {
@@ -47,7 +51,10 @@ describe('GET /api/slots package-specific Wix authority', () => {
     const response = await GET(request('packageId=pkg-fear-of-flying-90&duration=60'));
 
     expect(response.status).toBe(200);
-    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(israelToday(), 'pkg-fear-of-flying-90');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=15, stale-while-revalidate=15');
+    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(israelToday(), 'pkg-fear-of-flying-90', {
+      useCache: true,
+    });
     expect(mocks.getAvailableSlots).not.toHaveBeenCalled();
   });
 
@@ -59,6 +66,7 @@ describe('GET /api/slots package-specific Wix authority', () => {
     expect(response.status).toBe(200);
     expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(israelToday(), 'pkg-captain-60', {
       selectedAvailabilityAddOnIds: ['3f25e6d1-1c6b-4f6a-825e-10daf5603a02'],
+      useCache: true,
     });
   });
 
@@ -127,5 +135,14 @@ describe('GET /api/slots package-specific Wix authority', () => {
     expect(response.status).toBe(503);
     expect(error).toHaveBeenCalledWith('Slot availability lookup failed', 'Wix reader unavailable  forged log entry');
     error.mockRestore();
+  });
+
+  it('throttles excessive Wix-mode GET /api/slots bursts from one client address', async () => {
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([]);
+    for (let i = 0; i < 120; i += 1) {
+      expect((await GET(request('packageId=pkg-captain-60&duration=60', { 'x-forwarded-for': '203.0.113.55' }))).status).toBe(200);
+    }
+    const throttled = await GET(request('packageId=pkg-captain-60&duration=60', { 'x-forwarded-for': '203.0.113.55' }));
+    expect(throttled.status).toBe(429);
   });
 });

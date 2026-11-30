@@ -8,12 +8,16 @@ import {
   resolveWixGiftCardVariant,
 } from '@/lib/wix/gift-cards';
 import * as clientModule from '@/lib/wix/client';
+import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
+import { resetWixCheckoutStartFallbackForTests } from '@/lib/wix/checkout-start-throttle';
 
 describe('Wix Gift Cards catalog & checkout integration', () => {
   const originalClientId = process.env.NEXT_PUBLIC_WIX_CLIENT_ID;
 
   beforeEach(() => {
     process.env.NEXT_PUBLIC_WIX_CLIENT_ID = 'e03e8493-b29e-4681-9a76-30685ff52096';
+    resetInMemoryRateLimitsForTests();
+    resetWixCheckoutStartFallbackForTests();
   });
 
   afterEach(() => {
@@ -71,9 +75,10 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       });
 
     const fetchWithAuthMock = vi.fn().mockResolvedValue({ ok: true });
-    vi.spyOn(clientModule, 'getWixClient').mockReturnValue({
+    const mockClient = {
       fetchWithAuth: fetchWithAuthMock,
-    } as unknown as ReturnType<typeof clientModule.getWixClient>);
+    } as unknown as ReturnType<typeof clientModule.createWixClient>;
+    const createClientSpy = vi.spyOn(clientModule, 'createWixClient').mockReturnValue(mockClient);
 
     const result = await createWixGiftCardCheckout({
       amountIls: 500,
@@ -86,6 +91,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       personalMessage: 'Happy Birthday Captain!',
     });
 
+    expect(createClientSpy).toHaveBeenCalledTimes(1);
     expect(result).toEqual({
       kind: 'wix',
       url: 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/checkout?checkoutId=cart-500-sunset',
@@ -94,25 +100,29 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       amountIls: 500,
     });
 
-    expect(wixPostSpy).toHaveBeenCalledWith('https://www.wixapis.com/ecom/v2/carts', {
-      cart: { source: { channelType: 'WEB' } },
-      catalogItems: [
-        {
-          quantity: 1,
-          catalogReference: {
-            appId: WIX_GIFT_CARDS_APP_ID,
-            catalogItemId: WIX_GIFT_CARD_PRODUCT_ID,
-            options: {
-              variantId: WIX_GIFT_CARD_VARIANT_IDS[500],
-              recipientEmail: 'aviad@example.com',
-              recipientName: 'Aviad Stern',
-              senderName: 'Danielle Cohen',
-              message: 'Happy Birthday Captain!',
+    expect(wixPostSpy).toHaveBeenCalledWith(
+      'https://www.wixapis.com/ecom/v2/carts',
+      {
+        cart: { source: { channelType: 'WEB' } },
+        catalogItems: [
+          {
+            quantity: 1,
+            catalogReference: {
+              appId: WIX_GIFT_CARDS_APP_ID,
+              catalogItemId: WIX_GIFT_CARD_PRODUCT_ID,
+              options: {
+                variantId: WIX_GIFT_CARD_VARIANT_IDS[500],
+                recipientEmail: 'aviad@example.com',
+                recipientName: 'Aviad Stern',
+                senderName: 'Danielle Cohen',
+                message: 'Happy Birthday Captain!',
+              },
             },
           },
-        },
-      ],
-    });
+        ],
+      },
+      { client: mockClient }
+    );
 
     expect(fetchWithAuthMock).toHaveBeenCalledWith(
       'https://www.wixapis.com/ecom/v2/carts/cart-500-sunset',
@@ -163,9 +173,10 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       });
 
     const fetchWithAuthMock = vi.fn().mockResolvedValue({ ok: true });
-    vi.spyOn(clientModule, 'getWixClient').mockReturnValue({
+    const mockClient = {
       fetchWithAuth: fetchWithAuthMock,
-    } as unknown as ReturnType<typeof clientModule.getWixClient>);
+    } as unknown as ReturnType<typeof clientModule.createWixClient>;
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue(mockClient);
 
     const result = await createWixGiftCardCheckout({
       amountIls: 400,
@@ -179,24 +190,28 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
 
     expect(result.variantId).toBeNull();
     expect(result.amountIls).toBe(400);
-    expect(wixPostSpy).toHaveBeenCalledWith('https://www.wixapis.com/ecom/v2/carts', {
-      cart: { source: { channelType: 'WEB' } },
-      catalogItems: [
-        {
-          quantity: 1,
-          catalogReference: {
-            appId: WIX_GIFT_CARDS_APP_ID,
-            catalogItemId: WIX_GIFT_CARD_PRODUCT_ID,
-            options: {
-              customAmount: 400,
-              recipientEmail: 'danielle@example.com',
-              recipientName: 'Aviad Stern',
-              senderName: 'Danielle Cohen',
+    expect(wixPostSpy).toHaveBeenCalledWith(
+      'https://www.wixapis.com/ecom/v2/carts',
+      {
+        cart: { source: { channelType: 'WEB' } },
+        catalogItems: [
+          {
+            quantity: 1,
+            catalogReference: {
+              appId: WIX_GIFT_CARDS_APP_ID,
+              catalogItemId: WIX_GIFT_CARD_PRODUCT_ID,
+              options: {
+                customAmount: 400,
+                recipientEmail: 'danielle@example.com',
+                recipientName: 'Aviad Stern',
+                senderName: 'Danielle Cohen',
+              },
             },
           },
-        },
-      ],
-    });
+        ],
+      },
+      { client: mockClient }
+    );
 
     const patchBody = JSON.parse(String((fetchWithAuthMock.mock.calls[0]?.[1] as { body: string }).body));
     expect(patchBody.cart.customerInfo.phone).toBe('+972541234567');
@@ -210,9 +225,9 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       .mockResolvedValueOnce({
         checkoutUrl: 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/checkout?checkoutId=cart-route-300',
       });
-    vi.spyOn(clientModule, 'getWixClient').mockReturnValue({
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
       fetchWithAuth: vi.fn().mockResolvedValue({ ok: true }),
-    } as unknown as ReturnType<typeof clientModule.getWixClient>);
+    } as unknown as ReturnType<typeof clientModule.createWixClient>);
 
     const response = await checkoutPost(
       new Request('http://localhost:3000/api/checkout', {
@@ -269,13 +284,13 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       .mockResolvedValueOnce({
         checkoutUrl: 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/checkout?checkoutId=cart-warn-500',
       });
-    vi.spyOn(clientModule, 'getWixClient').mockReturnValue({
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
       fetchWithAuth: vi.fn().mockResolvedValue({
         ok: false,
         status: 500,
         text: async () => 'upstream error',
       }),
-    } as unknown as ReturnType<typeof clientModule.getWixClient>);
+    } as unknown as ReturnType<typeof clientModule.createWixClient>);
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     const result = await createWixGiftCardCheckout({
@@ -312,9 +327,9 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
         text: async () => 'unknown extended field',
       })
       .mockResolvedValueOnce({ ok: true });
-    vi.spyOn(clientModule, 'getWixClient').mockReturnValue({
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
       fetchWithAuth: fetchWithAuthMock,
-    } as unknown as ReturnType<typeof clientModule.getWixClient>);
+    } as unknown as ReturnType<typeof clientModule.createWixClient>);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     await createWixGiftCardCheckout({
@@ -348,6 +363,66 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       subdivision: '',
       postalCode: '',
     });
+  });
+
+  it('rejects malformed non-URL checkoutUrl cleanly without leaking URL parser TypeError', async () => {
+    vi.spyOn(clientModule, 'wixPost')
+      .mockResolvedValueOnce({ giftCardProducts: [] })
+      .mockResolvedValueOnce({ cart: { id: 'cart-bad-url' } })
+      .mockResolvedValueOnce({ checkoutUrl: 'not a valid url' });
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
+      fetchWithAuth: vi.fn().mockResolvedValue({ ok: true }),
+    } as unknown as ReturnType<typeof clientModule.createWixClient>);
+
+    await expect(
+      createWixGiftCardCheckout({
+        amountIls: 500,
+        giftCardDesignId: 'sunset',
+        recipientName: 'Aviad Stern',
+        recipientEmail: 'aviad@example.com',
+        senderName: 'Danielle Cohen',
+        senderEmail: 'danielle@example.com',
+        senderPhone: '+972541234567',
+        personalMessage: '',
+      })
+    ).rejects.toThrow('Wix did not return a secure checkout URL for the gift card.');
+  });
+
+  it('throttles Wix Gift Card POST /api/checkout requests after 10 per client address', async () => {
+    vi.spyOn(clientModule, 'wixPost').mockImplementation(async (url) => {
+      if (url.includes('gift-cards')) return { giftCardProducts: [] };
+      if (url.endsWith('/get-checkout-url')) {
+        return { checkoutUrl: 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/checkout?checkoutId=ok' };
+      }
+      return { cart: { id: 'cart-ok' } };
+    });
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
+      fetchWithAuth: vi.fn().mockResolvedValue({ ok: true }),
+    } as unknown as ReturnType<typeof clientModule.createWixClient>);
+
+    const makeReq = () =>
+      new Request('http://localhost:3000/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.77' },
+        body: JSON.stringify({
+          kind: 'voucher',
+          amountIls: 300,
+          giftCardDesignId: 'aurora',
+          recipientName: 'Aviad Stern',
+          recipientEmail: 'aviad@example.com',
+          senderName: 'Danielle Cohen',
+          senderEmail: 'danielle@example.com',
+          senderPhone: '+972541234567',
+          personalMessage: 'Clear skies!',
+        }),
+      });
+
+    for (let i = 0; i < 10; i += 1) {
+      expect((await checkoutPost(makeReq())).status).toBe(201);
+    }
+    const throttled = await checkoutPost(makeReq());
+    expect(throttled.status).toBe(429);
+    expect(throttled.headers.get('cache-control')).toBe('no-store');
   });
 });
 

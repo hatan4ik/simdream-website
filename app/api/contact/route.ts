@@ -1,13 +1,8 @@
 import { NextResponse } from 'next/server';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { sendContactInquiryEmail } from '@/lib/sendgrid';
+import { throttlePublicInquiry } from '@/lib/security/public-inquiry-throttle';
 import { contactInquirySchema, validationError } from '@/lib/validation';
-import {
-  consumeRateLimit,
-  rateLimitClientAddress,
-  rateLimitHeaders,
-  RateLimitUnavailableError,
-} from '@/lib/security/rate-limit';
 
 export const runtime = 'nodejs';
 
@@ -28,23 +23,16 @@ export async function POST(request: Request) {
   const parsed = contactInquirySchema.safeParse(decoded.body);
   if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400, headers: NO_STORE });
 
-  try {
-    const decision = await consumeRateLimit({
-      scope: 'contact-inquiry-ip',
-      subject: rateLimitClientAddress(request),
-      limit: 5,
-      windowSeconds: 60 * 60,
-    });
-    if (!decision.allowed) {
-      return NextResponse.json(
-        { error: 'Too many messages. Please wait and try again later.' },
-        { status: 429, headers: rateLimitHeaders(decision) }
-      );
-    }
-  } catch (error) {
-    if (!(error instanceof RateLimitUnavailableError)) console.error('Contact inquiry rate limiter failed.');
-    return NextResponse.json({ error: 'Messages are temporarily unavailable. Please try again later.' }, { status: 503, headers: NO_STORE });
-  }
+  const limited = await throttlePublicInquiry(request, {
+    scope: 'contact-inquiry-ip',
+    limit: 5,
+    sharedFallbackLimit: 30,
+    windowSeconds: 60 * 60,
+    tooManyMessage: 'Too many messages. Please wait and try again later.',
+    unavailableMessage: 'Messages are temporarily unavailable. Please try again later.',
+    errorLogLabel: 'Contact inquiry rate limiter failed.',
+  });
+  if (limited) return limited;
 
   const delivery = await sendContactInquiryEmail(parsed.data);
   if (!delivery.success) {

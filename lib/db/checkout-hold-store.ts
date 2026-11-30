@@ -75,3 +75,26 @@ export async function attachHostedCheckout(bookingId: string, checkout: StoredHo
     throw new PersistenceError('Persistent storage operation failed.');
   }
 }
+
+/**
+ * Deletes a just-inserted voucher booking whose voucher debit threw or lost a concurrent race.
+ * Deleting instead of cancelling avoids leaving a fake "cancelled + paid / refund owed" row
+ * (bookings CHECK constraint enforces payment_status = 'paid' whenever payment_method = 'voucher').
+ */
+export async function deleteUnredeemedVoucherBooking(bookingId: string): Promise<void> {
+  if (!persistent()) {
+    const bookings = await store.getBookings();
+    const index = bookings.findIndex((item) => item.id === bookingId && item.paymentMethod === 'voucher');
+    if (index !== -1) bookings.splice(index, 1);
+    return;
+  }
+  const { error } = await requireSupabaseAdmin()
+    .from('bookings')
+    .delete()
+    .eq('id', bookingId)
+    .eq('payment_method', 'voucher');
+  if (error) {
+    console.error('Unredeemed voucher booking could not be removed', error.code);
+    throw new PersistenceError('Persistent storage operation failed.');
+  }
+}

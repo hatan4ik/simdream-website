@@ -6,7 +6,7 @@ import {
   type SubscriptionPassId,
 } from '@/lib/data/subscription-passes';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import { getWixClient, wixPost } from './client';
+import { createWixClient, wixPost } from './client';
 import { isWixConfigured } from './config';
 import { WIX_PLAN_IDS, wixPlanIdFor } from './catalog';
 import { PRIMARY_WIX_LANGUAGE, localizeInternalHref } from '@/lib/i18n/locale-routing';
@@ -123,7 +123,7 @@ export interface PlanCheckoutOptions {
  * Generate a Wix-hosted checkout redirect URL for a pricing plan order.
  */
 export async function createPlanCheckoutUrl(options: PlanCheckoutOptions): Promise<string> {
-  const client = getWixClient();
+  const client = createWixClient();
   const language = options.language ?? PRIMARY_WIX_LANGUAGE;
   const thankYouUrl = `${options.baseUrl}${localizeInternalHref('/subscriptions/thank-you', language)}`;
   const pass = findSubscriptionPass(options.passId);

@@ -49,6 +49,7 @@ export async function POST(request: Request) {
 
   const sessionEvents = new Set([
     'checkout.session.completed',
+    'checkout.session.async_payment_succeeded',
     'checkout.session.expired',
     'checkout.session.async_payment_failed',
   ]);
@@ -57,11 +58,13 @@ export async function POST(request: Request) {
   if (event.type === 'checkout.session.completed' && session.payment_status !== 'paid') {
     return NextResponse.json({ received: true });
   }
+  const isPaymentSucceeded =
+    event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded';
   const bookingId = session.metadata?.bookingId;
   const voucherId = session.metadata?.voucherId;
 
   try {
-    if (event.type === 'checkout.session.completed' && bookingId) {
+    if (isPaymentSucceeded && bookingId) {
       const paymentIntentId = typeof session.payment_intent === 'string' ? session.payment_intent : session.id;
       // Conditional updates make replayed deliveries idempotent.
       const confirmed = await store.markBookingPaidIfPending(bookingId, paymentIntentId);
@@ -75,7 +78,7 @@ export async function POST(request: Request) {
       } else if (booking?.status === 'confirmed' && booking.paymentStatus === 'paid') {
         await deliverConfirmationOnce('booking', booking.id, () => sendBookingConfirmationEmail(booking));
       }
-    } else if (event.type === 'checkout.session.completed' && voucherId) {
+    } else if (isPaymentSucceeded && voucherId) {
       const activated = await store.activateVoucherIfPending(voucherId, session.id);
       const voucher = activated ?? (await store.getVoucherById(voucherId));
       if (voucher?.paymentStatus === 'paid') {

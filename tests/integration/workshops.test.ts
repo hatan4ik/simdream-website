@@ -320,14 +320,30 @@ describe('POST /api/workshops abuse protection', () => {
     expect((await submitRaw(app, { body: inquiryBody(), headers: { 'x-forwarded-for': '203.0.113.11' } })).status).toBe(201);
   });
 
-  it('fails closed with 503 and no-store when durable rate limiting is unavailable in production', async () => {
+  it('fails closed with 503 and no-store when neither durable storage nor SendGrid is available in production', async () => {
     const app = await loadApp({ env: { NODE_ENV: 'production', ALLOW_IN_MEMORY_STORE: '' } });
 
     const response = await submitRaw(app, { body: inquiryBody() });
 
     expect(response.status).toBe(503);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(expectContract(errorBody, response.body).error).toMatch(/temporarily unavailable/i);
+    expect(expectContract(errorBody, response.body).error).toMatch(/unable to submit|temporarily unavailable/i);
+  });
+
+  it('delivers via SendGrid fallback on Wix Managed Hosting (production without Supabase)', async () => {
+    const app = await loadApp({ env: { NODE_ENV: 'production', ALLOW_IN_MEMORY_STORE: '' } });
+    const sendWorkshopInquiryEmail = vi.fn().mockResolvedValue({ success: true, message: 'Delivered.' });
+    vi.doMock('@/lib/sendgrid', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/sendgrid')>()),
+      sendWorkshopInquiryEmail,
+    }));
+    try {
+      const response = await submitRaw(app, { body: inquiryBody() });
+      expect(response.status).toBe(201);
+      expect(sendWorkshopInquiryEmail).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.doUnmock('@/lib/sendgrid');
+    }
   });
 
   it('fails closed with 503 and stores nothing when the limiter throws, without exposing or logging the failure', async () => {

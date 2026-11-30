@@ -122,7 +122,8 @@ duration—there is no duplicate "15% off" service—and Wix becomes the price a
    return or store a birth year. The provider applies the claim only to a booking whose `contactDetails` match one of
    those digests ([identity binding](../WIX_BIRTHDAY_PRICING_PROVIDER.md#identity-binding-and-issuance-limits)).
 2. `prepareWixBookingCheckout()` sends that opaque token in a configured Bookings `additionalFields` field when creating
-   the native booking. No full date of birth is submitted to Wix.
+   the native booking (no birth date is placed in the booking claim field; Cart V2 checkout prefill separately forwards
+   optional `birthDate` to `_user_fields.form_field` when accepted by Wix).
 3. Wix calls `POST {DEPLOYMENT-URI}/v1/calculate-price` after it creates the booking. The route accepts only a signed
    RS256 Wix service-plugin JWT; it verifies the signature with the Custom App public key, `iss = wix.com`, the Custom
    App `aud`, and current `iat`/`exp` before reading the booking.
