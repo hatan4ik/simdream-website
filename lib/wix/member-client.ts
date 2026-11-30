@@ -10,9 +10,10 @@ import {
   WIX_MEMBER_OAUTH_DATA_KEY,
   WIX_MEMBER_SESSION_CHANGED_EVENT,
   WIX_MEMBER_TOKENS_KEY,
+  wixMemberOAuthStorageKey,
 } from './member-client-config';
 
-export { isWixBrowserClientConfigured, WIX_MEMBER_SESSION_CHANGED_EVENT };
+export { isWixBrowserClientConfigured, WIX_MEMBER_SESSION_CHANGED_EVENT, wixMemberOAuthStorageKey };
 
 const MEMBER_TOKENS_KEY = WIX_MEMBER_TOKENS_KEY;
 const MEMBER_OAUTH_DATA_KEY = WIX_MEMBER_OAUTH_DATA_KEY;
@@ -92,10 +93,6 @@ export function clearIfWixSessionRejected(err: unknown): void {
   if (status === 401 || status === 403) {
     clearWixMemberSession();
   }
-}
-
-export function wixMemberOAuthStorageKey(): string {
-  return MEMBER_OAUTH_DATA_KEY;
 }
 
 /**
