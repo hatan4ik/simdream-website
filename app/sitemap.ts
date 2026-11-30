@@ -1,8 +1,14 @@
 import type { MetadataRoute } from 'next';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { getAllBlogPosts } from '@/lib/data/blog-posts';
+import blogSitemapEntries from '@/lib/data/blog-sitemap-entries.json';
 import { BLOG_SEO_LANGS, resolveShortSlug } from '@/lib/data/blog-short-slugs';
 import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
+
+interface BlogSitemapEntry {
+  slug: string;
+  datePublished: string;
+  dateModified?: string;
+}
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = FACILITY_INFO.primaryDomain;
@@ -16,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: route.priority,
   }));
 
-  const blogEntries: MetadataRoute.Sitemap = getAllBlogPosts().flatMap((post) => {
+  const blogEntries: MetadataRoute.Sitemap = (blogSitemapEntries as BlogSitemapEntry[]).flatMap((post) => {
     const shortSlug = resolveShortSlug(post.slug);
     const lastModified = new Date(post.dateModified ?? post.datePublished);
     const heUrl = siteUrl(baseUrl, blogPostPath(shortSlug, 'he'));

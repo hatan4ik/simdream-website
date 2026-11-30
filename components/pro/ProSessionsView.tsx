@@ -25,7 +25,7 @@ import { Card } from '@/components/ui/Card';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { getSubscriptionPassFinancials, PRO_SUBSCRIPTION_PASSES } from '@/lib/data/subscription-passes';
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 

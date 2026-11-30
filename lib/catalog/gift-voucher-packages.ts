@@ -1,5 +1,5 @@
 import type { SimulatorPackage } from '@/types';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
 /**
  * Named gift certificates are deliberately limited to the public duration ladder.

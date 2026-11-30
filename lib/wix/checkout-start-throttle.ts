@@ -2,6 +2,7 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 import { UNKNOWN_CLIENT } from '@/lib/security/client-address';
+import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 import {
   consumeRateLimit,
   rateLimitClientAddress,
@@ -10,7 +11,6 @@ import {
   type RateLimitDecision,
   type RateLimitRule,
 } from '@/lib/security/rate-limit';
-import { createFixedWindowLimiter } from './birthday-claim-fallback-limiter';
 
 /**
  * Bounds how fast one client can start a Wix checkout. Both starts are unauthenticated and each fans out

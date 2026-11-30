@@ -1,7 +1,7 @@
 import { FACILITY_INFO, ROUTE_ORIGIN_PRESETS } from '@/lib/config/facility-info';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import { getLocalizedBlogSeoSync, resolveShortSlug } from '@/lib/data/blog-seo';
-import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import lastKnownRating from '@/lib/reviews/last-known-rating.json';
 import type { PackageCategory } from '@/types';
 import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from './site-routes';

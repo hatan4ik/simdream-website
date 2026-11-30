@@ -1,13 +1,13 @@
 import 'server-only';
 
 import type { Booking, GiftVoucher, SimulatorPackage } from '@/types';
-import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
 import { hasDeparted, israelToday } from '@/lib/scheduler/israel-clock';
 import { getDayOperatingConfig, getKantorovichPricing, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { giftCertificateAmount, giftCertificatePackageById } from '@/lib/catalog/gift-voucher-packages';
 import { DEFAULT_GIFT_CARD_DESIGN_ID } from '@/lib/catalog/gift-card-designs';
-import { findOnRequestWorldRoute, MINIMUM_ROUTE_REQUEST_MINUTES } from '@/lib/data/experience-routes';
+import { findOnRequestRouteSummary, MINIMUM_ROUTE_REQUEST_MINUTES } from '@/lib/data/on-request-route-index';
 import {
   calculateMissionManifest,
   packageAllowsAddons,
@@ -167,7 +167,7 @@ async function createBookingFromRequest(
 
   // A route request is an operational instruction, not customer-controlled free text.
   // Resolve it only from the curated on-request registry and never charge it as a made-up add-on.
-  const requestedRoute = input.requestedRouteId ? findOnRequestWorldRoute(input.requestedRouteId) : undefined;
+  const requestedRoute = input.requestedRouteId ? findOnRequestRouteSummary(input.requestedRouteId) : undefined;
   if (input.requestedRouteId && !requestedRoute) {
     throw new CheckoutError('Select a valid route request.');
   }

@@ -1,14 +1,12 @@
 import type { RateLimitDecision, RateLimitRule } from '@/lib/security/rate-limit';
 
 /**
- * A bounded, in-process fixed-window counter. The birthday claim route uses it only while the
- * durable limiter is unavailable (the Wix-hosted Worker has no store): see
- * `lib/wix/birthday-claim-throttle.ts`.
+ * Bounded, in-process fixed-window counter used as the Worker fallback when no durable
+ * rate-limit store is configured (Wix Managed Hosting).
  *
- * It counts per process, so on a Worker every instance keeps its own counts: it bounds a burst
- * against one instance, not the whole site. It never holds more than `maxBuckets` subjects: when
- * it is full, closed windows are dropped first and then the oldest bucket. Subjects are hashed
- * before they are kept, so no email or address sits in memory as written.
+ * Counts per process (each Worker isolate keeps its own map) and never exceeds `maxBuckets`:
+ * when full, closed windows are evicted first, then the oldest bucket. Subjects are SHA-256
+ * hashed before storage so raw IP addresses or emails never sit in memory.
  */
 export interface FixedWindowLimiter {
   consume(rule: RateLimitRule): Promise<RateLimitDecision>;

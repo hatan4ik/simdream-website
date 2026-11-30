@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { getAllBlogPosts } from '@/lib/data/blog-posts';
+import blogSitemapEntries from '@/lib/data/blog-sitemap-entries.json';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { LANGUAGES } from '@/lib/i18n/translations';
 import { importEdges, importEdgesOf, rel } from './_support/import-graph';
@@ -157,4 +159,32 @@ describe('the Wix birthday routes reach their shared modules through birthday-pr
       expect(early).toEqual([]);
     }
   );
+});
+
+describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wix SDK & catalog split)', () => {
+  it('keeps blog-sitemap-entries.json in exact parity with getAllBlogPosts() and out of blog-posts.ts in app/sitemap.ts', () => {
+    const expected = getAllBlogPosts().map((post) => ({
+      slug: post.slug,
+      datePublished: post.datePublished,
+      ...(post.dateModified ? { dateModified: post.dateModified } : {}),
+    }));
+    expect(blogSitemapEntries).toEqual(expected);
+    expect(
+      importsValueFrom(path.join(REPO_ROOT, 'app/sitemap.ts'), (specifier) => /(^|\/)data\/blog-posts$/.test(specifier))
+    ).toBe(false);
+  });
+
+  it('keeps AuthProvider free of static @wix/sdk and seed-data value imports', () => {
+    const authContext = path.join(REPO_ROOT, 'lib/auth/auth-context.tsx');
+    expect(importsValueFrom(authContext, (specifier) => /(^|\/)wix\/member-client$/.test(specifier))).toBe(false);
+    expect(importsValueFrom(authContext, (specifier) => /(^|\/)db\/seed-data$/.test(specifier))).toBe(false);
+  });
+
+  it('keeps server checkout and mail handlers off the seven-language experience-routes catalog', () => {
+    for (const file of ['lib/booking/checkout-service.ts', 'lib/sendgrid.ts']) {
+      expect(
+        importsValueFrom(path.join(REPO_ROOT, file), (specifier) => /(^|\/)data\/experience-routes$/.test(specifier))
+      ).toBe(false);
+    }
+  });
 });

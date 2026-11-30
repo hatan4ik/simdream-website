@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { isoDate } from '@/lib/validation';
 import { wixServiceIdFor } from './catalog';

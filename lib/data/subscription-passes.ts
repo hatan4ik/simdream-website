@@ -1,4 +1,4 @@
-import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
 
 /**

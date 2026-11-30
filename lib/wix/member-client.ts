@@ -4,11 +4,19 @@ import { createClient, OAuthStrategy, type TokenStorage, type Tokens } from '@wi
 import { redirects } from '@wix/redirects';
 import { members } from '@wix/members';
 import { orders, plansV3 } from '@wix/pricing-plans';
-import wixManagedProject from '../../wix.config.json';
+import {
+  getWixBrowserClientId,
+  isWixBrowserClientConfigured,
+  WIX_MEMBER_OAUTH_DATA_KEY,
+  WIX_MEMBER_SESSION_CHANGED_EVENT,
+  WIX_MEMBER_TOKENS_KEY,
+  wixMemberOAuthStorageKey,
+} from './member-client-config';
 
-const MEMBER_TOKENS_KEY = 'simdream_wix_member_tokens';
-const MEMBER_OAUTH_DATA_KEY = 'simdream_wix_member_oauth_data';
-export const WIX_MEMBER_SESSION_CHANGED_EVENT = 'simdream:wix-member-session-changed';
+export { isWixBrowserClientConfigured, WIX_MEMBER_SESSION_CHANGED_EVENT, wixMemberOAuthStorageKey };
+
+const MEMBER_TOKENS_KEY = WIX_MEMBER_TOKENS_KEY;
+const MEMBER_OAUTH_DATA_KEY = WIX_MEMBER_OAUTH_DATA_KEY;
 
 const EMPTY_TOKENS: Tokens = {
   accessToken: { value: '', expiresAt: 0 },
@@ -49,20 +57,10 @@ const sessionTokenStorage: TokenStorage = {
   },
 };
 
-const clientId =
-  process.env.NEXT_PUBLIC_WIX_CLIENT_ID ||
-  (process.env.NODE_ENV === 'production' && typeof wixManagedProject.appId === 'string'
-    ? wixManagedProject.appId
-    : undefined);
-
 export type WixMemberClient = ReturnType<typeof createWixMemberClient>;
 
-/** Public client-id guard for flows that can run as either a member or an anonymous visitor. */
-export function isWixBrowserClientConfigured(): boolean {
-  return Boolean(clientId);
-}
-
 function createWixMemberClient() {
+  const clientId = getWixBrowserClientId();
   if (!clientId) {
     throw new Error('Wix member access is not configured for this environment.');
   }
@@ -95,10 +93,6 @@ export function clearIfWixSessionRejected(err: unknown): void {
   if (status === 401 || status === 403) {
     clearWixMemberSession();
   }
-}
-
-export function wixMemberOAuthStorageKey(): string {
-  return MEMBER_OAUTH_DATA_KEY;
 }
 
 /**
