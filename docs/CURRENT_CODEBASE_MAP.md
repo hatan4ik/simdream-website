@@ -2,7 +2,7 @@
 
 **Start here when you need to understand the website.** This is a plain-English ownership map, not a second Genesis document. [`GENESIS.md`](../GENESIS.md) remains the canonical reconstruction blueprint; this page tells a human where a feature lives and which system is responsible for it.
 
-**Source reviewed:** `origin/main` at `6163c0a` (`v1.37.0`, 2026-11-27), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or database secret is enabled in a deployed environment.
+**Source reviewed:** `origin/main` at `ddfc5f7` (`v1.40.8`, 2026-11-29), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or database secret is enabled in a deployed environment.
 
 ## The 30-second answer
 
@@ -41,13 +41,13 @@ When `WIX_AVAILABILITY_ADAPTER_ENABLED=true`, Wix is the appointment authority a
 | Marketing pages | Home, About, Experiences, PRO, Ground School | Yes — pages and components | SEO/structured-data helpers | No | Built |
 | Languages, themes and mobile UI | Language selector, RTL, Studio/Daylight/Cockpit themes | Yes | Locale redirects/safe policy | Wix locale URL compatibility only | Built; seven selectable locales: `he`, `en`, `ru`, `fr`, `ar`, `es`, `de` |
 | Customer contact | Persistent WhatsApp action | `components/layout/WhatsAppAction.tsx` | Builds the official WhatsApp destination | No | Built; Wix AI Site-Chat/SmartChat is not in the frontend, dependencies or smoke tooling |
-| Package catalogue | Flight durations, prices, add-ons and PRO tiers | Shows registry values | Validates IDs and calculates mission | Maps eligible packages to Wix services/products | Built; Wix mappings need live reconciliation |
-| Calendar | Week/month picker and open departure slots | Yes | Applies opening hours, turnaround and zero-waste rules | Supplies live bookable availability in Wix mode | Built; Wix live availability needs staging proof |
+| Package catalogue | Flight durations, prices, add-ons and PRO tiers | Shows registry values | Validates IDs and calculates mission | Maps all 10 of 10 packages (including `pkg-grand-120`) to Wix services and native add-ons | Built; 10/10 mapped and verified (`23/23` blueprint in sync) on `SimDream-Staging` |
+| Calendar | Week/month picker and open departure slots | Yes | Steps departures by `effectiveDuration + 15m` inside free Wix windows, preserves adjacent capacity, enforces Sun–Tue 10:00–18:00 on 45m promo | Supplies raw Time Slots V2 + direct `CONFIRMED` Bookings Reader V2 intervals | Built & verified live across all 10 services on `SimDream-Staging` (`v1.40.8`) |
 | Recreational add-ons | Route, mission and cockpit choices | Yes | Prevents illegal/over-capacity selections | Books native Wix Bookings add-ons (`bookedAddOns`) on a Wix-extended slot; priced by Wix as booking modifiers | Built; staging booking verified; production services need the same add-on groups |
 | Booking checkout | “Secure checkout” handoff | Starts Wix visitor session/cart or legacy redirect | Revalidates slot and blocks unsafe path | Creates native Booking, Cart and hosted checkout | Code built; successful paid Wix E2E test still needed |
 | Card payment | Hosted payment page | Redirect only | Legacy Stripe session/webhook handling | Wix payment provider/hosted checkout | Configuration-dependent |
 | Gift certificate/card | Voucher purchase and balance check | Gift selection UI | Legacy voucher validation/redemption | Native Wix Gift Card checkout in Wix mode | Both paths exist; choose one per deployment |
-| Birthday discount | Birthday entry and congratulation copy | Yes | Legacy calculation; signs Wix pricing proof | Optional Wix pricing-provider enforcement | Code exists; live Wix extension/config unverified |
+| Birthday discount | Birthday entry and congratulation copy | Yes | Legacy calculation; signs Wix pricing proof; previews native Wix discount on flight tier (`resolveBirthdayDiscountBaseIls`) | Wix `SimDream Birthday Pricing` CLI app (`v3.2.0`) enforces 10% (60m) and 15% (90m/120m) | Built & verified live on `SimDream-Staging` (60m, 90m, 120m) |
 | Returning-customer discount | Intended 5/7/10% reward | Copy/claim types only | No purchase-union lookup or tier issuer yet | No completed Wix order/contact lookup implementation | **Not delivered** |
 | Login and member area | Sign in, dashboard, own appointments | Yes | Verifies identity and legacy ownership | Wix Members identity and Calendar projection | Built, but Wix dashboard does not yet provide Wix order/invoice history |
 | Subscriptions / flight tracks | Pass cards and plan checkout CTA | Yes | Resolves pass and redirects when available | Wix Pricing Plans and benefits | UI/code exists; plan IDs/benefits/payment must be configured |
@@ -89,7 +89,7 @@ The success page is never proof of payment. In legacy mode, the Stripe webhook i
 | --- | --- | --- |
 | Headless site configuration | `wix.config.json`, `lib/wix/config.ts` | Targets the **SimDream-Staging** headless metasite `317b0c6d-6608-499a-bb3c-b1c37650e460`. This repo must not write to the live Editor site. |
 | Service catalogue mapping | `lib/wix/catalog.ts` | Maps SimDream packages to Wix Bookings service IDs; `lib/wix/native-addons.ts` maps add-ons to native Wix Bookings add-on and group IDs (Stores products only for an add-on with no native mapping). |
-| Live availability | `lib/wix/bookings.ts`, `lib/wix/availability-adapter.ts` | Reads Wix slot availability, then intersects it with the local safety scheduler. |
+| Live availability | `lib/wix/bookings.ts`, `lib/wix/bookings-reader.ts`, `lib/wix/availability-adapter.ts`, `lib/wix/capacity-preserving-availability.ts` | Reads raw Wix Time Slots V2 + direct `CONFIRMED` Bookings Reader V2 intervals, then steps departures by `effectiveDuration + 15m` inside each free Wix window with fail-closed behavior (no local fallback). |
 | Native booking/cart | `lib/wix/booking-checkout*.ts`, `lib/wix/booking-cart-create.ts` | Validates selection, creates a visitor-owned booking/cart and opens Wix hosted checkout. |
 | Members | `lib/wix/member-*.ts` | Handles member identity and displays that member's Wix Calendar appointments. |
 | Gift cards | `lib/wix/gift-cards.ts` | Locates/reconciles configured Wix gift-card variants and builds their checkout flow. |
