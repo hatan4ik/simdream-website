@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.10](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.10) — 2026-11-30
+
+#### Bug Fixes
+
+- **wix:** fail closed on missing reader cursor and replace voucher probe with read-only verify (#402) (423313b)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.10).
+
 ### [v1.40.9](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.9) — 2026-11-30
 
 #### Bug Fixes
