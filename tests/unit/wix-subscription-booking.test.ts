@@ -65,14 +65,14 @@ describe('Wix subscription booking checkout slot', () => {
     });
   });
 
-  it('keeps a raw Wix start on an empty day instead of forcing a local cadence', async () => {
+  it('rejects an off-cadence 5-minute Wix start on an empty day and accepts the duration-stepped start', async () => {
     vi.doMock('@/lib/wix/bookings', () => ({
       listWixAvailability: async () => ({
         timeSlots: [
-          // Wix lists every 5 minutes. With no confirmed booking, raw Wix
-          // availability is authoritative; the app must not impose a cadence.
+          // Wix lists every 5 minutes; duration-stepped cadence anchors at 10:00 and steps by 60m + 15m -> 11:15.
           { serviceId: 'svc-captain-60', localStartDate: `${BOOKING_DATE}T10:00:00`, localEndDate: `${BOOKING_DATE}T11:00:00`, bookable: true },
           { serviceId: 'svc-captain-60', localStartDate: `${BOOKING_DATE}T10:05:00`, localEndDate: `${BOOKING_DATE}T11:05:00`, bookable: true },
+          { serviceId: 'svc-captain-60', localStartDate: `${BOOKING_DATE}T11:15:00`, localEndDate: `${BOOKING_DATE}T12:15:00`, bookable: true },
         ],
         timeZone: 'Asia/Jerusalem',
       }),
@@ -91,8 +91,11 @@ describe('Wix subscription booking checkout slot', () => {
     vi.doMock('@/lib/wix/config', () => ({ isWixConfigured: () => true, WIX_TIME_ZONE: 'Asia/Jerusalem' }));
 
     const { resolveWixSubscriptionBookingCheckout } = await import('@/lib/wix/subscription-booking');
-    await expect(resolveWixSubscriptionBookingCheckout({ ...BOOKING_INPUT, startTime: '10:05' })).resolves.toMatchObject({
-      slotAvailability: { localStartDate: `${BOOKING_DATE}T10:05:00` },
+    await expect(resolveWixSubscriptionBookingCheckout({ ...BOOKING_INPUT, startTime: '10:05' })).rejects.toThrow(
+      'no longer available'
+    );
+    await expect(resolveWixSubscriptionBookingCheckout({ ...BOOKING_INPUT, startTime: '11:15' })).resolves.toMatchObject({
+      slotAvailability: { localStartDate: `${BOOKING_DATE}T11:15:00` },
     });
   });
 });
