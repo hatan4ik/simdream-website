@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.10](https://github.com/hatan4ik/simdream-website/compare/v1.40.9...v1.40.10) (2026-11-30)
+
+
+### Bug Fixes
+
+* **wix:** fail closed on missing reader cursor and replace voucher probe with read-only verify ([#402](https://github.com/hatan4ik/simdream-website/issues/402)) ([423313b](https://github.com/hatan4ik/simdream-website/commit/423313ba047f6b1a59c429442222b1405e771fd0))
+
 ## [1.40.9](https://github.com/hatan4ik/simdream-website/compare/v1.40.8...v1.40.9) (2026-11-30)
 
 
