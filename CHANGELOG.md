@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.8](https://github.com/hatan4ik/simdream-website/compare/v1.40.7...v1.40.8) (2026-11-30)
+
+
+### Bug Fixes
+
+* **booking:** step Wix departures by service duration inside free windows ([#398](https://github.com/hatan4ik/simdream-website/issues/398)) ([1f8b432](https://github.com/hatan4ik/simdream-website/commit/1f8b4327cedc4c7b3045373806b42b750be279bd))
+
 ## [1.40.7](https://github.com/hatan4ik/simdream-website/compare/v1.40.6...v1.40.7) (2026-11-30)
 
 
