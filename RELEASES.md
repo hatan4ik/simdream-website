@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.6](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.6) — 2026-11-30
+
+#### Bug Fixes
+
+- **booking:** preserve Wix capacity across occupied slots (#394) (5289c99)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.6).
+
 ### [v1.40.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.5) — 2026-11-29
 
 #### Bug Fixes
