@@ -35,9 +35,10 @@ shared capacity-preserving list, not a fixed local timetable.
 - A booking Wix reports as `CONFIRMED` is priced from its recorded native Wix start, not treated as a new capacity
   request that must appear in Time Slots. Any failed Time Slots or Reader request remains an upstream failure: there
   is no empty-day-grid or local-calendar fallback.
-- **Not yet proven on staging:** whether Wix prices a booking again after confirming it, the status delivered while
-  Create Booking is being priced, and whether the provider environment receives `WIX_BOOKINGS_READ_API_KEY` and
-  `WIX_SITE_ID` with the documented narrow Booking Reader calendar scope.
+- **Not yet proven on staging:** whether Wix prices a booking again after confirming it and the exact status delivered while
+  Create Booking is being priced. On Wix Managed Hosting (`SimDream-Staging`), Bookings Reader capacity reads authenticate
+  via the runtime's built-in `WIX_CLIENT_ID`/`WIX_CLIENT_SECRET`/`WIX_CLIENT_INSTANCE_ID` OAuth2 token when
+  `WIX_BOOKINGS_READ_API_KEY` is unset (verified live in `v1.40.7`/`v1.40.8`).
 - An unconfirmed booking can lose its start if a confirmed booking changes the live capacity result; its next price
   calculation is refused and the customer must choose again.
 - Any other start is refused with `off-grid-departure`, claim or no claim, through the same path as an altered claim:
