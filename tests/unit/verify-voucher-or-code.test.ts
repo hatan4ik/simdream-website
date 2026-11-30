@@ -267,6 +267,42 @@ describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
     expect(throttled.status).toBe(429);
   });
 
+  it('answers 503 when Wix managed credentials are unavailable or an unexpected error occurs', async () => {
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    vi.stubEnv('WIX_CLIENT_SECRET', '');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
+
+    const { POST } = await import('@/app/api/wix/vouchers/verify/route');
+    const makeReq = () =>
+      new Request(`${ORIGIN}/api/wix/vouchers/verify`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-forwarded-for': '203.0.113.10' },
+        body: JSON.stringify({ code: '15-OFF' }),
+      });
+
+    const unconfigured = await POST(makeReq());
+    expect(unconfigured.status).toBe(503);
+    expect(unconfigured.headers.get('cache-control')).toBe('private, no-store');
+
+    stubManagedAppEnv();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('not-json', { status: 200 })));
+    const unexpectedError = await POST(makeReq());
+    expect(unexpectedError.status).toBe(503);
+    expect(errorSpy).toHaveBeenCalled();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === OAUTH_TOKEN_URL) return Response.json({ access_token: 'app-token', expires_in: 14400 });
+        return { ok: true, status: 200, json: async () => { throw 'non-error'; } } as unknown as Response;
+      })
+    );
+    const nonErrorThrow = await POST(makeReq());
+    expect(nonErrorThrow.status).toBe(503);
+    expect(errorSpy).toHaveBeenCalledWith('Wix voucher verification failed', 'unknown');
+  });
+
   it('calls only /api/wix/vouchers/verify from verifyVoucherOrWixCode (never /api/slots or Wix Bookings)', async () => {
     vi.resetModules();
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'test-client-id');
