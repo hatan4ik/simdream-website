@@ -14,12 +14,18 @@ import {
 } from '@/lib/wix/birthday-pricing-server';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 
-async function providerAvailability({ fromLocalDate }: { fromLocalDate: string }) {
+async function providerAvailability({ serviceId, fromLocalDate }: { serviceId: string; fromLocalDate: string }) {
   const date = fromLocalDate.slice(0, 10);
+  if (serviceId === wixServiceIdFor('pkg-promo-45')) {
+    return {
+      timeZone: 'Asia/Jerusalem',
+      timeSlots: [{ localStartDate: `${date}T10:00:00`, localEndDate: `${date}T10:45:00`, bookable: true }],
+    };
+  }
   return {
     timeZone: 'Asia/Jerusalem',
     timeSlots: [
-      { localStartDate: `${date}T10:00:00`, localEndDate: `${date}T11:00:00`, bookable: true },
+      { localStartDate: `${date}T09:00:00`, localEndDate: `${date}T10:00:00`, bookable: true },
       { localStartDate: `${date}T10:15:00`, localEndDate: `${date}T11:15:00`, bookable: true },
     ],
   };

@@ -175,6 +175,7 @@ export async function getWixCapacityPreservingSlots(
   }
   const capacityPreserving = filterCapacityPreservingStarts({
     selectedPackageId: packageId,
+    date,
     availability,
     selectedCandidates,
     confirmedBookings: wixIntervalsOnIsraelDate(date, confirmedBookings),
