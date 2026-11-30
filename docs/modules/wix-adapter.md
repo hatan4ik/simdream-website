@@ -30,7 +30,7 @@ Moved out of `AGENTS.md` section 6, item 7, verbatim, so the instruction file st
 
 - A refused API call is 429 with `Retry-After`. The booking clients show the server's English message or their generic checkout error, as they already do for the route's 409 and 503.
 - A refused subscription page navigation (a GET that accepts HTML, or a form post) makes no Wix call and redirects to the dispatch contact page.
-- The voucher verification drawer (`lib/wix/verify-voucher-or-code.ts`) calls the booking route for up to three dates per check and skips a refused call, so a throttled visitor's service-scoped coupon would read as invalid until the window ends. One address gets ten such checks in ten minutes before that can happen.
+- The voucher verification drawer (`lib/wix/verify-voucher-or-code.ts`) uses the read-only server endpoint `POST /api/wix/vouchers/verify` (`lib/wix/voucher-verify-server.ts`), throttled at 20 per 10 minutes per address (120 shared fallback) under `wix-voucher-verify-ip`. It queries Wix Gift Cards Search V1 and Coupons Query V2 via the shared Wix managed-app OAuth token (`lib/wix/managed-app-auth.ts`) and never creates probe bookings or temporary carts.
 
 ## Blog queries
 
