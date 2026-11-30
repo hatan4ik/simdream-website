@@ -182,6 +182,48 @@ describe('Wix Bookings Reader capacity projection', () => {
     );
   });
 
+  it('fails closed with 502 when hasNext is true without a next cursor', async () => {
+    vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', API_KEY);
+    vi.stubEnv('WIX_SITE_ID', SITE_ID);
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      Response.json({
+        extendedBookings: [confirmedBooking()],
+        pagingMetadata: { hasNext: true, cursors: {} },
+      })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { listConfirmedWixBookingIntervals, WixBookingsReaderError } = await import('@/lib/wix/bookings-reader');
+
+    const error: unknown = await listConfirmedWixBookingIntervals('2026-07-15').catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(WixBookingsReaderError);
+    expect((error as InstanceType<typeof WixBookingsReaderError>).status).toBe(502);
+  });
+
+  it('deduplicates concurrent cold-start managed-app OAuth token requests', async () => {
+    vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', '');
+    vi.stubEnv('WIX_CLIENT_ID', 'managed-client-id');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'managed-client-secret');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'managed-instance-id');
+
+    let oauthCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === OAUTH_TOKEN_URL) {
+        oauthCalls += 1;
+        return Response.json({ access_token: 'shared-oauth-token', expires_in: 14400 });
+      }
+      return Response.json({ extendedBookings: [], pagingMetadata: { hasNext: false, cursors: {} } });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const { listConfirmedWixBookingIntervals } = await import('@/lib/wix/bookings-reader');
+
+    await Promise.all([
+      listConfirmedWixBookingIntervals('2026-07-15'),
+      listConfirmedWixBookingIntervals('2026-07-16'),
+    ]);
+
+    expect(oauthCalls).toBe(1);
+  });
+
   it('fails closed before sending a request when neither reader key nor managed Wix app credentials are available', async () => {
     vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', '');
     vi.stubEnv('WIX_CLIENT_ID', '');

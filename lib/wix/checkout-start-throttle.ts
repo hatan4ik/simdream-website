@@ -33,6 +33,7 @@ const LIMITS = {
   // A visitor re-resolves the departure whenever the slot or the add-ons change, so this one is roomy.
   'wix-booking-checkout-ip': { perAddress: 30, shared: 240 },
   'subscription-checkout-ip': { perAddress: 10, shared: 60 },
+  'wix-voucher-verify-ip': { perAddress: 20, shared: 120 },
 } as const;
 
 export type WixCheckoutStartScope = keyof typeof LIMITS;
@@ -58,9 +59,12 @@ export async function throttleWixCheckoutStart(request: Request, scope: WixCheck
   }
 }
 
-/** The 429 a refused checkout start gets. */
-export function wixCheckoutThrottledResponse(decision: RateLimitDecision): NextResponse {
-  return NextResponse.json({ error: THROTTLED_MESSAGE }, { status: 429, headers: rateLimitHeaders(decision) });
+/** The 429 a refused checkout start or code verification gets. */
+export function wixCheckoutThrottledResponse(
+  decision: RateLimitDecision,
+  message = THROTTLED_MESSAGE
+): NextResponse {
+  return NextResponse.json({ error: message }, { status: 429, headers: rateLimitHeaders(decision) });
 }
 
 /** Test seam. Runtime code never clears the fallback counts. */
