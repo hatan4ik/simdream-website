@@ -10,6 +10,11 @@ import {
   countRouteAirports,
   findOnRequestWorldRoute,
 } from '@/lib/data/experience-routes';
+import {
+  MINIMUM_ROUTE_REQUEST_MINUTES as INDEX_MIN_MINUTES,
+  ON_REQUEST_ROUTE_INDEX,
+  findOnRequestRouteSummary,
+} from '@/lib/data/on-request-route-index';
 
 const CODES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 const HEBREW = /[֐-׿]/;
@@ -168,12 +173,19 @@ describe('experience routes catalog: five-language discipline (AGENTS.md section
   it('resolves only non-priced World Trios as captain-confirmed requests', () => {
     const requestable = WORLD_ROUTES.filter((route) => !route.addonId);
     expect(MINIMUM_ROUTE_REQUEST_MINUTES).toBe(60);
+    expect(INDEX_MIN_MINUTES).toBe(MINIMUM_ROUTE_REQUEST_MINUTES);
     expect(requestable).not.toHaveLength(0);
+    expect(ON_REQUEST_ROUTE_INDEX).toEqual(
+      requestable.map((route) => ({ id: route.id, enTitle: route.copy.en.title }))
+    );
     for (const route of requestable) {
       expect(findOnRequestWorldRoute(route.id)).toBe(route);
+      expect(findOnRequestRouteSummary(route.id)).toEqual({ id: route.id, enTitle: route.copy.en.title });
     }
     for (const route of WORLD_ROUTES.filter((route) => route.addonId)) {
       expect(findOnRequestWorldRoute(route.id)).toBeUndefined();
+      expect(findOnRequestRouteSummary(route.id)).toBeUndefined();
     }
+    expect(findOnRequestRouteSummary(undefined)).toBeUndefined();
   });
 });

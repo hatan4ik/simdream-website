@@ -67,28 +67,6 @@ export {
   type GiftCardVariantMismatch,
 } from './gift-cards';
 export {
-  CANONICAL_STAGING_WIX_SITE_ID,
-  RETIRED_WIX_SITE_IDS,
-  WIX_BACKEND_BLUEPRINT,
-  planWixBackendProvisioning,
-  evaluateWixProvisionSafetyGate,
-  buildWixServiceCreatePayload,
-  buildWixPricingPlanCreatePayload,
-  buildWixGiftCardProductPayload,
-  type WixBackendBlueprint,
-  type WixServiceBlueprintSpec,
-  type WixPricingPlanBlueprintSpec,
-  type WixGiftCardSignatureVariantSpec,
-  type WixGiftCardPresetVariantSpec,
-  type WixProvisionActionKind,
-  type WixProvisionPlanItem,
-  type WixBackendLiveState,
-  type WixBackendProvisionPlan,
-  type WixProvisionSafetyBlockerCode,
-  type WixProvisionSafetyGateInput,
-  type WixProvisionSafetyGateDecision,
-} from './backend-blueprint';
-export {
   createWixCheckoutShadowObserver,
   scheduleWixCheckoutShadow,
   runWixCheckoutShadow,

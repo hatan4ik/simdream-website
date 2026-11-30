@@ -1,4 +1,4 @@
-import { SIMULATOR_PACKAGES, FLIGHT_ADDONS } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES, FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { germanTranslations } from './de';
 
 export type Language = 'en' | 'he' | 'ru' | 'fr' | 'ar' | 'es' | 'de';

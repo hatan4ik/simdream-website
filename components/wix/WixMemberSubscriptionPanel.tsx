@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { getWixMemberClient, isWixBrowserClientConfigured } from '@/lib/wix/member-client';
 import { wixSubscriptionBookingPackageForPlan, type WixSubscriptionBookingPackageId } from '@/lib/wix/subscription-redemption';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
 /** The `/book?package=` slug of the package a Wix plan redeems against (consumer or PRO). */
 function bookingSlugFor(packageId: WixSubscriptionBookingPackageId): string {

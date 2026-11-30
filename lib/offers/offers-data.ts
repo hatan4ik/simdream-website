@@ -1,4 +1,4 @@
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import {
   CONSUMER_SUBSCRIPTION_PASSES,

@@ -2,6 +2,8 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { UNKNOWN_CLIENT } from '@/lib/security/client-address';
+import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 import {
   consumeRateLimit,
   rateLimitClientAddress,
@@ -10,7 +12,6 @@ import {
   type RateLimitDecision,
   type RateLimitRule,
 } from '@/lib/security/rate-limit';
-import { createFixedWindowLimiter } from './birthday-claim-fallback-limiter';
 
 /**
  * Bounds how fast `POST /api/wix/birthday/claim` issues birthday pricing claims: per client address
@@ -30,8 +31,6 @@ const UNAVAILABLE_MESSAGE = 'Birthday pricing is temporarily unavailable.';
 const TEN_MINUTES = 10 * 60;
 const ONE_HOUR = 60 * 60;
 
-/** rateLimitClientAddress() answers this when no usable forwarding header is present. */
-const UNKNOWN_CLIENT = 'unknown-client';
 const LIMIT_PER_ADDRESS = 10;
 /**
  * Every request without an address shares one bucket, so it gets a looser limit: one such visitor does not shut out the

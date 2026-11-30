@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { FlightSlot } from '@/types';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { hasDeparted } from '@/lib/scheduler/israel-clock';
 import {
   filterCapacityPreservingStarts,

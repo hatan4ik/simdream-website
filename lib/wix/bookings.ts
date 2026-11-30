@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { WIX_TIME_ZONE } from './config';
 import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { WixApiError, wixPost } from './client';

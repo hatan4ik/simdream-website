@@ -1,6 +1,6 @@
 'use client';
 
-import { isWixBrowserClientConfigured } from './member-client';
+import { isWixBrowserClientConfigured } from './member-client-config';
 
 export interface VerifiedVoucherOrCodeResult {
   kind: 'local-voucher' | 'wix-gift-card' | 'wix-coupon';
