@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.7](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.7) — 2026-11-30
+
+#### Bug Fixes
+
+- **wix:** use valid $and Bookings Reader filter and managed-app OAuth2 token (#396) (17491a0)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.7).
+
 ### [v1.40.6](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.6) — 2026-11-30
 
 #### Bug Fixes
