@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.9](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.9) — 2026-11-30
+
+#### Bug Fixes
+
+- **reviews:** refresh Google rating to 5.0 (455 reviews) (#401) (ec24fb7)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.9).
+
 ### [v1.40.8](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.8) — 2026-11-30
 
 #### Bug Fixes
