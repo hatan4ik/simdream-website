@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.11](https://github.com/hatan4ik/simdream-website/compare/v1.40.10...v1.40.11) (2026-11-30)
+
+
+### Bug Fixes
+
+* harden Wix availability, checkout isolation, fan-out, public forms, and Worker/Stripe reliability ([#406](https://github.com/hatan4ik/simdream-website/issues/406)) ([c207d3e](https://github.com/hatan4ik/simdream-website/commit/c207d3e593e14817c5b315d3420ff008f059844c))
+
 ## [1.40.10](https://github.com/hatan4ik/simdream-website/compare/v1.40.9...v1.40.10) (2026-11-30)
 
 
