@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const BOOKING_READER_URL = 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query';
+const OAUTH_TOKEN_URL = 'https://www.wixapis.com/oauth2/token';
 const SITE_ID = '317b0c6d-6608-499a-bb3c-b1c37650e460';
 const API_KEY = 'wix-bookings-read-test-key';
 const CAPTAIN_SERVICE_ID = '4d52163a-1985-48cb-bf8c-92535e56e76a';
@@ -29,13 +30,15 @@ function confirmedBooking(overrides: Record<string, unknown> = {}) {
   };
 }
 
-afterEach(() => {
+afterEach(async () => {
+  const { resetWixBookingsReaderAuthForTests } = await import('@/lib/wix/bookings-reader');
+  resetWixBookingsReaderAuthForTests();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
 describe('Wix Bookings Reader capacity projection', () => {
-  it('uses Israel summer-day UTC bounds, follows the cursor, and projects only confirmed mapped intervals without contact data', async () => {
+  it('uses Israel summer-day UTC bounds via $and, follows the cursor, and projects only confirmed mapped intervals without contact data', async () => {
     vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', API_KEY);
     vi.stubEnv('WIX_SITE_ID', SITE_ID);
     const fetchMock = vi
@@ -46,14 +49,15 @@ describe('Wix Bookings Reader capacity projection', () => {
             confirmedBooking(),
             confirmedBooking({ id: 'booking-created', status: 'CREATED' }),
             confirmedBooking({ id: 'booking-unknown-service', bookedEntity: { slot: { serviceId: 'unknown-service' } } }),
+            { booking: { id: 'booking-no-slot', status: 'CONFIRMED' } },
           ],
-          pagingMetadata: { cursors: { next: 'next-page' } },
+          pagingMetadata: { hasNext: true, cursors: { next: 'next-page' } },
         })
       )
       .mockResolvedValueOnce(
         Response.json({
           extendedBookings: [confirmedBooking({ id: 'booking-canceled', status: 'CANCELED' })],
-          pagingMetadata: { cursors: {} },
+          pagingMetadata: { hasNext: false, cursors: { next: 'ignored-trailing-cursor' } },
         })
       );
     vi.stubGlobal('fetch', fetchMock);
@@ -84,7 +88,11 @@ describe('Wix Bookings Reader capacity projection', () => {
         body: JSON.stringify({
           query: {
             filter: {
-              'booking.startDate': { $gte: '2026-07-14T21:00:00.000Z', $lt: '2026-07-15T21:00:00.000Z' },
+              $and: [
+                { 'booking.startDate': { $gte: '2026-07-14T21:00:00.000Z' } },
+                { 'booking.startDate': { $lt: '2026-07-15T21:00:00.000Z' } },
+                { 'booking.status': { $eq: 'CONFIRMED' } },
+              ],
             },
             cursorPaging: { limit: 100 },
           },
@@ -100,10 +108,10 @@ describe('Wix Bookings Reader capacity projection', () => {
     );
   });
 
-  it('uses Israel winter-day UTC bounds', async () => {
+  it('uses Israel winter-day UTC bounds via $and', async () => {
     vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', API_KEY);
     vi.stubEnv('WIX_SITE_ID', SITE_ID);
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ extendedBookings: [], pagingMetadata: { cursors: {} } }));
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({ extendedBookings: [], pagingMetadata: { hasNext: false, cursors: {} } }));
     vi.stubGlobal('fetch', fetchMock);
     const { listConfirmedWixBookingIntervals } = await import('@/lib/wix/bookings-reader');
 
@@ -112,15 +120,73 @@ describe('Wix Bookings Reader capacity projection', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       query: {
         filter: {
-          'booking.startDate': { $gte: '2026-12-26T22:00:00.000Z', $lt: '2026-12-27T22:00:00.000Z' },
+          $and: [
+            { 'booking.startDate': { $gte: '2026-12-26T22:00:00.000Z' } },
+            { 'booking.startDate': { $lt: '2026-12-27T22:00:00.000Z' } },
+            { 'booking.status': { $eq: 'CONFIRMED' } },
+          ],
         },
         cursorPaging: { limit: 100 },
       },
     });
   });
 
-  it('fails closed before sending a request when the dedicated server-only reader key is unavailable', async () => {
+  it('mints and caches a Wix managed-app OAuth2 token when WIX_BOOKINGS_READ_API_KEY is absent, refreshing once on 401', async () => {
     vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', '');
+    vi.stubEnv('WIX_CLIENT_ID', 'managed-client-id');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'managed-client-secret');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'managed-instance-id');
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ access_token: 'oauth-token-1', expires_in: 14400 }))
+      .mockResolvedValueOnce(new Response('Unauthorized', { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ access_token: 'oauth-token-2', expires_in: 14400 }))
+      .mockResolvedValueOnce(Response.json({ extendedBookings: [confirmedBooking()], pagingMetadata: { hasNext: false, cursors: {} } }))
+      .mockResolvedValueOnce(Response.json({ extendedBookings: [], pagingMetadata: { hasNext: false, cursors: {} } }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { listConfirmedWixBookingIntervals } = await import('@/lib/wix/bookings-reader');
+
+    await expect(listConfirmedWixBookingIntervals('2026-07-15')).resolves.toHaveLength(1);
+    // Second call reuses the cached oauth-token-2 without hitting /oauth2/token again.
+    await expect(listConfirmedWixBookingIntervals('2026-07-16')).resolves.toEqual([]);
+
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      OAUTH_TOKEN_URL,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          grant_type: 'client_credentials',
+          client_id: 'managed-client-id',
+          client_secret: 'managed-client-secret',
+          instance_id: 'managed-instance-id',
+        }),
+      })
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      BOOKING_READER_URL,
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'oauth-token-2' }),
+      })
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      5,
+      BOOKING_READER_URL,
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: 'oauth-token-2' }),
+      })
+    );
+  });
+
+  it('fails closed before sending a request when neither reader key nor managed Wix app credentials are available', async () => {
+    vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', '');
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    vi.stubEnv('WIX_CLIENT_SECRET', '');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
     vi.stubEnv('WIX_SITE_ID', SITE_ID);
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

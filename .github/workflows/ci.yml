@@ -595,6 +595,10 @@ jobs:
           # the Hebrew article and its canonical points at the Hebrew page; that went unnoticed for hours on 2026-11-24.
           curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error -H 'Cookie: simdream_smoke=1' "$SITE_URL/post/en/does-autopilot-land-alone" > article-en.html
           grep -q 'rel="canonical" href="[^"]*/post/en/does-autopilot-land-alone"' article-en.html || { echo 'The English article fell back to Hebrew (canonical is not its own).' >&2; exit 1; }
+          # Booking slots must load live Wix availability (catches Bookings Reader auth/filter regressions like v1.40.6).
+          smoke_date="$(date -u -d '+2 days' +%Y-%m-%d)"
+          curl --fail --location --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error "$SITE_URL/api/slots?date=$smoke_date&packageId=pkg-captain-60" > slots-smoke.json
+          grep -q '"startTime"' slots-smoke.json || { echo "Live /api/slots returned no bookable departures for $smoke_date." >&2; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
