@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.8](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.8) — 2026-11-30
+
+#### Bug Fixes
+
+- **booking:** step Wix departures by service duration inside free windows (#398) (1f8b432)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.8).
+
 ### [v1.40.7](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.7) — 2026-11-30
 
 #### Bug Fixes
