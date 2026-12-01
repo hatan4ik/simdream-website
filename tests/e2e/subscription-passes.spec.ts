@@ -57,6 +57,35 @@ test.describe('PRO tracks live on /pro only', () => {
       await expect(page.locator(`[data-subscription-pass="${track.id}"]`)).toHaveCount(0);
     }
   });
+
+  test('submits a same-origin POST to /api/subscriptions/checkout without 403 when clicking Start this PRO track', async ({ page }) => {
+    await preferLanguage(page, 'en');
+    await page.goto('/pro');
+
+    // Execute the real server route to verify same-origin POST handling, capture the
+    // real response, and keep the browser on-origin so offline E2E never navigates away.
+    const captured: Array<{ status: number; body: { planId?: string; checkoutUrl?: string } }> = [];
+    await page.route('**/api/subscriptions/checkout', async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { planId?: string; checkoutUrl?: string };
+      captured.push({ status: response.status(), body });
+      await route.fulfill({
+        status: response.status(),
+        contentType: 'application/json',
+        body: JSON.stringify({ ...body, checkoutUrl: '#pro-tracks' }),
+      });
+    });
+
+    await page
+      .locator('[data-pro-tracks] [data-subscription-pass="pro-interview-3x90"] [data-action="buy-subscription"]')
+      .click();
+    await expect.poll(() => captured.length).toBe(1);
+    expect(captured[0]).toMatchObject({
+      status: 200,
+      body: { planId: 'pro-interview-3x90' },
+    });
+    expect(captured[0]?.body.checkoutUrl).toBeTruthy();
+  });
 });
 
 test.describe('dedicated flight subscription portal', () => {

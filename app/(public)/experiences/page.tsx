@@ -15,8 +15,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { WorldRoutesSection } from '@/components/experiences/WorldRoutesSection';
+import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 import {
   CONSUMER_SUBSCRIPTION_PASSES,
   getSubscriptionPassFinancials,
@@ -26,28 +26,7 @@ import {
 export default function ExperiencesPage() {
   const { t, language, isRTL, localizedPackages, localizedAddons } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [pendingPassId, setPendingPassId] = useState<string | null>(null);
-
-  const handleBuySubscription = async (passId: string) => {
-    setPendingPassId(passId);
-    try {
-      const res = await fetch('/api/subscriptions/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId: passId, language }),
-      });
-      if (!res.ok) throw new Error('Checkout API failed');
-      const data = await res.json();
-      if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-        return;
-      }
-      throw new Error('No checkout URL');
-    } catch (err) {
-      console.warn('Subscription checkout redirect failed, falling back to dispatch:', err);
-      window.location.href = localizeInternalHref(`/contact?subject=subscription&plan=${passId}`, language);
-    }
-  };
+  const { pendingPassId, buySubscription } = useSubscriptionCheckout();
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -304,7 +283,7 @@ export default function ExperiencesPage() {
                   <Button
                     variant={pass.sessions === 10 ? 'primary' : 'outline'}
                     className="w-full"
-                    onClick={() => handleBuySubscription(pass.id)}
+                    onClick={() => buySubscription(pass)}
                     disabled={pendingPassId === pass.id}
                     data-action="buy-subscription"
                   >

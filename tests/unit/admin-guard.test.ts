@@ -211,6 +211,8 @@ describe('requireAdmin: receiving-origin allowlist for authenticated PATCH', () 
     ['X-Forwarded-Host when Host names the internal node', {}, { ...PROXY, origin: 'https://simdream.co.il' }],
     ['the first value of a comma-separated X-Forwarded-Host', {}, { 'x-forwarded-host': 'a.example, b.example', origin: 'http://a.example' }],
     ['the first value of a comma-separated X-Forwarded-Proto', {}, { 'x-forwarded-host': 'simdream.co.il', 'x-forwarded-proto': 'https, http', origin: 'https://simdream.co.il' }],
+    ['an https Origin when a TLS-terminating proxy forwards internal http on the default port', {}, { host: 'headless-example.wix-site-host.com', origin: 'https://headless-example.wix-site-host.com' }],
+    ['an https Origin when X-Forwarded-Host is empty and Host names the site over internal http', {}, { 'x-forwarded-host': '', 'x-forwarded-proto': 'http', host: 'headless-example.wix-site-host.com', origin: 'https://headless-example.wix-site-host.com' }],
     ['the request URL even behind a proxy', {}, { ...PROXY, origin: TEST_ORIGIN }],
     ['the request URL when NEXT_PUBLIC_APP_URL is malformed', { NEXT_PUBLIC_APP_URL: 'book.simdream.co.il' }, { origin: TEST_ORIGIN }],
   ])('allows an Origin matching %s', async (_label, env, headers) => {

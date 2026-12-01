@@ -105,6 +105,10 @@ jobs:
           # the Hebrew article and its canonical points at the Hebrew page; that went unnoticed for hours on 2026-11-24.
           curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error -H 'Cookie: simdream_smoke=1' "$SITE_URL/post/en/does-autopilot-land-alone" > article-en.html
           grep -q 'rel="canonical" href="[^"]*/post/en/does-autopilot-land-alone"' article-en.html || { echo 'The English article fell back to Hebrew (canonical is not its own).' >&2; exit 1; }
+          curl --fail --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error \
+            -X POST -H 'Content-Type: application/json' -H "Origin: $SITE_URL" -H 'Sec-Fetch-Site: same-origin' \
+            -d '{"planId":"pro-interview-3x90","language":"en"}' "$SITE_URL/api/subscriptions/checkout" > sub-smoke.json
+          grep -q '"wixConnected":true' sub-smoke.json || { echo 'Restored same-origin POST /api/subscriptions/checkout failed to resolve Wix plan.' >&2; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

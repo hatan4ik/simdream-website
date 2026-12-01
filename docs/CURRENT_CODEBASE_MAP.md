@@ -185,5 +185,5 @@ Customers never call these rules directly. They protect the business:
 ## Review evidence
 
 - `npm run docs:verify` passed: 653/653 source-derived items, zero known-false claims and a current Genesis fingerprint.
-- `npm run lint` and `npm run test:quick` passed during the 2026-12-01 documentation sync (202 Vitest files, 3,818 tests). Expected failure-injection logs exercise fail-closed persistence, rate-limit and webhook paths; they are assertions, not test failures.
+- `npm run lint` and `npm run test:quick` passed during the 2026-12-01 verification run (202 Vitest files, 3,822 tests). Expected failure-injection logs exercise fail-closed persistence, rate-limit and webhook paths; they are assertions, not test failures.
 - No application behavior was changed while syncing this map.

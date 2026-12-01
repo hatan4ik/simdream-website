@@ -3,49 +3,24 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight,
-  BookOpen,
-  Clock,
-  CloudLightning,
-  Compass,
-  Globe,
-  GraduationCap,
-  MapPin,
-  Plane,
-  Quote,
-  Sparkles,
-  Users,
-  Video,
-  Zap,
-  type LucideIcon,
+  ArrowRight, BookOpen, Clock, CloudLightning, Compass, Globe, GraduationCap,
+  MapPin, Plane, Quote, Sparkles, Users, Video, Zap, type LucideIcon,
 } from 'lucide-react';
 import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import {
-  ADVENTURES,
-  EXPERIENCE_ROUTES_COPY,
-  ROUTE_REGIONS,
-  WORLD_ROUTES,
-  countRouteAirports,
-  type RouteRegion,
-  type WorldRoute,
+  ADVENTURES, EXPERIENCE_ROUTES_COPY, ROUTE_REGIONS, WORLD_ROUTES,
+  countRouteAirports, type Adventure, type RouteRegion, type WorldRoute,
 } from '@/lib/data/experience-routes';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { RouteVisualShowcase } from '@/components/experiences/RouteVisualShowcase';
 import type { AddonIconName } from '@/types';
 
 const ICONS: Record<AddonIconName, LucideIcon> = {
-  Zap,
-  CloudLightning,
-  Compass,
-  Globe,
-  Video,
-  BookOpen,
-  Users,
-  GraduationCap,
+  Zap, CloudLightning, Compass, Globe, Video, BookOpen, Users, GraduationCap,
 };
 
 /** Price and extra cockpit minutes always come from the authoritative add-on catalog. */
@@ -54,14 +29,24 @@ function addonFor(route: WorldRoute) {
 }
 
 function requestHref(route: WorldRoute): string {
-  const params = new URLSearchParams({
-    package: 'captains-command-60',
-    route: route.id,
-  });
-  return `/book?${params.toString()}`;
+  return `/book?${new URLSearchParams({ package: 'captains-command-60', route: route.id }).toString()}`;
 }
 
-/** Scenario adventures remain a briefing inquiry; they do not reserve a World Trio slot. */
+const ADVENTURE_PACKAGE_SLUGS: Record<Adventure['minimumSessionMinutes'], string> = {
+  45: 'daytime-promo-45',
+  60: 'captains-command-60',
+  90: 'ultimate-aviator-90',
+};
+
+/** Links each scenario adventure directly to the matching package in `/book` for checkout. */
+function adventureBookHref(adventure: Adventure): string {
+  return `/book?${new URLSearchParams({
+    package: ADVENTURE_PACKAGE_SLUGS[adventure.minimumSessionMinutes],
+    adventure: adventure.id,
+  }).toString()}`;
+}
+
+/** Optional pre-booking inquiry link for guests who want to consult a captain first. */
 function adventureInquiryHref(id: string): string {
   return `/contact?subject=route&route=${encodeURIComponent(id)}`;
 }
@@ -70,13 +55,11 @@ function adventureInquiryHref(id: string): string {
 function bookHref(route: WorldRoute): string {
   const addon = addonFor(route);
   if (!addon) return requestHref(route);
-
-  const params = new URLSearchParams({
+  return `/book?${new URLSearchParams({
     package: 'captains-command-60',
     addons: addon.id,
     route: route.id,
-  });
-  return `/book?${params.toString()}`;
+  }).toString()}`;
 }
 
 /**
@@ -84,7 +67,7 @@ function bookHref(route: WorldRoute): string {
  * written in the captain's voice. Rendered on /experiences under the package grid.
  */
 export function WorldRoutesSection() {
-  const { language, isRTL } = useLanguage();
+  const { t, language, isRTL } = useLanguage();
   const copy = EXPERIENCE_ROUTES_COPY[language] || EXPERIENCE_ROUTES_COPY.en;
   const [region, setRegion] = useState<RouteRegion | 'all'>('all');
 
@@ -361,11 +344,20 @@ export function WorldRoutesSection() {
                       <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{copy.fromSession(adventure.minimumSessionMinutes)}</span>
                     </div>
-                    <Link href={adventureInquiryHref(adventure.id)} className="block">
-                      <Button variant="secondary" className="w-full min-h-[44px]">
-                        <span>{copy.askCaptainCta}</span>
-                        <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
-                      </Button>
+                    <Link
+                      href={adventureBookHref(adventure)}
+                      data-ui-control="button"
+                      data-button-variant="primary"
+                      className={buttonClassName('primary', 'md', 'w-full min-h-[44px]')}
+                    >
+                      <span>{t.experiences.bookThisFlight}</span>
+                      <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
+                    </Link>
+                    <Link
+                      href={adventureInquiryHref(adventure.id)}
+                      className="text-[11px] text-slate-400 hover:text-amber-300 text-center block underline"
+                    >
+                      <span>{copy.askCaptainCta}</span>
                     </Link>
                   </div>
                 </Card>

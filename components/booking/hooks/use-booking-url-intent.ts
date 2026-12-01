@@ -2,8 +2,10 @@
 
 import { useMemo } from 'react';
 import {
+  ADVENTURES,
   WORLD_ROUTES,
   findOnRequestWorldRoute,
+  type Adventure,
   type WorldRoute,
 } from '@/lib/data/experience-routes';
 import {
@@ -18,6 +20,8 @@ export interface BookingUrlIntent {
   selectedRoute: WorldRoute | undefined;
   /** An on-request World Trio (`?route=`) that a captain confirms before the visit. */
   requestedRoute: WorldRoute | undefined;
+  /** A scenario Flight Adventure (`?adventure=`) carried into the matching package. */
+  selectedAdventure: Adventure | undefined;
   /** `?addons=` plus the selected route's add-on, each once. Customer intent only. */
   requestedAddonIds: string[];
   /** `?package=` slug (aliases resolved), or the default package. */
@@ -38,6 +42,10 @@ export function useBookingUrlIntent(searchParams: SearchParamsReader): BookingUr
     () => findOnRequestWorldRoute(searchParams.get('route') ?? undefined),
     [searchParams]
   );
+  const selectedAdventure = useMemo(
+    () => ADVENTURES.find((adventure) => adventure.id === searchParams.get('adventure')),
+    [searchParams]
+  );
   const requestedAddonIds = useMemo(
     () => mergeRequestedAddonIds(searchParams.get('addons'), selectedRoute?.addonId),
     [searchParams, selectedRoute]
@@ -46,6 +54,7 @@ export function useBookingUrlIntent(searchParams: SearchParamsReader): BookingUr
   return {
     selectedRoute,
     requestedRoute,
+    selectedAdventure,
     requestedAddonIds,
     defaultPackageSlug: requestedPackageSlug(searchParams),
     initialVoucherCode: searchParams.get('voucher') || '',

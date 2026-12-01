@@ -1,7 +1,7 @@
 'use client';
 
 import type { FlightAddon } from '@/types';
-import { EXPERIENCE_ROUTES_COPY, type WorldRoute } from '@/lib/data/experience-routes';
+import { EXPERIENCE_ROUTES_COPY, type Adventure, type WorldRoute } from '@/lib/data/experience-routes';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 
@@ -10,6 +10,8 @@ interface RouteIntentBannerProps {
   selectedRoute: WorldRoute | undefined;
   /** An on-request World Trio that a captain confirms before the visit. */
   requestedRoute: WorldRoute | undefined;
+  /** A scenario Flight Adventure carried from `/experiences#world-routes`. */
+  selectedAdventure?: Adventure | undefined;
   /** The add-on of `selectedRoute`, when the catalog offers it for this booking. */
   selectedRouteAddon: FlightAddon | undefined;
   /** The add-on is currently part of the booking. */
@@ -19,12 +21,14 @@ interface RouteIntentBannerProps {
 }
 
 /**
- * Tells the visitor which World Trio they arrived for: either the add-on that was preselected, or
- * the custom route request a captain confirms. Renders nothing when there is no route intent.
+ * Tells the visitor which World Trio or Flight Adventure they arrived for: either the add-on that
+ * was preselected, the custom route request a captain confirms, or the chosen scenario adventure.
+ * Renders nothing when there is no route or adventure intent.
  */
 export function RouteIntentBanner({
   selectedRoute,
   requestedRoute,
+  selectedAdventure,
   selectedRouteAddon,
   hasSelectedRouteAddon,
   isNoiseFreeBooking,
@@ -32,6 +36,33 @@ export function RouteIntentBanner({
   const { language } = useLanguage();
   const routeCopy = EXPERIENCE_ROUTES_COPY[language] || EXPERIENCE_ROUTES_COPY.en;
   const selectedRouteText = selectedRoute?.copy[language] || selectedRoute?.copy.en;
+  const selectedAdventureText = selectedAdventure?.copy[language] || selectedAdventure?.copy.en;
+
+  if (!isNoiseFreeBooking && selectedAdventure && selectedAdventureText && !selectedRoute) {
+    return (
+      <section
+        data-adventure-booking-intent={selectedAdventure.id}
+        aria-live="polite"
+        className="rounded-2xl border border-amber-400/40 bg-amber-500/10 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div className="min-w-0">
+          <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">
+            {routeCopy.adventuresBadge}
+          </p>
+          <h2 className="mt-1 text-base sm:text-lg font-bold text-white">{selectedAdventureText.title}</h2>
+          <p className="mt-1 text-xs sm:text-sm leading-relaxed text-slate-300">
+            {selectedAdventureText.description}
+          </p>
+        </div>
+        <div className="shrink-0 rounded-xl border border-amber-400/30 bg-slate-950/60 px-3 py-2 text-right rtl:text-left">
+          <p className="text-sm font-mono font-bold text-amber-300">
+            {routeCopy.fromSession(selectedAdventure.minimumSessionMinutes)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-400">{routeCopy.routeRequestPriceNote}</p>
+        </div>
+      </section>
+    );
+  }
 
   if (!(((hasSelectedRouteAddon && selectedRouteAddon) || requestedRoute) && selectedRouteText && !isNoiseFreeBooking)) {
     return null;
