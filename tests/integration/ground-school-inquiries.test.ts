@@ -35,6 +35,7 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
     const response = await submit(app, inquiryBody({ fullName: '  Dana Candidate  ' }));
 
     expect(response.status).toBe(201);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     const created = expectContract(groundSchoolInquiryCreated, response.body);
     const stored = (await app.store.getGroundSchoolInquiries()).find((inquiry) => inquiry.id === created.id);
     expect(stored).toMatchObject({
@@ -106,6 +107,7 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
     const response = await submit(app, inquiryBody());
 
     expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     expect(expectContract(errorBody, response.body).error).toMatch(/unable to send|temporarily unavailable/i);
   });
 

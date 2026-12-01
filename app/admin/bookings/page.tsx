@@ -25,17 +25,23 @@ export default function AdminBookingsPage() {
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchBookings = async () => {
     setLoading(true);
+    setActionError(null);
     try {
       const res = await fetch('/api/bookings');
       if (res.ok) {
         const data = await res.json();
         setBookings(data);
+      } else {
+        const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+        setActionError(payload?.error || 'Unable to load bookings.');
       }
     } catch (err) {
       console.error(err);
+      setActionError('Unable to load bookings.');
     } finally {
       setLoading(false);
     }
@@ -47,6 +53,7 @@ export default function AdminBookingsPage() {
 
   const handleUpdateStatus = async (id: string, newStatus: BookingStatus) => {
     setUpdatingId(id);
+    setActionError(null);
     try {
       const res = await fetch('/api/bookings', {
         method: 'PATCH',
@@ -57,9 +64,12 @@ export default function AdminBookingsPage() {
         setBookings((prev) =>
           prev.map((b) => (b.id === id ? { ...b, status: newStatus } : b))
         );
+      } else {
+        const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+        setActionError(payload?.error || 'Failed to update status.');
       }
-    } catch (err) {
-      alert('Failed to update status.');
+    } catch {
+      setActionError('Failed to update status.');
     } finally {
       setUpdatingId(null);
     }
@@ -94,6 +104,11 @@ export default function AdminBookingsPage() {
       </div>
 
       {/* Filter and Search Bar */}
+      {actionError && (
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-200">
+          {actionError}
+        </div>
+      )}
       <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/70 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3" />

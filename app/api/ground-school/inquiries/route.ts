@@ -15,6 +15,7 @@ import {
 const INQUIRY_MAX_BODY_BYTES = 16 * 1024;
 /** Admin requests come from an authenticated operator, so they get a looser cap. */
 const ADMIN_MAX_BODY_BYTES = 64 * 1024;
+const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /** Private dispatch view; public callers can only submit a new request. */
 export async function GET(request: Request) {
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
   if (!read.ok) return read.response;
 
   const parsed = groundSchoolInquirySchema.safeParse(read.body);
-  if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400 });
+  if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400, headers: NO_STORE });
 
   const limited = await throttlePublicInquiry(request, {
     scope: 'ground-school-inquiry-ip',
@@ -59,17 +60,18 @@ export async function POST(request: Request) {
   const { consent: _consent, ...inquiryData } = parsed.data;
   try {
     const inquiry = await store.createGroundSchoolInquiry(inquiryData);
-    return NextResponse.json({ id: inquiry.id, status: inquiry.status }, { status: 201 });
+    return NextResponse.json({ id: inquiry.id, status: inquiry.status }, { status: 201, headers: NO_STORE });
   } catch (error) {
     // On Wix Managed Hosting (no Supabase configured), fall back to Dispatch email delivery.
     if (error instanceof Error && error.name === 'PersistenceError') {
       const delivery = await sendGroundSchoolInquiryEmail(inquiryData);
       if (delivery.success) {
-        return NextResponse.json({ id: crypto.randomUUID(), status: 'new' }, { status: 201 });
+        return NextResponse.json({ id: crypto.randomUUID(), status: 'new' }, { status: 201, headers: NO_STORE });
       }
     }
-    console.error('Ground School inquiry creation failed', error);
-    return NextResponse.json({ error: 'Unable to send your enrollment request right now.' }, { status: 503 });
+    // Fixed text only: storage or transport errors may echo submitted contact details.
+    console.error('Ground School inquiry creation failed.');
+    return NextResponse.json({ error: 'Unable to send your enrollment request right now.' }, { status: 503, headers: NO_STORE });
   }
 }
 

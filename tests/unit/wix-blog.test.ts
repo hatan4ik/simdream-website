@@ -138,7 +138,10 @@ describe('Wix Headless Blog System & 39-Article Content Engine', () => {
               },
               {
                 type: 'PARAGRAPH',
-                nodes: [{ textData: { text: 'Authentic Boeing 737 procedural description.' } }],
+                nodes: [
+                  { textData: { text: 'Authentic ' } },
+                  { type: 'LINK', nodes: [{ textData: { text: 'Boeing 737 procedural description.' } }] },
+                ],
               },
               {
                 type: 'BULLETED_LIST',
@@ -182,7 +185,10 @@ describe('Wix Headless Blog System & 39-Article Content Engine', () => {
     expect(resolved?.contentNodes).toHaveLength(4);
     expect(resolved?.contentNodes[0]?.type).toBe('heading');
     expect(resolved?.contentNodes[1]?.type).toBe('heading');
-    expect(resolved?.contentNodes[2]?.type).toBe('paragraph');
+    expect(resolved?.contentNodes[2]).toEqual({
+      type: 'paragraph',
+      text: 'Authentic Boeing 737 procedural description.',
+    });
     expect(resolved?.contentNodes[3]).toEqual({ type: 'list', items: ['Item 1', 'Item 2'] });
     expect(wixPost).toHaveBeenLastCalledWith('https://www.wixapis.com/blog/v3/posts/query', {
       query: {

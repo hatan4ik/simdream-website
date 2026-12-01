@@ -96,6 +96,7 @@ describe('POST /api/wix/birthday/claim', () => {
     pricing.getConfig.mockReturnValue(null);
     const response = await readJson<{ error: string }>(await issueClaim(apiRequest('/api/wix/birthday/claim', { body: {} })));
     expect(response).toMatchObject({ status: 503, body: { error: 'Birthday pricing is temporarily unavailable.' } });
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
   });
 
   it('refuses a body that is not JSON, too large or malformed before issuing or counting anything', async () => {
@@ -142,6 +143,7 @@ describe('POST /api/wix/birthday/claim', () => {
   it('returns only the opaque field proof when eligible', async () => {
     const response = await readJson<{ applied: boolean; fieldId: string; token: string }>(await issueClaim(claimRequest()));
     expect(response).toMatchObject({ status: 200, body: { applied: true, fieldId: config.claimFieldId, token: 'opaque-proof' } });
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
     expect(JSON.stringify(response.body)).not.toContain('1990');
   });
 

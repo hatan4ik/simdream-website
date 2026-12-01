@@ -5,7 +5,7 @@ The **single canonical architecture and reconstruction document** for this repos
 - **Phase 1, codebase analysis**: what the system is, how it is built, and why.
 - **Phase 2, the Genesis Prompt**: a self-contained prompt that instructs an AI coding agent to rebuild this exact system from scratch.
 
-<!-- GENESIS-SOURCE-FINGERPRINT: sha256:7223164339936e0471de3f6ff155e656d77873c728bab5901a83ceef48a191f3 -->
+<!-- GENESIS-SOURCE-FINGERPRINT: sha256:b3fa997c84e9ee6c74e02244c55f4ad01072f3c3299e141c56aba4865ef0114d -->
 
 ## Verification contract
 
@@ -357,7 +357,7 @@ Add 3 curated one-click combos. Localize every package and add-on in all seven l
 | `/api/packages` | GET | public | Catalog |
 | `/api/slots?date&duration` | GET | public | Slots and public capacity report; 400 on impossible dates |
 | `/api/checkout` | POST | public, same-origin (`application/json`) | Booking or voucher checkout |
-| `/api/contact` | POST | public | Validated, rate-limited Dispatch inquiry; 202 only after server-side mail delivery accepts it |
+| `/api/contact` | POST | public, same-origin (`application/json`) | Validated, rate-limited Dispatch inquiry; 202 only after server-side mail delivery accepts it |
 | `/api/ground-school/inquiries` | GET / POST / PATCH | POST public and rate-limited; GET/PATCH admin | Coordinator-confirmed Ground School inquiry; never takes payment or reserves a seat |
 | `/api/subscriptions/checkout` | POST / GET | public, same-origin POST / navigation GET | Wix Pricing Plans hosted checkout redirect with Dispatch fallback |
 | `/api/offers/capabilities` | GET | public | Reports whether the Wix birthday-pricing capability is completely configured |
