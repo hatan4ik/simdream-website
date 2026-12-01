@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.15](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.15) — 2026-12-01
+
+#### Bug Fixes
+
+- polish API error hygiene, admin feedback, blog loader, and GENESIS contact access (#416) (5087704)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.15).
+
 ### [v1.40.14](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.14) — 2026-12-01
 
 #### Bug Fixes
