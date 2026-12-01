@@ -105,7 +105,7 @@ export async function selectStorefrontDate(page: Page, date: string, choose: () 
 export async function showZeroSlotState(page: Page): Promise<void> {
   await gotoSettled(page, '/book');
   await openStorefrontView(page);
-  await page.getByRole('button', { name: /^45 min\b/i }).click();
+  await page.locator('[data-booking-package-card="45"]').click();
   const saturdayButton = await ensureStorefrontDateVisible(page, nextIsraelWeekday(6));
   await saturdayButton.click();
   await expect(zeroSlotHeading(page)).toBeVisible();
