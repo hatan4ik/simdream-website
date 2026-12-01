@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.13](https://github.com/hatan4ik/simdream-website/compare/v1.40.12...v1.40.13) (2026-12-01)
+
+
+### Bug Fixes
+
+* resolve round-2 audit findings 2-13 and sync docs ([#411](https://github.com/hatan4ik/simdream-website/issues/411)) ([ce4bb08](https://github.com/hatan4ik/simdream-website/commit/ce4bb08716151b23fd0464d84b2b34e424020cec))
+
 ## [1.40.12](https://github.com/hatan4ik/simdream-website/compare/v1.40.11...v1.40.12) (2026-12-01)
 
 
