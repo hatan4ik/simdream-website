@@ -13,7 +13,7 @@ import {
 import { userProfileFromWixMember } from '@/lib/wix/member-profile';
 
 const loadWixMemberClient = () => import('@/lib/wix/member-client');
-const loadDemoUsers = async (): Promise<UserProfile[]> => (await import('../db/seed-data')).DEMO_USERS;
+const loadDemoUsers = async (): Promise<UserProfile[]> => (await import('../db/demo-users')).DEMO_USERS;
 
 const isProduction = process.env.NODE_ENV === 'production';
 

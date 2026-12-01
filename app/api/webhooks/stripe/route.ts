@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
+import { readTextBody } from '@/lib/http/read-json-body';
 import { constructStripeWebhookEvent, isStripeWebhookConfigured } from '@/lib/stripe';
 import { store, type ConfirmationKind } from '@/lib/db/store';
 import { sendBookingConfirmationEmail, sendVoucherActivationEmail } from '@/lib/sendgrid';
 
 export const runtime = 'nodejs';
+
+/** Checkout Session webhook payloads are well under 32 KiB; cap raw reads to protect Worker memory. */
+const STRIPE_WEBHOOK_MAX_BODY_BYTES = 256 * 1024;
 
 /**
  * Sends a confirmation email exactly once across Stripe retries and concurrent
@@ -38,9 +42,12 @@ export async function POST(request: Request) {
   const signature = request.headers.get('stripe-signature');
   if (!signature) return NextResponse.json({ error: 'Missing Stripe signature.' }, { status: 400 });
 
+  const read = await readTextBody(request, { maxBytes: STRIPE_WEBHOOK_MAX_BODY_BYTES });
+  if (!read.ok) return read.response;
+
   let event: Stripe.Event;
   try {
-    event = constructStripeWebhookEvent(await request.text(), signature);
+    event = constructStripeWebhookEvent(read.text, signature);
   } catch {
     // Never log the signed body or payment metadata.
     console.warn('Stripe webhook signature verification failed');

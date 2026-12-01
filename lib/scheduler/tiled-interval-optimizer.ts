@@ -86,7 +86,7 @@ function intervalsOverlap(a: ReservedInterval, b: ReservedInterval): boolean {
 }
 
 function isPrimeTimeAt(minute: number, isSaturday: boolean): boolean {
-  return isSaturday || minute >= 18 * 60;
+  return isSaturday || minute > 18 * 60;
 }
 
 function getOrphanMinutes(intervals: ReservedInterval[], date: string): number {

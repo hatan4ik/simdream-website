@@ -49,9 +49,16 @@ test('the served page carries the booking frame, dated per request and never cac
   // The default selection is tomorrow in Israel (two candidates only if midnight passed mid-request).
   expect(html).toMatch(new RegExp(`data-calendar-date="(${tomorrowBefore}|${tomorrowAfter})" aria-pressed="true"`));
   expect(html).toContain('data-booking-duration="60"');
-  expect(html).not.toContain(PLACEHOLDER);
+  // Assert on the server-rendered <main> landmark (excluding trailing Next.js RSC
+  // Flight script payloads that carry the active locale dictionary).
+  const mainStart = html.indexOf('<main');
+  const mainEnd = html.indexOf('</main>', mainStart);
+  expect(mainStart).toBeGreaterThan(-1);
+  expect(mainEnd).toBeGreaterThan(mainStart);
+  const mainHtml = html.slice(mainStart, mainEnd);
+  expect(mainHtml).not.toContain(PLACEHOLDER);
   // Availability is unknown to the server: it must not be reported as an empty day.
-  expect(html).not.toContain(EMPTY_DAY);
+  expect(mainHtml).not.toContain(EMPTY_DAY);
 });
 
 test.describe('before any script runs', () => {

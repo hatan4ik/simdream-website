@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { getLocalizedPackages } from '@/lib/i18n/translations';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import { VoucherSenderFields } from '@/components/vouchers/VoucherSenderFields';
 import { VoucherBalanceCheckDrawer } from '@/components/vouchers/VoucherBalanceCheckDrawer';
@@ -56,7 +55,7 @@ const POPULAR_GIFT_CARD_AMOUNT = 200;
 const INITIAL_GIFT_CARD_DESIGN_ID = giftCardDesignForAmount(DEFAULT_GIFT_CARD_AMOUNT)?.id ?? DEFAULT_GIFT_CARD_DESIGN_ID;
 
 export default function GiftVouchersPage() {
-  const { t, isRTL, language } = useLanguage();
+  const { t, isRTL, language, localizedPackages } = useLanguage();
 
   const VOUCHER_TIERS = React.useMemo(() => {
     const labels: Record<GiftCertificatePackageId, string> = {
@@ -66,13 +65,13 @@ export default function GiftVouchersPage() {
       'pkg-assessment-prep-120': t.vouchers.tier4Label,
     };
 
-    return orderGiftCertificatePackages(getLocalizedPackages(language)).map((pkg) => ({
+    return orderGiftCertificatePackages(localizedPackages).map((pkg) => ({
       amount: giftCertificateAmount(pkg),
       label: labels[pkg.id as GiftCertificatePackageId],
       popular: pkg.id === 'pkg-captain-60',
       packageId: pkg.id,
     }));
-  }, [language, t.vouchers.tier1Label, t.vouchers.tier2Label, t.vouchers.tier3Label, t.vouchers.tier4Label]);
+  }, [localizedPackages, t.vouchers.tier1Label, t.vouchers.tier2Label, t.vouchers.tier3Label, t.vouchers.tier4Label]);
 
   const [giftMode, setGiftMode] = useState<GiftFormatMode>('certificate');
   const [selectedCertificateAmount, setSelectedCertificateAmount] = useState<number>(

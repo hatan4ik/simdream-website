@@ -1,5 +1,6 @@
 'use client';
 
+import { ISRAEL_TIME_ZONE, israelOffsetMs } from '@/lib/scheduler/israel-clock';
 import { wixBirthdayPricingAdditionalFields, type WixBirthdayPricingClaimField } from './booking-additional-fields';
 import { blockingCheckoutViolationMessage, createWixCartForBooking } from './booking-cart-create';
 import {
@@ -204,24 +205,13 @@ function dateTimeParts(localDateTime: string): { year: number; month: number; da
 }
 
 function timeZoneOffsetAt(timestamp: number, timeZone: string): number {
+  if (timeZone === ISRAEL_TIME_ZONE) return israelOffsetMs(timestamp);
   const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
   }).formatToParts(new Date(timestamp));
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value;
-  const year = Number(part('year'));
-  const month = Number(part('month'));
-  const day = Number(part('day'));
-  const hour = Number(part('hour'));
-  const minute = Number(part('minute'));
-  const second = Number(part('second'));
-  return Date.UTC(year, month - 1, day, hour, minute, second) - timestamp;
+  const num = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((item) => item.type === type)?.value);
+  return Date.UTC(num('year'), num('month') - 1, num('day'), num('hour'), num('minute'), num('second')) - timestamp;
 }
 
 /** Converts Wix's local appointment time to an absolute ISO timestamp with DST-safe offsets. */

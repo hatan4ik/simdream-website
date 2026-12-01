@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { isProduction } from '@/lib/config/server-env';
 import type { Booking } from '@/types';
 import { PersistenceError, store } from './store';
-import { getSupabaseAdmin, requireSupabaseAdmin } from './supabase-admin';
+import { isPersistentStore } from './store-mappers';
+import { requireSupabaseAdmin } from './supabase-admin';
 
 /**
  * Unpaid card holds: pending bookings whose payment has not completed, with the hosted checkout
@@ -34,12 +34,7 @@ function isUnpaidCardHold(booking: Booking): boolean {
 }
 
 /** True when bookings live in Supabase; throws when production has no storage (mirrors the order store). */
-function persistent(): boolean {
-  if (!isProduction) return false;
-  if (getSupabaseAdmin()) return true;
-  if (process.env.ALLOW_IN_MEMORY_STORE === 'true') return false;
-  throw new PersistenceError('Persistent storage is not configured.');
-}
+const persistent = isPersistentStore;
 
 /**
  * The unpaid card holds of one pilot email; the store compares the email normalized. The lookup selects

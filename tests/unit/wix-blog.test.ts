@@ -144,9 +144,15 @@ describe('Wix Headless Blog System & 39-Article Content Engine', () => {
                 type: 'BULLETED_LIST',
                 nodes: [
                   {
+                    type: 'LIST_ITEM',
                     nodes: [
-                      { textData: { text: 'Item 1' } },
-                      { textData: { text: 'Item 2' } },
+                      { type: 'PARAGRAPH', nodes: [{ textData: { text: 'Item 1' } }] },
+                    ],
+                  },
+                  {
+                    type: 'LIST_ITEM',
+                    nodes: [
+                      { type: 'PARAGRAPH', nodes: [{ textData: { text: 'Item 2' } }] },
                     ],
                   },
                 ],
@@ -177,7 +183,7 @@ describe('Wix Headless Blog System & 39-Article Content Engine', () => {
     expect(resolved?.contentNodes[0]?.type).toBe('heading');
     expect(resolved?.contentNodes[1]?.type).toBe('heading');
     expect(resolved?.contentNodes[2]?.type).toBe('paragraph');
-    expect(resolved?.contentNodes[3]?.type).toBe('list');
+    expect(resolved?.contentNodes[3]).toEqual({ type: 'list', items: ['Item 1', 'Item 2'] });
     expect(wixPost).toHaveBeenLastCalledWith('https://www.wixapis.com/blog/v3/posts/query', {
       query: {
         filter: {

@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FlightSlot, PublicCapacityReport, SimulatorPackage } from '@/types';
 import { addDaysToYmd } from '@/lib/utils';
+import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { clampToBookingHorizon } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
+import { resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
+import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { useClientValue } from '@/lib/ui/use-client-value';
 import { useServerIsraelToday } from '../ServerIsraelToday';
 import {
@@ -63,6 +66,22 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
     selectedPackage.category
   );
   const selectedAddonIdsKey = selectedAddonIds.join(',');
+  // When a recreational mission add-on promotes the tier to a mapped Wix package (e.g. 60m -> 90m),
+  // query that upgraded package's own grid and standalone add-ons so slots match Wix checkout 1:1.
+  const upgradePromo = useMemo(
+    () =>
+      resolveMissionUpgradePromo({
+        pkg: selectedPackage,
+        selectedAddonIds: selectedAddonIdsKey ? selectedAddonIdsKey.split(',') : [],
+        availableAddons: FLIGHT_ADDONS,
+      }),
+    [selectedPackage, selectedAddonIdsKey]
+  );
+  const useUpgradedWixPackage = Boolean(
+    upgradePromo.isPromoActive && wixServiceIdFor(upgradePromo.effectivePackageId)
+  );
+  const queryPackageId = useUpgradedWixPackage ? upgradePromo.effectivePackageId : selectedPackage.id;
+  const queryAddonIdsKey = (useUpgradedWixPackage ? upgradePromo.standalonePaidAddonIds : selectedAddonIds).join(',');
 
   const [loadedGrid, setLoadedGrid] = useState<{ date: string; duration: number; slots: FlightSlot[] }>({
     date: '',
@@ -104,9 +123,9 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
         const res = await fetch(
           buildSlotsApiUrl({
             date: selectedDate,
-            packageId: selectedPackage.id,
+            packageId: queryPackageId,
             duration: scheduleDurationMinutes,
-            addonIds: selectedAddonIds,
+            addonIds: queryAddonIdsKey ? queryAddonIdsKey.split(',') : [],
             includeEfficiency: true,
           }),
           { signal: controller.signal }
@@ -215,8 +234,9 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
     selectedDate,
     selectedPackage.id,
     selectedPackage.durationMinutes,
+    queryPackageId,
     scheduleDurationMinutes,
-    selectedAddonIdsKey,
+    queryAddonIdsKey,
     slotsReloadKey,
   ]);
 

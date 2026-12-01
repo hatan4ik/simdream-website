@@ -3,23 +3,11 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  ShieldAlert,
-  Calendar,
-  Users,
-  Gift,
-  Plane,
-  Radio,
-  FileCheck,
-  ChevronRight,
-  LogOut,
-} from 'lucide-react';
+import { ShieldAlert, Calendar, Users, Gift, Radio } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import { useAuth } from '@/lib/auth/auth-context';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user, logout } = useAuth();
 
   const links = [
     { name: 'Dispatch Board', href: '/admin', icon: Radio },

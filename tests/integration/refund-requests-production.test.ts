@@ -39,7 +39,10 @@ function mockMail(options: { failStaff?: boolean } = {}) {
     sent.push(message);
     return [{ statusCode: 202 }, {}];
   });
-  vi.doMock('@sendgrid/mail', () => ({ default: { setApiKey: vi.fn(), send } }));
+  vi.doMock('@/lib/sendgrid-transport', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/sendgrid-transport')>();
+    return { ...actual, sendSendgridMail: send };
+  });
   return sent;
 }
 
@@ -47,14 +50,17 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 afterEach(() => {
-  vi.doUnmock('@sendgrid/mail');
+  vi.doUnmock('@/lib/sendgrid-transport');
   vi.doUnmock('@/lib/db/supabase-admin');
 });
 
 describe('fail closed', () => {
   it('answers 503 with the desk contact, and stores and sends nothing, when neither storage nor email exists', async () => {
     const send = vi.fn();
-    vi.doMock('@sendgrid/mail', () => ({ default: { setApiKey: vi.fn(), send } }));
+    vi.doMock('@/lib/sendgrid-transport', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@/lib/sendgrid-transport')>();
+      return { ...actual, sendSendgridMail: send };
+    });
     await loadApp({ env: PRODUCTION });
 
     const response = await post(submission());

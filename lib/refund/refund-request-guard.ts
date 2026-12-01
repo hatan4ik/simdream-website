@@ -39,16 +39,28 @@ export async function readRefundJson(request: Request): Promise<{ body: unknown 
 // Supabase). It lives in one process, so another instance has its own counters: it slows a script
 // down, it does not stop a determined one. Keys are hashed; nothing personal is kept.
 const fallbackLimiter = createFixedWindowLimiter({ maxBuckets: 5_000 });
+/** Looser shared ceiling when client IP is unknown or in-process fallback handles shared Worker traffic. */
+const SHARED_IP_FALLBACK_LIMIT = 60;
+const UNKNOWN_CLIENT_SUBJECT = 'unknown-client';
+
+function effectiveRuleForAddress(rule: RateLimitRule, isFallback: boolean): RateLimitRule {
+  const isIpRule = rule.scope.endsWith('-ip');
+  if (!isIpRule) return rule;
+  if (rule.subject === UNKNOWN_CLIENT_SUBJECT || isFallback) {
+    return { ...rule, limit: Math.max(rule.limit, SHARED_IP_FALLBACK_LIMIT) };
+  }
+  return rule;
+}
 
 /** Consumes every rule; the first one over its limit answers 429 with Retry-After. */
 export async function throttleRefundRequest(request: Request, rules: RateLimitRule[]): Promise<NextResponse | null> {
   for (const rule of rules) {
     let decision: RateLimitDecision;
     try {
-      decision = await consumeRateLimit(rule);
+      decision = await consumeRateLimit(effectiveRuleForAddress(rule, false));
     } catch (error) {
       if (!(error instanceof RateLimitUnavailableError)) throw error;
-      decision = await fallbackLimiter.consume(rule);
+      decision = await fallbackLimiter.consume(effectiveRuleForAddress(rule, true));
     }
     if (!decision.allowed) {
       return NextResponse.json({ error: 'Too many requests. Please wait and try again.' }, { status: 429, headers: rateLimitHeaders(decision) });

@@ -3,6 +3,8 @@ import 'server-only';
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { israelOffsetMs } from '@/lib/scheduler/israel-clock';
+import { addDaysToYmd } from '@/lib/utils';
 import { isoDate } from '@/lib/validation';
 import { wixServiceIdFor } from './catalog';
 import { getWixSiteId } from './config';
@@ -17,7 +19,6 @@ import {
 const QUERY_EXTENDED_BOOKINGS_URL = 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query';
 const PAGE_LIMIT = 100;
 const MAX_PAGES = 20;
-const ISRAEL_TIME_ZONE = 'Asia/Jerusalem';
 
 const bookingReaderResponseSchema = z
   .object({
@@ -121,29 +122,6 @@ async function resolveBookingsReaderAuth(forceRefresh = false): Promise<{
   );
 }
 
-function israelOffsetMs(instantMs: number): number {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: ISRAEL_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date(instantMs));
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  const asUtc = Date.UTC(
-    Number(values.year),
-    Number(values.month) - 1,
-    Number(values.day),
-    Number(values.hour),
-    Number(values.minute),
-    Number(values.second)
-  );
-  return asUtc - instantMs;
-}
-
 function israelMidnightUtc(date: string): string {
   const [year, month, day] = date.split('-').map(Number);
   const wallClockUtc = Date.UTC(year, month - 1, day);
@@ -151,24 +129,14 @@ function israelMidnightUtc(date: string): string {
   return new Date(wallClockUtc - israelOffsetMs(firstGuess)).toISOString();
 }
 
-function previousCalendarDate(date: string): string {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
-}
-
-function nextCalendarDate(date: string): string {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
-}
-
 function dayStartFilter(date: string, includePreviousDay = false) {
-  const startDate = includePreviousDay ? previousCalendarDate(date) : date;
+  const startDate = includePreviousDay ? addDaysToYmd(date, -1) : date;
   // Wix Bookings Reader V2 rejects multiple operators inside one field object
   // (HTTP 400 INVALID_FILTER). Combine range bounds and status via `$and`.
   return {
     $and: [
       { 'booking.startDate': { $gte: israelMidnightUtc(startDate) } },
-      { 'booking.startDate': { $lt: israelMidnightUtc(nextCalendarDate(date)) } },
+      { 'booking.startDate': { $lt: israelMidnightUtc(addDaysToYmd(date, 1)) } },
       { 'booking.status': { $eq: 'CONFIRMED' } },
     ],
   };

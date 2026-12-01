@@ -68,14 +68,17 @@ function mockMail(failures: { staff?: boolean; customer?: boolean } = {}) {
     sent.push(message);
     return [{ statusCode: 202 }, {}];
   });
-  vi.doMock('@sendgrid/mail', () => ({ default: { setApiKey: vi.fn(), send } }));
+  vi.doMock('@/lib/sendgrid-transport', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/sendgrid-transport')>();
+    return { ...actual, sendSendgridMail: send };
+  });
 }
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
 });
-afterEach(() => vi.doUnmock('@sendgrid/mail'));
+afterEach(() => vi.doUnmock('@/lib/sendgrid-transport'));
 
 describe('POST /api/refund-requests', () => {
   it('stores an unverified request, returns a readable reference and the likely outcome, never a refund', async () => {

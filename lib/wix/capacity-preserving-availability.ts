@@ -269,12 +269,17 @@ export function filterCapacityPreservingStarts({
   confirmedBookings,
 }: FilterCapacityPreservingStartsInput): WixNormalizedAvailability[] {
   const bookings = orderedBookings(confirmedBookings);
-  const baseSelected = availability
-    .filter((candidate) => candidate.packageId === selectedPackageId && isAllowedByPackageWindow(selectedPackageId, date, candidate))
+  // Exclude unsellable package slots (such as 45m promo on Wed-Sat or outside 10:00-18:00)
+  // before judging whether adjacent gaps still hold a real sellable booking.
+  const sellableAvailability = availability.filter((candidate) =>
+    isAllowedByPackageWindow(candidate.packageId, date, candidate)
+  );
+  const baseSelected = sellableAvailability
+    .filter((candidate) => candidate.packageId === selectedPackageId)
     .sort((left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes);
 
   if (!selectedCandidates) {
-    return stepCadenceInWindows(baseSelected, bookings, availability);
+    return stepCadenceInWindows(baseSelected, bookings, sellableAvailability);
   }
 
   // Signed pricing-provider validation: evaluate each signed interval against the
@@ -299,7 +304,7 @@ export function filterCapacityPreservingStarts({
       });
     }
     if (!seenStarts.has(signed.startMinutes)) return false;
-    const offered = stepCadenceInWindows(projected, bookings, availability);
+    const offered = stepCadenceInWindows(projected, bookings, sellableAvailability);
     return offered.some((candidate) => candidate.startMinutes === signed.startMinutes && candidate.endMinutes === signed.endMinutes);
   });
 }

@@ -186,13 +186,13 @@ async function lookupWixCoupon(normalizedCode: string, nowMs: number): Promise<V
       if (!rawCouponCode || rawCouponCode.toUpperCase() !== normalizedCode) continue;
 
       const isActiveFlag = spec?.active ?? coupon.active ?? true;
-      if (!isActiveFlag || coupon.expired === true) return null;
+      if (!isActiveFlag || coupon.expired === true) continue;
 
       const startMs = parseTimestampMs(spec?.startTime);
-      if (startMs !== null && startMs > nowMs) return null;
+      if (startMs !== null && startMs > nowMs) continue;
 
       const expirationMs = parseTimestampMs(spec?.expirationTime ?? coupon.expirationTime);
-      if (expirationMs !== null && expirationMs <= nowMs) return null;
+      if (expirationMs !== null && expirationMs <= nowMs) continue;
 
       if (
         typeof spec?.usageLimit === 'number' &&
@@ -200,7 +200,7 @@ async function lookupWixCoupon(normalizedCode: string, nowMs: number): Promise<V
         typeof coupon.numberOfUsages === 'number' &&
         coupon.numberOfUsages >= spec.usageLimit
       ) {
-        return null;
+        continue;
       }
 
       const percentageOff = parseNonNegativeAmount(spec?.percentOffRate);
@@ -241,16 +241,25 @@ export async function verifyWixVoucherOrCouponCode(
   }
 
   const nowMs = now.getTime();
-  const [giftCardResult, couponResult] = await Promise.allSettled([
-    lookupWixGiftCard(normalizedCode, nowMs),
-    lookupWixCoupon(normalizedCode, nowMs),
-  ]);
+  // Query Gift Card first (single exact lookup) so valid gift cards skip the multi-page coupon scan.
+  let giftCardError: unknown = null;
+  try {
+    const giftCard = await lookupWixGiftCard(normalizedCode, nowMs);
+    if (giftCard) return giftCard;
+  } catch (error) {
+    giftCardError = error;
+  }
 
-  if (giftCardResult.status === 'fulfilled' && giftCardResult.value) return giftCardResult.value;
-  if (couponResult.status === 'fulfilled' && couponResult.value) return couponResult.value;
+  let couponError: unknown = null;
+  try {
+    const coupon = await lookupWixCoupon(normalizedCode, nowMs);
+    if (coupon) return coupon;
+  } catch (error) {
+    couponError = error;
+  }
 
-  if (giftCardResult.status === 'rejected') throw giftCardResult.reason;
-  if (couponResult.status === 'rejected') throw couponResult.reason;
+  if (giftCardError) throw giftCardError;
+  if (couponError) throw couponError;
 
   return null;
 }

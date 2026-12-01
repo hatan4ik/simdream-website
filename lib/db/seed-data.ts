@@ -1,6 +1,7 @@
-import { Booking, GiftVoucher, CorporateInquiry, FlightLog, UserProfile } from '@/types';
+import { Booking, GiftVoucher, CorporateInquiry } from '@/types';
 import { formatLocalYMD } from '@/lib/utils';
 export { SIMULATOR_PACKAGES, FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
+export { DEMO_USERS } from './demo-users';
 
 const SAMPLE_PILOTS: Array<{
   name: string;
@@ -387,61 +388,5 @@ export const DEMO_CORPORATE_INQUIRIES: CorporateInquiry[] = [
     message: 'Annual team offsite. Interested in psychological safety and cockpit hierarchy gradient training.',
     status: 'new',
     createdAt: new Date().toISOString(),
-  },
-];
-
-export const DEMO_FLIGHT_LOGS: FlightLog[] = [
-  {
-    id: 'log-01',
-    pilotEmail: 'pilot@simdream.co.il',
-    flightDate: '2026-08-20',
-    aircraftType: 'B737-MAX8',
-    flightTimeHours: 1.5,
-    departureIcao: 'LLBG',
-    arrivalIcao: 'LCLK',
-    landingsCount: 1,
-    approachType: 'CAT_III_ILS',
-    weatherScenario: 'Wind 280/18G25, Visibility 300m in dense fog, RVR 350m.',
-    instructorSignature: 'Capt. Eitan Ronen (ATPL #2891)',
-    notes: 'Flawless raw data ILS capture. Executed missed approach procedure at 200ft minima before second successful landing.',
-  },
-  {
-    id: 'log-02',
-    pilotEmail: 'pilot@simdream.co.il',
-    flightDate: '2026-07-14',
-    aircraftType: 'B737-MAX8',
-    flightTimeHours: 1.0,
-    departureIcao: 'LOWI',
-    arrivalIcao: 'LOWI',
-    landingsCount: 2,
-    approachType: 'VISUAL',
-    weatherScenario: 'Alpine valley turbulence, low cloud ceiling.',
-    instructorSignature: 'Capt. Maya Alon (ATPL #3140)',
-    notes: 'Innsbruck Runway 26 valley approach. Controlled bank angle and stabilized speed on final turn.',
-  },
-];
-
-export const DEMO_USERS: UserProfile[] = [
-  {
-    id: 'usr-pilot-01',
-    email: 'pilot@simdream.co.il',
-    fullName: 'Nathanel S.',
-    phone: '+972-54-123-4567',
-    role: 'user',
-    totalHours: 2.5,
-    totalFlights: 2,
-    pilotLicense: 'Enthusiast / Sim Pilot',
-    createdAt: '2026-01-10T12:00:00Z',
-  },
-  {
-    id: 'usr-admin-01',
-    email: 'admin@simdream.co.il',
-    fullName: 'Sim Dream Dispatcher',
-    phone: '+972-3-987-6543',
-    role: 'admin',
-    totalHours: 420.0,
-    totalFlights: 310,
-    pilotLicense: 'Chief Instructor / ATPL',
-    createdAt: '2025-06-01T08:00:00Z',
   },
 ];

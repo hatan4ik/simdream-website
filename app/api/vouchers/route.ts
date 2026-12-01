@@ -4,6 +4,7 @@ import { store } from '@/lib/db/store';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { adminVoucherRedemptionSchema, validationError, voucherVerificationSchema } from '@/lib/validation';
 import { consumeRateLimit, rateLimitClientAddress, rateLimitHeaders, RateLimitUnavailableError } from '@/lib/security/rate-limit';
+import { rejectCrossOrigin } from '@/lib/security/same-origin';
 
 /** A verification is one code, well under 1 KiB. */
 const VERIFY_MAX_BODY_BYTES = 16 * 1024;
@@ -28,7 +29,10 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const read = await readJsonBody(request, { maxBytes: VERIFY_MAX_BODY_BYTES });
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
+
+  const read = await readJsonBody(request, { maxBytes: VERIFY_MAX_BODY_BYTES, requireJsonContentType: true });
   if (!read.ok) return read.response;
   const parsed = voucherVerificationSchema.safeParse(read.body);
   if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400 });

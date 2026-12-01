@@ -1,8 +1,11 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import { Clock, Gift, GraduationCap, Layers } from 'lucide-react';
 import { buttonClassName } from '@/components/ui/Button';
-import { getLocalizedPackages, type SupportedLanguage } from '@/lib/i18n/translations';
+import { useLanguage } from '@/lib/i18n/language-context';
+import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { formatIls } from '@/lib/offers/format';
 import { fillOffersTemplate, type OffersCopy } from '@/lib/offers/offers-copy';
 import {
@@ -46,8 +49,9 @@ function OfferCard({ icon: Icon, title, badge, body, href, cta, id }: OfferCardP
 
 /** `#more-offers`: the other offers that exist today, every figure read from the registries. */
 export function MoreOffersSection({ copy, language }: { copy: OffersCopy; language: SupportedLanguage }) {
+  const { localizedPackages } = useLanguage();
   const promo = getDaytimePromotion();
-  const localizedPromo = getLocalizedPackages(language).find((pkg) => pkg.id === promo.id);
+  const localizedPromo = localizedPackages.find((pkg) => pkg.id === promo.id);
   const proRange = getProTrackSavingRange();
   const giftCards = getGiftCardRange();
 

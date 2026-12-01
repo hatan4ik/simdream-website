@@ -13,6 +13,13 @@ export async function POST(request: Request) {
   if (!member.emailVerified) {
     return NextResponse.json({ error: 'Confirm your email address before activating membership.' }, { status: 403 });
   }
+  // Wix members are owned by Wix Members (not Supabase auth.users); skip local profile writes.
+  if (member.provider === 'wix') {
+    return NextResponse.json(
+      { memberActive: true, linkedGuestBookings: 0, hasPurchaseHistory: false },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
+  }
 
   try {
     await store.ensureMemberProfile(member);

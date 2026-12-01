@@ -436,12 +436,12 @@ export function generateKantorovichSlots(
     const gapBefore = startMin - prevBoundary;
     const gapAfter = nextBoundary - reservedEndMin;
 
-    // Judge each gap by where it starts; in Wix re-anchored mode allow a flush closing tail (<45m before close).
+    // Judge each gap by where it starts; 18:00 inclusive is still inside the Sun-Tue 45m promo window.
     const gapOk = (gap: number, isPrime: boolean) =>
       options.minSellableGaps ? gap === 0 || gap >= 45 : canTileIntervalZeroWaste(gap, isPrime, isPromoDay);
-    const validBefore = gapOk(gapBefore, config.isSaturday || prevBoundary >= 18 * 60);
+    const validBefore = gapOk(gapBefore, config.isSaturday || prevBoundary > 18 * 60);
     const closingTailFlush = Boolean(options.minSellableGaps) && gapBefore === 0 && nextBoundary === config.closeMinutes && gapAfter > 0 && gapAfter < 45;
-    const validAfter = closingTailFlush || gapOk(gapAfter, config.isSaturday || reservedEndMin >= 18 * 60);
+    const validAfter = closingTailFlush || gapOk(gapAfter, config.isSaturday || reservedEndMin > 18 * 60);
 
     if (!validBefore || !validAfter) {
       const badGap = !validBefore ? gapBefore : gapAfter;
@@ -565,7 +565,7 @@ export function evaluateDailyEfficiency(
     // Check gap before this booking
     if (item.startMin > cursor) {
       const gap = item.startMin - cursor;
-      const isPrime = config.isSaturday || cursor >= 18 * 60;
+      const isPrime = config.isSaturday || cursor > 18 * 60;
       const canTile = canTileIntervalZeroWaste(gap, isPrime, isPromoDay);
 
       if (!canTile) {
@@ -637,7 +637,7 @@ export function evaluateDailyEfficiency(
   // Trailing interval until closeMinutes
   if (cursor < config.closeMinutes) {
     const gap = config.closeMinutes - cursor;
-    const isPrime = config.isSaturday || cursor >= 18 * 60;
+    const isPrime = config.isSaturday || cursor > 18 * 60;
     const canTile = canTileIntervalZeroWaste(gap, isPrime, isPromoDay);
 
     if (!canTile) {

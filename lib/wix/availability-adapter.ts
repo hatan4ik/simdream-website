@@ -2,7 +2,8 @@ import 'server-only';
 
 import type { FlightSlot } from '@/types';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { hasDeparted } from '@/lib/scheduler/israel-clock';
+import { hasDeparted, israelDateMinutes } from '@/lib/scheduler/israel-clock';
+import { is45MinutePromoDay } from '@/lib/scheduler/kantorovich-engine';
 import {
   filterCapacityPreservingStarts,
   normalizeWixAvailability,
@@ -21,35 +22,7 @@ const AVAILABILITY_PACKAGE_BY_DURATION: Readonly<Record<number, string>> = {
   120: 'pkg-assessment-prep-120',
 };
 
-const ISRAEL_TIME_ZONE = 'Asia/Jerusalem';
-
-function localDateTimeParts(instant: string): { date: string; minutes: number } | null {
-  const parsed = new Date(instant);
-  if (!Number.isFinite(parsed.getTime())) return null;
-  const values = Object.fromEntries(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone: ISRAEL_TIME_ZONE,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(parsed)
-      .map((part) => [part.type, part.value])
-  );
-  const year = Number(values.year);
-  const month = Number(values.month);
-  const day = Number(values.day);
-  const hour = Number(values.hour);
-  const minute = Number(values.minute);
-  if (![year, month, day, hour, minute].every(Number.isFinite)) return null;
-  return {
-    date: `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-    minutes: hour * 60 + minute,
-  };
-}
+const SUMMARY_DURATIONS = [30, 45, 60, 90, 120] as const;
 
 function calendarDayDistance(fromDate: string, toDate: string): number {
   return Math.round((Date.parse(`${toDate}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86_400_000);
@@ -60,8 +33,8 @@ function wixIntervalsOnIsraelDate(
   intervals: readonly WixConfirmedBookingInterval[]
 ): WixCapacityInterval[] {
   return intervals.flatMap((interval) => {
-    const start = localDateTimeParts(interval.startDate);
-    const end = localDateTimeParts(interval.endDate);
+    const start = israelDateMinutes(interval.startDate);
+    const end = israelDateMinutes(interval.endDate);
     if (!start || !end) return [];
     const startMinutes = start.minutes + calendarDayDistance(date, start.date) * 24 * 60;
     const endMinutes = end.minutes + calendarDayDistance(date, end.date) * 24 * 60;
@@ -139,59 +112,108 @@ const SELLABLE_ONLINE_DURATIONS = new Set([30, 45, 60, 90, 120]);
 const CAPACITY_CACHE_TTL_MS = 20_000;
 const CAPACITY_CACHE_MAX_ENTRIES = 128;
 
-interface CachedSlotsEntry {
+interface CacheEntry<T> {
   expiresAtMs: number;
-  slots: FlightSlot[];
+  value: T;
 }
 
-const capacitySlotsCache = new Map<string, CachedSlotsEntry>();
-const inFlightCapacitySlots = new Map<string, Promise<FlightSlot[]>>();
+const confirmedBookingsCache = new Map<string, CacheEntry<WixConfirmedBookingInterval[]>>();
+const inFlightConfirmedBookings = new Map<string, Promise<WixConfirmedBookingInterval[]>>();
+const serviceTimeSlotsCache = new Map<string, CacheEntry<WixTimeSlot[]>>();
+const inFlightServiceTimeSlots = new Map<string, Promise<WixTimeSlot[]>>();
 
-/** Test seam: clears the short-TTL Wix availability cache and in-flight coalescing map. */
+/** Test seam: clears the short-TTL Wix availability caches and in-flight coalescing maps. */
 export function resetWixAvailabilityCacheForTests(): void {
-  capacitySlotsCache.clear();
-  inFlightCapacitySlots.clear();
+  confirmedBookingsCache.clear();
+  inFlightConfirmedBookings.clear();
+  serviceTimeSlotsCache.clear();
+  inFlightServiceTimeSlots.clear();
+}
+
+function pruneCache<T>(cache: Map<string, CacheEntry<T>>, nowMs: number): void {
+  for (const [key, entry] of cache) {
+    if (entry.expiresAtMs <= nowMs) cache.delete(key);
+  }
+  while (cache.size >= CAPACITY_CACHE_MAX_ENTRIES) {
+    const oldestKey = cache.keys().next().value;
+    if (oldestKey === undefined) break;
+    cache.delete(oldestKey);
+  }
+}
+
+function readCached<T>(
+  cache: Map<string, CacheEntry<T>>,
+  inFlight: Map<string, Promise<T>>,
+  key: string,
+  loader: () => Promise<T>
+): Promise<T> {
+  const nowMs = Date.now();
+  const cached = cache.get(key);
+  if (cached && cached.expiresAtMs > nowMs) return Promise.resolve(cached.value);
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+  const task = loader()
+    .then((value) => {
+      const finishedMs = Date.now();
+      pruneCache(cache, finishedMs);
+      cache.set(key, { expiresAtMs: finishedMs + CAPACITY_CACHE_TTL_MS, value });
+      return value;
+    })
+    .finally(() => {
+      inFlight.delete(key);
+    });
+  inFlight.set(key, task);
+  return task;
 }
 
 function representativePackagesFor(
+  date: string,
   selectedPackageId: string,
   selectedServiceId: string,
   selectedDurationMinutes: number
-): Array<{ packageId: string; serviceId: string }> {
-  const seenDurations = new Set<number>([selectedDurationMinutes]);
-  const targets: Array<{ packageId: string; serviceId: string }> = [
-    { packageId: selectedPackageId, serviceId: selectedServiceId },
-  ];
+): Array<{ packageId: string; serviceId: string; durationMinutes: number }> {
+  const promoDay = is45MinutePromoDay(date);
+  const seenDurations = new Set<number>();
+  const targets: Array<{ packageId: string; serviceId: string; durationMinutes: number }> = [];
+  if (selectedPackageId !== 'pkg-promo-45' || promoDay) {
+    seenDurations.add(selectedDurationMinutes);
+    targets.push({ packageId: selectedPackageId, serviceId: selectedServiceId, durationMinutes: selectedDurationMinutes });
+  }
   for (const pkg of SIMULATOR_PACKAGES) {
     if (!SELLABLE_ONLINE_DURATIONS.has(pkg.durationMinutes)) continue;
+    if (pkg.id === 'pkg-promo-45' && !promoDay) continue;
     if (seenDurations.has(pkg.durationMinutes)) continue;
     const serviceId = wixServiceIdFor(pkg.id);
     if (!serviceId) continue;
     seenDurations.add(pkg.durationMinutes);
-    targets.push({ packageId: pkg.id, serviceId });
+    targets.push({ packageId: pkg.id, serviceId, durationMinutes: pkg.durationMinutes });
   }
   return targets;
 }
 
-function pruneCapacityCache(nowMs: number): void {
-  for (const [key, entry] of capacitySlotsCache) {
-    if (entry.expiresAtMs <= nowMs) capacitySlotsCache.delete(key);
-  }
-  while (capacitySlotsCache.size >= CAPACITY_CACHE_MAX_ENTRIES) {
-    const oldestKey = capacitySlotsCache.keys().next().value;
-    if (oldestKey === undefined) break;
-    capacitySlotsCache.delete(oldestKey);
-  }
+function summarizeSlots(slots: readonly FlightSlot[]): { availableCount: number; minPriceIls: number } {
+  const available = slots.filter((slot) => slot.available);
+  return {
+    availableCount: available.length,
+    minPriceIls: available.length ? Math.min(...available.map((slot) => slot.dynamicPriceIls || slot.basePriceIls)) : 0,
+  };
 }
 
-async function computeWixCapacityPreservingSlots(
+export interface WixCapacitySlotsWithSummary {
+  slots: FlightSlot[];
+  durationAvailability: Record<number, { availableCount: number; minPriceIls: number }>;
+}
+
+async function computeWixCapacityBundle(
   date: string,
   packageId: string,
   selectedServiceId: string,
   selectedDurationMinutes: number,
-  options: WixCapacityPreservingSlotsOptions
-): Promise<FlightSlot[]> {
-  const targetPackages = representativePackagesFor(packageId, selectedServiceId, selectedDurationMinutes);
+  options: WixCapacityPreservingSlotsOptions,
+  includeSummary: boolean
+): Promise<WixCapacitySlotsWithSummary> {
+  const canCache = options.useCache === true && !options.selectedTimeSlot && !options.preloadedSelectedTimeSlots;
+  const targetPackages = representativePackagesFor(date, packageId, selectedServiceId, selectedDurationMinutes);
   const window = { fromLocalDate: `${date}T00:00:00`, toLocalDate: `${date}T23:59:59` };
   const [availabilityByPackage, confirmedBookings] = await Promise.all([
     Promise.all(
@@ -199,17 +221,34 @@ async function computeWixCapacityPreservingSlots(
         if (mappedPackageId === packageId && options.preloadedSelectedTimeSlots) {
           return { packageId: mappedPackageId, timeSlots: options.preloadedSelectedTimeSlots };
         }
-        const response = await listWixAvailability({
-          serviceId,
-          ...window,
-          ...(mappedPackageId === packageId && options.selectedAvailabilityAddOnIds?.length
-            ? { addOnIds: [...options.selectedAvailabilityAddOnIds] }
-            : {}),
-        });
-        return { packageId: mappedPackageId, timeSlots: response.timeSlots };
+        const addOnIds =
+          mappedPackageId === packageId && options.selectedAvailabilityAddOnIds?.length
+            ? [...options.selectedAvailabilityAddOnIds]
+            : [];
+        const load = async () =>
+          (
+            await listWixAvailability({
+              serviceId,
+              ...window,
+              ...(addOnIds.length > 0 ? { addOnIds } : {}),
+            })
+          ).timeSlots;
+        const timeSlots = canCache
+          ? await readCached(
+              serviceTimeSlotsCache,
+              inFlightServiceTimeSlots,
+              `${date}|${serviceId}|${[...addOnIds].sort().join(',')}`,
+              load
+            )
+          : await load();
+        return { packageId: mappedPackageId, timeSlots };
       })
     ),
-    listConfirmedWixBookingIntervals(date, { includePreviousDay: true }),
+    canCache
+      ? readCached(confirmedBookingsCache, inFlightConfirmedBookings, date, () =>
+          listConfirmedWixBookingIntervals(date, { includePreviousDay: true })
+        )
+      : listConfirmedWixBookingIntervals(date, { includePreviousDay: true }),
   ]);
   const availability = availabilityByPackage.flatMap(({ packageId: mappedPackageId, timeSlots }) =>
     normalizeWixAvailability(mappedPackageId, timeSlots)
@@ -220,14 +259,52 @@ async function computeWixCapacityPreservingSlots(
   if (options.selectedTimeSlot && selectedCandidates?.length !== 1) {
     throw new Error('Wix pricing provider supplied an invalid signed slot interval.');
   }
+  const dayBookings = wixIntervalsOnIsraelDate(date, confirmedBookings);
   const capacityPreserving = filterCapacityPreservingStarts({
     selectedPackageId: packageId,
     date,
     availability,
     selectedCandidates,
-    confirmedBookings: wixIntervalsOnIsraelDate(date, confirmedBookings),
+    confirmedBookings: dayBookings,
   });
-  return capacityPreserving.map((candidate) => wixCapacityFlightSlot(date, packageId, candidate));
+  const slots = capacityPreserving.map((candidate) => wixCapacityFlightSlot(date, packageId, candidate));
+
+  const durationAvailability: Record<number, { availableCount: number; minPriceIls: number }> = {};
+  if (includeSummary) {
+    for (const duration of SUMMARY_DURATIONS) {
+      const target = targetPackages.find((item) => item.durationMinutes === duration);
+      if (!target) {
+        durationAvailability[duration] = { availableCount: 0, minPriceIls: 0 };
+        continue;
+      }
+      if (target.packageId === packageId && !options.selectedAvailabilityAddOnIds?.length) {
+        durationAvailability[duration] = summarizeSlots(slots);
+        continue;
+      }
+      const durationSlots = filterCapacityPreservingStarts({
+        selectedPackageId: target.packageId,
+        date,
+        availability,
+        confirmedBookings: dayBookings,
+      }).map((candidate) => wixCapacityFlightSlot(date, target.packageId, candidate));
+      durationAvailability[duration] = summarizeSlots(durationSlots);
+    }
+  }
+  return { slots, durationAvailability };
+}
+
+export async function getWixCapacityPreservingSlotsWithSummary(
+  date: string,
+  packageId: string,
+  options: WixCapacityPreservingSlotsOptions = {}
+): Promise<WixCapacitySlotsWithSummary> {
+  const selectedPackage = packageForId(packageId);
+  const selectedServiceId = selectedPackage ? wixServiceIdFor(packageId) : null;
+  if (!selectedPackage || !selectedServiceId) throw new Error('No Wix availability service maps to the requested package.');
+  if (options.selectedTimeSlot && options.selectedAvailabilityAddOnIds?.length) {
+    throw new Error('A Wix signed pricing slot cannot be combined with an availability add-on query.');
+  }
+  return computeWixCapacityBundle(date, packageId, selectedServiceId, selectedPackage.durationMinutes, options, true);
 }
 
 export async function getWixCapacityPreservingSlots(
@@ -241,40 +318,18 @@ export async function getWixCapacityPreservingSlots(
   if (options.selectedTimeSlot && options.selectedAvailabilityAddOnIds?.length) {
     throw new Error('A Wix signed pricing slot cannot be combined with an availability add-on query.');
   }
-
-  const canCache = options.useCache === true && !options.selectedTimeSlot && !options.preloadedSelectedTimeSlots;
-  if (!canCache) {
-    return computeWixCapacityPreservingSlots(date, packageId, selectedServiceId, selectedPackage.durationMinutes, options);
+  if (packageId === 'pkg-promo-45' && !is45MinutePromoDay(date) && !options.selectedTimeSlot) {
+    return [];
   }
-
-  const cacheKey = `${date}|${packageId}|${(options.selectedAvailabilityAddOnIds ?? []).join(',')}`;
-  const nowMs = Date.now();
-  const cached = capacitySlotsCache.get(cacheKey);
-  if (cached && cached.expiresAtMs > nowMs) {
-    return cached.slots;
-  }
-
-  const pending = inFlightCapacitySlots.get(cacheKey);
-  if (pending) return pending;
-
-  const task = computeWixCapacityPreservingSlots(
+  const { slots } = await computeWixCapacityBundle(
     date,
     packageId,
     selectedServiceId,
     selectedPackage.durationMinutes,
-    options
-  )
-    .then((slots) => {
-      const finishedMs = Date.now();
-      pruneCapacityCache(finishedMs);
-      capacitySlotsCache.set(cacheKey, { expiresAtMs: finishedMs + CAPACITY_CACHE_TTL_MS, slots });
-      return slots;
-    })
-    .finally(() => {
-      inFlightCapacitySlots.delete(cacheKey);
-    });
-  inFlightCapacitySlots.set(cacheKey, task);
-  return task;
+    options,
+    false
+  );
+  return slots;
 }
 
 function localDayBounds(date: string): { fromLocalDate: string; toLocalDate: string } {

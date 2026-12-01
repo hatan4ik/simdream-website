@@ -21,7 +21,6 @@ const DATA_FILES: Readonly<Record<string, string>> = {
   'lib/data/experience-routes.ts': 'World Trio and adventure catalogue with seven-language copy',
   'lib/data/subscription-page-copy.ts': 'seven-language copy of the /subscriptions page',
   'lib/data/subscription-passes.ts': 'flight-track catalogue and its copy',
-  'lib/db/seed-data.ts': 'package, add-on and demo seed registry',
   'components/about/about-copy.ts': 'seven-language copy of AboutExperienceView',
   'components/pro/pro-copy.ts': 'seven-language copy of ProSessionsView',
 };
@@ -33,9 +32,6 @@ const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
   'components/pro/ProSessionsView.tsx': 481,
   'app/(public)/vouchers/page.tsx': 898,
   'components/scheduler/KantorovichCalendarScheduler.tsx': 740,
-  // Ground School inquiries (#114) landed on main after this ratchet was written (+78 lines of class methods).
-  // They move out with the store split planned in docs/MODULARITY.md; then lower this number.
-  'lib/db/store.ts': 999,
   'lib/scheduler/kantorovich-engine.ts': 750,
   'lib/wix/backend-blueprint.ts': 732,
   'app/admin/page.tsx': 553,

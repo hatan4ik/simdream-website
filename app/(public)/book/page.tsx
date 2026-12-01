@@ -3,7 +3,6 @@
 import { useId, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { getLocalizedAddons, getLocalizedPackages } from '@/lib/i18n/translations';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import { isWixBrowserClientConfigured } from '@/lib/wix/member-client';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
@@ -44,10 +43,8 @@ import {
 /** `/book`: thin booking orchestrator wiring hooks, steps and pure rules (docs/MODULARITY.md). */
 function BookContent() {
   const searchParams = useSearchParams();
-  const { t, language } = useLanguage();
+  const { t, language, localizedPackages, localizedAddons } = useLanguage();
   const formId = useId();
-  const localizedPackages = getLocalizedPackages(language);
-  const localizedAddons = getLocalizedAddons(language);
   const wixSubscriptionCopy = WIX_SUBSCRIPTION_BOOKING_COPY[language] || WIX_SUBSCRIPTION_BOOKING_COPY.en;
   const [bookingViewMode, setBookingViewMode] = useState<BookingViewMode>('wizard');
 

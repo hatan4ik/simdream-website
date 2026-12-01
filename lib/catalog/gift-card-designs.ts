@@ -92,9 +92,6 @@ export type GiftCardDesignId = (typeof GIFT_CARD_DESIGNS)[number]['id'];
 // Pearl is the clearest high-contrast default when the gift-card panel first opens.
 export const DEFAULT_GIFT_CARD_DESIGN_ID: GiftCardDesignId = 'pearl';
 
-// Custom amounts on Wix Gift Cards use the default product image (Aurora).
-export const GIFT_CARD_CUSTOM_DESIGN_ID: GiftCardDesignId = 'aurora';
-
 export function getGiftCardDesign(id: string | undefined) {
   return (
     GIFT_CARD_DESIGNS.find((design) => design.id === id) ??
@@ -111,5 +108,3 @@ export function isGiftCardDesignId(id: string): id is GiftCardDesignId {
 export function giftCardDesignForAmount(amountIls: number) {
   return GIFT_CARD_DESIGNS.find((design) => design.amountIls === amountIls);
 }
-
-export const getGiftCardDesignByAmount = giftCardDesignForAmount;

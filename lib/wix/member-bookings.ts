@@ -1,11 +1,13 @@
 import 'server-only';
 
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { ISRAEL_TIME_ZONE, israelWallClock } from '@/lib/scheduler/israel-clock';
 import type { Booking } from '@/types';
 
 const WIX_MEMBER_EVENTS_URL = 'https://www.wixapis.com/calendar/v3/events/memberId';
-const WIX_TIME_ZONE = 'Asia/Jerusalem';
+const WIX_TIME_ZONE = ISRAEL_TIME_ZONE;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const pad2 = (value: number) => String(value).padStart(2, '0');
 
 interface WixCalendarEvent {
   id?: unknown;
@@ -21,18 +23,8 @@ interface WixCalendarEventsResponse {
 }
 
 function localDateTimeInIsrael(date: Date): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: WIX_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
-  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value || '';
-  return `${value('year')}-${value('month')}-${value('day')}T${value('hour')}:${value('minute')}:${value('second')}`;
+  const c = israelWallClock(date);
+  return `${String(c.year).padStart(4, '0')}-${pad2(c.month)}-${pad2(c.day)}T${pad2(c.hour)}:${pad2(c.minute)}:${pad2(c.second)}`;
 }
 
 function dateParts(value: unknown): { date: string; time: string; timestamp: number } | null {

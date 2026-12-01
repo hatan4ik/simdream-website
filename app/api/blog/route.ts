@@ -10,12 +10,16 @@ export async function GET(request: Request) {
     const lang = isSupportedLanguage(requestedLang) ? requestedLang : DEFAULT_LANGUAGE;
 
     const posts = await listWixBlogPosts({ language: lang });
+    // Never pin a degraded Hebrew fallback into shared CDN caches under a non-Hebrew language URL.
+    const isDegradedLocaleFallback = lang !== 'he' && posts.some((post) => post.language !== lang);
 
     return NextResponse.json(
       { posts, language: lang, count: posts.length },
       {
         headers: {
-          'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+          'Cache-Control': isDegradedLocaleFallback
+            ? 'no-store'
+            : 'public, s-maxage=3600, stale-while-revalidate=86400',
         },
       }
     );

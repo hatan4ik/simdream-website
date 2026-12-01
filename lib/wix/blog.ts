@@ -1,6 +1,6 @@
 import {
-  getAllBlogPosts,
   getBlogPostBySlug,
+  loadBlogPosts,
   type BlogPost,
   type BlogContentNode,
 } from '@/lib/data/blog-posts';
@@ -119,11 +119,9 @@ function convertWixRichContentNodes(wixNodes: unknown): BlogContentNode[] {
       const items: string[] = [];
       for (const li of subNodes) {
         if (!li || typeof li !== 'object') continue;
-        const liNodes = Array.isArray(li.nodes) ? li.nodes : [];
-        const itemText = liNodes
-          .map((tn) => (tn && typeof tn === 'object' ? tn.textData?.text || '' : ''))
-          .join('');
-        if (itemText.trim()) items.push(itemText.trim());
+        // Ricos nests list text as LIST_ITEM -> PARAGRAPH -> TEXT; descend recursively to support both forms.
+        const itemText = collectNodeText(li).trim();
+        if (itemText) items.push(itemText);
       }
       if (items.length > 0) {
         result.push({ type: 'list', items });
@@ -132,6 +130,22 @@ function convertWixRichContentNodes(wixNodes: unknown): BlogContentNode[] {
   }
 
   return result;
+}
+
+function collectNodeText(node: unknown): string {
+  if (!node || typeof node !== 'object') return '';
+  const record = node as { textData?: { text?: unknown }; nodes?: unknown };
+  const ownText = typeof record.textData?.text === 'string' ? record.textData.text : '';
+  const childText = Array.isArray(record.nodes) ? record.nodes.map(collectNodeText).join('') : '';
+  return ownText + childText;
+}
+
+function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }
 
 function extractWixSeo(
@@ -155,7 +169,7 @@ function extractWixSeo(
  * Returns all language sibling slugs for a given slug or translationId.
  */
 export function getBlogPostSiblings(slugOrTranslationId: string): Record<string, string> {
-  const decoded = decodeURIComponent(slugOrTranslationId).trim().toLowerCase();
+  const decoded = safeDecodeURIComponent(slugOrTranslationId).trim().toLowerCase();
   const byTrans = blogSlugMap.byTranslationId[slugOrTranslationId];
   if (byTrans) return extractSiblingSlugs(byTrans);
 
@@ -231,7 +245,8 @@ export async function listWixBlogPosts(
     warnBlogFallback('list', targetLang, fallbackReason);
   }
 
-  return getAllBlogPosts().map((p) => {
+  const localPosts = (await loadBlogPosts()).toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
+  return localPosts.map((p) => {
     const entry = blogSlugMap.bySlug[p.slug];
     const group = entry ? blogSlugMap.byTranslationId[entry.translationId] : undefined;
     const shortSlug = resolveShortSlug(entry?.translationId || p.slug);
@@ -252,7 +267,7 @@ export async function listWixBlogPosts(
  * from the live Wix Blog API or local registry.
  */
 export async function resolveBlogPost(slug: string, requestedLang?: string): Promise<BlogPost | undefined> {
-  const decoded = decodeURIComponent(slug).trim().toLowerCase();
+  const decoded = safeDecodeURIComponent(slug).trim().toLowerCase();
   const slugEntry = blogSlugMap.bySlug[decoded] || blogSlugMap.bySlug[slug];
   const slugMatch = getShortSlugMatch(slug);
   const targetLang = requestedLang || slugMatch?.language || slugEntry?.language || 'he';
@@ -261,7 +276,7 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
   const wixQuerySlug =
     (matchedGroup && typeof matchedGroup[targetLang] === 'string' && matchedGroup[targetLang]) ||
     (targetLang === 'he' && matchedGroup?.localSlug) ||
-    decodeURIComponent(slug);
+    safeDecodeURIComponent(slug);
 
   let wixFallbackReason: string | undefined;
   if (isWixConfigured()) {
@@ -324,7 +339,10 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
   }
 
   // Local fallback by Hebrew slug or shortSlug/legacySlug translationId:
-  const local = getBlogPostBySlug(slug) ?? (matchedGroup?.localSlug ? getBlogPostBySlug(matchedGroup.localSlug) : undefined);
+  const localCorpus = await loadBlogPosts();
+  const local =
+    getBlogPostBySlug(slug, localCorpus) ??
+    (matchedGroup?.localSlug ? getBlogPostBySlug(matchedGroup.localSlug, localCorpus) : undefined);
   if (local) {
     // Warn only when a local article is actually served in place of Wix's: an unknown slug is a plain 404.
     if (wixFallbackReason) warnBlogFallback('post', targetLang, wixFallbackReason);

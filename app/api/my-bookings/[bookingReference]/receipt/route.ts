@@ -21,6 +21,12 @@ export async function GET(
   if (!BOOKING_REFERENCE_PATTERN.test(bookingReference)) {
     return NextResponse.json({ error: 'Booking not found.' }, { status: 404 });
   }
+  if (member.provider === 'wix') {
+    return NextResponse.json(
+      { error: 'A Stripe payment receipt is not available for Wix member bookings.' },
+      { status: 409, headers: { 'Cache-Control': 'private, no-store' } }
+    );
+  }
 
   try {
     await store.ensureMemberProfile(member);

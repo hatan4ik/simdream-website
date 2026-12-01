@@ -164,7 +164,7 @@ const ROUTES: RouteCase[] = [
     label: 'POST /api/vouchers (verify)',
     route: 'vouchers',
     method: 'POST',
-    policy: 'public',
+    policy: 'public-same-origin',
     allowedStatus: 200,
     path: () => '/api/vouchers',
     body: () => ({ action: 'verify', code: SEED_VOUCHER_CODE }),
@@ -225,7 +225,7 @@ const ROUTES: RouteCase[] = [
     label: 'POST /api/ground-school/inquiries',
     route: 'groundSchoolInquiries',
     method: 'POST',
-    policy: 'public',
+    policy: 'public-same-origin',
     allowedStatus: 201,
     path: () => '/api/ground-school/inquiries',
     body: () => ({

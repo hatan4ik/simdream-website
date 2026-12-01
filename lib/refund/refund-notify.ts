@@ -1,10 +1,9 @@
 import 'server-only';
 
-import sgMail from '@sendgrid/mail';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { hasUsableValue } from '@/lib/config/server-env';
 import { languageDirection, resolveLanguagePreference } from '@/lib/i18n/language-preference';
-import { isSendgridConfigured } from '@/lib/sendgrid';
+import { escapeHtml, isSendgridConfigured, sendSendgridMail } from '@/lib/sendgrid-transport';
 import { REFUND_EMAIL_COPY } from './copy/email';
 import { fillCopy } from './copy/fill-copy';
 import { REFUND_POLICY } from './refund-policy';
@@ -26,15 +25,6 @@ export const isRefundMailConfigured = (): boolean => isSendgridConfigured;
 export function refundInbox(): string {
   const configured = process.env.REFUND_NOTIFY_EMAIL?.trim();
   return hasUsableValue(configured) && configured.includes('@') ? configured : FACILITY_INFO.contact.email;
-}
-
-function escapeHtml(value: string | number): string {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
 }
 
 const row = (label: string, value: string) =>
@@ -73,7 +63,7 @@ function staffNoticeHtml(request: StoredRefundRequest): string {
 export async function sendRefundStaffNotice(request: StoredRefundRequest): Promise<boolean> {
   if (!isSendgridConfigured) return false;
   try {
-    await sgMail.send({
+    await sendSendgridMail({
       to: refundInbox(),
       from: SENDER,
       replyTo: request.email,
@@ -107,7 +97,7 @@ export async function sendRefundAcknowledgement(request: StoredRefundRequest): P
   const language = resolveLanguagePreference(request.language);
   const copy = REFUND_EMAIL_COPY[language] || REFUND_EMAIL_COPY.en;
   try {
-    await sgMail.send({
+    await sendSendgridMail({
       to: request.email,
       from: SENDER,
       subject: fillCopy(copy.subject, { reference: request.reference }),

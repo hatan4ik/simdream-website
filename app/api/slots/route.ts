@@ -7,6 +7,7 @@ import { toPublicCapacityReport } from '@/lib/scheduler/kantorovich-engine';
 import { isoDate } from '@/lib/validation';
 import {
   getWixCapacityPreservingSlots,
+  getWixCapacityPreservingSlotsWithSummary,
   isWixAvailabilityAdapterEnabled,
 } from '@/lib/wix';
 import {
@@ -47,23 +48,34 @@ async function getWixAdaptedResponse(
   // Wix owns both the raw bookability and the real booking intervals in this
   // mode. A missing/failed Wix read must not be replaced by the local calendar.
   const availabilityAddOnIds = wixAvailabilityAddOnIds(packageId, addonIds);
-  const slots =
+  const queryOptions =
     availabilityAddOnIds.length > 0
-      ? await getWixCapacityPreservingSlots(date, packageId, {
-          selectedAvailabilityAddOnIds: availabilityAddOnIds,
-          useCache: true,
-        })
-      : await getWixCapacityPreservingSlots(date, packageId, { useCache: true });
-  if (!includeEfficiency) return NextResponse.json(slots, { headers: WIX_SLOTS_CACHE_HEADERS });
+      ? { selectedAvailabilityAddOnIds: availabilityAddOnIds, useCache: true }
+      : { useCache: true };
+
+  if (!includeEfficiency) {
+    const slots = await getWixCapacityPreservingSlots(date, packageId, queryOptions);
+    return NextResponse.json(slots, { headers: WIX_SLOTS_CACHE_HEADERS });
+  }
+
+  const { slots, durationAvailability } = await getWixCapacityPreservingSlotsWithSummary(
+    date,
+    packageId,
+    queryOptions
+  );
+
+  // Include all 5 sellable durations so Step 2 knows whether upgraded tiers fit
+  // and zero-slot quick-switches work; when native duration add-ons extend the
+  // active grid, key that active duration by the extended slot list.
+  const summaryByDuration =
+    availabilityAddOnIds.length > 0
+      ? { ...durationAvailability, [requestedDuration]: availabilitySummary(slots) }
+      : { ...durationAvailability, [requestedDuration]: durationAvailability[requestedDuration] ?? availabilitySummary(slots) };
 
   return NextResponse.json(
     {
       slots,
-      // The client switches grids when a native Wix duration add-on promotes a
-      // recreational mission (for example 60m -> 90m). Key the summary by that
-      // active grid, rather than the base service duration, so add-on controls
-      // never mistake extended capacity for 60-minute availability.
-      durationAvailability: { [requestedDuration]: availabilitySummary(slots) },
+      durationAvailability: summaryByDuration,
       wixBookingsAuthoritative: true,
     },
     { headers: WIX_SLOTS_CACHE_HEADERS }
@@ -97,11 +109,12 @@ export async function GET(request: Request) {
       return await getWixAdaptedResponse(date, packageId, addonIds, duration, includeEfficiency);
     }
 
-    const slots = await store.getAvailableSlots(date, duration);
     if (includeEfficiency) {
-      const [efficiency, durationAvailability] = await Promise.all([
-        store.getDailyEfficiencyReport(date),
-        store.getDurationAvailability(date),
+      const bookings = await store.getBookings(date);
+      const [slots, efficiency, durationAvailability] = await Promise.all([
+        store.getAvailableSlots(date, duration, bookings),
+        store.getDailyEfficiencyReport(date, bookings),
+        store.getDurationAvailability(date, bookings),
       ]);
       // Public callers get capacity only. The full report (customer names, booking
       // references, revenue) is served by the admin-only /api/admin/schedule-efficiency.
@@ -112,6 +125,8 @@ export async function GET(request: Request) {
         wixBookingsAuthoritative: false,
       });
     }
+
+    const slots = await store.getAvailableSlots(date, duration);
 
     return NextResponse.json(slots);
   } catch (error) {

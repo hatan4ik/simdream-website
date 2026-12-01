@@ -3,6 +3,7 @@ export interface VerifiedMemberIdentity {
   email: string;
   emailVerified: boolean;
   fullName?: string;
+  provider?: 'supabase' | 'wix';
 }
 
 export function normalizeMemberEmail(email: string): string {

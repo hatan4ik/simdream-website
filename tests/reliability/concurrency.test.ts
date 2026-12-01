@@ -16,7 +16,7 @@ const BOOKING_DATE = '2026-11-01';
 const RACERS = 5;
 
 afterEach(() => {
-  vi.doUnmock('@sendgrid/mail');
+  vi.doUnmock('@/lib/sendgrid-transport');
 });
 
 describe('concurrent checkouts for one departure', () => {

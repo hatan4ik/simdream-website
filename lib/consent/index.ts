@@ -14,7 +14,6 @@ export {
   createConsentRecord,
   isCategoryAllowed,
   isConsentCurrent,
-  noOptionalCategories,
   optionalCategoriesInUse,
   parseConsentRecord,
   serializeConsentRecord,
@@ -22,7 +21,6 @@ export {
 } from './record';
 export { createConsentStore, resolveBrowserStorage, type ConsentChoices, type ConsentStore, type StorageLike } from './store';
 export { getDefaultConsentStore } from './default-store';
-export { loadScriptWhenConsented, whenConsented } from './gating';
 export {
   closeConsentSettings,
   isConsentSettingsOpen,
@@ -46,4 +44,3 @@ export const rejectNonEssential = (): ConsentRecord => getDefaultConsentStore().
 export const savePreferences = (choices: ConsentChoices): ConsentRecord => getDefaultConsentStore().savePreferences(choices);
 export const acknowledge = (): ConsentRecord => getDefaultConsentStore().acknowledge();
 export const withdraw = (): ConsentRecord => getDefaultConsentStore().withdraw();
-export const clearConsent = (): void => getDefaultConsentStore().clear();

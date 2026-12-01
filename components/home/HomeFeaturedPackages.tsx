@@ -6,13 +6,12 @@ import { ArrowRight, ChevronRight, Check } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { buttonClassName } from '@/components/ui/Button';
-import { getLocalizedPackages } from '@/lib/i18n/translations';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 
 export function HomeFeaturedPackages() {
-  const { t, language, isRTL } = useLanguage();
-  const featuredPackages = getLocalizedPackages(language)
+  const { t, isRTL, localizedPackages } = useLanguage();
+  const featuredPackages = localizedPackages
     .filter((pkg) => pkg.category === 'recreational')
     .slice(0, 3);
 

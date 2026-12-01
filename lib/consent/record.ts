@@ -107,8 +107,3 @@ export type ConsentMode = 'notice' | 'choice';
 export function consentMode(inUse: readonly ConsentCategory[] = CONSENT_CATEGORIES_IN_USE): ConsentMode {
   return optionalCategoriesInUse(inUse).length > 0 ? 'choice' : 'notice';
 }
-
-/** A fresh all-off set, handy for the dialog's initial toggle state. */
-export function noOptionalCategories(): ConsentCategories {
-  return { necessary: true, preferences: false, analytics: false, marketing: false };
-}

@@ -17,7 +17,7 @@ import type { Language } from '@/lib/i18n/translations';
 const ALL_LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 
 const BLOG_MEDIA_URLS: ReadonlySet<string> = new Set(
-  (JSON.parse(readFileSync(join(process.cwd(), 'lib/data/blog-posts.json'), 'utf-8')) as Array<{ coverImage?: string }>)
+  (JSON.parse(readFileSync(join(process.cwd(), 'public/data/blog-posts.json'), 'utf-8')) as Array<{ coverImage?: string }>)
     .map((p) => p.coverImage)
     .filter((u): u is string => typeof u === 'string' && u.length > 0)
 );

@@ -51,6 +51,7 @@ export class ReviewsNotConfiguredError extends Error {
 let memo: { readAt: number; snapshot: StoredReviewsSnapshot | null } | null = null;
 let liveWindow: { windowId: string; snapshot: StoredReviewsSnapshot } | null = null;
 let liveInFlight: Promise<StoredReviewsSnapshot | null> | null = null;
+let liveRetryAfterMs = 0;
 
 function unavailableSnapshot(now: number, language: ReviewLanguage, reason: string): GoogleReviewsSnapshot {
   return {
@@ -83,19 +84,24 @@ async function storedSnapshot(now: number): Promise<StoredReviewsSnapshot | null
   return snapshot;
 }
 
+/** Cooldown after a live Google Places error so outages do not hammer Google on every visitor request. */
+const LIVE_ERROR_RETRY_BACKOFF_MS = 5 * 60_000;
+
 /**
  * One Google read per process per 06:00/17:00 Israel window, shared by concurrent requests. A
- * refused read keeps the previous window's snapshot (stale beats empty); the first read in a cold
- * process that Google refuses yields null.
+ * refused read keeps the previous window's snapshot (stale beats empty) and backs off for 5 minutes;
+ * the first read in a cold process that Google refuses yields null.
  */
 async function liveWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | null> {
   const key = configuredPlacesKey();
   if (!key) return null;
   const windowId = snapshotWindowId(new Date(now));
   if (liveWindow?.windowId === windowId) return liveWindow.snapshot;
+  if (liveRetryAfterMs > now) return liveWindow?.snapshot ?? null;
   if (liveInFlight) return liveInFlight;
   liveInFlight = fetchNewestGoogleReviews({ key, translationKey: configuredTranslationKey(), now: new Date(now) })
     .then((snapshot) => {
+      liveRetryAfterMs = 0;
       liveWindow = {
         windowId,
         snapshot: { ...snapshot, source: `${snapshot.source} (read by this server for the ${windowId} Israel window; no snapshot store)` },
@@ -103,6 +109,7 @@ async function liveWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | 
       return liveWindow.snapshot;
     })
     .catch((error: unknown) => {
+      liveRetryAfterMs = now + LIVE_ERROR_RETRY_BACKOFF_MS;
       console.warn('Google reviews window read failed; serving the previous window if any', error instanceof Error ? error.message : error);
       return liveWindow?.snapshot ?? null;
     })
@@ -150,6 +157,7 @@ export async function refreshGoogleReviewsSnapshot(now = new Date()): Promise<St
   await saveReviewsSnapshot(snapshot);
   memo = { readAt: now.getTime(), snapshot };
   liveWindow = null;
+  liveRetryAfterMs = 0;
   return snapshot;
 }
 

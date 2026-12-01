@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FlightAddon, PilotExperienceLevel, SimulatorPackage } from '@/types';
-import { MINIMUM_ROUTE_REQUEST_MINUTES } from '@/lib/data/experience-routes';
+import { MINIMUM_ROUTE_REQUEST_MINUTES } from '@/lib/data/on-request-route-index';
 import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
 import { isWixSubscriptionBookingPackageId } from '@/lib/wix/subscription-redemption';
 import {

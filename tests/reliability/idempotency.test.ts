@@ -23,7 +23,7 @@ interface BootstrapBody {
 }
 
 afterEach(() => {
-  vi.doUnmock('@sendgrid/mail');
+  vi.doUnmock('@/lib/sendgrid-transport');
 });
 
 const loadMemberApp = (member: VerifiedMemberIdentity = SEEDED_GUEST) =>

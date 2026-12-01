@@ -4,6 +4,7 @@ import { israelToday } from '@/lib/scheduler/israel-clock';
 const mocks = vi.hoisted(() => ({
   getAvailableSlots: vi.fn(),
   getWixCapacityPreservingSlots: vi.fn(),
+  getWixCapacityPreservingSlotsWithSummary: vi.fn(),
 }));
 
 vi.mock('@/lib/db/store', () => ({
@@ -12,6 +13,7 @@ vi.mock('@/lib/db/store', () => ({
 vi.mock('@/lib/wix', () => ({
   isWixAvailabilityAdapterEnabled: () => true,
   getWixCapacityPreservingSlots: mocks.getWixCapacityPreservingSlots,
+  getWixCapacityPreservingSlotsWithSummary: mocks.getWixCapacityPreservingSlotsWithSummary,
 }));
 
 import { GET } from '@/app/api/slots/route';
@@ -25,6 +27,7 @@ function request(query: string, headers: Record<string, string> = {}) {
 beforeEach(() => {
   mocks.getAvailableSlots.mockReset();
   mocks.getWixCapacityPreservingSlots.mockReset();
+  mocks.getWixCapacityPreservingSlotsWithSummary.mockReset();
   resetInMemoryRateLimitsForTests();
   resetWixCheckoutStartFallbackForTests();
 });
@@ -70,26 +73,47 @@ describe('GET /api/slots package-specific Wix authority', () => {
     });
   });
 
-  it('reports only the selected Wix package capacity when the client requests the summary', async () => {
-    mocks.getWixCapacityPreservingSlots.mockResolvedValue([
-      { available: false, dynamicPriceIls: 690, basePriceIls: 690 },
-      { available: true, dynamicPriceIls: 0, basePriceIls: 450 },
-      { available: true, dynamicPriceIls: 600, basePriceIls: 690 },
-    ]);
+  it('reports all sellable Wix package durations when the client requests the summary so Step 2 upgrades fit', async () => {
+    mocks.getWixCapacityPreservingSlotsWithSummary.mockResolvedValue({
+      slots: [
+        { available: false, dynamicPriceIls: 690, basePriceIls: 690 },
+        { available: true, dynamicPriceIls: 0, basePriceIls: 450 },
+        { available: true, dynamicPriceIls: 600, basePriceIls: 690 },
+      ],
+      durationAvailability: {
+        30: { availableCount: 4, minPriceIls: 450 },
+        45: { availableCount: 0, minPriceIls: 0 },
+        60: { availableCount: 2, minPriceIls: 450 },
+        90: { availableCount: 2, minPriceIls: 850 },
+        120: { availableCount: 1, minPriceIls: 1090 },
+      },
+    });
 
     const response = await GET(request('packageId=pkg-captain-60&duration=60&includeEfficiency=true'));
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
-      durationAvailability: { 60: { availableCount: 2, minPriceIls: 450 } },
+      durationAvailability: {
+        30: { availableCount: 4, minPriceIls: 450 },
+        60: { availableCount: 2, minPriceIls: 450 },
+        90: { availableCount: 2, minPriceIls: 850 },
+        120: { availableCount: 1, minPriceIls: 1090 },
+      },
       wixBookingsAuthoritative: true,
     });
   });
 
   it('keys native add-on capacity by the upgraded duration grid the client requested', async () => {
-    mocks.getWixCapacityPreservingSlots.mockResolvedValue([
-      { available: true, dynamicPriceIls: 850, basePriceIls: 690 },
-    ]);
+    mocks.getWixCapacityPreservingSlotsWithSummary.mockResolvedValue({
+      slots: [{ available: true, dynamicPriceIls: 850, basePriceIls: 690 }],
+      durationAvailability: {
+        30: { availableCount: 3, minPriceIls: 450 },
+        45: { availableCount: 0, minPriceIls: 0 },
+        60: { availableCount: 2, minPriceIls: 690 },
+        90: { availableCount: 2, minPriceIls: 850 },
+        120: { availableCount: 1, minPriceIls: 1090 },
+      },
+    });
 
     const response = await GET(
       request('packageId=pkg-captain-60&duration=90&addonIds=addon-cold-dark&includeEfficiency=true')

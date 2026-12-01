@@ -86,7 +86,7 @@ export async function PATCH(request: Request) {
 
   try {
     const { id, status, startTime } = parsed.data;
-    if (startTime) {
+    if (startTime && status !== 'cancelled') {
       await store.assertRescheduleAllowed(id, startTime);
     } else if (status && status !== 'cancelled') {
       // Reactivating a cancelled booking re-occupies its departure, which may have been re-sold.
@@ -95,11 +95,9 @@ export async function PATCH(request: Request) {
       if (current.status === 'cancelled') await store.assertRescheduleAllowed(id, current.startTime);
     }
 
-    let updated: Booking | undefined;
-    if (startTime) updated = await store.updateBookingTime(id, startTime);
-    if (status) updated = await store.updateBookingStatus(id, status);
+    const updated = await store.updateBooking(id, { status, startTime });
     if (!updated) return NextResponse.json({ error: 'Booking not found' }, { status: 404 });
-    return NextResponse.json(updated);
+    return NextResponse.json(updated, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     if (error instanceof RecordNotFoundError) {
       return NextResponse.json({ error: error.message }, { status: 404 });

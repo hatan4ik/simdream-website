@@ -113,12 +113,14 @@ export async function consumeRateLimit(rule: RateLimitRule): Promise<RateLimitDe
 
   try {
     const admin = requireSupabaseAdmin();
-    const { data, error } = await admin.rpc('consume_rate_limit', {
-      p_scope: rule.scope,
-      p_subject_hash: subjectHash,
-      p_window_seconds: rule.windowSeconds,
-      p_limit: rule.limit,
-    });
+    const { data, error } = await admin
+      .rpc('consume_rate_limit', {
+        p_scope: rule.scope,
+        p_subject_hash: subjectHash,
+        p_window_seconds: rule.windowSeconds,
+        p_limit: rule.limit,
+      })
+      .abortSignal(AbortSignal.timeout(AUTH_READ_TIMEOUT_MS));
     if (error || !Array.isArray(data) || data.length !== 1) throw new RateLimitUnavailableError();
     const result = data[0] as { allowed?: unknown; retry_after_seconds?: unknown };
     if (typeof result.allowed !== 'boolean' || !Number.isFinite(Number(result.retry_after_seconds))) {
