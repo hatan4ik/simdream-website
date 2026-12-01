@@ -5,7 +5,7 @@ The **single canonical architecture and reconstruction document** for this repos
 - **Phase 1, codebase analysis**: what the system is, how it is built, and why.
 - **Phase 2, the Genesis Prompt**: a self-contained prompt that instructs an AI coding agent to rebuild this exact system from scratch.
 
-<!-- GENESIS-SOURCE-FINGERPRINT: sha256:b3fa997c84e9ee6c74e02244c55f4ad01072f3c3299e141c56aba4865ef0114d -->
+<!-- GENESIS-SOURCE-FINGERPRINT: sha256:c388356014f372730c2b383690d2eaffcdb192b4036beca0d9f13da315c3b392 -->
 
 ## Verification contract
 
@@ -343,7 +343,7 @@ Add 3 curated one-click combos. Localize every package and add-on in all seven l
 #### Admin
 
 - `proxy.ts` guards `/admin/:path*` with HTTP Basic auth, compared in constant time. Answer 503 if unconfigured and 401 with `WWW-Authenticate` if wrong.
-- Admin mutations require a same-origin `Origin`. Compare canonical origins: request URL, `NEXT_PUBLIC_APP_URL`, and Host or X-Forwarded-Host/Proto, lowercased with default ports stripped. Reject hosts containing userinfo or a path.
+- Admin mutations and same-origin public POST routes require a same-origin `Origin` (`lib/security/same-origin.ts`). Compare canonical origins: request URL, `NEXT_PUBLIC_APP_URL`, and Host or non-empty X-Forwarded-Host/Proto, lowercased with default ports stripped. When the runtime received the request over internal `http:` on the standard port (behind a TLS-terminating proxy such as Wix Managed Hosting), also accept the same hostname's `https:` counterpart; never downgrade `https:` to `http:`, and reject hosts containing userinfo or a path.
 - Pages:
   - dispatch board with KPIs, date picker, day blocks and the gap-collision tester;
   - bookings manifest with reschedule and cancel;

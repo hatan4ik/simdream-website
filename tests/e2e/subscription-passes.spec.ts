@@ -57,6 +57,24 @@ test.describe('PRO tracks live on /pro only', () => {
       await expect(page.locator(`[data-subscription-pass="${track.id}"]`)).toHaveCount(0);
     }
   });
+
+  test('submits a same-origin POST to /api/subscriptions/checkout without 403 when clicking Start this PRO track', async ({ page }) => {
+    await preferLanguage(page, 'en');
+    await page.goto('/pro');
+
+    const responsePromise = page.waitForResponse(
+      (res) => res.url().includes('/api/subscriptions/checkout') && res.request().method() === 'POST'
+    );
+    await page
+      .locator('[data-pro-tracks] [data-subscription-pass="pro-interview-3x90"] [data-action="buy-subscription"]')
+      .click();
+    const res = await responsePromise;
+    expect(res.status()).toBe(200);
+    const body = (await res.json()) as { planId?: string; checkoutUrl?: string };
+    expect(body.planId).toBe('pro-interview-3x90');
+    expect(body.checkoutUrl).toBeTruthy();
+    await expect(page).toHaveURL(/\/contact\?subject=subscription&plan=pro-interview-3x90|wix/);
+  });
 });
 
 test.describe('dedicated flight subscription portal', () => {

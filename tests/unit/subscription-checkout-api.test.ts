@@ -239,4 +239,52 @@ describe('/api/subscriptions/checkout input channels and failure paths', () => {
     expect(res.status).toBe(303);
     expect(res.headers.get('location')).toBe('https://checkout.wix.com/plan-789');
   });
+
+  it('accepts a browser HTTPS same-origin POST behind Wix TLS-terminating HTTP proxy', async () => {
+    vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValue('wix-plan-pro-3x90');
+    vi.spyOn(wixModule, 'createPlanCheckoutUrl').mockResolvedValue('https://checkout.wix.com/pro-3x90');
+
+    const host = 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+    for (const extraHeaders of [
+      {} as Record<string, string>,
+      { 'x-forwarded-proto': 'http', 'x-forwarded-host': '' },
+    ]) {
+      const req = new NextRequest(`http://${host}/api/subscriptions/checkout`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          host,
+          origin: `https://${host}`,
+          'sec-fetch-site': 'same-origin',
+          ...extraHeaders,
+        },
+        body: JSON.stringify({ planId: 'pro-interview-3x90', language: 'en' }),
+      });
+
+      const res = await POST(req);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({
+        planId: 'pro-interview-3x90',
+        wixConnected: true,
+        checkoutUrl: 'https://checkout.wix.com/pro-3x90',
+      });
+    }
+  });
+
+  it('still rejects a cross-origin browser POST behind the TLS-terminating HTTP proxy', async () => {
+    const host = 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+    const req = new NextRequest(`http://${host}/api/subscriptions/checkout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        host,
+        origin: 'https://attacker.example',
+        'sec-fetch-site': 'cross-site',
+      },
+      body: JSON.stringify({ planId: 'pro-interview-3x90', language: 'en' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+  });
 });

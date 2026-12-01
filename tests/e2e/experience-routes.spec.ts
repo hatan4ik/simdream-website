@@ -84,4 +84,32 @@ test.describe('experience flights route catalog', () => {
     await expect(page.locator('[data-booking-duration="30"]')).toHaveCount(0);
     await expect(page.locator('[data-booking-duration="60"]')).toBeVisible();
   });
+
+  test('links every Flight Adventure directly to its matching checkout package in /book', async ({ page }) => {
+    await page.goto('/experiences');
+    const slugByMinutes: Record<45 | 60 | 90, string> = {
+      45: 'daytime-promo-45',
+      60: 'captains-command-60',
+      90: 'ultimate-aviator-90',
+    };
+
+    for (const adventure of ADVENTURES) {
+      const card = page.locator(`[data-adventure="${adventure.id}"]`);
+      const primaryLink = card.locator('[data-ui-control="button"]');
+      await expect(primaryLink).toHaveAttribute(
+        'href',
+        `/book?package=${slugByMinutes[adventure.minimumSessionMinutes]}&adventure=${adventure.id}`
+      );
+    }
+
+    const etopsCard = page.locator('[data-adventure="adventure-etops-crossing"]');
+    await follow(
+      etopsCard.locator('[data-ui-control="button"]'),
+      /\/book\?package=ultimate-aviator-90&adventure=adventure-etops-crossing$/
+    );
+    await expect(page.locator('[data-adventure-booking-intent="adventure-etops-crossing"]')).toContainText(
+      'Transatlantic ETOPS Crossing'
+    );
+    await expect(page.locator('[data-booking-duration="90"]')).toBeVisible();
+  });
 });

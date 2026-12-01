@@ -148,6 +148,7 @@ function BookContent() {
       <RouteIntentBanner
         selectedRoute={intent.selectedRoute}
         requestedRoute={intent.requestedRoute}
+        selectedAdventure={intent.selectedAdventure}
         selectedRouteAddon={selection.selectedRouteAddon}
         hasSelectedRouteAddon={selection.hasSelectedRouteAddon}
         isNoiseFreeBooking={isNoiseFreeBooking}

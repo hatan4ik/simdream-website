@@ -240,10 +240,37 @@ async function checkServedHtml(base, context) {
   }
 }
 
+async function checkSameOriginCheckout(base, context) {
+  for (const planId of ['pro-interview-3x90', 'flight-foundations-5x60']) {
+    await sleep(PAUSE_MS);
+    const response = await context.request.post(`${base}/api/subscriptions/checkout`, {
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: base,
+        'Sec-Fetch-Site': 'same-origin',
+      },
+      data: { planId, language: 'en' },
+    });
+    guard429(response);
+    const body = await response.json().catch(() => ({}));
+    const ok =
+      response.status() === 200 &&
+      body.wixConnected === true &&
+      typeof body.checkoutUrl === 'string' &&
+      !body.checkoutUrl.includes('/contact');
+    record(
+      'checkout',
+      `same-origin POST /api/subscriptions/checkout (${planId})`,
+      ok,
+      `HTTP ${response.status()}, wixConnected=${String(body.wixConnected)}`
+    );
+  }
+}
+
 async function main() {
   const base = assertStagingUrl(DEFAULT_BASE_URL);
   const arg = (name) => process.argv.find((value) => value.startsWith(`--${name}=`))?.split('=')[1];
-  const only = new Set((arg('only') ?? 'cookie,article,loop,index,legal,html').split(','));
+  const only = new Set((arg('only') ?? 'cookie,article,loop,index,legal,html,checkout').split(','));
   const articles = (arg('article') ?? DEFAULT_ARTICLES.join(',')).split(',');
   console.log(`Staging content verification against ${base}`);
 
@@ -263,6 +290,7 @@ async function main() {
       }
     }
     if (only.has('html')) await checkServedHtml(base, context);
+    if (only.has('checkout')) await checkSameOriginCheckout(base, context);
     await context.close();
   } finally {
     await browser.close();
