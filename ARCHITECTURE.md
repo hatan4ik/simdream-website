@@ -60,7 +60,7 @@ flowchart TD
     subgraph RoutingLayer["Edge Routing and Next.js 16 App Router"]
         EdgeProxy["Edge Security & Locale Proxy (proxy.ts)<br/>Strict CSP Nonce Injection • Locale Rewriting (/en, /fr)<br/>Admin HTTP Basic Guard with 429 Lockout Preflight (requireAdmin)"]
         CanonicalRedirects["Configured 301 Permanent Redirects (8)<br/>/simulator and /training -> /pro • /aerophobia -> /fear-of-flying<br/>/book-online -> /book • /לקנות-כמתנה -> /vouchers<br/>/cooperation -> /workshops • /pricing-plans/list -> /subscriptions • /blog/:slug -> /post/:slug"]
-        PublicPages["Public Pages (20 Routes)<br/>/ (Home Route Gate with 6 Intent Funnels) • /about • /pro • /experiences • /book • /book/success<br/>/offers • /subscriptions • /subscriptions/thank-you • /workshops<br/>/vouchers • /ground-school • /contact • /rules • /privacy-policy<br/>/refund • /fear-of-flying • /blog • /post/(segments)"]
+        PublicPages["Public Pages (20 Routes)<br/>/ (Home Route Gate with 6 Intent Funnels) • /about • /pro • /experiences • /book • /book/success<br/>/offers • /subscriptions • /subscriptions/thank-you • /workshops • /simulator (redirect)<br/>/vouchers • /ground-school • /contact • /rules • /privacy-policy<br/>/refund • /fear-of-flying • /blog • /post/(segments)"]
         MemberPages["Member Area (5 Routes)<br/>/dashboard • /login • /wix/members/callback<br/>Legacy /auth/callback • /auth/reset-password"]
         AdminPages["Admin Dispatch Command Center (4 Routes)<br/>/admin • /admin/bookings • /admin/vouchers • /admin/workshops"]
     end
@@ -78,7 +78,7 @@ flowchart TD
         SubscriptionAPIs["Subscription Checkout API<br/>POST and GET /api/subscriptions/checkout<br/>Throttled 10/10m per client address"]
         MemberAPIs["Member Profile and Receipts<br/>GET /api/my-bookings • GET /api/my-bookings/(ref)/receipt<br/>POST /api/membership/bootstrap"]
         ContentAPIs["Content, Offers and Diagnostics APIs<br/>GET /api/blog • GET /api/offers/capabilities • GET /api/diagnostics/client-address"]
-        OperationsAPIs["Operational and Customer APIs<br/>GET/POST/PATCH /api/bookings • GET/POST/PATCH /api/vouchers<br/>POST /api/contact • GET/POST/PATCH /api/ground-school/inquiries<br/>GET/POST /api/refund-requests • POST /api/refund-requests/lookup<br/>GET/POST /api/reviews • POST /api/reviews/refresh • POST /api/workshops"]
+        OperationsAPIs["Operational and Customer APIs<br/>GET/POST/PATCH /api/bookings • GET/POST/PATCH /api/vouchers<br/>POST /api/contact • GET/POST/PATCH /api/ground-school/inquiries<br/>GET/POST /api/refund-requests • POST /api/refund-requests/lookup<br/>GET/POST /api/reviews • POST /api/reviews/refresh • GET/POST/PATCH /api/workshops"]
         AdminAPIs["Admin Optimization APIs<br/>GET /api/admin/schedule-efficiency<br/>POST /api/admin/schedule-optimization"]
         WixAPIs["Wix Pricing, Verification and Booking APIs<br/>POST /api/wix/bookings/checkout (throttled 30/10m)<br/>POST /api/wix/vouchers/verify (read-only, throttled 20/10m)<br/>POST /api/wix/birthday/claim<br/>POST /api/wix/birthday-pricing/v1/calculate-price"]
     end
@@ -127,7 +127,7 @@ flowchart TD
 ### Edge Security & Request Proxy boundary (`proxy.ts`)
 
 Next.js 16 request routing, security enforcement, and locale handling are anchored in [`proxy.ts`](proxy.ts) at the repository root:
-1. **Per-Request Content Security Policy (CSP)**: Generates a cryptographically strong UUID base64 nonce (`x-nonce`) for every HTML document request, binding `script-src 'self' 'nonce-{nonce}' 'strict-dynamic'` while allowing necessary image hosts (`lh3.googleusercontent.com`, `static.wixstatic.com`), connect hosts (`*.supabase.co`, `www.wixapis.com`, `edge.wixapis.com`), and Google Maps frames.
+1. **Per-Request Content Security Policy (CSP)**: Generates a cryptographically strong UUID base64 nonce (`x-nonce`) for every HTML document request, binding `script-src 'self' 'nonce-{nonce}' 'strict-dynamic'` while allowing necessary image hosts (`lh3.googleusercontent.com`, `static.wixstatic.com`), media hosts (`'self'`, `https://video.wixstatic.com`), connect hosts (`*.supabase.co`, `www.wixapis.com`, `edge.wixapis.com`, plus conditional Keploy collector `connect-src`/`worker-src` when `NEXT_PUBLIC_KEPLOY_ENABLED=true`), and Google Maps frames.
 2. **Wix Multilingual Locale Routing**: Normalizes secondary locale URL paths (`/en/...`, `/fr/...`, etc.) to the internal Next.js route tree while setting the `x-simdream-locale` request header, isolating directionality and page state without duplicate routing trees.
 3. **Admin Shell Protection**: Matches the `/admin` route family (`/admin`, `/admin/*`, `/admin.rsc`, and Next.js data routes) and enforces server-side HTTP Basic authentication via `requireAdmin(request)` before any page or handler evaluates. Before verifying credentials, `requireAdmin` checks `addressLockout` using non-consuming `peekRateLimit` on `admin-login-ip` (12 failed attempts per 15 minutes). If the client address is locked out, it responds with HTTP 429 even if the correct password was supplied.
 
@@ -151,10 +151,10 @@ The observer is strictly optional and non-blocking: disabled is the default; Wix
 
 ### Wix Pricing Plans & flight subscriptions checkout boundary
 
-Flight tracks are single-payment, 12-month commercial packages: four consumer tracks (`flight-foundations-5x60`, `advanced-captain-5x90`, `atpl-concepts-10x60`, `airline-readiness-10x90`, sold on `/subscriptions`) and two PRO tracks (`pro-interview-3x90`, `pro-interview-5x60`, sold on `/pro#pro-tracks` only). Checkout does not run through the one-off simulator slot booking engine:
+Flight tracks are single-payment, 12-month commercial packages: four consumer tracks (`flight-foundations-5x60`, `advanced-captain-5x90`, `atpl-concepts-10x60`, `airline-readiness-10x90`, sold on `/subscriptions` and the `/experiences` Flight Tracks tab) and two PRO tracks (`pro-interview-3x90`, `pro-interview-5x60`, sold on `/pro#pro-tracks` only), all wired through the shared `components/subscriptions/useSubscriptionCheckout.ts` hook. Checkout does not run through the one-off simulator slot booking engine:
 1. `POST /api/subscriptions/checkout` receives the validated subscription pass ID.
 2. `lib/wix/plans.ts` resolves the matching Wix Pricing Plan (checking the static `WIX_PLAN_IDS` map, populated by the six individual `WIX_PLAN_ID_*` environment variables, then dynamically scanning live public plans by price and title pattern).
-3. `createPlanCheckoutUrl()` calls `@wix/redirects` `client.redirects.createRedirectSession({ paidPlansCheckout: { planId } })` with `thankYouPageUrl: /subscriptions/thank-you` and `postFlowUrl: /subscriptions`.
+3. `createPlanCheckoutUrl()` calls `@wix/redirects` `client.redirects.createRedirectSession({ paidPlansCheckout: { planId } })` with `thankYouPageUrl: /subscriptions/thank-you` and `postFlowUrl` set via `subscriptionPassReturnPath(pass)` (`/pro#pro-tracks` for PRO tracks or `/subscriptions#<id>` for consumer tracks).
 4. If a plan is not yet published in Wix, the API gracefully falls back to Captain Dispatch (`/contact?subject=subscription&plan=...&notice=dispatch_assisted`) rather than failing closed with HTTP 500.
 
 ---
@@ -214,8 +214,8 @@ flowchart TD
         ResolveGrid --> Step3Rec
     end
 
-    subgraph SubscriptionFlow["Annual Subscriptions Flow (/subscriptions)"]
-        DetectPackage -->|category = subscriptions| SubConfig["Display 4 Consumer and 2 PRO Tracks<br/>12-Month Validity - Airline Pilot Coaching"]
+    subgraph SubscriptionFlow["Flight Tracks Checkout Flow (/subscriptions, /experiences, /pro#pro-tracks)"]
+        DetectPackage -->|category = subscriptions| SubConfig["Display 4 Consumer Tracks (/subscriptions & /experiences)<br/>and 2 PRO Tracks (/pro#pro-tracks) — Airline Pilot Coaching"]
         SubConfig --> SubAction["User clicks Buy Subscription"]
         SubAction --> SubCheckout["POST /api/subscriptions/checkout"]
     end
@@ -385,7 +385,7 @@ sequenceDiagram
 sequenceDiagram
     autonumber
     actor Customer as Customer / Pilot
-    participant Browser as Storefront (/subscriptions or /pro)
+    participant Browser as Storefront (/subscriptions, /experiences or /pro)
     participant API as Next.js API (/api/subscriptions/checkout)
     participant WixClient as Wix Client (lib/wix/plans.ts)
     participant Wix as Wix Headless (Pricing Plans V3)
@@ -495,7 +495,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 175 suites and TypeScript strict"]
+    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 202 files (3,822 tests) and TypeScript strict"]
     Gate1 --> Gate2["2. Sandboxed Production Build<br/>Isolated build to .next-test directory"]
     Gate2 --> Gate3["3. Real Browser Validation<br/>Playwright across 5 browsers and Axe-Core A11y"]
     Gate3 --> Gate4["4. Load and Web Vitals<br/>Autocannon concurrency and Lighthouse CWV"]
@@ -512,7 +512,7 @@ flowchart TD
 
     subgraph Stage1["1. Static and Fast Unit Verification (Vitest)"]
         Typecheck["TypeScript Strict Check via tsc --noEmit"]
-        UnitTests["Vitest Projects (175 Suites, 3500+ Tests)<br/>Scheduling math and mission manifests<br/>i18n key parity and unicode purity<br/>Member auth ownership contracts<br/>Wix catalog and plans resolution"]
+        UnitTests["Vitest Projects (202 Files, 3,822 Tests)<br/>Scheduling math and mission manifests<br/>i18n key parity and unicode purity<br/>Member auth ownership contracts<br/>Wix catalog and plans resolution"]
     end
 
     subgraph Stage2["2. Build and Artifact Verification"]
