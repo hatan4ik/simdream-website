@@ -48,7 +48,7 @@ Production-grade website, multi-step booking engine, Amazon-style flight storefr
    - **Outbound fetch deadlines & concurrency (`lib/http/timeouts.ts`, `lib/booking/after-response.ts`)**: idempotent outbound reads carry deadlines (5s member token, 8s Wix/Google, 20s availability query); `POST /api/checkout` starts member verification and voucher resolution concurrently with slot checking; and voucher-funded confirmation emails run through `runBoundedBestEffort()` (3s bounded await before flushing so Workers without a durable `waitUntil` do not drop mail).
    - **Zero-Duplication Calendar-First 3-Step Flow**:
      - Landing on `/book` (from the Navbar, Homepage, or `/experiences?package=...`) opens the **Smart Calendar immediately as Step 1** (`Step 1: Date, Duration & Departure Slot` &rarr; `Step 2: Cockpit Upgrades & Mission Add-Ons` &rarr; `Step 3: Pilot Manifest & Payment`).
-   - **Core Reservation Mapping (Under the Hood)**: capacity is reserved through the server's canonical duration map (`30m -> 45m`, `45m -> 60m`, `60m -> 75m`, `90m -> 105m`, `120m -> 150m`); integrations must not infer the buffer themselves.
+   - **Core Reservation Mapping (Under the Hood)**: capacity is reserved through the server's canonical duration map (`30m -> 45m`, `45m -> 60m`, `60m -> 75m`, `90m -> 105m`, `120m -> 150m`, `240m -> 255m`); integrations must not infer the buffer themselves.
    - **Tariff Matrix & Promotional Tier Upgrade Ladder**:
      - `30 min Discovery Flight` (`45m` block): `₪450` (Guided takeoff, hands-on flight and landing; customizable in Step 2).
      - `45 min Promo` (`60m` block): `₪490` (`₪8.17/min` — available Sunday–Tuesday, departures 10:00–18:00; outside that window it remains visible with zero available slots rather than disappearing).
@@ -130,16 +130,17 @@ Production-grade website, multi-step booking engine, Amazon-style flight storefr
     - **Operations & Facility Hub ([`/contact`](app/(public)/contact/page.tsx))**: Live transit directions (Yehudit Light Rail Red Line, HaShalom Train Station, paid parking), operating hours (Sun–Sat 09:00–24:00), minimum pilot age 10+, and verified contact lines (`055-507-1307`, `desk@simdream.co.il`).
     - **Legal Compliance Pages**: Integrated flight simulator safety regulations ([`/rules`](app/(public)/rules/page.tsx)) and privacy policies ([`/privacy-policy`](app/(public)/privacy-policy/page.tsx)).
 
-13. **Dedicated Annual Flight Subscriptions Portal ([`/subscriptions`](app/(public)/subscriptions/page.tsx)) & Wix Pricing Plans Checkout**:
-    - **Customer-Centric Learning Portal**: Dedicated 7-language hub (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) designed to communicate the value of structured captain-led progression over 12 months with savings up to ₪2,550.
-    - **4 Structured Subscription Tracks**:
+13. **Flight Tracks & Wix Pricing Plans Checkout ([`/subscriptions`](app/(public)/subscriptions/page.tsx), `/experiences`, and `/pro#pro-tracks`)**:
+    - **Customer-Centric Learning Portal**: Dedicated 7-language hub (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) designed to communicate the value of structured captain-led progression with savings up to ₪2,550 (shared checkout hook `useSubscriptionCheckout` across `/subscriptions`, `/experiences` Flight Tracks tab, and `/pro#pro-tracks`).
+    - **6 Structured Flight Tracks (4 Consumer + 2 PRO)**:
       - **Flight Foundations 5 × 60 min** (`₪2,750`): Cockpit orientation, FMS logic, crosswind and ILS foundations.
       - **Advanced Captain 5 × 90 min** (`₪3,390`): SOP rationale, instruments, abnormal situations, and captain judgement.
       - **Flight Deck Mastery & Systems 10 × 60 min** (`₪4,850`): Systems, planning, navigation, CRM and practical cockpit decision-making.
       - **Captains' Course 10 × 90 min** (`₪5,950`): A complete captain-led progression from planning to a full mission debrief.
+      - **PRO Tracks (`/pro#pro-tracks`)**: **Airline Interview Prep 3 × 90 PRO** (`₪2,565`) and **Airline Interview Prep 5 × 60 PRO** (`₪4,165`).
     - **Educational Integrity**: Strict Boeing flight deck and ICAO procedures; clear disclosure that Flight Deck Mastery & Systems and Captains' Course are educational coaching, not flight hours or airline employment credit.
     - **Direct Wix Pricing Plans Checkout (`/api/subscriptions/checkout`)**:
-      - 1-click **"Buy Subscription" / "רכישת מנוי"** action generating hosted checkout redirect sessions via `@wix/redirects` (`createRedirectSession({ paidPlansCheckout })`).
+      - 1-click **"Start this track" / "להתחיל את המסלול הזה"** action generating hosted checkout redirect sessions via `@wix/redirects` (`createRedirectSession({ paidPlansCheckout })`).
       - Dynamic plan resolution matching public Wix Pricing Plans by price or session pattern, with graceful fallback to Captain Dispatch.
       - Post-checkout confirmation on [`/subscriptions/thank-you`](app/(public)/subscriptions/thank-you/page.tsx) with order reference and session scheduling guides.
 
@@ -313,7 +314,7 @@ The GitHub Actions pipeline is the release path for the Wix-managed frontend. Se
 
 1. Merge an approved pull request to `main`; after all quality gates pass, GitHub creates an immutable Wix preview for that commit while the repository variable `WIX_PREVIEW_CI_ENABLED` is `true` (the `wix-preview` job in `ci.yml`).
 2. Release Please opens a calculated SemVer release PR. It explicitly runs the same Verify workflow against that candidate; accept the preview and merge only after the candidate checks are green.
-3. GitHub creates the immutable SemVer tag, proves that the exact SHA already passed the full `Verify` matrix on `main`, reruns deterministic source and production-build checks on the tag, waits for `wix-production` approval, publishes through the Wix CLI, and smoke-checks `/`, `/book`, and `/vouchers`, then `/` with a `Cookie` header and a translated blog article (see `docs/GITHUB_WIX_CICD.md`).
+3. GitHub creates the immutable SemVer tag, proves that the exact SHA already passed the full `Verify` matrix on `main`, reruns deterministic source and production-build checks on the tag, waits for `wix-production` approval, publishes through the Wix CLI, and smoke-checks `/`, `/book`, and `/vouchers`, then `/` with a `Cookie` header, a translated blog article, live `GET /api/slots`, and same-origin `POST /api/subscriptions/checkout` (see `docs/GITHUB_WIX_CICD.md`).
 4. Roll back a verified version entirely from **GitHub Actions → Roll back Wix production**. No laptop Wix CLI session is required.
 
 Release notes are generated in [`CHANGELOG.md`](CHANGELOG.md); the readable version-by-version index is [`RELEASES.md`](RELEASES.md). After a protected Wix publication succeeds, the matching immutable GitHub Release receives the tag commit, UTC publish time, Wix URL, workflow link and smoke-test outcome. It intentionally does not claim that separate Wix business configuration was activated.
