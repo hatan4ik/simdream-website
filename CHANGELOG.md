@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.12](https://github.com/hatan4ik/simdream-website/compare/v1.40.11...v1.40.12) (2026-12-01)
+
+
+### Bug Fixes
+
+* resolve audit findings 1-20 across Wix, auth, security, DB, and bundles ([#409](https://github.com/hatan4ik/simdream-website/issues/409)) ([cd84296](https://github.com/hatan4ik/simdream-website/commit/cd842965cccdc3489eff1758ef3e98dd9f8a6e7a))
+
 ## [1.40.11](https://github.com/hatan4ik/simdream-website/compare/v1.40.10...v1.40.11) (2026-11-30)
 
 
