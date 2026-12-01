@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getApplicationOrigin } from '@/lib/config/server-env';
 import { findSubscriptionPass, type SubscriptionPassId } from '@/lib/data/subscription-passes';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { createPlanCheckoutUrl, resolveWixPlanId } from '@/lib/wix';
 import { throttleWixCheckoutStart, wixCheckoutThrottledResponse } from '@/lib/wix/checkout-start-throttle';
 import { PRIMARY_WIX_LANGUAGE, isSupportedLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
@@ -13,6 +14,16 @@ export const dynamic = 'force-dynamic';
 const SUBSCRIPTION_CHECKOUT_MAX_BODY_BYTES = 16 * 1024;
 
 async function handleCheckout(req: NextRequest) {
+  if (req.method === 'POST') {
+    const crossOrigin = rejectCrossOrigin(req);
+    if (crossOrigin) return crossOrigin;
+  } else if (
+    req.headers.get('sec-fetch-site') === 'cross-site' &&
+    req.headers.get('sec-fetch-mode') !== 'navigate'
+  ) {
+    return NextResponse.json({ error: 'Cross-origin requests are not allowed.' }, { status: 403 });
+  }
+
   let planId = '';
   let wixMemberCheckout = false;
   let language: Language = PRIMARY_WIX_LANGUAGE;

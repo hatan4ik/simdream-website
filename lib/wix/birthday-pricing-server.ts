@@ -2,6 +2,7 @@ import 'server-only';
 
 import {
   applyBirthdayDiscount,
+  getBirthdayDiscountPercent,
   isBirthdayDiscountApplicablePackage,
   resolveBookingBirthday,
 } from '@/lib/discounts/birthday';
@@ -234,7 +235,7 @@ export async function calculateWixBookingPrice(
 
   // Birthday claim: the issuer has already checked the full birthday and age.
   // The price helper owns the policy percentage and exact whole-shekel rounding.
-  const discountPercent = claim.discountPercent ?? 15;
+  const discountPercent = (claim.discountPercent ?? getBirthdayDiscountPercent(packageId)) as PromotionDiscountPercent;
   const price = applyBirthdayDiscount(basePriceIls, discountPercent);
   return {
     ok: true,

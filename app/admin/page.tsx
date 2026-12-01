@@ -93,7 +93,7 @@ export default function AdminOverviewPage() {
     }
   };
 
-  const totalRevenue = bookings.reduce((sum, b) => sum + (b.totalIls || 0), 0);
+  const totalRevenue = bookings.reduce((sum, b) => sum + (b.status !== 'cancelled' && b.paymentStatus === 'paid' ? b.totalIls || 0 : 0), 0);
   const activeBookingsCount = bookings.filter((b) => b.status === 'confirmed').length;
   const newLeadsCount = inquiries.filter((i) => i.status === 'new').length;
   const dateBookings = bookings.filter(

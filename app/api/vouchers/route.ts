@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth/admin-guard';
 import { store } from '@/lib/db/store';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { adminVoucherRedemptionSchema, validationError, voucherVerificationSchema } from '@/lib/validation';
+import { UNKNOWN_CLIENT } from '@/lib/security/client-address';
 import { consumeRateLimit, rateLimitClientAddress, rateLimitHeaders, RateLimitUnavailableError } from '@/lib/security/rate-limit';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 
@@ -40,7 +41,12 @@ export async function POST(request: Request) {
   try {
     const client = rateLimitClientAddress(request);
     const [byClient, byCode] = await Promise.all([
-      consumeRateLimit({ scope: 'voucher-verify-ip', subject: client, limit: 20, windowSeconds: 15 * 60 }),
+      consumeRateLimit({
+        scope: 'voucher-verify-ip',
+        subject: client,
+        limit: client === UNKNOWN_CLIENT ? 60 : 20,
+        windowSeconds: 15 * 60,
+      }),
       consumeRateLimit({ scope: 'voucher-verify-code', subject: parsed.data.code, limit: 5, windowSeconds: 15 * 60 }),
     ]);
     const blocked = !byClient.allowed ? byClient : !byCode.allowed ? byCode : null;

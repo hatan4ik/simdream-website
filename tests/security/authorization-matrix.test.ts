@@ -123,7 +123,7 @@ const ROUTES: RouteCase[] = [
     label: 'POST /api/checkout',
     route: 'checkout',
     method: 'POST',
-    policy: 'public',
+    policy: 'public-same-origin',
     allowedStatus: 201,
     path: () => '/api/checkout',
     body: (ctx) => bookingCheckoutBody({ startTime: ctx.openSlotStart }),

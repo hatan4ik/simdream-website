@@ -16,6 +16,18 @@ const PUBLIC_BLOG_POSTS_PATH = path.join(process.cwd(), 'public', 'data', 'blog-
 let cachedPosts: readonly BlogPost[] | null = null;
 let inflightLoad: Promise<readonly BlogPost[]> | null = null;
 
+/** Test seam: clears the in-process blog corpus cache. */
+export function resetBlogPostsCacheForTests(): void {
+  cachedPosts = null;
+  inflightLoad = null;
+}
+
+function publicAssetsOrigin(): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, '');
+  if (configured && /^https?:\/\//i.test(configured)) return configured;
+  return FACILITY_INFO.primaryDomain;
+}
+
 function loadFromDiskSync(): readonly BlogPost[] {
   if (cachedPosts) return cachedPosts;
   try {
@@ -44,7 +56,7 @@ export async function loadBlogPosts(): Promise<readonly BlogPost[]> {
     }
 
     try {
-      const res = await fetch(`${FACILITY_INFO.primaryDomain}/data/blog-posts.json`, {
+      const res = await fetch(`${publicAssetsOrigin()}/data/blog-posts.json`, {
         cache: 'force-cache',
         signal: AbortSignal.timeout(3000),
       });
@@ -95,14 +107,19 @@ export function getFeaturedBlogPosts(limit = 3): readonly BlogPost[] {
 }
 
 /** Gets related posts sharing category or context, excluding the current post. */
-export function getRelatedBlogPosts(currentPost: BlogPost, limit = 3): readonly BlogPost[] {
-  const sameCategory = getAllBlogPosts().filter(
+export function getRelatedBlogPosts(
+  currentPost: BlogPost,
+  limit = 3,
+  posts: readonly BlogPost[] = getAllBlogPosts()
+): readonly BlogPost[] {
+  const ordered = posts.toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
+  const sameCategory = ordered.filter(
     (p) => p.id !== currentPost.id && p.category === currentPost.category
   );
   if (sameCategory.length >= limit) {
     return sameCategory.slice(0, limit);
   }
-  const others = getAllBlogPosts().filter(
+  const others = ordered.filter(
     (p) => p.id !== currentPost.id && p.category !== currentPost.category
   );
   return [...sameCategory, ...others].slice(0, limit);

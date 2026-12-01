@@ -44,6 +44,11 @@ export function setLocaleBundleFallbackForTests(resolver: ((lang: Language) => L
   testFallbackBundleResolver = resolver;
 }
 
+export function resetClientLocaleCacheForTests(): void {
+  clientBundleCache.clear();
+  inflightBundles.clear();
+}
+
 async function fetchLocaleBundle(lang: Language): Promise<LocaleBundle | null> {
   const cached = clientBundleCache.get(lang);
   if (cached) return cached;
@@ -169,10 +174,11 @@ export function LanguageProvider({
   }, [language, preferenceResolved]);
 
   const setLanguage = (lang: Language) => {
-    persistLanguagePreference(lang);
-    applyDocumentLanguage(lang);
+    const requestId = ++switchRequestRef.current;
     const cached = clientBundleCache.get(lang);
     if (cached) {
+      persistLanguagePreference(lang);
+      applyDocumentLanguage(lang);
       setActiveBundle(cached);
       setLanguageState(lang);
       return;
@@ -180,15 +186,18 @@ export function LanguageProvider({
     if (testFallbackBundleResolver) {
       const resolved = testFallbackBundleResolver(lang);
       clientBundleCache.set(lang, resolved);
+      persistLanguagePreference(lang);
+      applyDocumentLanguage(lang);
       setActiveBundle(resolved);
       setLanguageState(lang);
       return;
     }
-    const requestId = ++switchRequestRef.current;
-    setLanguageState(lang);
     void fetchLocaleBundle(lang).then((loaded) => {
       if (loaded && switchRequestRef.current === requestId) {
+        persistLanguagePreference(lang);
+        applyDocumentLanguage(lang);
         setActiveBundle(loaded);
+        setLanguageState(lang);
       }
     });
   };

@@ -44,6 +44,18 @@ const PUBLIC_SEO_JSON_PATH = path.join(process.cwd(), 'public', 'data', 'blog-se
 let cachedSeoData: CompactSeoByTid | null = null;
 let inflightLoad: Promise<CompactSeoByTid | null> | null = null;
 
+/** Test seam: clears the in-process blog SEO cache. */
+export function resetBlogSeoCacheForTests(): void {
+  cachedSeoData = null;
+  inflightLoad = null;
+}
+
+function publicAssetsOrigin(): string {
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, '');
+  if (configured && /^https?:\/\//i.test(configured)) return configured;
+  return FACILITY_INFO.primaryDomain;
+}
+
 function buildKeywords(lang: BlogSeoLang, shortSlug: string): string[] {
   return [...LANG_BASE_KEYWORDS[lang], shortSlug.replace(/-/g, ' ')];
 }
@@ -74,7 +86,7 @@ export async function loadBlogSeoData(): Promise<CompactSeoByTid | null> {
     }
 
     try {
-      const res = await fetch(`${FACILITY_INFO.primaryDomain}/data/blog-seo.json`, {
+      const res = await fetch(`${publicAssetsOrigin()}/data/blog-seo.json`, {
         cache: 'force-cache',
         signal: AbortSignal.timeout(3000),
       });

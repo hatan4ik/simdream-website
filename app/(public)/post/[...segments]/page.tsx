@@ -7,6 +7,7 @@ import {
   isBlogSeoLang,
 } from '@/lib/data/blog-short-slugs';
 import { getShortSlugMatch } from '@/lib/data/blog-legacy-slugs';
+import { loadBlogPosts } from '@/lib/data/blog-posts';
 import { buildBlogPostMetadata } from '@/lib/seo/blog-post-metadata';
 import { blogPostPath } from '@/lib/seo/site-routes';
 import { resolveBlogPost } from '@/lib/wix/blog';
@@ -76,11 +77,11 @@ export default async function PostCatchAllPage({ params }: PostCatchAllPageProps
       }
     }
 
-    const post = await resolveBlogPost(slug, 'he');
+    const [post, corpus] = await Promise.all([resolveBlogPost(slug, 'he'), loadBlogPosts()]);
     if (!post) {
       notFound();
     }
-    return <BlogPostPageView post={post} />;
+    return <BlogPostPageView post={post} corpus={corpus} />;
   }
 
   if (segments.length === 2) {
@@ -101,11 +102,11 @@ export default async function PostCatchAllPage({ params }: PostCatchAllPageProps
       }
     }
 
-    const post = await resolveBlogPost(slug!, lang);
+    const [post, corpus] = await Promise.all([resolveBlogPost(slug!, lang), loadBlogPosts()]);
     if (!post) {
       notFound();
     }
-    return <BlogPostPageView post={post} />;
+    return <BlogPostPageView post={post} corpus={corpus} />;
   }
 
   notFound();

@@ -9,7 +9,11 @@ function configuredSendgridApiKey(): string {
   return apiKey.startsWith('SG.') && !apiKey.includes('SG....') ? apiKey : '';
 }
 
-export const isSendgridConfigured = Boolean(configuredSendgridApiKey());
+export function isSendgridConfiguredNow(): boolean {
+  return Boolean(configuredSendgridApiKey());
+}
+
+export const isSendgridConfigured = isSendgridConfiguredNow();
 
 export function escapeHtml(value: string | number): string {
   return String(value)

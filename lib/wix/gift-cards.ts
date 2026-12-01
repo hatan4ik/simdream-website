@@ -175,7 +175,7 @@ export async function createWixGiftCardCheckout(
 ): Promise<WixGiftCardCheckoutResult> {
   const matchedPkg = giftCertificatePackageById(input.packageId);
   if (input.packageId && !matchedPkg) {
-    throw new Error('Select a valid flight package for this gift certificate.');
+    throw new CheckoutError('Select a valid flight package for this gift certificate.');
   }
 
   const senderPhone = normalizeWixPhone(input.senderPhone);

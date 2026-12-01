@@ -3,12 +3,17 @@ import { formatDate } from './utils';
 import { findOnRequestRouteSummary } from './data/on-request-route-index';
 import { getGiftCardDesign } from './catalog/gift-card-designs';
 import { FACILITY_INFO } from './config/facility-info';
-import { escapeHtml, isSendgridConfigured, sendSendgridMail } from './sendgrid-transport';
+import { escapeHtml, isSendgridConfigured, isSendgridConfiguredNow, sendSendgridMail } from './sendgrid-transport';
 
-export { isSendgridConfigured };
+export { isSendgridConfigured, isSendgridConfiguredNow };
 
-const senderEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'info@simdream.co.il';
-const contactInquiryRecipient = process.env.CONTACT_INQUIRY_RECIPIENT?.trim() || FACILITY_INFO.contact.email;
+function getSenderEmail(): string {
+  return process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'info@simdream.co.il';
+}
+
+function getContactInquiryRecipient(): string {
+  return process.env.CONTACT_INQUIRY_RECIPIENT?.trim() || FACILITY_INFO.contact.email;
+}
 
 export interface ContactInquiryEmail {
   name: string;
@@ -24,7 +29,7 @@ export interface ContactInquiryEmail {
  * delivery failure: the contact form must not claim that Dispatch received it.
  */
 export async function sendContactInquiryEmail(inquiry: ContactInquiryEmail): Promise<{ success: boolean; message: string }> {
-  if (!isSendgridConfigured) {
+  if (!isSendgridConfiguredNow()) {
     console.error('Contact inquiry delivery unavailable: SendGrid is not configured.');
     return { success: false, message: 'Contact delivery is unavailable.' };
   }
@@ -46,8 +51,8 @@ export async function sendContactInquiryEmail(inquiry: ContactInquiryEmail): Pro
 
   try {
     await sendSendgridMail({
-      to: contactInquiryRecipient,
-      from: senderEmail,
+      to: getContactInquiryRecipient(),
+      from: getSenderEmail(),
       subject: `[SimDream Dispatch] ${inquiry.subject}`,
       text,
       html: `<div style="font-family:Arial,sans-serif;max-width:640px;color:#0f172a"><h1>New SimDream Dispatch inquiry</h1><p><strong>Subject:</strong> ${safeSubject}</p><p><strong>Name:</strong> ${safeName}<br><strong>Email:</strong> ${safeEmail}<br><strong>Phone:</strong> ${safePhone}</p><p><strong>Message</strong><br>${safeMessage}</p></div>`,
@@ -74,7 +79,7 @@ export interface WorkshopInquiryEmail {
 export async function sendWorkshopInquiryEmail(
   inquiry: WorkshopInquiryEmail
 ): Promise<{ success: boolean; message: string }> {
-  if (!isSendgridConfigured) {
+  if (!isSendgridConfiguredNow()) {
     return { success: false, message: 'Workshop inquiry email delivery is unavailable.' };
   }
 
@@ -100,8 +105,8 @@ export async function sendWorkshopInquiryEmail(
 
   try {
     await sendSendgridMail({
-      to: contactInquiryRecipient,
-      from: senderEmail,
+      to: getContactInquiryRecipient(),
+      from: getSenderEmail(),
       subject: `[SimDream Workshops] ${inquiry.companyName} (${inquiry.teamSize} pax)`,
       text,
       html: `<div style="font-family:Arial,sans-serif;max-width:640px;color:#0f172a"><h1>New SimDream Corporate Workshop Inquiry</h1><p><strong>Company:</strong> ${safeCompany}<br><strong>Contact:</strong> ${safeContact}<br><strong>Email:</strong> ${safeEmail}<br><strong>Phone:</strong> ${safePhone}<br><strong>Team Size:</strong> ${escapeHtml(inquiry.teamSize)}<br><strong>Target Date:</strong> ${safeDate}<br><strong>Goal:</strong> ${safeGoal}</p><p><strong>Notes</strong><br>${safeMessage}</p></div>`,
@@ -126,7 +131,7 @@ export interface GroundSchoolInquiryEmail {
 export async function sendGroundSchoolInquiryEmail(
   inquiry: GroundSchoolInquiryEmail
 ): Promise<{ success: boolean; message: string }> {
-  if (!isSendgridConfigured) {
+  if (!isSendgridConfiguredNow()) {
     return { success: false, message: 'Ground School inquiry email delivery is unavailable.' };
   }
 
@@ -149,8 +154,8 @@ export async function sendGroundSchoolInquiryEmail(
 
   try {
     await sendSendgridMail({
-      to: contactInquiryRecipient,
-      from: senderEmail,
+      to: getContactInquiryRecipient(),
+      from: getSenderEmail(),
       subject: `[SimDream Ground School] ${inquiry.pathway.toUpperCase()} — ${inquiry.fullName}`,
       text,
       html: `<div style="font-family:Arial,sans-serif;max-width:640px;color:#0f172a"><h1>New SimDream Ground School Inquiry</h1><p><strong>Candidate:</strong> ${safeName}<br><strong>Email:</strong> ${safeEmail}<br><strong>Phone:</strong> ${safePhone}<br><strong>Pathway:</strong> ${safePathway}<br><strong>Format:</strong> ${safeModality}</p><p><strong>Focus Topics</strong><br>${safeTopics}</p></div>`,
@@ -245,11 +250,11 @@ export async function sendBookingConfirmationEmail(booking: Booking): Promise<{ 
     </html>
   `;
 
-  if (isSendgridConfigured) {
+  if (isSendgridConfiguredNow()) {
     try {
       await sendSendgridMail({
         to: booking.pilotEmail,
-        from: senderEmail,
+        from: getSenderEmail(),
         subject: `Sim Dream Boeing 737 MAX Confirmation - [${booking.bookingReference}]`,
         html: emailHtml,
       });
@@ -286,7 +291,7 @@ export async function sendVoucherActivationEmail(voucher: GiftVoucher): Promise<
       <p>Your voucher is active for one year. Enter the code at checkout to redeem it.</p>
     </div>`;
 
-  if (!isSendgridConfigured) {
+  if (!isSendgridConfiguredNow()) {
     console.info('[SIMULATION EMAIL] Voucher activation queued', { voucherId: voucher.id });
     return { success: true, message: 'Voucher activation queued in local simulator mode.' };
   }
@@ -294,7 +299,7 @@ export async function sendVoucherActivationEmail(voucher: GiftVoucher): Promise<
   try {
     await sendSendgridMail({
       to: voucher.recipientEmail,
-      from: senderEmail,
+      from: getSenderEmail(),
       subject: 'Your Sim Dream gift voucher is ready',
       html,
     });

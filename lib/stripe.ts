@@ -2,40 +2,61 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { hasUsableValue, isProduction } from '@/lib/config/server-env';
 
-const stripeSecretKey = process.env.STRIPE_SECRET_KEY || '';
-const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
+function configuredStripeSecretKey(): string {
+  const key = process.env.STRIPE_SECRET_KEY || '';
+  return hasUsableValue(key) && key.startsWith('sk_') && (!isProduction || key.startsWith('sk_live_')) ? key : '';
+}
 
-export const isStripeConfigured = Boolean(
-  hasUsableValue(stripeSecretKey) &&
-    stripeSecretKey.startsWith('sk_') &&
-    (!isProduction || stripeSecretKey.startsWith('sk_live_'))
-);
+function configuredStripeWebhookSecret(): string {
+  const secret = process.env.STRIPE_WEBHOOK_SECRET || '';
+  return hasUsableValue(secret) && secret.startsWith('whsec_') ? secret : '';
+}
 
-export const isStripeWebhookConfigured = Boolean(
-  hasUsableValue(stripeWebhookSecret) && stripeWebhookSecret.startsWith('whsec_')
-);
+export function isStripeConfiguredNow(): boolean {
+  return Boolean(configuredStripeSecretKey());
+}
+
+export function isStripeWebhookConfiguredNow(): boolean {
+  return Boolean(configuredStripeWebhookSecret());
+}
 
 /**
  * Online sales require both a real API key and a real webhook signing secret:
  * without a verified webhook a payment can never be confirmed server-side.
  */
-export const isPaymentsConfigured = isStripeConfigured && isStripeWebhookConfigured;
+export function isPaymentsConfiguredNow(): boolean {
+  return isStripeConfiguredNow() && isStripeWebhookConfiguredNow();
+}
+
+export const isStripeConfigured = isStripeConfiguredNow();
+export const isStripeWebhookConfigured = isStripeWebhookConfiguredNow();
+export const isPaymentsConfigured = isPaymentsConfiguredNow();
 
 export const PAYMENTS_DISABLED_MESSAGE =
   'Online payments are temporarily unavailable. Please contact us to book.';
 
-export const stripe = isStripeConfigured
-  ? new Stripe(stripeSecretKey, {
-      apiVersion: '2026-11-18.endive',
-    })
-  : null;
+let cachedStripeKey = '';
+let cachedStripeClient: Stripe | null = null;
+
+export function getStripeClient(): Stripe | null {
+  const key = configuredStripeSecretKey();
+  if (!key) return null;
+  if (cachedStripeClient && cachedStripeKey === key) return cachedStripeClient;
+  cachedStripeKey = key;
+  cachedStripeClient = new Stripe(key, {
+    apiVersion: '2026-11-18.endive',
+  });
+  return cachedStripeClient;
+}
+
+export const stripe = getStripeClient();
 
 /**
  * Returns a 503 response when online payments are not fully configured,
  * or `null` when the caller may proceed.
  */
 export function requirePaymentsEnabled(): NextResponse | null {
-  if (isPaymentsConfigured) return null;
+  if (isPaymentsConfiguredNow()) return null;
   return NextResponse.json({ error: PAYMENTS_DISABLED_MESSAGE }, { status: 503 });
 }
 
@@ -44,10 +65,12 @@ export function requirePaymentsEnabled(): NextResponse | null {
  * not configured or the signature is invalid; unsigned payloads are never trusted.
  */
 export function constructStripeWebhookEvent(payload: string, signature: string): Stripe.Event {
-  if (!stripe || !isStripeWebhookConfigured) {
+  const client = getStripeClient();
+  const webhookSecret = configuredStripeWebhookSecret();
+  if (!client || !webhookSecret) {
     throw new Error('Stripe webhook is not configured');
   }
-  return stripe.webhooks.constructEvent(payload, signature, stripeWebhookSecret);
+  return client.webhooks.constructEvent(payload, signature, webhookSecret);
 }
 
 export interface CreateCheckoutParams {
@@ -69,11 +92,12 @@ export interface HostedCheckoutSession {
 }
 
 export async function createCheckoutSession(params: CreateCheckoutParams): Promise<HostedCheckoutSession> {
-  if (!isPaymentsConfigured || !stripe) {
+  const client = getStripeClient();
+  if (!isPaymentsConfiguredNow() || !client) {
     throw new Error(PAYMENTS_DISABLED_MESSAGE);
   }
 
-  const session = await stripe.checkout.sessions.create({
+  const session = await client.checkout.sessions.create({
     line_items: [
       {
         price_data: {
@@ -117,14 +141,15 @@ export async function createCheckoutSession(params: CreateCheckoutParams): Promi
  * says which. Any other failure (including a session that is still open) throws the original error.
  */
 export async function expireCheckoutSession(sessionId: string): Promise<'expired' | 'complete'> {
-  if (!isPaymentsConfigured || !stripe) {
+  const client = getStripeClient();
+  if (!isPaymentsConfiguredNow() || !client) {
     throw new Error(PAYMENTS_DISABLED_MESSAGE);
   }
   try {
-    await stripe.checkout.sessions.expire(sessionId);
+    await client.checkout.sessions.expire(sessionId);
     return 'expired';
   } catch (error) {
-    const current = await stripe.checkout.sessions.retrieve(sessionId).catch(() => null);
+    const current = await client.checkout.sessions.retrieve(sessionId).catch(() => null);
     if (current?.status === 'expired') return 'expired';
     if (current?.status === 'complete') return 'complete';
     throw error;

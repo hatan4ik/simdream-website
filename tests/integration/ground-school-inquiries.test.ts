@@ -23,9 +23,9 @@ function inquiryBody(overrides: Record<string, unknown> = {}) {
   };
 }
 
-async function submit(app: TestApp, body: unknown) {
+async function submit(app: TestApp, body: unknown, headers: Record<string, string> = { 'x-forwarded-for': '203.0.113.10' }) {
   const { POST } = await app.routes.groundSchoolInquiries();
-  return readJson(await POST(apiRequest('/api/ground-school/inquiries', { body })));
+  return readJson(await POST(apiRequest('/api/ground-school/inquiries', { body, headers })));
 }
 
 describe('POST /api/ground-school/inquiries (public cohort-details request)', () => {
