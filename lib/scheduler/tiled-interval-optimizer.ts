@@ -6,6 +6,7 @@ import {
   is45MinutePromoDay,
   minutesToTime,
   timeToMinutes,
+  type DayOperatingConfig,
 } from './kantorovich-engine';
 import { isWithin45MinutePromoWindow } from './promo-45-window';
 
@@ -89,9 +90,11 @@ function isPrimeTimeAt(minute: number, isSaturday: boolean): boolean {
   return isSaturday || minute > 18 * 60;
 }
 
-function getOrphanMinutes(intervals: ReservedInterval[], date: string): number {
-  const config = getDayOperatingConfig(date);
-  const isPromoDay = is45MinutePromoDay(date);
+function getOrphanMinutes(
+  intervals: ReservedInterval[],
+  config: Pick<DayOperatingConfig, 'openMinutes' | 'closeMinutes' | 'isSaturday'>,
+  isPromoDay: boolean
+): number {
   const sorted = [...intervals]
     .filter((interval) => interval.end > config.openMinutes && interval.start < config.closeMinutes)
     .sort((a, b) => a.start - b.start);
@@ -101,20 +104,17 @@ function getOrphanMinutes(intervals: ReservedInterval[], date: string): number {
 
   for (const interval of sorted) {
     const start = Math.max(cursor, interval.start);
-    if (start > cursor) {
-      const gap = start - cursor;
-      if (!canTileIntervalZeroWaste(gap, isPrimeTimeAt(cursor, config.isSaturday), isPromoDay)) {
-        orphanMinutes += gap;
-      }
+    if (start > cursor && !canTileIntervalZeroWaste(start - cursor, isPrimeTimeAt(cursor, config.isSaturday), isPromoDay)) {
+      orphanMinutes += start - cursor;
     }
     cursor = Math.max(cursor, interval.end);
   }
 
-  if (cursor < config.closeMinutes) {
-    const gap = config.closeMinutes - cursor;
-    if (!canTileIntervalZeroWaste(gap, isPrimeTimeAt(cursor, config.isSaturday), isPromoDay)) {
-      orphanMinutes += gap;
-    }
+  if (
+    cursor < config.closeMinutes &&
+    !canTileIntervalZeroWaste(config.closeMinutes - cursor, isPrimeTimeAt(cursor, config.isSaturday), isPromoDay)
+  ) {
+    orphanMinutes += config.closeMinutes - cursor;
   }
 
   return orphanMinutes;
@@ -178,13 +178,15 @@ function prepareCandidates(input: CapacityOptimizationInput, existing: ReservedI
  * with four candidate starts each (at most 390,625 branches before pruning).
  */
 export function optimizeTiledCapacity(input: CapacityOptimizationInput): CapacityOptimizationPreview {
+  const config = getDayOperatingConfig(input.date);
+  const isPromoDay = is45MinutePromoDay(input.date);
   const existing = input.existingBookings
     .filter((booking) => booking.bookingDate === input.date && booking.status !== 'cancelled')
     .map((booking) => {
       const start = timeToMinutes(booking.startTime);
       return { start, end: start + getReservedMinutesForFlight(booking.durationMinutes) };
     });
-  const baselineOrphanMinutes = getOrphanMinutes(existing, input.date);
+  const baselineOrphanMinutes = getOrphanMinutes(existing, config, isPromoDay);
   const requests = prepareCandidates(input, existing);
   const maximumRemainingValue = new Array<number>(requests.length + 1).fill(0);
 
@@ -203,7 +205,7 @@ export function optimizeTiledCapacity(input: CapacityOptimizationInput): Capacit
       const candidateSolution: Solution = {
         candidates: selected,
         valueIls,
-        orphanMinutes: getOrphanMinutes([...existing, ...selected], input.date),
+        orphanMinutes: getOrphanMinutes([...existing, ...selected], config, isPromoDay),
       };
 
       if (

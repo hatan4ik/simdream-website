@@ -6,7 +6,7 @@ import { CheckCircle2, LogIn, LogOut, ShieldCheck, UserRound } from 'lucide-reac
 import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
-import { getWixMemberClient, isWixBrowserClientConfigured } from '@/lib/wix/member-client';
+import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
 import { wixSubscriptionBookingPackageForPlan, type WixSubscriptionBookingPackageId } from '@/lib/wix/subscription-redemption';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
@@ -142,6 +142,7 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
     setLoadingOrders(true);
     setError(null);
     try {
+      const { getWixMemberClient } = await import('@/lib/wix/member-client');
       const client = getWixMemberClient();
       const ordersResult = await client.orders.memberListOrders({ limit: 50 });
       setOrders(
@@ -150,7 +151,9 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
           .map((order) => ({
             id: order._id ?? order.planId ?? order.planName ?? 'subscription',
             name: order.planName ?? 'SimDream subscription',
-            bookingPackageId: order.planId ? wixSubscriptionBookingPackageForPlan(order.planId) : null,
+            bookingPackageId: order.planId
+              ? wixSubscriptionBookingPackageForPlan(order.planId, order.planName ?? undefined)
+              : null,
           }))
       );
     } catch {
@@ -176,7 +179,11 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
   const memberName = user?.fullName || null;
 
   return (
-    <section className="rounded-3xl border border-sky-500/25 bg-sky-500/5 p-5 sm:p-6" aria-live="polite">
+    <section
+      id="flight-deck"
+      className="rounded-3xl border border-sky-500/25 bg-sky-500/5 p-5 sm:p-6 scroll-mt-24"
+      aria-live="polite"
+    >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-sky-300">

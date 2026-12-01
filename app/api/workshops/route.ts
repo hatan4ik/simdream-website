@@ -91,7 +91,7 @@ export async function PATCH(request: Request) {
   try {
     const updated = await store.updateInquiryStatus(parsed.data.id, parsed.data.status);
     if (!updated) return NextResponse.json({ error: 'Inquiry not found.' }, { status: 404 });
-    return NextResponse.json(updated);
+    return NextResponse.json(updated, { headers: NO_STORE });
   } catch (error) {
     console.error('Corporate inquiry update failed', error);
     return NextResponse.json({ error: 'Unable to update inquiry.' }, { status: 503 });

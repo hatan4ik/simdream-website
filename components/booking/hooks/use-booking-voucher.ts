@@ -219,7 +219,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'verify', code }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         throw new Error(data.error || copy.voucherInvalid);
@@ -257,7 +257,8 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
                 : copy.wixCouponVerifyFailed
             : extractErrorMessage(err, copy.voucherVerifyFailed)
       );
-      setVoucherDiscount(0);
+      // Preserve any already-applied coupon or gift-card credit on the active Wix draft when a second code fails.
+      setVoucherDiscount((activeDraft?.couponDiscountIls ?? 0) + (activeDraft?.giftCardCreditIls ?? 0));
     } finally {
       setIsVerifyingVoucher(false);
     }

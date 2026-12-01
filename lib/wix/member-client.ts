@@ -78,7 +78,11 @@ export function getWixMemberClient(): WixMemberClient {
   return cachedClient;
 }
 
+const TOKEN_EXPIRY_BUFFER_SECONDS = 30;
+let inFlightRefresh: Promise<string | null> | null = null;
+
 export function clearWixMemberSession(): void {
+  inFlightRefresh = null;
   window.sessionStorage.removeItem(MEMBER_TOKENS_KEY);
   window.sessionStorage.removeItem(MEMBER_OAUTH_DATA_KEY);
   cachedClient?.auth.setTokens(EMPTY_TOKENS);
@@ -105,17 +109,27 @@ export async function getWixMemberAccessToken(): Promise<string | null> {
   const tokens = client.auth.getTokens();
   const token = tokens.accessToken;
   // The Wix SDK represents `expiresAt` as Unix seconds, not JavaScript milliseconds.
-  if (token.value && token.expiresAt > Math.floor(Date.now() / 1_000)) return token.value;
+  if (token.value && token.expiresAt > Math.floor(Date.now() / 1_000) + TOKEN_EXPIRY_BUFFER_SECONDS) {
+    return token.value;
+  }
   if (!tokens.refreshToken.value) return null;
 
-  try {
-    const refreshed = await client.auth.renewToken(tokens.refreshToken);
-    client.auth.setTokens(refreshed);
-    return refreshed.accessToken.value || null;
-  } catch {
-    clearWixMemberSession();
-    return null;
-  }
+  if (inFlightRefresh) return inFlightRefresh;
+  const runRefresh = async (): Promise<string | null> => {
+    try {
+      const refreshed = await client.auth.renewToken(tokens.refreshToken);
+      client.auth.setTokens(refreshed);
+      return refreshed.accessToken.value || null;
+    } catch {
+      clearWixMemberSession();
+      return null;
+    }
+  };
+  const refreshPromise = runRefresh().finally(() => {
+    if (inFlightRefresh === refreshPromise) inFlightRefresh = null;
+  });
+  inFlightRefresh = refreshPromise;
+  return refreshPromise;
 }
 
 /** Lets the shared React auth state refresh after the OAuth callback or logout. */

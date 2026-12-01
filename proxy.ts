@@ -77,6 +77,7 @@ export async function proxy(request: NextRequest) {
   const language = languageFromLocalePathname(request.nextUrl.pathname);
   const resolvedPathname = language ? stripLocalePrefix(request.nextUrl.pathname) : request.nextUrl.pathname;
   if (language) requestHeaders.set(REQUEST_LANGUAGE_HEADER, language);
+  else requestHeaders.delete(REQUEST_LANGUAGE_HEADER);
 
   if (isAdminRoute(resolvedPathname)) {
     const denied = await requireAdmin(request);

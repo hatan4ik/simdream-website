@@ -16,7 +16,6 @@ import {
   UserCheck,
   ShieldCheck,
   Compass,
-  LocateFixed,
   Footprints,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -27,7 +26,6 @@ import { useLanguage, SupportedLanguage } from '@/lib/i18n/language-context';
 import {
   FACILITY_INFO,
   ROUTE_ORIGIN_PRESETS,
-  calculateDynamicRouteFromCoords,
   RouteOriginPreset,
 } from '@/lib/config/facility-info';
 import { useLiveFacilityStatus } from '@/lib/config/use-live-facility-status';
@@ -226,44 +224,11 @@ export default function ContactPage() {
   const [selectedPresetId, setSelectedPresetId] = useState<string>('yehudit-lrt');
   const [customOrigin, setCustomOrigin] = useState<string>('');
   const [travelMode, setTravelMode] = useState<TravelMode>('transit');
-  const [gpsStatus, setGpsStatus] = useState<'idle' | 'locating' | 'ready' | 'error'>('idle');
-  const [gpsMetrics, setGpsMetrics] = useState<{
-    lat: number;
-    lng: number;
-    roadDistanceKm: number;
-    walkingMinutes: number;
-    drivingMinutes: number;
-    transitMinutes: number;
-  } | null>(null);
 
   const activePreset = useMemo(
     () => ROUTE_ORIGIN_PRESETS.find((p) => p.id === selectedPresetId) || ROUTE_ORIGIN_PRESETS[0],
     [selectedPresetId]
   );
-
-  const handleUseMyLocation = () => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setGpsStatus('error');
-      return;
-    }
-    setGpsStatus('locating');
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const { latitude, longitude } = pos.coords;
-        const metrics = calculateDynamicRouteFromCoords(latitude, longitude);
-        setGpsMetrics({
-          lat: latitude,
-          lng: longitude,
-          ...metrics,
-        });
-        setGpsStatus('ready');
-      },
-      () => {
-        setGpsStatus('error');
-      },
-      { enableHighAccuracy: true, timeout: 8000 }
-    );
-  };
 
   // Build dynamic Google Maps Directions URL with origin, destination Place ID, and travelmode
   const dynamicGoogleMapsDirectionsUrl = useMemo(() => {
@@ -276,14 +241,12 @@ export default function ContactPage() {
 
     if (customOrigin.trim()) {
       params.set('origin', customOrigin.trim());
-    } else if (gpsStatus === 'ready' && gpsMetrics) {
-      params.set('origin', `${gpsMetrics.lat},${gpsMetrics.lng}`);
     } else if (activePreset) {
       params.set('origin', activePreset.query);
     }
 
     return `https://www.google.com/maps/dir/?${params.toString()}`;
-  }, [customOrigin, gpsStatus, gpsMetrics, activePreset, travelMode]);
+  }, [customOrigin, activePreset, travelMode]);
 
   // Contact Form State
   const { formData, setFormData, updateFormData, isSubmitting, isSuccess, formError, handleSubmit } =
@@ -298,7 +261,7 @@ export default function ContactPage() {
     let prefill: { subject: string; message: string } | undefined;
     if (subject === 'subscription') {
       const subscription = findSubscriptionPass(params.get('plan'));
-      const subscriptionTitle = subscription?.copy[language]?.title;
+      const subscriptionTitle = (subscription?.copy[language] ?? subscription?.copy.en)?.title;
       prefill = {
         subject: 'Flight Subscription Enrolment',
         message: subscriptionTitle
@@ -334,16 +297,9 @@ export default function ContactPage() {
     t.contact.routeInquiryPrefill,
   ]);
 
-  const activeDistanceKm =
-    gpsStatus === 'ready' && gpsMetrics ? gpsMetrics.roadDistanceKm : activePreset.distanceKm;
+  const activeDistanceKm = activePreset.distanceKm;
   const activeEtaMinutes =
-    gpsStatus === 'ready' && gpsMetrics
-      ? travelMode === 'walking'
-        ? gpsMetrics.walkingMinutes
-        : travelMode === 'driving'
-        ? gpsMetrics.drivingMinutes
-        : gpsMetrics.transitMinutes
-      : travelMode === 'walking'
+    travelMode === 'walking'
       ? activePreset.walkingMinutes ?? Math.round(activePreset.distanceKm * 12)
       : travelMode === 'driving'
       ? activePreset.drivingMinutes
@@ -572,21 +528,6 @@ export default function ContactPage() {
                   {c.calcTitle}
                 </span>
               </div>
-
-              <button
-                type="button"
-                onClick={handleUseMyLocation}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-mono font-bold transition-all"
-              >
-                <LocateFixed aria-hidden="true" className="w-3.5 h-3.5" />
-                <span>
-                  {gpsStatus === 'locating'
-                    ? c.gpsLocating
-                    : gpsStatus === 'ready'
-                    ? c.gpsReady
-                    : c.gpsUse}
-                </span>
-              </button>
             </div>
 
             {/* Quick Starting Point Pills */}
@@ -596,14 +537,13 @@ export default function ContactPage() {
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {ROUTE_ORIGIN_PRESETS.map((preset) => {
-                  const isSelected = selectedPresetId === preset.id && gpsStatus !== 'ready' && !customOrigin;
+                  const isSelected = selectedPresetId === preset.id && !customOrigin;
                   return (
                     <button
                       key={preset.id}
                       type="button"
                       onClick={() => {
                         setSelectedPresetId(preset.id);
-                        setGpsStatus('idle');
                         setCustomOrigin('');
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${

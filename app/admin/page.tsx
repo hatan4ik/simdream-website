@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useId } from 'react';
 import { israelToday } from '@/lib/scheduler/israel-clock';
+import { getReservedMinutesForFlight } from '@/lib/scheduler/kantorovich-engine';
 import { useClientValue } from '@/lib/ui/use-client-value';
 import Link from 'next/link';
 import {
@@ -43,26 +44,22 @@ export default function AdminOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [reschedulingId, setReschedulingId] = useState<string | null>(null);
 
-  const loadData = async (targetDate = selectedDate) => {
+  const loadGlobalLists = async () => {
+    try {
+      const [bookingsRes, inquiriesRes] = await Promise.all([fetch('/api/bookings'), fetch('/api/workshops')]);
+      if (bookingsRes.ok) setBookings(await bookingsRes.json());
+      if (inquiriesRes.ok) setInquiries(await inquiriesRes.json());
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const loadEfficiency = async (targetDate = selectedDate) => {
+    if (!targetDate) return;
     setLoading(true);
     try {
-      const [bookingsRes, inquiriesRes, efficiencyRes] = await Promise.all([
-        fetch('/api/bookings'),
-        fetch('/api/workshops'),
-        fetch(`/api/admin/schedule-efficiency?date=${targetDate}`),
-      ]);
-
-      if (bookingsRes.ok) {
-        const bData = await bookingsRes.json();
-        setBookings(bData);
-      }
-      if (inquiriesRes.ok) {
-        const iData = await inquiriesRes.json();
-        setInquiries(iData);
-      }
-      if (efficiencyRes.ok) {
-        setEfficiency(await efficiencyRes.json());
-      }
+      const efficiencyRes = await fetch(`/api/admin/schedule-efficiency?date=${targetDate}`);
+      if (efficiencyRes.ok) setEfficiency(await efficiencyRes.json());
     } catch (err) {
       console.error(err);
     } finally {
@@ -70,9 +67,10 @@ export default function AdminOverviewPage() {
     }
   };
 
-  useEffect(() => {
-    if (selectedDate) loadData(selectedDate);
-  }, [selectedDate]);
+  const loadData = (targetDate = selectedDate) => Promise.all([loadGlobalLists(), loadEfficiency(targetDate)]);
+
+  useEffect(() => { void loadGlobalLists(); }, []);
+  useEffect(() => { if (selectedDate) void loadEfficiency(selectedDate); }, [selectedDate]);
 
   // Handle shifting a booking time in Admin (to test or resolve Gap Collisions)
   const handleShiftBookingTime = async (bookingId: string, newStartTime: string) => {
@@ -375,10 +373,15 @@ export default function AdminOverviewPage() {
                           >
                             {booking.status}
                           </Badge>
-                          <span className="text-[11px] text-slate-400">
-                            ({booking.durationMinutes}m flight + 15m pause ={' '}
-                            {booking.durationMinutes + 15}m block)
-                          </span>
+                          {(() => {
+                            const reservedMin = getReservedMinutesForFlight(booking.durationMinutes);
+                            const bufferMin = Math.max(0, reservedMin - booking.durationMinutes);
+                            return (
+                              <span className="text-[11px] text-slate-400">
+                                ({booking.durationMinutes}m flight + {bufferMin}m pause = {reservedMin}m block)
+                              </span>
+                            );
+                          })()}
                         </div>
                         <p className="text-white font-bold">{booking.packageTitle}</p>
                         {(() => {
@@ -397,7 +400,9 @@ export default function AdminOverviewPage() {
 
                       <div className="text-left sm:text-right space-y-1">
                         <p className="text-sky-300 font-bold" dir="ltr">
-                          {booking.startTime} – {booking.endTime} (+15m tech reset)
+                          {booking.startTime} – {booking.endTime} (+
+                          {Math.max(0, getReservedMinutesForFlight(booking.durationMinutes) - booking.durationMinutes)}m
+                          {' '}tech reset)
                         </p>
                         <p className="text-slate-400">{formatDate(booking.bookingDate)}</p>
                         <p className="text-emerald-400 font-bold">
@@ -518,24 +523,6 @@ export default function AdminOverviewPage() {
                 <li>• 45m Discounted Promotion (60m block): ₪490 (Sun–Tue, departures 10:00–18:00)</li>
                 <li>• 150m Substitution: 30m (45m) + 90m (105m) = 150m</li>
               </ul>
-            </div>
-
-            <div className="pt-3 border-t border-slate-800 space-y-2">
-              <span className="text-slate-400 uppercase">Emergency Schedule Block:</span>
-              <p className="text-[11px] text-slate-400">
-                Block simulator availability for scheduled maintenance or avionics calibration.
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  alert('Maintenance slot blocked on Simulator 1 for 150 minutes (2 base blocks).')
-                }
-                className="w-full text-amber-400 border-amber-500/40 hover:bg-amber-950/20"
-              >
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
-                <span>Block 150m Maintenance Window</span>
-              </Button>
             </div>
 
             <div className="pt-3 border-t border-slate-800">

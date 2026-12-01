@@ -43,9 +43,12 @@ export default function AdminVouchersPage() {
     setLookupError('');
     setRedeemSuccess('');
     try {
-      // The authenticated inventory response already contains full counter
-      // details; avoid placing a bearer voucher code in a URL or another call.
-      const voucher = vouchers.find((item) => item.code.toUpperCase() === code.toUpperCase());
+      let voucher = vouchers.find((item) => item.code.toUpperCase() === code.toUpperCase());
+      if (!voucher) {
+        // Fallback to server lookup so counter scans still find vouchers beyond the list cap.
+        const res = await fetch(`/api/vouchers?code=${encodeURIComponent(code)}`);
+        if (res.ok) voucher = (await res.json()) as GiftVoucher;
+      }
       if (!voucher) throw new Error('Voucher not found. Refresh the inventory and try again.');
       setVerifiedVoucher(voucher);
       setDeductAmount(String(voucher.currentBalanceIls));
@@ -74,7 +77,7 @@ export default function AdminVouchersPage() {
         }),
       });
 
-      const result = await res.json();
+      const result = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(result.error || 'Failed to redeem voucher');
 
       setRedeemSuccess(result.message);

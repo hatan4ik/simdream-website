@@ -76,7 +76,7 @@ const CLIENT_ONLY_NAME = /(Intl|-intl|\.intl)\.tsx?$/;
 const isClientOnly = (file: string) => CLIENT_ONLY_NAME.test(file);
 
 /** Per-language copy that must be client-only for every language except Hebrew. */
-const NON_HEBREW_COPY = /^lib\/legal\/content\/[a-z-]+\.(en|ru|fr|ar|es)\.ts$/;
+const NON_HEBREW_COPY = /^lib\/legal\/content\/[a-z-]+\.(en|ru|fr|ar|es|de)\.ts$/;
 
 describe('non-Hebrew copy stays out of the server graph', () => {
   const edges = importEdges();

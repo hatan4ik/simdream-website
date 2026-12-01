@@ -21,6 +21,7 @@ interface UseWixCheckoutDraftArgs {
   birthdayValue: string;
   addonIds?: readonly string[];
   requestedRouteId?: string;
+  selectedAdventureId?: string;
   /** Gets a short-lived server proof, bound to the booking's pilot contact, right before Wix creates the booking. */
   createBirthdayPricingClaim?: (pilot: WixBirthdayClaimPilot) => Promise<{ fieldId: string; token: string } | null>;
   messages: { errorSelectSlot: string; paymentStartFailed: string };
@@ -44,6 +45,7 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
     birthdayValue,
     addonIds,
     requestedRouteId,
+    selectedAdventureId,
     createBirthdayPricingClaim,
     messages,
   } = args;
@@ -60,6 +62,7 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
     birthdayValue,
     addonIds,
     requestedRouteId,
+    selectedAdventureId,
   });
   const activeDraft = pickActiveWixCheckoutDraft(draft, draftKey);
 

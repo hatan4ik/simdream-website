@@ -56,7 +56,7 @@ export async function startWixSubscriptionCheckout(input: WixSubscriptionCheckou
       startTime: input.startTime,
     }),
   });
-  const checkout = (await slotResponse.json()) as WixSlotCheckoutResponse;
+  const checkout = (await slotResponse.json().catch(() => ({}))) as WixSlotCheckoutResponse;
   if (!slotResponse.ok) {
     throw new Error(slotResponse.status === 409 ? copy.unavailable : copy.checkoutFailed);
   }

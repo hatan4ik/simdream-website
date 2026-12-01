@@ -75,7 +75,7 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
     void fetch('/api/offers/capabilities', { cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) return false;
-        const data: unknown = await response.json();
+        const data: unknown = await response.json().catch(() => null);
         return Boolean(
           data &&
             typeof data === 'object' &&

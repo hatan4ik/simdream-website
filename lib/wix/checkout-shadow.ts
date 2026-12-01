@@ -163,7 +163,7 @@ export function createWixCheckoutShadowObserver(
 
   const reads = options.reads ?? productionReads;
   const emit = options.emit ?? ((event: WixCheckoutShadowEvent) => console.info(JSON.stringify(event)));
-  const createCorrelationId = options.createCorrelationId ?? crypto.randomUUID;
+  const createCorrelationId = options.createCorrelationId ?? (() => crypto.randomUUID());
 
   return {
     async observeBookingCandidate(candidate) {

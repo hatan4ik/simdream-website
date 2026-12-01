@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
-import { isWixBrowserClientConfigured } from '@/lib/wix/member-client';
+import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import {
   STEP_ADDONS,
@@ -83,6 +83,7 @@ function BookContent() {
     selectedDate,
     pilot,
     activeRequestedRoute: selection.activeRequestedRoute,
+    activeAdventure: selection.activeAdventure,
     initialVoucherCode: intent.initialVoucherCode,
     isWixSubscriptionRedemption,
     canUseWixNativeCheckout,
@@ -101,6 +102,7 @@ function BookContent() {
     addons: selection.scopedAddons,
     upgradePromo,
     activeRequestedRoute: selection.activeRequestedRoute,
+    activeAdventure: selection.activeAdventure,
     isWixSubscriptionRedemption,
     canUseWixNativeCheckout,
     requiresUnsupportedLocalCheckout,
@@ -215,8 +217,6 @@ function BookContent() {
               onSubmit={checkout.handleCompleteBooking}
               pilot={pilot}
               isWixSubscriptionRedemption={isWixSubscriptionRedemption}
-              experienceLevel={selection.experienceLevel}
-              onChangeExperienceLevel={selection.handleChangeExperienceLevel}
               manifest={manifest}
               selectedDate={selectedDate}
               selectedSlot={selectedSlot}

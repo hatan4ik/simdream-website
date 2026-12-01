@@ -51,7 +51,7 @@ export async function prepareWixCheckoutDraft(input: PrepareWixDraftInput): Prom
       ...(input.addonIds && input.addonIds.length > 0 ? { addonIds: input.addonIds } : {}),
     }),
   });
-  const wixSlot = (await wixSlotResponse.json()) as Partial<WixNativeCheckoutCandidate> & { error?: string };
+  const wixSlot = (await wixSlotResponse.json().catch(() => ({}))) as Partial<WixNativeCheckoutCandidate> & { error?: string };
   if (!wixSlotResponse.ok || !wixSlot.slotAvailability || !wixSlot.timeZone || !wixSlot.location || !wixSlot.paymentOptions) {
     throw new WixDraftPrepareError(wixSlot.error || input.paymentStartFailed, wixSlotResponse.status);
   }

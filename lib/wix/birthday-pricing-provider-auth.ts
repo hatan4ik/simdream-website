@@ -11,6 +11,9 @@ import type { WixBirthdayPricingProviderConfig, WixPricingProviderBooking } from
  * plugin requirements. Do not accept a decoded JSON body here: that would turn
  * a public route into a price-changing endpoint.
  */
+/** Tolerance for minor clock skew between Wix's signing servers and the Edge/Node runtime. */
+const CLOCK_SKEW_SECONDS = 30;
+
 export async function verifiedWixBirthdayPricingBooking(
   compactJwt: string,
   config: WixBirthdayPricingProviderConfig,
@@ -23,6 +26,7 @@ export async function verifiedWixBirthdayPricingBooking(
       audience: config.providerAppId,
       issuer: 'wix.com',
       currentDate: now,
+      clockTolerance: CLOCK_SKEW_SECONDS,
     });
     if (!isCurrentWixEnvelope(payload, now)) return null;
     const booking = wixPluginBooking(payload);
@@ -37,10 +41,10 @@ function isCurrentWixEnvelope(payload: JWTPayload, now: Date): boolean {
   return (
     typeof payload.iat === 'number' &&
     Number.isFinite(payload.iat) &&
-    payload.iat <= nowSeconds &&
+    payload.iat <= nowSeconds + CLOCK_SKEW_SECONDS &&
     typeof payload.exp === 'number' &&
     Number.isFinite(payload.exp) &&
-    payload.exp > nowSeconds
+    payload.exp > nowSeconds - CLOCK_SKEW_SECONDS
   );
 }
 

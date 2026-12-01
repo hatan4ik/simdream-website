@@ -72,6 +72,7 @@ function checkAdminAuth(request: Request): AdminAuthCheck {
  */
 function isSameOriginMutation(request: Request): boolean {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method)) return true;
+  if (request.headers.get('sec-fetch-site') === 'cross-site') return false;
   // Non-browser callers (for example an authenticated operations script) do
   // not send Origin. A browser Origin must always match the receiving origin.
   const origin = request.headers.get('origin');
@@ -106,7 +107,13 @@ async function addressLockout(request: Request): Promise<NextResponse | null> {
 function challenge(): NextResponse {
   return NextResponse.json(
     { error: 'Admin authentication required' },
-    { status: 401, headers: { 'WWW-Authenticate': `Basic realm="${ADMIN_REALM}", charset="UTF-8"` } }
+    {
+      status: 401,
+      headers: {
+        'WWW-Authenticate': `Basic realm="${ADMIN_REALM}", charset="UTF-8"`,
+        'Cache-Control': 'private, no-store',
+      },
+    }
   );
 }
 
@@ -119,7 +126,7 @@ export async function requireAdmin(request: Request): Promise<NextResponse | nul
   if (auth.result === 'not_configured') {
     return NextResponse.json(
       { error: 'Admin access is disabled until ADMIN_USER and ADMIN_PASSWORD are configured.' },
-      { status: 503 }
+      { status: 503, headers: { 'Cache-Control': 'private, no-store' } }
     );
   }
 

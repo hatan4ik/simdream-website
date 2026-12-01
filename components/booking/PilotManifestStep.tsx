@@ -2,7 +2,7 @@
 
 import type { FormEvent, ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
-import type { FlightAddon, FlightSlot, MissionManifestCalculation, PilotExperienceLevel } from '@/types';
+import type { FlightAddon, FlightSlot, MissionManifestCalculation } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { CheckoutSubmit } from './CheckoutSubmit';
@@ -17,8 +17,6 @@ interface PilotManifestStepProps {
   onSubmit: (event: FormEvent) => void;
   pilot: PilotDetails;
   isWixSubscriptionRedemption: boolean;
-  experienceLevel: PilotExperienceLevel;
-  onChangeExperienceLevel: (level: PilotExperienceLevel) => void;
   manifest: MissionManifestCalculation;
   selectedDate: string;
   selectedSlot: FlightSlot | null;
@@ -55,8 +53,6 @@ export function PilotManifestStep({
   onSubmit,
   pilot,
   isWixSubscriptionRedemption,
-  experienceLevel,
-  onChangeExperienceLevel,
   manifest,
   selectedDate,
   selectedSlot,
@@ -81,8 +77,6 @@ export function PilotManifestStep({
         formId={formId}
         pilot={pilot}
         isWixSubscriptionRedemption={isWixSubscriptionRedemption}
-        experienceLevel={experienceLevel}
-        onChangeExperienceLevel={onChangeExperienceLevel}
         extraFields={extraFields}
       />
 

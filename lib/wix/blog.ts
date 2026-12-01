@@ -56,7 +56,6 @@ const blogSlugMap: BlogSlugMap = blogSlugMapData as unknown as BlogSlugMap;
 
 export interface WixBlogListOptions {
   limit?: number;
-  category?: string;
   language?: string;
 }
 
@@ -233,7 +232,7 @@ export async function listWixBlogPosts(
             ...(seo.seoDescription ? { seoDescription: seo.seoDescription } : {}),
             hasTranslatedBody: true,
           };
-        });
+        }).toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
       }
       fallbackReason = parsed.success ? FALLBACK_REASON_NO_POST : FALLBACK_REASON_SHAPE;
     } catch (error) {

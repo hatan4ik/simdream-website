@@ -39,7 +39,7 @@ export async function GET(
       return NextResponse.json({ error: 'A Stripe payment receipt is not available for this booking.' }, { status: 409 });
     }
     const stripeClient = getStripeClient();
-    if (!booking.stripePaymentIntentId || !stripeClient) {
+    if (!booking.stripePaymentIntentId?.startsWith('pi_') || !stripeClient) {
       return NextResponse.json({ error: 'Payment receipt is temporarily unavailable.' }, { status: 503 });
     }
 

@@ -77,25 +77,27 @@ export async function loadBlogSeoData(): Promise<CompactSeoByTid | null> {
 
   inflightLoad = (async (): Promise<CompactSeoByTid | null> => {
     try {
-      const raw = await readFile(PUBLIC_SEO_JSON_PATH, 'utf8');
-      const parsed = JSON.parse(raw) as CompactSeoByTid;
-      cachedSeoData = parsed;
-      return parsed;
-    } catch {
-      // Worker runtime without local public/ filesystem access: fetch from static assets.
-    }
+      try {
+        const raw = await readFile(PUBLIC_SEO_JSON_PATH, 'utf8');
+        const parsed = JSON.parse(raw) as CompactSeoByTid;
+        cachedSeoData = parsed;
+        return parsed;
+      } catch {
+        // Worker runtime without local public/ filesystem access: fetch from static assets.
+      }
 
-    try {
-      const res = await fetch(`${publicAssetsOrigin()}/data/blog-seo.json`, {
-        cache: 'force-cache',
-        signal: AbortSignal.timeout(3000),
-      });
-      if (!res.ok) return null;
-      const parsed = (await res.json()) as CompactSeoByTid;
-      cachedSeoData = parsed;
-      return parsed;
-    } catch {
-      return null;
+      try {
+        const res = await fetch(`${publicAssetsOrigin()}/data/blog-seo.json`, {
+          cache: 'force-cache',
+          signal: AbortSignal.timeout(3000),
+        });
+        if (!res.ok) return null;
+        const parsed = (await res.json()) as CompactSeoByTid;
+        cachedSeoData = parsed;
+        return parsed;
+      } catch {
+        return null;
+      }
     } finally {
       inflightLoad = null;
     }

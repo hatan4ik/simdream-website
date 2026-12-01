@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   hasStoredWixMemberSession,
   isWixBrowserClientConfigured,
@@ -18,9 +18,12 @@ import { localizeInternalHref } from '@/lib/i18n/locale-routing';
  */
 export function useSubscriptionCheckout() {
   const [pendingPassId, setPendingPassId] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
   const { language } = useLanguage();
 
   const buySubscription = async (pass: Pick<SubscriptionPass, 'id' | 'audience'>) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     const passId = pass.id;
     setPendingPassId(passId);
     try {
@@ -43,7 +46,11 @@ export function useSubscriptionCheckout() {
         body: JSON.stringify({ planId: passId, wixMemberCheckout: isMember, language }),
       });
       if (!res.ok) throw new Error('Checkout API failed');
-      const data = await res.json();
+      const data = (await res.json().catch(() => ({}))) as {
+        wixMemberCheckout?: boolean;
+        wixPlanId?: string;
+        checkoutUrl?: string;
+      };
 
       if (isMember && wixClient && data.wixMemberCheckout && data.wixPlanId) {
         const redirectSession = await wixClient.redirects.createRedirectSession({

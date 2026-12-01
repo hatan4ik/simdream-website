@@ -24,11 +24,35 @@ const STAGING_BOOKING_PACKAGE_BY_PLAN_ID: Readonly<Record<string, WixSubscriptio
   '57c42cf1-dbc6-4924-aa3d-a675aa3b7f05': 'pkg-captain-60',
   'd8580735-1450-4a92-a483-9c22b8453d27': 'pkg-ultimate-90',
   'b8046da1-4ee0-4859-a54d-a0d66ef92b70': 'pkg-ultimate-90',
+  'ab72ed1e-afee-4c33-982a-e0a09aa9c98a': 'pkg-pro-90',
+  'db5603ee-daa2-40be-8e7f-a80ada04d55b': 'pkg-pro-60',
 };
 
-export function wixSubscriptionBookingPackageForPlan(planId: string): WixSubscriptionBookingPackageId | null {
+function bookingPackageFromPlanName(planName: string | undefined): WixSubscriptionBookingPackageId | null {
+  if (!planName) return null;
+  const clean = planName.toLowerCase().replace(/\s+/g, '');
+  const isPro = clean.includes('pro') || clean.includes('interview');
+  if (isPro) {
+    if (clean.includes('3x90') || clean.includes('3×90')) return 'pkg-pro-90';
+    if (clean.includes('5x60') || clean.includes('5×60')) return 'pkg-pro-60';
+    return null;
+  }
+  if (clean.includes('5x60') || clean.includes('5×60') || clean.includes('10x60') || clean.includes('10×60')) {
+    return 'pkg-captain-60';
+  }
+  if (clean.includes('5x90') || clean.includes('5×90') || clean.includes('10x90') || clean.includes('10×90')) {
+    return 'pkg-ultimate-90';
+  }
+  return null;
+}
+
+export function wixSubscriptionBookingPackageForPlan(
+  planId: string,
+  planName?: string
+): WixSubscriptionBookingPackageId | null {
   const passId = subscriptionPassIdForWixPlan(planId);
-  return passId ? BOOKING_PACKAGE_BY_PASS[passId] : STAGING_BOOKING_PACKAGE_BY_PLAN_ID[planId] ?? null;
+  if (passId) return BOOKING_PACKAGE_BY_PASS[passId];
+  return STAGING_BOOKING_PACKAGE_BY_PLAN_ID[planId] ?? bookingPackageFromPlanName(planName);
 }
 
 export function isWixSubscriptionBookingPackageId(packageId: string): packageId is WixSubscriptionBookingPackageId {
