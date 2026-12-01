@@ -62,18 +62,28 @@ test.describe('PRO tracks live on /pro only', () => {
     await preferLanguage(page, 'en');
     await page.goto('/pro');
 
-    const responsePromise = page.waitForResponse(
-      (res) => res.url().includes('/api/subscriptions/checkout') && res.request().method() === 'POST'
-    );
+    // Read the real server response before fulfilling the browser fetch so the
+    // subsequent window.location navigation cannot evict the response body.
+    const captured: Array<{ status: number; body: { planId?: string; checkoutUrl?: string } }> = [];
+    await page.route('**/api/subscriptions/checkout', async (route) => {
+      const response = await route.fetch();
+      captured.push({
+        status: response.status(),
+        body: (await response.json()) as { planId?: string; checkoutUrl?: string },
+      });
+      await route.fulfill({ response });
+    });
+
     await page
       .locator('[data-pro-tracks] [data-subscription-pass="pro-interview-3x90"] [data-action="buy-subscription"]')
       .click();
-    const res = await responsePromise;
-    expect(res.status()).toBe(200);
-    const body = (await res.json()) as { planId?: string; checkoutUrl?: string };
-    expect(body.planId).toBe('pro-interview-3x90');
-    expect(body.checkoutUrl).toBeTruthy();
     await expect(page).toHaveURL(/\/contact\?subject=subscription&plan=pro-interview-3x90|wix/);
+    expect(captured).toHaveLength(1);
+    expect(captured[0]).toMatchObject({
+      status: 200,
+      body: { planId: 'pro-interview-3x90' },
+    });
+    expect(captured[0]?.body.checkoutUrl).toBeTruthy();
   });
 });
 
