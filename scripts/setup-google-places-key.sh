@@ -77,7 +77,7 @@ if [ "$wix_env" = true ]; then
   # Secret server variable on Wix's servers for the Wix-managed deployment (wix env set; backend only).
   # The Wix CLI takes the value as an argument, so this step is opt-in and runs only on your machine.
   echo "Storing the key as a Wix secret server variable $SECRET_NAME…"
-  npx --yes @wix/cli@1.2.9 env set --key "$SECRET_NAME" \
+  npx --yes @wix/cli@1.2.20 env set --key "$SECRET_NAME" \
     --value "$(gcloud services api-keys get-key-string "$key_name" --format='value(keyString)' | tr -d '\n')"
 fi
 

@@ -23,7 +23,7 @@ env:
   # The rollback uses the same Wix CLI as release, so it must retain runtime parity.
   NODE_VERSION: 26
   # Pin this executable: it receives the environment-scoped Wix deployment key.
-  WIX_CLI_VERSION: 1.2.9
+  WIX_CLI_VERSION: 1.2.20
   TZ: Asia/Jerusalem
 
 jobs:
