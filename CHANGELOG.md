@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.17](https://github.com/hatan4ik/simdream-website/compare/v1.40.16...v1.40.17) (2026-12-01)
+
+
+### Bug Fixes
+
+* harden Wix auth, adventure persistence, checkout UX & CI reliability ([#421](https://github.com/hatan4ik/simdream-website/issues/421)) ([f7c860b](https://github.com/hatan4ik/simdream-website/commit/f7c860beb16e2e50ab72f8c0d757dfcd6a238cbf))
+
 ## [1.40.16](https://github.com/hatan4ik/simdream-website/compare/v1.40.15...v1.40.16) (2026-12-01)
 
 
