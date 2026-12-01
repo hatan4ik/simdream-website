@@ -70,7 +70,7 @@ export function getAllBlogPosts(): readonly BlogPost[] {
 /** Finds a blog post by its raw or URI-encoded slug. */
 export function getBlogPostBySlug(slug: string | undefined, posts: readonly BlogPost[] = loadFromDiskSync()): BlogPost | undefined {
   if (!slug) return undefined;
-  let decoded = slug;
+  let decoded: string;
   try {
     decoded = decodeURIComponent(slug);
   } catch {
