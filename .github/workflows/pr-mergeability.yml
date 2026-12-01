@@ -9,7 +9,10 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: pr-mergeability-${{ github.event.pull_request.number }}
+  # Scope Release Please PRs to their head SHA so a late-started pre-ledger run
+  # cannot cancel preflight on the final ledger commit.
+  group: >-
+    pr-mergeability-${{ github.event.pull_request.number }}${{ github.head_ref == 'release-please--branches--main--components--simdream-website' && format('-{0}', github.event.pull_request.head.sha) || '' }}
   cancel-in-progress: true
 
 jobs:

@@ -45,4 +45,13 @@ describe('CI verification gates', () => {
     expect(block).toContain("needs.release-integrity.outputs.fast_path != 'true'");
     expect(block).toContain("needs.release-integrity.outputs.docs_only != 'true'");
   });
+
+  it('isolates Release Please PR concurrency groups by head SHA so stale pre-ledger runs never cancel HEAD', () => {
+    const preflight = readFileSync('.github/workflows/pr-mergeability.yml', 'utf8');
+    for (const yml of [workflow, preflight]) {
+      const concurrencyBlock = yml.split('concurrency:\n')[1]?.split('\n\n')[0] ?? '';
+      expect(concurrencyBlock).toContain('release-please--branches--main--components--simdream-website');
+      expect(concurrencyBlock).toContain('github.event.pull_request.head.sha');
+    }
+  });
 });

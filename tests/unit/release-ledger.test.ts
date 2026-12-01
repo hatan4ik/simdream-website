@@ -92,5 +92,6 @@ describe('release ledger', () => {
     expect(releasePleaseWorkflow).toContain('npm run releases:generate');
     expect(releasePleaseWorkflow).toContain('PR mergeability preflight');
     expect(releasePleaseWorkflow).toContain('force-cancel');
+    expect(releasePleaseWorkflow).toContain('gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${stale_id}"');
   });
 });
