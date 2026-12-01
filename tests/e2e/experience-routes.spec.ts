@@ -1,6 +1,7 @@
 import { ADVENTURES, WORLD_ROUTES } from '@/lib/data/experience-routes';
 import { preferLanguage } from '../support/e2e';
 import { expect, test } from './fixtures';
+import { ilsPattern } from './pages/format';
 import { follow, waitUntilInteractive } from './pages/hydration';
 
 /**
@@ -119,7 +120,7 @@ test.describe('experience flights route catalog', () => {
     await page.goto('/experiences');
     const card = page.locator('[data-world-route="route-extreme-airports"]');
     await expect(card).toContainText('90');
-    await expect(card).toContainText('₪850');
+    await expect(card).toContainText(ilsPattern(850));
     await expect(card).not.toContainText('100 min');
 
     await follow(
@@ -131,7 +132,7 @@ test.describe('experience flights route catalog', () => {
     await expect(banner).toContainText('Extreme World Airports');
     await expect(banner).toContainText('VQPR · VHHX · LOWI');
     await expect(banner).toContainText('90 min');
-    await expect(banner).toContainText('₪850');
+    await expect(banner).toContainText(ilsPattern(850));
     await expect(page.locator('[data-mission-locked-selector]')).toBeVisible();
     await expect(page.locator('[data-slots-state]')).toHaveAttribute('data-slots-state', 'ready');
 
