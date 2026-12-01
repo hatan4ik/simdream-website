@@ -24,9 +24,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # @wix/cli 1.2.9 requires Node 24.22.1 or newer.
+  # @wix/cli 1.2.20 requires Node 24.22.1 or newer.
   NODE_VERSION: 26
-  WIX_CLI_VERSION: 1.2.9
+  WIX_CLI_VERSION: 1.2.20
   TZ: Asia/Jerusalem
 
 jobs:
