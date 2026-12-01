@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.40.17](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.17) — 2026-12-01
+
+#### Bug Fixes
+
+- harden Wix auth, adventure persistence, checkout UX & CI reliability (#421) (f7c860b)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.17).
+
 ### [v1.40.16](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.16) — 2026-12-01
 
 #### Bug Fixes
