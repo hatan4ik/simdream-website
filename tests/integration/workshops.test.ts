@@ -26,7 +26,8 @@ async function submitInquiry(app: TestApp, body: unknown) {
 
 async function submitRaw(app: TestApp, init: { rawBody?: string; body?: unknown; headers?: Record<string, string> }) {
   const { POST } = await app.routes.workshops();
-  return readJson(await POST(apiRequest('/api/workshops', { method: 'POST', ...init })));
+  const headers = { 'x-forwarded-for': '203.0.113.11', ...init.headers };
+  return readJson(await POST(apiRequest('/api/workshops', { method: 'POST', ...init, headers })));
 }
 
 async function patchInquiry(app: TestApp, body: unknown) {

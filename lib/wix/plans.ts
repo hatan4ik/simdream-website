@@ -85,24 +85,29 @@ export async function resolveWixPlanId(passId: SubscriptionPassId): Promise<stri
   const pass = findSubscriptionPass(passId);
   if (!pass) return null;
 
-  const livePlans = await listWixPlans();
+  const livePlans = (await listWixPlans()).filter(
+    (plan) => plan.buyable !== false && (!plan.status || plan.status.toUpperCase() === 'ACTIVE')
+  );
   if (livePlans.length === 0) return null;
 
-  // Match by price first (flatRate.amount matches pass.priceIls)
-  const targetPriceStr = String(pass.priceIls);
+  // Match by exact numeric price first so Wix decimal formatting (e.g. "2750.00") matches cleanly.
   const priceMatch = livePlans.find((plan) => {
-    const variantAmount = plan.pricingVariants?.[0]?.pricingStrategies?.[0]?.flatRate?.amount;
-    return variantAmount === targetPriceStr;
+    const rawAmount = plan.pricingVariants?.[0]?.pricingStrategies?.[0]?.flatRate?.amount;
+    if (!rawAmount) return false;
+    const parsedAmount = Number(rawAmount);
+    return Number.isFinite(parsedAmount) && parsedAmount === pass.priceIls;
   });
   if (priceMatch) {
     return priceMatch._id || priceMatch.id || null;
   }
 
-  // Match by session count and minutes (e.g. "5x60" or "10x90")
+  // Match by session count, minutes (e.g. "5x60"), AND lane (PRO vs consumer) so consumer and PRO 5x60 plans never cross.
   const keyPattern = `${pass.sessions}x${pass.sessionMinutes}`;
+  const isProPass = pass.audience === 'pro';
   const nameMatch = livePlans.find((plan) => {
     const cleanName = plan.name.toLowerCase().replace(/\s+/g, '');
-    return cleanName.includes(keyPattern);
+    const isProPlan = cleanName.includes('pro') || cleanName.includes('interview');
+    return cleanName.includes(keyPattern) && isProPlan === isProPass;
   });
   if (nameMatch) {
     return nameMatch._id || nameMatch.id || null;

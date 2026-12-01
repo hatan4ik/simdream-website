@@ -2,7 +2,7 @@
 
 **Start here when you need to understand the website.** This is a plain-English ownership map, not a second Genesis document. [`GENESIS.md`](../GENESIS.md) remains the canonical reconstruction blueprint; this page tells a human where a feature lives and which system is responsible for it.
 
-**Source reviewed:** `origin/main` at `0bccc43` (`v1.40.11`, 2026-11-30), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or database secret is enabled in a deployed environment.
+**Source reviewed:** `origin/main` at `df418a3` (`v1.40.12`, 2026-11-30), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or database secret is enabled in a deployed environment.
 
 ## The 30-second answer
 
@@ -93,7 +93,7 @@ The success page is never proof of payment. In legacy mode, the Stripe webhook i
 | Native booking/cart | `lib/wix/booking-checkout*.ts`, `lib/wix/booking-cart-create.ts` | Validates selection, creates a visitor-owned booking/cart and opens Wix hosted checkout. |
 | Members | `lib/wix/member-*.ts` | Handles member identity and displays that member's Wix Calendar appointments. |
 | Gift cards | `lib/wix/gift-cards.ts` | Locates/reconciles configured Wix gift-card variants and builds their checkout flow. |
-| Pricing Plans | `lib/wix/plans.ts`, `subscription-*.ts` | Looks up plans and supports duration-matched subscription booking when Wix benefits are configured. |
+| Pricing Plans | `lib/wix/plans.ts`, `subscription-redemption.ts` | Looks up plans and supports duration-matched subscription booking when Wix benefits are configured. |
 | Birthday price provider | `lib/wix/birthday-pricing-*.ts` | Provides signed proof and server-side price calculation for a Wix pricing extension. |
 | Operational checks | `readiness.ts`, `backend-blueprint.ts`, `npm run wix:smoke` | Reads mappings/readiness and keeps provisioning staging-scoped. |
 
@@ -130,8 +130,8 @@ Customers never call these rules directly. They protect the business:
 | Checkout safety | `lib/booking/checkout-service.ts`, `checkout-ports.ts` | Prevents customer-supplied price, forged add-ons, invalid route requests and unsafe local booking writes. |
 | Authentication/ownership | `lib/auth/request-auth.ts`, `member-ownership.ts` | Stops one customer reading another customer's orders or receipts. |
 | Admin protection | `lib/auth/admin-guard.ts` | Protects staff routes with Basic auth, origin checks and rate limiting. |
-| Database persistence | `lib/db/store.ts`, `schema.sql`, `migrations/` | Stores legacy bookings, vouchers, staff inquiries, refunds, consent and review snapshots. |
-| Stripe and email | `lib/stripe.ts`, `lib/sendgrid.ts` | Legacy payments/webhooks and transactional messages. |
+| Database persistence | `lib/db/store.ts` (`store-*.ts`, `demo-users.ts`), `schema.sql`, `migrations/` | Stores legacy bookings, vouchers, staff inquiries, refunds, consent and review snapshots. |
+| Stripe and email | `lib/stripe.ts`, `lib/sendgrid.ts`, `lib/sendgrid-transport.ts` | Legacy payments/webhooks and transactional messages (native `fetch` SendGrid v3). |
 | Reviews and SEO | `lib/reviews/*`, `lib/seo/*` | Controlled Google review refresh/translation and one registry-backed public SEO graph. |
 | Outbound deadlines & concurrency | `lib/http/timeouts.ts`, `lib/booking/after-response.ts` | Enforces deadlines on idempotent reads (5s member, 8s Wix/Google, 20s availability query), overlapped checkout/slot reads, and bounded 3s confirmation email await (`runBoundedBestEffort`). |
 
@@ -184,6 +184,6 @@ Customers never call these rules directly. They protect the business:
 
 ## Review evidence
 
-- `npm run docs:verify` passed: 642/642 source-derived items, zero known-false claims and a current Genesis fingerprint.
-- `npm run lint` and `npm run test:quick` passed during the 2026-11-30 documentation sync (201 Vitest files, 3,802 tests). Expected failure-injection logs exercise fail-closed persistence, rate-limit and webhook paths; they are assertions, not test failures.
+- `npm run docs:verify` passed: 653/653 source-derived items, zero known-false claims and a current Genesis fingerprint.
+- `npm run lint` and `npm run test:quick` passed during the 2026-11-30 documentation sync (201 Vitest files, 3,809 tests). Expected failure-injection logs exercise fail-closed persistence, rate-limit and webhook paths; they are assertions, not test failures.
 - No application behavior was changed while syncing this map.

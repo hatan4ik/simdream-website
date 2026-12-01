@@ -19,7 +19,7 @@ import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscripti
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import type { LocalizedRecord } from '@/lib/i18n/translations';
-import { EXPERIENCE_ROUTES_COPY, findOnRequestWorldRoute } from '@/lib/data/experience-routes';
+import { ON_REQUEST_ROUTE_STATUS_COPY, getOnRequestRouteTitle } from '@/lib/data/on-request-route-index';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 import { isSupabaseConfigured, loadSupabase } from '@/lib/supabaseClient';
@@ -117,7 +117,7 @@ export default function DashboardPage() {
   const { user, isLoading: authLoading } = useAuth();
   const { t, language, localizedPackages } = useLanguage();
   const copy = t.member.dashboard;
-  const routeCopy = EXPERIENCE_ROUTES_COPY[language] || EXPERIENCE_ROUTES_COPY.en;
+  const routeCopy = ON_REQUEST_ROUTE_STATUS_COPY[language] || ON_REQUEST_ROUTE_STATUS_COPY.en;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<DashboardErrorKey | null>(null);
@@ -262,11 +262,10 @@ export default function DashboardPage() {
         </div>
         <h3 className="text-base font-bold text-white">{packageTitles.get(booking.packageId) ?? booking.packageTitle}</h3>
         {(() => {
-          const requestedRoute = findOnRequestWorldRoute(booking.requestedRouteId);
-          const requestedRouteText = requestedRoute?.copy[language] || requestedRoute?.copy.en;
-          return requestedRouteText ? (
+          const requestedRouteTitle = getOnRequestRouteTitle(booking.requestedRouteId, language);
+          return requestedRouteTitle ? (
             <p className="text-xs text-amber-300">
-              {routeCopy.routeRequestSaved}: <span className="font-semibold text-slate-200">{requestedRouteText.title}</span>
+              {routeCopy.routeRequestSaved}: <span className="font-semibold text-slate-200">{requestedRouteTitle}</span>
               {' · '}{routeCopy.routeRequestConfirmation}
             </p>
           ) : null;

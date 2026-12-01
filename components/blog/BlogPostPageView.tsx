@@ -67,9 +67,10 @@ const BREADCRUMB_NAV_LABELS: Record<SupportedLanguage, string> = {
 
 interface BlogPostPageViewProps {
   post: BlogPost;
+  corpus?: readonly BlogPost[];
 }
 
-export function BlogPostPageView({ post }: BlogPostPageViewProps) {
+export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
   const lang: SupportedLanguage =
     post.language && isSupportedLanguage(post.language) ? post.language : 'he';
   const seoLang = isBlogSeoLang(lang) ? lang : 'he';
@@ -86,7 +87,7 @@ export function BlogPostPageView({ post }: BlogPostPageViewProps) {
     year: 'numeric',
   }).format(new Date(post.datePublished));
 
-  const relatedPosts = getRelatedBlogPosts(post, 3).map((related) => ({
+  const relatedPosts = getRelatedBlogPosts(post, 3, corpus).map((related) => ({
     ...related,
     canonicalPath: blogPostPath(related.slug, 'he'),
   }));

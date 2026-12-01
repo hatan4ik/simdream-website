@@ -215,35 +215,37 @@ async function computeWixCapacityBundle(
   const canCache = options.useCache === true && !options.selectedTimeSlot && !options.preloadedSelectedTimeSlots;
   const targetPackages = representativePackagesFor(date, packageId, selectedServiceId, selectedDurationMinutes);
   const window = { fromLocalDate: `${date}T00:00:00`, toLocalDate: `${date}T23:59:59` };
-  const [availabilityByPackage, confirmedBookings] = await Promise.all([
+  const activeAddOnIds = options.selectedAvailabilityAddOnIds?.length
+    ? [...options.selectedAvailabilityAddOnIds]
+    : [];
+  const loadExtendedSelected = async (): Promise<readonly WixTimeSlot[] | null> => {
+    if (activeAddOnIds.length === 0) return null;
+    if (options.preloadedSelectedTimeSlots) return options.preloadedSelectedTimeSlots;
+    const load = async () =>
+      (await listWixAvailability({ serviceId: selectedServiceId, ...window, addOnIds: activeAddOnIds })).timeSlots;
+    return canCache
+      ? readCached(
+          serviceTimeSlotsCache,
+          inFlightServiceTimeSlots,
+          `${date}|${selectedServiceId}|${[...activeAddOnIds].sort().join(',')}`,
+          load
+        )
+      : load();
+  };
+  const [availabilityByPackage, extendedSelectedTimeSlots, confirmedBookings] = await Promise.all([
     Promise.all(
       targetPackages.map(async ({ packageId: mappedPackageId, serviceId }) => {
-        if (mappedPackageId === packageId && options.preloadedSelectedTimeSlots) {
+        if (mappedPackageId === packageId && activeAddOnIds.length === 0 && options.preloadedSelectedTimeSlots) {
           return { packageId: mappedPackageId, timeSlots: options.preloadedSelectedTimeSlots };
         }
-        const addOnIds =
-          mappedPackageId === packageId && options.selectedAvailabilityAddOnIds?.length
-            ? [...options.selectedAvailabilityAddOnIds]
-            : [];
-        const load = async () =>
-          (
-            await listWixAvailability({
-              serviceId,
-              ...window,
-              ...(addOnIds.length > 0 ? { addOnIds } : {}),
-            })
-          ).timeSlots;
+        const load = async () => (await listWixAvailability({ serviceId, ...window })).timeSlots;
         const timeSlots = canCache
-          ? await readCached(
-              serviceTimeSlotsCache,
-              inFlightServiceTimeSlots,
-              `${date}|${serviceId}|${[...addOnIds].sort().join(',')}`,
-              load
-            )
+          ? await readCached(serviceTimeSlotsCache, inFlightServiceTimeSlots, `${date}|${serviceId}|`, load)
           : await load();
         return { packageId: mappedPackageId, timeSlots };
       })
     ),
+    loadExtendedSelected(),
     canCache
       ? readCached(confirmedBookingsCache, inFlightConfirmedBookings, date, () =>
           listConfirmedWixBookingIntervals(date, { includePreviousDay: true })
@@ -253,6 +255,9 @@ async function computeWixCapacityBundle(
   const availability = availabilityByPackage.flatMap(({ packageId: mappedPackageId, timeSlots }) =>
     normalizeWixAvailability(mappedPackageId, timeSlots)
   );
+  const extendedSelectedAvailability = extendedSelectedTimeSlots
+    ? normalizeWixAvailability(packageId, extendedSelectedTimeSlots)
+    : undefined;
   const selectedCandidates = options.selectedTimeSlot
     ? normalizeWixAvailability(packageId, [options.selectedTimeSlot])
     : undefined;
@@ -264,6 +269,7 @@ async function computeWixCapacityBundle(
     selectedPackageId: packageId,
     date,
     availability,
+    extendedSelectedAvailability,
     selectedCandidates,
     confirmedBookings: dayBookings,
   });

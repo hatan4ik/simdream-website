@@ -3,7 +3,7 @@ import 'server-only';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { hasUsableValue } from '@/lib/config/server-env';
 import { languageDirection, resolveLanguagePreference } from '@/lib/i18n/language-preference';
-import { escapeHtml, isSendgridConfigured, sendSendgridMail } from '@/lib/sendgrid-transport';
+import { escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 import { REFUND_EMAIL_COPY } from './copy/email';
 import { fillCopy } from './copy/fill-copy';
 import { REFUND_POLICY } from './refund-policy';
@@ -17,9 +17,11 @@ import type { StoredRefundRequest } from './refund-repository';
  *  - an acknowledgement to the customer, in their language.
  * Neither function throws: a failed send is reported as `false`, and only the error name is logged.
  */
-const SENDER = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'info@simdream.co.il';
+function senderEmail(): string {
+  return process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'info@simdream.co.il';
+}
 
-export const isRefundMailConfigured = (): boolean => isSendgridConfigured;
+export const isRefundMailConfigured = (): boolean => isSendgridConfiguredNow();
 
 /** The inbox that receives new refund requests. */
 export function refundInbox(): string {
@@ -61,11 +63,11 @@ function staffNoticeHtml(request: StoredRefundRequest): string {
 }
 
 export async function sendRefundStaffNotice(request: StoredRefundRequest): Promise<boolean> {
-  if (!isSendgridConfigured) return false;
+  if (!isSendgridConfiguredNow()) return false;
   try {
     await sendSendgridMail({
       to: refundInbox(),
-      from: SENDER,
+      from: senderEmail(),
       replyTo: request.email,
       subject: `[Refund request ${request.reference}] ${request.priority.toUpperCase()}: ${request.evaluation.outcome}`,
       html: staffNoticeHtml(request),
@@ -93,13 +95,13 @@ function acknowledgementHtml(request: StoredRefundRequest): string {
 }
 
 export async function sendRefundAcknowledgement(request: StoredRefundRequest): Promise<boolean> {
-  if (!isSendgridConfigured) return false;
+  if (!isSendgridConfiguredNow()) return false;
   const language = resolveLanguagePreference(request.language);
   const copy = REFUND_EMAIL_COPY[language] || REFUND_EMAIL_COPY.en;
   try {
     await sendSendgridMail({
       to: request.email,
-      from: SENDER,
+      from: senderEmail(),
       subject: fillCopy(copy.subject, { reference: request.reference }),
       html: acknowledgementHtml(request),
     });

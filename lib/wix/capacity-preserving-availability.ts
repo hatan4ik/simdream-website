@@ -26,6 +26,12 @@ interface FilterCapacityPreservingStartsInput {
   date?: string;
   availability: readonly WixNormalizedAvailability[];
   /**
+   * Native duration add-on Time Slots for the selected package, kept separate from
+   * `availability` so neighbor-gap checks and base duration summaries use plain
+   * unextended service slots.
+   */
+  extendedSelectedAvailability?: readonly WixNormalizedAvailability[];
+  /**
    * A signed Wix pricing-provider slot may carry a native add-on duration that
    * cannot be reconstructed from the base-service Time Slots request. It is
    * still evaluated against the same free-window duration cadence and fillers.
@@ -265,6 +271,7 @@ export function filterCapacityPreservingStarts({
   selectedPackageId,
   date,
   availability,
+  extendedSelectedAvailability,
   selectedCandidates,
   confirmedBookings,
 }: FilterCapacityPreservingStartsInput): WixNormalizedAvailability[] {
@@ -279,7 +286,12 @@ export function filterCapacityPreservingStarts({
     .sort((left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes);
 
   if (!selectedCandidates) {
-    return stepCadenceInWindows(baseSelected, bookings, sellableAvailability);
+    const activeCandidates = extendedSelectedAvailability
+      ? extendedSelectedAvailability
+          .filter((candidate) => isAllowedByPackageWindow(selectedPackageId, date, candidate))
+          .sort((left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes)
+      : baseSelected;
+    return stepCadenceInWindows(activeCandidates, bookings, sellableAvailability);
   }
 
   // Signed pricing-provider validation: evaluate each signed interval against the

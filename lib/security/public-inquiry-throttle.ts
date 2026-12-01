@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
+import { UNKNOWN_CLIENT } from '@/lib/security/client-address';
 import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 import {
   consumeRateLimit,
@@ -33,10 +34,11 @@ export async function throttlePublicInquiry(
   request: Request,
   config: PublicInquiryThrottleConfig
 ): Promise<NextResponse | null> {
+  const subject = rateLimitClientAddress(request);
   const rule = {
     scope: config.scope,
-    subject: rateLimitClientAddress(request),
-    limit: config.limit,
+    subject,
+    limit: subject === UNKNOWN_CLIENT ? config.sharedFallbackLimit : config.limit,
     windowSeconds: config.windowSeconds,
   };
   let decision: RateLimitDecision;

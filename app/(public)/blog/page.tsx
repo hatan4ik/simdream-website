@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { getAllBlogPosts } from '@/lib/data/blog-posts';
+import { loadBlogPosts } from '@/lib/data/blog-posts';
 import { BlogIndexView } from '@/components/blog/BlogIndexView';
 
 export const metadata: Metadata = {
@@ -27,8 +27,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BlogPage() {
-  const posts = getAllBlogPosts();
+export default async function BlogPage() {
+  const posts = (await loadBlogPosts()).toSorted((a, b) =>
+    b.datePublished.localeCompare(a.datePublished)
+  );
 
   return (
     <div className="min-h-dvh bg-slate-950 pt-10 pb-24">

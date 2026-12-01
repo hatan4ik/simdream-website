@@ -3,7 +3,8 @@ import { CheckoutError } from '@/lib/booking/checkout-service';
 import { startBookingCheckout, startVoucherCheckout } from '@/lib/booking/checkout-runtime';
 import { throttleCheckout } from '@/lib/booking/checkout-throttle';
 import { readJsonBody } from '@/lib/http/read-json-body';
-import { isPaymentsConfigured, requirePaymentsEnabled } from '@/lib/stripe';
+import { rejectCrossOrigin } from '@/lib/security/same-origin';
+import { isPaymentsConfiguredNow, requirePaymentsEnabled } from '@/lib/stripe';
 import { checkoutRequestSchema, validationError } from '@/lib/validation';
 import {
   createWixGiftCardCheckout,
@@ -23,8 +24,11 @@ export const runtime = 'nodejs';
 const CHECKOUT_MAX_BODY_BYTES = 16 * 1024;
 
 export async function POST(request: Request) {
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
+
   // Refused before the throttle, like any body that fails validation: it spends no allowance.
-  const read = await readJsonBody(request, { maxBytes: CHECKOUT_MAX_BODY_BYTES });
+  const read = await readJsonBody(request, { maxBytes: CHECKOUT_MAX_BODY_BYTES, requireJsonContentType: true });
   if (!read.ok) return read.response;
 
   const parsed = checkoutRequestSchema.safeParse(read.body);
@@ -44,7 +48,7 @@ export async function POST(request: Request) {
 
   // When running on the Wix Headless platform (where Stripe is not configured),
   // gift voucher purchases route directly to the native Wix Gift Cards cart & checkout.
-  const isWixGiftCardCheckout = parsed.data.kind === 'voucher' && !isPaymentsConfigured && isWixConfigured();
+  const isWixGiftCardCheckout = parsed.data.kind === 'voucher' && !isPaymentsConfiguredNow() && isWixConfigured();
 
   // A fully funded voucher is an already-paid tender. All card transactions
   // require Stripe plus webhook configuration before any pending record is made.

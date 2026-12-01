@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { memberOwnsBooking } from '@/lib/auth/member-ownership';
 import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
 import { store } from '@/lib/db/store';
-import { isStripeConfigured, stripe } from '@/lib/stripe';
+import { getStripeClient } from '@/lib/stripe';
 
 export const runtime = 'nodejs';
 
@@ -38,11 +38,12 @@ export async function GET(
     if (booking.paymentMethod !== 'stripe' || booking.paymentStatus !== 'paid') {
       return NextResponse.json({ error: 'A Stripe payment receipt is not available for this booking.' }, { status: 409 });
     }
-    if (!booking.stripePaymentIntentId || !isStripeConfigured || !stripe) {
+    const stripeClient = getStripeClient();
+    if (!booking.stripePaymentIntentId || !stripeClient) {
       return NextResponse.json({ error: 'Payment receipt is temporarily unavailable.' }, { status: 503 });
     }
 
-    const paymentIntent = await stripe.paymentIntents.retrieve(booking.stripePaymentIntentId, {
+    const paymentIntent = await stripeClient.paymentIntents.retrieve(booking.stripePaymentIntentId, {
       expand: ['latest_charge'],
     });
     const latestCharge = paymentIntent.latest_charge;

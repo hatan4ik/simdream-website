@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { readTextBody } from '@/lib/http/read-json-body';
-import { constructStripeWebhookEvent, isStripeWebhookConfigured } from '@/lib/stripe';
+import { constructStripeWebhookEvent, isStripeWebhookConfiguredNow } from '@/lib/stripe';
 import { store, type ConfirmationKind } from '@/lib/db/store';
 import { sendBookingConfirmationEmail, sendVoucherActivationEmail } from '@/lib/sendgrid';
 
@@ -36,7 +36,7 @@ async function deliverConfirmationOnce(
 }
 
 export async function POST(request: Request) {
-  if (!isStripeWebhookConfigured) {
+  if (!isStripeWebhookConfiguredNow()) {
     return NextResponse.json({ error: 'Stripe webhook is not configured.' }, { status: 503 });
   }
   const signature = request.headers.get('stripe-signature');
