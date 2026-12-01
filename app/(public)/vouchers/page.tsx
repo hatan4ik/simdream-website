@@ -55,7 +55,7 @@ const POPULAR_GIFT_CARD_AMOUNT = 200;
 const INITIAL_GIFT_CARD_DESIGN_ID = giftCardDesignForAmount(DEFAULT_GIFT_CARD_AMOUNT)?.id ?? DEFAULT_GIFT_CARD_DESIGN_ID;
 
 export default function GiftVouchersPage() {
-  const { t, isRTL, language, localizedPackages } = useLanguage();
+  const { t, isRTL, localizedPackages } = useLanguage();
 
   const VOUCHER_TIERS = React.useMemo(() => {
     const labels: Record<GiftCertificatePackageId, string> = {
