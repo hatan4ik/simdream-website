@@ -453,19 +453,3 @@ export async function getWixBookingCheckoutUrl(client: WixBrowserClient, cartId:
   }
   return { checkoutUrl: checkout.checkoutUrl };
 }
-
-/**
- * Backward-compatible one-shot path for a customer who skips the visible
- * coupon step. Couponed journeys use the same cart through prepare/apply/url so
- * the price displayed in SimDream stays identical to the Wix checkout price.
- */
-export async function startWixBookingCheckout(
-  client: WixBrowserClient,
-  input: StartWixBookingCheckoutInput
-): Promise<{ checkoutUrl: string }> {
-  const draft = await prepareWixBookingCheckout(client, input);
-  if (input.couponCode?.trim()) {
-    await applyWixCoupon(client, draft.cartId, input.couponCode, draft.price.totalIls);
-  }
-  return getWixBookingCheckoutUrl(client, draft.cartId);
-}

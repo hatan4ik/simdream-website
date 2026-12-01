@@ -6,6 +6,7 @@ import {
   type SubscriptionPassId,
 } from '@/lib/data/subscription-passes';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { isHttpsCheckoutUrl } from './cart-v2-shared';
 import { createWixClient, wixPost } from './client';
 import { isWixConfigured } from './config';
 import { WIX_PLAN_IDS, wixPlanIdFor } from './catalog';
@@ -152,8 +153,16 @@ export async function createPlanCheckoutUrl(options: PlanCheckoutOptions): Promi
   });
 
   const fullUrl = session?.redirectSession?.fullUrl;
-  if (!fullUrl) {
-    throw new Error('Wix redirects did not return a valid fullUrl.');
+  let secureUrl = false;
+  if (fullUrl) {
+    try {
+      secureUrl = isHttpsCheckoutUrl(fullUrl);
+    } catch {
+      secureUrl = false;
+    }
+  }
+  if (!fullUrl || !secureUrl) {
+    throw new Error('Wix redirects did not return a secure checkout URL.');
   }
 
   return fullUrl;

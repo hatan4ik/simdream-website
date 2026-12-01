@@ -3,11 +3,11 @@ import {
   applyWixCoupon,
   applyWixGiftCard,
   createWixCartForBooking,
+  getWixBookingCheckoutUrl,
   normalizeWixBookingPhone,
   prepareWixBookingCheckout,
   removeWixCoupon,
   removeWixGiftCard,
-  startWixBookingCheckout,
   wixLocalDateTimeToIso,
   type WixBrowserClient,
   type WixNativeCheckoutCandidate,
@@ -89,17 +89,18 @@ describe('Wix native booking checkout client', () => {
       },
     };
 
-    await expect(
-      startWixBookingCheckout(client, {
-        ...CANDIDATE,
-        pilotName: 'Avi Pilot',
-        pilotEmail: 'pilot@example.test',
-        pilotPhone: '054-777-3074',
-        notes: 'Flight plan request',
-        couponCode: 'WIX-TEST',
-        birthdayPricingClaim: { fieldId: 'a4722fd-b7a0-4df0-b01d-b9b81f01bd11', token: 'signed-claim' },
-      })
-    ).resolves.toEqual({ checkoutUrl: 'https://checkout.wix.com/pay/session' });
+    const draft = await prepareWixBookingCheckout(client, {
+      ...CANDIDATE,
+      pilotName: 'Avi Pilot',
+      pilotEmail: 'pilot@example.test',
+      pilotPhone: '054-777-3074',
+      notes: 'Flight plan request',
+      birthdayPricingClaim: { fieldId: 'a4722fd-b7a0-4df0-b01d-b9b81f01bd11', token: 'signed-claim' },
+    });
+    await applyWixCoupon(client, draft.cartId, 'WIX-TEST', draft.price.totalIls);
+    await expect(getWixBookingCheckoutUrl(client, draft.cartId)).resolves.toEqual({
+      checkoutUrl: 'https://checkout.wix.com/pay/session',
+    });
 
     expect(calls).toHaveLength(8);
     expect(calls[0]).toMatchObject({
@@ -202,7 +203,7 @@ describe('Wix native booking checkout client', () => {
     };
 
     await expect(
-      startWixBookingCheckout(client, {
+      prepareWixBookingCheckout(client, {
         ...CANDIDATE,
         pilotName: 'Avi Pilot',
         pilotEmail: 'pilot@example.test',
@@ -338,7 +339,7 @@ describe('Wix native booking checkout client', () => {
       fetchWithAuth: async () => response({ timeSlot: { bookable: false } }),
     };
     await expect(
-      startWixBookingCheckout(client, {
+      prepareWixBookingCheckout(client, {
         ...CANDIDATE,
         pilotName: 'Avi Pilot',
         pilotEmail: 'pilot@example.test',

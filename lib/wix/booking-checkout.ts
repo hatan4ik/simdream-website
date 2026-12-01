@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { computeRequiredMissionMinutes } from '@/lib/booking/client/slot-selection';
+import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
 import { isoDate } from '@/lib/validation';
 import { getWixCapacityPreservingSlots, listWixBookableSlotsForDuration } from './availability-adapter';
@@ -18,16 +19,32 @@ import {
 
 const startTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
-function isMappedPackage(packageId: string): boolean {
-  return SIMULATOR_PACKAGES.some((pkg) => pkg.id === packageId) && Boolean(wixServiceIdFor(packageId));
+function isMappedBookablePackage(packageId: string): boolean {
+  const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId);
+  return Boolean(pkg && pkg.category !== 'corporate' && wixServiceIdFor(packageId));
 }
 
-export const wixBookingCheckoutSchema = z.object({
-  packageId: z.string().refine(isMappedPackage),
-  bookingDate: isoDate,
-  startTime: startTimeSchema,
-  addonIds: z.array(z.string()).max(20).optional(),
-});
+function isKnownAddonId(addonId: string): boolean {
+  return FLIGHT_ADDONS.some((addon) => addon.id === addonId);
+}
+
+export const wixBookingCheckoutSchema = z
+  .object({
+    packageId: z.string().refine(isMappedBookablePackage),
+    bookingDate: isoDate,
+    startTime: startTimeSchema,
+    addonIds: z.array(z.string().refine(isKnownAddonId)).max(20).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === data.packageId);
+    if (pkg && (data.addonIds?.length ?? 0) > 0 && !packageAllowsAddons(pkg)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['addonIds'],
+        message: 'Mission add-ons are not available for this package.',
+      });
+    }
+  });
 
 export type WixBookingCheckoutInput = z.infer<typeof wixBookingCheckoutSchema>;
 
@@ -112,12 +129,21 @@ export async function resolveWixBookingCheckout(
   const useNativeAddOns = options.nativeAddOns !== false;
 
   const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === input.packageId);
+  if (!pkg || pkg.category === 'corporate') {
+    throw new WixBookingUnavailableError('Select an active consumer or training flight package.');
+  }
   const durationMinutes = packageDuration(input.packageId);
-  const addonIds = input.addonIds ?? [];
+  const addonIds = [...new Set(input.addonIds ?? [])];
+  if (addonIds.some((id) => !isKnownAddonId(id))) {
+    throw new WixBookingUnavailableError('One or more selected mission add-ons are unavailable.');
+  }
+  if (addonIds.length > 0 && !packageAllowsAddons(pkg)) {
+    throw new WixBookingUnavailableError('Mission add-ons are not available for this package.');
+  }
   if (countSelectedMissionAddons(addonIds, FLIGHT_ADDONS) > MAX_MISSION_ADDONS) {
     throw new WixBookingUnavailableError(`At most ${MAX_MISSION_ADDONS} mission upgrades may be selected.`);
   }
-  const requiredMissionMinutes = computeRequiredMissionMinutes(durationMinutes, addonIds, FLIGHT_ADDONS, pkg?.category);
+  const requiredMissionMinutes = computeRequiredMissionMinutes(durationMinutes, addonIds, FLIGHT_ADDONS, pkg.category);
   const serviceId = wixServiceIdFor(input.packageId);
   if (!serviceId) throw new Error(`No Wix service maps to ${input.packageId}.`);
   const services = await listWixServices();
@@ -127,9 +153,9 @@ export async function resolveWixBookingCheckout(
   const location = wixLocationForCheckout(service);
   if (!location) throw new Error(`Wix service ${serviceId} has no supported bookable location.`);
 
-  const bookedAddOns = useNativeAddOns ? wixBookedAddOnsFor(input.packageId, input.addonIds) : [];
-  const availabilityAddOnIds = useNativeAddOns ? wixAvailabilityAddOnIds(input.packageId, input.addonIds) : [];
-  const nativeAddonIds = useNativeAddOns ? wixNativeAddonIdsFor(input.packageId, input.addonIds) : [];
+  const bookedAddOns = useNativeAddOns ? wixBookedAddOnsFor(input.packageId, addonIds) : [];
+  const availabilityAddOnIds = useNativeAddOns ? wixAvailabilityAddOnIds(input.packageId, addonIds) : [];
+  const nativeAddonIds = useNativeAddOns ? wixNativeAddonIdsFor(input.packageId, addonIds) : [];
   const resourceTypeIds = wixResourceTypeIdsForService(service);
   const dayWindow = { serviceId, fromLocalDate: `${input.bookingDate}T00:00:00`, toLocalDate: `${input.bookingDate}T23:59:59` };
 
@@ -144,12 +170,13 @@ export async function resolveWixBookingCheckout(
       ? listWixAvailability({ ...dayWindow, includeResourceTypeIds: resourceTypeIds, addOnIds: availabilityAddOnIds })
       : Promise.resolve(null),
   ]);
-  // Reuse the already-fetched target-service Time Slots so capacity validation
-  // does not issue a duplicate availability fetch for the same service.
+  // Reuse both the already-fetched base and extended target-service Time Slots so
+  // capacity validation does not issue duplicate availability fetches for the same service.
   const offeredSlots =
     availabilityAddOnIds.length > 0
       ? await getWixCapacityPreservingSlots(input.bookingDate, input.packageId, {
           selectedAvailabilityAddOnIds: availabilityAddOnIds,
+          preloadedBaseSelectedTimeSlots: availability.timeSlots,
           preloadedSelectedTimeSlots: nativeExtended?.timeSlots,
         })
       : (() => {

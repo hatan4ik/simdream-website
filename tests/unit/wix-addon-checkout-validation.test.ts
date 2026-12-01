@@ -100,6 +100,7 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
     expect(mocks.listWixBookableSlotsForDuration).not.toHaveBeenCalled();
     expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith('2099-05-10', 'pkg-captain-60', {
       selectedAvailabilityAddOnIds: [COLD_DARK_WIX_ID],
+      preloadedBaseSelectedTimeSlots: BASE_SLOTS,
       preloadedSelectedTimeSlots: [
         { localStartDate: '2099-05-10T09:00:00', localEndDate: '2099-05-10T10:30:00', bookable: true },
       ],

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
+import { israelToday } from '@/lib/scheduler/israel-clock';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import {
   resolveWixBookingCheckout,
@@ -21,6 +23,9 @@ export async function POST(request: Request) {
   const input = wixBookingCheckoutSchema.safeParse(read.ok ? read.body : null);
   if (!input.success) {
     return NextResponse.json({ error: 'Use a valid package, date, and departure time.' }, { status: 400 });
+  }
+  if (isBeyondBookingHorizon(input.data.bookingDate, israelToday())) {
+    return NextResponse.json({ error: BOOKING_HORIZON_MESSAGE }, { status: 400 });
   }
 
   // Counted only for a request the schema accepts, and before any Wix read.

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getApplicationOrigin } from '@/lib/config/server-env';
 import { findSubscriptionPass, type SubscriptionPassId } from '@/lib/data/subscription-passes';
-import { readJsonBody } from '@/lib/http/read-json-body';
+import { readJsonBody, readTextBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { createPlanCheckoutUrl, resolveWixPlanId } from '@/lib/wix';
 import { throttleWixCheckoutStart, wixCheckoutThrottledResponse } from '@/lib/wix/checkout-start-throttle';
@@ -27,23 +27,36 @@ async function handleCheckout(req: NextRequest) {
   let planId = '';
   let wixMemberCheckout = false;
   let language: Language = PRIMARY_WIX_LANGUAGE;
+  let hasExplicitLanguage = false;
+
+  const setLanguageIfSupported = (raw: unknown) => {
+    if (typeof raw === 'string' && isSupportedLanguage(raw)) {
+      language = raw;
+      hasExplicitLanguage = true;
+    }
+  };
 
   if (req.method === 'POST') {
     const contentType = req.headers.get('content-type') || '';
     if (contentType.includes('application/json')) {
       const read = await readJsonBody(req, { maxBytes: SUBSCRIPTION_CHECKOUT_MAX_BODY_BYTES });
       // Only an oversized body is refused: malformed JSON still counts as empty, so the query
-      // parameters below can name the plan. The cast keeps the old reading exactly, including its
-      // TypeError on a JSON `null` body.
+      // parameters below can name the plan.
       if (!read.ok && read.response.status !== 400) return read.response;
-      const body = (read.ok ? read.body : {}) as Record<string, unknown>;
+      const body =
+        read.ok && read.body && typeof read.body === 'object' && !Array.isArray(read.body)
+          ? (read.body as Record<string, unknown>)
+          : {};
       planId = String(body.planId || body.passId || '');
       wixMemberCheckout = body.wixMemberCheckout === true;
-      if (typeof body.language === 'string' && isSupportedLanguage(body.language)) language = body.language;
+      setLanguageIfSupported(body.language ?? body.lang);
     } else if (contentType.includes('application/x-www-form-urlencoded')) {
-      const formData = await req.formData().catch(() => null);
-      if (formData) {
-        planId = String(formData.get('planId') || formData.get('passId') || '');
+      const read = await readTextBody(req, { maxBytes: SUBSCRIPTION_CHECKOUT_MAX_BODY_BYTES });
+      if (!read.ok && read.response.status !== 400) return read.response;
+      if (read.ok) {
+        const formParams = new URLSearchParams(read.text);
+        planId = String(formParams.get('planId') || formParams.get('passId') || '');
+        setLanguageIfSupported(formParams.get('language') || formParams.get('lang'));
       }
     }
   }
@@ -54,6 +67,9 @@ async function handleCheckout(req: NextRequest) {
       req.nextUrl.searchParams.get('plan') ||
       req.nextUrl.searchParams.get('passId') ||
       '';
+  }
+  if (!hasExplicitLanguage) {
+    setLanguageIfSupported(req.nextUrl.searchParams.get('language') || req.nextUrl.searchParams.get('lang'));
   }
 
   planId = planId.trim();

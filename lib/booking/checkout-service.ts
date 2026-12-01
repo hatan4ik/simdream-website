@@ -150,13 +150,15 @@ async function createBookingFromRequest(
   request: Request,
   input: BookingCheckoutInput
 ): Promise<BookingCheckoutOutcome> {
-  if (input.bookingDate < israelToday()) {
+  const now = dependencies.clock.now();
+  const today = israelToday(now);
+  if (input.bookingDate < today) {
     throw new CheckoutError('Bookings must be for today or a future date.');
   }
-  if (hasDeparted(input.bookingDate, input.startTime)) {
+  if (hasDeparted(input.bookingDate, input.startTime, now)) {
     throw new CheckoutError('This departure time has already passed. Please choose a later departure.');
   }
-  if (isBeyondBookingHorizon(input.bookingDate, israelToday(dependencies.clock.now()))) {
+  if (isBeyondBookingHorizon(input.bookingDate, today)) {
     throw new CheckoutError(BOOKING_HORIZON_MESSAGE);
   }
 
@@ -194,7 +196,6 @@ async function createBookingFromRequest(
   );
 
   const isVoucherPayment = Boolean(input.voucherCode);
-  const now = dependencies.clock.now();
   // A card checkout holds the departure unpaid: the same pilot's retry resumes their open hold or
   // replaces one whose checkout has expired, and one email may not stack up holds (checkout-hold-policy.ts).
   if (!isVoucherPayment) {

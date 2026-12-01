@@ -101,6 +101,11 @@ export interface WixCapacityPreservingSlotsOptions {
    */
   preloadedSelectedTimeSlots?: readonly WixTimeSlot[];
   /**
+   * Pre-fetched base (add-on-free) Time Slots for the selected package so
+   * add-on checkout preflight does not re-query the base service a second time.
+   */
+  preloadedBaseSelectedTimeSlots?: readonly WixTimeSlot[];
+  /**
    * Enables short-lived (20s) in-process caching + concurrent request coalescing
    * for public calendar reads (`GET /api/slots`). Never enabled for checkout or
    * pricing-provider verification.
@@ -212,7 +217,11 @@ async function computeWixCapacityBundle(
   options: WixCapacityPreservingSlotsOptions,
   includeSummary: boolean
 ): Promise<WixCapacitySlotsWithSummary> {
-  const canCache = options.useCache === true && !options.selectedTimeSlot && !options.preloadedSelectedTimeSlots;
+  const canCache =
+    options.useCache === true &&
+    !options.selectedTimeSlot &&
+    !options.preloadedSelectedTimeSlots &&
+    !options.preloadedBaseSelectedTimeSlots;
   const targetPackages = representativePackagesFor(date, packageId, selectedServiceId, selectedDurationMinutes);
   const window = { fromLocalDate: `${date}T00:00:00`, toLocalDate: `${date}T23:59:59` };
   const activeAddOnIds = options.selectedAvailabilityAddOnIds?.length
@@ -235,8 +244,13 @@ async function computeWixCapacityBundle(
   const [availabilityByPackage, extendedSelectedTimeSlots, confirmedBookings] = await Promise.all([
     Promise.all(
       targetPackages.map(async ({ packageId: mappedPackageId, serviceId }) => {
-        if (mappedPackageId === packageId && activeAddOnIds.length === 0 && options.preloadedSelectedTimeSlots) {
-          return { packageId: mappedPackageId, timeSlots: options.preloadedSelectedTimeSlots };
+        if (mappedPackageId === packageId) {
+          if (options.preloadedBaseSelectedTimeSlots) {
+            return { packageId: mappedPackageId, timeSlots: options.preloadedBaseSelectedTimeSlots };
+          }
+          if (activeAddOnIds.length === 0 && options.preloadedSelectedTimeSlots) {
+            return { packageId: mappedPackageId, timeSlots: options.preloadedSelectedTimeSlots };
+          }
         }
         const load = async () => (await listWixAvailability({ serviceId, ...window })).timeSlots;
         const timeSlots = canCache

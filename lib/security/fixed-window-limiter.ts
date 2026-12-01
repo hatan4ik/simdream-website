@@ -9,7 +9,9 @@ import type { RateLimitDecision, RateLimitRule } from '@/lib/security/rate-limit
  * hashed before storage so raw IP addresses or emails never sit in memory.
  */
 export interface FixedWindowLimiter {
-  consume(rule: RateLimitRule): Promise<RateLimitDecision>;
+  consume(rule: RateLimitRule, at?: number): Promise<RateLimitDecision>;
+  /** Reads the current window without incrementing it or allocating a new bucket. */
+  peek(rule: RateLimitRule, at?: number): Promise<RateLimitDecision>;
   /** The number of subjects currently tracked. */
   size(): number;
   clear(): void;
@@ -42,9 +44,8 @@ export function createFixedWindowLimiter(options: { maxBuckets: number; now?: ()
   }
 
   return {
-    async consume(rule) {
+    async consume(rule, at = now()) {
       const key = await bucketKey(rule);
-      const at = now();
       const windowMs = rule.windowSeconds * 1_000;
       const expiresAt = Math.floor(at / windowMs) * windowMs + windowMs;
       let bucket = buckets.get(key);
@@ -57,6 +58,14 @@ export function createFixedWindowLimiter(options: { maxBuckets: number; now?: ()
       }
       bucket.count += 1;
       return { allowed: bucket.count <= rule.limit, retryAfterSeconds: Math.max(1, Math.ceil((expiresAt - at) / 1_000)) };
+    },
+    async peek(rule, at = now()) {
+      const key = await bucketKey(rule);
+      const windowMs = rule.windowSeconds * 1_000;
+      const expiresAt = Math.floor(at / windowMs) * windowMs + windowMs;
+      const bucket = buckets.get(key);
+      const attempts = bucket?.expiresAt === expiresAt ? bucket.count : 0;
+      return { allowed: attempts < rule.limit, retryAfterSeconds: Math.max(1, Math.ceil((expiresAt - at) / 1_000)) };
     },
     size: () => buckets.size,
     clear: () => buckets.clear(),

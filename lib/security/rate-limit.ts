@@ -4,6 +4,7 @@ import { hasUsableValue, isProduction } from '@/lib/config/server-env';
 import { requireSupabaseAdmin } from '@/lib/db/supabase-admin';
 import { AUTH_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { resolveClientAddress } from '@/lib/security/client-address';
+import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 
 export interface RateLimitRule {
   /** Stable, internal identifier for one independently limited operation. */
@@ -28,12 +29,8 @@ export class RateLimitUnavailableError extends Error {
   }
 }
 
-interface InMemoryBucket {
-  count: number;
-  expiresAt: number;
-}
-
-const inMemoryBuckets = new Map<string, InMemoryBucket>();
+/** Bounded in-memory fixed-window limiter for development, tests, and ALLOW_IN_MEMORY_STORE sandboxes. */
+const inMemoryLimiter = createFixedWindowLimiter({ maxBuckets: 10_000 });
 
 /**
  * Browser suites issue hundreds of deliberately bad credentials in parallel.
@@ -70,21 +67,6 @@ async function sha256(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function consumeInMemory(key: string, rule: RateLimitRule, now = Date.now()): RateLimitDecision {
-  const windowMs = rule.windowSeconds * 1_000;
-  const windowStart = Math.floor(now / windowMs) * windowMs;
-  const expiresAt = windowStart + windowMs;
-  const existing = inMemoryBuckets.get(key);
-  const bucket = existing && existing.expiresAt === expiresAt ? existing : { count: 0, expiresAt };
-  bucket.count += 1;
-  inMemoryBuckets.set(key, bucket);
-
-  return {
-    allowed: bucket.count <= rule.limit,
-    retryAfterSeconds: Math.max(1, Math.ceil((expiresAt - now) / 1_000)),
-  };
-}
-
 /**
  * Resolves a request address only for rate limiting, from the one header the deployment trusts
  * (lib/security/client-address.ts), or 'unknown-client'. The stored key is hashed before
@@ -104,12 +86,13 @@ export async function consumeRateLimit(rule: RateLimitRule): Promise<RateLimitDe
 
   if (isBrowserTestSandbox()) return { allowed: true, retryAfterSeconds: 1 };
 
-  const subjectHash = await sha256(`${rule.scope}\u0000${rule.subject}`);
   // The sandboxed production build explicitly opts into the in-memory store so
   // tests never contact a real Supabase project. Real deployments must not set it.
   if (!isProduction || process.env.ALLOW_IN_MEMORY_STORE === 'true') {
-    return consumeInMemory(`${rule.scope}:${subjectHash}`, rule);
+    return inMemoryLimiter.consume(rule);
   }
+
+  const subjectHash = await sha256(`${rule.scope}\u0000${rule.subject}`);
 
   try {
     const admin = requireSupabaseAdmin();
@@ -145,36 +128,35 @@ export async function peekRateLimit(rule: RateLimitRule, now = Date.now()): Prom
   if (!validRule(rule)) throw new RateLimitUnavailableError();
   if (isBrowserTestSandbox()) return { allowed: true, retryAfterSeconds: 1 };
 
+  if (!isProduction || process.env.ALLOW_IN_MEMORY_STORE === 'true') {
+    return inMemoryLimiter.peek(rule, now);
+  }
+
   const windowMs = rule.windowSeconds * 1_000;
   const subjectHash = await sha256(`${rule.scope}\u0000${rule.subject}`);
   let attempts = 0;
   let expiresAt = Math.floor(now / windowMs) * windowMs + windowMs;
-  if (!isProduction || process.env.ALLOW_IN_MEMORY_STORE === 'true') {
-    const bucket = inMemoryBuckets.get(`${rule.scope}:${subjectHash}`);
-    if (bucket?.expiresAt === expiresAt) attempts = bucket.count;
-  } else {
-    try {
-      // Windows are one `windowSeconds` apart, so at most one row started after "now minus one window".
-      const { data, error } = await requireSupabaseAdmin()
-        .from('security_rate_limits')
-        .select('attempt_count, window_started_at')
-        .eq('scope', rule.scope)
-        .eq('subject_hash', subjectHash)
-        .gt('window_started_at', new Date(now - windowMs).toISOString())
-        .order('window_started_at', { ascending: false })
-        .limit(1)
-        .abortSignal(AbortSignal.timeout(AUTH_READ_TIMEOUT_MS));
-      if (error || !Array.isArray(data)) throw new RateLimitUnavailableError();
-      const row = data[0] as { attempt_count?: unknown; window_started_at?: unknown } | undefined;
-      const startedAt = row ? Date.parse(String(row.window_started_at)) : NaN;
-      if (row && (!Number.isFinite(Number(row.attempt_count)) || !Number.isFinite(startedAt))) {
-        throw new RateLimitUnavailableError();
-      }
-      if (row) [attempts, expiresAt] = [Number(row.attempt_count), startedAt + windowMs];
-    } catch (error) {
-      if (error instanceof RateLimitUnavailableError) throw error;
+  try {
+    // Windows are one `windowSeconds` apart, so at most one row started after "now minus one window".
+    const { data, error } = await requireSupabaseAdmin()
+      .from('security_rate_limits')
+      .select('attempt_count, window_started_at')
+      .eq('scope', rule.scope)
+      .eq('subject_hash', subjectHash)
+      .gt('window_started_at', new Date(now - windowMs).toISOString())
+      .order('window_started_at', { ascending: false })
+      .limit(1)
+      .abortSignal(AbortSignal.timeout(AUTH_READ_TIMEOUT_MS));
+    if (error || !Array.isArray(data)) throw new RateLimitUnavailableError();
+    const row = data[0] as { attempt_count?: unknown; window_started_at?: unknown } | undefined;
+    const startedAt = row ? Date.parse(String(row.window_started_at)) : NaN;
+    if (row && (!Number.isFinite(Number(row.attempt_count)) || !Number.isFinite(startedAt))) {
       throw new RateLimitUnavailableError();
     }
+    if (row) [attempts, expiresAt] = [Number(row.attempt_count), startedAt + windowMs];
+  } catch (error) {
+    if (error instanceof RateLimitUnavailableError) throw error;
+    throw new RateLimitUnavailableError();
   }
   return { allowed: attempts < rule.limit, retryAfterSeconds: Math.max(1, Math.ceil((expiresAt - now) / 1_000)) };
 }
@@ -186,6 +168,6 @@ export function rateLimitHeaders(decision: RateLimitDecision): HeadersInit {
 /** Test seam. Runtime code never clears a production rate-limit record. */
 export function resetInMemoryRateLimitsForTests(): void {
   if (!isProduction || process.env.ALLOW_IN_MEMORY_STORE === 'true' || !hasUsableValue(process.env.SUPABASE_SERVICE_ROLE_KEY)) {
-    inMemoryBuckets.clear();
+    inMemoryLimiter.clear();
   }
 }
