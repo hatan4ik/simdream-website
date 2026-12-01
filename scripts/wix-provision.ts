@@ -56,10 +56,12 @@ const [
 function parseCliArgs(argv: readonly string[]): {
   apply: boolean;
   confirmSiteId: string | null;
+  resourceTypeId: string | null;
   json: boolean;
 } {
   let apply = false;
   let confirmSiteId: string | null = null;
+  let resourceTypeId: string | null = null;
   let json = false;
 
   for (const arg of argv) {
@@ -68,10 +70,12 @@ function parseCliArgs(argv: readonly string[]): {
     else if (arg === '--json') json = true;
     else if (arg.startsWith('--confirm-site-id=')) {
       confirmSiteId = arg.slice('--confirm-site-id='.length).trim() || null;
+    } else if (arg.startsWith('--resource-type-id=')) {
+      resourceTypeId = arg.slice('--resource-type-id='.length).trim() || null;
     }
   }
 
-  return { apply, confirmSiteId, json };
+  return { apply, confirmSiteId, resourceTypeId, json };
 }
 
 async function wixAdminPost(
@@ -207,7 +211,7 @@ if (!gate.allowedToMutate || !targetSiteId) {
 }
 
 const adminApiKey = (process.env.WIX_ADMIN_API_KEY ?? '').trim();
-const sharedResourceTypeId = plan.sharedCapacityResourceTypeIds[0];
+const sharedResourceTypeId = args.resourceTypeId ?? plan.sharedCapacityResourceTypeIds[0];
 
 if (!sharedResourceTypeId) {
   console.error(

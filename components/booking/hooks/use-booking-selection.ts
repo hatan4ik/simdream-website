@@ -25,7 +25,7 @@ interface UseBookingSelectionArgs {
  * booking to the PRO 60 tier and back). It owns every rule that keeps those choices consistent.
  */
 export function useBookingSelection({ searchParams, intent, localizedPackages, localizedAddons }: UseBookingSelectionArgs) {
-  const { defaultPackageSlug, requestedRoute, requestedAddonIds, selectedRoute, wixSubscriptionRequested } = intent;
+  const { defaultPackageSlug, requestedRoute, requestedAddonIds, selectedRoute, selectedAdventure, wixSubscriptionRequested } = intent;
   const preselectedAddonIds = useMemo(
     () => requestedAddonIds.filter((id) => localizedAddons.some((addon) => addon.id === id)),
     [localizedAddons, requestedAddonIds]
@@ -35,7 +35,6 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
   const initialPackage =
     localizedPackages.find((p) => p.slug === defaultPackageSlug) || localizedPackages[2] || localizedPackages[0];
   const [selectedPackage, setSelectedPackage] = useState<SimulatorPackage>(initialPackage);
-  const previousNonProPackageIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const requestedSlug = searchParams.get('package');
@@ -43,7 +42,6 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
       const pkgSlug = resolvePackageSlug(requestedSlug);
       const matched = localizedPackages.find((p) => p.slug === pkgSlug);
       if (matched) {
-        previousNonProPackageIdRef.current = null;
         setSelectedPackage(matched);
       }
     }
@@ -58,11 +56,15 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
   const isProBooking = activePackage.category === 'training';
   const isFearOfFlyingBooking = activePackage.category === 'fear_of_flying';
   const isNoiseFreeBooking = !packageAllowsAddons(activePackage) || isWixSubscriptionRedemption;
+  const minMissionMinutes = Math.max(
+    requestedRoute ? MINIMUM_ROUTE_REQUEST_MINUTES : 0,
+    selectedAdventure?.minimumSessionMinutes ?? 0
+  );
 
   // Scoped packages:
   // - PRO: strictly show the 3 PRO training tiers (60, 90, 120 PRO)
   // - Fear of Flying: strictly show the Fear of Flying course
-  // - Recreational: show recreational consumer packages (30m, 45m, 60m, 90m)
+  // - Recreational: show recreational consumer packages (30m, 45m, 60m, 90m, 120m)
   const scopedPackages = useMemo(() => {
     if (isWixSubscriptionRedemption) return [activePackage];
     if (isProBooking) return localizedPackages.filter((p) => p.category === 'training');
@@ -70,19 +72,18 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
     return localizedPackages.filter(
       (p) =>
         p.category === 'recreational' &&
-        (!requestedRoute || p.durationMinutes >= MINIMUM_ROUTE_REQUEST_MINUTES)
+        (minMissionMinutes === 0 || p.durationMinutes >= minMissionMinutes)
     );
-  }, [activePackage, localizedPackages, isWixSubscriptionRedemption, isProBooking, isFearOfFlyingBooking, requestedRoute]);
+  }, [activePackage, localizedPackages, isWixSubscriptionRedemption, isProBooking, isFearOfFlyingBooking, minMissionMinutes]);
 
-  // An old or hand-edited URL must not leave a custom World Trio paired with a short flight.
-  // The route request starts at 60 minutes, while customers may still choose a longer session.
+  // An old or hand-edited URL must not leave a custom World Trio or adventure paired with a shorter flight.
   useEffect(() => {
-    if (!requestedRoute || activePackage.durationMinutes >= MINIMUM_ROUTE_REQUEST_MINUTES) return;
+    if (minMissionMinutes === 0 || isNoiseFreeBooking || activePackage.durationMinutes >= minMissionMinutes) return;
     const eligiblePackage = localizedPackages.find(
-      (pkg) => pkg.category === 'recreational' && pkg.durationMinutes >= MINIMUM_ROUTE_REQUEST_MINUTES
+      (pkg) => pkg.category === 'recreational' && pkg.durationMinutes >= minMissionMinutes
     );
     if (eligiblePackage) setSelectedPackage(eligiblePackage);
-  }, [activePackage.durationMinutes, localizedPackages, requestedRoute]);
+  }, [activePackage.durationMinutes, isNoiseFreeBooking, localizedPackages, minMissionMinutes]);
 
   // Scoped add-ons:
   // - PRO or Fear of Flying: strictly [] (empty array, zero add-on noise!)
@@ -131,57 +132,11 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
     }
   }, [isNoiseFreeBooking, selectedAddons.length]);
 
-  const [experienceLevel, setExperienceLevel] = useState<PilotExperienceLevel>(
-    isProBooking ? 'atpl' : 'beginner'
-  );
-
-  useEffect(() => {
-    if (isProBooking) {
-      setExperienceLevel('atpl');
-    }
-  }, [isProBooking]);
+  const experienceLevel: PilotExperienceLevel = isProBooking ? 'atpl' : 'beginner';
 
   const handleSelectPackage = useCallback((nextPackage: SimulatorPackage) => {
-    previousNonProPackageIdRef.current = null;
     setSelectedPackage(nextPackage);
-    if (nextPackage.category === 'training') {
-      setExperienceLevel('atpl');
-    } else {
-      setExperienceLevel((current) => (current === 'atpl' ? 'beginner' : current));
-    }
   }, []);
-
-  const handleChangeExperienceLevel = useCallback(
-    (nextLevel: PilotExperienceLevel) => {
-      setExperienceLevel(nextLevel);
-      if (isWixSubscriptionRedemption) return;
-
-      if (nextLevel === 'atpl') {
-        if (activePackage.category !== 'training') {
-          previousNonProPackageIdRef.current = activePackage.id;
-          const pro60Package = localizedPackages.find(
-            (pkg) => pkg.id === 'pkg-pro-60' || pkg.slug === 'airline-prep-60-pro'
-          );
-          if (pro60Package) {
-            setSelectedPackage(pro60Package);
-            setSelectedAddons([]);
-          }
-        }
-        return;
-      }
-
-      if (previousNonProPackageIdRef.current) {
-        const previousPackage = localizedPackages.find(
-          (pkg) => pkg.id === previousNonProPackageIdRef.current
-        );
-        previousNonProPackageIdRef.current = null;
-        if (previousPackage) {
-          setSelectedPackage(previousPackage);
-        }
-      }
-    },
-    [activePackage.category, activePackage.id, isWixSubscriptionRedemption, localizedPackages]
-  );
 
   return {
     /** The raw selected package; availability is requested for this one. */
@@ -196,6 +151,8 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
     isWixSubscriptionRedemption,
     /** The on-request route, absent in noise-free flows. */
     activeRequestedRoute: isNoiseFreeBooking ? undefined : requestedRoute,
+    /** The selected scenario adventure, absent in noise-free flows. */
+    activeAdventure: isNoiseFreeBooking ? undefined : selectedAdventure,
     selectedAddons,
     setSelectedAddons,
     /** Base flight plus every selected add-on, in minutes. */
@@ -204,7 +161,6 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
     hasSelectedRouteAddon,
     experienceLevel,
     handleSelectPackage,
-    handleChangeExperienceLevel,
   };
 }
 

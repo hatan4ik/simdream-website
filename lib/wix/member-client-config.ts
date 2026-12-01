@@ -10,9 +10,14 @@ export function wixMemberOAuthStorageKey(): string {
   return WIX_MEMBER_OAUTH_DATA_KEY;
 }
 
+const isSandboxedTestRuntime =
+  process.env.ALLOW_IN_MEMORY_STORE === 'true' || process.env.NEXT_DIST_DIR === '.next-test';
+
 const clientId =
   process.env.NEXT_PUBLIC_WIX_CLIENT_ID ||
-  (process.env.NODE_ENV === 'production' && typeof wixManagedProject.appId === 'string'
+  (!isSandboxedTestRuntime &&
+  process.env.NODE_ENV === 'production' &&
+  typeof wixManagedProject.appId === 'string'
     ? wixManagedProject.appId
     : undefined);
 

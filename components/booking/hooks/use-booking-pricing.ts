@@ -1,7 +1,7 @@
 'use client';
 
 import type { FlightAddon, FlightSlot, MissionUpgradePromo, SimulatorPackage } from '@/types';
-import type { WorldRoute } from '@/lib/data/experience-routes';
+import type { Adventure, WorldRoute } from '@/lib/data/experience-routes';
 import { buildWixMissionNotes, presentManifestWithDraft, type WixBirthdayClaimPilot } from '@/lib/booking/client';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import type { translations } from '@/lib/i18n/translations';
@@ -20,6 +20,7 @@ interface UseBookingPricingArgs {
   selectedDate: string;
   pilot: PilotDetails;
   activeRequestedRoute?: WorldRoute;
+  activeAdventure?: Adventure;
   initialVoucherCode: string;
   isWixSubscriptionRedemption: boolean;
   canUseWixNativeCheckout: boolean;
@@ -44,7 +45,7 @@ interface UseBookingPricingArgs {
  * `displayTotalAmount` is the Wix cart's own calculated total while a Wix draft is active.
  */
 export function useBookingPricing(args: UseBookingPricingArgs) {
-  const { manifestInput, selectedDate, pilot, activeRequestedRoute, subtotalIls, upgradePromo, birthday, copy } = args;
+  const { manifestInput, selectedDate, pilot, activeRequestedRoute, activeAdventure, subtotalIls, upgradePromo, birthday, copy } = args;
   const { activePackage, selectedSlot, selectedAddons, scopedAddons } = manifestInput;
   const useUpgradedWixPackage = Boolean(
     upgradePromo?.isPromoActive && wixServiceIdFor(upgradePromo.effectivePackageId)
@@ -52,12 +53,16 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
   const wixPackageId = useUpgradedWixPackage && upgradePromo ? upgradePromo.effectivePackageId : activePackage.id;
   const wixPaidAddonIds =
     useUpgradedWixPackage && upgradePromo ? upgradePromo.standalonePaidAddonIds : selectedAddons;
+  const adventureSummary = activeAdventure
+    ? { id: activeAdventure.id, title: activeAdventure.copy.en.title }
+    : undefined;
   const bookingNotes = buildWixMissionNotes(
     pilot.notes,
     selectedAddons,
     activeRequestedRoute,
     scopedAddons,
-    upgradePromo?.isPromoActive ? upgradePromo.effectiveDurationMinutes : undefined
+    upgradePromo?.isPromoActive ? upgradePromo.effectiveDurationMinutes : undefined,
+    adventureSummary
   );
   const wixDraft = useWixCheckoutDraft({
     packageId: wixPackageId,
@@ -70,6 +75,7 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
     birthdayValue: birthday.value,
     addonIds: wixPaidAddonIds,
     requestedRouteId: activeRequestedRoute?.id,
+    selectedAdventureId: activeAdventure?.id,
     createBirthdayPricingClaim: birthday.createWixBirthdayPricingClaim,
     messages: { errorSelectSlot: copy.errorSelectSlot, paymentStartFailed: copy.paymentStartFailed },
   });

@@ -31,6 +31,7 @@ export interface WixCheckoutDraftInputs {
   birthdayValue: string;
   addonIds?: readonly string[];
   requestedRouteId?: string;
+  selectedAdventureId?: string;
 }
 
 /**
@@ -49,12 +50,18 @@ export function buildWixCheckoutDraftKey(inputs: WixCheckoutDraftInputs): string
     inputs.birthdayValue,
     (inputs.addonIds ?? []).toSorted().join(','),
     inputs.requestedRouteId ?? '',
+    inputs.selectedAdventureId ?? '',
   ].join('\u001f');
 }
 
 export interface WixMissionSummaryRoute {
   id: string;
   airports?: readonly { icao: string }[];
+}
+
+export interface WixMissionSummaryAdventure {
+  id: string;
+  title?: string;
 }
 
 function formatAddonLabels(
@@ -69,12 +76,20 @@ function buildWixMissionSummaryParts(
   addonIds?: readonly string[],
   requestedRoute?: WixMissionSummaryRoute,
   addons?: readonly Pick<FlightAddon, 'id' | 'name'>[],
-  promoDurationMinutes?: number
+  promoDurationMinutes?: number,
+  selectedAdventure?: WixMissionSummaryAdventure
 ): string[] {
   const parts: string[] = [];
   if (requestedRoute) {
     const icaos = requestedRoute.airports?.map((a) => a.icao).join('-');
     parts.push(icaos ? `Requested route: ${requestedRoute.id} (${icaos})` : `Requested route: ${requestedRoute.id}`);
+  }
+  if (selectedAdventure) {
+    parts.push(
+      selectedAdventure.title
+        ? `Adventure: ${selectedAdventure.id} (${selectedAdventure.title})`
+        : `Adventure: ${selectedAdventure.id}`
+    );
   }
   const labels = formatAddonLabels(addonIds, addons);
   if (labels.length > 0) {
@@ -84,32 +99,46 @@ function buildWixMissionSummaryParts(
   return parts;
 }
 
-/** Combines the pilot's booking notes with any selected add-ons and requested route for the captain. */
+/** Combines the pilot's booking notes with any selected add-ons, requested route, and adventure for the captain. */
 export function buildWixMissionNotes(
   pilotNotes: string,
   addonIds?: readonly string[],
   requestedRoute?: WixMissionSummaryRoute,
   addons?: readonly Pick<FlightAddon, 'id' | 'name'>[],
-  promoDurationMinutes?: number
+  promoDurationMinutes?: number,
+  selectedAdventure?: WixMissionSummaryAdventure
 ): string {
   const trimmed = pilotNotes.trim();
-  const missionParts = buildWixMissionSummaryParts(addonIds, requestedRoute, addons, promoDurationMinutes);
+  const missionParts = buildWixMissionSummaryParts(
+    addonIds,
+    requestedRoute,
+    addons,
+    promoDurationMinutes,
+    selectedAdventure
+  );
   return [trimmed, ...missionParts].filter(Boolean).join(' | ');
 }
 
-/** Appends optional pilot notes, requested route, and add-ons to a Wix cart note while respecting Cart V2's 1000-char limit. */
+/** Appends optional pilot notes, requested route, adventure, and add-ons to a Wix cart note while respecting Cart V2's 1000-char limit. */
 export function appendWixMissionSummaryToNote(
   baseNote: string | null | undefined,
   addonIds?: readonly string[],
   requestedRoute?: WixMissionSummaryRoute,
   addons?: readonly Pick<FlightAddon, 'id' | 'name'>[],
   promoDurationMinutes?: number,
-  pilotNotes?: string
+  pilotNotes?: string,
+  selectedAdventure?: WixMissionSummaryAdventure
 ): string | null {
   const trimmedBase = baseNote?.trim() ?? '';
   const trimmedPilotNotes = pilotNotes?.trim() ?? '';
   const pilotNotePart = trimmedPilotNotes ? `Pilot note: ${trimmedPilotNotes}` : '';
-  const missionParts = buildWixMissionSummaryParts(addonIds, requestedRoute, addons, promoDurationMinutes);
+  const missionParts = buildWixMissionSummaryParts(
+    addonIds,
+    requestedRoute,
+    addons,
+    promoDurationMinutes,
+    selectedAdventure
+  );
   const combined = [trimmedBase, pilotNotePart, ...missionParts].filter(Boolean).join(' | ');
   if (!combined) return null;
   return combined.slice(0, WIX_CART_NOTE_MAX_LENGTH);

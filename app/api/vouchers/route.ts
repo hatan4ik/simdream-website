@@ -20,6 +20,19 @@ export async function GET(request: Request) {
   try {
     const denied = await requireAdmin(request);
     if (denied) return denied;
+    const code = new URL(request.url).searchParams.get('code')?.trim().toUpperCase();
+    if (code) {
+      const voucher = await store.getVoucherByCode(code);
+      if (!voucher) {
+        return NextResponse.json(
+          { error: 'Voucher not found.' },
+          { status: 404, headers: { 'Cache-Control': 'private, no-store' } }
+        );
+      }
+      return NextResponse.json(voucher, {
+        headers: { 'Cache-Control': 'private, no-store' },
+      });
+    }
     return NextResponse.json(await store.getVouchers(), {
       headers: { 'Cache-Control': 'private, no-store' },
     });
@@ -95,7 +108,7 @@ export async function PATCH(request: Request) {
   try {
     const result = await store.redeemVoucher(parsed.data.code, parsed.data.amount);
     if (!result.success) return NextResponse.json({ error: result.message }, { status: 409 });
-    return NextResponse.json(result);
+    return NextResponse.json(result, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     // Storage failures stay generic: the raw driver message is for server logs only.
     console.error('Voucher redemption failed', error);

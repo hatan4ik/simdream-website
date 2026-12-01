@@ -5,6 +5,10 @@ import { languageFromLocalePathname, stripLocalePrefix } from '@/lib/i18n/locale
 import { KEPLOY_INGEST_ORIGIN, isKeployCaptureEnabled } from '@/lib/testing/keploy-capture';
 
 const REQUEST_LANGUAGE_HEADER = 'x-simdream-locale';
+const INTERNAL_LOCALE_MARK_HEADER = 'x-simdream-locale-mark';
+// Process-scoped random mark: lets Next.js's post-rewrite internal proxy pass keep
+// the locale set on pass 1 while still stripping any client-forged header.
+const PROXY_INSTANCE_LOCALE_MARK = crypto.randomUUID();
 
 function createContentSecurityPolicy(nonce: string): string {
   const development = process.env.NODE_ENV === 'development';
@@ -76,7 +80,13 @@ export async function proxy(request: NextRequest) {
 
   const language = languageFromLocalePathname(request.nextUrl.pathname);
   const resolvedPathname = language ? stripLocalePrefix(request.nextUrl.pathname) : request.nextUrl.pathname;
-  if (language) requestHeaders.set(REQUEST_LANGUAGE_HEADER, language);
+  if (language) {
+    requestHeaders.set(REQUEST_LANGUAGE_HEADER, language);
+    requestHeaders.set(INTERNAL_LOCALE_MARK_HEADER, PROXY_INSTANCE_LOCALE_MARK);
+  } else if (requestHeaders.get(INTERNAL_LOCALE_MARK_HEADER) !== PROXY_INSTANCE_LOCALE_MARK) {
+    requestHeaders.delete(REQUEST_LANGUAGE_HEADER);
+    requestHeaders.delete(INTERNAL_LOCALE_MARK_HEADER);
+  }
 
   if (isAdminRoute(resolvedPathname)) {
     const denied = await requireAdmin(request);

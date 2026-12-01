@@ -77,7 +77,8 @@ jobs:
           ROLLBACK_REASON: ${{ inputs.reason }}
         run: |
           set -o pipefail
-          CI=1 npx --yes @wix/cli@${WIX_CLI_VERSION} release --comment "rollback to $ROLLBACK_TAG (${GITHUB_SHA}): $ROLLBACK_REASON" | tee wix-deploy.log
+          tag_sha="$(git rev-list -n 1 "$ROLLBACK_TAG")"
+          CI=1 npx --yes @wix/cli@${WIX_CLI_VERSION} release --comment "rollback to $ROLLBACK_TAG (${tag_sha}): $ROLLBACK_REASON" | tee wix-deploy.log
           # Match a valid Wix hostname, excluding any CLI formatting punctuation.
           url="$(tr -d '\r' < wix-deploy.log | grep -Eo 'https://[[:alnum:].-]+\.wix-site-host\.com' | tail -n 1 || true)"
           test -n "$url" || { echo 'Wix rollback completed but no Wix-host URL was found in its output.' >&2; exit 1; }
@@ -85,7 +86,7 @@ jobs:
           {
             echo "### Wix production rollback"
             echo "- Restored version: \`$ROLLBACK_TAG\`"
-            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Commit: \`$tag_sha\`"
             echo "- Reason: $ROLLBACK_REASON"
             echo "- URL: $url"
           } >> "$GITHUB_STEP_SUMMARY"

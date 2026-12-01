@@ -75,8 +75,6 @@ export function BookingStorefrontView({
       onChangePilotEmail={pilot.setPilotEmail}
       pilotPhone={pilot.pilotPhone}
       onChangePilotPhone={pilot.setPilotPhone}
-      experienceLevel={selection.experienceLevel}
-      onChangeExperienceLevel={selection.handleChangeExperienceLevel}
       notes={pilot.notes}
       onChangeNotes={pilot.setNotes}
       voucher={voucher}

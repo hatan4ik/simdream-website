@@ -10,7 +10,22 @@ import type { Language } from '@/lib/i18n/translations';
 
 export const dynamic = 'force-dynamic';
 
-/** The JSON body names one plan, a language and a flag: well under 1 KiB. */
+const WIX_MANAGED_HOST_PATTERN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.wix-site-host\.com$/i;
+
+function resolveSubscriptionBaseUrl(req: NextRequest): string {
+  try {
+    return getApplicationOrigin(req);
+  } catch {
+    const candidateHost = (req.headers.get('x-forwarded-host') || req.headers.get('host') || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase();
+    if (WIX_MANAGED_HOST_PATTERN.test(candidateHost)) {
+      return `https://${candidateHost}`;
+    }
+    return 'https://simdream.co.il';
+  }
+}
 const SUBSCRIPTION_CHECKOUT_MAX_BODY_BYTES = 16 * 1024;
 
 async function handleCheckout(req: NextRequest) {
@@ -82,12 +97,7 @@ async function handleCheckout(req: NextRequest) {
     );
   }
 
-  let baseUrl: string;
-  try {
-    baseUrl = getApplicationOrigin(req);
-  } catch {
-    baseUrl = 'https://simdream.co.il';
-  }
+  const baseUrl = resolveSubscriptionBaseUrl(req);
   const acceptsHtml = req.headers.get('accept')?.includes('text/html');
   const isDirectFormPost =
     req.method === 'POST' &&

@@ -87,11 +87,17 @@ export const checkoutRequestSchema = z.discriminatedUnion('kind', [
   voucherCheckoutSchema,
 ]);
 
-export const adminBookingPatchSchema = z.object({
-  id: z.string().trim().min(1).max(128),
-  status: z.enum(['pending', 'confirmed', 'completed', 'cancelled']).optional(),
-  startTime: time.optional(),
-}).refine((value) => value.status || value.startTime, 'Provide a status or start time.');
+export const adminBookingPatchSchema = z
+  .object({
+    id: z.string().trim().min(1).max(128),
+    status: z.enum(['pending', 'confirmed', 'completed', 'cancelled']).optional(),
+    startTime: time.optional(),
+  })
+  .refine((value) => value.status || value.startTime, 'Provide a status or start time.')
+  .refine(
+    (value) => !(value.status === 'cancelled' && value.startTime),
+    'Cannot reschedule a booking while cancelling it.'
+  );
 
 export const adminVoucherRedemptionSchema = z.object({
   code: z.string().trim().toUpperCase().min(1).max(64),

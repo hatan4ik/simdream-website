@@ -90,8 +90,8 @@ async function main() {
     console.log('\n[wix:benefit-pools] ✓ All plans have at most one benefit pool.');
     process.exit(0);
   } catch (err) {
-    console.warn('[wix:benefit-pools] Failed to audit benefit pools:', err);
-    process.exit(0);
+    console.error('[wix:benefit-pools] Failed to audit benefit pools:', err);
+    process.exit(1);
   }
 }
 

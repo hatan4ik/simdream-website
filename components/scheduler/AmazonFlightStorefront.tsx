@@ -1257,7 +1257,8 @@ export function AmazonFlightStorefront({
             {voucherDiscount > 0 && (
               <div className="flex justify-between text-emerald-400 font-semibold px-1 pt-1">
                 <span>
-                  {t.booking.voucherDiscount} ({voucherCode})
+                  {voucher?.appliedCodeLabel ?? t.booking.voucherDiscount} (
+                  {voucher?.appliedCodeDisplay || voucherCode})
                 </span>
                 <span className="font-mono">-{formatCurrency(voucherDiscount)}</span>
               </div>
@@ -1407,7 +1408,9 @@ export function AmazonFlightStorefront({
 
           <div className="flex items-center justify-center gap-2 text-[10px] text-slate-400 font-mono">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span className="text-center">{t.booking.secureNotice}</span>
+            <span className="text-center">
+              {voucher?.canUseWixNativeCheckout ? t.booking.wixCheckoutNotice : t.booking.secureNotice}
+            </span>
           </div>
           {accountNotice && (
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5 text-xs text-slate-300 flex flex-col gap-1.5">

@@ -84,19 +84,19 @@ function parseNonNegativeAmount(value: unknown): number | null {
 
 function parseTimestampMs(value: number | string | null | undefined): number | null {
   if (typeof value === 'number') {
-    if (!Number.isFinite(value)) return null;
-    return value > 0 && value < 1e12 ? value * 1000 : value;
+    if (!Number.isFinite(value) || value <= 0) return null;
+    return value < 1e12 ? value * 1000 : value;
   }
   if (typeof value === 'string') {
     const trimmed = value.trim();
     if (!trimmed) return null;
     if (/^\d+$/.test(trimmed)) {
       const numeric = Number(trimmed);
-      if (!Number.isFinite(numeric)) return null;
-      return numeric > 0 && numeric < 1e12 ? numeric * 1000 : numeric;
+      if (!Number.isFinite(numeric) || numeric <= 0) return null;
+      return numeric < 1e12 ? numeric * 1000 : numeric;
     }
     const parsed = Date.parse(trimmed);
-    return Number.isFinite(parsed) ? parsed : null;
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   }
   return null;
 }

@@ -155,7 +155,8 @@ jobs:
         id: wix
         run: |
           set -o pipefail
-          CI=1 npx --yes @wix/cli@${WIX_CLI_VERSION} release --comment "$RELEASE_TAG @ ${GITHUB_SHA}" | tee wix-deploy.log
+          tag_sha="$(git rev-list -n 1 "$RELEASE_TAG")"
+          CI=1 npx --yes @wix/cli@${WIX_CLI_VERSION} release --comment "$RELEASE_TAG @ ${tag_sha}" | tee wix-deploy.log
           # Match a valid Wix hostname, excluding any CLI formatting punctuation.
           url="$(tr -d '\r' < wix-deploy.log | grep -Eo 'https://[[:alnum:].-]+\.wix-site-host\.com' | tail -n 1 || true)"
           test -n "$url" || { echo 'Wix release succeeded but no Wix-host URL was found in its output.' >&2; exit 1; }
@@ -163,7 +164,7 @@ jobs:
           {
             echo "### Wix production release"
             echo "- Version: \`$RELEASE_TAG\`"
-            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Commit: \`$tag_sha\`"
             echo "- URL: $url"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Smoke-check the published site
@@ -182,10 +183,17 @@ jobs:
           # the Hebrew article and its canonical points at the Hebrew page; that went unnoticed for hours on 2026-11-24.
           curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error -H 'Cookie: simdream_smoke=1' "$SITE_URL/post/en/does-autopilot-land-alone" > article-en.html
           grep -q 'rel="canonical" href="[^"]*/post/en/does-autopilot-land-alone"' article-en.html || { echo 'The English article fell back to Hebrew (canonical is not its own).' >&2; exit 1; }
-          # Booking slots must load live Wix availability (catches Bookings Reader auth/filter regressions like v1.40.6).
-          smoke_date="$(date -u -d '+2 days' +%Y-%m-%d)"
-          curl --fail --location --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error "$SITE_URL/api/slots?date=$smoke_date&packageId=pkg-captain-60" > slots-smoke.json
-          grep -q '"startTime"' slots-smoke.json || { echo "Live /api/slots returned no bookable departures for $smoke_date." >&2; exit 1; }
+          # Booking slots must load live Wix availability across upcoming days (catches Bookings Reader auth/filter regressions without false-failing on a single sold-out day).
+          slots_ok=false
+          for offset in 2 3 4; do
+            smoke_date="$(date -u -d "+${offset} days" +%Y-%m-%d)"
+            curl --fail --location --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error "$SITE_URL/api/slots?date=$smoke_date&packageId=pkg-captain-60" > slots-smoke.json
+            if grep -q '"startTime"' slots-smoke.json; then
+              slots_ok=true
+              break
+            fi
+          done
+          test "$slots_ok" = true || { echo 'Live /api/slots returned no bookable departures across the next 3 checked days.' >&2; exit 1; }
           # Same-origin browser POSTs must pass TLS-terminated proxy checks and resolve Wix subscription plans (catches 403 same-origin regressions like v1.40.13).
           curl --fail --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error \
             -X POST -H 'Content-Type: application/json' -H "Origin: $SITE_URL" -H 'Sec-Fetch-Site: same-origin' \

@@ -37,7 +37,7 @@ export async function startLocalCheckout(
     body: JSON.stringify(body),
   });
 
-  const checkout = (await res.json()) as CheckoutResponse;
+  const checkout = (await res.json().catch(() => ({}))) as CheckoutResponse;
   if (!res.ok) throw new Error(checkout.error || messages.paymentStartFailed);
   if (checkout.kind === 'voucher' && typeof checkout.successUrl === 'string') {
     window.location.assign(checkout.successUrl);

@@ -82,9 +82,9 @@ function describeHeader(name: ClientAddressHeader, value: string | null, expecte
   if (value === null) {
     return { present: false, entries: 0, validAddress: false, matchesExpected: null, expectedEntryFromRight: null, spoofEntryFromRight: null };
   }
-  const entries = value.split(',').map(normalize);
+  const entries = value.split(',').map(normalize).filter(Boolean);
   // Only x-forwarded-for is a list by design; for it the entry the nearest proxy appended is judged.
-  const judged = name === 'x-forwarded-for' ? entries[entries.length - 1] : normalize(value);
+  const judged = name === 'x-forwarded-for' ? (entries[entries.length - 1] ?? '') : normalize(value);
   return {
     present: true,
     entries: entries.length,

@@ -251,9 +251,8 @@ function servicePrice(service: WixService): string {
 }
 
 /**
- * Compares the local catalog with the live Wix services it maps to (9 of 10 mapped;
- * pkg-grand-120 is pending in PENDING_WIX_PACKAGE_IDS). SimDream operates flat fixed
- * tariffs with no surcharge.
+ * Compares the local catalog with the live Wix services it maps to (all 10 of 10 mapped).
+ * SimDream operates flat fixed tariffs with no surcharge.
  */
 export function reconcileCatalog(services: WixService[]): CatalogMismatch[] {
   const byId = new Map(services.map((service) => [service.id, service]));
@@ -281,7 +280,13 @@ export function reconcileCatalog(services: WixService[]): CatalogMismatch[] {
 
     const price = servicePrice(service);
     const expectedPrice = String(pkg.priceIls);
-    const priceMatches = price === expectedPrice || price.startsWith(`${expectedPrice}-`);
+    const fixedNumber = Number(service.payment?.fixed?.price?.value ?? '');
+    const variedMinNumber = Number(service.payment?.varied?.minPrice?.value ?? '');
+    const priceMatches =
+      price === expectedPrice ||
+      price.startsWith(`${expectedPrice}-`) ||
+      (Number.isFinite(fixedNumber) && Boolean(service.payment?.fixed?.price?.value) && fixedNumber === pkg.priceIls) ||
+      (Number.isFinite(variedMinNumber) && Boolean(service.payment?.varied?.minPrice?.value) && variedMinNumber === pkg.priceIls);
     if (!priceMatches) report('price', expectedPrice, price);
   }
 

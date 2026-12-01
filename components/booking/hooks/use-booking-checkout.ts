@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import type { FlightAddon, FlightSlot, MissionUpgradePromo, PilotExperienceLevel, SimulatorPackage } from '@/types';
-import type { WorldRoute } from '@/lib/data/experience-routes';
+import type { Adventure, WorldRoute } from '@/lib/data/experience-routes';
 import type { translations } from '@/lib/i18n/translations';
 import type { Language } from '@/lib/i18n/translations';
 import { extractErrorMessage } from '@/lib/utils';
@@ -34,6 +34,7 @@ interface UseBookingCheckoutArgs {
   addons?: readonly FlightAddon[];
   upgradePromo?: MissionUpgradePromo;
   activeRequestedRoute: WorldRoute | undefined;
+  activeAdventure?: Adventure;
   isWixSubscriptionRedemption: boolean;
   canUseWixNativeCheckout: boolean;
   requiresUnsupportedLocalCheckout: boolean;
@@ -85,6 +86,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
     addons,
     upgradePromo,
     activeRequestedRoute,
+    activeAdventure,
     isWixSubscriptionRedemption,
     canUseWixNativeCheckout,
     requiresUnsupportedLocalCheckout,
@@ -169,6 +171,9 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           return;
         }
         const draft = await wixDraft.ensureDraft();
+        const adventureSummary = activeAdventure
+          ? { id: activeAdventure.id, title: activeAdventure.copy.en.title }
+          : undefined;
         const note = appendWixMissionSummaryToNote(
           wixCartNote?.(),
           selectedAddons,
@@ -177,12 +182,19 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           upgradePromo?.isPromoActive ? upgradePromo.effectiveDurationMinutes : undefined,
           // Birthday checkouts omit `formSubmission` in favor of `additionalFields`,
           // so preserve custom pilot notes inside the Cart V2 note instead.
-          birthdayDiscountApplied ? notes : undefined
+          birthdayDiscountApplied ? notes : undefined,
+          adventureSummary
         );
         if (note) await recordNoteOnWixDraft(draft, note, copy.paymentStartFailed);
         window.location.assign(await getWixCheckoutUrl(draft));
         return;
       }
+
+      const localNotes = activeAdventure
+        ? [notes.trim(), `Adventure: ${activeAdventure.id} (${activeAdventure.copy.en.title})`]
+            .filter(Boolean)
+            .join(' | ')
+        : notes;
 
       await startLocalCheckout(
         buildLocalCheckoutBody(
@@ -198,7 +210,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
             requestedRouteId: activeRequestedRoute?.id,
             voucherCode: voucher.voucherCode,
             voucherDiscountIls: voucher.voucherDiscount,
-            notes,
+            notes: localNotes,
           },
           extraPayload
         ),

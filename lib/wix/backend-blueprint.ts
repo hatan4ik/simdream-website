@@ -27,7 +27,7 @@ import {
   reconcileGiftCardProduct,
   type WixGiftCardProduct,
 } from './gift-cards';
-import type { WixPlan } from './plans';
+import { matchLiveWixPlan, type WixPlan } from './plans';
 
 /**
  * Canonical writable Wix Headless staging/recovery target (`AGENTS.md` §6.7).
@@ -257,23 +257,16 @@ function matchLivePlan(
   spec: WixPricingPlanBlueprintSpec,
   livePlans: readonly WixPlan[]
 ): WixPlan | undefined {
-  if (spec.expectedPlanId) {
-    const byId = livePlans.find(
-      (plan) => (plan._id ?? plan.id) === spec.expectedPlanId
-    );
-    if (byId) return byId;
-  }
-
-  const targetPrice = String(spec.priceIls);
-  const byPrice = livePlans.find((plan) => {
-    const amount = plan.pricingVariants?.[0]?.pricingStrategies?.[0]?.flatRate?.amount;
-    return amount === targetPrice;
-  });
-  if (byPrice) return byPrice;
-
-  const keyPattern = `${spec.sessions}x${spec.sessionMinutes}`;
-  return livePlans.find((plan) =>
-    plan.name.toLowerCase().replace(/\s+/g, '').includes(keyPattern)
+  const pass = SUBSCRIPTION_PASSES.find((entry) => entry.id === spec.passId);
+  return matchLiveWixPlan(
+    {
+      priceIls: spec.priceIls,
+      sessions: spec.sessions,
+      sessionMinutes: spec.sessionMinutes,
+      audience: pass?.audience ?? 'consumer',
+    },
+    livePlans,
+    spec.expectedPlanId
   );
 }
 
@@ -371,7 +364,8 @@ export function planWixBackendProvisioning(
     const driftFields: string[] = [];
     const liveAmount =
       matched.pricingVariants?.[0]?.pricingStrategies?.[0]?.flatRate?.amount;
-    if (liveAmount && liveAmount !== String(spec.priceIls)) {
+    const liveNumeric = liveAmount ? Number(liveAmount) : NaN;
+    if (liveAmount && (!Number.isFinite(liveNumeric) || liveNumeric !== spec.priceIls)) {
       driftFields.push(`price (expected ${spec.priceIls}, got ${liveAmount})`);
     }
     if (spec.expectedPlanId && matchedId !== spec.expectedPlanId) {
@@ -462,10 +456,12 @@ export function planWixBackendProvisioning(
 
   const matchedServiceIds = serviceItems.map((item) => item.matchedWixId).filter((id): id is string => Boolean(id));
   const sharedCapacityResourceTypeIds =
-    matchedServiceIds.length === WIX_BACKEND_BLUEPRINT.bookingsServices.length
+    matchedServiceIds.length > 0
       ? sharedWixResourceTypeIds(liveState.services, matchedServiceIds)
       : [];
-  const sharedCapacityResourceAligned = sharedCapacityResourceTypeIds.length > 0;
+  const sharedCapacityResourceAligned =
+    matchedServiceIds.length === WIX_BACKEND_BLUEPRINT.bookingsServices.length &&
+    sharedCapacityResourceTypeIds.length > 0;
 
   const allItems = [...serviceItems, ...planItems, ...giftCardItems];
   const inSyncCount = allItems.filter((item) => item.action === 'in_sync').length;

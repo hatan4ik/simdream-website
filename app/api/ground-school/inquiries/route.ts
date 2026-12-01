@@ -88,7 +88,7 @@ export async function PATCH(request: Request) {
   try {
     const inquiry = await store.updateGroundSchoolInquiryStatus(parsed.data.id, parsed.data.status);
     if (!inquiry) return NextResponse.json({ error: 'Inquiry not found.' }, { status: 404 });
-    return NextResponse.json(inquiry);
+    return NextResponse.json(inquiry, { headers: NO_STORE });
   } catch (error) {
     console.error('Ground School inquiry update failed', error);
     return NextResponse.json({ error: 'Unable to update inquiry.' }, { status: 503 });

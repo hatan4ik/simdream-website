@@ -5,7 +5,7 @@ import { Globe, ChevronDown, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { LANGUAGES, type Language } from '@/lib/i18n/languages';
-import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { localizeInternalHref, stripLocalePrefix } from '@/lib/i18n/locale-routing';
 
 /**
  * Language is a choice, not an action menu. The compact header control therefore exposes an
@@ -50,8 +50,11 @@ export function LanguageSelector({
     // The browser URL is the public language contract with Wix. Read it at the
     // click boundary so the destination retains the current path, query and hash.
     const currentHref = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    const nextHref = localizeInternalHref(currentHref, nextLanguage);
-    if (nextHref !== currentHref) router.push(nextHref);
+    // Blog articles carry per-language slugs synced by BlogPostLanguageSync; avoid racing it with a stale slug push.
+    if (!stripLocalePrefix(window.location.pathname).startsWith('/post/')) {
+      const nextHref = localizeInternalHref(currentHref, nextLanguage);
+      if (nextHref !== currentHref) router.push(nextHref);
+    }
     close();
   };
 
