@@ -4,6 +4,37 @@ import { NextResponse } from 'next/server';
 import { hasUsableValue } from '@/lib/config/server-env';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
+const WIX_HOST_SUFFIX = '.wix-site-host.com';
+const WIX_PREVIEW_PREFIX = /^[a-z0-9]{4,16}$/;
+
+/**
+ * Wix Managed Hosting deploys immutable previews on `https://<previewId>-<site>.wix-site-host.com`
+ * while its edge proxy (`Pepyaka`) rewrites `Host` / `X-Forwarded-Host` / `request.url` to the
+ * canonical `<site>.wix-site-host.com` host. Accepting ONLY a single-label alphanumeric preview
+ * prefix of a receiving `.wix-site-host.com` origin keeps CSRF isolation per Wix site while
+ * letting preview deployments run same-origin POSTs.
+ */
+function isWixPreviewOfReceivingOrigin(origins: Set<string>, candidate: URL): boolean {
+  if (candidate.protocol !== 'https:' || candidate.port !== '') return false;
+  const candidateHost = candidate.hostname.toLowerCase();
+  if (!candidateHost.endsWith(WIX_HOST_SUFFIX)) return false;
+  for (const raw of origins) {
+    let base: URL;
+    try {
+      base = new URL(raw);
+    } catch {
+      continue;
+    }
+    if (base.protocol !== 'https:' || base.port !== '') continue;
+    const baseHost = base.hostname.toLowerCase();
+    if (!baseHost.endsWith(WIX_HOST_SUFFIX)) continue;
+    const expectedSuffix = `-${baseHost}`;
+    if (!candidateHost.endsWith(expectedSuffix)) continue;
+    const prefix = candidateHost.slice(0, candidateHost.length - expectedSuffix.length);
+    if (WIX_PREVIEW_PREFIX.test(prefix)) return true;
+  }
+  return false;
+}
 
 function addReceivingOrigin(origins: Set<string>, candidate: URL, allowTlsUpgrade: boolean): void {
   origins.add(candidate.origin);
@@ -65,7 +96,9 @@ function receivingOrigins(request: Request): Set<string> {
  */
 export function isReceivingOrigin(request: Request, origin: string): boolean {
   try {
-    return receivingOrigins(request).has(new URL(origin).origin);
+    const parsed = new URL(origin);
+    const origins = receivingOrigins(request);
+    return origins.has(parsed.origin) || isWixPreviewOfReceivingOrigin(origins, parsed);
   } catch {
     return false;
   }
