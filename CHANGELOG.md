@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.15](https://github.com/hatan4ik/simdream-website/compare/v1.40.14...v1.40.15) (2026-12-01)
+
+
+### Bug Fixes
+
+* polish API error hygiene, admin feedback, blog loader, and GENESIS contact access ([#416](https://github.com/hatan4ik/simdream-website/issues/416)) ([5087704](https://github.com/hatan4ik/simdream-website/commit/50877049ff7498e99d50058e726928d2d9af272c))
+
 ## [1.40.14](https://github.com/hatan4ik/simdream-website/compare/v1.40.13...v1.40.14) (2026-12-01)
 
 
