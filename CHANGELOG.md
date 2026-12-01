@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.16](https://github.com/hatan4ik/simdream-website/compare/v1.40.15...v1.40.16) (2026-12-01)
+
+
+### Bug Fixes
+
+* unblock Wix TLS-proxied same-origin POSTs and link Flight Adventures to /book checkout ([#418](https://github.com/hatan4ik/simdream-website/issues/418)) ([847ce8d](https://github.com/hatan4ik/simdream-website/commit/847ce8d0e3a4d31405797f9429f80f508d590e61))
+
 ## [1.40.15](https://github.com/hatan4ik/simdream-website/compare/v1.40.14...v1.40.15) (2026-12-01)
 
 
