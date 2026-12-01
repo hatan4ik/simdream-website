@@ -11,7 +11,8 @@ import {
   getBirthdayErrorText,
   type BirthdayEvaluation,
 } from '@/lib/discounts/birthday';
-import { getLocalizedPackages, type SupportedLanguage } from '@/lib/i18n/translations';
+import { useLanguage } from '@/lib/i18n/language-context';
+import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { formatCalendarDate, formatIls } from '@/lib/offers/format';
 import { fillOffersTemplate, type OffersCopy } from '@/lib/offers/offers-copy';
 import { maxBookableDate } from '@/lib/scheduler/booking-horizon';
@@ -41,6 +42,7 @@ interface BirthdayCalculatorProps {
  * The flight date defaults to today (Israel date) once the page has mounted.
  */
 export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) {
+  const { localizedPackages } = useLanguage();
   const ids = useId();
   const [birthDate, setBirthDate] = useState('');
   const [flightDate, setFlightDate] = useState('');
@@ -59,14 +61,13 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
   );
 
   const rows = useMemo(() => {
-    const localized = getLocalizedPackages(language);
     return getBirthdayEligiblePackages().map((entry) => ({
       id: entry.id,
-      title: localized.find((pkg) => pkg.id === entry.id)?.title ?? entry.id,
+      title: localizedPackages.find((pkg) => pkg.id === entry.id)?.title ?? entry.id,
       price: applyBirthdayDiscount(entry.priceIls, entry.discountPercent),
       percent: entry.discountPercent,
     }));
-  }, [language]);
+  }, [localizedPackages]);
 
   const windowText =
     result?.valid && result.windowStart && result.windowEnd

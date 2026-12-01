@@ -62,7 +62,7 @@ const CASES: Record<string, FailureCase> = {
   },
   bookingPatch: {
     label: 'PATCH /api/bookings (admin)',
-    storeMethod: 'updateBookingStatus',
+    storeMethod: 'updateBooking',
     send: async (app) =>
       (await app.routes.bookings()).PATCH(
         apiRequest('/api/bookings', { method: 'PATCH', headers: adminHeaders(), body: { id: app.seed.DEMO_BOOKINGS[0].id, status: 'completed' } })

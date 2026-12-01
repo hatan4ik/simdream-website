@@ -3,14 +3,12 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import confetti from 'canvas-confetti';
 import { CheckCircle2, Clock3, Download, MapPin } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { getLocalizedAddons } from '@/lib/i18n/translations';
 import { EXPERIENCE_ROUTES_COPY, findOnRequestWorldRoute } from '@/lib/data/experience-routes';
 
 interface PublicBooking {
@@ -31,8 +29,7 @@ interface PublicBooking {
 
 function BookingSuccessContent() {
   const searchParams = useSearchParams();
-  const { t, language } = useLanguage();
-  const addons = getLocalizedAddons(language);
+  const { t, language, localizedAddons: addons } = useLanguage();
   const routeCopy = EXPERIENCE_ROUTES_COPY[language] || EXPERIENCE_ROUTES_COPY.en;
   const bookingReference = searchParams.get('ref');
   const [booking, setBooking] = useState<PublicBooking | null>(null);
@@ -74,15 +71,17 @@ function BookingSuccessContent() {
 
   useEffect(() => {
     if (booking?.paymentStatus !== 'paid' || booking.status !== 'confirmed') return;
-    try {
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 },
-        colors: ['#38bdf8', '#0284c7', '#10b981', '#ffffff'],
-        disableForReducedMotion: true,
-      });
-    } catch {}
+    void import('canvas-confetti')
+      .then((mod) => {
+        mod.default({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#38bdf8', '#0284c7', '#10b981', '#ffffff'],
+          disableForReducedMotion: true,
+        });
+      })
+      .catch(() => {});
   }, [booking?.paymentStatus, booking?.status]);
 
   const paid = booking?.paymentStatus === 'paid' && booking.status === 'confirmed';

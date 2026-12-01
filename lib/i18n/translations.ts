@@ -1,31 +1,14 @@
 import { SIMULATOR_PACKAGES, FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { germanTranslations } from './de';
+import {
+  LANGUAGES,
+  type Language,
+  type LanguageInfo,
+  type LocalizedRecord,
+  type SupportedLanguage,
+} from './languages';
 
-export type Language = 'en' | 'he' | 'ru' | 'fr' | 'ar' | 'es' | 'de';
-export type SupportedLanguage = Language;
-/**
- * Existing specialist copy may intentionally fall back to English while a new
- * locale is being translated. Customer entry points always use `translations`.
- */
-export type LocalizedRecord<T> = Record<Exclude<Language, 'es'>, T> & Partial<Record<'es', T>>;
-
-export interface LanguageInfo {
-  code: Language;
-  name: string;
-  nativeName: string;
-  flag: string;
-  dir: 'ltr' | 'rtl';
-}
-
-export const LANGUAGES: LanguageInfo[] = [
-  { code: 'en', name: 'English', nativeName: 'English', flag: '🇺🇸', dir: 'ltr' },
-  { code: 'he', name: 'Hebrew', nativeName: 'עברית', flag: '🇮🇱', dir: 'rtl' },
-  { code: 'ru', name: 'Russian', nativeName: 'Русский', flag: '🇷🇺', dir: 'ltr' },
-  { code: 'fr', name: 'French', nativeName: 'Français', flag: '🇫🇷', dir: 'ltr' },
-  { code: 'ar', name: 'Arabic', nativeName: 'العربية', flag: '🇸🇦', dir: 'rtl' },
-  { code: 'es', name: 'Spanish', nativeName: 'Español', flag: '🇪🇸', dir: 'ltr' },
-  { code: 'de', name: 'German', nativeName: 'Deutsch', flag: '🇩🇪', dir: 'ltr' },
-];
+export { LANGUAGES, type Language, type LanguageInfo, type LocalizedRecord, type SupportedLanguage };
 
 const baseTranslations = {
   en: {
@@ -4913,7 +4896,7 @@ const spanishTranslations = {
 
 export const translations = { ...baseTranslations, es: spanishTranslations, de: germanTranslations };
 
-const PROMO_45_TRANSLATIONS: LocalizedRecord<{
+export const PROMO_45_TRANSLATIONS: LocalizedRecord<{
   title: string;
   badge: string;
   shortDesc: string;
@@ -5020,7 +5003,7 @@ const PROMO_45_TRANSLATIONS: LocalizedRecord<{
   },
 };
 
-const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name: string; description: string }>> = {
+export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name: string; description: string }>> = {
   en: {
     'addon-cold-dark': {
       name: 'Boeing 737 Cold & Dark Cockpit Startup',

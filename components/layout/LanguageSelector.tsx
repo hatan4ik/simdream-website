@@ -4,7 +4,7 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'reac
 import { Globe, ChevronDown, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { LANGUAGES, Language } from '@/lib/i18n/translations';
+import { LANGUAGES, type Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 
 /**

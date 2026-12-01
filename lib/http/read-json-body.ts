@@ -18,10 +18,11 @@ export interface ReadJsonBodyOptions {
 }
 
 export type ReadJsonBodyResult = { ok: true; body: unknown } | { ok: false; response: NextResponse };
+export type ReadTextBodyResult = { ok: true; text: string } | { ok: false; response: NextResponse };
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
-function refuse(error: string, status: number): ReadJsonBodyResult {
+function refuse(error: string, status: number): { ok: false; response: NextResponse } {
   return { ok: false, response: NextResponse.json({ error }, { status, headers: NO_STORE }) };
 }
 
@@ -52,6 +53,22 @@ async function readCappedText(request: Request, maxBytes: number): Promise<strin
     offset += chunk.byteLength;
   }
   return new TextDecoder().decode(bytes);
+}
+
+/** Reads a raw text body (for example a signed webhook or JWT) with a hard streaming byte cap. */
+export async function readTextBody(request: Request, options: { maxBytes: number }): Promise<ReadTextBodyResult> {
+  const { maxBytes } = options;
+  const declaredLength = Number(request.headers.get('content-length') ?? 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return refuse('Request body is too large.', 413);
+
+  let text: string | null;
+  try {
+    text = await readCappedText(request, maxBytes);
+  } catch {
+    return refuse('Invalid request body.', 400);
+  }
+  if (text === null) return refuse('Request body is too large.', 413);
+  return { ok: true, text };
 }
 
 export async function readJsonBody(request: Request, options: ReadJsonBodyOptions): Promise<ReadJsonBodyResult> {

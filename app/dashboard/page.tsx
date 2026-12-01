@@ -18,7 +18,7 @@ import { Card } from '@/components/ui/Card';
 import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscriptionPanel';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
-import { getLocalizedPackages, type LocalizedRecord } from '@/lib/i18n/translations';
+import type { LocalizedRecord } from '@/lib/i18n/translations';
 import { EXPERIENCE_ROUTES_COPY, findOnRequestWorldRoute } from '@/lib/data/experience-routes';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
@@ -115,7 +115,7 @@ function bookingStatusVariant(booking: Booking): 'sky' | 'emerald' | 'amber' | '
 
 export default function DashboardPage() {
   const { user, isLoading: authLoading } = useAuth();
-  const { t, language } = useLanguage();
+  const { t, language, localizedPackages } = useLanguage();
   const copy = t.member.dashboard;
   const routeCopy = EXPERIENCE_ROUTES_COPY[language] || EXPERIENCE_ROUTES_COPY.en;
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -131,8 +131,8 @@ export default function DashboardPage() {
    * stripped exactly as at checkout so the title never contradicts the booked duration.
    */
   const packageTitles = useMemo(
-    () => new Map(getLocalizedPackages(language).map((pkg) => [pkg.id, sanitizePackageTitle(pkg.title)])),
-    [language]
+    () => new Map(localizedPackages.map((pkg) => [pkg.id, sanitizePackageTitle(pkg.title)])),
+    [localizedPackages]
   );
 
   useEffect(() => {

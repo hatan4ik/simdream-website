@@ -10,7 +10,6 @@ import {
   ArrowRight,
   Loader2,
 } from 'lucide-react';
-import { getLocalizedAddons, getLocalizedPackages } from '@/lib/i18n/translations';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -25,7 +24,7 @@ import {
 } from '@/lib/data/subscription-passes';
 
 export default function ExperiencesPage() {
-  const { t, language, isRTL } = useLanguage();
+  const { t, language, isRTL, localizedPackages, localizedAddons } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [pendingPassId, setPendingPassId] = useState<string | null>(null);
 
@@ -68,7 +67,7 @@ export default function ExperiencesPage() {
 
   // Exclude B2B corporate and professional training packages from the consumer catalog
   // (Corporate workshops live on /workshops; Professional airline assessment prep lives on /pro)
-  const packages = getLocalizedPackages(language).filter(
+  const packages = localizedPackages.filter(
     (p) => p.category !== 'corporate' && p.category !== 'training'
   );
 
@@ -80,7 +79,6 @@ export default function ExperiencesPage() {
   const showFlightPackages = selectedCategory !== 'subscriptions';
   const showSubscriptions = selectedCategory === 'all' || selectedCategory === 'subscriptions';
   const subscriptionCopy = SUBSCRIPTION_SECTION_COPY[language] ?? SUBSCRIPTION_SECTION_COPY.en;
-  const localizedAddons = getLocalizedAddons(language);
   const subscriptionPasses = CONSUMER_SUBSCRIPTION_PASSES.map((pass) => ({
     ...pass,
     copy: pass.copy[language] ?? pass.copy.en,

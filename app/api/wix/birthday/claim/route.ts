@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server';
 // Import sorters and "organize imports" must not move it below the other birthday imports.
 import { getWixBirthdayPricingProviderConfig, issueWixBirthdayPricingClaim } from '@/lib/wix/birthday-pricing-server';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { parseWixBirthdayClaimRequest } from '@/lib/wix/birthday-claim-request';
 import { throttleBirthdayClaim } from '@/lib/wix/birthday-claim-throttle';
 
@@ -20,6 +21,9 @@ const MAX_BODY_BYTES = 8 * 1024;
  * this request is evaluated and is never returned.
  */
 export async function POST(request: Request) {
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
+
   const config = getWixBirthdayPricingProviderConfig();
   if (!config) {
     return NextResponse.json({ error: 'Birthday pricing is temporarily unavailable.' }, { status: 503 });

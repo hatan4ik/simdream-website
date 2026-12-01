@@ -4,4 +4,3 @@
  */
 export { ConsentManager } from './ConsentManager';
 export { ConsentSettingsLink } from './ConsentSettingsLink';
-export { useConsentCategory } from './use-consent-state';

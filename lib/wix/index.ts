@@ -35,6 +35,7 @@ export {
 } from './bookings';
 export {
   getWixCapacityPreservingSlots,
+  getWixCapacityPreservingSlotsWithSummary,
   listWixBookableSlotsForDuration,
 } from './availability-adapter';
 export {
@@ -42,12 +43,6 @@ export {
   wixSubscriptionBookingPackageForPlan,
   type WixSubscriptionBookingPackageId,
 } from './subscription-redemption';
-export {
-  resolveWixSubscriptionBookingCheckout,
-  WixSubscriptionBookingUnavailableError,
-  wixSubscriptionBookingCheckoutSchema,
-  type WixSubscriptionBookingCheckoutInput,
-} from './subscription-booking';
 export {
   listWixPlans,
   resolveWixPlanId,
@@ -72,10 +67,3 @@ export {
   runWixCheckoutShadow,
   type WixCheckoutShadowReport,
 } from './checkout-shadow';
-export {
-  listWixBlogPosts,
-  resolveBlogPost,
-  wixBlogPostSchema,
-  type WixBlogPost,
-  type WixBlogListOptions,
-} from './blog';

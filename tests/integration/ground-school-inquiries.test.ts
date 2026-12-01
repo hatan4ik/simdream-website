@@ -72,7 +72,15 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
     const app = await loadApp();
     const { POST } = await app.routes.groundSchoolInquiries();
 
-    const response = await readJson(await POST(apiRequest('/api/ground-school/inquiries', { method: 'POST', rawBody: '{' })));
+    const response = await readJson(
+      await POST(
+        apiRequest('/api/ground-school/inquiries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          rawBody: '{',
+        })
+      )
+    );
 
     expect(response.status).toBe(400);
     expect(expectContract(errorBody, response.body).error).toBe('Invalid JSON request body.');

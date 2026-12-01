@@ -80,5 +80,3 @@ export function checkSessionTime(value: string): FieldErrorCode | null {
   if (!time) return null;
   return TIME_PATTERN.test(time) ? null : 'invalid';
 }
-
-export const isRefundReason = (value: string): value is RefundReason => (REFUND_REASONS as readonly string[]).includes(value);

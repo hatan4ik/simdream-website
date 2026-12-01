@@ -1,63 +1,22 @@
-import { REFUND_POLICY } from './refund-policy';
+import { israelOffsetMs, israelWallClock } from '@/lib/scheduler/israel-clock';
 
 /**
- * Israel wall-clock helpers for the refund rules. Pure and dependency-free: they use `Intl`
- * with the Asia/Jerusalem zone, so daylight-saving changes need no hand-kept table.
+ * Israel wall-clock helpers for the refund rules. Pure and dependency-free: they delegate to the
+ * cached Asia/Jerusalem clock in `lib/scheduler/israel-clock.ts`.
  */
-const ZONE = REFUND_POLICY.timeZone;
 const DAY_MS = 86_400_000;
-
-const parts = new Intl.DateTimeFormat('en-GB', {
-  timeZone: ZONE,
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-});
-
-interface WallClock {
-  year: number;
-  month: number;
-  day: number;
-  hour: number;
-  minute: number;
-  second: number;
-}
-
-function wallClock(instant: Date): WallClock {
-  const read = Object.fromEntries(parts.formatToParts(instant).map((part) => [part.type, part.value]));
-  return {
-    year: Number(read.year),
-    month: Number(read.month),
-    day: Number(read.day),
-    hour: Number(read.hour),
-    minute: Number(read.minute),
-    second: Number(read.second),
-  };
-}
-
 const pad = (value: number) => String(value).padStart(2, '0');
 
 /** Israel calendar date of an instant, `YYYY-MM-DD`. */
 export function israelDateOf(instant: Date): string {
-  const { year, month, day } = wallClock(instant);
+  const { year, month, day } = israelWallClock(instant);
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
 /** Israel wall-clock time of an instant, `HH:mm`. */
 export function israelTimeOf(instant: Date): string {
-  const { hour, minute } = wallClock(instant);
+  const { hour, minute } = israelWallClock(instant);
   return `${pad(hour)}:${pad(minute)}`;
-}
-
-/** Israel's offset from UTC at an instant, in milliseconds (+2 h in winter, +3 h in summer). */
-function israelOffsetMs(instantMs: number): number {
-  const c = wallClock(new Date(instantMs));
-  const asUtc = Date.UTC(c.year, c.month - 1, c.day, c.hour, c.minute, c.second);
-  return asUtc - Math.floor(instantMs / 1_000) * 1_000;
 }
 
 /** True for a real `YYYY-MM-DD` calendar date. */

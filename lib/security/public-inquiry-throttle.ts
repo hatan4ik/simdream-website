@@ -58,8 +58,3 @@ export async function throttlePublicInquiry(
   }
   return null;
 }
-
-/** Test seam. Runtime code never clears fallback rate-limit buckets. */
-export function resetPublicInquiryThrottleFallbackForTests(): void {
-  fallbackLimiter.clear();
-}

@@ -1,0 +1,65 @@
+import 'server-only';
+
+import { UPSTREAM_READ_TIMEOUT_MS } from './http/timeouts';
+
+const SENDGRID_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
+
+function configuredSendgridApiKey(): string {
+  const apiKey = process.env.SENDGRID_API_KEY || '';
+  return apiKey.startsWith('SG.') && !apiKey.includes('SG....') ? apiKey : '';
+}
+
+export const isSendgridConfigured = Boolean(configuredSendgridApiKey());
+
+export function escapeHtml(value: string | number): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+export interface SendgridMailMessage {
+  to: string;
+  from: string;
+  replyTo?: string;
+  subject: string;
+  text?: string;
+  html: string;
+}
+
+/**
+ * Minimal SendGrid v3 Mail Send transport using native `fetch` with a hard timeout.
+ * Replaces `@sendgrid/mail` (+ `@sendgrid/client` + `axios`), dropping ~395 KB from the Wix Worker.
+ */
+export async function sendSendgridMail(message: SendgridMailMessage): Promise<void> {
+  const apiKey = configuredSendgridApiKey();
+  if (!apiKey) throw new Error('SendGrid is not configured.');
+
+  const content: Array<{ type: string; value: string }> = [];
+  if (message.text) content.push({ type: 'text/plain', value: message.text });
+  content.push({ type: 'text/html', value: message.html });
+
+  const payload: Record<string, unknown> = {
+    personalizations: [{ to: [{ email: message.to }] }],
+    from: { email: message.from },
+    subject: message.subject,
+    content,
+  };
+  if (message.replyTo) payload.reply_to = { email: message.replyTo };
+
+  const response = await fetch(SENDGRID_SEND_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new Error(`SendGrid API responded with HTTP ${response.status}.`);
+  }
+}

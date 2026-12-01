@@ -4,6 +4,7 @@ import './globals.css';
 import { UiThemeProvider } from '@/lib/theme/ui-theme-context';
 import { AuthProvider } from '@/lib/auth/auth-context';
 import { LanguageProvider } from '@/lib/i18n/language-context';
+import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
 import { DEFAULT_LANGUAGE, languageDirection } from '@/lib/i18n/language-preference';
 import { languagePreferenceBootstrap } from '@/lib/i18n/language-bootstrap';
 import { isSecondaryWixLanguage } from '@/lib/i18n/locale-routing';
@@ -53,6 +54,7 @@ export default async function RootLayout({
   const routedLanguageHeader = requestHeaders.get('x-simdream-locale');
   const routedLanguage = isSecondaryWixLanguage(routedLanguageHeader) ? routedLanguageHeader : undefined;
   const initialLanguage = routedLanguage ?? DEFAULT_LANGUAGE;
+  const initialLocaleBundle = getServerLocaleBundle(initialLanguage);
   // Hides the page only for a returning visitor whose saved language differs from the server's Hebrew
   // (lib/i18n/language-bootstrap.ts); first-time, Hebrew and routed-locale visitors see the HTML at once.
   const languageBootstrap = languagePreferenceBootstrap(routedLanguage);
@@ -72,7 +74,11 @@ export default async function RootLayout({
       </head>
       <body className="min-h-dvh flex flex-col bg-aviation-darkest text-slate-100 antialiased transition-colors duration-200">
         <UiThemeProvider>
-          <LanguageProvider initialLanguage={initialLanguage} routedLanguage={routedLanguage}>
+          <LanguageProvider
+            initialLanguage={initialLanguage}
+            routedLanguage={routedLanguage}
+            initialBundle={initialLocaleBundle}
+          >
             <AuthProvider>
               <SkipLink />
               <ConsentManager />

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getApplicationOrigin } from '@/lib/config/server-env';
 import { findSubscriptionPass, type SubscriptionPassId } from '@/lib/data/subscription-passes';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { createPlanCheckoutUrl, resolveWixPlanId } from '@/lib/wix';
@@ -54,7 +55,12 @@ async function handleCheckout(req: NextRequest) {
     );
   }
 
-  const baseUrl = req.nextUrl.origin || 'https://simdream.co.il';
+  let baseUrl: string;
+  try {
+    baseUrl = getApplicationOrigin(req);
+  } catch {
+    baseUrl = 'https://simdream.co.il';
+  }
   const acceptsHtml = req.headers.get('accept')?.includes('text/html');
   const isDirectFormPost =
     req.method === 'POST' &&

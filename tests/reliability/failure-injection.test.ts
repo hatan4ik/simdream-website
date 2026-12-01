@@ -16,7 +16,7 @@ const SEED_VOUCHER_CODE = 'SD-VOUCH-DF7QK3MN8R2V6X9LPA';
 const GENERIC_CHECKOUT_FAILURE = 'Unable to start checkout. Please try again.';
 
 afterEach(() => {
-  vi.doUnmock('@sendgrid/mail');
+  vi.doUnmock('@/lib/sendgrid-transport');
   vi.doUnmock('@/lib/sendgrid');
 });
 

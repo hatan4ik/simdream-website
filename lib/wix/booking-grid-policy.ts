@@ -1,11 +1,11 @@
 import 'server-only';
 
+import { israelWallClock } from '@/lib/scheduler/israel-clock';
 import { getWixCapacityPreservingSlots } from './availability-adapter';
 
-// The simulator runs on the Israel wall clock (lib/scheduler/israel-clock.ts).
-const ISRAEL_TIME_ZONE = 'Asia/Jerusalem';
 // RFC 3339 with an explicit offset: without one an instant cannot be placed on the Israel clock.
 const RFC3339_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i;
+const pad2 = (value: number) => String(value).padStart(2, '0');
 
 /** A Wix departure projected onto SimDream's Israel business clock. */
 export interface WixCapacityDeparture {
@@ -20,27 +20,14 @@ export function wixDepartureFromStartDate(startDate: string | undefined): WixCap
   if (!startDate || !RFC3339_INSTANT.test(startDate)) return null;
   const time = new Date(startDate);
   if (!Number.isFinite(time.getTime()) || time.getTime() % 60_000 !== 0) return null;
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: ISRAEL_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    weekday: 'short',
-    hourCycle: 'h23',
-  }).formatToParts(time);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((candidate) => candidate.type === type)?.value;
-  const year = part('year');
-  const month = part('month');
-  const day = part('day');
-  const hour = part('hour');
-  const minute = part('minute');
-  if (!year || !month || !day || !hour || !minute) return null;
+  const c = israelWallClock(time);
+  if (![c.year, c.month, c.day, c.hour, c.minute].every(Number.isFinite)) return null;
+  const flightDate = `${String(c.year).padStart(4, '0')}-${pad2(c.month)}-${pad2(c.day)}`;
+  const isSaturday = new Date(Date.UTC(c.year, c.month - 1, c.day)).getUTCDay() === 6;
   return {
-    flightDate: `${year}-${month}-${day}`,
-    startTime: `${hour}:${minute}`,
-    isPrimeTime: part('weekday') === 'Sat' || Number(hour) >= 18,
+    flightDate,
+    startTime: `${pad2(c.hour)}:${pad2(c.minute)}`,
+    isPrimeTime: isSaturday || c.hour >= 18,
   };
 }
 

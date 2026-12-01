@@ -111,8 +111,8 @@ export interface MailProbe {
 }
 
 /**
- * Replaces the SendGrid HTTP transport (`@sendgrid/mail`) so the real lib/sendgrid
- * code runs end to end. Call before loadApp, pass MAIL_ENV, and `vi.doUnmock('@sendgrid/mail')`
+ * Replaces the SendGrid HTTP transport (`@/lib/sendgrid-transport`) so the real lib/sendgrid
+ * code runs end to end. Call before loadApp, pass MAIL_ENV, and `vi.doUnmock('@/lib/sendgrid-transport')`
  * after the test.
  */
 export function mockMailTransport(): MailProbe {
@@ -124,9 +124,11 @@ export function mockMailTransport(): MailProbe {
       throw new Error('SendGrid responded 503 Service Unavailable');
     }
     delivered.push({ to: String(message.to), subject: String(message.subject) });
-    return [{ statusCode: 202 }, {}];
   });
-  vi.doMock('@sendgrid/mail', () => ({ default: { setApiKey: vi.fn(), send } }));
+  vi.doMock('@/lib/sendgrid-transport', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/sendgrid-transport')>();
+    return { ...actual, sendSendgridMail: send };
+  });
   return {
     failNext: (count) => {
       failures = count;

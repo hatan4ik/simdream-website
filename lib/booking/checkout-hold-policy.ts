@@ -61,11 +61,28 @@ function sameAmount(left: number, right: number): boolean {
  * Any other departure is a new hold: refused with a 429 once the email already holds
  * MAX_UNPAID_HOLDS_PER_EMAIL unpaid card bookings. A retry of a held departure never reaches that cap.
  */
+function isStaleUnattachedHold(hold: { stripeCheckoutSessionId?: string; stripeCheckoutExpiresAt?: string; createdAt: string }, nowMs: number): boolean {
+  if (hold.stripeCheckoutSessionId && hold.stripeCheckoutExpiresAt) return false;
+  const createdAtMs = Date.parse(hold.createdAt);
+  return Number.isFinite(createdAtMs) && nowMs - createdAtMs >= STALE_UNATTACHED_HOLD_MS;
+}
+
 export async function resolveUnpaidHold(
   dependencies: Pick<CheckoutDependencies, 'repository' | 'cardCheckout'>,
   candidate: HoldCandidate
 ): Promise<CardCheckoutSession | null> {
-  const holds = await dependencies.repository.listUnpaidPendingBookings(normalizeMemberEmail(candidate.pilotEmail));
+  const allHolds = await dependencies.repository.listUnpaidPendingBookings(normalizeMemberEmail(candidate.pilotEmail));
+  const nowMs = candidate.now.getTime();
+  // Sweep any orphaned unattached holds older than 35 minutes across all departures so
+  // two stale holds from earlier slots cannot permanently lock this pilot out with 429.
+  const holds = [];
+  for (const hold of allHolds) {
+    if (isStaleUnattachedHold(hold, nowMs)) {
+      await dependencies.repository.cancelPendingBooking(hold.id);
+    } else {
+      holds.push(hold);
+    }
+  }
   const held = holds.find(
     (hold) =>
       hold.packageId === candidate.packageId &&
@@ -80,14 +97,8 @@ export async function resolveUnpaidHold(
 
   const payableIls = candidate.payableIls();
   const { stripeCheckoutSessionId: sessionId, stripeCheckoutUrl: url, stripeCheckoutExpiresAt: expiresAt } = held;
-  // Without a stored session and expiry nothing can be verified while fresh; once older than
-  // Stripe's 30-minute session expiry (+5m margin), sweep the orphaned hold so it cannot lock the slot forever.
+  // Fresh unattached hold (under 35m): nothing can be verified yet, so keep it protected.
   if (!sessionId || !expiresAt) {
-    const createdAtMs = Date.parse(held.createdAt);
-    if (Number.isFinite(createdAtMs) && candidate.now.getTime() - createdAtMs >= STALE_UNATTACHED_HOLD_MS) {
-      await dependencies.repository.cancelPendingBooking(held.id);
-      return null;
-    }
     throw new CheckoutError(HOLD_IN_PROGRESS_MESSAGE, 409);
   }
 

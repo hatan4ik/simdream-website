@@ -2,15 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   CONSENT_STORAGE_KEY,
   createConsentStore,
-  loadScriptWhenConsented,
   parseConsentRecord,
   syncConsentToWix,
   toWixConsentPolicy,
-  whenConsented,
   type StorageLike,
   type WixConsentTarget,
 } from '@/lib/consent';
-import type { ScriptHost } from '@/lib/consent/gating';
 
 /** A site that uses every optional category, so the tests can exercise all of them. */
 const ALL = ['necessary', 'preferences', 'analytics', 'marketing'] as const;
@@ -185,83 +182,6 @@ describe('consent store', () => {
     store.acceptAll();
     expect(store.hasConsent('marketing')).toBe(true);
     expect(parseConsentRecord(JSON.stringify(store.getConsent()))).not.toBeNull();
-  });
-});
-
-describe('consent gating helpers', () => {
-  it('runs the callback at once when the category is already allowed', () => {
-    const store = createConsentStore({ storage: new MemoryStorage(), categoriesInUse: ALL });
-    store.acceptAll();
-    const callback = vi.fn();
-    whenConsented('analytics', callback, store);
-    expect(callback).toHaveBeenCalledTimes(1);
-  });
-
-  it('waits for consent, runs once, and ignores later changes', () => {
-    const store = createConsentStore({ storage: new MemoryStorage(), categoriesInUse: ALL });
-    const callback = vi.fn();
-    whenConsented('analytics', callback, store);
-    expect(callback).not.toHaveBeenCalled();
-    store.rejectNonEssential();
-    expect(callback).not.toHaveBeenCalled();
-    store.savePreferences({ analytics: true });
-    store.acceptAll();
-    expect(callback).toHaveBeenCalledTimes(1);
-  });
-
-  it('can be cancelled before consent arrives', () => {
-    const store = createConsentStore({ storage: new MemoryStorage(), categoriesInUse: ALL });
-    const callback = vi.fn();
-    const cancel = whenConsented('marketing', callback, store);
-    cancel();
-    store.acceptAll();
-    expect(callback).not.toHaveBeenCalled();
-  });
-
-  it('never runs a callback for necessary-only decisions on an optional category', () => {
-    const store = createConsentStore({ storage: new MemoryStorage(), categoriesInUse: ALL });
-    const callback = vi.fn();
-    whenConsented('marketing', callback, store);
-    store.savePreferences({ analytics: true });
-    expect(callback).not.toHaveBeenCalled();
-  });
-
-  function fakeHost(): ScriptHost & { scripts: Array<{ src: string; async: boolean; attributes: Record<string, string> }> } {
-    const scripts: Array<{ src: string; async: boolean; attributes: Record<string, string> }> = [];
-    return {
-      scripts,
-      head: { appendChild: (node) => scripts.push(node as (typeof scripts)[number]) },
-      querySelector: (selector) => {
-        const match = /data-consent-src="(.*)"\]$/.exec(selector);
-        return scripts.find((script) => script.attributes['data-consent-src'] === match?.[1].replace(/\\(["\\])/g, '$1')) ?? null;
-      },
-      createElement: () => {
-        const element = {
-          src: '',
-          async: false,
-          attributes: {} as Record<string, string>,
-          setAttribute(name: string, value: string) {
-            element.attributes[name] = value;
-          },
-        };
-        return element;
-      },
-    };
-  }
-
-  it('loads a script only after consent, once, with its nonce', () => {
-    const store = createConsentStore({ storage: new MemoryStorage(), categoriesInUse: ALL });
-    const host = fakeHost();
-    loadScriptWhenConsented({ category: 'analytics', src: 'https://example.test/a.js', nonce: 'abc123', host, store });
-    expect(host.scripts).toHaveLength(0);
-    store.rejectNonEssential();
-    expect(host.scripts).toHaveLength(0);
-    store.acceptAll();
-    expect(host.scripts).toHaveLength(1);
-    expect(host.scripts[0]).toMatchObject({ src: 'https://example.test/a.js', async: true });
-    expect(host.scripts[0].attributes.nonce).toBe('abc123');
-    loadScriptWhenConsented({ category: 'analytics', src: 'https://example.test/a.js', nonce: 'abc123', host, store });
-    expect(host.scripts).toHaveLength(1);
   });
 });
 

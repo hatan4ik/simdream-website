@@ -242,9 +242,10 @@ async function createBookingFromRequest(
   }
 
   // Authentication is optional. Guests always retain the same checkout path;
-  // a booking is attached only when a verified member checks out using their
-  // own verified email address.
-  const authenticatedMember = unwrap(await memberLookup);
+  // a booking is attached only when a verified Supabase member checks out using their
+  // own verified email address (Wix member IDs do not exist in Supabase auth.users).
+  const rawMember = unwrap(await memberLookup);
+  const authenticatedMember = rawMember?.provider === 'wix' ? null : rawMember;
   const memberId = memberIdForBooking(authenticatedMember, input.pilotEmail);
   if (authenticatedMember && memberId) await dependencies.repository.ensureMemberProfile(authenticatedMember);
 
@@ -281,7 +282,7 @@ async function createBookingFromRequest(
 
   if (voucher) {
     await redeemVoucherOrRollback(dependencies.repository, booking.id, voucher.code, payableIls);
-    dependencies.confirmations.sendBookingConfirmation(booking).catch(console.error);
+    await dependencies.confirmations.sendBookingConfirmation(booking).catch(console.error);
   }
 
   return { kind: 'created', booking, isVoucherPayment };

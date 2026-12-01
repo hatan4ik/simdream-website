@@ -1774,7 +1774,7 @@ type CompactLocaleTuple = [string, string];
 
 function main() {
   const root = process.cwd();
-  const posts = JSON.parse(readFileSync(path.join(root, 'lib/data/blog-posts.json'), 'utf8')) as RawBlogPost[];
+  const posts = JSON.parse(readFileSync(path.join(root, 'public/data/blog-posts.json'), 'utf8')) as RawBlogPost[];
   const slugMap = JSON.parse(readFileSync(path.join(root, 'lib/data/blog-slug-map.json'), 'utf8')) as RawSlugMap;
 
   const seenShortSlugs = new Set<string>();

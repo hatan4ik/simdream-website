@@ -150,8 +150,6 @@ export const REVIEWS_BAR_COPY: Record<Language, ReviewsBarCopy> = {
   },
 };
 
-export const DROPDOWN_REVIEW_LIMIT = 3;
-
 export type ReviewNouns = { other: string } & Partial<Record<Intl.LDMLPluralRule, string>>;
 
 /** "reviews" in each language, by CLDR plural category, so 1, 2, 5 and 21 all read correctly. */

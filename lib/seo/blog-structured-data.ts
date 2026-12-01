@@ -10,8 +10,6 @@ import { blogPostPath, siteUrl } from './site-routes';
  * localized to the article's language.
  */
 
-export const BLOG_POST_LANGUAGE = 'he-IL';
-
 export const BLOG_LANGUAGE_LOCALES: Record<BlogSeoLang, string> = {
   he: 'he-IL',
   en: 'en-US',

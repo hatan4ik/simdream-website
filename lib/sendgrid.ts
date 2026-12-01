@@ -1,30 +1,14 @@
-import sgMail from '@sendgrid/mail';
 import { Booking, GiftVoucher } from '@/types';
 import { formatDate } from './utils';
 import { findOnRequestRouteSummary } from './data/on-request-route-index';
 import { getGiftCardDesign } from './catalog/gift-card-designs';
 import { FACILITY_INFO } from './config/facility-info';
+import { escapeHtml, isSendgridConfigured, sendSendgridMail } from './sendgrid-transport';
 
-const apiKey = process.env.SENDGRID_API_KEY || '';
-export const isSendgridConfigured = Boolean(
-  apiKey && apiKey.startsWith('SG.') && !apiKey.includes('SG....')
-);
-
-if (isSendgridConfigured) {
-  sgMail.setApiKey(apiKey);
-}
+export { isSendgridConfigured };
 
 const senderEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'info@simdream.co.il';
 const contactInquiryRecipient = process.env.CONTACT_INQUIRY_RECIPIENT?.trim() || FACILITY_INFO.contact.email;
-
-function escapeHtml(value: string | number): string {
-  return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
-}
 
 export interface ContactInquiryEmail {
   name: string;
@@ -61,7 +45,7 @@ export async function sendContactInquiryEmail(inquiry: ContactInquiryEmail): Pro
   ].join('\n');
 
   try {
-    await sgMail.send({
+    await sendSendgridMail({
       to: contactInquiryRecipient,
       from: senderEmail,
       subject: `[SimDream Dispatch] ${inquiry.subject}`,
@@ -115,7 +99,7 @@ export async function sendWorkshopInquiryEmail(
   ].join('\n');
 
   try {
-    await sgMail.send({
+    await sendSendgridMail({
       to: contactInquiryRecipient,
       from: senderEmail,
       subject: `[SimDream Workshops] ${inquiry.companyName} (${inquiry.teamSize} pax)`,
@@ -164,7 +148,7 @@ export async function sendGroundSchoolInquiryEmail(
   ].join('\n');
 
   try {
-    await sgMail.send({
+    await sendSendgridMail({
       to: contactInquiryRecipient,
       from: senderEmail,
       subject: `[SimDream Ground School] ${inquiry.pathway.toUpperCase()} — ${inquiry.fullName}`,
@@ -263,7 +247,7 @@ export async function sendBookingConfirmationEmail(booking: Booking): Promise<{ 
 
   if (isSendgridConfigured) {
     try {
-      await sgMail.send({
+      await sendSendgridMail({
         to: booking.pilotEmail,
         from: senderEmail,
         subject: `Sim Dream Boeing 737 MAX Confirmation - [${booking.bookingReference}]`,
@@ -308,7 +292,7 @@ export async function sendVoucherActivationEmail(voucher: GiftVoucher): Promise<
   }
 
   try {
-    await sgMail.send({
+    await sendSendgridMail({
       to: voucher.recipientEmail,
       from: senderEmail,
       subject: 'Your Sim Dream gift voucher is ready',

@@ -22,7 +22,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Booking, CorporateInquiry, DailyEfficiencyReport } from '@/types';
 import { addDaysToYmd, formatCurrency, formatDate } from '@/lib/utils';
-import { findOnRequestWorldRoute } from '@/lib/data/experience-routes';
+import { findOnRequestRouteSummary } from '@/lib/data/on-request-route-index';
 
 function parseMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
@@ -382,10 +382,10 @@ export default function AdminOverviewPage() {
                         </div>
                         <p className="text-white font-bold">{booking.packageTitle}</p>
                         {(() => {
-                          const requestedRoute = findOnRequestWorldRoute(booking.requestedRouteId);
+                          const requestedRoute = findOnRequestRouteSummary(booking.requestedRouteId);
                           return requestedRoute ? (
                             <p className="text-amber-300">
-                              Route request: <strong>{requestedRoute.copy.en.title}</strong> · captain confirmation required
+                              Route request: <strong>{requestedRoute.enTitle}</strong> · captain confirmation required
                             </p>
                           ) : null;
                         })()}

@@ -59,30 +59,46 @@ export function unmappedPackageIds(): string[] {
   );
 }
 
+const WIX_PLAN_ENV_BY_PASS: Readonly<Record<SubscriptionPassId, string>> = {
+  'flight-foundations-5x60': 'WIX_PLAN_ID_FOUNDATIONS_5X60',
+  'advanced-captain-5x90': 'WIX_PLAN_ID_ADVANCED_5X90',
+  'atpl-concepts-10x60': 'WIX_PLAN_ID_ATPL_10X60',
+  'airline-readiness-10x90': 'WIX_PLAN_ID_AIRLINE_10X90',
+  'pro-interview-3x90': 'WIX_PLAN_ID_PRO_3X90',
+  'pro-interview-5x60': 'WIX_PLAN_ID_PRO_5X60',
+};
+
+function readPlanIdEnv(passId: SubscriptionPassId): string | null {
+  const value = process.env[WIX_PLAN_ENV_BY_PASS[passId]]?.trim();
+  return value ? value : null;
+}
+
 /**
  * SimDream subscription pass id → Wix Pricing Plan id.
  * Supports environment variable overrides for custom or production plans.
  */
 export const WIX_PLAN_IDS: Readonly<Record<SubscriptionPassId, string | null>> = {
-  'flight-foundations-5x60': process.env.WIX_PLAN_ID_FOUNDATIONS_5X60 ?? null,
-  'advanced-captain-5x90': process.env.WIX_PLAN_ID_ADVANCED_5X90 ?? null,
-  'atpl-concepts-10x60': process.env.WIX_PLAN_ID_ATPL_10X60 ?? null,
-  'airline-readiness-10x90': process.env.WIX_PLAN_ID_AIRLINE_10X90 ?? null,
-  'pro-interview-3x90': process.env.WIX_PLAN_ID_PRO_3X90 ?? null,
-  'pro-interview-5x60': process.env.WIX_PLAN_ID_PRO_5X60 ?? null,
+  'flight-foundations-5x60': readPlanIdEnv('flight-foundations-5x60'),
+  'advanced-captain-5x90': readPlanIdEnv('advanced-captain-5x90'),
+  'atpl-concepts-10x60': readPlanIdEnv('atpl-concepts-10x60'),
+  'airline-readiness-10x90': readPlanIdEnv('airline-readiness-10x90'),
+  'pro-interview-3x90': readPlanIdEnv('pro-interview-3x90'),
+  'pro-interview-5x60': readPlanIdEnv('pro-interview-5x60'),
 };
 
 export function wixPlanIdFor(passId: SubscriptionPassId): string | null {
-  return WIX_PLAN_IDS[passId] ?? null;
+  return readPlanIdEnv(passId) ?? WIX_PLAN_IDS[passId] ?? null;
 }
 
 export function subscriptionPassIdForWixPlan(planId: string): SubscriptionPassId | null {
-  const match = Object.entries(WIX_PLAN_IDS).find(([, id]) => id === planId);
-  return (match ? match[0] : null) as SubscriptionPassId | null;
+  for (const pass of SUBSCRIPTION_PASSES) {
+    if (wixPlanIdFor(pass.id) === planId) return pass.id;
+  }
+  return null;
 }
 
 export function unmappedSubscriptionPassIds(): SubscriptionPassId[] {
-  return SUBSCRIPTION_PASSES.map((pass) => pass.id).filter((id) => !WIX_PLAN_IDS[id]);
+  return SUBSCRIPTION_PASSES.map((pass) => pass.id).filter((id) => !wixPlanIdFor(id));
 }
 
 /**

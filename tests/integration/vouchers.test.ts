@@ -120,7 +120,15 @@ describe('POST /api/vouchers (public verification)', () => {
     const app = await loadApp();
     const { POST } = await app.routes.vouchers();
 
-    const response = await readJson(await POST(apiRequest('/api/vouchers', { method: 'POST', rawBody: 'code=SD' })));
+    const response = await readJson(
+      await POST(
+        apiRequest('/api/vouchers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          rawBody: 'code=SD',
+        })
+      )
+    );
 
     expect(response.status).toBe(400);
     expect(expectContract(errorBody, response.body).error).toBe('Invalid JSON request body.');

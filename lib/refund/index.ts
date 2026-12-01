@@ -25,7 +25,6 @@ export {
   checkPhone,
   checkSessionDate,
   checkSessionTime,
-  isRefundReason,
   normalizeOrderReference,
   reasonFitsProduct,
   type FieldErrorCode,

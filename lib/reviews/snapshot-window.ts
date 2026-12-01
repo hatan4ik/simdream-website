@@ -5,10 +5,9 @@
  * two instants in the same window share an id and a cached read is reused until the next boundary.
  */
 import { israelMinutesNow, israelToday } from '@/lib/scheduler/israel-clock';
+import { addDaysToYmd } from '@/lib/utils';
 
 export const SNAPSHOT_HOURS = [6, 17] as const;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function israelParts(now: Date): { day: string; hour: number } {
   return { day: israelToday(now), hour: Math.floor(israelMinutesNow(now) / 60) };
@@ -22,5 +21,5 @@ export function snapshotWindowId(now: Date = new Date()): string {
   const { day, hour } = israelParts(now);
   if (hour >= SNAPSHOT_HOURS[1]) return `${day}T17`;
   if (hour >= SNAPSHOT_HOURS[0]) return `${day}T06`;
-  return `${israelParts(new Date(now.getTime() - DAY_MS)).day}T17`;
+  return `${addDaysToYmd(day, -1)}T17`;
 }

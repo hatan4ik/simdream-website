@@ -5,7 +5,7 @@ import { blogPostPath } from '../../lib/seo/site-routes';
 
 // Playwright's ESM loader cannot import the JSON corpus through lib/data/blog-posts.ts, so read it directly.
 const corpus = JSON.parse(
-  readFileSync(new URL('../../lib/data/blog-posts.json', import.meta.url), 'utf8')
+  readFileSync(new URL('../../public/data/blog-posts.json', import.meta.url), 'utf8')
 ) as BlogPost[];
 const post = [...corpus].sort((a, b) => b.datePublished.localeCompare(a.datePublished))[0]!;
 

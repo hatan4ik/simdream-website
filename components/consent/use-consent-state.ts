@@ -5,7 +5,6 @@ import {
   getDefaultConsentStore,
   isConsentSettingsOpen,
   subscribeConsentSettings,
-  type ConsentCategory,
   type ConsentRecord,
 } from '@/lib/consent';
 
@@ -21,12 +20,6 @@ const getServerSnapshot = (): ConsentRecord | null | undefined => undefined;
  */
 export function useConsentRecord(): ConsentRecord | null | undefined {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-}
-
-/** Whether a category may be used right now. For gating a React component, e.g. a third-party embed. */
-export function useConsentCategory(category: ConsentCategory): boolean {
-  const record = useConsentRecord();
-  return category === 'necessary' || record?.categories[category] === true;
 }
 
 export function useConsentSettingsOpen(): boolean {

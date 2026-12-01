@@ -3,7 +3,6 @@
 import React, { useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import confetti from 'canvas-confetti';
 import { CheckCircle2, Calendar, Phone, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 import { Button } from '@/components/ui/Button';
@@ -119,15 +118,17 @@ function ThankYouContent() {
   const planOrderId = searchParams.get('planOrderId') || searchParams.get('orderId');
 
   useEffect(() => {
-    try {
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 },
+    void import('canvas-confetti')
+      .then((mod) => {
+        mod.default({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 },
+        });
+      })
+      .catch(() => {
+        // Ignored if canvas unsupported
       });
-    } catch {
-      // Ignored if canvas unsupported
-    }
   }, []);
 
   return (

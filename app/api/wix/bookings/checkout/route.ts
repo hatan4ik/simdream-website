@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import {
   resolveWixBookingCheckout,
   WixBookingUnavailableError,
@@ -11,8 +12,11 @@ import { throttleWixCheckoutStart, wixCheckoutThrottledResponse } from '@/lib/wi
 const WIX_BOOKING_CHECKOUT_MAX_BODY_BYTES = 16 * 1024;
 
 export async function POST(request: Request) {
-  const read = await readJsonBody(request, { maxBytes: WIX_BOOKING_CHECKOUT_MAX_BODY_BYTES });
-  // Only an oversized body is refused here: malformed JSON still gets the schema's 400 below.
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
+
+  const read = await readJsonBody(request, { maxBytes: WIX_BOOKING_CHECKOUT_MAX_BODY_BYTES, requireJsonContentType: true });
+  // Only an oversized or non-JSON-typed body is refused here: malformed JSON still gets the schema's 400 below.
   if (!read.ok && read.response.status !== 400) return read.response;
   const input = wixBookingCheckoutSchema.safeParse(read.ok ? read.body : null);
   if (!input.success) {

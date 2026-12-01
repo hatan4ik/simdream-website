@@ -1,30 +1,86 @@
-import blogPostsData from './blog-posts.json';
+import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { BlogCategory, BlogPost } from './blog-categories';
 
 /**
- * Server-side blog corpus. This module embeds the whole `blog-posts.json`
- * (39 Hebrew articles) in whichever bundle imports it, so only server
- * components, route handlers and scripts may import it. Client components
- * take types and `BLOG_CATEGORIES` from `./blog-categories` instead; the
- * re-exports below keep the server-side import sites unchanged.
+ * Server-side blog corpus stored in `public/data/blog-posts.json` rather than
+ * statically bundled into the Wix Worker (~964 KB saved). Node/build/test reads
+ * load synchronously from disk; Cloudflare/Wix Workers fall back to static assets.
  */
 export * from './blog-categories';
 
-export const BLOG_POSTS: readonly BlogPost[] = blogPostsData as BlogPost[];
+// Keep literal path segments so Turbopack traces only this asset, not the full project.
+const PUBLIC_BLOG_POSTS_PATH = path.join(process.cwd(), 'public', 'data', 'blog-posts.json');
+let cachedPosts: readonly BlogPost[] | null = null;
+let inflightLoad: Promise<readonly BlogPost[]> | null = null;
+
+function loadFromDiskSync(): readonly BlogPost[] {
+  if (cachedPosts) return cachedPosts;
+  try {
+    const parsed = JSON.parse(readFileSync(PUBLIC_BLOG_POSTS_PATH, 'utf8')) as BlogPost[];
+    cachedPosts = parsed;
+    return parsed;
+  } catch {
+    return [];
+  }
+}
+
+export const BLOG_POSTS: readonly BlogPost[] = loadFromDiskSync();
+
+/** Loads the Hebrew fallback corpus from disk (Node/tests) or static assets (Wix Worker). */
+export async function loadBlogPosts(): Promise<readonly BlogPost[]> {
+  if (cachedPosts && cachedPosts.length > 0) return cachedPosts;
+  if (inflightLoad) return inflightLoad;
+
+  inflightLoad = (async (): Promise<readonly BlogPost[]> => {
+    try {
+      const parsed = JSON.parse(await readFile(PUBLIC_BLOG_POSTS_PATH, 'utf8')) as BlogPost[];
+      cachedPosts = parsed;
+      return parsed;
+    } catch {
+      // Worker runtime without local public/ filesystem access: fetch from static assets.
+    }
+
+    try {
+      const res = await fetch(`${FACILITY_INFO.primaryDomain}/data/blog-posts.json`, {
+        cache: 'force-cache',
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!res.ok) return [];
+      const parsed = (await res.json()) as BlogPost[];
+      cachedPosts = parsed;
+      return parsed;
+    } catch {
+      return [];
+    } finally {
+      inflightLoad = null;
+    }
+  })();
+
+  return inflightLoad;
+}
 
 /** Returns all published blog posts in reverse-chronological order. */
 export function getAllBlogPosts(): readonly BlogPost[] {
-  return BLOG_POSTS.toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
+  return loadFromDiskSync().toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
 }
 
 /** Finds a blog post by its raw or URI-encoded slug. */
-export function getBlogPostBySlug(slug: string | undefined): BlogPost | undefined {
+export function getBlogPostBySlug(slug: string | undefined, posts: readonly BlogPost[] = loadFromDiskSync()): BlogPost | undefined {
   if (!slug) return undefined;
-  const decoded = decodeURIComponent(slug).trim().toLowerCase();
-  return BLOG_POSTS.find((p) => {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(slug);
+  } catch {
+    decoded = slug;
+  }
+  const normalized = decoded.trim().toLowerCase();
+  return posts.find((p) => {
     const postSlug = p.slug.trim().toLowerCase();
     const encodedPostSlug = encodeURIComponent(p.slug).toLowerCase();
-    return postSlug === decoded || p.slug === slug || encodedPostSlug === slug.toLowerCase();
+    return postSlug === normalized || p.slug === slug || encodedPostSlug === slug.toLowerCase();
   });
 }
 

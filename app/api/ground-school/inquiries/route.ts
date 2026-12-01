@@ -4,6 +4,7 @@ import { store } from '@/lib/db/store';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { sendGroundSchoolInquiryEmail } from '@/lib/sendgrid';
 import { throttlePublicInquiry } from '@/lib/security/public-inquiry-throttle';
+import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import {
   adminGroundSchoolInquiryPatchSchema,
   groundSchoolInquirySchema,
@@ -35,7 +36,10 @@ export async function GET(request: Request) {
  * It is separately throttled because it contains contact information.
  */
 export async function POST(request: Request) {
-  const read = await readJsonBody(request, { maxBytes: INQUIRY_MAX_BODY_BYTES });
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
+
+  const read = await readJsonBody(request, { maxBytes: INQUIRY_MAX_BODY_BYTES, requireJsonContentType: true });
   if (!read.ok) return read.response;
 
   const parsed = groundSchoolInquirySchema.safeParse(read.body);

@@ -27,7 +27,6 @@ import { Card } from '@/components/ui/Card';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { getLocalizedAddons } from '@/lib/i18n/translations';
 import {
   CONSUMER_SUBSCRIPTION_PASSES,
   getSubscriptionPassFinancials,
@@ -40,7 +39,7 @@ import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscripti
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 
 export default function SubscriptionsPage() {
-  const { language, isRTL } = useLanguage();
+  const { language, isRTL, localizedAddons } = useLanguage();
   const [selectedFilter, setSelectedFilter] = useState<'all' | '5' | '10'>('all');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const { pendingPassId, buySubscription } = useSubscriptionCheckout();
@@ -49,7 +48,6 @@ export default function SubscriptionsPage() {
   // The FAQ markup must name the language of the strings actually shown (English fallback included).
   const pageCopyLanguage = SUBSCRIPTION_PAGE_COPY[language] ? language : 'en';
   const sectionCopy = SUBSCRIPTION_SECTION_COPY[language] || SUBSCRIPTION_SECTION_COPY.en;
-  const localizedAddons = getLocalizedAddons(language);
 
   const passes = CONSUMER_SUBSCRIPTION_PASSES.map((pass) => ({
     ...pass,

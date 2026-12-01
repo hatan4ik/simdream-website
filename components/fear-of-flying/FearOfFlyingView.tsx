@@ -3,7 +3,6 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clock, HeartHandshake, MessageCircle, ShieldCheck, Users } from 'lucide-react';
-import { getLocalizedPackages, type LocalizedRecord } from '@/lib/i18n/translations';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -18,9 +17,9 @@ import { FEAR_COPY } from './fear-copy';
 const STEP_ICONS = [MessageCircle, HeartHandshake, ShieldCheck] as const;
 
 export function FearOfFlyingView() {
-  const { language, isRTL } = useLanguage();
+  const { language, isRTL, localizedPackages } = useLanguage();
   const copy = FEAR_COPY[language] || FEAR_COPY.en;
-  const pkg = getLocalizedPackages(language).find((candidate) => candidate.id === FEAR_OF_FLYING_PACKAGE_ID);
+  const pkg = localizedPackages.find((candidate) => candidate.id === FEAR_OF_FLYING_PACKAGE_ID);
   const bookHref = `/book?package=${pkg?.slug ?? 'fear-of-flying-course'}`;
 
   return (

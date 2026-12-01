@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { sendContactInquiryEmail } from '@/lib/sendgrid';
 import { throttlePublicInquiry } from '@/lib/security/public-inquiry-throttle';
+import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { contactInquirySchema, validationError } from '@/lib/validation';
 
 export const runtime = 'nodejs';
@@ -14,6 +15,9 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
  * recipient, transport, or provider details and only succeeds after delivery.
  */
 export async function POST(request: Request) {
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) return crossOrigin;
+
   const decoded = await readJsonBody(request, {
     maxBytes: CONTACT_MAX_BODY_BYTES,
     requireJsonContentType: true,
