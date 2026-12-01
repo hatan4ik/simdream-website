@@ -2,7 +2,7 @@
 
 **Start here when you need to understand the website.** This is a plain-English ownership map, not a second Genesis document. [`GENESIS.md`](../GENESIS.md) remains the canonical reconstruction blueprint; this page tells a human where a feature lives and which system is responsible for it.
 
-**Source reviewed:** `origin/main` at `bcb6569` (`v1.40.13`, 2026-12-01), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or database secret is enabled in a deployed environment.
+**Source reviewed:** `origin/main` at `98d5811` (`v1.40.14`, 2026-12-01), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or database secret is enabled in a deployed environment.
 
 ## The 30-second answer
 
@@ -185,5 +185,5 @@ Customers never call these rules directly. They protect the business:
 ## Review evidence
 
 - `npm run docs:verify` passed: 653/653 source-derived items, zero known-false claims and a current Genesis fingerprint.
-- `npm run lint` and `npm run test:quick` passed during the 2026-12-01 documentation sync (202 Vitest files, 3,817 tests). Expected failure-injection logs exercise fail-closed persistence, rate-limit and webhook paths; they are assertions, not test failures.
+- `npm run lint` and `npm run test:quick` passed during the 2026-12-01 documentation sync (202 Vitest files, 3,818 tests). Expected failure-injection logs exercise fail-closed persistence, rate-limit and webhook paths; they are assertions, not test failures.
 - No application behavior was changed while syncing this map.

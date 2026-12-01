@@ -15,7 +15,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.ref }}
+  # Release Please PRs receive two rapid commits (version bump, then generated
+  # RELEASES.md). Scope their concurrency group to the PR head SHA so a delayed
+  # approval of the superseded pre-ledger commit can never cancel the HEAD run.
+  group: >-
+    verify-${{ github.ref }}${{ github.head_ref == 'release-please--branches--main--components--simdream-website' && format('-{0}', github.event.pull_request.head.sha) || '' }}
   cancel-in-progress: true
 
 env:
