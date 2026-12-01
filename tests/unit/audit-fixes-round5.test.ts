@@ -33,12 +33,32 @@ describe('Round-5 audit fixes', () => {
     expect(wixSubscriptionBookingPackageForPlan('unknown-id', 'Advanced Captain 5x90')).toBe('pkg-ultimate-90');
   });
 
-  it('#2: proxy strips untrusted x-simdream-locale header on root Hebrew URLs', async () => {
-    const req = new NextRequest('https://simdream.co.il/experiences', {
-      headers: { [REQUEST_LANGUAGE_HEADER]: 'en' },
+  it('#2: proxy strips forged x-simdream-locale on root URLs while preserving its own locale rewrite pass', async () => {
+    const forged = new NextRequest('https://simdream.co.il/experiences', {
+      headers: {
+        [REQUEST_LANGUAGE_HEADER]: 'en',
+        'x-simdream-locale-mark': 'forged-token',
+      },
     });
-    const res = await proxy(req);
-    expect(res.headers.get(`x-middleware-request-${REQUEST_LANGUAGE_HEADER}`)).toBeNull();
+    const forgedRes = await proxy(forged);
+    expect(forgedRes.headers.get(`x-middleware-request-${REQUEST_LANGUAGE_HEADER}`)).toBeNull();
+
+    // Simulate Next.js pass 1 (/en -> /) followed by pass 2 (/) with the rewritten request headers.
+    const pass1Res = await proxy(new NextRequest('https://simdream.co.il/en'));
+    const pass1Locale = pass1Res.headers.get(`x-middleware-request-${REQUEST_LANGUAGE_HEADER}`);
+    const pass1Mark = pass1Res.headers.get('x-middleware-request-x-simdream-locale-mark');
+    expect(pass1Locale).toBe('en');
+    expect(pass1Mark).toBeTruthy();
+
+    const pass2Res = await proxy(
+      new NextRequest('https://simdream.co.il/', {
+        headers: {
+          [REQUEST_LANGUAGE_HEADER]: pass1Locale!,
+          'x-simdream-locale-mark': pass1Mark!,
+        },
+      })
+    );
+    expect(pass2Res.headers.get(`x-middleware-request-${REQUEST_LANGUAGE_HEADER}`)).toBe('en');
   });
 
   it('#3: adventure intent flows into Wix draft key, booking notes, and cart note', () => {
