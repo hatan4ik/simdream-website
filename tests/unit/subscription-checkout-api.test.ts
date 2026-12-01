@@ -287,4 +287,47 @@ describe('/api/subscriptions/checkout input channels and failure paths', () => {
     const res = await POST(req);
     expect(res.status).toBe(403);
   });
+
+  it('accepts a Wix immutable preview origin when Wix edge normalizes Host to the canonical site host', async () => {
+    vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValue('wix-plan-pro-3x90');
+    vi.spyOn(wixModule, 'createPlanCheckoutUrl').mockResolvedValue('https://checkout.wix.com/pro-3x90');
+
+    const canonicalHost = 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+    const previewOrigin = `https://9prbxd-${canonicalHost}`;
+    const req = new NextRequest(`https://${canonicalHost}/api/subscriptions/checkout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        host: canonicalHost,
+        origin: previewOrigin,
+        'sec-fetch-site': 'same-origin',
+      },
+      body: JSON.stringify({ planId: 'pro-interview-3x90', language: 'en' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ planId: 'pro-interview-3x90', wixConnected: true });
+  });
+
+  it.each([
+    ['another Wix tenant', 'https://other-tenant-9999.wix-site-host.com'],
+    ['HTTP downgrade of preview host', 'http://9prbxd-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com'],
+    ['multi-label subdomain spoof', 'https://evil.9prbxd-headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com'],
+    ['prefix on non-Wix domain', 'https://9prbxd-simdream.co.il'],
+  ])('rejects forged origin (%s) even with Wix preview matching enabled', async (_label, forgedOrigin) => {
+    const canonicalHost = 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+    const req = new NextRequest(`https://${canonicalHost}/api/subscriptions/checkout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        host: canonicalHost,
+        origin: forgedOrigin,
+      },
+      body: JSON.stringify({ planId: 'pro-interview-3x90', language: 'en' }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(403);
+  });
 });
