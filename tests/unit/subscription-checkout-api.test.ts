@@ -139,7 +139,8 @@ describe('/api/subscriptions/checkout input channels and failure paths', () => {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'planId=ignored',
     });
-    Object.defineProperty(req, 'formData', { value: () => Promise.reject(new Error('stream already consumed')) });
+    // Consume the body stream ahead of the handler so reading the form body fails.
+    await req.text();
 
     const res = await POST(req);
     expect(res.status).toBe(200);

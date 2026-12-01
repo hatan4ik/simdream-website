@@ -178,16 +178,20 @@ export async function calculateWixBookingPrice(
     return { ok: false, code: 'invalid-birthday-claim' };
   }
 
-  // A bound claim prices only its own contact's booking. A claim without keys (issued before
-  // identity binding) still applies until it expires. The issuer can no longer mint one, and none
-  // outlives 10 minutes, so this legacy acceptance can be removed one release after binding ships.
-  if (claim.identityKeys && claim.identityKeys.length > 0) {
+  // Birthday claims must always carry identity keys bound to the booking's contact
+  // (legacy unbound birthday claims are no longer discounted); any bound promotion
+  // claim is verified against `contactDetails` as well.
+  const requiresIdentity =
+    claim.promoKind === 'birthday' || Boolean(claim.identityKeys && claim.identityKeys.length > 0);
+  if (requiresIdentity) {
+    const identityKeys = claim.identityKeys;
     const contactDetails = booking.contactDetails;
-    const matched = contactDetails
-      ? options.verifyIdentity
-        ? await options.verifyIdentity(contactDetails, claim.identityKeys)
-        : await contactMatchesIdentityKeys(contactDetails, claim.identityKeys, config.claimSecret)
-      : false;
+    const matched =
+      identityKeys && identityKeys.length > 0 && contactDetails
+        ? options.verifyIdentity
+          ? await options.verifyIdentity(contactDetails, identityKeys)
+          : await contactMatchesIdentityKeys(contactDetails, identityKeys, config.claimSecret)
+        : false;
     if (!matched) {
       return {
         ok: true,

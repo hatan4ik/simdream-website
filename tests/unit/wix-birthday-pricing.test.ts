@@ -314,7 +314,7 @@ describe('Wix birthday claim is bound to the pilot contact it was issued for', (
     await expect(calculateWixBirthdayBookingPrice(nullContact, { config: CONFIG, now: NOW })).resolves.toEqual(STANDARD);
   });
 
-  it('keeps discounting a claim issued before identity binding until it expires', async () => {
+  it('refuses to discount a legacy claim without identity keys', async () => {
     const legacy = await signLegacyUnboundBirthdayClaimForTests({
       packageId: 'pkg-captain-60',
       serviceId: CAPTAIN_60,
@@ -324,18 +324,10 @@ describe('Wix birthday claim is bound to the pilot contact it was issued for', (
       now: NOW,
     });
     const fields = [{ id: CONFIG.claimFieldId, value: legacy }];
-    await expect(calculateWixBirthdayBookingPrice(captainBooking(fields), { config: CONFIG, now: NOW })).resolves.toEqual({
-      ok: true,
-      calculatedPrice: 586,
-      birthdayApplied: true,
-    });
+    await expect(calculateWixBirthdayBookingPrice(captainBooking(fields), { config: CONFIG, now: NOW })).resolves.toEqual(STANDARD);
     await expect(
       calculateWixBirthdayBookingPrice(captainBooking(fields, { email: 'other@example.com' }), { config: CONFIG, now: NOW })
-    ).resolves.toEqual({
-      ok: true,
-      calculatedPrice: 586,
-      birthdayApplied: true,
-    });
+    ).resolves.toEqual(STANDARD);
     await expect(
       calculateWixBirthdayBookingPrice(captainBooking(fields), { config: CONFIG, now: new Date('2026-11-01T12:10:00.000Z') })
     ).resolves.toEqual({ ok: false, code: 'invalid-birthday-claim' });

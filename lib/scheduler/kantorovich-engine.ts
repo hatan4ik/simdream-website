@@ -560,7 +560,7 @@ export function evaluateDailyEfficiency(
 
   for (let i = 0; i < dayBookings.length; i++) {
     const item = dayBookings[i];
-    actualRevenueIls += item.booking.totalIls || 0;
+    if (item.booking.paymentStatus === 'paid') actualRevenueIls += item.booking.totalIls || 0;
 
     // Check gap before this booking
     if (item.startMin > cursor) {

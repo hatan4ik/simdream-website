@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Clock3, Download, MapPin } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { EXPERIENCE_ROUTES_COPY, findOnRequestWorldRoute } from '@/lib/data/experience-routes';
+import { getOnRequestRouteTitle, ON_REQUEST_ROUTE_STATUS_COPY } from '@/lib/data/on-request-route-index';
 
 interface PublicBooking {
   bookingReference: string;
@@ -30,7 +30,7 @@ interface PublicBooking {
 function BookingSuccessContent() {
   const searchParams = useSearchParams();
   const { t, language, localizedAddons: addons } = useLanguage();
-  const routeCopy = EXPERIENCE_ROUTES_COPY[language] || EXPERIENCE_ROUTES_COPY.en;
+  const routeCopy = ON_REQUEST_ROUTE_STATUS_COPY[language] || ON_REQUEST_ROUTE_STATUS_COPY.en;
   const bookingReference = searchParams.get('ref');
   const [booking, setBooking] = useState<PublicBooking | null>(null);
   const [error, setError] = useState('');
@@ -88,8 +88,7 @@ function BookingSuccessContent() {
   // Without a booking there is no payment to confirm; say so instead of "confirming your payment".
   const notFound = Boolean(error) && !booking;
   const selectedAddons = booking?.addons ?? [];
-  const requestedRoute = findOnRequestWorldRoute(booking?.requestedRouteId);
-  const requestedRouteText = requestedRoute?.copy[language] || requestedRoute?.copy.en;
+  const requestedRouteTitle = getOnRequestRouteTitle(booking?.requestedRouteId, language);
 
   return (
     <div className="flex-1 w-full min-w-0 py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-10 text-center">
@@ -143,10 +142,10 @@ function BookingSuccessContent() {
             {selectedAddons.length ? selectedAddons.map((id) => <p key={id} className="text-slate-300">+ {addons.find((addon) => addon.id === id)?.name || 'Mission add-on'}</p>) : <p className="text-slate-400">No add-ons selected.</p>}
           </div>
 
-          {requestedRouteText && (
+          {requestedRouteTitle && (
             <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-400/30 space-y-1.5 text-xs">
               <p className="font-mono font-bold uppercase text-amber-300">{routeCopy.routeRequestSaved}</p>
-              <p className="text-sm font-bold text-white">{requestedRouteText.title}</p>
+              <p className="text-sm font-bold text-white">{requestedRouteTitle}</p>
               <p className="text-slate-300">{routeCopy.routeRequestConfirmation}</p>
             </div>
           )}
@@ -156,7 +155,14 @@ function BookingSuccessContent() {
       )}
 
       <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-        <Link href="/book"><Button size="lg" className="w-full sm:w-auto">Book another mission</Button></Link>
+        <Link
+          href="/book"
+          data-ui-control="button"
+          data-button-variant="primary"
+          className={buttonClassName('primary', 'lg', 'w-full sm:w-auto')}
+        >
+          Book another mission
+        </Link>
         {paid && <Button variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => window.print()}><Download className="w-4 h-4" /><span>{t.bookingSuccess.downloadPdf}</span></Button>}
       </div>
     </div>
