@@ -109,7 +109,8 @@
     "@opennextjs/cloudflare": {
       "glob": "14.0.6"
     },
-    "i18next": "26.3.4"
+    "i18next": "26.3.4",
+    "ws": "8.23.1"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
