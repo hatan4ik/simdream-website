@@ -51,7 +51,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
 
     await booking.goto('?package=discovery-30');
     const wizard = await booking.openWizard();
-    await expect(wizard.progressSteps()).toHaveText(['2. DATE & SLOT', '3. ADD-ONS', '4. PILOT & PAY']);
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. ADD-ONS', '3. PILOT & PAY']);
 
     // Step 1: date, package and slot.
     await booking.selectDate(date);

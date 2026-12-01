@@ -1,34 +1,21 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import {
-  Calendar as CalendarIcon,
-  Clock,
-  Sparkles,
-  ChevronRight,
-  Check,
-  Users,
-  Award,
-} from 'lucide-react';
+import { Calendar as CalendarIcon, Sparkles, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { IntlText } from '@/components/ui/IntlText';
 import { BookingMonthPager } from '@/components/scheduler/BookingMonthPager';
 import { BookingWeekPager } from '@/components/scheduler/BookingWeekPager';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
+import { PackageSelectorStrip, type MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { useSchedulerViewModel } from '@/components/scheduler/hooks';
-import {
-  FlightSlot,
-  SimulatorPackage,
-  PublicCapacityReport,
-  SlotBlockPeriod,
-} from '@/types';
+import { FlightSlot, SimulatorPackage, PublicCapacityReport } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { type Language, type LocalizedRecord } from '@/lib/i18n/translations';
 import { formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
 import { SLOT_PERIODS, type DurationAvailability } from '@/lib/scheduler/availability-view-model';
 import { addMinutesToTime, packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
-import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
+import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
 
 interface KantorovichCalendarSchedulerProps {
@@ -48,220 +35,11 @@ interface KantorovichCalendarSchedulerProps {
   /** The availability request failed: show the error and a retry, never a sold-out day (REL-10). */
   slotsLoadFailed?: boolean;
   onRetrySlots?: () => void;
-}
-
-const CLEAN_COPY: Record<
-  string,
-  {
-    selectDuration: string;
-    selectDate: string;
-    selectTime: string;
-    viewWeek: string;
-    viewMonth: string;
-    previousMonth: string;
-    nextMonth: string;
-    checkNextDay: string;
-    morning: string;
-    afternoon: string;
-    evening: string;
-    recommended: string;
-    availableCount: string;
-    noSlotsForDuration: string;
-    /** Offered only for a duration that has open departures on the selected day. */
-    tryDuration: (minutes: number) => string;
-    guestsIncluded: string;
-    captainIncluded: string;
-    dayNamesShort: string[];
-    monthNames: string[];
-  }
-> = {
-  en: {
-    selectDate: '1. Select Date',
-    selectDuration: '2. Available Flight Durations',
-    selectTime: '3. Select Departure Time',
-    viewWeek: 'Week',
-    viewMonth: 'Month',
-    previousMonth: 'Previous month',
-    nextMonth: 'Next month',
-    checkNextDay: 'Check Next Day →',
-    morning: 'Morning',
-    afternoon: 'Afternoon',
-    evening: 'Evening',
-    recommended: 'Best Match',
-    availableCount: 'slots available',
-    noSlotsForDuration: 'No open times for this duration on the selected date.',
-    tryDuration: (minutes) => `Switch to the ${minutes} min flight`,
-    guestsIncluded: 'Up to 2 guests included',
-    captainIncluded: '1-on-1 Airline Captain Instructor',
-    dayNamesShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    monthNames: [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ],
-  },
-  he: {
-    selectDate: '1. בחירת תאריך',
-    selectDuration: '2. משך הטיסה (זמין ליום זה)',
-    selectTime: '3. בחירת שעת המראה',
-    viewWeek: 'שבוע',
-    viewMonth: 'חודש',
-    previousMonth: 'החודש הקודם',
-    nextMonth: 'החודש הבא',
-    checkNextDay: 'בדיקת היום הבא ←',
-    morning: 'בוקר',
-    afternoon: 'צהריים',
-    evening: 'ערב',
-    recommended: 'מומלץ',
-    availableCount: 'שעות פנויות',
-    noSlotsForDuration: 'אין שעות פנויות למשך טיסה זה בתאריך שנבחר.',
-    tryDuration: (minutes) => `עברו לטיסת ${minutes} דקות`,
-    guestsIncluded: 'עד 2 מלווים בקוקפיט ללא תוספת',
-    captainIncluded: 'הדרכה אישית עם קברניט',
-    dayNamesShort: ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'],
-    monthNames: [
-      'ינואר',
-      'פברואר',
-      'מרץ',
-      'אפריל',
-      'מאי',
-      'יוני',
-      'יולי',
-      'אוגוסט',
-      'ספטמבר',
-      'אוקטובר',
-      'נובמבר',
-      'דצמבר',
-    ],
-  },
-  ru: {
-    selectDate: '1. Выберите дату',
-    selectDuration: '2. Доступная длительность полёта',
-    selectTime: '3. Время вылета',
-    viewWeek: 'Неделя',
-    viewMonth: 'Месяц',
-    previousMonth: 'Предыдущий месяц',
-    nextMonth: 'Следующий месяц',
-    checkNextDay: 'Следующий день →',
-    morning: 'Утро',
-    afternoon: 'День',
-    evening: 'Вечер',
-    recommended: 'Рекомендуем',
-    availableCount: 'свободных слотов',
-    noSlotsForDuration: 'На выбранную дату нет свободных окон для этой длительности.',
-    tryDuration: (minutes) => `Переключиться на полёт ${minutes} минут`,
-    guestsIncluded: 'До 2 гостей в кабине бесплатно',
-    captainIncluded: 'Инструктор — действующий пилот',
-    dayNamesShort: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
-    monthNames: [
-      'Январь',
-      'Февраль',
-      'Март',
-      'Апрель',
-      'Май',
-      'Июнь',
-      'Июль',
-      'Август',
-      'Сентябрь',
-      'Октябрь',
-      'Ноябрь',
-      'Декабрь',
-    ],
-  },
-  fr: {
-    selectDate: '1. Choisir la Date',
-    selectDuration: '2. Durées Disponibles',
-    selectTime: '3. Heure de Départ',
-    viewWeek: 'Semaine',
-    viewMonth: 'Mois',
-    previousMonth: 'Mois précédent',
-    nextMonth: 'Mois suivant',
-    checkNextDay: 'Jour suivant →',
-    morning: 'Matin',
-    afternoon: 'Après-midi',
-    evening: 'Soirée',
-    recommended: 'Recommandé',
-    availableCount: 'créneaux disponibles',
-    noSlotsForDuration: 'Aucun créneau disponible pour cette durée à cette date.',
-    tryDuration: (minutes) => `Passer au vol de ${minutes} min`,
-    guestsIncluded: 'Jusqu’à 2 accompagnants inclus',
-    captainIncluded: 'Commandant de bord instructeur',
-    dayNamesShort: ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'],
-    monthNames: [
-      'Janvier',
-      'Février',
-      'Mars',
-      'Avril',
-      'Mai',
-      'Juin',
-      'Juillet',
-      'Août',
-      'Septembre',
-      'Octobre',
-      'Novembre',
-      'Décembre',
-    ],
-  },
-  ar: {
-    selectDate: '1. اختر التاريخ',
-    selectDuration: '2. مدد الطيران المتاحة',
-    selectTime: '3. وقت الإقلاع',
-    viewWeek: 'أسبوع',
-    viewMonth: 'الشهر',
-    previousMonth: 'الشهر السابق',
-    nextMonth: 'الشهر التالي',
-    checkNextDay: 'فحص اليوم التالي ←',
-    morning: 'الصباح',
-    afternoon: 'الظهيرة',
-    evening: 'المساء',
-    recommended: 'موصى به',
-    availableCount: 'مواعيد متاحة',
-    noSlotsForDuration: 'لا توجد مواعيد متاحة لهذه المدة في التاريخ المختار.',
-    tryDuration: (minutes) => `التبديل إلى رحلة ${minutes} دقيقة`,
-    guestsIncluded: 'يشمل ضيفين في القمرة مجاناً',
-    captainIncluded: 'مدرب طيران كابتن طائرة',
-    dayNamesShort: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
-    monthNames: [
-      'يناير',
-      'فبراير',
-      'مارس',
-      'أبريل',
-      'مايو',
-      'يونيو',
-      'يوليو',
-      'أغسطس',
-      'سبتمبر',
-      'أكتوبر',
-      'نوفمبر',
-      'ديسمبر',
-    ],
-  },
-};
-
-/**
- * Duration pills describe the package family, never a consumer add-on that is
- * unavailable in the PRO and fear-of-flying flows. This keeps the calendar's
- * compact selector compatible with the noise-free booking contract.
- */
-import { DURATION_OPTION_SUBTITLES } from './kantorovich-copy';
-
-function durationOptionSubtitle(pkg: SimulatorPackage, language: Language): string {
-  const copy = DURATION_OPTION_SUBTITLES[language] || DURATION_OPTION_SUBTITLES.en;
-  if (pkg.category === 'training') return copy.training;
-  if (pkg.category === 'fear_of_flying') return copy.fearOfFlying;
-  if (pkg.durationMinutes === 30) return copy.discovery;
-  if (pkg.durationMinutes === 60) return '+1 World Trio';
-  if (pkg.durationMinutes === 90) return '+2 World Trios';
-  return `${pkg.durationMinutes}m`;
+  /** When a preselected add-on promo upgrades the grid (e.g. 60m -> 90m), show the real slot end time and price. */
+  effectiveSlotDurationMinutes?: number;
+  effectiveSlotPriceIls?: number;
+  /** Collapses the package selector to a focused locked-mission summary on deep-linked World Trio bookings. */
+  missionLockedSummary?: MissionLockedSummary | null;
 }
 
 export function KantorovichCalendarScheduler({
@@ -278,9 +56,12 @@ export function KantorovichCalendarScheduler({
   loading,
   slotsLoadFailed = false,
   onRetrySlots,
+  effectiveSlotDurationMinutes,
+  effectiveSlotPriceIls,
+  missionLockedSummary = null,
 }: KantorovichCalendarSchedulerProps) {
   const { t, language, isRTL } = useLanguage();
-  const copy = CLEAN_COPY[language] || CLEAN_COPY.en;
+  const copy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
   const bpCopy = BOOKING_BLUEPRINT_COPY[language] || BOOKING_BLUEPRINT_COPY.en;
 
   const [blueprintModalPackage, setBlueprintModalPackage] = useState<SimulatorPackage | null>(null);
@@ -477,90 +258,18 @@ export function KantorovichCalendarScheduler({
         )}
       </div>
 
-      {/* SECTION 2: CLEAN DURATION PILLS (Shows ONLY durations that fit in the selected day's schedule) */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-4 shadow-lg">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-            <Clock className="w-4 h-4 text-sky-400 shrink-0" />
-            <span>{copy.selectDuration}</span>
-          </h2>
-          <button
-            type="button"
-            onClick={() => setBlueprintModalPackage(selectedPackage)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-bold text-sky-200 hover:border-sky-400/60 hover:bg-sky-500/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation"
-          >
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            <span>{bpCopy.whatIncludedBtn}</span>
-            <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-          </button>
-        </div>
-
-        {/* Responsive Touch-Friendly Duration Grid */}
-        <div className="grid grid-cols-2 sm:grid-flow-col sm:auto-cols-fr gap-2 sm:gap-2.5">
-          {durationOptions.map(({ pkg, isSelected, isSoldOut: isZeroAvailable, fromPriceIls: effectivePrice }) => {
-            return (
-              <button
-                key={pkg.id}
-                type="button"
-                data-booking-duration={pkg.durationMinutes}
-                aria-pressed={isSelected}
-                onClick={() => onSelectPackage(pkg)}
-                className={`min-h-[64px] px-3 py-2.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-1 ${
-                  isSelected
-                    ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400 shadow-glow'
-                    : isZeroAvailable
-                    ? 'border-slate-800/60 bg-slate-950/40 text-slate-400 hover:border-slate-700'
-                    : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700 hover:text-white'
-                }`}
-              >
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm sm:text-base font-black tracking-tight">
-                    {pkg.durationMinutes} min
-                  </span>
-                  <span
-                    className={`text-xs font-mono font-bold ${
-                      isSelected ? 'text-sky-300' : 'text-slate-400'
-                    }`}
-                  >
-                    {formatCurrency(effectivePrice)}
-                  </span>
-                </div>
-                {isZeroAvailable ? (
-                  <span className="text-[10px] font-mono text-amber-400/90 font-medium">
-                    {language === 'he' ? '0 מקומות היום' : language === 'ru' ? '0 мест сегодня' : language === 'fr' ? '0 places ajd' : language === 'ar' ? '0 مواعيد اليوم' : '0 slots today'}
-                  </span>
-                ) : (
-                  <span className="text-[10px] font-mono text-slate-400 truncate max-w-[130px]">
-                    {durationOptionSubtitle(pkg, language)}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Clean package summary & formula pill */}
-        <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${getPackageFormulaBadge(selectedPackage.durationMinutes, selectedPackage.category, language).cls}`}>
-                {getPackageFormulaBadge(selectedPackage.durationMinutes, selectedPackage.category, language).text}
-              </span>
-            </div>
-            <p className="text-slate-300 text-xs leading-relaxed max-w-2xl">{selectedPackage.shortDesc}</p>
-          </div>
-          <div className="flex items-center gap-4 text-[11px] text-slate-300 shrink-0">
-            <span className="flex items-center gap-1">
-              <Users className="w-3.5 h-3.5 text-sky-400" />
-              {copy.guestsIncluded}
-            </span>
-            <span className="hidden sm:flex items-center gap-1">
-              <Award className="w-3.5 h-3.5 text-emerald-400" />
-              {copy.captainIncluded}
-            </span>
-          </div>
-        </div>
-      </div>
+      {/* SECTION 2: IDENTITY-FIRST FLIGHT MISSION SELECTOR */}
+      <PackageSelectorStrip
+        options={durationOptions}
+        selectedPackage={selectedPackage}
+        onSelectPackage={onSelectPackage}
+        onOpenBlueprint={setBlueprintModalPackage}
+        language={language}
+        isRTL={isRTL}
+        copy={copy}
+        whatIncludedBtn={bpCopy.whatIncludedBtn}
+        missionLockedSummary={missionLockedSummary}
+      />
 
       {/* SECTION 3: CLEAN DEPARTURE TIME SLOTS */}
       <div ref={slotsSectionRef} className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-5 shadow-lg">
@@ -624,18 +333,21 @@ export function KantorovichCalendarScheduler({
               >
                 {copy.checkNextDay}
               </Button>
-              {alternativeDurations.map(({ pkg }) => (
-                <Button
-                  key={pkg.id}
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  data-wizard-try-duration={pkg.durationMinutes}
-                  onClick={() => onSelectPackage(pkg)}
-                >
-                  {copy.tryDuration(pkg.durationMinutes)}
-                </Button>
-              ))}
+              {alternativeDurations.map(({ pkg }) => {
+                const altIdentity = getPackageIdentity(pkg.id, language, pkg.title);
+                return (
+                  <Button
+                    key={pkg.id}
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    data-wizard-try-duration={pkg.durationMinutes}
+                    onClick={() => onSelectPackage(pkg)}
+                  >
+                    {copy.tryMission(altIdentity.name, pkg.durationMinutes)}
+                  </Button>
+                );
+              })}
             </div>
           </div>
         ) : (
@@ -653,7 +365,9 @@ export function KantorovichCalendarScheduler({
                     const isRecommended =
                       slot.smartRecommendation === 'optimal_150_pair' ||
                       slot.smartRecommendation === 'friday_30m_closer';
-                    const slotPrice = packagePriceForSlot(selectedPackage, slot.isPrimeTime);
+                    const slotDuration = effectiveSlotDurationMinutes ?? selectedPackage.durationMinutes;
+                    const slotPrice =
+                      effectiveSlotPriceIls ?? packagePriceForSlot(selectedPackage, slot.isPrimeTime);
 
                     return (
                       <button
@@ -700,7 +414,7 @@ export function KantorovichCalendarScheduler({
                         </div>
 
                         <span className="text-[11px] font-mono text-slate-400" dir="ltr">
-                          {slot.startTime} – {addMinutesToTime(slot.startTime, selectedPackage.durationMinutes)} ({selectedPackage.durationMinutes}m)
+                          {slot.startTime} – {addMinutesToTime(slot.startTime, slotDuration)} ({slotDuration}m)
                         </span>
                       </button>
                     );

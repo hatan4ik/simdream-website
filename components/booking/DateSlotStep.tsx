@@ -4,7 +4,9 @@ import { ChevronRight } from 'lucide-react';
 import type { MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { KantorovichCalendarScheduler } from '@/components/scheduler/KantorovichCalendarScheduler';
+import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { formatBookingTemplate } from '@/lib/booking/client';
+import { getPackageIdentity } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { BookingSchedule } from './hooks';
@@ -17,10 +19,14 @@ interface DateSlotStepProps {
   onSelectPackage: (pkg: SimulatorPackage) => void;
   manifest: MissionManifestCalculation;
   isNoiseFreeBooking: boolean;
+  /** True when the flow skips Step 2 by default (noise-free OR preselected World Trio fast-track). */
+  skipAddonsStep?: boolean;
+  /** Collapses the package selector when arriving from a bookable World Trio CTA. */
+  missionLockedSummary?: MissionLockedSummary | null;
   onContinue: () => void;
 }
 
-/** STEP 1: Kantorovich calendar, duration and smart departure-slot scheduler, with the sticky action bar. */
+/** STEP 1: Kantorovich calendar, mission selector and departure-slot scheduler, with the sticky action bar. */
 export function DateSlotStep({
   schedule,
   selectedPackage,
@@ -28,9 +34,11 @@ export function DateSlotStep({
   onSelectPackage,
   manifest,
   isNoiseFreeBooking,
+  skipAddonsStep = isNoiseFreeBooking,
+  missionLockedSummary = null,
   onContinue,
 }: DateSlotStepProps) {
-  const { t, isRTL } = useLanguage();
+  const { t, language, isRTL } = useLanguage();
   const { selectedSlot, selectedDate } = schedule;
   const {
     baseDurationMinutes: baseDuration,
@@ -38,7 +46,11 @@ export function DateSlotStep({
     totalDurationMinutes,
     effectiveEndTime,
     subtotalIls: subtotal,
+    upgradePromo,
   } = manifest;
+  const isPromoActive = Boolean(upgradePromo?.isPromoActive);
+  const effectivePackageId = isPromoActive && upgradePromo ? upgradePromo.effectivePackageId : selectedPackage.id;
+  const missionIdentity = getPackageIdentity(effectivePackageId, language, selectedPackage.title);
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
@@ -64,6 +76,9 @@ export function DateSlotStep({
         loading={schedule.loadingSlots}
         slotsLoadFailed={schedule.slotsLoadFailed}
         onRetrySlots={schedule.reloadSlots}
+        effectiveSlotDurationMinutes={isPromoActive ? totalDurationMinutes : undefined}
+        effectiveSlotPriceIls={isPromoActive ? subtotal : undefined}
+        missionLockedSummary={missionLockedSummary}
       />
 
       {/* Sticky Mobile-First Action Bar */}
@@ -72,8 +87,8 @@ export function DateSlotStep({
           {selectedSlot && selectedSlot.available ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className="text-xs sm:text-sm font-bold text-white truncate">
-                {totalDurationMinutes} {t.booking.minutesShort}
-                {addonsDuration > 0
+                {missionIdentity.name} · {totalDurationMinutes} {t.booking.minutesShort}
+                {!isPromoActive && addonsDuration > 0
                   ? ` (${formatBookingTemplate(t.booking.baseAndAddons, { base: baseDuration, addons: addonsDuration })})`
                   : ''}{' '}
                 • {formatDate(selectedDate)}
@@ -96,7 +111,7 @@ export function DateSlotStep({
           onClick={onContinue}
           className="w-full sm:w-auto sm:shrink-0"
         >
-          <span>{isNoiseFreeBooking ? t.booking.continueToPilot : t.booking.continueToAddons}</span>
+          <span>{skipAddonsStep ? t.booking.continueToPilot : t.booking.continueToAddons}</span>
           <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
         </Button>
       </div>

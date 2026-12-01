@@ -1,26 +1,35 @@
 'use client';
 
-import { stepsFor } from '@/lib/booking/client';
+import { STEP_ADDONS, stepsFor } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
 
 interface BookingStepperProps {
+  /** True when the flow skips Step 2 by default (PRO, Fear of Flying, or Mission-Locked World Trio). */
   isNoiseFreeBooking: boolean;
   currentStep: number;
   /** Called with an earlier step the visitor clicked; later steps are not reachable by clicking. */
   onSelectStep: (step: number) => void;
 }
 
-/** Calendar-First Wizard Progress Bar: three steps, or two in a noise-free flow (no add-ons step). */
+/** Strips legacy leading step numbers ("2. ", "3. ", "4. ") so visible steps always number sequentially from 1. */
+function stripStepPrefix(label: string): string {
+  return label.replace(/^\d+\.\s*/, '');
+}
+
+/** Calendar-First Wizard Progress Bar: three steps, or two when add-ons are skipped. */
 export function BookingStepper({ isNoiseFreeBooking, currentStep, onSelectStep }: BookingStepperProps) {
   const { t } = useLanguage();
+  // If a fast-track user explicitly opens the optional Add-ons step, display all 3 steps while there.
+  const twoStepMode = isNoiseFreeBooking && currentStep !== STEP_ADDONS;
+  const visibleSteps = stepsFor(twoStepMode);
   return (
     <div className="max-w-3xl mx-auto">
       <div
         className={`grid ${
-          isNoiseFreeBooking ? 'grid-cols-2' : 'grid-cols-3'
+          twoStepMode ? 'grid-cols-2' : 'grid-cols-3'
         } gap-2 text-center text-xs font-mono font-semibold`}
       >
-        {stepsFor(isNoiseFreeBooking).map((item) => (
+        {visibleSteps.map((item, idx) => (
           <button
             key={item.step}
             type="button"
@@ -33,7 +42,7 @@ export function BookingStepper({ isNoiseFreeBooking, currentStep, onSelectStep }
                 : 'border-slate-800 text-slate-400'
             }`}
           >
-            {t.booking[item.labelKey]}
+            {`${idx + 1}. ${stripStepPrefix(t.booking[item.labelKey])}`}
           </button>
         ))}
       </div>

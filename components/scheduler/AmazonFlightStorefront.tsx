@@ -42,6 +42,7 @@ import { SLOT_PERIODS, type DurationAvailability } from '@/lib/scheduler/availab
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 import { canUpgradedDurationFit, previewAddonUpgrade, resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
 import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
+import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { getUpgradePromoCopy, type SlotAdjustment } from '@/lib/booking/client';
 import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
 
@@ -149,9 +150,10 @@ const WORLD_BUNDLE_IDS = new Set([
   'addon-alpine-mountains',
   'addon-tropical-ocean',
   'addon-middle-east-legends',
+  'addon-extreme-airports',
 ]);
 
-const COCKPIT_OPS_IDS = new Set(['addon-cold-dark', 'addon-xwind-ifr', 'addon-extreme-airports']);
+const COCKPIT_OPS_IDS = new Set(['addon-cold-dark', 'addon-xwind-ifr']);
 
 import { STOREFRONT_CALENDAR_COPY, STOREFRONT_ADDON_COPY } from './storefront-copy';
 
@@ -209,7 +211,9 @@ export function AmazonFlightStorefront({
   const bpCopy = BOOKING_BLUEPRINT_COPY[language] || BOOKING_BLUEPRINT_COPY.en;
   const calendarCopy = STOREFRONT_CALENDAR_COPY[language] || STOREFRONT_CALENDAR_COPY.en;
   const addonCopy = STOREFRONT_ADDON_COPY[language] || STOREFRONT_ADDON_COPY.en;
+  const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
   const promoCopy = getUpgradePromoCopy(language);
+  const selectedIdentity = getPackageIdentity(selectedPackage.id, language, selectedPackage.title);
   const packagesActionLabel =
     selectedPackage.category === 'training'
       ? calendarCopy.chooseTrainingDuration
@@ -705,14 +709,17 @@ export function AmazonFlightStorefront({
               </p>
             </div>
             <span className="text-xs font-mono text-slate-400">
-              {calendarCopy.edition}: <strong className="text-amber-400">{calendarCopy.minutes(selectedPackage.durationMinutes)}</strong>
+              {calendarCopy.edition}:{' '}
+              <strong className="text-amber-400">
+                {selectedIdentity.name} · <bdi dir="ltr">{calendarCopy.minutes(selectedPackage.durationMinutes)}</bdi>
+              </strong>
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {visiblePackages.map(({ pkg, isSelected, isSoldOut, openSlotCount: slotCount, fromPriceIls: displayPrice }) => {
               const isAvailable = !isSoldOut;
-              const cleanTitle = sanitizePackageTitle(pkg.title);
+              const identity = getPackageIdentity(pkg.id, language, sanitizePackageTitle(pkg.title));
               const formulaBadge = getPackageFormulaBadge(pkg.durationMinutes, pkg.category, language);
 
               return (
@@ -733,26 +740,26 @@ export function AmazonFlightStorefront({
                   }`}
                 >
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`text-xs font-mono font-black px-2 py-0.5 rounded ${
-                          isSelected
-                            ? 'bg-amber-400 text-slate-950'
-                            : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
-                        }`}
-                      >
-                        {calendarCopy.minutes(pkg.durationMinutes)}
-                      </span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="font-black text-base text-white leading-snug">{identity.name}</div>
                       {!isAvailable ? (
-                        <span className="text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded">
+                        <span className="shrink-0 text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded">
                           {calendarCopy.noSlotsToday}
                         </span>
-                      ) : pkg.badge ? (
-                        <span className="text-[10px] font-mono font-bold text-amber-300 truncate">
-                          {pkg.badge}
+                      ) : identity.flag ? (
+                        <span
+                          className={`shrink-0 text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
+                            isSelected
+                              ? 'bg-amber-400 text-slate-950'
+                              : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                          }`}
+                        >
+                          {identity.flag}
                         </span>
                       ) : null}
                     </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed">{identity.hook}</p>
 
                     {/* Formula Pill (What is included at a glance) */}
                     <div
@@ -760,20 +767,18 @@ export function AmazonFlightStorefront({
                     >
                       <span>{formulaBadge.text}</span>
                     </div>
-
-                    <div className="font-bold text-sm text-white leading-snug">{cleanTitle}</div>
-
-                    <p className="text-[11px] text-slate-300 line-clamp-3 leading-relaxed">
-                      {pkg.shortDesc}
-                    </p>
-
                   </div>
 
-                  <div className="pt-3 mt-3 border-t border-slate-800/80 flex items-baseline justify-between">
+                  <div className="pt-3 mt-3 border-t border-slate-800/80 flex items-baseline justify-between gap-2">
                     <div>
-                      <span className="text-lg font-black font-mono text-white">
-                        {formatCurrency(displayPrice)}
-                      </span>
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-lg font-black font-mono text-white">
+                          {formatCurrency(displayPrice)}
+                        </span>
+                        <span className="text-xs font-mono text-sky-300">
+                          <bdi dir="ltr">{calendarCopy.minutes(pkg.durationMinutes)}</bdi>
+                        </span>
+                      </div>
                       <div className="text-[10px] font-mono">
                         {!isAvailable ? (
                           <span className="text-amber-400">● {calendarCopy.noSlotsToday}</span>
@@ -783,7 +788,7 @@ export function AmazonFlightStorefront({
                       </div>
                     </div>
                     <span
-                      className={`text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg ${
+                      className={`text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg shrink-0 ${
                         isSelected
                           ? 'bg-amber-400 text-slate-950'
                           : 'bg-slate-800 text-slate-300'
@@ -1193,21 +1198,32 @@ export function AmazonFlightStorefront({
             </div>
 
             {/* Base Package Line */}
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-              <div className="min-w-0">
-                <div className="font-bold text-white truncate">{cleanPackageTitle}</div>
-                <div className="text-[10px] font-mono text-sky-400">
-                  Base Package • {manifest.upgradePromo?.isPromoActive ? manifest.upgradePromo.effectiveDurationMinutes : baseDurationMinutes} min
+            {(() => {
+              const effectivePackageId = manifest.upgradePromo?.isPromoActive
+                ? manifest.upgradePromo.effectivePackageId
+                : selectedPackage.id;
+              const effectiveMinutes = manifest.upgradePromo?.isPromoActive
+                ? manifest.upgradePromo.effectiveDurationMinutes
+                : baseDurationMinutes;
+              const effectiveIdentity = getPackageIdentity(effectivePackageId, language, cleanPackageTitle);
+              return (
+                <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
+                  <div className="min-w-0">
+                    <div className="font-bold text-white truncate">{effectiveIdentity.name}</div>
+                    <div className="text-[10px] font-mono text-sky-400">
+                      <bdi dir="ltr">{stepCopy.minutesShort(effectiveMinutes)}</bdi>
+                    </div>
+                  </div>
+                  <span className="font-mono font-bold text-white shrink-0">
+                    {formatCurrency(
+                      manifest.upgradePromo?.isPromoActive
+                        ? manifest.upgradePromo.effectiveTierPriceIls
+                        : basePriceIls
+                    )}
+                  </span>
                 </div>
-              </div>
-              <span className="font-mono font-bold text-white shrink-0">
-                {formatCurrency(
-                  manifest.upgradePromo?.isPromoActive
-                    ? manifest.upgradePromo.effectiveTierPriceIls
-                    : basePriceIls
-                )}
-              </span>
-            </div>
+              );
+            })()}
 
             {/* Selected Add-On Lines with 1-Click Remove */}
             {manifest.selectedAddonItems.map((item) => {
@@ -1215,6 +1231,7 @@ export function AmazonFlightStorefront({
                 manifest.upgradePromo?.isPromoActive &&
                   manifest.upgradePromo.bundledMissionAddonIds.includes(item.addon.id)
               );
+              const bundledMinutes = manifest.upgradePromo?.effectiveDurationMinutes ?? totalDurationMinutes;
               return (
               <div
                 key={item.addon.id}
@@ -1223,9 +1240,11 @@ export function AmazonFlightStorefront({
                 <div className="min-w-0 flex-1">
                   <div className="font-semibold text-slate-200 truncate">+ {item.addon.name}</div>
                   <div className="text-[10px] font-mono text-sky-300">
-                    {item.durationMinutes > 0
-                      ? `+${item.durationMinutes} min flight time`
-                      : 'Session upgrade'}
+                    {isBundled
+                      ? stepCopy.includedInTier(bundledMinutes)
+                      : item.durationMinutes > 0
+                        ? `+${item.durationMinutes} min flight time`
+                        : 'Session upgrade'}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">

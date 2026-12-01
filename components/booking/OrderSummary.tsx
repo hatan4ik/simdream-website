@@ -5,11 +5,13 @@ import { X } from 'lucide-react';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation } from '@/types';
 import { Badge } from '@/components/ui/Badge';
 import { formatBookingTemplate, getUpgradePromoCopy } from '@/lib/booking/client';
+import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { PromoBanner } from './PromoBanner';
 
 interface OrderSummaryProps {
+  packageId?: string;
   manifest: MissionManifestCalculation;
   selectedDate: string;
   selectedSlot: FlightSlot | null;
@@ -18,6 +20,8 @@ interface OrderSummaryProps {
   addons: FlightAddon[];
   /** Optional handler to remove an add-on directly from the summary. */
   onRemoveAddon?: (addonId: string) => void;
+  /** Optional escape hatch for fast-track World Trio buyers who want extra Step-2 upgrades. */
+  onOpenAddons?: () => void;
   /** The applied voucher, coupon or gift card, if any. Zero `amountIls` hides the line. */
   discount: { amountIls: number; label: string; code: string | undefined };
   /** The payable total shown to the visitor. The server (or the Wix cart) stays authoritative. */
@@ -37,12 +41,14 @@ interface OrderSummaryProps {
 
 /** The order-summary card: package, date and time, itemized price, redeem area, total, then the footer. */
 export function OrderSummary({
+  packageId,
   manifest,
   selectedDate,
   selectedSlot,
   selectedAddonIds,
   addons,
   onRemoveAddon,
+  onOpenAddons,
   discount,
   totalIls,
   extraDiscountLines,
@@ -51,6 +57,7 @@ export function OrderSummary({
 }: OrderSummaryProps) {
   const { t, language } = useLanguage();
   const promoCopy = getUpgradePromoCopy(language);
+  const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
   const {
     cleanPackageTitle,
     baseDurationMinutes: baseDuration,
@@ -63,16 +70,23 @@ export function OrderSummary({
   const isPromoActive = Boolean(upgradePromo?.isPromoActive);
   const tierDisplayPrice = isPromoActive && upgradePromo ? upgradePromo.effectiveTierPriceIls : basePrice;
   const tierDisplayDuration = isPromoActive && upgradePromo ? upgradePromo.effectiveDurationMinutes : baseDuration;
+  const effectivePackageId = isPromoActive && upgradePromo ? upgradePromo.effectivePackageId : (packageId ?? '');
+  const missionTitle = effectivePackageId
+    ? getPackageIdentity(effectivePackageId, language, cleanPackageTitle).name
+    : cleanPackageTitle;
 
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-5 shadow-2xl">
       <div className="border-b border-slate-800 pb-4">
         <Badge variant="sky">{t.booking.orderSummary}</Badge>
-        <h3 className="text-xl font-bold text-white mt-2">{cleanPackageTitle}</h3>
+        <h3 className="text-xl font-bold text-white mt-2">{missionTitle}</h3>
         <div className="flex flex-wrap items-center gap-2 mt-1.5">
-          <span className="text-xs font-mono font-bold text-sky-400 px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30">
-            {totalDurationMinutes} {t.booking.minSessions}
-          </span>
+          <bdi
+            dir="ltr"
+            className="text-xs font-mono font-bold text-sky-400 px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30"
+          >
+            {stepCopy.minutesShort(totalDurationMinutes)}
+          </bdi>
           {!isPromoActive && addonsDuration > 0 && (
             <span className="text-[11px] font-mono text-slate-400">
               {formatBookingTemplate(t.booking.baseAndAddons, { base: baseDuration, addons: addonsDuration })}
@@ -103,10 +117,13 @@ export function OrderSummary({
       <div className="space-y-2.5 pt-4 border-t border-slate-800 text-xs">
         <div className="flex items-center justify-between gap-2 text-slate-200">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="truncate font-semibold">{t.booking.baseFlight}</span>
-            <span className="text-[11px] font-mono text-sky-400 px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/20 shrink-0">
+            <span className="truncate font-semibold">{missionTitle}</span>
+            <bdi
+              dir="ltr"
+              className="text-[11px] font-mono text-sky-400 px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/20 shrink-0"
+            >
               {tierDisplayDuration} {t.booking.minutesShort}
-            </span>
+            </bdi>
           </div>
           <span className="font-mono font-bold shrink-0">{formatCurrency(tierDisplayPrice)}</span>
         </div>
@@ -120,11 +137,15 @@ export function OrderSummary({
             <div key={addonId} className="flex items-start justify-between gap-2 text-slate-300">
               <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                 <span className="leading-snug">+ {addon.name}</span>
-                {addonMin > 0 && (
+                {isBundled ? (
+                  <span className="text-[10px] font-mono font-bold text-emerald-300 px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 shrink-0">
+                    {stepCopy.includedInTier(tierDisplayDuration)}
+                  </span>
+                ) : addonMin > 0 ? (
                   <span className="text-[10px] font-mono font-bold text-sky-300 px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 shrink-0">
                     +{addonMin} {t.booking.minutesShort}
                   </span>
-                )}
+                ) : null}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 {isBundled ? (
@@ -155,6 +176,17 @@ export function OrderSummary({
             </div>
           );
         })}
+
+        {onOpenAddons && (
+          <button
+            type="button"
+            data-open-optional-addons
+            onClick={onOpenAddons}
+            className="w-full text-start text-[11px] font-semibold text-sky-400 hover:text-sky-300 underline-offset-2 hover:underline pt-1 cursor-pointer"
+          >
+            {stepCopy.addMoreUpgradesCta}
+          </button>
+        )}
 
         {discount.amountIls > 0 && (
           <div className="flex justify-between text-emerald-400 font-semibold">

@@ -23,7 +23,7 @@ async function expectNoUpsells(booking: BookingPage): Promise<void> {
 async function expectTwoStepWizard(booking: BookingPage, schedule: ScheduleApi, duration: number): Promise<void> {
   const { date, slot } = await schedule.findOpenSlot({ duration });
   const wizard = await booking.openWizard();
-  await expect(wizard.progressSteps()).toHaveText(['2. DATE & SLOT', '4. PILOT & PAY']);
+  await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
 
   await booking.selectDate(date);
   await wizard.slot(slot.startTime).click();
@@ -72,12 +72,12 @@ test.describe('professional training booking', () => {
     // Customer navigation intentionally opens the calendar-first wizard; Express
     // Shop is a desktop-only optional view, not the default journey.
     const wizard = await booking.openWizard();
-    await expect(wizard.progressSteps()).toHaveText(['2. DATE & SLOT', '4. PILOT & PAY']);
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
     await expect(wizard.durationPill(90)).toHaveAttribute('aria-pressed', 'true');
     await expectNoUpsells(booking);
 
     for (const minutes of [60, 90, 120]) {
-      await expect(wizard.durationPill(minutes)).toContainText('Airline assessment preparation');
+      await expect(wizard.durationPill(minutes)).toContainText('Airline Interview Prep');
       await expect(wizard.durationPill(minutes)).not.toContainText('World Trio');
     }
     await expect(wizard.durationPill(30)).toHaveCount(0);
@@ -121,7 +121,7 @@ test.describe('professional training booking', () => {
 
     await expect(page.getByRole('heading', { level: 3, name: 'Airline Interview Prep 60 PRO' })).toBeVisible();
     await expect(wizard.submit()).toHaveText(ilsPattern(PRO_60_PRICE_ILS));
-    await expect(wizard.progressSteps()).toHaveText(['2. DATE & SLOT', '4. PILOT & PAY']);
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
 
     await wizard.fillPilot({
       name: 'Capt. Avi Screening',
@@ -154,7 +154,7 @@ test.describe('45m daytime promo booking', () => {
 
     await expect(page.getByRole('heading', { name: ADDON_SECTIONS[1] })).toBeVisible();
     const wizard = await booking.openWizard();
-    await expect(wizard.progressSteps()).toHaveText(['2. DATE & SLOT', '3. ADD-ONS', '4. PILOT & PAY']);
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. ADD-ONS', '3. PILOT & PAY']);
   });
 });
 
