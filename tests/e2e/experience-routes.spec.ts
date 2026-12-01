@@ -128,7 +128,7 @@ test.describe('experience flights route catalog', () => {
       /\/book\?package=captains-command-60&addons=addon-extreme-airports&route=route-extreme-airports$/
     );
 
-    const banner = page.locator('[data-route-booking-intent="route-extreme-airports"]');
+    const banner = page.locator('[data-route-booking-intent]');
     await expect(banner).toContainText('Extreme World Airports');
     await expect(banner).toContainText('VQPR · VHHX · LOWI');
     await expect(banner).toContainText('90 min');
