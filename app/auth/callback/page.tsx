@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Plane } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+import { buttonClassName } from '@/components/ui/Button';
 import { safeRedirectPath } from '@/lib/auth/safe-redirect';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { loadSupabase } from '@/lib/supabaseClient';
@@ -72,7 +72,14 @@ function AuthCallbackContent() {
         <AlertCircle className="w-8 h-8 text-red-400 mx-auto" />
         <h1 className="text-xl font-black text-white">{copy.errorTitle}</h1>
         <p className="text-sm text-slate-400">{copy[error]}</p>
-        <Link href="/login"><Button>{copy.returnToLogin}</Button></Link>
+        <Link
+          href="/login"
+          data-ui-control="button"
+          data-button-variant="primary"
+          className={buttonClassName('primary', 'md')}
+        >
+          {copy.returnToLogin}
+        </Link>
       </Card>
     );
   }

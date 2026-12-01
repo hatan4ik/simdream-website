@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic';
 const INVALID_REQUEST_MESSAGE = 'Use a valid birthday, flight selection and email.';
 /** The browser sends a few hundred bytes of JSON; anything far larger is refused unread. */
 const MAX_BODY_BYTES = 8 * 1024;
+const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 /**
  * Issues the opaque proof consumed by the Wix pricing provider, bound to the pilot's email (and
@@ -26,13 +27,13 @@ export async function POST(request: Request) {
 
   const config = getWixBirthdayPricingProviderConfig();
   if (!config) {
-    return NextResponse.json({ error: 'Birthday pricing is temporarily unavailable.' }, { status: 503 });
+    return NextResponse.json({ error: 'Birthday pricing is temporarily unavailable.' }, { status: 503, headers: NO_STORE });
   }
 
   const body = await readJsonBody(request, { maxBytes: MAX_BODY_BYTES, requireJsonContentType: true });
   if (!body.ok) return body.response;
   const claimRequest = parseWixBirthdayClaimRequest(body.body);
-  if (!claimRequest) return NextResponse.json({ error: INVALID_REQUEST_MESSAGE }, { status: 400 });
+  if (!claimRequest) return NextResponse.json({ error: INVALID_REQUEST_MESSAGE }, { status: 400, headers: NO_STORE });
 
   const refusal = await throttleBirthdayClaim(request, claimRequest.email);
   if (refusal) return refusal;
@@ -40,17 +41,20 @@ export async function POST(request: Request) {
   try {
     const result = await issueWixBirthdayPricingClaim(claimRequest, { config });
     if (!result.ok) {
-      return NextResponse.json({ error: INVALID_REQUEST_MESSAGE }, { status: 400 });
+      return NextResponse.json({ error: INVALID_REQUEST_MESSAGE }, { status: 400, headers: NO_STORE });
     }
     if (!result.applied) {
-      return NextResponse.json({ applied: false });
+      return NextResponse.json({ applied: false }, { headers: NO_STORE });
     }
-    return NextResponse.json({
-      applied: true,
-      fieldId: result.fieldId,
-      token: result.token,
-    });
+    return NextResponse.json(
+      {
+        applied: true,
+        fieldId: result.fieldId,
+        token: result.token,
+      },
+      { headers: NO_STORE }
+    );
   } catch {
-    return NextResponse.json({ error: 'Birthday pricing is temporarily unavailable.' }, { status: 503 });
+    return NextResponse.json({ error: 'Birthday pricing is temporarily unavailable.' }, { status: 503, headers: NO_STORE });
   }
 }

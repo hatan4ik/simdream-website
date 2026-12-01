@@ -102,16 +102,12 @@ function convertWixRichContentNodes(wixNodes: unknown): BlogContentNode[] {
     if (type === 'HEADING') {
       const headingData = node.headingData || {};
       const level = headingData.level === 3 ? 3 : 2;
-      const text = subNodes
-        .map((sn) => (sn && typeof sn === 'object' ? sn.textData?.text || '' : ''))
-        .join('');
-      if (text.trim()) {
-        result.push({ type: 'heading', level, text: text.trim() });
+      const text = collectNodeText(node).trim();
+      if (text) {
+        result.push({ type: 'heading', level, text });
       }
     } else if (type === 'PARAGRAPH') {
-      const text = subNodes
-        .map((sn) => (sn && typeof sn === 'object' ? sn.textData?.text || '' : ''))
-        .join('');
+      const text = collectNodeText(node);
       if (text.trim()) {
         result.push({ type: 'paragraph', text });
       }

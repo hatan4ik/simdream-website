@@ -48,24 +48,26 @@ export async function loadBlogPosts(): Promise<readonly BlogPost[]> {
 
   inflightLoad = (async (): Promise<readonly BlogPost[]> => {
     try {
-      const parsed = JSON.parse(await readFile(PUBLIC_BLOG_POSTS_PATH, 'utf8')) as BlogPost[];
-      cachedPosts = parsed;
-      return parsed;
-    } catch {
-      // Worker runtime without local public/ filesystem access: fetch from static assets.
-    }
+      try {
+        const parsed = JSON.parse(await readFile(PUBLIC_BLOG_POSTS_PATH, 'utf8')) as BlogPost[];
+        cachedPosts = parsed;
+        return parsed;
+      } catch {
+        // Worker runtime without local public/ filesystem access: fetch from static assets.
+      }
 
-    try {
-      const res = await fetch(`${publicAssetsOrigin()}/data/blog-posts.json`, {
-        cache: 'force-cache',
-        signal: AbortSignal.timeout(3000),
-      });
-      if (!res.ok) return [];
-      const parsed = (await res.json()) as BlogPost[];
-      cachedPosts = parsed;
-      return parsed;
-    } catch {
-      return [];
+      try {
+        const res = await fetch(`${publicAssetsOrigin()}/data/blog-posts.json`, {
+          cache: 'force-cache',
+          signal: AbortSignal.timeout(3000),
+        });
+        if (!res.ok) return [];
+        const parsed = (await res.json()) as BlogPost[];
+        cachedPosts = parsed;
+        return parsed;
+      } catch {
+        return [];
+      }
     } finally {
       inflightLoad = null;
     }

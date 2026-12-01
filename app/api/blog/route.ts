@@ -24,7 +24,10 @@ export async function GET(request: Request) {
       }
     );
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown blog fetch error';
-    return NextResponse.json({ error: message, posts: [] }, { status: 500 });
+    console.error('Blog catalog fetch failed', error instanceof Error ? error.name : 'unknown');
+    return NextResponse.json(
+      { error: 'Blog articles are temporarily unavailable.', posts: [] },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 }

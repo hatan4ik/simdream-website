@@ -60,16 +60,18 @@ describe('GET /api/blog (multilingual blog catalog feed)', () => {
     expect(body.count).toBeGreaterThan(0);
   });
 
-  it('answers 500 with error details when underlying blog resolution throws', async () => {
+  it('answers 503 with a generic no-store error when underlying blog resolution throws', async () => {
     const app = await loadApp();
     const route = await app.routes.blog();
     
     // Simulate invalid request object causing an exception
     const response = await route.GET({} as Request);
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('no-store');
 
     const body = (await readJson(response)).body as { error: string; posts: unknown[] };
-    expect(body.error).toBeTruthy();
+    expect(body.error).toBe('Blog articles are temporarily unavailable.');
+    expect(body.error).not.toContain('Invalid URL');
     expect(body.posts).toEqual([]);
   });
 });
