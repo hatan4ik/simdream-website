@@ -1722,15 +1722,15 @@ export interface ExperienceRoutesCopy {
   statsWorldwide: string;
   filterAll: string;
   regions: Record<RouteRegion, string>;
-  bookableBadge: string;
+  bookableBadge: (minutes: number) => string;
   onRequestBadge: string;
-  /** e.g. "+40 min cockpit time" */
-  extraMinutes: (minutes: number) => string;
+  /** Registry-derived upgrade summary: e.g. "90 min total · +₪160 vs 60m (Save ₪290)". */
+  extraMinutes: (totalMinutes: number, upgradeDeltaFormatted?: string, savingsFormatted?: string) => string;
   difficultyLabel: string;
   difficultyLevels: Record<1 | 2 | 3 | 4 | 5, string>;
   pilotNoteLabel: string;
   bestForLabel: string;
-  bookTrioCta: string;
+  bookTrioCta: (minutes: number, totalFormatted?: string) => string;
   requestRouteCta: string;
   bookingIntentEyebrow: string;
   bookingIntentDescription: string;
@@ -1752,8 +1752,8 @@ export interface ExperienceRoutesCopy {
   howItWorksSubtitle: string;
   includedPillarTitle: string;
   includedPillarDesc: string;
-  extendedPillarTitle: string;
-  extendedPillarDesc: string;
+  extendedPillarTitle: (minutes: number, upgradeDeltaFormatted?: string, totalFormatted?: string) => string;
+  extendedPillarDesc: (minutes: number, savingsFormatted?: string, anchorFormatted?: string) => string;
 }
 
 export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
@@ -1776,9 +1776,10 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       africa_middle_east: 'Africa & Middle East',
       extreme: 'Extreme approaches',
     },
-    bookableBadge: 'Extended Mission (+40m)',
+    bookableBadge: (minutes) => `${minutes}m Extended Mission`,
     onRequestBadge: 'Included in 60m Flight',
-    extraMinutes: (minutes) => `+${minutes} min cockpit time`,
+    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
+      `${totalMinutes} min total · +${upgradeDelta} over 60m (Save ${savings})`,
     difficultyLabel: 'Captain’s handling rating',
     difficultyLevels: {
       1: 'Relaxed sightseeing',
@@ -1789,12 +1790,12 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     },
     pilotNoteLabel: 'Captain’s note',
     bestForLabel: 'Best for',
-    bookTrioCta: 'Book extended flight (100 min)',
+    bookTrioCta: (minutes, total = '₪850') => `Book ${minutes}-Min Extended Mission — ${total}`,
     requestRouteCta: 'Fly this route in 60m flight',
-    bookingIntentEyebrow: 'WORLD TRIO ADDED TO YOUR FLIGHT',
+    bookingIntentEyebrow: 'EXTENDED WORLD TRIO MISSION LOCKED IN',
     bookingIntentDescription:
-      'This route is already selected. Choose a departure time that fits the complete flight, then confirm its minutes and price in your checkout manifest.',
-    bookingIntentAddOn: 'Route add-on',
+      'Your 60-minute flight is upgraded to a full 90-minute session with all three airports pre-loaded. Pick your date and takeoff time below to go straight to checkout.',
+    bookingIntentAddOn: 'Extended mission total',
     routeRequestEyebrow: 'CUSTOM ROUTE REQUEST',
     routeRequestDescription:
       'Choose a date and time for a 60-minute or longer session. We save this route request with your booking, then your captain confirms the final mission plan before your visit.',
@@ -1807,14 +1808,16 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       'Scenario flights briefed with your captain and flown inside your booked session. Tell us which one when you book, or ask at the briefing.',
     fromSession: (minutes) => `From a ${minutes}-minute session`,
     askCaptainCta: 'Ask your captain',
-    bookableHint: 'Bookable trios open a 60-minute Captain’s Command flight with the chosen trio already selected; review the full manifest before checkout.',
+    bookableHint: 'Bookable trios upgrade your 60-minute Captain’s Command flight into a full 90-minute mission with the trio pre-loaded; choose a departure time and go straight to checkout.',
     onRequestHint: 'Route requests open the booking calendar with a 60-minute session selected. We save your request with the booking and your captain confirms the mission plan.',
     howItWorksTitle: 'How to Choose Your Flight Route',
-    howItWorksSubtitle: 'Fly iconic real-world routes. Choose an included destination in your standard flight, or expand to an extended multi-leg mission.',
+    howItWorksSubtitle: 'Fly iconic real-world routes. Choose an included route inside your 60-minute flight, or upgrade to an extended 90-minute World Trio mission.',
     includedPillarTitle: 'Included in 60m Flight (₪0 extra)',
-    includedPillarDesc: 'Choose any of our 14 curated routes worldwide. Your captain programs the flight computer (FMC) for your chosen destination at no additional cost.',
-    extendedPillarTitle: 'Extended Mission (100 min · +₪290)',
-    extendedPillarDesc: 'Want to land at 3 distinct airports in one session? Adds +40 minutes of cockpit time (100 minutes total) to fly 3 full consecutive approaches.',
+    includedPillarDesc: 'Choose any of our 14 curated routes worldwide to fly inside your 60-minute Captain’s Command session at no extra cost. Your captain confirms the final mission plan before your visit.',
+    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
+      `Extended ${minutes}-Min World Trio (+${upgradeDelta} · ${total} total)`,
+    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
+      `Upgrades your 60-minute flight to a full ${minutes}-minute Captains’ Challenge with all 3 airports pre-loaded — saving ${savings} off the ${anchor} combined rate.`,
   },
   he: {
     badge: 'טיסות חוויה • מיומן הטיסה של הקברניט',
@@ -1835,9 +1838,10 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       africa_middle_east: 'אפריקה והמזרח התיכון',
       extreme: 'גישות אקסטרימיות',
     },
-    bookableBadge: 'טיסה מורחבת (תוספת 40 דק׳)',
+    bookableBadge: (minutes) => `משימה מורחבת (${minutes} דק׳)`,
     onRequestBadge: 'כלול בטיסת 60 דק׳',
-    extraMinutes: (minutes) => `+${minutes} דקות זמן קוקפיט`,
+    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
+      `${totalMinutes} דקות סה״כ · שדרוג ב-+${upgradeDelta} מ-60 דק׳ (חיסכון ${savings})`,
     difficultyLabel: 'דירוג הקושי של הקברניט',
     difficultyLevels: {
       1: 'סיור נינוח',
@@ -1848,12 +1852,12 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     },
     pilotNoteLabel: 'הערת הקברניט',
     bestForLabel: 'מתאים במיוחד ל',
-    bookTrioCta: 'הזמנת טיסה מורחבת (100 דק׳)',
+    bookTrioCta: (minutes, total = '₪850') => `הזמנת משימה מורחבת (${minutes} דק׳) — ${total}`,
     requestRouteCta: 'בחירת מסלול זה (60 דק׳)',
-    bookingIntentEyebrow: 'השלישייה העולמית נוספה לטיסה שלכם',
+    bookingIntentEyebrow: 'השלישייה העולמית המורחבת נעולה עבורכם',
     bookingIntentDescription:
-      'המסלול כבר נבחר. בחרו שעת המראה שמתאימה לטיסה המלאה, ואשרו את הדקות והמחיר בפירוט ההזמנה לפני התשלום.',
-    bookingIntentAddOn: 'תוספת מסלול',
+      'טיסת ה-60 דקות שודרגה אוטומטית למפגש מלא של 90 דקות עם שלושת שדות התעופה טעונים מראש. בחרו תאריך ושעת המראה ועברו ישר לתשלום.',
+    bookingIntentAddOn: 'סה״כ משימה מורחבת',
     routeRequestEyebrow: 'בקשת מסלול מותאם',
     routeRequestDescription:
       'בחרו תאריך ושעה למפגש של 60 דקות או יותר. בקשת המסלול נשמרת עם ההזמנה, והקברניט יאשר את תוכנית המשימה הסופית לפני ההגעה.',
@@ -1866,14 +1870,16 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       'טיסות תרחיש שמתודרכות עם הקברניט ומבוצעות בתוך המפגש שהזמנתם. ציינו איזו מהן בהזמנה, או בקשו בתדריך.',
     fromSession: (minutes) => `ממפגש של ${minutes} דקות`,
     askCaptainCta: 'לשאול את הקברניט',
-    bookableHint: 'שלישיות הזמינות אונליין פותחות טיסת Captain’s Command של 60 דקות עם השלישייה שכבר נבחרה; בדקו את הפירוט המלא לפני התשלום.',
+    bookableHint: 'שלישיות מורחבות משדרגות את טיסת 60 הדקות למפגש מלא של 90 דקות עם השלישייה טעונה מראש; בחרו שעה ועברו ישר לתשלום.',
     onRequestHint: 'בקשת מסלול פותחת את יומן ההזמנות עם מפגש של 60 דקות. הבקשה נשמרת עם ההזמנה והקברניט מאשר את תוכנית המשימה.',
     howItWorksTitle: 'איך בוחרים מסלול לטיסה שלכם?',
-    howItWorksSubtitle: 'טסים ליעדים אמיתיים בעולם. בחרו מסלול הכלול בטיסה הרגילה, או שדרגו למשימה רב-יעדית מורחבת.',
-    includedPillarTitle: 'כלול בטיסת 60 דק׳ (ללא עלות)',
-    includedPillarDesc: 'בחרו מתוך 14 מסלולים עולמיים ללא תוספת תשלום (₪0). הקברניט מתכנת עבורכם את מחשב הטיסה (FMC) ליעד שבחרתם.',
-    extendedPillarTitle: 'טיסה מורחבת (100 דק׳ · תוספת ₪290)',
-    extendedPillarDesc: 'רוצים לנחות ב-3 שדות תעופה שונים באותה טיסה? תוספת של 40 דקות זמן קוקפיט (סך הכל 100 דקות טיסה) ל-3 גישות מלאות ומאתגרות.',
+    howItWorksSubtitle: 'טסים ליעדים אמיתיים בעולם. בחרו מסלול הכלול בטיסת 60 הדקות, או שדרגו למשימת שלישייה מורחבת של 90 דקות.',
+    includedPillarTitle: 'כלול בטיסת 60 דק׳ (₪0 תוספת)',
+    includedPillarDesc: 'בחרו מתוך 14 מסלולים עולמיים ללא תוספת תשלום לטיסת 60 הדקות. הקברניט מאשר את תוכנית המשימה הסופית לפני ההגעה.',
+    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
+      `שלישייה מורחבת ${minutes} דק׳ (+${upgradeDelta} · ${total} סה״כ)`,
+    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
+      `משדרג את טיסת 60 הדקות למפגש אתגר הקברניטים המלא של ${minutes} דקות עם כל 3 השדות טעונים מראש — חיסכון של ${savings} מול תעריף ${anchor}.`,
   },
   ru: {
     badge: 'ПОЛЁТЫ-ВПЕЧАТЛЕНИЯ • ИЗ ЛЁТНОЙ КНИЖКИ КОМАНДИРА',
@@ -1894,9 +1900,10 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       africa_middle_east: 'Африка и Ближний Восток',
       extreme: 'Экстремальные заходы',
     },
-    bookableBadge: 'Расширенная миссия (+40 мин)',
+    bookableBadge: (minutes) => `Расширенная миссия (${minutes} мин)`,
     onRequestBadge: 'Включено в 60 мин полёт',
-    extraMinutes: (minutes) => `+${minutes} мин в кабине`,
+    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
+      `${totalMinutes} мин всего · +${upgradeDelta} к 60 мин (выгода ${savings})`,
     difficultyLabel: 'Оценка сложности от командира',
     difficultyLevels: {
       1: 'Спокойный обзорный полёт',
@@ -1907,12 +1914,12 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     },
     pilotNoteLabel: 'Заметка командира',
     bestForLabel: 'Лучше всего для',
-    bookTrioCta: 'Забронировать расширенный полёт (100 мин)',
+    bookTrioCta: (minutes, total = '₪850') => `Забронировать миссию ${minutes} мин — ${total}`,
     requestRouteCta: 'Выбрать этот маршрут (60 мин)',
-    bookingIntentEyebrow: 'МИРОВОЕ ТРИО ДОБАВЛЕНО К ВАШЕМУ ПОЛЁТУ',
+    bookingIntentEyebrow: 'РАСШИРЕННОЕ МИРОВОЕ ТРИО ВЫБРАНО',
     bookingIntentDescription:
-      'Этот маршрут уже выбран. Выберите время вылета, подходящее для полного полёта, затем проверьте минуты и цену в составе заказа перед оплатой.',
-    bookingIntentAddOn: 'Опция маршрута',
+      'Ваш 60-минутный полёт автоматически повышен до полноценного 90-минутного сеанса со всеми тремя аэропортами. Выберите дату и время вылета — и сразу к оформлению.',
+    bookingIntentAddOn: 'Итого за миссию',
     routeRequestEyebrow: 'ЗАПРОС ИНДИВИДУАЛЬНОГО МАРШРУТА',
     routeRequestDescription:
       'Выберите дату и время для сеанса от 60 минут. Мы сохраним запрос маршрута вместе с бронированием, а командир подтвердит окончательный план полёта до вашего визита.',
@@ -1925,14 +1932,16 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       'Сценарные полёты, которые разбираются с командиром и выполняются внутри забронированного сеанса. Укажите нужный при бронировании или попросите на брифинге.',
     fromSession: (minutes) => `От сеанса ${minutes} минут`,
     askCaptainCta: 'Спросить командира',
-    bookableHint: 'Доступные для бронирования трио открывают 60-минутный полёт Captain’s Command с уже выбранным трио; проверьте полный состав заказа перед оплатой.',
+    bookableHint: 'Расширенные трио повышают 60-минутный полёт до 90-минутной миссии с предзагруженным маршрутом; выберите время и перейдите сразу к оплате.',
     onRequestHint: 'Запрос маршрута открывает календарь бронирования с выбранным сеансом 60 минут. Мы сохраняем запрос с бронированием, а командир подтверждает план полёта.',
     howItWorksTitle: 'Как выбрать маршрут для вашего полёта',
-    howItWorksSubtitle: 'Летайте по культовым реальным маршрутам. Выберите направление, включённое в стандартный полёт, или расширенную миссию.',
-    includedPillarTitle: 'Включено в 60 мин полёт (без доплаты)',
-    includedPillarDesc: 'Выберите любой из 14 мировых маршрутов без доплаты (₪0). Командир запрограммирует бортовой компьютер (FMC) под выбранную вами полосу.',
-    extendedPillarTitle: 'Расширенная миссия (100 мин · +₪290)',
-    extendedPillarDesc: 'Хотите приземлиться в 3 разных аэропортах за один полёт? Добавляет +40 минут времени в кабине (всего 100 мин) для трёх полных заходов подряд.',
+    howItWorksSubtitle: 'Летайте по культовым реальным маршрутам. Выберите направление в рамках 60-минутного полёта или расширенную 90-минутную миссию.',
+    includedPillarTitle: 'Включено в 60 мин полёт (₪0 доплаты)',
+    includedPillarDesc: 'Выберите любой из 14 мировых маршрутов без доплаты в рамках 60-минутного полёта. Командир подтвердит финальный план перед визитом.',
+    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
+      `Расширенное трио ${minutes} мин (+${upgradeDelta} · ${total} итого)`,
+    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
+      `Повышает 60-минутный полёт до полного ${minutes}-минутного сеанса с 3 аэропортами подряд — экономия ${savings} от тарифа ${anchor}.`,
   },
   fr: {
     badge: 'VOLS D’EXPÉRIENCE • CHOIX DU COMMANDANT',
@@ -1953,9 +1962,10 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       africa_middle_east: 'Afrique et Moyen-Orient',
       extreme: 'Approches extrêmes',
     },
-    bookableBadge: 'Mission prolongée (+40 min)',
+    bookableBadge: (minutes) => `Mission prolongée (${minutes} min)`,
     onRequestBadge: 'Inclus dans le vol de 60 min',
-    extraMinutes: (minutes) => `+${minutes} min de cockpit`,
+    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
+      `${totalMinutes} min au total · +${upgradeDelta} vs 60 min (Économisez ${savings})`,
     difficultyLabel: 'Niveau de pilotage selon le commandant',
     difficultyLevels: {
       1: 'Tourisme aérien détendu',
@@ -1966,12 +1976,12 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     },
     pilotNoteLabel: 'Note du commandant',
     bestForLabel: 'Idéal pour',
-    bookTrioCta: 'Réserver le vol prolongé (100 min)',
+    bookTrioCta: (minutes, total = '₪850') => `Réserver la mission ${minutes} min — ${total}`,
     requestRouteCta: 'Choisir cet itinéraire (60 min)',
-    bookingIntentEyebrow: 'TRIO MONDIAL AJOUTÉ À VOTRE VOL',
+    bookingIntentEyebrow: 'MISSION TRIO MONDIAL PROLONGÉE VERROUILLÉE',
     bookingIntentDescription:
-      'Cet itinéraire est déjà sélectionné. Choisissez une heure de départ adaptée au vol complet, puis vérifiez ses minutes et son prix dans le manifeste avant le paiement.',
-    bookingIntentAddOn: 'Option d’itinéraire',
+      'Votre vol de 60 minutes est surclassé en session complète de 90 minutes avec les trois aéroports préchargés. Choisissez date et créneau pour passer directement au paiement.',
+    bookingIntentAddOn: 'Total mission prolongée',
     routeRequestEyebrow: 'DEMANDE D’ITINÉRAIRE PERSONNALISÉ',
     routeRequestDescription:
       'Choisissez une date et une heure pour une séance de 60 minutes ou plus. Nous enregistrons cette demande avec votre réservation, puis votre commandant confirme le plan de mission final avant votre venue.',
@@ -1984,14 +1994,16 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       'Des vols scénarisés, briefés avec votre commandant et volés pendant votre séance réservée. Indiquez-nous lequel à la réservation, ou demandez-le au briefing.',
     fromSession: (minutes) => `À partir d’une séance de ${minutes} minutes`,
     askCaptainCta: 'Demander au commandant',
-    bookableHint: 'Les trios réservables ouvrent un vol Captain’s Command de 60 minutes avec le trio déjà sélectionné ; vérifiez le manifeste complet avant le paiement.',
+    bookableHint: 'Les trios prolongés surclassent votre vol de 60 min en mission de 90 min avec le trio préchargé ; choisissez l’heure et passez au paiement.',
     onRequestHint: 'Les demandes d’itinéraire ouvrent le calendrier avec une séance de 60 minutes sélectionnée. Nous enregistrons la demande avec la réservation et le commandant confirme le plan de mission.',
     howItWorksTitle: 'Comment choisir votre itinéraire de vol',
-    howItWorksSubtitle: 'Volez sur des routes réelles emblématiques. Choisissez une destination incluse dans votre vol standard, ou une mission prolongée.',
-    includedPillarTitle: 'Inclus dans le vol 60 min (sans supplément)',
-    includedPillarDesc: 'Choisissez parmi nos 14 itinéraires mondiaux sans supplément (0 ₪). Votre commandant programme le calculateur (FMC) vers votre destination.',
-    extendedPillarTitle: 'Mission prolongée (100 min · +290 ₪)',
-    extendedPillarDesc: 'Envie de poser l’avion sur 3 aéroports différents en une seule séance ? Ajoute +40 minutes de cockpit (100 min au total) pour 3 approches complètes.',
+    howItWorksSubtitle: 'Volez sur des routes réelles emblématiques. Choisissez une route incluse en 60 min ou surclassez en mission trio prolongée de 90 min.',
+    includedPillarTitle: 'Inclus dans le vol 60 min (0 ₪ extra)',
+    includedPillarDesc: 'Choisissez parmi nos 14 itinéraires mondiaux sans supplément dans votre vol de 60 min. Votre commandant confirme le plan final avant la visite.',
+    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
+      `Trio prolongé ${minutes} min (+${upgradeDelta} · ${total} total)`,
+    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
+      `Surclasse votre vol de 60 min en session complète de ${minutes} min avec 3 aéroports préchargés — économisez ${savings} sur le tarif ${anchor}.`,
   },
   ar: {
     badge: 'رحلات التجربة • من سجل القبطان',
@@ -2012,9 +2024,10 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       africa_middle_east: 'أفريقيا والشرق الأوسط',
       extreme: 'مقاربات متطرفة',
     },
-    bookableBadge: 'مهمة موسّعة (+40 دقيقة)',
+    bookableBadge: (minutes) => `مهمة موسّعة (${minutes} دقيقة)`,
     onRequestBadge: 'مشمول في رحلة 60 دقيقة',
-    extraMinutes: (minutes) => `+${minutes} دقيقة في المقصورة`,
+    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
+      `${totalMinutes} دقيقة إجمالاً · ترقية بـ +${upgradeDelta} عن 60 د (وفّر ${savings})`,
     difficultyLabel: 'تقييم القبطان لصعوبة القيادة',
     difficultyLevels: {
       1: 'جولة مريحة',
@@ -2025,12 +2038,12 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     },
     pilotNoteLabel: 'ملاحظة القبطان',
     bestForLabel: 'الأنسب لـ',
-    bookTrioCta: 'حجز رحلة موسّعة (100 دقيقة)',
+    bookTrioCta: (minutes, total = '₪850') => `احجز المهمة الموسّعة (${minutes} دقيقة) — ${total}`,
     requestRouteCta: 'اختيار هذا المسار (60 دقيقة)',
-    bookingIntentEyebrow: 'تمت إضافة الثلاثية العالمية إلى رحلتك',
+    bookingIntentEyebrow: 'تم تأمين مهمة الثلاثية العالمية الموسّعة',
     bookingIntentDescription:
-      'هذا المسار محدد بالفعل. اختر وقت إقلاع يناسب الرحلة الكاملة، ثم راجع الدقائق والسعر في ملخص طلبك قبل الدفع.',
-    bookingIntentAddOn: 'إضافة المسار',
+      'تمت ترقية رحلتك من 60 دقيقة إلى جلسة كاملة مدتها 90 دقيقة مع تجهيز المطارات الثلاثة مسبقاً. اختر التاريخ ووقت الإقلاع أدناه للانتقال مباشرةً إلى الدفع.',
+    bookingIntentAddOn: 'إجمالي المهمة الموسّعة',
     routeRequestEyebrow: 'طلب مسار مخصص',
     routeRequestDescription:
       'اختر تاريخاً ووقتاً لجلسة مدتها 60 دقيقة أو أكثر. نحفظ طلب المسار مع حجزك، ثم يؤكد القبطان خطة المهمة النهائية قبل زيارتك.',
@@ -2043,14 +2056,16 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       'رحلات سيناريو يتم التحضير لها مع قبطانك وتُنفَّذ ضمن الجلسة المحجوزة. أخبرنا بأيّها عند الحجز، أو اطلبها في الإحاطة.',
     fromSession: (minutes) => `من جلسة مدتها ${minutes} دقيقة`,
     askCaptainCta: 'اسأل قبطانك',
-    bookableHint: 'الثلاثيات القابلة للحجز تفتح رحلة Captain’s Command لمدة 60 دقيقة مع تحديد الثلاثية مسبقاً؛ راجع ملخص الطلب الكامل قبل الدفع.',
+    bookableHint: 'تعمل الثلاثيات الموسّعة على ترقية رحلة 60 دقيقة إلى مهمة كاملة مدتها 90 دقيقة؛ اختر وقت الإقلاع وانتقل مباشرةً للدفع.',
     onRequestHint: 'يفتح طلب المسار تقويم الحجز مع تحديد جلسة 60 دقيقة. نحفظ الطلب مع الحجز ويؤكد القبطان خطة المهمة.',
     howItWorksTitle: 'كيف تختارون مسار رحلتكم؟',
-    howItWorksSubtitle: 'طيران إلى وجهات حقيقية شهيرة. اختاروا وجهة مشمولة في رحلتكم القياسية، أو قوموا بالترقية إلى مهمة موسّعة متعددة المطارات.',
+    howItWorksSubtitle: 'طيران إلى وجهات حقيقية شهيرة. اختاروا مساراً مشمولاً في رحلة 60 دقيقة أو ترقية إلى مهمة ثلاثية موسّعة مدتها 90 دقيقة.',
     includedPillarTitle: 'مشمول في رحلة 60 دقيقة (دون تكلفة إضافية)',
-    includedPillarDesc: 'اختاروا من بين 14 مساراً عالمياً دون أي رسوم إضافية (0 ش.ج). يبرمج القبطان كمبيوتر الطيران (FMC) نحو وجهتكم المختارة.',
-    extendedPillarTitle: 'مهمة موسّعة (100 دقيقة · +290 ش.ج)',
-    extendedPillarDesc: 'هل ترغبون في الهبوط في 3 مطارات مختلفة في جلسة واحدة؟ تضيف +40 دقيقة في المقصورة (إجمالي 100 دقيقة) لثلاث مقاربات متتالية كاملة.',
+    includedPillarDesc: 'اختاروا من بين 14 مساراً عالمياً دون رسوم إضافية ضمن رحلة 60 دقيقة. يؤكد القبطان خطة المهمة النهائية قبل الزيارة.',
+    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
+      `ثلاثية موسّعة ${minutes} دقيقة (+${upgradeDelta} · ${total} إجمالاً)`,
+    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
+      `ترقي رحلة 60 دقيقة إلى جلسة كاملة مدتها ${minutes} دقيقة مع 3 مطارات جاهزة مسبقاً — توفير ${savings} مقارنة بسعر ${anchor}.`,
   },
   de: {
     badge: 'ERLEBNISFLÜGE • AUS DEM LOGBUCH DES KAPITÄNS',
@@ -2071,9 +2086,10 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       africa_middle_east: 'Afrika & Naher Osten',
       extreme: 'Extreme Anflüge',
     },
-    bookableBadge: 'Erweiterte Mission (+40 Min.)',
+    bookableBadge: (minutes) => `Erweiterte Mission (${minutes} Min.)`,
     onRequestBadge: 'Im 60-Min.-Flug enthalten',
-    extraMinutes: (minutes) => `+${minutes} Min. Cockpitzeit`,
+    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
+      `${totalMinutes} Min. gesamt · +${upgradeDelta} ggü. 60 Min. (${savings} sparen)`,
     difficultyLabel: 'Schwierigkeitswertung des Kapitäns',
     difficultyLevels: {
       1: 'Entspannter Rundflug',
@@ -2084,12 +2100,12 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     },
     pilotNoteLabel: 'Notiz des Kapitäns',
     bestForLabel: 'Ideal für',
-    bookTrioCta: 'Erweiterten Flug buchen (100 Min.)',
+    bookTrioCta: (minutes, total = '₪850') => `${minutes}-Min.-Mission buchen — ${total}`,
     requestRouteCta: 'Diese Route im 60-Min.-Flug wählen',
-    bookingIntentEyebrow: 'WELT-TRIO ZU IHREM FLUG HINZUGEFÜGT',
+    bookingIntentEyebrow: 'ERWEITERTE WELT-TRIO-MISSION VORGEMERKT',
     bookingIntentDescription:
-      'Diese Route ist bereits ausgewählt. Wählen Sie eine Abflugzeit für den gesamten Flug und prüfen Sie Minuten und Preis im Manifest vor der Zahlung.',
-    bookingIntentAddOn: 'Routen-Extra',
+      'Ihr 60-Minuten-Flug wird automatisch auf eine volle 90-Minuten-Sitzung mit allen drei Flughäfen aufgewertet. Wählen Sie Datum und Startzeit für den direkten Checkout.',
+    bookingIntentAddOn: 'Gesamtpreis Mission',
     routeRequestEyebrow: 'INDIVIDUELLE ROUTENANFRAGE',
     routeRequestDescription:
       'Wählen Sie Datum und Uhrzeit für eine Sitzung ab 60 Minuten. Wir speichern Ihre Routenanfrage mit der Buchung, und Ihr Kapitän bestätigt vor Ihrem Besuch den endgültigen Missionsplan.',
@@ -2102,14 +2118,16 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       'Szenarioflüge, die mit Ihrem Kapitän gebrieft und während Ihrer gebuchten Sitzung geflogen werden. Nennen Sie uns Ihren Wunsch bei der Buchung oder beim Briefing.',
     fromSession: (minutes) => `Ab einer ${minutes}-Minuten-Sitzung`,
     askCaptainCta: 'Kapitän fragen',
-    bookableHint: 'Buchbare Trios öffnen einen 60-minütigen Captain’s-Command-Flug mit bereits ausgewähltem Trio; prüfen Sie vor dem Bezahlen das vollständige Manifest.',
+    bookableHint: 'Buchbare Trios erweitern Ihren 60-Min.-Flug auf eine 90-Min.-Mission mit vorgeladenem Trio; wählen Sie die Startzeit und gehen Sie direkt zum Checkout.',
     onRequestHint: 'Routenanfragen öffnen den Buchungskalender mit einer 60-Minuten-Sitzung. Wir speichern Ihren Wunsch mit der Buchung und Ihr Kapitän bestätigt den Missionsplan.',
     howItWorksTitle: 'So wählen Sie Ihre Flugroute',
-    howItWorksSubtitle: 'Fliegen Sie legendäre reale Routen. Wählen Sie ein enthaltenes Ziel in Ihrem Standardflug oder erweitern Sie auf eine Multi-Stopp-Mission.',
+    howItWorksSubtitle: 'Fliegen Sie legendäre reale Routen. Wählen Sie eine im 60-Min.-Flug enthaltene Route oder erweitern Sie auf eine 90-Min.-Welt-Trio-Mission.',
     includedPillarTitle: 'Im 60-Min.-Flug enthalten (0 ₪ extra)',
-    includedPillarDesc: 'Wählen Sie eine unserer 14 kuratierten Weltrouten ohne Aufpreis. Ihr Kapitän programmiert den Bordcomputer (FMC) für Ihr Wunschziel.',
-    extendedPillarTitle: 'Erweiterte Mission (100 Min. · +290 ₪)',
-    extendedPillarDesc: 'Sie möchten in einer Sitzung an 3 verschiedenen Flughäfen landen? Fügt +40 Minuten Cockpitzeit (100 Min. gesamt) für 3 volle Anflüge hinzu.',
+    includedPillarDesc: 'Wählen Sie eine unserer 14 kuratierten Weltrouten ohne Aufpreis im 60-Min.-Flug. Ihr Kapitän bestätigt den Missionsplan vor Ihrem Besuch.',
+    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
+      `Erweitertes ${minutes}-Min.-Trio (+${upgradeDelta} · ${total} gesamt)`,
+    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
+      `Wertet Ihren 60-Min.-Flug auf die volle ${minutes}-Min.-Kapitäns-Challenge mit 3 vorgeladenen Flughäfen auf — Sie sparen ${savings} ggü. ${anchor}.`,
   },
 };
 

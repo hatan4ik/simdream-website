@@ -53,7 +53,7 @@ test.describe('experience flights route catalog', () => {
     const card = page.locator('[data-world-route="route-classical-eu"]');
 
     await follow(
-      card.getByRole('link', { name: /Book (extended flight|a flight with this trio)/ }),
+      card.getByRole('link', { name: /Book (90-Min Extended Mission|extended flight|a flight with this trio)/ }),
       /\/book\?package=captains-command-60&addons=addon-classical-eu&route=route-classical-eu$/
     );
 
@@ -111,5 +111,37 @@ test.describe('experience flights route catalog', () => {
       'Transatlantic ETOPS Crossing'
     );
     await expect(page.locator('[data-booking-duration="90"]')).toBeVisible();
+  });
+
+  test('fast-tracks Extreme World Airports from /experiences straight to a focused 2-step 90m/₪850 checkout', async ({
+    page,
+  }) => {
+    await page.goto('/experiences');
+    const card = page.locator('[data-world-route="route-extreme-airports"]');
+    await expect(card).toContainText('90');
+    await expect(card).toContainText('₪850');
+    await expect(card).not.toContainText('100 min');
+
+    await follow(
+      card.getByRole('link', { name: /Book 90-Min Extended Mission/ }),
+      /\/book\?package=captains-command-60&addons=addon-extreme-airports&route=route-extreme-airports$/
+    );
+
+    const banner = page.locator('[data-route-booking-intent="route-extreme-airports"]');
+    await expect(banner).toContainText('Extreme World Airports');
+    await expect(banner).toContainText('VQPR · VHHX · LOWI');
+    await expect(banner).toContainText('90 min');
+    await expect(banner).toContainText('₪850');
+    await expect(page.locator('[data-mission-locked-selector]')).toBeVisible();
+    await expect(page.locator('[data-slots-state]')).toHaveAttribute('data-slots-state', 'ready');
+
+    // Focused 2-step fast-track: Step 1 (Date & Slot) -> Step 2 (Pilot & Pay), with opt-in to extra upgrades.
+    const steps = page.getByRole('button', { name: /^\d\. [A-Z& -]+$/ });
+    await expect(steps).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
+    await page.getByRole('button', { name: 'Continue to Pilot Details' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Pilot in Command Details' })).toBeVisible();
+    await expect(page.getByText("Captains' Challenge").first()).toBeVisible();
+    await expect(page.getByText('Included in 90m')).toBeVisible();
+    await expect(page.locator('[data-open-optional-addons]')).toBeVisible();
   });
 });

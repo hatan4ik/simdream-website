@@ -31,7 +31,7 @@ const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
   'app/(public)/contact/page.tsx': 918,
   'components/pro/ProSessionsView.tsx': 481,
   'app/(public)/vouchers/page.tsx': 898,
-  'components/scheduler/KantorovichCalendarScheduler.tsx': 740,
+  'components/scheduler/KantorovichCalendarScheduler.tsx': 460,
   'lib/scheduler/kantorovich-engine.ts': 750,
   'lib/wix/backend-blueprint.ts': 732,
   'app/admin/page.tsx': 553,

@@ -125,7 +125,7 @@ export class WizardView {
   }
 
   durationPill(minutes: number): Locator {
-    return this.page.getByRole('button', { name: new RegExp(`^${minutes} min\\b`) });
+    return this.page.locator(`[data-booking-duration="${minutes}"]`);
   }
 
   /** Picks a flight duration and waits for that duration's slots. */

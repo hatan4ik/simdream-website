@@ -17,14 +17,17 @@ interface PilotManifestStepProps {
   onSubmit: (event: FormEvent) => void;
   pilot: PilotDetails;
   isWixSubscriptionRedemption: boolean;
+  packageId?: string;
   manifest: MissionManifestCalculation;
   selectedDate: string;
   selectedSlot: FlightSlot | null;
   selectedAddonIds: string[];
   /** The localized catalog the selected add-on ids are resolved against. */
   addons: FlightAddon[];
-  /** Optional handler to remove an add-on directly from the order summary. */
+  /** Optional handler to remove an add-on directly from the summary. */
   onRemoveAddon?: (addonId: string) => void;
+  /** Optional escape hatch for Mission-Locked World Trio buyers to add Step-2 upgrades. */
+  onOpenAddons?: () => void;
   voucher: BookingVoucher;
   canUseWixNativeCheckout: boolean;
   /** The payable total shown in the summary and on the button. */
@@ -53,12 +56,14 @@ export function PilotManifestStep({
   onSubmit,
   pilot,
   isWixSubscriptionRedemption,
+  packageId,
   manifest,
   selectedDate,
   selectedSlot,
   selectedAddonIds,
   addons,
   onRemoveAddon,
+  onOpenAddons,
   voucher,
   canUseWixNativeCheckout,
   displayTotalAmount,
@@ -82,12 +87,14 @@ export function PilotManifestStep({
 
       <div className="lg:col-span-5 space-y-6 sticky top-[var(--site-chrome-offset)]">
         <OrderSummary
+          packageId={packageId}
           manifest={manifest}
           selectedDate={selectedDate}
           selectedSlot={selectedSlot}
           selectedAddonIds={selectedAddonIds}
           addons={addons}
           onRemoveAddon={onRemoveAddon}
+          onOpenAddons={onOpenAddons}
           discount={{
             amountIls: voucher.voucherDiscount,
             label: voucher.appliedCodeLabel,

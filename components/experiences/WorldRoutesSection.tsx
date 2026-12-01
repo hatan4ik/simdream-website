@@ -6,7 +6,8 @@ import {
   ArrowRight, BookOpen, Clock, CloudLightning, Compass, Globe, GraduationCap,
   MapPin, Plane, Quote, Sparkles, Users, Video, Zap, type LucideIcon,
 } from 'lucide-react';
-import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
 import {
   ADVENTURES, EXPERIENCE_ROUTES_COPY, ROUTE_REGIONS, WORLD_ROUTES,
   countRouteAirports, type Adventure, type RouteRegion, type WorldRoute,
@@ -14,7 +15,7 @@ import {
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
-import { Button, buttonClassName } from '@/components/ui/Button';
+import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { RouteVisualShowcase } from '@/components/experiences/RouteVisualShowcase';
 import type { AddonIconName } from '@/types';
@@ -23,43 +24,32 @@ const ICONS: Record<AddonIconName, LucideIcon> = {
   Zap, CloudLightning, Compass, Globe, Video, BookOpen, Users, GraduationCap,
 };
 
-/** Price and extra cockpit minutes always come from the authoritative add-on catalog. */
-function addonFor(route: WorldRoute) {
-  return route.addonId ? FLIGHT_ADDONS.find((addon) => addon.id === route.addonId) : undefined;
+const CAPTAIN_60_PACKAGE =
+  SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-captain-60') ?? SIMULATOR_PACKAGES[2] ?? SIMULATOR_PACKAGES[0];
+
+function resolveTrioOffer(addonId: string) {
+  const promo = resolveMissionUpgradePromo({ pkg: CAPTAIN_60_PACKAGE, selectedAddonIds: [addonId], availableAddons: FLIGHT_ADDONS });
+  const totalMinutes = promo.isPromoActive ? promo.effectiveDurationMinutes : CAPTAIN_60_PACKAGE.durationMinutes;
+  const totalIls = promo.isPromoActive ? promo.promoSubtotalIls : CAPTAIN_60_PACKAGE.priceIls;
+  return {
+    totalMinutes,
+    totalIls,
+    upgradeDeltaIls: Math.max(0, totalIls - CAPTAIN_60_PACKAGE.priceIls),
+    savingsIls: promo.savingsIls,
+    anchorIls: promo.strikeOutAnchorSubtotalIls,
+  };
 }
 
-function requestHref(route: WorldRoute): string {
-  return `/book?${new URLSearchParams({ package: 'captains-command-60', route: route.id }).toString()}`;
-}
-
-const ADVENTURE_PACKAGE_SLUGS: Record<Adventure['minimumSessionMinutes'], string> = {
-  45: 'daytime-promo-45',
-  60: 'captains-command-60',
-  90: 'ultimate-aviator-90',
-};
-
-/** Links each scenario adventure directly to the matching package in `/book` for checkout. */
-function adventureBookHref(adventure: Adventure): string {
-  return `/book?${new URLSearchParams({
-    package: ADVENTURE_PACKAGE_SLUGS[adventure.minimumSessionMinutes],
-    adventure: adventure.id,
-  }).toString()}`;
-}
-
-/** Optional pre-booking inquiry link for guests who want to consult a captain first. */
-function adventureInquiryHref(id: string): string {
-  return `/contact?subject=route&route=${encodeURIComponent(id)}`;
-}
-
-/** A bookable World Trio is an actual order line, never just a booking-page suggestion. */
+const addonFor = (route: WorldRoute) => (route.addonId ? FLIGHT_ADDONS.find((a) => a.id === route.addonId) : undefined);
+const requestHref = (route: WorldRoute) => `/book?${new URLSearchParams({ package: 'captains-command-60', route: route.id }).toString()}`;
+const ADVENTURE_PACKAGE_SLUGS: Record<Adventure['minimumSessionMinutes'], string> = { 45: 'daytime-promo-45', 60: 'captains-command-60', 90: 'ultimate-aviator-90' };
+const adventureBookHref = (adventure: Adventure) =>
+  `/book?${new URLSearchParams({ package: ADVENTURE_PACKAGE_SLUGS[adventure.minimumSessionMinutes], adventure: adventure.id }).toString()}`;
+const adventureInquiryHref = (id: string) => `/contact?subject=route&route=${encodeURIComponent(id)}`;
 function bookHref(route: WorldRoute): string {
   const addon = addonFor(route);
   if (!addon) return requestHref(route);
-  return `/book?${new URLSearchParams({
-    package: 'captains-command-60',
-    addons: addon.id,
-    route: route.id,
-  }).toString()}`;
+  return `/book?${new URLSearchParams({ package: 'captains-command-60', addons: addon.id, route: route.id }).toString()}`;
 }
 
 /**
@@ -77,6 +67,7 @@ export function WorldRoutesSection() {
   );
   const airportCount = countRouteAirports();
   const arrowFlip = isRTL ? 'rotate-180' : '';
+  const sampleTrioOffer = resolveTrioOffer('addon-extreme-airports');
 
   return (
     <section id="world-routes" aria-labelledby="world-routes-title" className="space-y-10 scroll-mt-24">
@@ -168,10 +159,20 @@ export function WorldRoutesSection() {
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold">
                 +
               </span>
-              <h4 className="text-sm font-bold text-white">{copy.extendedPillarTitle}</h4>
+              <h4 className="text-sm font-bold text-white">
+                {copy.extendedPillarTitle(
+                  sampleTrioOffer.totalMinutes,
+                  formatCurrency(sampleTrioOffer.upgradeDeltaIls),
+                  formatCurrency(sampleTrioOffer.totalIls)
+                )}
+              </h4>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              {copy.extendedPillarDesc}
+              {copy.extendedPillarDesc(
+                sampleTrioOffer.totalMinutes,
+                formatCurrency(sampleTrioOffer.savingsIls),
+                formatCurrency(sampleTrioOffer.anchorIls)
+              )}
             </p>
           </div>
         </div>
@@ -182,6 +183,7 @@ export function WorldRoutesSection() {
         {visibleRoutes.map((route) => {
           const text = route.copy[language] || route.copy.en;
           const addon = addonFor(route);
+          const trioOffer = addon ? resolveTrioOffer(addon.id) : null;
           const Icon = ICONS[route.icon];
           const difficultyText = copy.difficultyLevels[route.difficulty];
           return (
@@ -200,9 +202,9 @@ export function WorldRoutesSection() {
                     <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="leading-tight">{copy.regions[route.region]}</span>
                   </div>
-                  {addon ? (
+                  {trioOffer ? (
                     <Badge variant="emerald" className="shrink-0">
-                      {copy.bookableBadge} • <span dir="ltr">{formatCurrency(addon.priceIls)}</span>
+                      {copy.bookableBadge(trioOffer.totalMinutes)} • <span dir="ltr">{formatCurrency(trioOffer.totalIls)}</span>
                     </Badge>
                   ) : (
                     <Badge variant="slate" className="shrink-0">{copy.onRequestBadge}</Badge>
@@ -281,25 +283,37 @@ export function WorldRoutesSection() {
 
                 {/* Footer */}
                 <div className="mt-auto pt-2 flex flex-col gap-3">
-                  {addon && (
+                  {trioOffer && (
                     <div className="flex items-center gap-2 text-xs font-mono text-sky-400">
-                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span dir="ltr">{copy.extraMinutes(addon.durationMinutes)}</span>
+                      <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        {copy.extraMinutes(
+                          trioOffer.totalMinutes,
+                          formatCurrency(trioOffer.upgradeDeltaIls),
+                          formatCurrency(trioOffer.savingsIls)
+                        )}
+                      </span>
                     </div>
                   )}
-                  {addon ? (
-                    <Link href={bookHref(route)} className="block">
-                      <Button className="w-full min-h-[44px]">
-                        <span>{copy.bookTrioCta}</span>
-                        <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
-                      </Button>
+                  {trioOffer ? (
+                    <Link
+                      href={bookHref(route)}
+                      data-ui-control="button"
+                      data-button-variant="primary"
+                      className={buttonClassName('primary', 'md', 'w-full min-h-[44px]')}
+                    >
+                      <span>{copy.bookTrioCta(trioOffer.totalMinutes, formatCurrency(trioOffer.totalIls))}</span>
+                      <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
                     </Link>
                   ) : (
-                    <Link href={requestHref(route)} className="block">
-                      <Button variant="outline" className="w-full min-h-[44px]">
-                        <span>{copy.requestRouteCta}</span>
-                        <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
-                      </Button>
+                    <Link
+                      href={requestHref(route)}
+                      data-ui-control="button"
+                      data-button-variant="outline"
+                      className={buttonClassName('outline', 'md', 'w-full min-h-[44px]')}
+                    >
+                      <span>{copy.requestRouteCta}</span>
+                      <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
                     </Link>
                   )}
                 </div>

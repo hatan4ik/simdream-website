@@ -35,7 +35,9 @@ const IATA = /^[A-Z]{3}$/;
 
 function stringLeaves(value: unknown, path = ''): Array<[string, string]> {
   if (typeof value === 'string') return [[path, value]];
-  if (typeof value === 'function') return [[path, String((value as (n: number) => string)(60))]];
+  if (typeof value === 'function') {
+    return [[path, String((value as (n: number, a?: string, b?: string) => string)(90, '₪160', '₪290'))]];
+  }
   if (Array.isArray(value)) return value.flatMap((child, index) => stringLeaves(child, `${path}[${index}]`));
   if (value !== null && typeof value === 'object') {
     return Object.entries(value).flatMap(([key, child]) => stringLeaves(child, path ? `${path}.${key}` : key));
@@ -154,11 +156,20 @@ describe('experience routes catalog: five-language discipline (AGENTS.md section
     expect(prose.filter(([, text]) => !own.test(text))).toEqual([]);
   });
 
-  it('formats the dynamic labels with the minutes they are given', () => {
+  it('formats the dynamic labels with the live promo minutes and never hardcodes legacy 100-min/+₪290 copy', () => {
     for (const code of CODES) {
       const copy = EXPERIENCE_ROUTES_COPY[code] ?? EXPERIENCE_ROUTES_COPY.en;
-      expect(copy.extraMinutes(40)).toContain('40');
+      expect(copy.extraMinutes(90, '₪160', '₪290')).toContain('90');
+      expect(copy.bookTrioCta(90, '₪850')).toContain('90');
+      expect(copy.bookTrioCta(90, '₪850')).toContain('₪850');
+      expect(copy.bookableBadge(90)).toContain('90');
       expect(copy.fromSession(90)).toContain('90');
+
+      const sectionLeaves = stringLeaves(copy, 'section');
+      for (const [leafPath, text] of sectionLeaves) {
+        expect(text, `${code}.${leafPath}`).not.toMatch(/100\s*(min|דק|мин|دقيقة|Min)/i);
+        expect(text, `${code}.${leafPath}`).not.toMatch(/\+40m|\+₪290/);
+      }
     }
   });
 

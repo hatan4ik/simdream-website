@@ -135,12 +135,13 @@ function BookContent() {
   const subscriptionCheckout = isWixSubscriptionRedemption
     ? { notice: wixSubscriptionCopy.description, cta: wixSubscriptionCopy.checkoutLabel }
     : undefined;
+  const skipAddonsStep = isNoiseFreeBooking || selection.hasSelectedRouteAddon;
+  const routeText = intent.selectedRoute?.copy[language] || intent.selectedRoute?.copy.en;
+  const missionLockedSummary = !isNoiseFreeBooking && selection.hasSelectedRouteAddon && routeText
+    ? { title: routeText.title, minutes: manifest.totalDurationMinutes, priceIls: subtotalIls }
+    : null;
 
   return (
-    // w-full min-w-0: with mx-auto inside the flex-column main, the page otherwise
-    // shrink-wraps to calendar controls and becomes too wide on phones.
-    // Desktop keeps the stack above the calendar short (slim kicker row, no banners), so the
-    // departure grid and the buy box sit inside the first screen on a 900px laptop.
     <div
       className="flex-1 w-full min-w-0 py-5 sm:py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-4 sm:space-y-5"
       data-slots-state={schedule.slotsState}
@@ -154,15 +155,13 @@ function BookContent() {
         selectedRouteAddon={selection.selectedRouteAddon}
         hasSelectedRouteAddon={selection.hasSelectedRouteAddon}
         isNoiseFreeBooking={isNoiseFreeBooking}
+        upgradePromo={upgradePromo}
+        totalDurationMinutes={manifest.totalDurationMinutes}
+        subtotalIls={subtotalIls}
       />
 
-      {/* The storefront announces checkout errors in its buy box; one alert per failure. */}
       {checkout.bookingError && bookingViewMode === 'wizard' && <BookingErrorAlert message={checkout.bookingError} />}
-
-      {/* The storefront shows the account notice inside its buy box, next to checkout where it
-          matters; the wizard keeps it here above the step bar. */}
       {bookingViewMode === 'wizard' && <BookingAccountNotice framed />}
-
       {isWixSubscriptionRedemption && <WixSubscriptionBanner copy={wixSubscriptionCopy} />}
 
       {!schedule.browserIsraelToday ? (
@@ -181,7 +180,7 @@ function BookContent() {
         />
       ) : (
         <>
-          <BookingStepper isNoiseFreeBooking={isNoiseFreeBooking} currentStep={currentStep} onSelectStep={setCurrentStep} />
+          <BookingStepper isNoiseFreeBooking={skipAddonsStep} currentStep={currentStep} onSelectStep={setCurrentStep} />
 
           {currentStep === STEP_DATE_SLOT && (
             <DateSlotStep
@@ -191,7 +190,9 @@ function BookContent() {
               onSelectPackage={selection.handleSelectPackage}
               manifest={manifest}
               isNoiseFreeBooking={isNoiseFreeBooking}
-              onContinue={() => setCurrentStep(stepAfterSlot(isNoiseFreeBooking))}
+              skipAddonsStep={skipAddonsStep}
+              missionLockedSummary={missionLockedSummary}
+              onContinue={() => setCurrentStep(stepAfterSlot(skipAddonsStep))}
             />
           )}
 
@@ -217,19 +218,23 @@ function BookContent() {
               onSubmit={checkout.handleCompleteBooking}
               pilot={pilot}
               isWixSubscriptionRedemption={isWixSubscriptionRedemption}
+              packageId={activePackage.id}
               manifest={manifest}
               selectedDate={selectedDate}
               selectedSlot={selectedSlot}
               selectedAddonIds={selectedAddons}
               addons={localizedAddons}
               onRemoveAddon={addonControls.toggleAddon}
+              onOpenAddons={
+                !isNoiseFreeBooking && selection.hasSelectedRouteAddon ? () => setCurrentStep(STEP_ADDONS) : undefined
+              }
               voucher={voucher}
               canUseWixNativeCheckout={canUseWixNativeCheckout}
               displayTotalAmount={displayTotalAmount}
               isSubmitting={checkout.isSubmitting}
               subscriptionCheckout={subscriptionCheckout}
               {...bookingExtraSlots(extras, 'wizard')}
-              onBack={() => setCurrentStep(stepBeforePilot(isNoiseFreeBooking))}
+              onBack={() => setCurrentStep(stepBeforePilot(skipAddonsStep))}
             />
           )}
         </>
@@ -239,8 +244,6 @@ function BookContent() {
 }
 
 export default function BookPage() {
-  // No Suspense boundary on purpose. The layout's `connection()` makes this route per-request, so
-  // `useSearchParams()` needs none, and React's server renderer sends any boundary of this size as a
-  // later chunk behind its fallback: the booking frame would again miss the first paint.
+  // No Suspense boundary: layout's connection() makes this route per-request, keeping the frame on first paint.
   return <BookContent />;
 }
