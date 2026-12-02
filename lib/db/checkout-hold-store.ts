@@ -104,6 +104,24 @@ export class VoucherUnavailableConflictError extends Error {
   }
 }
 
+/** Raised by `create_pending_card_hold_atomic` when a concurrent checkout exhausts the per-email hold cap. */
+export class UnpaidHoldCapExceededError extends Error {
+  constructor(message = 'Unpaid card hold limit reached for this email.') {
+    super(message);
+    this.name = 'UnpaidHoldCapExceededError';
+  }
+}
+
+function newBookingRecord(draft: Omit<Booking, 'id' | 'bookingReference' | 'createdAt'>): Booking {
+  return {
+    ...draft,
+    pilotEmail: normalizeMemberEmail(draft.pilotEmail),
+    id: crypto.randomUUID(),
+    bookingReference: generateBookingReference(),
+    createdAt: new Date().toISOString(),
+  };
+}
+
 const STALE_UNATTACHED_HOLD_MS = 35 * 60 * 1_000;
 const SWEEP_THROTTLE_MS = 60_000;
 let lastGlobalSweepMs = 0;
@@ -169,13 +187,7 @@ export async function createVoucherBookingAtomic(
   debitAmountIls: number
 ): Promise<Booking | null> {
   if (!persistent()) return null;
-  const booking: Booking = {
-    ...draft,
-    pilotEmail: normalizeMemberEmail(draft.pilotEmail),
-    id: crypto.randomUUID(),
-    bookingReference: generateBookingReference(),
-    createdAt: new Date().toISOString(),
-  };
+  const booking = newBookingRecord(draft);
   const { data, error } = await requireSupabaseAdmin().rpc('create_voucher_booking_atomic', {
     p_booking: bookingInsertRow(booking),
     p_voucher_code: voucherCode.trim().toUpperCase(),
@@ -194,5 +206,39 @@ export async function createVoucherBookingAtomic(
   }
   const row = Array.isArray(data) ? data[0] : data;
   if (!row) throw new VoucherUnavailableConflictError();
+  return toBooking(row as DatabaseRow);
+}
+
+/**
+ * Advisory-locks by pilot email, sweeps stale unattached holds, checks the per-email unpaid hold
+ * cap, and inserts a pending card booking in one Postgres transaction (migration 014). Returns
+ * `null` in non-persistent mode or before migration 014 is applied so callers fall back cleanly.
+ */
+export async function createPendingCardHoldAtomic(
+  draft: Omit<Booking, 'id' | 'bookingReference' | 'createdAt'>,
+  maxHolds: number,
+  now = new Date()
+): Promise<Booking | null> {
+  if (!persistent()) return null;
+  const booking = newBookingRecord(draft);
+  const staleCutoffIso = new Date(now.getTime() - STALE_UNATTACHED_HOLD_MS).toISOString();
+  const { data, error } = await requireSupabaseAdmin().rpc('create_pending_card_hold_atomic', {
+    p_booking: bookingInsertRow(booking),
+    p_max_holds: maxHolds,
+    p_stale_cutoff: staleCutoffIso,
+  });
+  if (error) {
+    if (error.code === '42883' || error.code === 'PGRST202') return null;
+    if (error.code === '23P01') {
+      throw new BookingConflictError('The selected departure slot is no longer available.');
+    }
+    if (error.message?.includes('unpaid_hold_cap_exceeded')) {
+      throw new UnpaidHoldCapExceededError();
+    }
+    console.error('Atomic pending card hold failed', error.code);
+    throw new PersistenceError('Persistent storage operation failed.');
+  }
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new PersistenceError('Persistent storage operation failed.');
   return toBooking(row as DatabaseRow);
 }

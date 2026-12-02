@@ -5,12 +5,12 @@ import { CheckoutError } from './checkout-error';
 import type { CardCheckoutSession, CheckoutDependencies } from './checkout-ports';
 
 /** One pilot email may hold at most this many unpaid card bookings at a time. */
-const MAX_UNPAID_HOLDS_PER_EMAIL = 2;
+export const MAX_UNPAID_HOLDS_PER_EMAIL = 2;
 /** Stripe expires Checkout Sessions after 30 minutes; an unattached hold past 35 minutes cannot have a live session. */
-const STALE_UNATTACHED_HOLD_MS = 35 * 60 * 1_000;
+export const STALE_UNATTACHED_HOLD_MS = 35 * 60 * 1_000;
 
 /** A customer cannot cancel a hold, so the message names what they can do; Stripe closes a session after 30 minutes. */
-const UNPAID_HOLD_CAP_MESSAGE =
+export const UNPAID_HOLD_CAP_MESSAGE =
   'You already have unpaid reservations in progress. Complete one of those payments, or wait up to 30 minutes for one to expire.';
 const HOLD_IN_PROGRESS_MESSAGE =
   'You already have an unpaid reservation for this departure. Complete that payment, or wait until it expires to change it.';
