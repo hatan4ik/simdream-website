@@ -10,6 +10,19 @@
 
 ## Product changes by version
 
+### [v1.41.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.0) — 2026-12-02
+
+#### Features
+
+- **booking:** fast-track World Trios (90m/₪850) & use mission names on /book (#423) (edd8420)
+
+#### Bug Fixes
+
+- resolve all 20 Round-6 audit findings (Wix, security, booking UX, DB, performance) (#427) (4dbaa0d)
+- **security:** accept Wix immutable preview prefix of receiving wix-site-host origin (#424) (c0c313a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.0).
+
 ### [v1.40.17](https://github.com/hatan4ik/simdream-website/releases/tag/v1.40.17) — 2026-12-01
 
 #### Bug Fixes
