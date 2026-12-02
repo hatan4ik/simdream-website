@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.41.0](https://github.com/hatan4ik/simdream-website/compare/v1.40.17...v1.41.0) (2026-12-02)
+
+
+### Features
+
+* **booking:** fast-track World Trios (90m/₪850) & use mission names on /book ([#423](https://github.com/hatan4ik/simdream-website/issues/423)) ([edd8420](https://github.com/hatan4ik/simdream-website/commit/edd8420c500df241b33f9ab6a380f02c67eb8054))
+
+
+### Bug Fixes
+
+* resolve all 20 Round-6 audit findings (Wix, security, booking UX, DB, performance) ([#427](https://github.com/hatan4ik/simdream-website/issues/427)) ([4dbaa0d](https://github.com/hatan4ik/simdream-website/commit/4dbaa0dc270bbfaa495d65e1ed794faf2cf1da49))
+* **security:** accept Wix immutable preview prefix of receiving wix-site-host origin ([#424](https://github.com/hatan4ik/simdream-website/issues/424)) ([c0c313a](https://github.com/hatan4ik/simdream-website/commit/c0c313af7208c0ef2c66cd3714e0378fd887608d))
+
 ## [1.40.17](https://github.com/hatan4ik/simdream-website/compare/v1.40.16...v1.40.17) (2026-12-01)
 
 
