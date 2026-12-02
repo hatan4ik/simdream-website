@@ -15,10 +15,9 @@ Moved out of `AGENTS.md` section 6, item 7, verbatim, so the instruction file st
 
 ## Worker toolchain and the cookie bundle
 
-- `@opennextjs/cloudflare` is pinned to exactly 1.20.16 (with `@opennextjs/aws` 4.1.15). 1.20.18 (with aws 4.2.0) added an esbuild plugin to the middleware bundle that emitted `import_cookie = __toESM(require_dist())` without the node-mode flag, so `import_cookie.default` was undefined and every request carrying a Cookie header answered HTTP 500 ("Cannot read properties of undefined (reading 'parse')") in `v1.31.2` to `v1.32.0`. Cookie-less requests, curl probes and the old smoke checks stayed green; localhost runs on Node and never shows it.
-- `npm run wix:build` fails on that bundle: `scripts/prepare-wix-worker.mjs` runs `findBrokenCookieImports` (`scripts/wix-worker-guards.mjs`, test `tests/unit/wix-worker-guards.test.ts`) over `.open-next/middleware/handler.mjs` before wrangler minifies it.
-- Dependabot ignores later `@opennextjs/cloudflare` versions. Move past 1.20.16 only when a release passes `npm run wix:build` and a cookie request on the built Worker (`wrangler dev` with a scratch config, then `curl -H 'Cookie: a=1'`), then drop the `@node-minify/core` `glob` override in `package.json` if the audit no longer needs it.
-- Verified on Node 24.22.1 and Node 26: lint, `docs:verify`, audit, `wix:build` (worker about 10.16 MiB of 14), the cookie request, `test:quick`.
+- `@opennextjs/cloudflare` is on `^1.20.19` (unpinned from `1.20.16` in PR #426 alongside dropping the `@node-minify/core` `glob` override; `@wix/cli` is `1.2.20` via PR #425). Previously `1.20.18` (with `@opennextjs/aws` 4.2.0) emitted `import_cookie = __toESM(require_dist())` without the node-mode flag, causing every request carrying a `Cookie` header to answer HTTP 500 ("Cannot read properties of undefined (reading 'parse')") in `v1.31.2`–`v1.32.0`.
+- `npm run wix:build` guards against any regression of that bundle: `scripts/prepare-wix-worker.mjs` runs `findBrokenCookieImports` (`scripts/wix-worker-guards.mjs`, test `tests/unit/wix-worker-guards.test.ts`) over `.open-next/middleware/handler.mjs` before wrangler minifies it.
+- Verified on Node 26 in `v1.41.0` (`Publish approved Wix release` run `46800847607`): lint, `docs:verify`, audit (0 vulnerabilities), `wix:build` (worker `9.39 MiB` UTF-8 / `10.52 MiB` escaped of `14.00 MiB`), live cookie and same-origin `POST` smoke checks, and `test:quick`.
 
 ## Outbound read deadlines
 
@@ -30,7 +29,7 @@ Moved out of `AGENTS.md` section 6, item 7, verbatim, so the instruction file st
 
 - A refused API call is 429 with `Retry-After`. The booking clients show the server's English message or their generic checkout error, as they already do for the route's 409 and 503.
 - A refused subscription page navigation (a GET that accepts HTML, or a form post) makes no Wix call and redirects to the dispatch contact page.
-- The voucher verification drawer (`lib/wix/verify-voucher-or-code.ts`) uses the read-only server endpoint `POST /api/wix/vouchers/verify` (`lib/wix/voucher-verify-server.ts`), throttled at 20 per 10 minutes per address (120 shared fallback) under `wix-voucher-verify-ip`. It queries Wix Gift Cards Search V1 and Coupons Query V2 via the shared Wix managed-app OAuth token (`lib/wix/managed-app-auth.ts`) and never creates probe bookings or temporary carts.
+- The voucher verification drawer (`lib/wix/verify-voucher-or-code.ts`) uses the read-only server endpoint `POST /api/wix/vouchers/verify` (`lib/wix/voucher-verify-server.ts`), throttled at 20 per 10 minutes per address (120 shared fallback) under `wix-voucher-verify-ip` plus 20 per 10 minutes per normalized code under `wix-voucher-verify-code`. It queries Wix Gift Cards Search V1 and Coupons Query V2 (60s auth-epoch cache) via the shared Wix managed-app OAuth token (`lib/wix/managed-app-auth.ts`) and never creates probe bookings or temporary carts.
 
 ## Blog queries
 
