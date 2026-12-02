@@ -4,14 +4,17 @@ import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
 import { getApplicationOrigin } from '@/lib/config/server-env';
 import {
   attachHostedCheckout,
+  createPendingCardHoldAtomic,
   createVoucherBookingAtomic,
   deleteUnredeemedVoucherBooking,
   listUnpaidPendingBookings,
   sweepStaleUnattachedHolds,
+  UnpaidHoldCapExceededError,
   VoucherUnavailableConflictError,
 } from '@/lib/db/checkout-hold-store';
 import { BookingConflictError, store } from '@/lib/db/store';
 import { CheckoutError } from './checkout-error';
+import { UNPAID_HOLD_CAP_MESSAGE } from './checkout-hold-policy';
 import { sendBookingConfirmationEmail } from '@/lib/sendgrid';
 import { createCheckoutSession, expireCheckoutSession } from '@/lib/stripe';
 import { runBoundedBestEffort } from './after-response';
@@ -49,6 +52,14 @@ export function createRuntimeCheckoutDependencies(): CheckoutDependencies {
           return await translateReservationConflict(createVoucherBookingAtomic(draft, voucherCode, debitAmountIls));
         } catch (error) {
           if (error instanceof VoucherUnavailableConflictError) throw new CheckoutError(error.message, 409);
+          throw error;
+        }
+      },
+      createPendingCardHoldAtomic: async (draft: BookingDraft, maxHolds: number, now: Date) => {
+        try {
+          return await translateReservationConflict(createPendingCardHoldAtomic(draft, maxHolds, now));
+        } catch (error) {
+          if (error instanceof UnpaidHoldCapExceededError) throw new CheckoutError(UNPAID_HOLD_CAP_MESSAGE, 429);
           throw error;
         }
       },

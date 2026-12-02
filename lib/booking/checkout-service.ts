@@ -23,7 +23,7 @@ import { memberIdForBooking } from '@/lib/auth/member-ownership';
 import { bookingCheckoutSchema, voucherCheckoutSchema } from '@/lib/validation';
 import { resolveCheckoutExtras } from './checkout-extras';
 import { CheckoutError } from './checkout-error';
-import { redeemVoucherOrRollback, resolveUnpaidHold } from './checkout-hold-policy';
+import { MAX_UNPAID_HOLDS_PER_EMAIL, redeemVoucherOrRollback, resolveUnpaidHold } from './checkout-hold-policy';
 import { SlotReservationConflictError, type CardCheckoutSession, type CheckoutDependencies } from './checkout-ports';
 import { z } from 'zod';
 
@@ -278,8 +278,11 @@ async function createBookingFromRequest(
     }
   }
 
-  // A concurrent purchase of the same departure loses at the database exclusion constraint.
-  const booking = await conflictsAsCheckoutErrors(dependencies.repository.createBooking(bookingDraft));
+  // Concurrent purchases lose at the DB exclusion constraint; card holds also lock the per-email cap atomically (migration 014).
+  const atomicCardHold = !voucher && dependencies.repository.createPendingCardHoldAtomic
+    ? await conflictsAsCheckoutErrors(dependencies.repository.createPendingCardHoldAtomic(bookingDraft, MAX_UNPAID_HOLDS_PER_EMAIL, now))
+    : null;
+  const booking = atomicCardHold ?? (await conflictsAsCheckoutErrors(dependencies.repository.createBooking(bookingDraft)));
 
   if (voucher) {
     await redeemVoucherOrRollback(dependencies.repository, booking.id, voucher.code, payableIls);

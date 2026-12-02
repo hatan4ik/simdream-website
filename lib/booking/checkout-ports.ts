@@ -32,6 +32,8 @@ export interface CheckoutRepository {
   createBooking(draft: BookingDraft): Promise<Booking>;
   /** Single-transaction voucher debit + booking insert when persistent DB supports migration 014. */
   createVoucherBookingAtomic?(draft: BookingDraft, voucherCode: string, debitAmountIls: number): Promise<Booking | null>;
+  /** Advisory-locked hold-cap check + pending card booking insert when persistent DB supports migration 014. */
+  createPendingCardHoldAtomic?(draft: BookingDraft, maxHolds: number, now: Date): Promise<Booking | null>;
   /** Global sweep for orphaned unattached Stripe pending holds across all emails. */
   sweepStaleUnattachedHolds?(now?: Date): Promise<number>;
   updateBookingStatus(id: string, status: Booking['status']): Promise<Booking | undefined>;

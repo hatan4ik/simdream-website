@@ -44,7 +44,6 @@ Facts here are checked against the repo; where a number is a measurement, the co
 ## Next step
 
 1. **Owner decision:** run `npm run test:staging:content:docker` automatically after every Wix publish, as a separate non-blocking job in `wix-release.yml` (it changes the publish pipeline, so it is not done yet).
-2. Remove the obsolete `@opennextjs/cloudflare` `>1.20.16` ignore rule from `.github/dependabot.yml` when next updating CI/Dependabot configuration.
 
 Open items with owners and details are listed in `docs/DECISIONS.md`.
 
