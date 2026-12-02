@@ -1,9 +1,11 @@
 import 'server-only';
 
+import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import type { Booking } from '@/types';
-import { PersistenceError, store } from './store';
-import { isPersistentStore } from './store-mappers';
+import { BookingConflictError, PersistenceError, store } from './store';
+import { bookingInsertRow, isPersistentStore, toBooking, type DatabaseRow } from './store-mappers';
 import { requireSupabaseAdmin } from './supabase-admin';
+import { generateBookingReference } from '@/lib/utils';
 
 /**
  * Unpaid card holds: pending bookings whose payment has not completed, with the hosted checkout
@@ -92,4 +94,105 @@ export async function deleteUnredeemedVoucherBooking(bookingId: string): Promise
     console.error('Unredeemed voucher booking could not be removed', error.code);
     throw new PersistenceError('Persistent storage operation failed.');
   }
+}
+
+/** Raised by `create_voucher_booking_atomic` when a voucher is no longer redeemable at commit time. */
+export class VoucherUnavailableConflictError extends Error {
+  constructor(message = 'Gift voucher is no longer available or has insufficient balance.') {
+    super(message);
+    this.name = 'VoucherUnavailableConflictError';
+  }
+}
+
+const STALE_UNATTACHED_HOLD_MS = 35 * 60 * 1_000;
+const SWEEP_THROTTLE_MS = 60_000;
+let lastGlobalSweepMs = 0;
+
+/**
+ * Cancels orphaned unattached Stripe pending holds (no Checkout Session ID, older than 35 minutes)
+ * across ALL emails so a crashed checkout cannot lock a simulator departure slot indefinitely.
+ * Rate-limited to once per 60s per isolate unless `force` is set.
+ */
+export async function sweepStaleUnattachedHolds(
+  now = new Date(),
+  options?: { force?: boolean }
+): Promise<number> {
+  const nowMs = now.getTime();
+  if (!options?.force && nowMs - lastGlobalSweepMs < SWEEP_THROTTLE_MS) return 0;
+  lastGlobalSweepMs = nowMs;
+  const cutoffMs = nowMs - STALE_UNATTACHED_HOLD_MS;
+  const cutoffIso = new Date(cutoffMs).toISOString();
+
+  if (!persistent()) {
+    const bookings = await store.getBookings();
+    let swept = 0;
+    for (const booking of bookings) {
+      if (!isUnpaidCardHold(booking)) continue;
+      if (booking.stripeCheckoutSessionId && booking.stripeCheckoutExpiresAt) continue;
+      const createdAtMs = Date.parse(booking.createdAt);
+      if (Number.isFinite(createdAtMs) && createdAtMs < cutoffMs) {
+        booking.status = 'cancelled';
+        swept += 1;
+      }
+    }
+    return swept;
+  }
+
+  const supabase = requireSupabaseAdmin();
+  const rpc = await supabase.rpc('sweep_stale_unattached_holds', { p_cutoff: cutoffIso });
+  if (!rpc.error) return typeof rpc.data === 'number' ? rpc.data : 0;
+  // Graceful fallback on databases that have not applied migration 014 yet.
+  if (rpc.error.code === '42883' || rpc.error.code === 'PGRST202') {
+    const { data, error } = await supabase
+      .from('bookings')
+      .update({ status: 'cancelled' })
+      .eq('status', 'pending')
+      .eq('payment_status', 'pending')
+      .eq('payment_method', 'stripe')
+      .is('stripe_checkout_session_id', null)
+      .lt('created_at', cutoffIso)
+      .select('id');
+    if (error) return 0;
+    return Array.isArray(data) ? data.length : 0;
+  }
+  return 0;
+}
+
+/**
+ * Atomically locks & debits a gift voucher and inserts its confirmed booking inside one Postgres
+ * transaction (migration 014). Returns `null` in non-persistent mode or before migration 014 is
+ * applied so callers cleanly fall back to the two-step rollback flow.
+ */
+export async function createVoucherBookingAtomic(
+  draft: Omit<Booking, 'id' | 'bookingReference' | 'createdAt'>,
+  voucherCode: string,
+  debitAmountIls: number
+): Promise<Booking | null> {
+  if (!persistent()) return null;
+  const booking: Booking = {
+    ...draft,
+    pilotEmail: normalizeMemberEmail(draft.pilotEmail),
+    id: crypto.randomUUID(),
+    bookingReference: generateBookingReference(),
+    createdAt: new Date().toISOString(),
+  };
+  const { data, error } = await requireSupabaseAdmin().rpc('create_voucher_booking_atomic', {
+    p_booking: bookingInsertRow(booking),
+    p_voucher_code: voucherCode.trim().toUpperCase(),
+    p_debit_amount: debitAmountIls,
+  });
+  if (error) {
+    if (error.code === '42883' || error.code === 'PGRST202') return null;
+    if (error.code === '23P01') {
+      throw new BookingConflictError('The selected departure slot is no longer available.');
+    }
+    if (error.message?.includes('voucher_unavailable')) {
+      throw new VoucherUnavailableConflictError();
+    }
+    console.error('Atomic voucher checkout failed', error.code);
+    throw new PersistenceError('Persistent storage operation failed.');
+  }
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new VoucherUnavailableConflictError();
+  return toBooking(row as DatabaseRow);
 }

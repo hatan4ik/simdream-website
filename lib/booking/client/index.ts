@@ -21,6 +21,7 @@ export {
   buildWixMissionNotes,
   pickActiveWixCheckoutDraft,
   presentManifestWithDraft,
+  resolveWixBookingTarget,
   type WixCheckoutCodeKind,
   type WixCheckoutDraftInputs,
   type WixCheckoutDraftState,

@@ -71,6 +71,7 @@ export async function resolveUnpaidHold(
   dependencies: Pick<CheckoutDependencies, 'repository' | 'cardCheckout'>,
   candidate: HoldCandidate
 ): Promise<CardCheckoutSession | null> {
+  await dependencies.repository.sweepStaleUnattachedHolds?.(candidate.now).catch(() => 0);
   const allHolds = await dependencies.repository.listUnpaidPendingBookings(normalizeMemberEmail(candidate.pilotEmail));
   const nowMs = candidate.now.getTime();
   // Sweep any orphaned unattached holds older than 35 minutes across all departures so

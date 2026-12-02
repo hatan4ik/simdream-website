@@ -9,8 +9,9 @@ import {
   type WixNativeCheckoutCandidate,
 } from '@/lib/wix/booking-checkout-client';
 import { setWixCartNote } from '@/lib/wix/cart-note';
-import { clearWixMemberSession, getWixMemberClient, notifyWixMemberSessionChanged } from '@/lib/wix/member-client';
 import type { WixCheckoutCodeKind, WixCheckoutDraftState } from './wix-checkout-draft';
+
+const loadWixMemberClient = () => import('@/lib/wix/member-client');
 
 /** Browser-side operations on the visitor-owned, unpaid Wix cart ("draft") behind a native checkout. */
 
@@ -72,15 +73,16 @@ export async function prepareWixCheckoutDraft(input: PrepareWixDraftInput): Prom
     addonIds: input.addonIds,
     birthdayPricingClaim: input.birthdayPricingClaim ?? undefined,
   };
+  const memberClient = await loadWixMemberClient();
   let prepared;
   try {
-    prepared = await prepareWixBookingCheckout(getWixMemberClient(), checkoutInput);
+    prepared = await prepareWixBookingCheckout(memberClient.getWixMemberClient(), checkoutInput);
   } catch (err) {
     // Recover once when stale/revoked tab-scoped Wix tokens trigger 401/403 before checkout.
     if (err instanceof WixBookingCheckoutClientError && (err.status === 401 || err.status === 403)) {
-      clearWixMemberSession();
-      notifyWixMemberSessionChanged();
-      prepared = await prepareWixBookingCheckout(getWixMemberClient(), checkoutInput);
+      memberClient.clearWixMemberSession();
+      memberClient.notifyWixMemberSessionChanged();
+      prepared = await prepareWixBookingCheckout(memberClient.getWixMemberClient(), checkoutInput);
     } else {
       throw err;
     }
@@ -99,6 +101,7 @@ export type CouponApplication =
 
 /** Applies a native Wix coupon to the draft cart; Wix, not React, calculates the discount. */
 export async function applyCouponToDraft(draft: WixCheckoutDraftState, code: string): Promise<CouponApplication> {
+  const { getWixMemberClient } = await loadWixMemberClient();
   const preGiftCardTotalIls = draft.totalIls + (draft.giftCardCreditIls ?? 0);
   const applied = await applyWixCoupon(getWixMemberClient(), draft.cartId, code, preGiftCardTotalIls);
   if (applied.price.discountIls <= 0) {
@@ -141,6 +144,7 @@ export interface GiftCardApplication {
 
 /** Applies a native Wix Gift Card to the draft cart. The bearer code is never kept in the draft. */
 export async function applyGiftCardToDraft(draft: WixCheckoutDraftState, code: string): Promise<GiftCardApplication> {
+  const { getWixMemberClient } = await loadWixMemberClient();
   const applied = await applyWixGiftCard(getWixMemberClient(), draft.cartId, code);
   const appliedCreditIls = applied.price.giftCardAppliedIls ?? 0;
   return {
@@ -162,6 +166,7 @@ export async function removeAppliedCodeFromDraft(
   draft: WixCheckoutDraftState,
   kind?: WixCheckoutCodeKind
 ): Promise<WixCheckoutDraftState> {
+  const { getWixMemberClient } = await loadWixMemberClient();
   const targetKind: WixCheckoutCodeKind = kind ?? (draft.giftCardId ? 'gift-card' : 'coupon');
   if (targetKind === 'gift-card' && draft.giftCardId) {
     const price = await removeWixGiftCard(getWixMemberClient(), draft.cartId, draft.giftCardId);
@@ -189,6 +194,7 @@ export async function removeAppliedCodeFromDraft(
 
 /** The Wix-hosted payment URL for an already calculated draft cart. */
 export async function getWixCheckoutUrl(draft: WixCheckoutDraftState): Promise<string> {
+  const { getWixMemberClient } = await loadWixMemberClient();
   const { checkoutUrl } = await getWixBookingCheckoutUrl(getWixMemberClient(), draft.cartId);
   return checkoutUrl;
 }
@@ -198,5 +204,6 @@ export async function getWixCheckoutUrl(draft: WixCheckoutDraftState): Promise<s
  * payment page opens. See `buildWixConsentNote`. Throws the given localized message when Wix refuses.
  */
 export async function recordNoteOnWixDraft(draft: WixCheckoutDraftState, note: string, failureMessage: string): Promise<void> {
+  const { getWixMemberClient } = await loadWixMemberClient();
   await setWixCartNote(getWixMemberClient(), draft.cartId, note, failureMessage);
 }

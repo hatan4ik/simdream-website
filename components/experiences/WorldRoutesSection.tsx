@@ -6,8 +6,8 @@ import {
   ArrowRight, BookOpen, Clock, CloudLightning, Compass, Globe, GraduationCap,
   MapPin, Plane, Quote, Sparkles, Users, Video, Zap, type LucideIcon,
 } from 'lucide-react';
-import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
+import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
+import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
 import {
   ADVENTURES, EXPERIENCE_ROUTES_COPY, ROUTE_REGIONS, WORLD_ROUTES,
   countRouteAirports, type Adventure, type RouteRegion, type WorldRoute,
@@ -23,22 +23,6 @@ import type { AddonIconName } from '@/types';
 const ICONS: Record<AddonIconName, LucideIcon> = {
   Zap, CloudLightning, Compass, Globe, Video, BookOpen, Users, GraduationCap,
 };
-
-const CAPTAIN_60_PACKAGE =
-  SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-captain-60') ?? SIMULATOR_PACKAGES[2] ?? SIMULATOR_PACKAGES[0];
-
-function resolveTrioOffer(addonId: string) {
-  const promo = resolveMissionUpgradePromo({ pkg: CAPTAIN_60_PACKAGE, selectedAddonIds: [addonId], availableAddons: FLIGHT_ADDONS });
-  const totalMinutes = promo.isPromoActive ? promo.effectiveDurationMinutes : CAPTAIN_60_PACKAGE.durationMinutes;
-  const totalIls = promo.isPromoActive ? promo.promoSubtotalIls : CAPTAIN_60_PACKAGE.priceIls;
-  return {
-    totalMinutes,
-    totalIls,
-    upgradeDeltaIls: Math.max(0, totalIls - CAPTAIN_60_PACKAGE.priceIls),
-    savingsIls: promo.savingsIls,
-    anchorIls: promo.strikeOutAnchorSubtotalIls,
-  };
-}
 
 const addonFor = (route: WorldRoute) => (route.addonId ? FLIGHT_ADDONS.find((a) => a.id === route.addonId) : undefined);
 const requestHref = (route: WorldRoute) => `/book?${new URLSearchParams({ package: 'captains-command-60', route: route.id }).toString()}`;
@@ -67,7 +51,7 @@ export function WorldRoutesSection() {
   );
   const airportCount = countRouteAirports();
   const arrowFlip = isRTL ? 'rotate-180' : '';
-  const sampleTrioOffer = resolveTrioOffer('addon-extreme-airports');
+  const sampleTrioOffer = resolveWorldTrioOffer('addon-extreme-airports');
 
   return (
     <section id="world-routes" aria-labelledby="world-routes-title" className="space-y-10 scroll-mt-24">
@@ -150,7 +134,7 @@ export function WorldRoutesSection() {
               <h4 className="text-sm font-bold text-white">{copy.includedPillarTitle}</h4>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              {copy.includedPillarDesc}
+              {copy.includedPillarDesc(WORLD_ROUTES.filter((route) => !route.addonId).length)}
             </p>
           </div>
 
@@ -183,7 +167,7 @@ export function WorldRoutesSection() {
         {visibleRoutes.map((route) => {
           const text = route.copy[language] || route.copy.en;
           const addon = addonFor(route);
-          const trioOffer = addon ? resolveTrioOffer(addon.id) : null;
+          const trioOffer = addon ? resolveWorldTrioOffer(addon.id) : null;
           const Icon = ICONS[route.icon];
           const difficultyText = copy.difficultyLevels[route.difficulty];
           return (

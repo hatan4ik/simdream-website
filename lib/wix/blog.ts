@@ -200,10 +200,25 @@ export async function listWixBlogPosts(
       const parsed = queryBlogPostsResponseSchema.safeParse(raw);
       const posts = parsed.success ? parsed.data.posts.filter((post) => post.language === targetLang) : [];
       if (posts.length > 0) {
-        const localCorpus = await loadBlogPosts();
+        const needsLocalFallback = posts.some((p) => {
+          const groupMeta = p.translationId ? blogSlugMap.byTranslationId[p.translationId] : undefined;
+          if (!groupMeta?.localSlug) return false;
+          return (
+            !groupMeta.coverImage ||
+            !p.excerpt ||
+            !p.firstPublishedDate ||
+            !p.minutesToRead ||
+            !groupMeta.category ||
+            !groupMeta.ctaTarget
+          );
+        });
+        const localBySlug = needsLocalFallback
+          ? new Map((await loadBlogPosts()).map((post) => [post.slug, post] as const))
+          : null;
         return posts.map((p) => {
           const groupMeta = p.translationId ? blogSlugMap.byTranslationId[p.translationId] : undefined;
-          const localFallback = groupMeta?.localSlug ? getBlogPostBySlug(groupMeta.localSlug, localCorpus) : undefined;
+          const localFallback =
+            groupMeta?.localSlug && localBySlug ? localBySlug.get(groupMeta.localSlug) : undefined;
           const coverImage =
             groupMeta?.coverImage ||
             localFallback?.coverImage ||

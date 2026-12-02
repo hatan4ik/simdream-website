@@ -2,7 +2,7 @@
 
 import type { FlightAddon, FlightSlot, MissionUpgradePromo, SimulatorPackage } from '@/types';
 import type { Adventure, WorldRoute } from '@/lib/data/experience-routes';
-import { buildWixMissionNotes, presentManifestWithDraft, type WixBirthdayClaimPilot } from '@/lib/booking/client';
+import { buildWixMissionNotes, presentManifestWithDraft, resolveWixBookingTarget, type WixBirthdayClaimPilot } from '@/lib/booking/client';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import type { translations } from '@/lib/i18n/translations';
 import type { PilotDetails } from './use-pilot-details';
@@ -47,12 +47,12 @@ interface UseBookingPricingArgs {
 export function useBookingPricing(args: UseBookingPricingArgs) {
   const { manifestInput, selectedDate, pilot, activeRequestedRoute, activeAdventure, subtotalIls, upgradePromo, birthday, copy } = args;
   const { activePackage, selectedSlot, selectedAddons, scopedAddons } = manifestInput;
-  const useUpgradedWixPackage = Boolean(
-    upgradePromo?.isPromoActive && wixServiceIdFor(upgradePromo.effectivePackageId)
+  const { packageId: wixPackageId, addonIds: wixPaidAddonIds } = resolveWixBookingTarget(
+    activePackage.id,
+    selectedAddons,
+    upgradePromo,
+    (id) => Boolean(wixServiceIdFor(id))
   );
-  const wixPackageId = useUpgradedWixPackage && upgradePromo ? upgradePromo.effectivePackageId : activePackage.id;
-  const wixPaidAddonIds =
-    useUpgradedWixPackage && upgradePromo ? upgradePromo.standalonePaidAddonIds : selectedAddons;
   const adventureSummary = activeAdventure
     ? { id: activeAdventure.id, title: activeAdventure.copy.en.title }
     : undefined;

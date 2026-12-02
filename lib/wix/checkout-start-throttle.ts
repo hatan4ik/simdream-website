@@ -61,6 +61,22 @@ export async function throttleWixCheckoutStart(request: Request, scope: WixCheck
   }
 }
 
+/** Counts one attempt against an arbitrary non-IP subject (e.g. a normalized voucher code). */
+export async function throttleWixSubject(
+  scope: string,
+  subject: string,
+  limit: number,
+  windowSeconds = TEN_MINUTES
+): Promise<RateLimitDecision> {
+  const rule: RateLimitRule = { scope, subject, limit, windowSeconds };
+  try {
+    return await consumeRateLimit(rule);
+  } catch (error) {
+    if (!(error instanceof RateLimitUnavailableError)) console.error('Wix subject rate limiter failed', error);
+    return fallbackLimiter.consume(rule);
+  }
+}
+
 /** The 429 a refused checkout start or code verification gets. */
 export function wixCheckoutThrottledResponse(
   decision: RateLimitDecision,

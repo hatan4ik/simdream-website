@@ -170,10 +170,28 @@ const listTimeSlotsResponse = z
   })
   .loose();
 
-/** Every Bookings service on the headless site (one page; the catalog is far below 100). */
+const WIX_SERVICES_CACHE_TTL_MS = 5 * 60 * 1_000;
+let cachedWixServices: { expiresAtMs: number; services: WixService[] } | null = null;
+let inFlightWixServices: Promise<WixService[]> | null = null;
+
+/** Every Bookings service on the headless site (one page; cached 5 minutes per isolate with in-flight deduplication). */
 export async function listWixServices(): Promise<WixService[]> {
-  const data = await wixPost(QUERY_SERVICES_URL, { query: { paging: { limit: 100 } } }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
-  return queryServicesResponse.parse(data).services;
+  if (cachedWixServices && Date.now() < cachedWixServices.expiresAtMs) {
+    return cachedWixServices.services;
+  }
+  if (inFlightWixServices) return inFlightWixServices;
+  const load = (async () => {
+    const data = await wixPost(QUERY_SERVICES_URL, { query: { paging: { limit: 100 } } }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
+    const services = queryServicesResponse.parse(data).services;
+    cachedWixServices = { expiresAtMs: Date.now() + WIX_SERVICES_CACHE_TTL_MS, services };
+    return services;
+  })();
+  inFlightWixServices = load;
+  try {
+    return await load;
+  } finally {
+    if (inFlightWixServices === load) inFlightWixServices = null;
+  }
 }
 
 export interface AvailabilityWindow {

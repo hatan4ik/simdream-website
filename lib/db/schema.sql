@@ -388,6 +388,7 @@ DROP POLICY IF EXISTS "Users can view own flight logs" ON public.flight_logs;
 DROP POLICY IF EXISTS "Admins can manage flight logs" ON public.flight_logs;
 
 REVOKE ALL ON public.bookings, public.gift_vouchers, public.corporate_inquiries, public.ground_school_inquiries, public.flight_logs, public.google_reviews_snapshot, public.refund_requests, public.security_rate_limits FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.redeem_gift_voucher(TEXT, NUMERIC) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.redeem_gift_voucher(TEXT, NUMERIC) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.redeem_gift_voucher(TEXT, NUMERIC) TO service_role;
 REVOKE ALL ON FUNCTION public.consume_rate_limit(TEXT, TEXT, INTEGER, INTEGER) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.consume_rate_limit(TEXT, TEXT, INTEGER, INTEGER) TO service_role;

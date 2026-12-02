@@ -250,36 +250,36 @@ async function createBookingFromRequest(
   const memberId = memberIdForBooking(authenticatedMember, input.pilotEmail);
   if (authenticatedMember && memberId) await dependencies.repository.ensureMemberProfile(authenticatedMember);
 
-  // A concurrent purchase of the same departure loses at the database exclusion constraint.
-  const booking = await conflictsAsCheckoutErrors(dependencies.repository.createBooking({
-    userId: memberId,
-    packageId: pkg.id,
-    packageTitle: sanitizePackageTitle(pkg.title),
-    durationMinutes: manifest.totalDurationMinutes,
-    bookingDate: input.bookingDate,
-    startTime: input.startTime,
-    endTime: manifest.effectiveEndTime,
-    pilotName: input.pilotName,
-    pilotEmail: input.pilotEmail,
-    pilotPhone: input.pilotPhone,
-    experienceLevel: input.experienceLevel,
-    addons: addonIds,
-    requestedRouteId: requestedRoute?.id,
+  const bookingDraft = {
+    userId: memberId, packageId: pkg.id, packageTitle: sanitizePackageTitle(pkg.title),
+    durationMinutes: manifest.totalDurationMinutes, bookingDate: input.bookingDate,
+    startTime: input.startTime, endTime: manifest.effectiveEndTime,
+    pilotName: input.pilotName, pilotEmail: input.pilotEmail, pilotPhone: input.pilotPhone,
+    experienceLevel: input.experienceLevel, addons: addonIds, requestedRouteId: requestedRoute?.id,
     subtotalIls: manifest.subtotalIls,
-    // `discountIls` is everything off the subtotal: the birthday discount plus the voucher cover.
     discountIls: birthdayDiscountIls + (isVoucherPayment ? payableIls : 0),
-    totalIls: isVoucherPayment ? 0 : payableIls,
-    voucherCode: voucher?.code,
+    totalIls: isVoucherPayment ? 0 : payableIls, voucherCode: voucher?.code,
     // Data minimisation: month and day only, never the year or the full date.
-    pilotBirthdayMonth: extras.birthday.birthday.month,
-    pilotBirthdayDay: extras.birthday.birthday.day,
-    birthdayDiscountIls,
-    consentRecord: extras.consentRecord,
-    status: isVoucherPayment ? 'confirmed' : 'pending',
-    paymentStatus: isVoucherPayment ? 'paid' : 'pending',
-    paymentMethod: isVoucherPayment ? 'voucher' : 'stripe',
+    pilotBirthdayMonth: extras.birthday.birthday.month, pilotBirthdayDay: extras.birthday.birthday.day,
+    birthdayDiscountIls, consentRecord: extras.consentRecord,
+    status: (isVoucherPayment ? 'confirmed' : 'pending') as 'confirmed' | 'pending',
+    paymentStatus: (isVoucherPayment ? 'paid' : 'pending') as 'paid' | 'pending',
+    paymentMethod: (isVoucherPayment ? 'voucher' : 'stripe') as 'voucher' | 'stripe',
     notes: input.notes,
-  }));
+  };
+
+  if (voucher && dependencies.repository.createVoucherBookingAtomic) {
+    const atomicBooking = await conflictsAsCheckoutErrors(
+      dependencies.repository.createVoucherBookingAtomic(bookingDraft, voucher.code, payableIls)
+    );
+    if (atomicBooking) {
+      await dependencies.confirmations.sendBookingConfirmation(atomicBooking).catch(console.error);
+      return { kind: 'created', booking: atomicBooking, isVoucherPayment };
+    }
+  }
+
+  // A concurrent purchase of the same departure loses at the database exclusion constraint.
+  const booking = await conflictsAsCheckoutErrors(dependencies.repository.createBooking(bookingDraft));
 
   if (voucher) {
     await redeemVoucherOrRollback(dependencies.repository, booking.id, voucher.code, payableIls);

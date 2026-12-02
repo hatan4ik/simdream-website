@@ -1,4 +1,5 @@
 import type { FlightAddon, MissionUpgradePromo, PackageCategory, SimulatorPackage } from '@/types';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
 /** Maximum time-extending mission upgrades / World Trios allowed in one recreational session. */
 export const MAX_MISSION_ADDONS = 2;
@@ -233,6 +234,35 @@ export function resolveMissionUpgradePromo(
     discountPercent,
     bundledMissionAddonIds,
     standalonePaidAddonIds,
+  };
+}
+
+export interface WorldTrioOfferSummary {
+  totalMinutes: number;
+  totalIls: number;
+  upgradeDeltaIls: number;
+  savingsIls: number;
+  anchorIls: number;
+}
+
+const CAPTAIN_60_CATALOG_PACKAGE: SimulatorPackage =
+  SIMULATOR_PACKAGES.find((pkg) => pkg.id === CAPTAIN_60_PACKAGE_ID) ?? SIMULATOR_PACKAGES[2] ?? SIMULATOR_PACKAGES[0];
+
+/** Computes the canonical 60m -> 90m promotional offer for any bookable World Trio add-on id. */
+export function resolveWorldTrioOffer(addonId: string): WorldTrioOfferSummary {
+  const promo = resolveMissionUpgradePromo({
+    pkg: CAPTAIN_60_CATALOG_PACKAGE,
+    selectedAddonIds: [addonId],
+    availableAddons: FLIGHT_ADDONS,
+  });
+  const totalMinutes = promo.isPromoActive ? promo.effectiveDurationMinutes : CAPTAIN_60_CATALOG_PACKAGE.durationMinutes;
+  const totalIls = promo.isPromoActive ? promo.promoSubtotalIls : CAPTAIN_60_CATALOG_PACKAGE.priceIls;
+  return {
+    totalMinutes,
+    totalIls,
+    upgradeDeltaIls: Math.max(0, totalIls - CAPTAIN_60_CATALOG_PACKAGE.priceIls),
+    savingsIls: promo.savingsIls,
+    anchorIls: promo.strikeOutAnchorSubtotalIls,
   };
 }
 

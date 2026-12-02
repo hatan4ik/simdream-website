@@ -284,10 +284,6 @@ class SimDreamStore {
     return this.updateBooking(id, { status });
   }
 
-  async updateBookingTime(id: string, startTime: string): Promise<Booking | undefined> {
-    return this.updateBooking(id, { startTime });
-  }
-
   async cancelPendingBooking(id: string): Promise<Booking | undefined> {
     if (!this.production) {
       const booking = (await this.getMemory()).bookings.find((item) => item.id === id);

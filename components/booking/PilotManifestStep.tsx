@@ -5,9 +5,11 @@ import { ChevronLeft } from 'lucide-react';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { SlotAdjustment } from '@/lib/booking/client';
 import { CheckoutSubmit } from './CheckoutSubmit';
 import { OrderSummary } from './OrderSummary';
 import { PilotManifestForm } from './PilotManifestForm';
+import { SlotAdjustmentBanner } from './SlotAdjustmentBanner';
 import { VoucherRedeem } from './VoucherRedeem';
 import type { BookingVoucher, PilotDetails } from './hooks';
 
@@ -21,6 +23,9 @@ interface PilotManifestStepProps {
   manifest: MissionManifestCalculation;
   selectedDate: string;
   selectedSlot: FlightSlot | null;
+  slotAdjustment?: SlotAdjustment | null;
+  onChangeSlotTime?: () => void;
+  isSwitchingGrid?: boolean;
   selectedAddonIds: string[];
   /** The localized catalog the selected add-on ids are resolved against. */
   addons: FlightAddon[];
@@ -60,6 +65,9 @@ export function PilotManifestStep({
   manifest,
   selectedDate,
   selectedSlot,
+  slotAdjustment = null,
+  onChangeSlotTime,
+  isSwitchingGrid = false,
   selectedAddonIds,
   addons,
   onRemoveAddon,
@@ -86,6 +94,7 @@ export function PilotManifestStep({
       />
 
       <div className="lg:col-span-5 space-y-6 sticky top-[var(--site-chrome-offset)]">
+        <SlotAdjustmentBanner adjustment={slotAdjustment} onChangeTime={onChangeSlotTime} />
         <OrderSummary
           packageId={packageId}
           manifest={manifest}
@@ -109,6 +118,7 @@ export function PilotManifestStep({
           {agreements}
           <CheckoutSubmit
             isSubmitting={isSubmitting}
+            disabled={isSwitchingGrid}
             totalIls={displayTotalAmount}
             canUseWixNativeCheckout={canUseWixNativeCheckout}
             subscriptionCheckout={subscriptionCheckout}

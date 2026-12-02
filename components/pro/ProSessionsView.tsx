@@ -1,30 +1,15 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
 import {
-  Clock,
-  Award,
-  ArrowRight,
-  Compass,
-  ShieldCheck,
-  Gauge,
-  Users,
-  Radio,
-  Sparkles,
-  ExternalLink,
-  ChevronDown,
-  Loader2,
-  TrendingUp,
-  CheckCircle2,
+  Clock, Award, ArrowRight, Compass, ShieldCheck, Gauge, Users, Radio,
+  Sparkles, ExternalLink, ChevronDown, Loader2, TrendingUp, CheckCircle2,
 } from 'lucide-react';
-import { type Language, type LocalizedRecord } from '@/lib/i18n/translations';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { getSubscriptionPassFinancials, PRO_SUBSCRIPTION_PASSES } from '@/lib/data/subscription-passes';
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
@@ -84,11 +69,21 @@ export function ProSessionsView() {
 
         {/* Primary Booking & Information Actions */}
         <div className="flex flex-row flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2">
-          <Link href="/book?package=airline-prep-90-pro">
-            <Button size="lg">{copy.heroCtaPrimary}</Button>
+          <Link
+            href="/book?package=airline-prep-90-pro"
+            data-ui-control="button"
+            data-button-variant="primary"
+            className={buttonClassName('primary', 'lg')}
+          >
+            {copy.heroCtaPrimary}
           </Link>
-          <a href="#why-prep">
-            <Button variant="outline" size="lg">{copy.heroCtaSecondary}</Button>
+          <a
+            href="#why-prep"
+            data-ui-control="button"
+            data-button-variant="outline"
+            className={buttonClassName('outline', 'lg')}
+          >
+            {copy.heroCtaSecondary}
           </a>
         </div>
 
@@ -187,28 +182,33 @@ export function ProSessionsView() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-            <Link href="/book?package=airline-prep-90-pro" className="w-full sm:w-auto">
-              <Button
-                variant="primary"
-                size="lg"
-                className="w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300"
-              >
-                <span>{copy.bookDirectCta(priceForSlug('airline-prep-90-pro'))}</span>
-                <ArrowRight className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
-              </Button>
+            <Link
+              href="/book?package=airline-prep-90-pro"
+              data-ui-control="button"
+              data-button-variant="primary"
+              className={buttonClassName('primary', 'lg', 'w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300')}
+            >
+              <span>{copy.bookDirectCta(priceForSlug('airline-prep-90-pro'))}</span>
+              <ArrowRight className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
             </Link>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <Link href="/book?package=airline-prep-60-pro">
-              <Button variant="secondary" size="sm" className="font-mono text-xs">
-                <span>{copy.bookDirect60(priceForSlug('airline-prep-60-pro'))}</span>
-              </Button>
+            <Link
+              href="/book?package=airline-prep-60-pro"
+              data-ui-control="button"
+              data-button-variant="secondary"
+              className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
+            >
+              <span>{copy.bookDirect60(priceForSlug('airline-prep-60-pro'))}</span>
             </Link>
-            <Link href="/book?package=airline-assessment-prep">
-              <Button variant="secondary" size="sm" className="font-mono text-xs">
-                <span>{copy.bookDirect120(priceForSlug('airline-assessment-prep'))}</span>
-              </Button>
+            <Link
+              href="/book?package=airline-assessment-prep"
+              data-ui-control="button"
+              data-button-variant="secondary"
+              className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
+            >
+              <span>{copy.bookDirect120(priceForSlug('airline-assessment-prep'))}</span>
             </Link>
           </div>
 
@@ -286,20 +286,18 @@ export function ProSessionsView() {
                 </div>
 
                 <div className="pt-4 space-y-2.5">
-                  <Link href={`/book?package=${pkg.slug}`}>
-                    <Button
-                      variant={isRecommended ? 'primary' : 'secondary'}
-                      className={`w-full font-bold justify-between ${
-                        isRecommended
-                          ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300'
-                          : ''
-                      }`}
-                    >
-                      <span>
-                        {copy.bookBtn(pkg.title, price)}
-                      </span>
-                      <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-                    </Button>
+                  <Link
+                    href={`/book?package=${pkg.slug}`}
+                    data-ui-control="button"
+                    data-button-variant={isRecommended ? 'primary' : 'secondary'}
+                    className={buttonClassName(
+                      isRecommended ? 'primary' : 'secondary',
+                      'md',
+                      `w-full font-bold justify-between ${isRecommended ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300' : ''}`
+                    )}
+                  >
+                    <span>{copy.bookBtn(pkg.title, price)}</span>
+                    <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
                   </Link>
 
                   <div className="text-center pt-1">
@@ -464,15 +462,11 @@ export function ProSessionsView() {
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <Link href="/experiences">
-            <Button variant="secondary" size="sm">
-              <span>{copy.b2cBtn}</span>
-            </Button>
+          <Link href="/experiences" data-ui-control="button" data-button-variant="secondary" className={buttonClassName('secondary', 'sm')}>
+            <span>{copy.b2cBtn}</span>
           </Link>
-          <Link href="/workshops">
-            <Button variant="outline" size="sm">
-              <span>{copy.b2bBtn}</span>
-            </Button>
+          <Link href="/workshops" data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'sm')}>
+            <span>{copy.b2bBtn}</span>
           </Link>
         </div>
       </section>

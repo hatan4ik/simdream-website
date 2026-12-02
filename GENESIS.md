@@ -5,7 +5,7 @@ The **single canonical architecture and reconstruction document** for this repos
 - **Phase 1, codebase analysis**: what the system is, how it is built, and why.
 - **Phase 2, the Genesis Prompt**: a self-contained prompt that instructs an AI coding agent to rebuild this exact system from scratch.
 
-<!-- GENESIS-SOURCE-FINGERPRINT: sha256:cb8031224ab073a2ba981c5712037825205bdf0159966f51240f292174d41886 -->
+<!-- GENESIS-SOURCE-FINGERPRINT: sha256:929a492f6df8659724941771e7cf79c2b2a50d3e1628e1b16e6f103959df301b -->
 
 ## Verification contract
 
@@ -277,7 +277,7 @@ Add 3 curated one-click combos. Localize every package and add-on in all seven l
 
   Never offer a departure that would leave an unsellable gap ("anti-gap"/zero-waste tiling).
 - **Departed slots**: `closeDepartedSlots()` closes any departure at or before the current **Israel** minute (`lib/scheduler/israel-clock.ts`, exporting cached `Intl` helpers `israelWallClock()`, `israelOffsetMs()`, and `israelDateMinutes()` for `Asia/Jerusalem`, DST-correct), whatever the server time zone.
-- **Pricing & Promotional Tier Bump-Up (`lib/scheduler/mission-upgrade-promo.ts`)**: `packagePriceForSlot()` resolves catalog pricing; `calculateMissionManifest()` totals the package and add-ons via `resolveMissionUpgradePromo()` and rejects add-ons that would run past the next booking or window close. Recreational sessions cap time-extending mission add-ons (`isMissionAddon()`, `countSelectedMissionAddons()`, `isMissionAddonCapReached()`) at 2 (Extra Seat `durationMinutes === 0` is excluded from the cap and adds +₪90 cleanly): 1 mission add-on bumps 30m→60m (₪690), 45m/60m→90m (₪850), 90m/120m→120m (₪1,200); 2 mission add-ons bump any consumer base to `pkg-grand-120` (120m, ₪1,200, ≥15% OFF anchor `₪1,412`), with `resolveUpgradedDurationMinutes()`, `computeEffectiveMissionDuration()`, `canUpgradedDurationFit()`, and `previewAddonUpgrade()` powering slot checks, server checkout, Wix cart checkout, and UI upgrade previews.
+- **Pricing & Promotional Tier Bump-Up (`lib/scheduler/mission-upgrade-promo.ts`)**: `packagePriceForSlot()` resolves catalog pricing; `calculateMissionManifest()` totals the package and add-ons via `resolveMissionUpgradePromo()` (with `resolveWorldTrioOffer()` summarizing 60m→90m World Trio promos for `/experiences`) and rejects add-ons that would run past the next booking or window close. Recreational sessions cap time-extending mission add-ons (`isMissionAddon()`, `countSelectedMissionAddons()`, `isMissionAddonCapReached()`) at 2 (Extra Seat `durationMinutes === 0` is excluded from the cap and adds +₪90 cleanly): 1 mission add-on bumps 30m→60m (₪690), 45m/60m→90m (₪850), 90m/120m→120m (₪1,200); 2 mission add-ons bump any consumer base to `pkg-grand-120` (120m, ₪1,200, ≥15% OFF anchor `₪1,412`), with `resolveUpgradedDurationMinutes()`, `computeEffectiveMissionDuration()`, `canUpgradedDurationFit()`, and `previewAddonUpgrade()` powering slot checks, server checkout, Wix cart checkout, and UI upgrade previews.
 - **Building blocks** (keep these as small, separately tested functions):
   - time: `timeToMinutes()`, `minutesToTime()`, `addMinutesToTime()`, and the Israel clock's `israelToday()`, `israelMinutesNow()`, `hasDeparted()`; the member dashboard, the live facility status and the reviews snapshot window read Israel's date and minute from that clock rather than formatting `Asia/Jerusalem` themselves, and `tests/unit/israel-clock.test.ts` holds its DST and midnight cases;
   - booking horizon (`lib/scheduler/booking-horizon.ts`): `maxBookableDate()` is the same calendar date one year after today's Israel date (a leap day rolls back to 28 February), `isBeyondBookingHorizon()` and `clampToBookingHorizon()` apply it; the checkout service and `GET /api/slots` reject a later date with HTTP 400, so the limit never depends on the browser;
@@ -721,7 +721,7 @@ CREATE TABLE public.refund_requests (
 CREATE INDEX refund_requests_status_submitted_idx ON public.refund_requests (status, submitted_at DESC);
 ```
 
-Ship the schema as `lib/db/schema.sql` for new projects and as ordered, reviewed migrations for existing ones: `001_production_hardening.sql`, `002_member_accounts.sql`, `003_exact_pilot_email_matching.sql`, `004_confirmation_outbox.sql`, `005_security_rate_limits.sql`, `006_discovery_flight_30_minutes.sql`, `007_requested_route_intent.sql`, `008_gift_card_design.sql`, `009_google_reviews_snapshot.sql`, `010_ground_school_inquiries.sql`, `011_refund_requests.sql`, `012_booking_consent_birthday.sql`, `013_booking_hosted_checkout.sql`.
+Ship the schema as `lib/db/schema.sql` for new projects and as ordered, reviewed migrations for existing ones: `001_production_hardening.sql`, `002_member_accounts.sql`, `003_exact_pilot_email_matching.sql`, `004_confirmation_outbox.sql`, `005_security_rate_limits.sql`, `006_discovery_flight_30_minutes.sql`, `007_requested_route_intent.sql`, `008_gift_card_design.sql`, `009_google_reviews_snapshot.sql`, `010_ground_school_inquiries.sql`, `011_refund_requests.sql`, `012_booking_consent_birthday.sql`, `013_booking_hosted_checkout.sql`, `014_atomic_voucher_and_hold_sweep.sql`.
 
 ### FILE STRUCTURE
 

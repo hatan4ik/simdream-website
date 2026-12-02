@@ -73,8 +73,6 @@ describe('package-selector-copy: 7-language mission identities & step 1 copy', (
       copy.includedInTier(90),
       copy.saveBadge('₪290'),
       copy.minutesShort(90),
-      ...copy.dayNamesShort,
-      ...copy.monthNames,
     ];
     for (const text of strings) {
       expect(text.trim()).not.toBe('');

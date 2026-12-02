@@ -183,6 +183,23 @@ describe('requireAdmin: cross-origin mutations', () => {
     expect(await requireAdmin(adminRequest(adminHeaders({ origin: TEST_ORIGIN }), 'POST'))).toBeNull();
   });
 
+  it('rejects a cross-subdomain same-site Wix preview Origin on admin mutations', async () => {
+    const { requireAdmin } = await loadGuard();
+    const canonicalHost = 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+    const previewOrigin = `https://9prbxd-${canonicalHost}`;
+    const req = new Request(`https://${canonicalHost}/api/bookings`, {
+      method: 'PATCH',
+      headers: adminHeaders({
+        host: canonicalHost,
+        origin: previewOrigin,
+        'sec-fetch-site': 'same-site',
+      }),
+    });
+    const response = await requireAdmin(req);
+    expect(response).not.toBeNull();
+    expect(response!.status).toBe(403);
+  });
+
   it('allows a mutation without an Origin header, as sent by operations scripts', async () => {
     const { requireAdmin } = await loadGuard();
     expect(await requireAdmin(adminRequest(adminHeaders(), 'PATCH'))).toBeNull();

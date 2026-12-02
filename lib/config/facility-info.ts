@@ -260,33 +260,3 @@ export const ROUTE_ORIGIN_PRESETS: RouteOriginPreset[] = [
       'סעו באיילון צפון (כביש 20) ← צאו במחלף לה גווארדיה / יצחק שדה ← פנו לרחוב גרשון ש"ץ 36.',
   },
 ];
-
-/**
- * Haversine distance & ETA algorithm from user's live GPS coordinates to Gershon Shatz 36
- */
-export function calculateDynamicRouteFromCoords(lat: number, lng: number) {
-  const R = 6371; // Earth radius km
-  const dLat = ((FACILITY_INFO.coordinates.lat - lat) * Math.PI) / 180;
-  const dLng = ((FACILITY_INFO.coordinates.lng - lng) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat * Math.PI) / 180) *
-      Math.cos((FACILITY_INFO.coordinates.lat * Math.PI) / 180) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  const straightLineKm = R * c;
-  // Road network tortuosity factor (~1.32x urban grid)
-  const roadDistanceKm = Math.max(0.2, Math.round(straightLineKm * 1.32 * 10) / 10);
-
-  const walkingMinutes = Math.max(2, Math.round((roadDistanceKm / 4.8) * 60));
-  const drivingMinutes = Math.max(3, Math.round((roadDistanceKm / 28) * 60 + 4));
-  const transitMinutes = Math.max(5, Math.round((roadDistanceKm / 22) * 60 + 5));
-
-  return {
-    roadDistanceKm,
-    walkingMinutes,
-    drivingMinutes,
-    transitMinutes,
-  };
-}

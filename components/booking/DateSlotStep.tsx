@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronRight } from 'lucide-react';
-import type { MissionManifestCalculation, SimulatorPackage } from '@/types';
+import type { FlightAddon, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { KantorovichCalendarScheduler } from '@/components/scheduler/KantorovichCalendarScheduler';
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
@@ -18,6 +18,9 @@ interface DateSlotStepProps {
   packages: SimulatorPackage[];
   onSelectPackage: (pkg: SimulatorPackage) => void;
   manifest: MissionManifestCalculation;
+  selectedAddonIds?: readonly string[];
+  addons?: readonly FlightAddon[];
+  onClearDurationAddons?: () => void;
   isNoiseFreeBooking: boolean;
   /** True when the flow skips Step 2 by default (noise-free OR preselected World Trio fast-track). */
   skipAddonsStep?: boolean;
@@ -33,6 +36,9 @@ export function DateSlotStep({
   packages,
   onSelectPackage,
   manifest,
+  selectedAddonIds,
+  addons,
+  onClearDurationAddons,
   isNoiseFreeBooking,
   skipAddonsStep = isNoiseFreeBooking,
   missionLockedSummary = null,
@@ -71,13 +77,15 @@ export function DateSlotStep({
         slots={schedule.missionCompatibleSlots}
         selectedSlot={selectedSlot}
         onSelectSlot={schedule.setSelectedSlot}
-        efficiencyReport={schedule.efficiencyReport}
         durationAvailability={schedule.durationAvailability}
         loading={schedule.loadingSlots}
         slotsLoadFailed={schedule.slotsLoadFailed}
         onRetrySlots={schedule.reloadSlots}
         effectiveSlotDurationMinutes={isPromoActive ? totalDurationMinutes : undefined}
-        effectiveSlotPriceIls={isPromoActive ? subtotal : undefined}
+        effectiveSlotPriceIls={isPromoActive || manifest.addonsPriceIls > 0 ? subtotal : undefined}
+        selectedAddonIds={selectedAddonIds}
+        addons={addons}
+        onClearDurationAddons={onClearDurationAddons}
         missionLockedSummary={missionLockedSummary}
       />
 

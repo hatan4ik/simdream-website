@@ -98,7 +98,11 @@ export function isReceivingOrigin(request: Request, origin: string): boolean {
   try {
     const parsed = new URL(origin);
     const origins = receivingOrigins(request);
-    return origins.has(parsed.origin) || isWixPreviewOfReceivingOrigin(origins, parsed);
+    if (origins.has(parsed.origin)) return true;
+    // Preview-prefix relaxation only applies to browser same-origin requests whose Host was
+    // rewritten by Wix's edge; cross-subdomain (`same-site`) requests from an older preview
+    // must never bypass CSRF checks against the canonical origin or admin routes.
+    return request.headers.get('sec-fetch-site') === 'same-origin' && isWixPreviewOfReceivingOrigin(origins, parsed);
   } catch {
     return false;
   }

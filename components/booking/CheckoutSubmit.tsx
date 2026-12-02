@@ -7,6 +7,8 @@ import { useLanguage } from '@/lib/i18n/language-context';
 
 interface CheckoutSubmitProps {
   isSubmitting: boolean;
+  /** Disables submit while a duration-grid refresh is in flight so checkout never posts a stale slot. */
+  disabled?: boolean;
   /** The payable total shown on the button. */
   totalIls: number;
   /** Payment completes on the Wix-hosted checkout instead of Stripe. */
@@ -16,7 +18,13 @@ interface CheckoutSubmitProps {
 }
 
 /** The submit button of the booking form (it submits the surrounding `<form>`) and the secure-payment notice. */
-export function CheckoutSubmit({ isSubmitting, totalIls, canUseWixNativeCheckout, subscriptionCheckout }: CheckoutSubmitProps) {
+export function CheckoutSubmit({
+  isSubmitting,
+  disabled = false,
+  totalIls,
+  canUseWixNativeCheckout,
+  subscriptionCheckout,
+}: CheckoutSubmitProps) {
   const { t } = useLanguage();
   return (
     <>
@@ -24,6 +32,7 @@ export function CheckoutSubmit({ isSubmitting, totalIls, canUseWixNativeCheckout
         type="submit"
         size="lg"
         isLoading={isSubmitting}
+        disabled={disabled || isSubmitting}
         className="w-full"
       >
         <CreditCard className="w-5 h-5" />

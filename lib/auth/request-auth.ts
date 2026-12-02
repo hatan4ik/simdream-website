@@ -2,6 +2,7 @@ import 'server-only';
 
 import { isProduction } from '@/lib/config/server-env';
 import { getSupabaseAdmin } from '@/lib/db/supabase-admin';
+import { AUTH_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import type { VerifiedMemberIdentity } from './member-ownership';
 import { getWixMemberIdentity } from '@/lib/wix/member-auth';
 
@@ -26,16 +27,28 @@ export async function requireAuthenticatedUser(request: Request): Promise<Authen
   if (!token) return null;
   const supabase = getSupabaseAdmin();
   if (supabase && COMPACT_JWT.test(token)) {
-    const { data, error } = await supabase.auth.getUser(token);
-    if (!error && data.user?.email) {
-      const rawName = data.user.user_metadata?.full_name ?? data.user.user_metadata?.name;
-      return {
-        id: data.user.id,
-        email: data.user.email,
-        emailVerified: Boolean(data.user.email_confirmed_at),
-        fullName: typeof rawName === 'string' ? rawName.trim().slice(0, 120) : undefined,
-        provider: 'supabase',
-      };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const outcome = await Promise.race([
+        supabase.auth.getUser(token),
+        new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), AUTH_READ_TIMEOUT_MS);
+        }),
+      ]);
+      if (outcome && !outcome.error && outcome.data.user?.email) {
+        const rawName = outcome.data.user.user_metadata?.full_name ?? outcome.data.user.user_metadata?.name;
+        return {
+          id: outcome.data.user.id,
+          email: outcome.data.user.email,
+          emailVerified: Boolean(outcome.data.user.email_confirmed_at),
+          fullName: typeof rawName === 'string' ? rawName.trim().slice(0, 120) : undefined,
+          provider: 'supabase',
+        };
+      }
+    } catch {
+      // Stalled or unreachable Supabase Auth degrades cleanly to Wix member check / guest.
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 

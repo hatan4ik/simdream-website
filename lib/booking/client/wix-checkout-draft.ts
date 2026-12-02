@@ -1,5 +1,30 @@
-import type { FlightAddon, MissionManifestCalculation } from '@/types';
+import type { FlightAddon, MissionManifestCalculation, MissionUpgradePromo } from '@/types';
 import { WIX_CART_NOTE_MAX_LENGTH } from './wix-consent-note';
+
+/**
+ * Resolves the effective Wix package id and standalone paid add-ons for a recreational mission
+ * when a promotional tier bump-up promotes the booking to a mapped Wix package (e.g. 60m -> 90m).
+ * Shared by slot queries (`useBookingSchedule`) and cart drafts (`useBookingPricing`) so both
+ * always agree on the Wix target service.
+ */
+export function resolveWixBookingTarget(
+  basePackageId: string,
+  selectedAddonIds: readonly string[],
+  upgradePromo: MissionUpgradePromo | undefined,
+  isWixMapped: (packageId: string) => boolean
+): { packageId: string; addonIds: readonly string[]; usesUpgradedWixPackage: boolean } {
+  const usesUpgradedWixPackage = Boolean(
+    upgradePromo?.isPromoActive && isWixMapped(upgradePromo.effectivePackageId)
+  );
+  if (usesUpgradedWixPackage && upgradePromo) {
+    return {
+      packageId: upgradePromo.effectivePackageId,
+      addonIds: upgradePromo.standalonePaidAddonIds,
+      usesUpgradedWixPackage: true,
+    };
+  }
+  return { packageId: basePackageId, addonIds: selectedAddonIds, usesUpgradedWixPackage: false };
+}
 
 /** An unpaid, visitor-owned Wix cart reused between coupon validation and checkout. */
 export type WixCheckoutCodeKind = 'coupon' | 'gift-card';

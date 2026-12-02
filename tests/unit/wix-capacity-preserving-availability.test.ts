@@ -263,4 +263,22 @@ describe('Wix capacity-preserving availability', () => {
     const afternoon = offered.filter((c) => c.startMinutes >= 12 * 60);
     expect(afternoon[0]?.startTime).toBe('12:15');
   });
+
+  it('validates late-afternoon pkg-promo-45 duration-addon starts ending past 18:45 against overall dayClose', () => {
+    const availability = [
+      ...normalizeWixAvailability('pkg-promo-45', fiveMinuteRaster(10 * 60, 18 * 60, 45)),
+      ...normalizeWixAvailability('pkg-captain-60', fiveMinuteRaster(10 * 60, 21 * 60, 60)),
+    ];
+    // After a 16:00–17:45 confirmed booking, 18:00 is the on-cadence start; extended by a 45m
+    // duration add-on it finishes at 19:30, past promo's 18:45 base cap but inside dayClose (22:00).
+    const accepted = filterCapacityPreservingStarts({
+      selectedPackageId: 'pkg-promo-45',
+      date: DATE,
+      availability,
+      selectedCandidates: normalizeWixAvailability('pkg-promo-45', [slot('18:00', '19:30', DATE)]),
+      confirmedBookings: [occupied(16 * 60, 17 * 60 + 45)],
+    });
+
+    expect(accepted.map((c) => c.startTime)).toEqual(['18:00']);
+  });
 });

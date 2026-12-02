@@ -1,7 +1,6 @@
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import type { Language } from '@/lib/i18n/translations';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
-import { getWixMemberClient } from '@/lib/wix/member-client';
 import { wixSubscriptionBookingPackageForPlan } from '@/lib/wix/subscription-redemption';
 
 export type WixSubscriptionBookingCopy = (typeof WIX_SUBSCRIPTION_BOOKING_COPY)['en'];
@@ -33,6 +32,7 @@ interface WixSlotCheckoutResponse {
  */
 export async function startWixSubscriptionCheckout(input: WixSubscriptionCheckoutInput): Promise<void> {
   const { copy } = input;
+  const { getWixMemberClient } = await import('@/lib/wix/member-client');
   const wixClient = getWixMemberClient();
   if (!wixClient.auth.loggedIn()) {
     await input.signIn(window.location.href);

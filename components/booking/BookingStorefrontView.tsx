@@ -1,9 +1,15 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import type { MissionManifestCalculation } from '@/types';
-import { AmazonFlightStorefront } from '@/components/scheduler/AmazonFlightStorefront';
 import { BookingAccountNotice } from './BookingAccountNotice';
+import { BookingLoadingFallback } from './BookingLoadingFallback';
 import type { BookingExtraSlots } from './booking-extra-slots';
+
+const AmazonFlightStorefront = dynamic(
+  () => import('@/components/scheduler/AmazonFlightStorefront').then((mod) => mod.AmazonFlightStorefront),
+  { loading: () => <BookingLoadingFallback /> }
+);
 import type {
   AddonControls,
   BookingCheckout,
@@ -62,12 +68,14 @@ export function BookingStorefrontView({
       onSelectSlot={schedule.setSelectedSlot}
       durationAvailability={schedule.durationAvailability}
       loadingSlots={schedule.loadingSlots}
+      isSwitchingGrid={schedule.isSwitchingGrid}
       slotsLoadFailed={schedule.slotsLoadFailed}
       onRetrySlots={schedule.reloadSlots}
       addons={selection.scopedAddons}
       selectedAddons={selection.selectedAddons}
       onToggleAddon={addonControls.toggleAddon}
       onSetAddons={addonControls.setAddons}
+      onClearDurationAddons={addonControls.clearDurationAddons}
       manifest={displayManifest}
       pilotName={pilot.pilotName}
       onChangePilotName={pilot.setPilotName}

@@ -99,7 +99,6 @@ describe('the calendar while departures load', () => {
           slots: [],
           selectedSlot: null,
           onSelectSlot: () => undefined,
-          efficiencyReport: null,
           durationAvailability: {},
           loading,
         })

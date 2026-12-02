@@ -9,7 +9,7 @@ import { BookingWeekPager } from '@/components/scheduler/BookingWeekPager';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
 import { PackageSelectorStrip, type MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { useSchedulerViewModel } from '@/components/scheduler/hooks';
-import { FlightSlot, SimulatorPackage, PublicCapacityReport } from '@/types';
+import { FlightAddon, FlightSlot, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
@@ -29,7 +29,6 @@ interface KantorovichCalendarSchedulerProps {
   slots: FlightSlot[];
   selectedSlot: FlightSlot | null;
   onSelectSlot: (slot: FlightSlot) => void;
-  efficiencyReport: PublicCapacityReport | null;
   durationAvailability?: DurationAvailability;
   loading: boolean;
   /** The availability request failed: show the error and a retry, never a sold-out day (REL-10). */
@@ -38,6 +37,11 @@ interface KantorovichCalendarSchedulerProps {
   /** When a preselected add-on promo upgrades the grid (e.g. 60m -> 90m), show the real slot end time and price. */
   effectiveSlotDurationMinutes?: number;
   effectiveSlotPriceIls?: number;
+  /** Active add-ons so mission cards & zero-slot recovery reflect upgraded duration, price and open slots. */
+  selectedAddonIds?: readonly string[];
+  addons?: readonly FlightAddon[];
+  /** Clears time-extending add-ons when a zero-slot fallback requires the base flight duration. */
+  onClearDurationAddons?: () => void;
   /** Collapses the package selector to a focused locked-mission summary on deep-linked World Trio bookings. */
   missionLockedSummary?: MissionLockedSummary | null;
 }
@@ -58,6 +62,9 @@ export function KantorovichCalendarScheduler({
   onRetrySlots,
   effectiveSlotDurationMinutes,
   effectiveSlotPriceIls,
+  selectedAddonIds,
+  addons,
+  onClearDurationAddons,
   missionLockedSummary = null,
 }: KantorovichCalendarSchedulerProps) {
   const { t, language, isRTL } = useLanguage();
@@ -96,6 +103,8 @@ export function KantorovichCalendarScheduler({
     selectedPackage,
     durationAvailability,
     layout: 'per-duration',
+    selectedAddonIds,
+    addons,
   });
 
   // Open slots only (booked and internally locked slots are never listed), in Morning, Afternoon
@@ -333,7 +342,7 @@ export function KantorovichCalendarScheduler({
               >
                 {copy.checkNextDay}
               </Button>
-              {alternativeDurations.map(({ pkg }) => {
+              {alternativeDurations.map(({ pkg, effectiveDurationMinutes, requiresClearingDurationAddons }) => {
                 const altIdentity = getPackageIdentity(pkg.id, language, pkg.title);
                 return (
                   <Button
@@ -341,10 +350,13 @@ export function KantorovichCalendarScheduler({
                     type="button"
                     variant="secondary"
                     size="sm"
-                    data-wizard-try-duration={pkg.durationMinutes}
-                    onClick={() => onSelectPackage(pkg)}
+                    data-wizard-try-duration={effectiveDurationMinutes}
+                    onClick={() => {
+                      if (requiresClearingDurationAddons) onClearDurationAddons?.();
+                      onSelectPackage(pkg);
+                    }}
                   >
-                    {copy.tryMission(altIdentity.name, pkg.durationMinutes)}
+                    {copy.tryMission(altIdentity.name, effectiveDurationMinutes)}
                   </Button>
                 );
               })}

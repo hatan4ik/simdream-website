@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/auth/admin-guard';
 import { store } from '@/lib/db/store';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { sendGroundSchoolInquiryEmail } from '@/lib/sendgrid';
+import { isHoneypotFilled } from '@/lib/security/honeypot';
 import { throttlePublicInquiry } from '@/lib/security/public-inquiry-throttle';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import {
@@ -42,6 +43,9 @@ export async function POST(request: Request) {
 
   const read = await readJsonBody(request, { maxBytes: INQUIRY_MAX_BODY_BYTES, requireJsonContentType: true });
   if (!read.ok) return read.response;
+  if (isHoneypotFilled(read.body)) {
+    return NextResponse.json({ id: crypto.randomUUID(), status: 'new' }, { status: 201, headers: NO_STORE });
+  }
 
   const parsed = groundSchoolInquirySchema.safeParse(read.body);
   if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400, headers: NO_STORE });

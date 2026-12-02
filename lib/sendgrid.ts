@@ -265,7 +265,12 @@ export async function sendBookingConfirmationEmail(booking: Booking): Promise<{ 
     }
   }
 
-  // Simulation mode
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_IN_MEMORY_STORE !== 'true') {
+    console.error('Booking confirmation delivery unavailable: SendGrid is not configured.');
+    return { success: false, message: 'Email delivery is not configured.' };
+  }
+
+  // Simulation mode (local dev/tests only)
   console.info('[SIMULATION EMAIL] Booking confirmation queued', { bookingReference: booking.bookingReference });
   return { success: true, message: 'Email queued in local simulator mode.' };
 }
@@ -292,6 +297,10 @@ export async function sendVoucherActivationEmail(voucher: GiftVoucher): Promise<
     </div>`;
 
   if (!isSendgridConfiguredNow()) {
+    if (process.env.NODE_ENV === 'production' && process.env.ALLOW_IN_MEMORY_STORE !== 'true') {
+      console.error('Voucher activation delivery unavailable: SendGrid is not configured.');
+      return { success: false, message: 'Email delivery is not configured.' };
+    }
     console.info('[SIMULATION EMAIL] Voucher activation queued', { voucherId: voucher.id });
     return { success: true, message: 'Voucher activation queued in local simulator mode.' };
   }

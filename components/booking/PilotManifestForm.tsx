@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { PilotExperienceLevel } from '@/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { PilotDetails } from './hooks';
 import { FIELD_CONTROL, FIELD_LABEL } from './pilot-field-styles';
@@ -12,8 +11,6 @@ interface PilotManifestFormProps {
   pilot: PilotDetails;
   /** A Wix subscription redemption collects no pilot details here; Wix verifies the member. */
   isWixSubscriptionRedemption: boolean;
-  experienceLevel?: PilotExperienceLevel;
-  onChangeExperienceLevel?: (level: PilotExperienceLevel) => void;
   /**
    * SEAM for extra pilot fields (for example a birthday). Rendered directly under the email and phone
    * fields, in the same column. Fields added here are validated through

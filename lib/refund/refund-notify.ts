@@ -83,9 +83,13 @@ function acknowledgementHtml(request: StoredRefundRequest): string {
   const language = resolveLanguagePreference(request.language);
   const copy = REFUND_EMAIL_COPY[language] || REFUND_EMAIL_COPY.en;
   const values = { reference: request.reference, name: request.contactName, days: REFUND_POLICY.response.days };
+  const greeting =
+    request.verification === 'verified'
+      ? fillCopy(copy.greeting, values)
+      : copy.greeting.replace(/(?:,\s*|\s+)\{name\}/, '');
   const rulesUrl = `${FACILITY_INFO.primaryDomain}${REFUND_POLICY.rulesPath}`;
   return `<div dir="${languageDirection(language)}" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#0f172a">
-  <p>${escapeHtml(fillCopy(copy.greeting, values))}</p>
+  <p>${escapeHtml(greeting)}</p>
   <p>${escapeHtml(copy.received)}</p>
   <p>${escapeHtml(copy.referenceLabel)}: <strong dir="ltr" style="font-size:20px;letter-spacing:1px">${escapeHtml(request.reference)}</strong></p>
   <p>${escapeHtml(fillCopy(copy.next, values))}</p>

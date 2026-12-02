@@ -103,12 +103,6 @@
       "react": "$react",
       "react-dom": "$react-dom"
     },
-    "@node-minify/core": {
-      "glob": "14.0.6"
-    },
-    "@opennextjs/cloudflare": {
-      "glob": "14.0.6"
-    },
     "i18next": "26.3.4",
     "minimatch": "^11.0.8",
     "terser": "^5.51.3",

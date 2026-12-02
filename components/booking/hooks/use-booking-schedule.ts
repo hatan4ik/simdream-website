@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { FlightSlot, PublicCapacityReport, SimulatorPackage } from '@/types';
+import type { FlightSlot, SimulatorPackage } from '@/types';
 import { addDaysToYmd } from '@/lib/utils';
 import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { clampToBookingHorizon } from '@/lib/scheduler/booking-horizon';
@@ -16,6 +16,7 @@ import {
   buildSlotsApiUrl,
   resolveScheduleDurationMinutes,
   resolveSlotsState,
+  resolveWixBookingTarget,
   selectDepartureAfterLoad,
   type SlotAdjustment,
   type SlotsApiPayload,
@@ -77,11 +78,14 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
       }),
     [selectedPackage, selectedAddonIdsKey]
   );
-  const useUpgradedWixPackage = Boolean(
-    upgradePromo.isPromoActive && wixServiceIdFor(upgradePromo.effectivePackageId)
+  const wixTarget = resolveWixBookingTarget(
+    selectedPackage.id,
+    selectedAddonIds,
+    upgradePromo,
+    (id) => Boolean(wixServiceIdFor(id))
   );
-  const queryPackageId = useUpgradedWixPackage ? upgradePromo.effectivePackageId : selectedPackage.id;
-  const queryAddonIdsKey = (useUpgradedWixPackage ? upgradePromo.standalonePaidAddonIds : selectedAddonIds).join(',');
+  const queryPackageId = wixTarget.packageId;
+  const queryAddonIdsKey = wixTarget.addonIds.join(',');
 
   const [loadedGrid, setLoadedGrid] = useState<{ date: string; duration: number; slots: FlightSlot[] }>({
     date: '',
@@ -89,7 +93,6 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
     slots: [],
   });
   const availableSlots = loadedGrid.slots;
-  const [efficiencyReport, setEfficiencyReport] = useState<PublicCapacityReport | null>(null);
   const [durationAvailability, setDurationAvailability] = useState<
     Record<number, { availableCount: number; minPriceIls: number }>
   >({});
@@ -139,9 +142,6 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
           setDurationAvailability(payload.durationAvailability);
         }
         setWixBookingsAuthoritative(payload?.wixBookingsAuthoritative === true);
-        if (payload?.efficiency) {
-          setEfficiencyReport(payload.efficiency);
-        }
 
         const prevSlot = selectedSlotRef.current;
         const prevGrid = lastGridRef.current;
@@ -199,7 +199,16 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
               preferredStartTime: restoreStart,
             });
             preUpgradeStartRef.current = null;
-            setSlotAdjustment(null);
+            const expectedStart = restoreStart ?? prevSlot.startTime;
+            setSlotAdjustment(
+              nextSlot && nextSlot.startTime !== expectedStart
+                ? {
+                    fromStartTime: prevSlot.startTime,
+                    toStartTime: nextSlot.startTime,
+                    durationMinutes: scheduleDurationMinutes,
+                  }
+                : null
+            );
           }
         } else {
           if (!isUpgradedGrid) preUpgradeStartRef.current = null;
@@ -277,7 +286,6 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
     /** True while a duration-grid switch fetch is in flight. */
     isSwitchingGrid,
     missionCompatibleSlots,
-    efficiencyReport,
     durationAvailability,
     /** A live Wix Bookings calendar is the single reservation writer. */
     wixBookingsAuthoritative,
