@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.41.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.1) — 2026-12-02
+
+#### Bug Fixes
+
+- **checkout:** wire atomic card-hold RPC and drop stale Dependabot ignore (#430) (f8c8732)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.1).
+
 ### [v1.41.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.0) — 2026-12-02
 
 #### Features
