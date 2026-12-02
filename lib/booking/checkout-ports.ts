@@ -30,6 +30,10 @@ export interface CheckoutRepository {
   getVoucherByCode(code: string): Promise<GiftVoucher | undefined>;
   ensureMemberProfile(member: VerifiedMemberIdentity): Promise<void>;
   createBooking(draft: BookingDraft): Promise<Booking>;
+  /** Single-transaction voucher debit + booking insert when persistent DB supports migration 014. */
+  createVoucherBookingAtomic?(draft: BookingDraft, voucherCode: string, debitAmountIls: number): Promise<Booking | null>;
+  /** Global sweep for orphaned unattached Stripe pending holds across all emails. */
+  sweepStaleUnattachedHolds?(now?: Date): Promise<number>;
   updateBookingStatus(id: string, status: Booking['status']): Promise<Booking | undefined>;
   cancelPendingBooking(id: string): Promise<Booking | undefined>;
   /** Removes a just-inserted voucher booking when voucher redemption throws or fails. */

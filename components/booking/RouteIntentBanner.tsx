@@ -105,7 +105,9 @@ export function RouteIntentBanner({
           )}
         </div>
         <p className="mt-1 text-xs sm:text-sm leading-relaxed text-slate-300">
-          {requestedRoute ? routeCopy.routeRequestDescription : routeCopy.bookingIntentDescription}
+          {requestedRoute
+            ? routeCopy.routeRequestDescription
+            : routeCopy.bookingIntentDescription(totalDurationMinutes ?? 90)}
         </p>
       </div>
       <div className="shrink-0 rounded-xl border border-sky-400/30 bg-slate-950/60 px-3.5 py-2.5 text-right rtl:text-left">
@@ -123,10 +125,10 @@ export function RouteIntentBanner({
               <span className="text-emerald-400">{formatCurrency(subtotalIls!)}</span>
             </p>
             {upgradePromo.savingsIls > 0 && (
-              <p className="text-[11px] font-mono text-emerald-400 tabular-nums" dir="ltr">
-                <span className="line-through text-slate-400 me-1.5">
+              <p className="text-[11px] font-mono text-emerald-400 tabular-nums">
+                <bdi dir="ltr" className="line-through text-slate-400 me-1.5">
                   {formatCurrency(upgradePromo.strikeOutAnchorSubtotalIls)}
-                </span>
+                </bdi>
                 <span>{stepCopy.saveBadge(formatCurrency(upgradePromo.savingsIls))}</span>
               </p>
             )}

@@ -28,6 +28,12 @@ export class WixManagedAppAuthError extends Error {
 
 let cachedAppToken: { cacheKey: string; accessToken: string; expiresAtMs: number } | null = null;
 let inFlightToken: { cacheKey: string; promise: Promise<string> } | null = null;
+let authEpoch = 0;
+
+/** Monotonic counter bumped whenever auth state is reset or invalidated (used by read-only caches). */
+export function getManagedWixAppAuthEpoch(): number {
+  return authEpoch;
+}
 
 /** Reads Wix Managed Hosting's injected site-app OAuth2 credentials, or null when absent. */
 export function getManagedWixAppCredentials(): ManagedWixAppCredentials | null {
@@ -40,12 +46,14 @@ export function getManagedWixAppCredentials(): ManagedWixAppCredentials | null {
 /** Clears the cached token (e.g. before a single 401 retry). */
 export function invalidateManagedWixAppToken(): void {
   cachedAppToken = null;
+  authEpoch += 1;
 }
 
 /** Test seam: clears both the cached OAuth token and any in-flight token promise. */
 export function resetManagedWixAppAuthForTests(): void {
   cachedAppToken = null;
   inFlightToken = null;
+  authEpoch += 1;
 }
 
 /**

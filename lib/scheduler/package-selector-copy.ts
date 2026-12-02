@@ -34,8 +34,6 @@ export interface SchedulerStep1Copy {
   includedInTier: (minutes: number) => string;
   saveBadge: (savingsFormatted: string) => string;
   minutesShort: (minutes: number) => string;
-  dayNamesShort: string[];
-  monthNames: string[];
 }
 
 type KnownPackageId =
@@ -176,8 +174,6 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     includedInTier: (minutes) => `Included in ${minutes}m`,
     saveBadge: (s) => `Save ${s}`,
     minutesShort: (minutes) => `${minutes} min`,
-    dayNamesShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    monthNames: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   },
   he: {
     selectDate: '1. בחירת תאריך',
@@ -206,8 +202,6 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     includedInTier: (minutes) => `כלול ב-${minutes} דק׳`,
     saveBadge: (s) => `חיסכון ${s}`,
     minutesShort: (minutes) => `${minutes} דק׳`,
-    dayNamesShort: ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'],
-    monthNames: ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'],
   },
   ru: {
     selectDate: '1. Выберите дату',
@@ -236,8 +230,6 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     includedInTier: (minutes) => `Включено в ${minutes} мин`,
     saveBadge: (s) => `Выгода ${s}`,
     minutesShort: (minutes) => `${minutes} мин`,
-    dayNamesShort: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
-    monthNames: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'],
   },
   fr: {
     selectDate: '1. Choisir la Date',
@@ -266,8 +258,6 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     includedInTier: (minutes) => `Inclus en ${minutes} min`,
     saveBadge: (s) => `Économisez ${s}`,
     minutesShort: (minutes) => `${minutes} min`,
-    dayNamesShort: ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'],
-    monthNames: ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'],
   },
   ar: {
     selectDate: '1. اختر التاريخ',
@@ -296,8 +286,6 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     includedInTier: (minutes) => `مشمول في ${minutes} د`,
     saveBadge: (s) => `وفّر ${s}`,
     minutesShort: (minutes) => `${minutes} دقيقة`,
-    dayNamesShort: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
-    monthNames: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
   },
   es: {
     selectDate: '1. Seleccionar fecha',
@@ -326,8 +314,6 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     includedInTier: (minutes) => `Incluido en ${minutes} min`,
     saveBadge: (s) => `Ahorra ${s}`,
     minutesShort: (minutes) => `${minutes} min`,
-    dayNamesShort: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
-    monthNames: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'],
   },
   de: {
     selectDate: '1. Datum wählen',
@@ -356,7 +342,5 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     includedInTier: (minutes) => `In ${minutes} Min. enthalten`,
     saveBadge: (s) => `${s} sparen`,
     minutesShort: (minutes) => `${minutes} Min.`,
-    dayNamesShort: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
-    monthNames: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
   },
 };

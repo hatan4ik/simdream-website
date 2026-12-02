@@ -1733,7 +1733,7 @@ export interface ExperienceRoutesCopy {
   bookTrioCta: (minutes: number, totalFormatted?: string) => string;
   requestRouteCta: string;
   bookingIntentEyebrow: string;
-  bookingIntentDescription: string;
+  bookingIntentDescription: (minutes: number) => string;
   bookingIntentAddOn: string;
   routeRequestEyebrow: string;
   routeRequestDescription: string;
@@ -1751,7 +1751,7 @@ export interface ExperienceRoutesCopy {
   howItWorksTitle: string;
   howItWorksSubtitle: string;
   includedPillarTitle: string;
-  includedPillarDesc: string;
+  includedPillarDesc: (count: number) => string;
   extendedPillarTitle: (minutes: number, upgradeDeltaFormatted?: string, totalFormatted?: string) => string;
   extendedPillarDesc: (minutes: number, savingsFormatted?: string, anchorFormatted?: string) => string;
 }
@@ -1793,8 +1793,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     bookTrioCta: (minutes, total = '₪850') => `Book ${minutes}-Min Extended Mission — ${total}`,
     requestRouteCta: 'Fly this route in 60m flight',
     bookingIntentEyebrow: 'EXTENDED WORLD TRIO MISSION LOCKED IN',
-    bookingIntentDescription:
-      'Your 60-minute flight is upgraded to a full 90-minute session with all three airports pre-loaded. Pick your date and takeoff time below to go straight to checkout.',
+    bookingIntentDescription: (minutes) =>
+      `Your flight is upgraded to a full ${minutes}-minute session with all three airports pre-loaded. Pick your date and takeoff time below to go straight to checkout.`,
     bookingIntentAddOn: 'Extended mission total',
     routeRequestEyebrow: 'CUSTOM ROUTE REQUEST',
     routeRequestDescription:
@@ -1813,7 +1813,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     howItWorksTitle: 'How to Choose Your Flight Route',
     howItWorksSubtitle: 'Fly iconic real-world routes. Choose an included route inside your 60-minute flight, or upgrade to an extended 90-minute World Trio mission.',
     includedPillarTitle: 'Included in 60m Flight (₪0 extra)',
-    includedPillarDesc: 'Choose any of our 14 curated routes worldwide to fly inside your 60-minute Captain’s Command session at no extra cost. Your captain confirms the final mission plan before your visit.',
+    includedPillarDesc: (count) =>
+      `Choose any of our ${count} curated routes worldwide to fly inside your 60-minute Captain’s Command session at no extra cost. Your captain confirms the final mission plan before your visit.`,
     extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
       `Extended ${minutes}-Min World Trio (+${upgradeDelta} · ${total} total)`,
     extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
@@ -1855,8 +1856,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     bookTrioCta: (minutes, total = '₪850') => `הזמנת משימה מורחבת (${minutes} דק׳) — ${total}`,
     requestRouteCta: 'בחירת מסלול זה (60 דק׳)',
     bookingIntentEyebrow: 'השלישייה העולמית המורחבת נעולה עבורכם',
-    bookingIntentDescription:
-      'טיסת ה-60 דקות שודרגה אוטומטית למפגש מלא של 90 דקות עם שלושת שדות התעופה טעונים מראש. בחרו תאריך ושעת המראה ועברו ישר לתשלום.',
+    bookingIntentDescription: (minutes) =>
+      `הטיסה שלכם משודרגת אוטומטית למפגש מלא של ${minutes} דקות עם שלושת שדות התעופה טעונים מראש. בחרו תאריך ושעת המראה ועברו ישר לתשלום.`,
     bookingIntentAddOn: 'סה״כ משימה מורחבת',
     routeRequestEyebrow: 'בקשת מסלול מותאם',
     routeRequestDescription:
@@ -1875,7 +1876,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     howItWorksTitle: 'איך בוחרים מסלול לטיסה שלכם?',
     howItWorksSubtitle: 'טסים ליעדים אמיתיים בעולם. בחרו מסלול הכלול בטיסת 60 הדקות, או שדרגו למשימת שלישייה מורחבת של 90 דקות.',
     includedPillarTitle: 'כלול בטיסת 60 דק׳ (₪0 תוספת)',
-    includedPillarDesc: 'בחרו מתוך 14 מסלולים עולמיים ללא תוספת תשלום לטיסת 60 הדקות. הקברניט מאשר את תוכנית המשימה הסופית לפני ההגעה.',
+    includedPillarDesc: (count) =>
+      `בחרו מתוך ${count} מסלולים עולמיים ללא תוספת תשלום לטיסת 60 הדקות. הקברניט מאשר את תוכנית המשימה הסופית לפני ההגעה.`,
     extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
       `שלישייה מורחבת ${minutes} דק׳ (+${upgradeDelta} · ${total} סה״כ)`,
     extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
@@ -1917,8 +1919,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     bookTrioCta: (minutes, total = '₪850') => `Забронировать миссию ${minutes} мин — ${total}`,
     requestRouteCta: 'Выбрать этот маршрут (60 мин)',
     bookingIntentEyebrow: 'РАСШИРЕННОЕ МИРОВОЕ ТРИО ВЫБРАНО',
-    bookingIntentDescription:
-      'Ваш 60-минутный полёт автоматически повышен до полноценного 90-минутного сеанса со всеми тремя аэропортами. Выберите дату и время вылета — и сразу к оформлению.',
+    bookingIntentDescription: (minutes) =>
+      `Ваш полёт автоматически повышен до полноценного ${minutes}-минутного сеанса со всеми тремя аэропортами. Выберите дату и время вылета — и сразу к оформлению.`,
     bookingIntentAddOn: 'Итого за миссию',
     routeRequestEyebrow: 'ЗАПРОС ИНДИВИДУАЛЬНОГО МАРШРУТА',
     routeRequestDescription:
@@ -1937,7 +1939,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     howItWorksTitle: 'Как выбрать маршрут для вашего полёта',
     howItWorksSubtitle: 'Летайте по культовым реальным маршрутам. Выберите направление в рамках 60-минутного полёта или расширенную 90-минутную миссию.',
     includedPillarTitle: 'Включено в 60 мин полёт (₪0 доплаты)',
-    includedPillarDesc: 'Выберите любой из 14 мировых маршрутов без доплаты в рамках 60-минутного полёта. Командир подтвердит финальный план перед визитом.',
+    includedPillarDesc: (count) =>
+      `Выберите любой из ${count} мировых маршрутов без доплаты в рамках 60-минутного полёта. Командир подтвердит финальный план перед визитом.`,
     extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
       `Расширенное трио ${minutes} мин (+${upgradeDelta} · ${total} итого)`,
     extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
@@ -1979,8 +1982,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     bookTrioCta: (minutes, total = '₪850') => `Réserver la mission ${minutes} min — ${total}`,
     requestRouteCta: 'Choisir cet itinéraire (60 min)',
     bookingIntentEyebrow: 'MISSION TRIO MONDIAL PROLONGÉE VERROUILLÉE',
-    bookingIntentDescription:
-      'Votre vol de 60 minutes est surclassé en session complète de 90 minutes avec les trois aéroports préchargés. Choisissez date et créneau pour passer directement au paiement.',
+    bookingIntentDescription: (minutes) =>
+      `Votre vol est surclassé en session complète de ${minutes} minutes avec les trois aéroports préchargés. Choisissez date et créneau pour passer directement au paiement.`,
     bookingIntentAddOn: 'Total mission prolongée',
     routeRequestEyebrow: 'DEMANDE D’ITINÉRAIRE PERSONNALISÉ',
     routeRequestDescription:
@@ -1999,7 +2002,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     howItWorksTitle: 'Comment choisir votre itinéraire de vol',
     howItWorksSubtitle: 'Volez sur des routes réelles emblématiques. Choisissez une route incluse en 60 min ou surclassez en mission trio prolongée de 90 min.',
     includedPillarTitle: 'Inclus dans le vol 60 min (0 ₪ extra)',
-    includedPillarDesc: 'Choisissez parmi nos 14 itinéraires mondiaux sans supplément dans votre vol de 60 min. Votre commandant confirme le plan final avant la visite.',
+    includedPillarDesc: (count) =>
+      `Choisissez parmi nos ${count} itinéraires mondiaux sans supplément dans votre vol de 60 min. Votre commandant confirme le plan final avant la visite.`,
     extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
       `Trio prolongé ${minutes} min (+${upgradeDelta} · ${total} total)`,
     extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
@@ -2041,8 +2045,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     bookTrioCta: (minutes, total = '₪850') => `احجز المهمة الموسّعة (${minutes} دقيقة) — ${total}`,
     requestRouteCta: 'اختيار هذا المسار (60 دقيقة)',
     bookingIntentEyebrow: 'تم تأمين مهمة الثلاثية العالمية الموسّعة',
-    bookingIntentDescription:
-      'تمت ترقية رحلتك من 60 دقيقة إلى جلسة كاملة مدتها 90 دقيقة مع تجهيز المطارات الثلاثة مسبقاً. اختر التاريخ ووقت الإقلاع أدناه للانتقال مباشرةً إلى الدفع.',
+    bookingIntentDescription: (minutes) =>
+      `تمت ترقية رحلتك إلى جلسة كاملة مدتها ${minutes} دقيقة مع تجهيز المطارات الثلاثة مسبقاً. اختر التاريخ ووقت الإقلاع أدناه للانتقال مباشرةً إلى الدفع.`,
     bookingIntentAddOn: 'إجمالي المهمة الموسّعة',
     routeRequestEyebrow: 'طلب مسار مخصص',
     routeRequestDescription:
@@ -2061,7 +2065,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     howItWorksTitle: 'كيف تختارون مسار رحلتكم؟',
     howItWorksSubtitle: 'طيران إلى وجهات حقيقية شهيرة. اختاروا مساراً مشمولاً في رحلة 60 دقيقة أو ترقية إلى مهمة ثلاثية موسّعة مدتها 90 دقيقة.',
     includedPillarTitle: 'مشمول في رحلة 60 دقيقة (دون تكلفة إضافية)',
-    includedPillarDesc: 'اختاروا من بين 14 مساراً عالمياً دون رسوم إضافية ضمن رحلة 60 دقيقة. يؤكد القبطان خطة المهمة النهائية قبل الزيارة.',
+    includedPillarDesc: (count) =>
+      `اختاروا من بين ${count} مسارات عالمية دون رسوم إضافية ضمن رحلة 60 دقيقة. يؤكد القبطان خطة المهمة النهائية قبل الزيارة.`,
     extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
       `ثلاثية موسّعة ${minutes} دقيقة (+${upgradeDelta} · ${total} إجمالاً)`,
     extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
@@ -2103,8 +2108,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     bookTrioCta: (minutes, total = '₪850') => `${minutes}-Min.-Mission buchen — ${total}`,
     requestRouteCta: 'Diese Route im 60-Min.-Flug wählen',
     bookingIntentEyebrow: 'ERWEITERTE WELT-TRIO-MISSION VORGEMERKT',
-    bookingIntentDescription:
-      'Ihr 60-Minuten-Flug wird automatisch auf eine volle 90-Minuten-Sitzung mit allen drei Flughäfen aufgewertet. Wählen Sie Datum und Startzeit für den direkten Checkout.',
+    bookingIntentDescription: (minutes) =>
+      `Ihr Flug wird automatisch auf eine volle ${minutes}-Minuten-Sitzung mit allen drei Flughäfen aufgewertet. Wählen Sie Datum und Startzeit für den direkten Checkout.`,
     bookingIntentAddOn: 'Gesamtpreis Mission',
     routeRequestEyebrow: 'INDIVIDUELLE ROUTENANFRAGE',
     routeRequestDescription:
@@ -2123,7 +2128,8 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     howItWorksTitle: 'So wählen Sie Ihre Flugroute',
     howItWorksSubtitle: 'Fliegen Sie legendäre reale Routen. Wählen Sie eine im 60-Min.-Flug enthaltene Route oder erweitern Sie auf eine 90-Min.-Welt-Trio-Mission.',
     includedPillarTitle: 'Im 60-Min.-Flug enthalten (0 ₪ extra)',
-    includedPillarDesc: 'Wählen Sie eine unserer 14 kuratierten Weltrouten ohne Aufpreis im 60-Min.-Flug. Ihr Kapitän bestätigt den Missionsplan vor Ihrem Besuch.',
+    includedPillarDesc: (count) =>
+      `Wählen Sie eine unserer ${count} kuratierten Weltrouten ohne Aufpreis im 60-Min.-Flug. Ihr Kapitän bestätigt den Missionsplan vor Ihrem Besuch.`,
     extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
       `Erweitertes ${minutes}-Min.-Trio (+${upgradeDelta} · ${total} gesamt)`,
     extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>

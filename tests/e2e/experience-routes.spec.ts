@@ -136,6 +136,12 @@ test.describe('experience flights route catalog', () => {
     await expect(page.locator('[data-mission-locked-selector]')).toBeVisible();
     await expect(page.locator('[data-slots-state]')).toHaveAttribute('data-slots-state', 'ready');
 
+    // Expanding "Change flight length" shows effective upgraded durations (90m) and can be collapsed back.
+    await page.getByRole('button', { name: 'Change flight length' }).click();
+    await expect(page.locator('[data-booking-duration="60"]')).toContainText('90 min');
+    await page.getByRole('button', { name: 'Hide flight lengths' }).click();
+    await expect(page.locator('[data-mission-locked-selector]')).toBeVisible();
+
     // Focused 2-step fast-track: Step 1 (Date & Slot) -> Step 2 (Pilot & Pay), with opt-in to extra upgrades.
     const steps = page.getByRole('button', { name: /^\d\. [A-Z& -]+$/ });
     await expect(steps).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
@@ -144,5 +150,18 @@ test.describe('experience flights route catalog', () => {
     await expect(page.getByText("Captains' Challenge").first()).toBeVisible();
     await expect(page.getByText('Included in 90m')).toBeVisible();
     await expect(page.locator('[data-open-optional-addons]')).toBeVisible();
+
+    // Opting into optional add-ons reveals Step 2, keeps Back pointing to Step 2, and hides the duplicate link.
+    await page.locator('[data-open-optional-addons]').click();
+    await expect(page.getByRole('button', { name: 'Continue to Pilot Details' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue to Pilot Details' }).click();
+    await expect(page.locator('[data-open-optional-addons]')).toHaveCount(0);
+    await page.getByRole('button', { name: /^Back$/ }).click();
+    await expect(page.getByRole('button', { name: 'Continue to Pilot Details' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue to Pilot Details' }).click();
+
+    // Removing the World Trio add-on from Step 3 summary drops the booking back to base 60m cleanly.
+    await page.getByRole('button', { name: /Remove .*Extreme/i }).click();
+    await expect(page.getByText('Included in 90m')).toHaveCount(0);
   });
 });

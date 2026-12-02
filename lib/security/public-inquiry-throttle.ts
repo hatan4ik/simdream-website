@@ -46,7 +46,7 @@ export async function throttlePublicInquiry(
     decision = await consumeRateLimit(rule);
   } catch (error) {
     if (error instanceof RateLimitUnavailableError) {
-      decision = await fallbackLimiter.consume({ ...rule, limit: config.sharedFallbackLimit });
+      decision = await fallbackLimiter.consume(rule);
     } else {
       console.error(config.errorLogLabel);
       return NextResponse.json({ error: config.unavailableMessage }, { status: 503, headers: NO_STORE });

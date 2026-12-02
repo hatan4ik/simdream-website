@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { sendContactInquiryEmail } from '@/lib/sendgrid';
+import { isHoneypotFilled } from '@/lib/security/honeypot';
 import { throttlePublicInquiry } from '@/lib/security/public-inquiry-throttle';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { contactInquirySchema, validationError } from '@/lib/validation';
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
     requireJsonContentType: true,
   });
   if (!decoded.ok) return decoded.response;
+  if (isHoneypotFilled(decoded.body)) {
+    return NextResponse.json({ accepted: true }, { status: 202, headers: NO_STORE });
+  }
 
   const parsed = contactInquirySchema.safeParse(decoded.body);
   if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400, headers: NO_STORE });

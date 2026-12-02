@@ -4,6 +4,9 @@ import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog'
 import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { toPublicCapacityReport } from '@/lib/scheduler/kantorovich-engine';
+import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
+import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
+import { sweepStaleUnattachedHolds } from '@/lib/db/checkout-hold-store';
 import { isoDate } from '@/lib/validation';
 import {
   getWixCapacityPreservingSlots,
@@ -93,21 +96,30 @@ export async function GET(request: Request) {
   if (!date || !isoDate.safeParse(date).success || !VALID_DURATIONS.has(duration) || addonIds === null) {
     return NextResponse.json({ error: 'Use a valid YYYY-MM-DD date and supported duration.' }, { status: 400 });
   }
+  if (addonIds.length > 0 && countSelectedMissionAddons(addonIds, FLIGHT_ADDONS) > MAX_MISSION_ADDONS) {
+    return NextResponse.json({ error: `Select at most ${MAX_MISSION_ADDONS} mission add-ons.` }, { status: 400 });
+  }
   if (isBeyondBookingHorizon(date, israelToday())) {
     return NextResponse.json({ error: BOOKING_HORIZON_MESSAGE }, { status: 400 });
   }
 
   try {
     if (isWixAvailabilityAdapterEnabled()) {
-      if (!packageId || !SIMULATOR_PACKAGES.some((pkg) => pkg.id === packageId)) {
+      const selectedPkg = packageId ? SIMULATOR_PACKAGES.find((pkg) => pkg.id === packageId) : undefined;
+      if (!selectedPkg) {
         return NextResponse.json({ error: 'Use a valid packageId when Wix Bookings is authoritative.' }, { status: 400 });
+      }
+      if (addonIds.length > 0 && !packageAllowsAddons(selectedPkg)) {
+        return NextResponse.json({ error: 'Add-ons are not available for this package.' }, { status: 400 });
       }
       const decision = await throttleWixCheckoutStart(request, 'wix-slots-read-ip');
       if (!decision.allowed) {
         return wixCheckoutThrottledResponse(decision, 'Too many availability requests. Please wait and try again.');
       }
-      return await getWixAdaptedResponse(date, packageId, addonIds, duration, includeEfficiency);
+      return await getWixAdaptedResponse(date, selectedPkg.id, addonIds, duration, includeEfficiency);
     }
+
+    await sweepStaleUnattachedHolds().catch(() => 0);
 
     if (includeEfficiency) {
       const bookings = await store.getBookings(date);

@@ -13,6 +13,7 @@ export interface PackageOptionItem {
   isSelected: boolean;
   isSoldOut: boolean;
   fromPriceIls: number;
+  effectiveDurationMinutes?: number;
 }
 
 export interface MissionLockedSummary {
@@ -117,9 +118,10 @@ export function PackageSelectorStrip({
 
       {/* Identity-First Mission Cards: Name → 1-line hook → Duration & Price telemetry */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-flow-col lg:auto-cols-fr gap-2.5">
-        {options.map(({ pkg, isSelected, isSoldOut, fromPriceIls }) => {
+        {options.map(({ pkg, isSelected, isSoldOut, fromPriceIls, effectiveDurationMinutes }) => {
           const identity = getPackageIdentity(pkg.id, language, pkg.title);
           const isBestValue = pkg.id === 'pkg-ultimate-90';
+          const shownDuration = effectiveDurationMinutes ?? pkg.durationMinutes;
           return (
             <button
               key={pkg.id}
@@ -161,7 +163,7 @@ export function PackageSelectorStrip({
                   </span>
                 ) : (
                   <bdi dir="ltr" className="text-xs font-mono text-slate-300 tabular-nums">
-                    {copy.minutesShort(pkg.durationMinutes)}
+                    {copy.minutesShort(shownDuration)}
                   </bdi>
                 )}
                 <bdi

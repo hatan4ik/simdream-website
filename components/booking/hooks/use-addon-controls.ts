@@ -89,7 +89,13 @@ export function useAddonControls(args: UseAddonControlsArgs) {
       )
     );
 
-  return { toggleAddon, setAddons };
+  /** Drops time-extending add-ons (keeping zero-minute extras like Extra Cockpit Guest). */
+  const clearDurationAddons = () => {
+    const kept = selectedAddons.filter((id) => (scopedAddons.find((addon) => addon.id === id)?.durationMinutes ?? 0) === 0);
+    if (kept.length !== selectedAddons.length) setSelectedAddons(kept);
+  };
+
+  return { toggleAddon, setAddons, clearDurationAddons };
 }
 
 export type AddonControls = ReturnType<typeof useAddonControls>;

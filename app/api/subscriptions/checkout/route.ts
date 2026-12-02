@@ -10,18 +10,19 @@ import type { Language } from '@/lib/i18n/translations';
 
 export const dynamic = 'force-dynamic';
 
-const WIX_MANAGED_HOST_PATTERN = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.wix-site-host\.com$/i;
+const WIX_MANAGED_HOST_PATTERN = /^[a-z0-9-]+\.wix-site-host\.com$/i;
 
 function resolveSubscriptionBaseUrl(req: NextRequest): string {
   try {
     return getApplicationOrigin(req);
   } catch {
-    const candidateHost = (req.headers.get('x-forwarded-host') || req.headers.get('host') || '')
-      .split(',')[0]
-      .trim()
-      .toLowerCase();
-    if (WIX_MANAGED_HOST_PATTERN.test(candidateHost)) {
-      return `https://${candidateHost}`;
+    try {
+      const candidateHost = new URL(req.url).hostname.toLowerCase();
+      if (WIX_MANAGED_HOST_PATTERN.test(candidateHost)) {
+        return `https://${candidateHost}`;
+      }
+    } catch {
+      // Unparseable request URL falls back to the canonical site origin.
     }
     return 'https://simdream.co.il';
   }

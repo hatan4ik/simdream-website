@@ -301,7 +301,7 @@ export function filterCapacityPreservingStarts({
     if (!isAllowedByPackageWindow(selectedPackageId, date, signed)) return false;
     if (bookings.some((booking) => hasOverlap(signed, booking))) return false;
     if (baseSelected.length === 0) return false;
-    const dayClose = baseSelected.reduce((max, item) => Math.max(max, item.endMinutes), 0);
+    const dayClose = sellableAvailability.reduce((max, item) => Math.max(max, item.endMinutes), 0);
     const projected: WixNormalizedAvailability[] = [];
     const seenStarts = new Set<number>();
     for (const base of baseSelected) {

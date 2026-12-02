@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import type { FlightSlot, SimulatorPackage } from '@/types';
+import type { FlightAddon, FlightSlot, SimulatorPackage } from '@/types';
 import type { Language } from '@/lib/i18n/translations';
 import {
   calendarMonthCells,
@@ -34,6 +34,9 @@ interface SchedulerViewModelInput {
   durationAvailability: DurationAvailability | undefined;
   /** The wizard lists one option per duration, the storefront one card per package. */
   layout: PackageCatalogLayout;
+  /** Active mission add-on ids so package cards & zero-slot recovery reflect upgraded duration & price. */
+  selectedAddonIds?: readonly string[];
+  addons?: readonly FlightAddon[];
 }
 
 /**
@@ -51,6 +54,8 @@ export function useSchedulerViewModel({
   selectedPackage,
   durationAvailability,
   layout,
+  selectedAddonIds,
+  addons,
 }: SchedulerViewModelInput) {
   // The seven-day view is the default; the full month remains one tap away for longer-range planning.
   const [calendarMode, setCalendarMode] = useState<CalendarMode>('week');
@@ -58,7 +63,10 @@ export function useSchedulerViewModel({
   // Keep only a manually browsed month in state. The normal month derives from the selected day,
   // so a post-hydration date update cannot leave a stale placeholder month.
   const [viewMonthOverride, setViewMonthOverride] = useState<Date | null>(null);
-  const viewMonthDate = viewMonthOverride ?? monthStartForYmd(selectedDate);
+  const viewMonthDate = useMemo(
+    () => viewMonthOverride ?? monthStartForYmd(selectedDate),
+    [selectedDate, viewMonthOverride]
+  );
 
   useEffect(() => {
     setViewMonthOverride(null);
@@ -68,8 +76,8 @@ export function useSchedulerViewModel({
   const maxDate = maxBookableDate(calendarTodayYmd);
   const weekdayNames = useMemo(() => calendarWeekdayNames(language), [language]);
   const monthGridDays = useMemo(
-    () => calendarMonthCells(viewMonthDate, language, calendarTodayYmd),
-    [calendarTodayYmd, language, viewMonthDate]
+    () => (calendarMode === 'month' ? calendarMonthCells(viewMonthDate, language, calendarTodayYmd) : []),
+    [calendarMode, calendarTodayYmd, language, viewMonthDate]
   );
 
   const selectDate = (date: string) => {
@@ -87,8 +95,10 @@ export function useSchedulerViewModel({
         durationAvailability,
         selectedOpenSlotCount: openSlotCount,
         layout,
+        selectedAddonIds,
+        addons,
       }),
-    [durationAvailability, layout, openSlotCount, packages, selectedPackage]
+    [addons, durationAvailability, layout, openSlotCount, packages, selectedAddonIds, selectedPackage]
   );
   const alternatives = useMemo(() => zeroSlotAlternatives(packageOptions), [packageOptions]);
 

@@ -203,7 +203,8 @@ export function OrderSummary({
           <div className="flex justify-between items-center text-xs font-mono text-slate-300">
             <span>{t.bookingSuccess.duration}:</span>
             <span className="font-bold text-sky-400">
-              {totalDurationMinutes} {t.booking.minutesShort} ({selectedSlot?.startTime}–{effectiveEndTime || selectedSlot?.endTime})
+              {totalDurationMinutes} {t.booking.minutesShort}{' '}
+              <bdi dir="ltr">({selectedSlot?.startTime}–{effectiveEndTime || selectedSlot?.endTime})</bdi>
             </span>
           </div>
 

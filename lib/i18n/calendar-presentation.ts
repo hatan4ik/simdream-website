@@ -106,8 +106,18 @@ function formatYmd(date: Date): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
 }
 
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+const dayNumberFormatters = new Map<string, Intl.NumberFormat>();
+
 function formatter(language: Language, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  return new Intl.DateTimeFormat(CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en, { timeZone: 'UTC', ...options });
+  const locale = CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en;
+  const key = `${locale}|${options.weekday ?? ''}|${options.day ?? ''}|${options.month ?? ''}|${options.year ?? ''}`;
+  let cached = dateFormatters.get(key);
+  if (!cached) {
+    cached = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
+    dateFormatters.set(key, cached);
+  }
+  return cached;
 }
 
 export function calendarWeekStart(language: Language): number {
@@ -132,7 +142,13 @@ export function formatCalendarMonth(date: Date, language: Language): string {
 }
 
 export function formatCalendarDayNumber(day: number, language: Language): string {
-  return new Intl.NumberFormat(CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en, { useGrouping: false }).format(day);
+  const locale = CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en;
+  let cached = dayNumberFormatters.get(locale);
+  if (!cached) {
+    cached = new Intl.NumberFormat(locale, { useGrouping: false });
+    dayNumberFormatters.set(locale, cached);
+  }
+  return cached.format(day);
 }
 
 export function formatCalendarDate(ymd: string, language: Language): string {

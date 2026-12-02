@@ -6,38 +6,17 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
+import { isMissionAddonCapReached } from '@/lib/scheduler/mission-upgrade-promo';
 import {
-  STEP_ADDONS,
-  STEP_DATE_SLOT,
-  STEP_PILOT,
-  resolveCheckoutMode,
-  stepAfterSlot,
-  stepBeforePilot,
+  STEP_ADDONS, STEP_DATE_SLOT, STEP_PILOT,
+  resolveCheckoutMode, stepAfterSlot, stepBeforePilot,
 } from '@/lib/booking/client';
 import {
-  AddonsStep,
-  BookingAccountNotice,
-  BookingErrorAlert,
-  BookingLoadingFallback,
-  BookingStepper,
-  BookingStorefrontView,
-  BookingViewSwitcher,
-  DateSlotStep,
-  PilotManifestStep,
-  RouteIntentBanner,
-  WixSubscriptionBanner,
-  useAddonControls,
-  bookingExtraSlots,
-  useBookingCheckout,
-  useBookingExtras,
-  useBookingManifest,
-  useBookingPricing,
-  useBookingSchedule,
-  useBookingSelection,
-  useBookingStep,
-  useBookingUrlIntent,
-  usePilotDetails,
-  type BookingViewMode,
+  AddonsStep, BookingAccountNotice, BookingErrorAlert, BookingLoadingFallback, BookingStepper,
+  BookingStorefrontView, BookingViewSwitcher, DateSlotStep, PilotManifestStep, RouteIntentBanner,
+  WixSubscriptionBanner, useAddonControls, bookingExtraSlots, useBookingCheckout, useBookingExtras,
+  useBookingManifest, useBookingPricing, useBookingSchedule, useBookingSelection, useBookingStep,
+  useBookingUrlIntent, usePilotDetails, type BookingViewMode,
 } from '@/components/booking';
 
 /** `/book`: thin booking orchestrator wiring hooks, steps and pure rules (docs/MODULARITY.md). */
@@ -47,6 +26,7 @@ function BookContent() {
   const formId = useId();
   const wixSubscriptionCopy = WIX_SUBSCRIPTION_BOOKING_COPY[language] || WIX_SUBSCRIPTION_BOOKING_COPY.en;
   const [bookingViewMode, setBookingViewMode] = useState<BookingViewMode>('wizard');
+  const [addonsStepOpened, setAddonsStepOpened] = useState(false);
 
   const intent = useBookingUrlIntent(searchParams);
   const selection = useBookingSelection({ searchParams, intent, localizedPackages, localizedAddons });
@@ -135,7 +115,8 @@ function BookContent() {
   const subscriptionCheckout = isWixSubscriptionRedemption
     ? { notice: wixSubscriptionCopy.description, cta: wixSubscriptionCopy.checkoutLabel }
     : undefined;
-  const skipAddonsStep = isNoiseFreeBooking || selection.hasSelectedRouteAddon;
+  const skipAddonsStep = isNoiseFreeBooking || (selection.hasSelectedRouteAddon && !addonsStepOpened);
+  const canOpenOptionalAddons = !isNoiseFreeBooking && selection.hasSelectedRouteAddon && !addonsStepOpened && !isMissionAddonCapReached(selectedAddons, selection.scopedAddons);
   const routeText = intent.selectedRoute?.copy[language] || intent.selectedRoute?.copy.en;
   const missionLockedSummary = !isNoiseFreeBooking && selection.hasSelectedRouteAddon && routeText
     ? { title: routeText.title, minutes: manifest.totalDurationMinutes, priceIls: subtotalIls }
@@ -189,6 +170,9 @@ function BookContent() {
               packages={selection.scopedPackages}
               onSelectPackage={selection.handleSelectPackage}
               manifest={manifest}
+              selectedAddonIds={selectedAddons}
+              addons={selection.scopedAddons}
+              onClearDurationAddons={addonControls.clearDurationAddons}
               isNoiseFreeBooking={isNoiseFreeBooking}
               skipAddonsStep={skipAddonsStep}
               missionLockedSummary={missionLockedSummary}
@@ -222,12 +206,13 @@ function BookContent() {
               manifest={manifest}
               selectedDate={selectedDate}
               selectedSlot={selectedSlot}
+              slotAdjustment={schedule.slotAdjustment}
+              onChangeSlotTime={() => setCurrentStep(STEP_DATE_SLOT)}
+              isSwitchingGrid={schedule.isSwitchingGrid}
               selectedAddonIds={selectedAddons}
               addons={localizedAddons}
               onRemoveAddon={addonControls.toggleAddon}
-              onOpenAddons={
-                !isNoiseFreeBooking && selection.hasSelectedRouteAddon ? () => setCurrentStep(STEP_ADDONS) : undefined
-              }
+              onOpenAddons={canOpenOptionalAddons ? () => { setAddonsStepOpened(true); setCurrentStep(STEP_ADDONS); } : undefined}
               voucher={voucher}
               canUseWixNativeCheckout={canUseWixNativeCheckout}
               displayTotalAmount={displayTotalAmount}

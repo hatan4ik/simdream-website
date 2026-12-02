@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
+  getManagedWixAppAuthEpoch,
   getManagedWixAppCredentials,
   getManagedWixAppToken,
   invalidateManagedWixAppToken,
@@ -13,7 +14,8 @@ import type { VerifiedVoucherOrCodeResult } from './verify-voucher-or-code';
 const GIFT_CARDS_SEARCH_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards/search';
 const COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
 const COUPON_PAGE_LIMIT = 100;
-const MAX_COUPON_PAGES = 5;
+const MAX_COUPON_PAGES = 20;
+const COUPON_CACHE_TTL_MS = 60_000;
 
 const giftCardSearchResponseSchema = z
   .object({
@@ -180,54 +182,90 @@ async function lookupWixGiftCard(normalizedCode: string, nowMs: number): Promise
   return null;
 }
 
-async function lookupWixCoupon(normalizedCode: string, nowMs: number): Promise<VerifiedVoucherOrCodeResult | null> {
-  let offset = 0;
-  for (let page = 0; page < MAX_COUPON_PAGES; page += 1) {
-    const response = await postReadOnlyWixJson(COUPONS_QUERY_URL, {
-      query: { paging: { limit: COUPON_PAGE_LIMIT, offset } },
-    });
-    if (!response.ok) {
-      throw new WixVoucherVerifyUnavailableError(`Wix Coupons query returned HTTP ${response.status}.`, response.status);
-    }
-    const parsed = couponsQueryResponseSchema.parse(await response.json());
-    for (const coupon of parsed.coupons) {
-      const spec = coupon.specification;
-      const rawCouponCode = (spec?.code ?? coupon.code ?? '').trim();
-      if (!rawCouponCode || rawCouponCode.toUpperCase() !== normalizedCode) continue;
+type WixCouponRecord = z.infer<typeof couponsQueryResponseSchema>['coupons'][number];
 
-      const isActiveFlag = spec?.active ?? coupon.active ?? true;
-      if (!isActiveFlag || coupon.expired === true) continue;
+let couponCatalogCache: { epoch: number; expiresAtMs: number; coupons: WixCouponRecord[] } | null = null;
+let inFlightCouponCatalog: { epoch: number; promise: Promise<WixCouponRecord[]> } | null = null;
 
-      const startMs = parseTimestampMs(spec?.startTime);
-      if (startMs !== null && startMs > nowMs) continue;
+async function fetchAllWixCoupons(): Promise<WixCouponRecord[]> {
+  const epoch = getManagedWixAppAuthEpoch();
+  const nowRealMs = Date.now();
+  if (couponCatalogCache && couponCatalogCache.epoch === epoch && nowRealMs < couponCatalogCache.expiresAtMs) {
+    return couponCatalogCache.coupons;
+  }
+  if (inFlightCouponCatalog && inFlightCouponCatalog.epoch === epoch) {
+    return inFlightCouponCatalog.promise;
+  }
 
-      const expirationMs = parseTimestampMs(spec?.expirationTime ?? coupon.expirationTime);
-      if (expirationMs !== null && expirationMs <= nowMs) continue;
-
-      if (
-        typeof spec?.usageLimit === 'number' &&
-        spec.usageLimit > 0 &&
-        typeof coupon.numberOfUsages === 'number' &&
-        coupon.numberOfUsages >= spec.usageLimit
-      ) {
-        continue;
+  const loadPromise = (async () => {
+    const allCoupons: WixCouponRecord[] = [];
+    let offset = 0;
+    for (let page = 0; page < MAX_COUPON_PAGES; page += 1) {
+      const response = await postReadOnlyWixJson(COUPONS_QUERY_URL, {
+        query: { paging: { limit: COUPON_PAGE_LIMIT, offset } },
+      });
+      if (!response.ok) {
+        throw new WixVoucherVerifyUnavailableError(`Wix Coupons query returned HTTP ${response.status}.`, response.status);
       }
+      const parsed = couponsQueryResponseSchema.parse(await response.json());
+      allCoupons.push(...parsed.coupons);
+      offset += parsed.coupons.length;
+      if (parsed.coupons.length < COUPON_PAGE_LIMIT) break;
+      if (typeof parsed.totalResults === 'number' && offset >= parsed.totalResults) break;
+    }
+    couponCatalogCache = {
+      epoch: getManagedWixAppAuthEpoch(),
+      expiresAtMs: Date.now() + COUPON_CACHE_TTL_MS,
+      coupons: allCoupons,
+    };
+    return allCoupons;
+  })();
 
-      const percentageOff = parseNonNegativeAmount(spec?.percentOffRate);
-      const discountIls = parseNonNegativeAmount(spec?.moneyOffAmount);
-      return {
-        kind: 'wix-coupon',
-        code: rawCouponCode,
-        ...(percentageOff !== null && percentageOff > 0 ? { percentageOff } : {}),
-        ...(discountIls !== null && discountIls > 0 ? { discountIls } : {}),
-        ...(expirationMs !== null ? { expiryDate: new Date(expirationMs).toISOString() } : {}),
-        isActive: true,
-      };
+  inFlightCouponCatalog = { epoch, promise: loadPromise };
+  try {
+    return await loadPromise;
+  } finally {
+    if (inFlightCouponCatalog?.promise === loadPromise) {
+      inFlightCouponCatalog = null;
+    }
+  }
+}
+
+async function lookupWixCoupon(normalizedCode: string, nowMs: number): Promise<VerifiedVoucherOrCodeResult | null> {
+  const coupons = await fetchAllWixCoupons();
+  for (const coupon of coupons) {
+    const spec = coupon.specification;
+    const rawCouponCode = (spec?.code ?? coupon.code ?? '').trim();
+    if (!rawCouponCode || rawCouponCode.toUpperCase() !== normalizedCode) continue;
+
+    const isActiveFlag = spec?.active ?? coupon.active ?? true;
+    if (!isActiveFlag || coupon.expired === true) continue;
+
+    const startMs = parseTimestampMs(spec?.startTime);
+    if (startMs !== null && startMs > nowMs) continue;
+
+    const expirationMs = parseTimestampMs(spec?.expirationTime ?? coupon.expirationTime);
+    if (expirationMs !== null && expirationMs <= nowMs) continue;
+
+    if (
+      typeof spec?.usageLimit === 'number' &&
+      spec.usageLimit > 0 &&
+      typeof coupon.numberOfUsages === 'number' &&
+      coupon.numberOfUsages >= spec.usageLimit
+    ) {
+      continue;
     }
 
-    offset += parsed.coupons.length;
-    if (parsed.coupons.length < COUPON_PAGE_LIMIT) break;
-    if (typeof parsed.totalResults === 'number' && offset >= parsed.totalResults) break;
+    const percentageOff = parseNonNegativeAmount(spec?.percentOffRate);
+    const discountIls = parseNonNegativeAmount(spec?.moneyOffAmount);
+    return {
+      kind: 'wix-coupon',
+      code: rawCouponCode,
+      ...(percentageOff !== null && percentageOff > 0 ? { percentageOff } : {}),
+      ...(discountIls !== null && discountIls > 0 ? { discountIls } : {}),
+      ...(expirationMs !== null ? { expiryDate: new Date(expirationMs).toISOString() } : {}),
+      isActive: true,
+    };
   }
   return null;
 }

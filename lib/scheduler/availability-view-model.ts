@@ -1,7 +1,8 @@
-import type { FlightSlot, SimulatorPackage } from '@/types';
+import type { FlightAddon, FlightSlot, SimulatorPackage } from '@/types';
 import { addDaysToYmd } from '@/lib/utils';
 import { isBeyondBookingHorizon } from './booking-horizon';
 import { packageFromPriceIls } from './mission-calculator';
+import { resolveMissionUpgradePromo } from './mission-upgrade-promo';
 
 /**
  * The availability view-model shared by the two booking interfaces, the storefront
@@ -32,8 +33,16 @@ export interface PackageOption {
   isSoldOut: boolean;
   /** Open departures that day. Without a day report only the selection has a count: its loaded slots. */
   openSlotCount: number;
-  /** The "from" price: the package price at the cheapest open departure of its duration (`packageFromPriceIls`). */
+  /** The "from" price: the package price at the cheapest open departure of its duration (`packageFromPriceIls`), or effective promotional total when mission add-ons are active. */
   fromPriceIls: number;
+  /** Effective flight length after active mission add-ons (equals `pkg.durationMinutes` when none). */
+  effectiveDurationMinutes: number;
+  /** Open departures for the base package duration without time-extending add-ons. */
+  baseOpenSlotCount: number;
+  /** Base "from" price without add-ons. */
+  baseFromPriceIls: number;
+  /** True on a zero-slot fallback option that is only open if time-extending add-ons are cleared. */
+  requiresClearingDurationAddons?: boolean;
 }
 
 const isOpen = (slot: FlightSlot) => slot.available;
@@ -84,31 +93,77 @@ export function listPackageOptions(input: {
   /** Open departures in the loaded slot list of the selection. */
   selectedOpenSlotCount: number;
   layout: PackageCatalogLayout;
+  /** Active add-ons, when any, so each package card reflects its true upgraded duration, price and availability. */
+  selectedAddonIds?: readonly string[];
+  addons?: readonly FlightAddon[];
 }): PackageOption[] {
-  const { selectedPackage, durationAvailability, selectedOpenSlotCount, layout } = input;
+  const { selectedPackage, durationAvailability, selectedOpenSlotCount, layout, selectedAddonIds = [], addons = [] } = input;
+  const hasActiveAddons = selectedAddonIds.length > 0 && addons.length > 0;
   const bookable = input.packages.filter((pkg) => pkg.category !== 'corporate');
   const listed = layout === 'per-duration' ? onePackagePerDuration(bookable, selectedPackage.id) : bookable;
   return listed.map((pkg) => {
     const isSelected =
       layout === 'per-duration' ? pkg.durationMinutes === selectedPackage.durationMinutes : pkg.id === selectedPackage.id;
-    const day = durationAvailability?.[pkg.durationMinutes];
+    const baseDay = durationAvailability?.[pkg.durationMinutes];
+    const baseFromPriceIls = packageFromPriceIls(pkg, baseDay?.minPriceIls);
+    const baseOpenSlotCount = baseDay ? baseDay.availableCount : isSelected ? selectedOpenSlotCount : 0;
+
+    if (!hasActiveAddons) {
+      return {
+        pkg,
+        isSelected,
+        isSoldOut: baseDay ? !(baseDay.availableCount > 0) : false,
+        openSlotCount: baseOpenSlotCount,
+        fromPriceIls: baseFromPriceIls,
+        effectiveDurationMinutes: pkg.durationMinutes,
+        baseOpenSlotCount,
+        baseFromPriceIls,
+      };
+    }
+
+    const promo = resolveMissionUpgradePromo({
+      pkg,
+      selectedAddonIds,
+      availableAddons: addons,
+    });
+    const effectiveDurationMinutes = promo.effectiveDurationMinutes;
+    const effectiveDay = durationAvailability?.[effectiveDurationMinutes];
+    const fromPriceIls = promo.isPromoActive
+      ? promo.promoSubtotalIls
+      : baseFromPriceIls +
+        promo.standalonePaidAddonIds.reduce((sum, id) => sum + (addons.find((a) => a.id === id)?.priceIls ?? 0), 0);
+
     return {
       pkg,
       isSelected,
-      isSoldOut: day ? !(day.availableCount > 0) : false,
-      openSlotCount: day ? day.availableCount : isSelected ? selectedOpenSlotCount : 0,
-      fromPriceIls: packageFromPriceIls(pkg, day?.minPriceIls),
+      isSoldOut: effectiveDay ? !(effectiveDay.availableCount > 0) : false,
+      openSlotCount: effectiveDay ? effectiveDay.availableCount : isSelected ? selectedOpenSlotCount : 0,
+      fromPriceIls,
+      effectiveDurationMinutes,
+      baseOpenSlotCount,
+      baseFromPriceIls,
     };
   });
 }
 
 /**
  * Zero-slot quick switches (rule 3): the other options of the scope with open departures on the
- * selected day, in listed order. An option whose duration has no day report has no count and is not
- * offered, so a tap never lands on a missing package or another sold-out duration.
+ * selected day, in listed order. When active mission add-ons push every duration into 0 slots, falls
+ * back to durations that ARE open as base flights (marking `requiresClearingDurationAddons` so the
+ * click handler clears time-extending add-ons instead of dead-ending on another 0-slot screen).
  */
 export function zeroSlotAlternatives(options: readonly PackageOption[]): PackageOption[] {
-  return options.filter((option) => !option.isSelected && option.openSlotCount > 0);
+  const direct = options.filter((option) => !option.isSelected && option.openSlotCount > 0);
+  if (direct.length > 0) return direct;
+  return options
+    .filter((option) => option.effectiveDurationMinutes > option.pkg.durationMinutes && option.baseOpenSlotCount > 0)
+    .map((option) => ({
+      ...option,
+      effectiveDurationMinutes: option.pkg.durationMinutes,
+      openSlotCount: option.baseOpenSlotCount,
+      fromPriceIls: option.baseFromPriceIls,
+      requiresClearingDurationAddons: true,
+    }));
 }
 
 /** "Check Next Day →": the day after the selected date, unavailable past the one-year booking horizon. */

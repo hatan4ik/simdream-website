@@ -493,3 +493,31 @@ describe('production-mode rules', () => {
     expect(app.checkoutSessions).toHaveLength(1);
   });
 });
+
+describe('extended public & Wix API CSRF / auth coverage', () => {
+  const CROSS_ORIGIN_HEADERS = {
+    origin: 'https://evil.example',
+    'sec-fetch-site': 'cross-site',
+  };
+
+  it.each([
+    ['POST /api/contact', () => import('@/app/api/contact/route'), '/api/contact', { name: 'A', email: 'a@b.test', subject: 'Hi', message: 'Hello world!' }],
+    ['POST /api/refund-requests', () => import('@/app/api/refund-requests/route'), '/api/refund-requests', {}],
+    ['POST /api/refund-requests/lookup', () => import('@/app/api/refund-requests/lookup/route'), '/api/refund-requests/lookup', { productKind: 'flight', orderReference: 'SD-737-X', email: 'a@b.test' }],
+    ['POST /api/subscriptions/checkout', () => import('@/app/api/subscriptions/checkout/route'), '/api/subscriptions/checkout', { planId: 'pro-interview-3x90' }],
+    ['POST /api/wix/birthday/claim', () => import('@/app/api/wix/birthday/claim/route'), '/api/wix/birthday/claim', {}],
+    ['POST /api/wix/bookings/checkout', () => import('@/app/api/wix/bookings/checkout/route'), '/api/wix/bookings/checkout', {}],
+    ['POST /api/wix/vouchers/verify', () => import('@/app/api/wix/vouchers/verify/route'), '/api/wix/vouchers/verify', { code: 'TEST123' }],
+  ])('blocks cross-origin browser requests on %s with 403', async (_label, loadRoute, path, body) => {
+    await loadApp();
+    const mod = (await loadRoute()) as { POST: (req: Request) => Promise<Response> };
+    const { NextRequest } = await import('next/server');
+    const req = new NextRequest(`http://localhost:3000${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...CROSS_ORIGIN_HEADERS },
+      body: JSON.stringify(body),
+    });
+    const res = await mod.POST(req);
+    expect(res.status).toBe(403);
+  });
+});

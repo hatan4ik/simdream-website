@@ -37,7 +37,7 @@ if (brokenCookieImports.length > 0) {
   throw new Error(
     `The Wix worker bundles the cookie parser without esbuild's node-mode flag (${brokenCookieImports[0]}). ` +
       "Every request that carries a Cookie header would answer HTTP 500 (\"Cannot read properties of undefined (reading 'parse')\"). " +
-      'This is the @opennextjs/cloudflare 1.20.18 regression: stay on the pinned 1.20.16 until it is fixed upstream.'
+      'Verify the installed @opennextjs/cloudflare version and esbuild middleware bundling.'
   );
 }
 

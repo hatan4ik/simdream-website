@@ -33,7 +33,7 @@ import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusion
 import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
 import { useSchedulerViewModel } from '@/components/scheduler/hooks';
 import type { BookingVoucher } from '@/components/booking/hooks';
-import { FlightSlot, SimulatorPackage, FlightAddon, PilotExperienceLevel, MissionManifestCalculation, SlotBlockPeriod } from '@/types';
+import { FlightSlot, SimulatorPackage, FlightAddon, MissionManifestCalculation } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
@@ -60,6 +60,7 @@ interface AmazonFlightStorefrontProps {
   onSelectSlot: (slot: FlightSlot) => void;
   durationAvailability: DurationAvailability;
   loadingSlots: boolean;
+  isSwitchingGrid?: boolean;
   /** The last slots request failed; show a load error with a retry instead of a sold-out day. */
   slotsLoadFailed?: boolean;
   onRetrySlots?: () => void;
@@ -67,6 +68,7 @@ interface AmazonFlightStorefrontProps {
   selectedAddons: string[];
   onToggleAddon: (addonId: string) => void;
   onSetAddons: (addonIds: string[]) => void;
+  onClearDurationAddons?: () => void;
   manifest: MissionManifestCalculation;
   // Pilot Form State
   pilotName: string;
@@ -75,8 +77,6 @@ interface AmazonFlightStorefrontProps {
   onChangePilotEmail: (val: string) => void;
   pilotPhone: string;
   onChangePilotPhone: (val: string) => void;
-  experienceLevel?: PilotExperienceLevel;
-  onChangeExperienceLevel?: (val: PilotExperienceLevel) => void;
   notes: string;
   onChangeNotes: (val: string) => void;
   // Voucher State
@@ -121,21 +121,21 @@ interface QuickComboPreset {
 const QUICK_COMBOS: QuickComboPreset[] = [
   {
     id: 'combo-eu-captain',
-    badge: 'MOST POPULAR • 120M PROMO',
+    badge: 'MOST POPULAR',
     title: 'Cold & Dark Startup + Classical EU Trio',
     subtitle: 'Power up the 737 MAX from a dark cockpit (+30m) & fly Heathrow, CDG & Schiphol (+40m)',
     addonIds: ['addon-cold-dark', 'addon-classical-eu'],
   },
   {
     id: 'combo-extreme-ops',
-    badge: 'PRO PILOT • 120M PROMO',
+    badge: 'PRO PILOT',
     title: 'Crosswind/IFR Storm + Extreme World Approaches',
     subtitle: 'Battle live gusts & low-visibility ILS (+30m) plus Paro, Hong Kong Kai Tak & Innsbruck (+25m)',
     addonIds: ['addon-xwind-ifr', 'addon-extreme-airports'],
   },
   {
     id: 'combo-med-guest',
-    badge: 'SHARED FLIGHT • 90M PROMO',
+    badge: 'SHARED FLIGHT',
     title: 'Mediterranean Islands Trio + Extra Cockpit Guest',
     subtitle: 'Corfu, Skiathos & Nice approaches (+40m), shared with one additional cockpit observer',
     addonIds: ['addon-med-islands', 'addon-extra-seat'],
@@ -170,12 +170,14 @@ export function AmazonFlightStorefront({
   onSelectSlot,
   durationAvailability,
   loadingSlots,
+  isSwitchingGrid = false,
   slotsLoadFailed = false,
   onRetrySlots,
   addons,
   selectedAddons,
   onToggleAddon,
   onSetAddons,
+  onClearDurationAddons,
   manifest,
   pilotName,
   onChangePilotName,
@@ -183,8 +185,6 @@ export function AmazonFlightStorefront({
   onChangePilotEmail,
   pilotPhone,
   onChangePilotPhone,
-  experienceLevel,
-  onChangeExperienceLevel,
   notes,
   onChangeNotes,
   voucher,
@@ -254,6 +254,8 @@ export function AmazonFlightStorefront({
     selectedPackage,
     durationAvailability,
     layout: 'per-package',
+    selectedAddonIds: selectedAddons,
+    addons,
   });
 
   const scrollToSlotsPanel = () => {
@@ -578,16 +580,19 @@ export function AmazonFlightStorefront({
                 </div>
 
                 <div className="flex flex-wrap justify-center gap-2 pt-1">
-                  {zeroSlotAlternatives.map(({ pkg: altPkg, fromPriceIls }) => (
+                  {zeroSlotAlternatives.map(({ pkg: altPkg, fromPriceIls, effectiveDurationMinutes, requiresClearingDurationAddons }) => (
                     <Button
                       key={altPkg.id}
                       type="button"
                       variant="secondary"
                       size="sm"
-                      onClick={() => onSelectPackage(altPkg)}
+                      onClick={() => {
+                        if (requiresClearingDurationAddons) onClearDurationAddons?.();
+                        onSelectPackage(altPkg);
+                      }}
                       className="font-mono text-xs"
                     >
-                      {calendarCopy.tryFlight(altPkg.durationMinutes, formatCurrency(fromPriceIls))}
+                      {calendarCopy.tryFlight(effectiveDurationMinutes, formatCurrency(fromPriceIls))}
                     </Button>
                   ))}
 
@@ -864,7 +869,7 @@ export function AmazonFlightStorefront({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                        {combo.badge}
+                        {`${combo.badge} • ${combinedDuration}M PROMO`}
                       </span>
                       <span className="text-xs font-mono font-bold text-emerald-400">
                         {comboPromo.discountPercent >= 15
@@ -945,9 +950,9 @@ export function AmazonFlightStorefront({
             <div className="flex flex-wrap gap-1.5">
               {[
                 { id: 'all', label: `All (${addons.length})` },
-                { id: 'world_bundles', label: '🌍 3-Airport Trios (7)' },
-                { id: 'cockpit_ops', label: '✈️ Cockpit & Weather (3)' },
-                { id: 'guest_extras', label: '👥 Guest Extras (1)' },
+                { id: 'world_bundles', label: `🌍 3-Airport Trios (${addons.filter((a) => WORLD_BUNDLE_IDS.has(a.id)).length})` },
+                { id: 'cockpit_ops', label: `✈️ Cockpit & Weather (${addons.filter((a) => COCKPIT_OPS_IDS.has(a.id)).length})` },
+                { id: 'guest_extras', label: `👥 Guest Extras (${addons.filter((a) => a.id === 'addon-extra-seat').length})` },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -985,33 +990,45 @@ export function AmazonFlightStorefront({
               </div>
 
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 list-none p-0 m-0">
-                {selectedAddonItems.map((addon) => (
-                  <li
-                    key={addon.id}
-                    data-selected-addon={addon.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/35 bg-slate-950/70 px-3 py-3"
-                  >
-                    <div className="min-w-0 flex items-start gap-2">
-                      <span className="mt-0.5 shrink-0">{getAddonIcon(addon)}</span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-white leading-snug">{addon.name}</p>
-                        <p className="text-[11px] font-mono text-sky-300" dir="ltr">
-                          {addon.durationMinutes > 0 ? `+${addon.durationMinutes} min` : ''}
-                          {addon.durationMinutes > 0 ? ' • ' : ''}
-                          +{formatCurrency(addon.priceIls)}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onToggleAddon(addon.id)}
-                      aria-label={addonCopy.removeFromSelectedPlan(addon.name)}
-                      className="min-h-11 shrink-0 rounded-lg border border-slate-700 px-3 text-xs font-mono font-bold text-slate-200 transition-colors hover:border-red-400/70 hover:bg-red-500/10 hover:text-red-200"
+                {selectedAddonItems.map((addon) => {
+                  const isBundled = Boolean(
+                    manifest.upgradePromo?.isPromoActive &&
+                      manifest.upgradePromo.bundledMissionAddonIds.includes(addon.id)
+                  );
+                  return (
+                    <li
+                      key={addon.id}
+                      data-selected-addon={addon.id}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/35 bg-slate-950/70 px-3 py-3"
                     >
-                      {addonCopy.remove}
-                    </button>
-                  </li>
-                ))}
+                      <div className="min-w-0 flex items-start gap-2">
+                        <span className="mt-0.5 shrink-0">{getAddonIcon(addon)}</span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-white leading-snug">{addon.name}</p>
+                          {isBundled ? (
+                            <p className="text-[11px] font-mono text-emerald-400">
+                              {stepCopy.includedInTier(totalDurationMinutes)} · {promoCopy.includedInPromo}
+                            </p>
+                          ) : (
+                            <p className="text-[11px] font-mono text-sky-300" dir="ltr">
+                              {addon.durationMinutes > 0 ? `+${addon.durationMinutes} min` : ''}
+                              {addon.durationMinutes > 0 ? ' • ' : ''}
+                              +{formatCurrency(addon.priceIls)}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onToggleAddon(addon.id)}
+                        aria-label={addonCopy.removeFromSelectedPlan(addon.name)}
+                        className="min-h-11 shrink-0 rounded-lg border border-slate-700 px-3 text-xs font-mono font-bold text-slate-200 transition-colors hover:border-red-400/70 hover:bg-red-500/10 hover:text-red-200"
+                      >
+                        {addonCopy.remove}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}
@@ -1415,6 +1432,7 @@ export function AmazonFlightStorefront({
             type="submit"
             size="lg"
             isLoading={isSubmitting}
+            disabled={isSwitchingGrid || isSubmitting}
             className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300"
           >
             <CreditCard className="w-5 h-5" />

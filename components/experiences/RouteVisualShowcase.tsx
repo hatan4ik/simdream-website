@@ -6,8 +6,7 @@ import { ArrowRight, Compass } from 'lucide-react';
 import { CockpitMediaFrame } from '@/components/ui/CockpitMediaFrame';
 import { buttonClassName } from '@/components/ui/Button';
 import { WORLD_ROUTES, EXPERIENCE_ROUTES_COPY } from '@/lib/data/experience-routes';
-import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
+import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
 import { formatCurrency } from '@/lib/utils';
 import {
   EXPERIENCE_ROUTE_SCENARIOS,
@@ -36,14 +35,9 @@ export function RouteVisualShowcase() {
   const illustrativeNote = pickLocalizedMediaText(activeScenario.illustrativeNote, language);
 
   const bookHref = `/book?package=captains-command-60&addons=addon-extreme-airports&route=${encodeURIComponent(extremeRoute.id)}`;
-  const captain60 = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-captain-60') ?? SIMULATOR_PACKAGES[2] ?? SIMULATOR_PACKAGES[0];
-  const promo = resolveMissionUpgradePromo({
-    pkg: captain60,
-    selectedAddonIds: ['addon-extreme-airports'],
-    availableAddons: FLIGHT_ADDONS,
-  });
-  const missionMinutes = promo.isPromoActive ? promo.effectiveDurationMinutes : captain60.durationMinutes;
-  const missionPrice = formatCurrency(promo.isPromoActive ? promo.promoSubtotalIls : captain60.priceIls);
+  const trioOffer = resolveWorldTrioOffer('addon-extreme-airports');
+  const missionMinutes = trioOffer.totalMinutes;
+  const missionPrice = formatCurrency(trioOffer.totalIls);
 
   return (
     <div

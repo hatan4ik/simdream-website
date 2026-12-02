@@ -4,10 +4,14 @@ import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
 import { getApplicationOrigin } from '@/lib/config/server-env';
 import {
   attachHostedCheckout,
+  createVoucherBookingAtomic,
   deleteUnredeemedVoucherBooking,
   listUnpaidPendingBookings,
+  sweepStaleUnattachedHolds,
+  VoucherUnavailableConflictError,
 } from '@/lib/db/checkout-hold-store';
 import { BookingConflictError, store } from '@/lib/db/store';
+import { CheckoutError } from './checkout-error';
 import { sendBookingConfirmationEmail } from '@/lib/sendgrid';
 import { createCheckoutSession, expireCheckoutSession } from '@/lib/stripe';
 import { runBoundedBestEffort } from './after-response';
@@ -40,6 +44,15 @@ export function createRuntimeCheckoutDependencies(): CheckoutDependencies {
       getVoucherByCode: (code) => store.getVoucherByCode(code),
       ensureMemberProfile: (member) => store.ensureMemberProfile(member),
       createBooking: (draft: BookingDraft) => translateReservationConflict(store.createBooking(draft)),
+      createVoucherBookingAtomic: async (draft: BookingDraft, voucherCode: string, debitAmountIls: number) => {
+        try {
+          return await translateReservationConflict(createVoucherBookingAtomic(draft, voucherCode, debitAmountIls));
+        } catch (error) {
+          if (error instanceof VoucherUnavailableConflictError) throw new CheckoutError(error.message, 409);
+          throw error;
+        }
+      },
+      sweepStaleUnattachedHolds: (now) => sweepStaleUnattachedHolds(now),
       updateBookingStatus: (id, status) => store.updateBookingStatus(id, status),
       cancelPendingBooking: (id) => store.cancelPendingBooking(id),
       deleteUnredeemedVoucherBooking: (id) => deleteUnredeemedVoucherBooking(id),
