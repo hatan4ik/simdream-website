@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.1](https://github.com/hatan4ik/simdream-website/compare/v1.41.0...v1.41.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **checkout:** wire atomic card-hold RPC and drop stale Dependabot ignore ([#430](https://github.com/hatan4ik/simdream-website/issues/430)) ([f8c8732](https://github.com/hatan4ik/simdream-website/commit/f8c873260860f35063fa8198d3d35ff0ab52ced9))
+
 ## [1.41.0](https://github.com/hatan4ik/simdream-website/compare/v1.40.17...v1.41.0) (2026-12-02)
 
 
