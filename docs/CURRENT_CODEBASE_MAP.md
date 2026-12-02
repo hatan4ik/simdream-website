@@ -2,7 +2,7 @@
 
 **Start here when you need to understand the website.** This is a plain-English ownership map, not a second Genesis document. [`GENESIS.md`](../GENESIS.md) remains the canonical reconstruction blueprint; this page tells a human where a feature lives and which system is responsible for it.
 
-**Source reviewed:** `origin/main` at `83d078e` (`v1.40.16`, 2026-12-01), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or database secret is enabled in a deployed environment.
+**Source reviewed:** `origin/main` at `b569b0f` (`v1.41.0`, 2026-12-02), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or database secret is enabled in a deployed environment.
 
 ## The 30-second answer
 
@@ -42,9 +42,9 @@ When `WIX_AVAILABILITY_ADAPTER_ENABLED=true`, Wix is the appointment authority a
 | Languages, themes and mobile UI | Language selector, RTL, Studio/Daylight/Cockpit themes | Yes | Locale redirects/safe policy | Wix locale URL compatibility only | Built; seven selectable locales: `he`, `en`, `ru`, `fr`, `ar`, `es`, `de` |
 | Customer contact | Persistent WhatsApp action | `components/layout/WhatsAppAction.tsx` | Builds the official WhatsApp destination | No | Built; Wix AI Site-Chat/SmartChat is not in the frontend, dependencies or smoke tooling |
 | Package catalogue | Flight durations, prices, add-ons and PRO tiers | Shows registry values | Validates IDs and calculates mission | Maps all 10 of 10 packages (including `pkg-grand-120`) to Wix services and native add-ons | Built; 10/10 mapped and verified (`23/23` blueprint in sync) on `SimDream-Staging` |
-| Calendar | Week/month picker and open departure slots | Yes | Steps departures by `effectiveDuration + 15m` inside free Wix windows, preserves adjacent capacity, enforces Sun–Tue 10:00–18:00 on 45m promo | Supplies raw Time Slots V2 + direct `CONFIRMED` Bookings Reader V2 intervals | Built & verified live across all 10 services on `SimDream-Staging` (`v1.40.8`) |
-| Recreational add-ons | Route, mission and cockpit choices | Yes | Prevents illegal/over-capacity selections | Books native Wix Bookings add-ons (`bookedAddOns`) on a Wix-extended slot; priced by Wix as booking modifiers | Built; staging booking verified; production services need the same add-on groups |
-| Booking checkout | “Secure checkout” handoff | Starts Wix visitor session/cart or legacy redirect | Revalidates slot and blocks unsafe path | Creates native Booking, Cart and hosted checkout | Code built; successful paid Wix E2E test still needed |
+| Calendar | Week/month picker, 7-language mission names, and open departure slots | Yes (`PackageSelectorStrip`, lazy `AmazonFlightStorefront`) | Steps departures by `effectiveDuration + 15m` inside free Wix windows, preserves adjacent capacity, enforces Sun–Tue 10:00–18:00 on 45m promo, caps `/api/slots` at 2 mission add-ons | Supplies raw Time Slots V2 + direct `CONFIRMED` Bookings Reader V2 intervals (5m `listWixServices` cache, `sellableAvailability`-wide `dayClose`) | Built & verified live across all 10 services on `SimDream-Staging` (`v1.41.0`) |
+| Recreational add-ons | Route, mission and cockpit choices (plus 2-step 90m/₪850 World Trio fast-track from `/experiences`) | Yes | Prevents illegal/over-capacity selections | Books native Wix Bookings add-ons (`bookedAddOns`) on a Wix-extended slot; priced by Wix as booking modifiers | Built; staging booking verified; production services need the same add-on groups |
+| Booking checkout | “Secure checkout” handoff | Starts Wix visitor session/cart or legacy redirect | Revalidates slot, prefers atomic migration 014 voucher RPC + global 35m unattached hold sweep, and blocks unsafe path | Creates native Booking, Cart and hosted checkout | Code built; successful paid Wix E2E test still needed |
 | Card payment | Hosted payment page | Redirect only | Legacy Stripe session/webhook handling | Wix payment provider/hosted checkout | Configuration-dependent |
 | Gift certificate/card | Voucher purchase and balance check | Gift selection UI | Legacy voucher validation/redemption | Native Wix Gift Card checkout in Wix mode | Both paths exist; choose one per deployment |
 | Birthday discount | Birthday entry and congratulation copy | Yes | Legacy calculation; signs Wix pricing proof; previews native Wix discount on flight tier (`resolveBirthdayDiscountBaseIls`) | Wix `SimDream Birthday Pricing` CLI app (`v3.2.0`) enforces 10% (60m) and 15% (90m/120m) | Built & verified live on `SimDream-Staging` (60m, 90m, 120m) |
@@ -130,10 +130,10 @@ Customers never call these rules directly. They protect the business:
 | Checkout safety | `lib/booking/checkout-service.ts`, `checkout-ports.ts` | Prevents customer-supplied price, forged add-ons, invalid route requests and unsafe local booking writes. |
 | Authentication/ownership | `lib/auth/request-auth.ts`, `member-ownership.ts` | Stops one customer reading another customer's orders or receipts. |
 | Admin protection | `lib/auth/admin-guard.ts` | Protects staff routes with Basic auth, origin checks and rate limiting. |
-| Database persistence | `lib/db/store.ts` (`store-*.ts`, `demo-users.ts`), `schema.sql`, `migrations/` | Stores legacy bookings, vouchers, staff inquiries, refunds, consent and review snapshots. |
-| Stripe and email | `lib/stripe.ts`, `lib/sendgrid.ts`, `lib/sendgrid-transport.ts` | Legacy payments/webhooks and transactional messages (native `fetch` SendGrid v3). |
-| Reviews and SEO | `lib/reviews/*`, `lib/seo/*` | Controlled Google review refresh/translation and one registry-backed public SEO graph. |
-| Outbound deadlines & concurrency | `lib/http/timeouts.ts`, `lib/booking/after-response.ts` | Enforces deadlines on idempotent reads (5s member, 8s Wix/Google, 20s availability query), overlapped checkout/slot reads, and bounded 3s confirmation email await (`runBoundedBestEffort`). |
+| Database persistence | `lib/db/store.ts` (`store-*.ts`, `checkout-hold-store.ts`, `demo-users.ts`), `schema.sql`, `migrations/` (`001`–`014`) | Stores legacy bookings, vouchers, atomic voucher/hold RPCs (migration 014), staff inquiries, refunds, consent and review snapshots. |
+| Stripe and email | `lib/stripe.ts`, `lib/sendgrid.ts`, `lib/sendgrid-transport.ts` | Legacy payments/webhooks and transactional messages (native `fetch` SendGrid v3; fails closed in production when `SENDGRID_API_KEY` is missing). |
+| Reviews and SEO | `lib/reviews/*`, `lib/seo/*`, `app/api/reviews/route.ts` | Controlled Google review refresh/translation (`Cache-Control: public, s-maxage=1800, stale-while-revalidate=3600` when populated) and one registry-backed public SEO graph. |
+| Outbound deadlines & concurrency | `lib/http/timeouts.ts`, `lib/booking/after-response.ts` | Enforces deadlines on idempotent reads (5s Supabase/Wix member auth, 8s Wix/Google, 20s availability query), overlapped checkout/slot reads, and bounded 3s confirmation email await (`runBoundedBestEffort`). |
 
 ## File map: where to start changing something
 
@@ -184,6 +184,6 @@ Customers never call these rules directly. They protect the business:
 
 ## Review evidence
 
-- `npm run docs:verify` passed: 653/653 source-derived items, zero known-false claims and a current Genesis fingerprint.
-- `npm run lint` and `npm run test:quick` passed during the 2026-12-01 verification run (202 Vitest files, 3,822 tests). Expected failure-injection logs exercise fail-closed persistence, rate-limit and webhook paths; they are assertions, not test failures.
+- `npm run docs:verify` passed: 658/658 source-derived items, zero known-false claims and a current Genesis fingerprint.
+- `npm run lint` and `npm run test:quick` passed during the 2026-12-02 `v1.41.0` verification run (205 Vitest files, 3,871 tests). Expected failure-injection logs exercise fail-closed persistence, rate-limit and webhook paths; they are assertions, not test failures.
 - No application behavior was changed while syncing this map.
