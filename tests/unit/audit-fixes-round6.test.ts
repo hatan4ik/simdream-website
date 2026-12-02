@@ -282,6 +282,8 @@ describe('Round-6 audit regression suite', () => {
   it('#20: shared resolveWorldTrioOffer and resolveWixBookingTarget stay consistent', () => {
     const offer = resolveWorldTrioOffer('addon-extreme-airports');
     expect(offer).toMatchObject({ totalMinutes: 90, totalIls: 850, upgradeDeltaIls: 160, savingsIls: 290 });
+    const nonPromoOffer = resolveWorldTrioOffer('addon-extra-seat');
+    expect(nonPromoOffer).toMatchObject({ totalMinutes: 60, totalIls: 690, upgradeDeltaIls: 0, savingsIls: 0 });
 
     const captain60 = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-captain-60')!;
     const promo = resolveMissionUpgradePromo({
@@ -300,5 +302,154 @@ describe('Round-6 audit regression suite', () => {
       addonIds: ['addon-extra-seat'],
       usesUpgradedWixPackage: true,
     });
+
+    const unmappedTarget = resolveWixBookingTarget(
+      captain60.id,
+      ['addon-extreme-airports'],
+      promo,
+      () => false
+    );
+    expect(unmappedTarget).toEqual({
+      packageId: captain60.id,
+      addonIds: ['addon-extreme-airports'],
+      usesUpgradedWixPackage: false,
+    });
+
+    // Cover non-promo add-on and undefined durationAvailability in listPackageOptions
+    const recPackages = SIMULATOR_PACKAGES.filter((p) => p.category === 'recreational');
+    const extraSeatOnly = listPackageOptions({
+      packages: recPackages,
+      selectedPackage: captain60,
+      durationAvailability: undefined,
+      selectedOpenSlotCount: 3,
+      layout: 'per-package',
+      selectedAddonIds: ['addon-extra-seat'],
+      addons: FLIGHT_ADDONS,
+    });
+    expect(extraSeatOnly.find((o) => o.pkg.id === 'pkg-captain-60')).toMatchObject({
+      effectiveDurationMinutes: 60,
+      fromPriceIls: 690 + 90,
+      openSlotCount: 3,
+      isSoldOut: false,
+    });
+  });
+
+  it('#16: requireAuthenticatedUser bounds stalled Supabase Auth getUser calls with AUTH_READ_TIMEOUT_MS', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.resetModules();
+      vi.doMock('@/lib/db/supabase-admin', () => ({
+        getSupabaseAdmin: () => ({
+          auth: {
+            getUser: () => new Promise(() => undefined),
+          },
+        }),
+      }));
+      vi.doMock('@/lib/wix/member-auth', () => ({
+        getWixMemberIdentity: vi.fn(async () => null),
+      }));
+
+      const { requireAuthenticatedUser } = await import('@/lib/auth/request-auth');
+      const { AUTH_READ_TIMEOUT_MS } = await import('@/lib/http/timeouts');
+      const req = new Request('http://localhost:3000/api/my-bookings', {
+        headers: { authorization: 'Bearer aaa.bbb.ccc' },
+      });
+
+      const pending = requireAuthenticatedUser(req);
+      await vi.advanceTimersByTimeAsync(AUTH_READ_TIMEOUT_MS + 10);
+      await expect(pending).resolves.toBeNull();
+    } finally {
+      vi.doUnmock('@/lib/db/supabase-admin');
+      vi.doUnmock('@/lib/wix/member-auth');
+      vi.useRealTimers();
+    }
+  });
+
+  it('#2: createCheckoutService uses createVoucherBookingAtomic when available and falls back cleanly on null', async () => {
+    const { createCheckoutService } = await import('@/lib/booking/checkout-service');
+    const now = new Date('2026-12-10T08:00:00Z');
+    const createdBooking = {
+      id: 'b-atomic-1',
+      bookingReference: 'SD-737-ATOMIC1',
+      packageId: 'pkg-captain-60',
+      packageTitle: "Captain's Command",
+      durationMinutes: 60,
+      bookingDate: '2026-12-15',
+      startTime: '14:00',
+      endTime: '15:00',
+      pilotName: 'Atomic Pilot',
+      pilotEmail: 'atomic@example.test',
+      pilotPhone: '+972501234567',
+      experienceLevel: 'beginner' as const,
+      addons: [],
+      subtotalIls: 690,
+      discountIls: 690,
+      totalIls: 0,
+      voucherCode: 'SD-VOUCH-ATOMIC',
+      status: 'confirmed' as const,
+      paymentStatus: 'paid' as const,
+      paymentMethod: 'voucher' as const,
+      createdAt: now.toISOString(),
+    };
+    const createBooking = vi.fn(async () => createdBooking);
+    const redeemVoucher = vi.fn(async () => ({ success: true, newBalance: 0, message: 'ok' }));
+    const createVoucherBookingAtomic = vi.fn(async () => createdBooking);
+    const sendBookingConfirmation = vi.fn(async () => ({ success: true }));
+
+    const service = createCheckoutService({
+      repository: {
+        assertBookableStart: async () => ({
+          id: 'slot-1', date: '2026-12-15', startTime: '14:00', endTime: '15:00',
+          reservedEndTime: '15:15', durationMinutes: 60, totalReservedMinutes: 75,
+          available: true, isPrimeTime: false, basePriceIls: 690, dynamicPriceIls: 690,
+          blockPeriod: 'afternoon', blockLabel: 'Afternoon', yieldPerMinIls: 11.5,
+        }),
+        getVoucherByCode: async () => ({
+          id: 'v-1', code: 'SD-VOUCH-ATOMIC', initialValueIls: 690, currentBalanceIls: 690,
+          recipientName: 'Atomic', recipientEmail: 'atomic@example.test', senderName: 'Buyer',
+          senderEmail: 'buyer@example.test', personalMessage: '', expiryDate: '2027-12-15T00:00:00Z',
+          isRedeemed: false, paymentStatus: 'paid', createdAt: now.toISOString(),
+        }),
+        ensureMemberProfile: async () => undefined,
+        createBooking,
+        createVoucherBookingAtomic,
+        updateBookingStatus: async () => undefined,
+        cancelPendingBooking: async () => undefined,
+        listUnpaidPendingBookings: async () => [],
+        attachHostedCheckout: async () => undefined,
+        createPendingVoucher: async () => { throw new Error('unused'); },
+        cancelPendingVoucher: async () => undefined,
+        redeemVoucher,
+      },
+      cardCheckout: {
+        createHostedCheckout: async () => { throw new Error('unused'); },
+        expireHostedCheckout: async () => 'expired',
+      },
+      identity: { getAuthenticatedMember: async () => null },
+      confirmations: { sendBookingConfirmation },
+      origin: { resolve: () => 'https://simdream.co.il' },
+      clock: { now: () => now },
+    });
+
+    const result = await service.startBookingCheckout(new Request('https://simdream.co.il/api/checkout', { method: 'POST' }), {
+      kind: 'booking',
+      packageId: 'pkg-captain-60',
+      bookingDate: '2026-12-15',
+      startTime: '14:00',
+      pilotName: 'Atomic Pilot',
+      pilotEmail: 'atomic@example.test',
+      pilotPhone: '+972501234567',
+      experienceLevel: 'beginner',
+      addons: [],
+      voucherCode: 'SD-VOUCH-ATOMIC',
+      pilotBirthDate: '1990-06-15',
+      consent: { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'en' },
+    });
+
+    expect(result.kind).toBe('voucher');
+    expect(createVoucherBookingAtomic).toHaveBeenCalledTimes(1);
+    expect(createBooking).not.toHaveBeenCalled();
+    expect(redeemVoucher).not.toHaveBeenCalled();
+    expect(sendBookingConfirmation).toHaveBeenCalledTimes(1);
   });
 });

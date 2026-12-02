@@ -38,6 +38,7 @@ export class BookingPage {
     // view after the default has rendered. Phones never expose Express Shop.
     if ((this.page.viewportSize()?.width ?? 0) >= 640) {
       await this.page.getByRole('button', { name: 'Express Shop View (1-Page)' }).click();
+      await expect(this.page.locator('#storefront-buy-box')).toBeVisible();
     }
   }
 

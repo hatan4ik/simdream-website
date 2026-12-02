@@ -93,6 +93,7 @@ export async function openBookingPage(
   const storefront = page.getByRole('button', { name: 'Express Shop View (1-Page)', exact: true });
   await expect(storefront).toBeVisible();
   await storefront.click();
+  await expect(page.locator('#storefront-buy-box')).toBeVisible();
 }
 
 export function slotButton(page: Page, startTime: string) {
