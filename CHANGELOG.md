@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.2](https://github.com/hatan4ik/simdream-website/compare/v1.41.1...v1.41.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **wix:** resolve Round-7 checkout, calendar, bfcache, birthday and i18n bugs ([#438](https://github.com/hatan4ik/simdream-website/issues/438)) ([6c88e25](https://github.com/hatan4ik/simdream-website/commit/6c88e25f913d597d8900c7be69e606977e2e83fd))
+
 ## [1.41.1](https://github.com/hatan4ik/simdream-website/compare/v1.41.0...v1.41.1) (2026-12-02)
 
 
