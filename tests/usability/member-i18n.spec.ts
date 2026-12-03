@@ -84,18 +84,6 @@ for (const language of LOCALIZED_LANGUAGES) {
       await expect(page.getByRole('heading', { name: ENGLISH.dashboard.signInTitle })).toHaveCount(0);
       expect(await leakedEnglish(page, language, ['dashboard', 'dashboardNav'])).toEqual([]);
     });
-
-    test(`/auth/reset-password shows the ${language} heading and not-configured notice`, async ({ page }) => {
-      await gotoSettled(page, '/auth/reset-password');
-      await expectLanguageRendered(page, language);
-
-      await expect(pageHeading(page)).toHaveText(copy.resetPassword.title);
-      // The browser-test server has no Supabase, so password recovery reports that it is unavailable.
-      await expect(page.getByText(copy.resetPassword.errorNotConfigured, { exact: true })).toBeVisible();
-
-      await expect(page.getByRole('heading', { name: ENGLISH.resetPassword.title })).toHaveCount(0);
-      expect(await leakedEnglish(page, language, ['resetPassword'])).toEqual([]);
-    });
   });
 }
 

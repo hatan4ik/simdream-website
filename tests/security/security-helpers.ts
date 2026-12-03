@@ -1,15 +1,7 @@
 import { expect } from 'vitest';
 import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
-import type { Booking } from '@/types';
-import type { TestApp } from '../support/app';
-import { adminHeaders, basicAuth, bearer } from '../support/http';
-import { TEST_ADMIN } from '../support/test-env';
+import { bearer } from '../support/http';
 
-/** Seed voucher with a 500 ILS balance (lib/db/seed-data.ts). */
-export const SEED_VOUCHER_CODE = 'SD-VOUCH-DF7QK3MN8R2V6X9LPA';
-export const SEED_VOUCHER_BALANCE_ILS = 500;
-export const SEED_FULL_VOUCHER_CODE = 'SD-VOUCH-H5TZR8K2V9M3Q7LNXB';
-export const SEED_FULL_VOUCHER_BALANCE_ILS = 890;
 export const BOOKING_DATE = '2026-11-01';
 export const HOSTILE_ORIGIN = 'https://evil.example';
 export const PRODUCTION_ORIGIN = 'https://www.simdream.co.il';
@@ -47,20 +39,14 @@ export const MEMBERS: Record<string, VerifiedMemberIdentity> = {
 
 export type Identity =
   | 'anonymous'
-  | 'wrong Basic credentials'
   | 'malformed Authorization header'
-  | 'admin'
-  | 'admin from a cross-origin page'
   | 'garbage Bearer token'
   | 'verified member'
   | 'unverified member';
 
 export const IDENTITY_HEADERS: Record<Identity, Record<string, string>> = {
   anonymous: {},
-  'wrong Basic credentials': { authorization: basicAuth(TEST_ADMIN.user, 'not-the-admin-password-000') },
   'malformed Authorization header': { authorization: 'Basic !!!not-base64!!!' },
-  admin: adminHeaders(),
-  'admin from a cross-origin page': adminHeaders({ origin: HOSTILE_ORIGIN }),
   'garbage Bearer token': bearer('garbage.not-a.jwt'),
   'verified member': bearer(MEMBER_TOKENS.a),
   'unverified member': bearer(MEMBER_TOKENS.unverified),
@@ -73,9 +59,7 @@ export const IDENTITIES = Object.keys(IDENTITY_HEADERS) as Identity[];
  * source locations, dependency paths, raw exception class names and parser errors.
  */
 const INTERNAL_DETAIL_PATTERNS: readonly RegExp[] = [
-  // Indented frame after a raw or JSON-escaped newline: "\n    at handler (".
   /(?:\n|\\n)\s+at\s+(?:async\s+)?[\w$.<>[\]]+\s/,
-  // Frame with a source location: "at handler (/app/route.ts:12:5)".
   /\bat\s+(?:async\s+)?[\w$.<>[\]]+\s+\([^()]*:\d+:\d+\)/,
   /\.(?:ts|tsx|js|mjs|cjs):\d+/,
   /node_modules/,
@@ -127,44 +111,6 @@ export function expectNoPrototypePollution(): void {
   expect(probe.isAdmin).toBeUndefined();
 }
 
-/** Serialized persistent state, for proving that a denied request changed nothing. */
-export async function snapshotState(app: TestApp): Promise<string> {
-  const [bookings, vouchers, inquiries, groundSchoolInquiries, users] = await Promise.all([
-    app.store.getBookings(),
-    app.store.getVouchers(),
-    app.store.getCorporateInquiries(),
-    app.store.getGroundSchoolInquiries(),
-    app.store.getAllUsers(),
-  ]);
-  return JSON.stringify({ bookings, vouchers, inquiries, groundSchoolInquiries, users });
-}
-
-/** Persists a booking directly, for arranging ownership scenarios. */
-export async function seedBooking(app: TestApp, overrides: Partial<Booking> = {}): Promise<Booking> {
-  return app.store.createBooking({
-    packageId: 'pkg-captain-60',
-    packageTitle: "Captain's Command Flight",
-    durationMinutes: 60,
-    bookingDate: '2026-11-04',
-    startTime: '12:00',
-    endTime: '13:00',
-    pilotName: 'Seeded Pilot',
-    pilotEmail: 'seeded.pilot@guests.test',
-    pilotPhone: '+972501112233',
-    experienceLevel: 'beginner',
-    addons: [],
-    subtotalIls: 690,
-    discountIls: 0,
-    totalIls: 690,
-    status: 'confirmed',
-    paymentStatus: 'paid',
-    paymentMethod: 'stripe',
-    stripePaymentIntentId: 'pi_test_seeded_owner_only',
-    notes: 'internal ops note',
-    ...overrides,
-  });
-}
-
 /**
  * fast-check settings. A fixed default seed keeps runs reproducible in CI;
  * FC_SEED=<n> replays a reported failure or explores a different input set.
@@ -174,6 +120,3 @@ export const PROPERTY_SEED = Number.parseInt(process.env.FC_SEED ?? '', 10) || 2
 export function propertyOptions(numRuns: number): { seed: number; numRuns: number } {
   return { seed: PROPERTY_SEED, numRuns };
 }
-
-/** A live-mode-shaped Stripe key built at runtime so source scans never see a secret-shaped literal. */
-export const FAKE_LIVE_STRIPE_KEY = ['sk', 'live', 'simdreamQaNotARealKey000'].join('_');

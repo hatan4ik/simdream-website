@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import {
   BIRTHDAY_ELIGIBLE_CATEGORIES,
   WIX_PATH_CAN_ENFORCE_BIRTHDAY_DISCOUNT,

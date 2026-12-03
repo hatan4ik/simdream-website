@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { ADMIN_CREDENTIALS, expect, nextIsraelWeekday, preferLanguage, PUBLIC_ROUTES } from '../support/e2e';
+import { expect, nextIsraelWeekday, preferLanguage, PUBLIC_ROUTES } from '../support/e2e';
 import { HYDRATION_MISMATCH_ERROR, test } from './support/fixtures';
 import { isolateFromThirdParties } from './support/page';
 
@@ -89,14 +89,4 @@ test.describe('hydration on a later day than the build (E2E-12)', () => {
       await expectCleanHydration(page, baseURL, route);
     });
   }
-
-  test.describe('admin', () => {
-    test.use({ httpCredentials: ADMIN_CREDENTIALS });
-
-    for (const route of ['/admin', '/admin/bookings', '/admin/workshops', '/admin/vouchers']) {
-      test(`hydrates ${route}`, async ({ page, baseURL }) => {
-        await expectCleanHydration(page, baseURL, route);
-      });
-    }
-  });
 });

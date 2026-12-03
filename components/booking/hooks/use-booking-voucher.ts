@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { extractErrorMessage, formatCurrency } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 import type { translations } from '@/lib/i18n/translations';
 import {
   applyCouponToDraft,
@@ -16,16 +16,14 @@ import type { WixCheckoutDraftHandle } from './use-wix-checkout-draft';
 
 type BookingCopy = (typeof translations)['en']['booking'];
 
-const CACHED_VOUCHER_STORAGE_KEY = 'simdream_cached_voucher';
-
 interface UseBookingVoucherArgs {
   initialVoucherCode: string;
   isWixSubscriptionRedemption: boolean;
-  /** Codes are applied to the Wix cart (coupon or native Gift Card) instead of the local voucher API. */
+  /** Codes are applied to the Wix cart (coupon or native Gift Card). */
   canUseWixNativeCheckout: boolean;
   /** Wix pricing-provider birthday reduction and a coupon are deliberately non-stackable. */
   birthdayDiscountApplied: boolean;
-  /** What a local voucher balance must cover: the subtotal less the birthday discount. Independent of the voucher itself. */
+  /** Preserved for caller compatibility; Wix calculates live cart totals. */
   subtotalIls: number;
   pilotName: string;
   pilotEmail: string;
@@ -35,10 +33,8 @@ interface UseBookingVoucherArgs {
 }
 
 /**
- * The voucher, coupon and gift-card redeem area: code entry, the 1-click saved-code reapply, and
- * verification. Locally funded vouchers are verified through `POST /api/vouchers`; in the Wix
- * checkout, coupons and native Gift Cards are validated inside the visitor-owned Wix cart (the
- * shared draft), never by React. The discount is a presentation figure; the server recomputes it.
+ * The coupon and native Gift Card redeem area: validated inside the visitor-owned Wix cart (the
+ * shared draft), never by React. The discount is a presentation figure; Wix recomputes it.
  */
 export function useBookingVoucher(args: UseBookingVoucherArgs) {
   const {
@@ -46,7 +42,6 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     isWixSubscriptionRedemption,
     canUseWixNativeCheckout,
     birthdayDiscountApplied,
-    subtotalIls,
     pilotName,
     pilotEmail,
     pilotPhone,
@@ -54,12 +49,9 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     copy,
   } = args;
 
-  // Voucher Code & Session Cache
   const [voucherCode, setVoucherCode] = useState<string>(initialVoucherCode);
-  const [cachedVoucherCode, setCachedVoucherCode] = useState<string>('');
+  const cachedVoucherCode = '';
   const [voucherDiscount, setVoucherDiscount] = useState<number>(0);
-  /** Balance of the verified local voucher, to re-check it when the amount it must cover changes. */
-  const [voucherBalanceIls, setVoucherBalanceIls] = useState<number>(0);
   const [voucherError, setVoucherError] = useState<string>('');
   const [voucherSuccess, setVoucherSuccess] = useState<string>('');
   const [isVerifyingVoucher, setIsVerifyingVoucher] = useState<boolean>(false);
@@ -95,29 +87,6 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     activeDraft?.couponId,
     copy.wixBirthdayCouponNotCombinable,
   ]);
-
-  useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(CACHED_VOUCHER_STORAGE_KEY);
-      if (saved) {
-        setCachedVoucherCode(saved);
-        if (!voucherCode) setVoucherCode(saved);
-      }
-    } catch {}
-  }, []);
-
-  // The amount a local voucher must cover changes with the add-ons and the birthday discount: keep the
-  // applied amount equal to it, or drop the voucher when its balance no longer reaches.
-  useEffect(() => {
-    if (canUseWixNativeCheckout || voucherDiscount <= 0 || voucherDiscount === subtotalIls) return;
-    if (voucherBalanceIls >= subtotalIls) {
-      setVoucherDiscount(subtotalIls);
-      return;
-    }
-    setVoucherDiscount(0);
-    setVoucherSuccess('');
-    setVoucherError(copy.voucherInsufficientBalance);
-  }, [subtotalIls]);
 
   // A changed flight, departure or pilot detail invalidates the Wix cart, and any code applied to it.
   useEffect(() => {
@@ -214,31 +183,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
         return;
       }
 
-      const res = await fetch('/api/vouchers', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'verify', code }),
-      });
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        throw new Error(data.error || copy.voucherInvalid);
-      }
-
-      if (data.currentBalanceIls < subtotalIls) {
-        throw new Error(copy.voucherInsufficientBalance);
-      }
-      const applicableDiscount = subtotalIls;
-      setVoucherBalanceIls(data.currentBalanceIls);
-      setVoucherCode(code);
-      setVoucherDiscount(applicableDiscount);
-      setVoucherSuccess(
-        formatBookingTemplate(copy.voucherApplied, { amount: formatCurrency(applicableDiscount) })
-      );
-      setCachedVoucherCode(code);
-      try {
-        sessionStorage.setItem(CACHED_VOUCHER_STORAGE_KEY, code);
-      } catch {}
+      setVoucherError(copy.wixBookingAuthorityRequired);
     } catch (err: unknown) {
       // A birthday price needs a usable pilot email before the Wix cart exists, and a slot/draft
       // refusal (409/503 from /api/wix/bookings/checkout) is a departure error—never disguise it as "code failed".
@@ -247,15 +192,13 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
       setVoucherError(
         draftPrepareFailure
           ? err.message
-          : canUseWixNativeCheckout
-            ? wixCheckoutCodeKind === 'gift-card'
-              ? needsPilotDetails
-                ? copy.wixGiftCardNeedsPilotDetails
-                : copy.wixGiftCardVerifyFailed
-              : needsPilotDetails
-                ? copy.wixCouponNeedsPilotDetails
-                : copy.wixCouponVerifyFailed
-            : extractErrorMessage(err, copy.voucherVerifyFailed)
+          : wixCheckoutCodeKind === 'gift-card'
+            ? needsPilotDetails
+              ? copy.wixGiftCardNeedsPilotDetails
+              : copy.wixGiftCardVerifyFailed
+            : needsPilotDetails
+              ? copy.wixCouponNeedsPilotDetails
+              : copy.wixCouponVerifyFailed
       );
       // Preserve any already-applied coupon or gift-card credit on the active Wix draft when a second code fails.
       setVoucherDiscount((activeDraft?.couponDiscountIls ?? 0) + (activeDraft?.giftCardCreditIls ?? 0));

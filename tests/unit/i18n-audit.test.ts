@@ -2,7 +2,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { LANGUAGES, getLocalizedAddons, getLocalizedPackages, translations, type Language } from '@/lib/i18n/translations';
 import { REPO_ROOT, literalTexts, location, parseSource, readConstLiteral, sourceFiles, walk } from './_support/source';
 
@@ -275,13 +275,11 @@ describe('static source scans', () => {
 // Member area ratchet (AGENTS.md section 5): every visible string comes from t.member
 // ---------------------------------------------------------------------------
 
-/** The member area: sign-in, dashboard, auth callback, password reset and the auth result messages. */
+/** The member area: sign-in, dashboard, and auth context. */
 const MEMBER_FILES = [
   'app/(auth)/login/page.tsx',
   'app/dashboard/layout.tsx',
   'app/dashboard/page.tsx',
-  'app/auth/callback/page.tsx',
-  'app/auth/reset-password/page.tsx',
   'lib/auth/auth-context.tsx',
 ];
 
@@ -423,14 +421,10 @@ describe('member area localization ratchet', () => {
     ).toEqual([]);
   });
 
-  it('renders no hard-coded display text in the six member files', () => {
+  it('renders no hard-coded display text in the member files', () => {
     // Guard against a vacuous pass: the scan must reach the member JSX it audits.
     const sites = memberSources.flatMap(displaySites);
-    expect(sites.length).toBeGreaterThan(100);
+    expect(sites.length).toBeGreaterThan(50);
     expect(memberSources.flatMap(hardCodedDisplayText)).toEqual([]);
-  });
-
-  it('keeps the English auth fallback messages identical to en.member.auth', () => {
-    expect(readConstLiteral('lib/auth/auth-context.tsx', 'AUTH_RESULT_FALLBACK_COPY')).toEqual(translations.en.member.auth);
   });
 });

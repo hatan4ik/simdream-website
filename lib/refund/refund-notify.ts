@@ -7,7 +7,7 @@ import { escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sen
 import { REFUND_EMAIL_COPY } from './copy/email';
 import { fillCopy } from './copy/fill-copy';
 import { REFUND_POLICY } from './refund-policy';
-import type { StoredRefundRequest } from './refund-repository';
+import type { StoredRefundRequest } from './refund-service';
 
 /**
  * Emails for a refund request, over the transport the booking confirmations already use

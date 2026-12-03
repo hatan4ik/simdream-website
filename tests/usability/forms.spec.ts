@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { translations } from '@/lib/i18n/translations';
 import { expect, preferLanguage } from '../support/e2e';
 import {
   checkoutButton,
@@ -133,40 +134,40 @@ test.describe('validation and error feedback', () => {
     expect(checkoutCalls).toBe(0);
   });
 
-  test('announces an invalid voucher code to screen readers', async ({ page }) => {
+  test('announces a voucher error to screen readers', async ({ page }) => {
     await gotoSettled(page, '/book');
     await openStorefrontView(page);
     const voucher = storefrontVoucher(page);
     await voucher.input.fill('SD-VOUCH-NOTAREALCODE0000');
     await voucher.apply.click();
-    const message = page.getByText('Invalid voucher code.');
+    const message = page.getByText(translations.en.booking.wixBookingAuthorityRequired).first();
     await expect(message).toBeVisible();
 
     expect(await isAnnounced(message)).toBe(true);
   });
 
-  test('ties the invalid voucher message to the voucher field', async ({ page }) => {
+  test('ties the voucher error message to the voucher field', async ({ page }) => {
     await gotoSettled(page, '/book');
     await openStorefrontView(page);
     const voucher = storefrontVoucher(page);
     await voucher.input.fill('SD-VOUCH-NOTAREALCODE0000');
     await voucher.apply.click();
-    await expect(page.getByText('Invalid voucher code.')).toBeVisible();
+    await expect(page.getByText(translations.en.booking.wixBookingAuthorityRequired).first()).toBeVisible();
 
     await expect(voucher.input).toHaveAttribute('aria-invalid', 'true', { timeout: 2_000 });
-    await expect(voucher.input).toHaveAccessibleDescription(/Invalid voucher code/);
+    await expect(voucher.input).toHaveAccessibleDescription(/Wix Bookings/);
   });
 
   test('announces a failed checkout in an alert with a user-friendly message', async ({ page, request }) => {
     const { date } = await findBookableDate(request);
     await openStorefrontOn(page, date);
     await fillStorefrontManifest(page);
-    const response = page.waitForResponse((candidate) => new URL(candidate.url()).pathname === '/api/checkout');
 
     await checkoutButton(page).click();
 
-    expect((await response).status()).toBe(503);
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE }).first()).toBeVisible();
+    await expect(
+      page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
+    ).toBeVisible();
     await expect(checkoutButton(page)).toBeEnabled();
   });
 
@@ -175,7 +176,7 @@ test.describe('validation and error feedback', () => {
     await openStorefrontOn(page, date);
     await fillStorefrontManifest(page);
     await checkoutButton(page).click();
-    const alerts = page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE });
+    const alerts = page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired });
     await expect(alerts.first()).toBeVisible();
 
     await expect(alerts).toHaveCount(1, { timeout: 2_000 });

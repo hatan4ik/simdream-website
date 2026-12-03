@@ -79,7 +79,7 @@ test.describe('refund request form', () => {
   });
 
   test('validates step 1 inline, moves focus to the first problem and sends nothing', async ({ page }) => {
-    const lookups = recordRequests(page, '/api/refund-requests/lookup');
+    const submissions = recordRequests(page, '/api/refund-requests');
     await openForm(page);
 
     await next(page).click();
@@ -96,7 +96,7 @@ test.describe('refund request form', () => {
     await next(page).click();
     await expect(page.getByText('Enter a valid email address.')).toBeVisible();
     await expect(page.getByText('Enter a valid phone number.')).toBeVisible();
-    expect(lookups).toHaveLength(0);
+    expect(submissions).toHaveLength(0);
   });
 
   test('submits an order the store cannot verify, shows the likely outcome, and returns a reference (unverified path)', async ({ page }) => {
@@ -149,27 +149,17 @@ test.describe('refund request form', () => {
     await expect(page.getByRole('button', { name: 'Copy reference' })).toBeVisible();
   });
 
-  test('verifies a gift voucher by code and buyer email, and shows only what matched', async ({ page }) => {
+  test('treats a gift voucher order as unverified and offers voucher reasons, not flight reasons', async ({ page }) => {
     await openForm(page);
     await fillOrder(page, { reference: SEED_VOUCHER.code, email: SEED_VOUCHER.buyer, voucher: true });
     await next(page).click();
 
-    const note = page.locator('[data-refund-verification="verified"]');
-    await expect(note).toContainText('We found your order');
-    await expect(note).toContainText('Gift voucher');
+    await expect(page.locator('[data-refund-verification="unverified"]')).toBeVisible();
     await expect(panel(page)).toHaveAttribute('data-refund-outcome', 'manual_review');
     await expect(panel(page)).toContainText('The rules do not describe gift voucher refunds separately');
     await expect(page.getByRole('radio', { name: /A gift voucher/ })).toBeVisible();
     // A voucher offers voucher reasons, not flight reasons.
     await expect(page.getByRole('radio', { name: /My plans changed/ })).toHaveCount(0);
-  });
-
-  test('treats a wrong email like an unknown order, so the lookup cannot be used to probe', async ({ page }) => {
-    await openForm(page);
-    await fillOrder(page, { reference: SEED_VOUCHER.code, email: 'someone.else@example.com', voucher: true });
-    await next(page).click();
-    await expect(page.locator('[data-refund-verification="unverified"]')).toBeVisible();
-    await expect(page.getByText('We found your order')).toHaveCount(0);
   });
 
   test('says no refund is likely on the day of the session, and offers a paid move', async ({ page }) => {

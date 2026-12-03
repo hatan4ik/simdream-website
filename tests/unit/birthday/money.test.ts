@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { applyBirthdayDiscount, calculateBirthdayDiscountIls } from '@/lib/discounts/birthday';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
 describe('calculateBirthdayDiscountIls', () => {
   it('rounds half up to a whole shekel', () => {

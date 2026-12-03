@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { getLocalizedAddons, getLocalizedPackages, type Language } from '@/lib/i18n/translations';
 import { getUpgradePromoCopy, resolveAddonToggle } from '@/lib/booking/client';
 import { getKantorovichPricing, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';

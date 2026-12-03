@@ -34,12 +34,10 @@ const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
   'components/scheduler/KantorovichCalendarScheduler.tsx': 460,
   'lib/scheduler/kantorovich-engine.ts': 750,
   'lib/wix/backend-blueprint.ts': 732,
-  'app/admin/page.tsx': 553,
   'app/(public)/subscriptions/page.tsx': 492,
   // Lowered from 537 when its Cart V2 transport moved to lib/wix/cart-v2-shared.ts; what is left is
   // booking-flow logic (Wix price interpretation, DST-safe time conversion), not transport.
   'lib/wix/booking-checkout-client.ts': 482,
-  'lib/auth/auth-context.tsx': 454,
 };
 
 /** The booking page is a thin orchestrator; its modules are the reference for the convention. */

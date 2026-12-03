@@ -180,8 +180,8 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
     expect(importsValueFrom(authContext, (specifier) => /(^|\/)db\/seed-data$/.test(specifier))).toBe(false);
   });
 
-  it('keeps server checkout and mail handlers off the seven-language experience-routes catalog', () => {
-    for (const file of ['lib/booking/checkout-service.ts', 'lib/sendgrid.ts']) {
+  it('keeps mail handlers off the seven-language experience-routes catalog', () => {
+    for (const file of ['lib/sendgrid.ts']) {
       expect(
         importsValueFrom(path.join(REPO_ROOT, file), (specifier) => /(^|\/)data\/experience-routes$/.test(specifier))
       ).toBe(false);

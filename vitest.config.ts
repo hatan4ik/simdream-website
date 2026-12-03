@@ -25,7 +25,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['lib/**/*.ts', 'app/api/**/*.ts'],
-      exclude: ['lib/i18n/translations.ts', 'lib/db/seed-data.ts', '**/*.d.ts'],
+      exclude: ['lib/i18n/translations.ts', '**/*.d.ts'],
       reporter: ['text-summary', 'html', 'lcov', 'json-summary'],
       reportsDirectory: 'test-results/coverage',
       // Ratchet: a little below measured coverage (2026-10-25). Raise these as coverage

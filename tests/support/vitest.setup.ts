@@ -15,7 +15,6 @@ if (process.env.FC_SEED) fc.configureGlobal({ seed: Number(process.env.FC_SEED) 
 
 afterEach(() => {
   vi.useRealTimers();
-  vi.doUnmock('@/lib/stripe');
   vi.doUnmock('@/lib/auth/request-auth');
   // Mail mocks must never leak between files.
   vi.doUnmock('@/lib/sendgrid');

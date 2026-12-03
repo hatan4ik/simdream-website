@@ -6,10 +6,8 @@ import { resolveMissionUpgradePromo, resolveWorldTrioOffer } from '@/lib/schedul
 import { resolveWixBookingTarget } from '@/lib/booking/client';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 import { isReceivingOrigin } from '@/lib/security/same-origin';
-import { sendBookingConfirmationEmail, sendVoucherActivationEmail } from '@/lib/sendgrid';
 import { sendRefundAcknowledgement } from '@/lib/refund/refund-notify';
-import type { Booking, GiftVoucher } from '@/types';
-import type { StoredRefundRequest } from '@/lib/refund/refund-repository';
+import type { StoredRefundRequest } from '@/lib/refund/refund-service';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -18,58 +16,6 @@ afterEach(() => {
 });
 
 describe('Round-6 audit regression suite', () => {
-  it('#3: fails closed for booking & voucher emails in production when SendGrid is unconfigured', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('ALLOW_IN_MEMORY_STORE', 'false');
-    vi.stubEnv('SENDGRID_API_KEY', '');
-
-    const booking = {
-      id: 'b-1',
-      bookingReference: 'SD-737-PROD1',
-      packageId: 'pkg-captain-60',
-      packageTitle: "Captain's Command",
-      durationMinutes: 60,
-      bookingDate: '2026-12-10',
-      startTime: '14:00',
-      endTime: '15:00',
-      pilotName: 'Test Pilot',
-      pilotEmail: 'pilot@example.test',
-      pilotPhone: '+972501234567',
-      experienceLevel: 'beginner',
-      addons: [],
-      subtotalIls: 690,
-      discountIls: 0,
-      totalIls: 690,
-      status: 'confirmed',
-      paymentStatus: 'paid',
-      paymentMethod: 'stripe',
-      createdAt: '2026-12-01T10:00:00Z',
-    } as Booking;
-
-    const voucher = {
-      id: 'v-1',
-      code: 'SD-VOUCH-PROD1',
-      initialValueIls: 690,
-      currentBalanceIls: 690,
-      recipientName: 'Gift Recipient',
-      recipientEmail: 'recipient@example.test',
-      senderName: 'Gift Buyer',
-      senderEmail: 'buyer@example.test',
-      personalMessage: 'Enjoy your flight',
-      expiryDate: '2027-12-01T00:00:00Z',
-      isRedeemed: false,
-      paymentStatus: 'paid',
-      createdAt: '2026-12-01T10:00:00Z',
-    } as GiftVoucher;
-
-    const bookingRes = await sendBookingConfirmationEmail(booking);
-    const voucherRes = await sendVoucherActivationEmail(voucher);
-
-    expect(bookingRes.success).toBe(false);
-    expect(voucherRes.success).toBe(false);
-  });
-
   it('#6: rejects cross-subdomain same-site preview Origin while allowing same-origin Wix preview Origin', () => {
     const canonicalHost = 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
     const previewOrigin = `https://9prbxd-${canonicalHost}`;
@@ -114,10 +60,10 @@ describe('Round-6 audit regression suite', () => {
 
     const baseRequest: StoredRefundRequest = {
       id: 'rf-1',
-      reference: 'RF-ABCDEF',
       clientRequestId: '11111111-1111-4111-8111-111111111111',
-      submittedAt: '2026-12-01T10:00:00Z',
       status: 'new',
+      reference: 'RF-ABCDEF',
+      submittedAt: '2026-12-01T10:00:00Z',
       priority: 'normal',
       language: 'en',
       productKind: 'flight',
@@ -133,6 +79,8 @@ describe('Round-6 audit regression suite', () => {
       sessionDate: '2026-12-20',
       sessionTime: '14:00',
       packageTitle: null,
+      staffNotifiedAt: null,
+      customerAcknowledgedAt: null,
       evaluation: {
         outcome: 'full_refund_possible',
         clauses: ['4.3'],
@@ -142,8 +90,6 @@ describe('Round-6 audit regression suite', () => {
         facts: { sessionTimeAssumed: false },
         staff: { flags: ['order_not_verified'] },
       } as unknown as StoredRefundRequest['evaluation'],
-      staffNotifiedAt: null,
-      customerAcknowledgedAt: null,
     };
 
     await sendRefundAcknowledgement(baseRequest);
@@ -332,376 +278,5 @@ describe('Round-6 audit regression suite', () => {
       openSlotCount: 3,
       isSoldOut: false,
     });
-  });
-
-  it('#16: requireAuthenticatedUser bounds stalled Supabase Auth getUser calls with AUTH_READ_TIMEOUT_MS', async () => {
-    vi.useFakeTimers();
-    try {
-      vi.resetModules();
-      vi.doMock('@/lib/db/supabase-admin', () => ({
-        getSupabaseAdmin: () => ({
-          auth: {
-            getUser: () => new Promise(() => undefined),
-          },
-        }),
-      }));
-      vi.doMock('@/lib/wix/member-auth', () => ({
-        getWixMemberIdentity: vi.fn(async () => null),
-      }));
-
-      const { requireAuthenticatedUser } = await import('@/lib/auth/request-auth');
-      const { AUTH_READ_TIMEOUT_MS } = await import('@/lib/http/timeouts');
-      const req = new Request('http://localhost:3000/api/my-bookings', {
-        headers: { authorization: 'Bearer aaa.bbb.ccc' },
-      });
-
-      const pending = requireAuthenticatedUser(req);
-      await vi.advanceTimersByTimeAsync(AUTH_READ_TIMEOUT_MS + 10);
-      await expect(pending).resolves.toBeNull();
-    } finally {
-      vi.doUnmock('@/lib/db/supabase-admin');
-      vi.doUnmock('@/lib/wix/member-auth');
-      vi.useRealTimers();
-    }
-  });
-
-  it('#2: createCheckoutService uses createVoucherBookingAtomic when available and falls back cleanly on null', async () => {
-    const { createCheckoutService } = await import('@/lib/booking/checkout-service');
-    const now = new Date('2026-12-10T08:00:00Z');
-    const createdBooking = {
-      id: 'b-atomic-1',
-      bookingReference: 'SD-737-ATOMIC1',
-      packageId: 'pkg-captain-60',
-      packageTitle: "Captain's Command",
-      durationMinutes: 60,
-      bookingDate: '2026-12-15',
-      startTime: '14:00',
-      endTime: '15:00',
-      pilotName: 'Atomic Pilot',
-      pilotEmail: 'atomic@example.test',
-      pilotPhone: '+972501234567',
-      experienceLevel: 'beginner' as const,
-      addons: [],
-      subtotalIls: 690,
-      discountIls: 690,
-      totalIls: 0,
-      voucherCode: 'SD-VOUCH-ATOMIC',
-      status: 'confirmed' as const,
-      paymentStatus: 'paid' as const,
-      paymentMethod: 'voucher' as const,
-      createdAt: now.toISOString(),
-    };
-    const createBooking = vi.fn(async () => createdBooking);
-    const redeemVoucher = vi.fn(async () => ({ success: true, newBalance: 0, message: 'ok' }));
-    const createVoucherBookingAtomic = vi.fn(async () => createdBooking);
-    const sendBookingConfirmation = vi.fn(async () => ({ success: true }));
-
-    const service = createCheckoutService({
-      repository: {
-        assertBookableStart: async () => ({
-          id: 'slot-1', date: '2026-12-15', startTime: '14:00', endTime: '15:00',
-          reservedEndTime: '15:15', durationMinutes: 60, totalReservedMinutes: 75,
-          available: true, isPrimeTime: false, basePriceIls: 690, dynamicPriceIls: 690,
-          blockPeriod: 'afternoon', blockLabel: 'Afternoon', yieldPerMinIls: 11.5,
-        }),
-        getVoucherByCode: async () => ({
-          id: 'v-1', code: 'SD-VOUCH-ATOMIC', initialValueIls: 690, currentBalanceIls: 690,
-          recipientName: 'Atomic', recipientEmail: 'atomic@example.test', senderName: 'Buyer',
-          senderEmail: 'buyer@example.test', personalMessage: '', expiryDate: '2027-12-15T00:00:00Z',
-          isRedeemed: false, paymentStatus: 'paid', createdAt: now.toISOString(),
-        }),
-        ensureMemberProfile: async () => undefined,
-        createBooking,
-        createVoucherBookingAtomic,
-        updateBookingStatus: async () => undefined,
-        cancelPendingBooking: async () => undefined,
-        listUnpaidPendingBookings: async () => [],
-        attachHostedCheckout: async () => undefined,
-        createPendingVoucher: async () => { throw new Error('unused'); },
-        cancelPendingVoucher: async () => undefined,
-        redeemVoucher,
-      },
-      cardCheckout: {
-        createHostedCheckout: async () => { throw new Error('unused'); },
-        expireHostedCheckout: async () => 'expired',
-      },
-      identity: { getAuthenticatedMember: async () => null },
-      confirmations: { sendBookingConfirmation },
-      origin: { resolve: () => 'https://simdream.co.il' },
-      clock: { now: () => now },
-    });
-
-    const result = await service.startBookingCheckout(new Request('https://simdream.co.il/api/checkout', { method: 'POST' }), {
-      kind: 'booking',
-      packageId: 'pkg-captain-60',
-      bookingDate: '2026-12-15',
-      startTime: '14:00',
-      pilotName: 'Atomic Pilot',
-      pilotEmail: 'atomic@example.test',
-      pilotPhone: '+972501234567',
-      experienceLevel: 'beginner',
-      addons: [],
-      voucherCode: 'SD-VOUCH-ATOMIC',
-      pilotBirthDate: '1990-06-15',
-      consent: { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'en' },
-    });
-
-    expect(result.kind).toBe('voucher');
-    expect(createVoucherBookingAtomic).toHaveBeenCalledTimes(1);
-    expect(createBooking).not.toHaveBeenCalled();
-    expect(redeemVoucher).not.toHaveBeenCalled();
-    expect(sendBookingConfirmation).toHaveBeenCalledTimes(1);
-  });
-
-  it('#2b: createCheckoutService uses createPendingCardHoldAtomic for card bookings, falls back on null, and surfaces 429 cap errors', async () => {
-    const { createCheckoutService, CheckoutError } = await import('@/lib/booking/checkout-service');
-    const now = new Date('2026-12-10T08:00:00Z');
-    const pendingCardBooking = {
-      id: 'b-card-atomic-1',
-      bookingReference: 'SD-737-CARD1',
-      packageId: 'pkg-captain-60',
-      packageTitle: "Captain's Command",
-      durationMinutes: 60,
-      bookingDate: '2026-12-15',
-      startTime: '14:00',
-      endTime: '15:00',
-      pilotName: 'Card Pilot',
-      pilotEmail: 'card@example.test',
-      pilotPhone: '+972501234567',
-      experienceLevel: 'beginner' as const,
-      addons: [],
-      subtotalIls: 690,
-      discountIls: 0,
-      totalIls: 690,
-      status: 'pending' as const,
-      paymentStatus: 'pending' as const,
-      paymentMethod: 'stripe' as const,
-      createdAt: now.toISOString(),
-    };
-    const slot = {
-      id: 'slot-1', date: '2026-12-15', startTime: '14:00', endTime: '15:00',
-      reservedEndTime: '15:15', durationMinutes: 60, totalReservedMinutes: 75,
-      available: true, isPrimeTime: false, basePriceIls: 690, dynamicPriceIls: 690,
-      blockPeriod: 'afternoon' as const, blockLabel: 'Afternoon', yieldPerMinIls: 11.5,
-    };
-    const input = {
-      kind: 'booking' as const,
-      packageId: 'pkg-captain-60',
-      bookingDate: '2026-12-15',
-      startTime: '14:00',
-      pilotName: 'Card Pilot',
-      pilotEmail: 'card@example.test',
-      pilotPhone: '+972501234567',
-      experienceLevel: 'beginner' as const,
-      addons: [],
-      pilotBirthDate: '1990-06-15',
-      consent: { rulesRefundsAndPrivacy: true as const, mediaReleaseAndWaiver: true as const, language: 'en' as const },
-    };
-
-    const makeService = (
-      createPendingCardHoldAtomic: (
-        draft: Omit<typeof pendingCardBooking, 'id' | 'bookingReference' | 'createdAt'>,
-        maxHolds: number,
-        ts: Date
-      ) => Promise<typeof pendingCardBooking | null>,
-      createBooking: (
-        draft: Omit<typeof pendingCardBooking, 'id' | 'bookingReference' | 'createdAt'>
-      ) => Promise<typeof pendingCardBooking>
-    ) =>
-      createCheckoutService({
-        repository: {
-          assertBookableStart: async () => slot,
-          getVoucherByCode: async () => undefined,
-          ensureMemberProfile: async () => undefined,
-          createBooking,
-          createPendingCardHoldAtomic,
-          updateBookingStatus: async () => undefined,
-          cancelPendingBooking: async () => undefined,
-          listUnpaidPendingBookings: async () => [],
-          attachHostedCheckout: async () => undefined,
-          createPendingVoucher: async () => { throw new Error('unused'); },
-          cancelPendingVoucher: async () => undefined,
-          redeemVoucher: async () => { throw new Error('unused'); },
-        },
-        cardCheckout: {
-          createHostedCheckout: async () => ({
-            url: 'https://checkout.stripe.com/c/pay/cs_test_atomic',
-            sessionId: 'cs_test_atomic',
-            expiresAt: '2026-12-10T08:30:00Z',
-          }),
-          expireHostedCheckout: async () => 'expired',
-        },
-        identity: { getAuthenticatedMember: async () => null },
-        confirmations: { sendBookingConfirmation: async () => undefined },
-        origin: { resolve: () => 'https://simdream.co.il' },
-        clock: { now: () => now },
-      });
-
-    // 1. Atomic card hold succeeds -> createBooking is skipped.
-    const atomicOk = vi.fn(async () => pendingCardBooking);
-    const fallback1 = vi.fn(async () => pendingCardBooking);
-    const res1 = await makeService(atomicOk, fallback1).startBookingCheckout(
-      new Request('https://simdream.co.il/api/checkout', { method: 'POST' }),
-      input
-    );
-    expect(res1.kind).toBe('stripe');
-    expect(atomicOk).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: 'stripe' }), 2, now);
-    expect(fallback1).not.toHaveBeenCalled();
-
-    // 2. Pre-014 null fallback -> falls back cleanly to createBooking.
-    const atomicNull = vi.fn(async () => null);
-    const fallback2 = vi.fn(async () => pendingCardBooking);
-    const res2 = await makeService(atomicNull, fallback2).startBookingCheckout(
-      new Request('https://simdream.co.il/api/checkout', { method: 'POST' }),
-      input
-    );
-    expect(res2.kind).toBe('stripe');
-    expect(fallback2).toHaveBeenCalledTimes(1);
-
-    // 3. Concurrent hold-cap violation -> surfaces 429 without calling createBooking.
-    const atomicCap = vi.fn(async () => { throw new CheckoutError('Hold cap reached', 429); });
-    const fallback3 = vi.fn(async () => pendingCardBooking);
-    await expect(
-      makeService(atomicCap, fallback3).startBookingCheckout(
-        new Request('https://simdream.co.il/api/checkout', { method: 'POST' }),
-        input
-      )
-    ).rejects.toMatchObject({ status: 429 });
-    expect(fallback3).not.toHaveBeenCalled();
-  });
-
-  it('#2c: createPendingCardHoldAtomic translates migration 014 RPC responses and errors accurately', async () => {
-    vi.resetModules();
-    const rpc = vi.fn();
-    vi.doMock('@/lib/db/store-mappers', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('@/lib/db/store-mappers')>();
-      return { ...actual, isPersistentStore: () => true };
-    });
-    vi.doMock('@/lib/db/supabase-admin', () => ({
-      requireSupabaseAdmin: () => ({ rpc }),
-    }));
-    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-
-    try {
-      const { createPendingCardHoldAtomic, UnpaidHoldCapExceededError } = await import('@/lib/db/checkout-hold-store');
-      const { BookingConflictError, PersistenceError } = await import('@/lib/db/store');
-      const now = new Date('2026-12-10T08:00:00Z');
-      const draft = {
-        packageId: 'pkg-captain-60',
-        packageTitle: "Captain's Command",
-        durationMinutes: 60,
-        bookingDate: '2026-12-15',
-        startTime: '14:00',
-        endTime: '15:00',
-        pilotName: 'Card Pilot',
-        pilotEmail: 'Card@Example.Test',
-        pilotPhone: '+972501234567',
-        experienceLevel: 'beginner' as const,
-        addons: [],
-        subtotalIls: 690,
-        discountIls: 0,
-        totalIls: 690,
-        status: 'pending' as const,
-        paymentStatus: 'pending' as const,
-        paymentMethod: 'stripe' as const,
-      };
-
-      rpc.mockResolvedValueOnce({ data: null, error: { code: '42883', message: 'missing fn' } });
-      await expect(createPendingCardHoldAtomic(draft, 2, now)).resolves.toBeNull();
-
-      rpc.mockResolvedValueOnce({ data: null, error: { code: '23P01', message: 'exclusion' } });
-      await expect(createPendingCardHoldAtomic(draft, 2, now)).rejects.toBeInstanceOf(BookingConflictError);
-
-      rpc.mockResolvedValueOnce({ data: null, error: { code: 'P0001', message: 'unpaid_hold_cap_exceeded' } });
-      await expect(createPendingCardHoldAtomic(draft, 2, now)).rejects.toBeInstanceOf(UnpaidHoldCapExceededError);
-
-      rpc.mockResolvedValueOnce({ data: null, error: { code: 'XX000', message: 'boom' } });
-      await expect(createPendingCardHoldAtomic(draft, 2, now)).rejects.toBeInstanceOf(PersistenceError);
-
-      rpc.mockResolvedValueOnce({ data: [], error: null });
-      await expect(createPendingCardHoldAtomic(draft, 2, now)).rejects.toBeInstanceOf(PersistenceError);
-
-      rpc.mockResolvedValueOnce({
-        data: [
-          {
-            id: 'b-db-1',
-            booking_reference: 'SD-737-DB1',
-            package_id: 'pkg-captain-60',
-            package_title: "Captain's Command",
-            duration_minutes: 60,
-            booking_date: '2026-12-15',
-            start_time: '14:00',
-            end_time: '15:00',
-            pilot_name: 'Card Pilot',
-            pilot_email: 'card@example.test',
-            pilot_phone: '+972501234567',
-            experience_level: 'beginner',
-            addons: [],
-            subtotal_ils: 690,
-            discount_ils: 0,
-            total_ils: 690,
-            status: 'pending',
-            payment_status: 'pending',
-            payment_method: 'stripe',
-            created_at: now.toISOString(),
-          },
-        ],
-        error: null,
-      });
-      const booked = await createPendingCardHoldAtomic(draft, 2, now);
-      expect(booked?.id).toBe('b-db-1');
-      expect(booked?.pilotEmail).toBe('card@example.test');
-      expect(rpc).toHaveBeenLastCalledWith('create_pending_card_hold_atomic', expect.objectContaining({
-        p_max_holds: 2,
-        p_stale_cutoff: '2026-12-10T07:25:00.000Z',
-      }));
-    } finally {
-      consoleErrorSpy.mockRestore();
-      vi.doUnmock('@/lib/db/store-mappers');
-      vi.doUnmock('@/lib/db/supabase-admin');
-    }
-  });
-
-  it('#2d: createRuntimeCheckoutDependencies translates UnpaidHoldCapExceededError to 429 and rethrows unexpected errors', async () => {
-    vi.resetModules();
-    const { UnpaidHoldCapExceededError } = await import('@/lib/db/checkout-hold-store');
-    const mockAtomic = vi
-      .fn()
-      .mockRejectedValueOnce(new UnpaidHoldCapExceededError())
-      .mockRejectedValueOnce(new Error('unexpected-db-failure'));
-
-    vi.doMock('@/lib/db/checkout-hold-store', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('@/lib/db/checkout-hold-store')>();
-      return { ...actual, createPendingCardHoldAtomic: mockAtomic };
-    });
-
-    try {
-      const { createRuntimeCheckoutDependencies } = await import('@/lib/booking/checkout-composition');
-      const deps = createRuntimeCheckoutDependencies();
-      const draft = {
-        packageId: 'pkg-captain-60',
-        packageTitle: "Captain's Command",
-        durationMinutes: 60,
-        bookingDate: '2026-12-15',
-        startTime: '14:00',
-        endTime: '15:00',
-        pilotName: 'Card Pilot',
-        pilotEmail: 'card@example.test',
-        pilotPhone: '+972501234567',
-        experienceLevel: 'beginner' as const,
-        addons: [],
-        subtotalIls: 690,
-        discountIls: 0,
-        totalIls: 690,
-        status: 'pending' as const,
-        paymentStatus: 'pending' as const,
-        paymentMethod: 'stripe' as const,
-      };
-      const now = new Date('2026-12-10T08:00:00Z');
-      await expect(deps.repository.createPendingCardHoldAtomic!(draft, 2, now)).rejects.toMatchObject({ status: 429 });
-      await expect(deps.repository.createPendingCardHoldAtomic!(draft, 2, now)).rejects.toThrow('unexpected-db-failure');
-    } finally {
-      vi.doUnmock('@/lib/db/checkout-hold-store');
-    }
   });
 });

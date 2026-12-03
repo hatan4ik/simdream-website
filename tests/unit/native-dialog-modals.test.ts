@@ -7,7 +7,7 @@ import { ConsentDialog } from '@/components/consent/ConsentDialog';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
 import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
 import { LanguageProvider } from '@/lib/i18n/language-context';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const read = (file: string) => readFileSync(path.join(REPO_ROOT, file), 'utf8');

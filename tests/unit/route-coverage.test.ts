@@ -126,13 +126,13 @@ describe('public route coverage: sitemap vs app/(public)', () => {
     expect(describePage(path.join(APP, '(auth)', 'login', 'page.tsx')).noindex).toBe(true);
   });
 
-  it('never lists member, admin, auth or Wix callback pages', () => {
+  it('never lists member or Wix callback pages', () => {
     const privateRoutes = pageFiles(APP)
       .map(describePage)
       .map((page) => page.route)
       .filter((route) => !publicPages.some((page) => page.route === route));
     expect(privateRoutes).toEqual(
-      expect.arrayContaining(['/login', '/dashboard', '/admin', '/auth/callback', '/wix/members/callback'])
+      expect.arrayContaining(['/login', '/dashboard', '/wix/members/callback'])
     );
     for (const route of privateRoutes) expect(sitemapPaths, route).not.toContain(route);
   });

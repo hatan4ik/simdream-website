@@ -11,7 +11,7 @@ import {
 } from '@/lib/refund/israel-time';
 import { computeSubscriptionRefund } from '@/lib/refund/subscription-refund';
 import { REFUND_POLICY } from '@/lib/refund/refund-policy';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
 describe('Israel wall-clock helpers', () => {
   it('reads the calendar date and time in Asia/Jerusalem, winter (UTC+2) and summer (UTC+3)', () => {

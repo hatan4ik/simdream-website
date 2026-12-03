@@ -10,7 +10,6 @@ interface Target {
 
 const PAGE_TARGETS: Target[] = [
   ...PUBLIC_ROUTES.map((path) => ({ label: `page ${path}`, path })),
-  { label: 'admin page (unauthenticated 401)', path: '/admin' },
   { label: 'not-found page', path: '/security-web-missing-page' },
   { label: 'robots.txt', path: '/robots.txt' },
   { label: 'sitemap.xml', path: '/sitemap.xml' },
@@ -20,10 +19,8 @@ const API_TARGETS: Target[] = [
   { label: 'GET /api/packages', path: '/api/packages' },
   { label: 'GET /api/slots', path: `/api/slots?date=${nextIsraelWeekday(0)}&duration=60` },
   { label: 'GET /api/reviews', path: '/api/reviews' },
-  { label: 'GET /api/bookings?ref= (not found)', path: '/api/bookings?ref=SD-737-ZZZZZZZZZZZZZZZZ' },
-  { label: 'GET /api/bookings (401)', path: '/api/bookings' },
+  { label: 'GET /api/my-bookings (401)', path: '/api/my-bookings' },
   { label: 'POST /api/checkout (400)', path: '/api/checkout', method: 'POST', data: {} },
-  { label: 'POST /api/vouchers (404)', path: '/api/vouchers', method: 'POST', data: { action: 'verify', code: 'SD-VOUCH-ZZZZZZZZZZZZZZZZZZ' } },
 ];
 
 const STRICT_REFERRER_POLICIES = ['no-referrer', 'same-origin', 'strict-origin', 'strict-origin-when-cross-origin'];

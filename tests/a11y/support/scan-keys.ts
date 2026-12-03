@@ -13,17 +13,13 @@ export const PUBLIC_SCAN_LANGUAGES: ReadonlyArray<{ language: Language; routes: 
   { language: 'ar', routes: ['/', '/book', '/vouchers'] },
 ];
 export const MOBILE_SCAN_ROUTES = ['/', '/book', '/vouchers'] as const;
-export const ADMIN_SCAN_ROUTES = ['/admin', '/admin/bookings', '/admin/vouchers', '/admin/workshops'] as const;
 export const BOOKING_SCAN_STATES = ['add-on step', 'manifest with errors', 'zero-slot state', 'wizard manifest step'] as const;
 /** /vouchers states a plain page scan never reaches: the certificate flow is the default, so the Gift Card flow is scanned here. */
 export const VOUCHER_SCAN_STATES = ['gift card flow'] as const;
-/** Pages outside PUBLIC_ROUTES that customers still land on: post-checkout, member, auth and error pages. */
+/** Pages outside PUBLIC_ROUTES that customers still land on: post-checkout, member and error pages. */
 export const SECONDARY_SCAN_STATES = [
   'boarding pass (paid)',
-  'boarding pass (unknown ref)',
   'member dashboard (anonymous)',
-  'password reset',
-  'auth callback (no code)',
   'not found page',
 ] as const;
 
@@ -63,7 +59,6 @@ export const checkoutExtrasScanKey = (state: CheckoutExtrasScanState, theme: UiT
 export const refundScanKey = (state: RefundScanState, theme: UiTheme) => `refund ${state} [${theme}]`;
 export const voucherScanKey = (state: VoucherScanState, theme: UiTheme) => `voucher ${state} [${theme}]`;
 export const mobileScanKey = (route: string) => `mobile ${route}`;
-export const adminScanKey = (route: string) => `admin ${route}`;
 
 /** Every scan key the a11y specs produce. */
 export function allScanKeys(): string[] {
@@ -77,7 +72,6 @@ export function allScanKeys(): string[] {
     ...SCAN_THEMES.flatMap((theme) => REFUND_SCAN_STATES.map((state) => refundScanKey(state, theme))),
     ...SCAN_THEMES.flatMap((theme) => CHECKOUT_EXTRAS_SCAN_STATES.map((state) => checkoutExtrasScanKey(state, theme))),
     ...MOBILE_SCAN_ROUTES.map(mobileScanKey),
-    ...ADMIN_SCAN_ROUTES.map(adminScanKey),
   ];
 }
 

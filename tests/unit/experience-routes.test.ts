@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_ADDONS } from '@/lib/db/seed-data';
+import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import type { Language } from '@/lib/i18n/translations';
 import {
   ADVENTURES,

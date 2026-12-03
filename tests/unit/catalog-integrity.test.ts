@@ -1,14 +1,11 @@
-import fc from 'fast-check';
-import { describe, expect, it, vi } from 'vitest';
-import type { Booking } from '@/types';
-import { DEMO_VOUCHERS, FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { describe, expect, it } from 'vitest';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import {
   GIFT_CERTIFICATE_PACKAGE_IDS,
   giftCertificateAmount,
   orderGiftCertificatePackages,
 } from '@/lib/catalog/gift-voucher-packages';
-import { getDayOperatingConfig, getKantorovichPricing, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
-import { overlaps, reservedInterval } from './_support/scheduler';
+import { getKantorovichPricing, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { readConstLiteral } from './_support/source';
 
 const STOREFRONT = 'components/scheduler/AmazonFlightStorefront.tsx';
@@ -200,55 +197,4 @@ describe('storefront quick combos', () => {
       expect(Object.keys(AIRPORT_NAMES).filter((icao) => !bundled.has(icao) && mentions(copy, icao))).toEqual([]);
     });
   }
-});
-
-describe('seed data', () => {
-  it('seeds demo vouchers with codes in the generated voucher format', () => {
-    expect(DEMO_VOUCHERS.map((voucher) => voucher.code).filter((code) => !/^SD-VOUCH-[A-HJ-NP-Z2-9]{18}$/.test(code))).toEqual([]);
-  });
-
-  /** Seed bookings are generated relative to the clock in the process time zone. */
-  async function seedBookings(now: string, timeZone: string): Promise<Booking[]> {
-    vi.stubEnv('TZ', timeZone);
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) });
-    vi.resetModules();
-    return (await import('@/lib/db/seed-data')).DEMO_BOOKINGS;
-  }
-
-  function scheduleProblems(bookings: Booking[]): string[] {
-    const problems: string[] = [];
-    bookings.forEach((booking, index) => {
-      const { openMinutes, closeMinutes } = getDayOperatingConfig(booking.bookingDate);
-      const interval = reservedInterval(booking.startTime, booking.durationMinutes);
-      if (interval.start < openMinutes || interval.end > closeMinutes) problems.push(`${booking.bookingDate} ${booking.startTime} outside hours`);
-      for (const other of bookings.slice(index + 1)) {
-        if (other.bookingDate === booking.bookingDate && overlaps(interval, reservedInterval(other.startTime, other.durationMinutes))) {
-          problems.push(`${booking.bookingDate} ${booking.startTime} overlaps ${other.startTime}`);
-        }
-      }
-    });
-    return problems;
-  }
-
-  it('seeds a month of demo bookings inside opening hours with no double bookings', async () => {
-    const bookings = await seedBookings('2026-11-01T08:00:00+02:00', 'Asia/Jerusalem');
-    expect(bookings.length).toBeGreaterThan(90);
-    expect(new Set(bookings.map((booking) => booking.id)).size).toBe(bookings.length);
-    expect(scheduleProblems(bookings)).toEqual([]);
-  });
-
-  it('seeds a consistent schedule for any start date in a time zone without daylight saving', async () => {
-    await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 0, max: 730 }), async (offset) => {
-        const now = new Date(Date.UTC(2026, 0, 1, 6) + offset * 86_400_000).toISOString();
-        expect(scheduleProblems(await seedBookings(now, 'UTC'))).toEqual([]);
-      }),
-      { numRuns: 25 }
-    );
-  });
-
-  it('seeds no double bookings when the month ahead crosses a daylight-saving change (UNIT-9)', async () => {
-    // Israel leaves summer time on Sunday 25 October 2026; seeding a week earlier walks across it.
-    expect(scheduleProblems(await seedBookings('2026-10-18T08:00:00+03:00', 'Asia/Jerusalem'))).toEqual([]);
-  });
 });

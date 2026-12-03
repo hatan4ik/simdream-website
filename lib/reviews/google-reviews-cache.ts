@@ -8,27 +8,17 @@ import {
   type GoogleReview,
   type StoredReviewsSnapshot,
 } from './google-reviews-source';
-import { readReviewsSnapshot, saveReviewsSnapshot } from './reviews-snapshot-store';
 import type { ReviewLanguage } from './review-language';
 import { snapshotWindowId } from './snapshot-window';
 
 export type { GoogleReview, StoredReviewsSnapshot } from './google-reviews-source';
 
 /**
- * `GET /api/reviews` serves the snapshot that the twice-daily refresh (06:00 and 17:00 Israel time,
- * `.github/workflows/google-reviews-snapshot.yml` calling `POST /api/reviews/refresh`) wrote to the
- * snapshot store; that stored row is memoised per process for a minute so a busy page does not
- * read the database on every request, and the memo is dropped as soon as this process writes a
- * new snapshot.
- *
- * Without a stored snapshot (no refresh yet, or no snapshot store at all, which is the case on a
- * Wix site with no Supabase variables) the server keeps the same cadence itself: it reads Google
- * once per process per window (`snapshotWindowId()`, the 06:00 and 17:00 Israel boundaries) with
- * the same newest-first source, and serves that read until the next boundary. Visitors therefore
- * always see live, newest-first reviews; the stored snapshot only removes the per-process reads.
+ * `GET /api/reviews` reads Google at most once per process per 06:00/17:00 Israel window
+ * (`snapshotWindowId()`), sharing the in-flight request across concurrent visitors and serving
+ * the cached translation until the next boundary.
+ * shortcut: per-isolate window cache, upgrade to Wix Data/KV if multi-isolate Google Places quota matters.
  */
-const READ_MEMO_TTL_MS = 60 * 1000;
-
 export interface GoogleReviewsSnapshot {
   /** When Google was last read for this snapshot. */
   lastUpdated: string;
@@ -48,10 +38,12 @@ export class ReviewsNotConfiguredError extends Error {
   }
 }
 
-let memo: { readAt: number; snapshot: StoredReviewsSnapshot | null } | null = null;
 let liveWindow: { windowId: string; snapshot: StoredReviewsSnapshot } | null = null;
 let liveInFlight: Promise<StoredReviewsSnapshot | null> | null = null;
 let liveRetryAfterMs = 0;
+
+/** Cooldown after a live Google Places error so outages do not hammer Google on every visitor request. */
+const LIVE_ERROR_RETRY_BACKOFF_MS = 5 * 60_000;
 
 function unavailableSnapshot(now: number, language: ReviewLanguage, reason: string): GoogleReviewsSnapshot {
   return {
@@ -77,21 +69,6 @@ function toSnapshot(stored: StoredReviewsSnapshot, language: ReviewLanguage): Go
   };
 }
 
-async function storedSnapshot(now: number): Promise<StoredReviewsSnapshot | null> {
-  if (memo && now - memo.readAt < READ_MEMO_TTL_MS) return memo.snapshot;
-  const snapshot = await readReviewsSnapshot();
-  memo = { readAt: now, snapshot };
-  return snapshot;
-}
-
-/** Cooldown after a live Google Places error so outages do not hammer Google on every visitor request. */
-const LIVE_ERROR_RETRY_BACKOFF_MS = 5 * 60_000;
-
-/**
- * One Google read per process per 06:00/17:00 Israel window, shared by concurrent requests. A
- * refused read keeps the previous window's snapshot (stale beats empty) and backs off for 5 minutes;
- * the first read in a cold process that Google refuses yields null.
- */
 async function liveWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | null> {
   const key = configuredPlacesKey();
   if (!key) return null;
@@ -104,7 +81,7 @@ async function liveWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | 
       liveRetryAfterMs = 0;
       liveWindow = {
         windowId,
-        snapshot: { ...snapshot, source: `${snapshot.source} (read by this server for the ${windowId} Israel window; no snapshot store)` },
+        snapshot: { ...snapshot, source: `${snapshot.source} (${windowId} Israel window)` },
       };
       return liveWindow.snapshot;
     })
@@ -120,61 +97,31 @@ async function liveWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | 
 }
 
 /**
- * The snapshot in the page language: the stored twice-daily snapshot when one exists, otherwise
- * this server's own once-per-window Google read. Only with no Places key, or when Google refuses
- * the very first read, does it report zeros and no reviews, and the browser then shows its labelled
- * last-known rating instead. Never throws.
+ * Serves the cached newest-first Google reviews in the page language. Only with no Places key,
+ * or when Google refuses the very first read, does it report zeros and no reviews, and the
+ * browser then shows its labelled last-known rating instead. Never throws.
  */
 export async function getCachedGoogleReviews(language: ReviewLanguage = 'en'): Promise<GoogleReviewsSnapshot> {
   const now = Date.now();
-  let storeUnavailable = false;
-  try {
-    const stored = await storedSnapshot(now);
-    if (stored) return toSnapshot(stored, language);
-  } catch (error) {
-    storeUnavailable = true;
-    console.warn('Google reviews snapshot store is unavailable; reading Google once per window instead', error instanceof Error ? error.message : error);
-  }
   const live = await liveWindowSnapshot(now);
   if (live) return toSnapshot(live, language);
   if (!configuredPlacesKey()) {
-    return unavailableSnapshot(now, language, storeUnavailable
-      ? 'Google reviews snapshot storage is unavailable and GOOGLE_PLACES_API_KEY is not configured; no review data is served.'
-      : 'No Google reviews snapshot has been stored yet and GOOGLE_PLACES_API_KEY is not configured; no review data is served.');
+    return unavailableSnapshot(
+      now,
+      language,
+      'GOOGLE_PLACES_API_KEY is not configured; no review data is served.'
+    );
   }
-  return unavailableSnapshot(now, language, 'Google refused the reviews read for this window; no review data is served until the next window.');
+  return unavailableSnapshot(
+    now,
+    language,
+    'Google refused the reviews read for this window; no review data is served until the next window.'
+  );
 }
 
-/**
- * Reads Google once (all six languages, newest first) and replaces the stored snapshot. Throws
- * `ReviewsNotConfiguredError` without a Places key, `PersistenceError` when production has no
- * storage, and `GoogleReviewsSourceError` when Google refuses; the caller maps those to statuses.
- */
-export async function refreshGoogleReviewsSnapshot(now = new Date()): Promise<StoredReviewsSnapshot> {
-  const key = configuredPlacesKey();
-  if (!key) throw new ReviewsNotConfiguredError();
-  const snapshot = await fetchNewestGoogleReviews({ key, translationKey: configuredTranslationKey(), now });
-  await saveReviewsSnapshot(snapshot);
-  memo = { readAt: now.getTime(), snapshot };
+/** Test seam. Clears the in-process reviews window cache between unit tests. */
+export function resetGoogleReviewsCacheForTests(): void {
   liveWindow = null;
+  liveInFlight = null;
   liveRetryAfterMs = 0;
-  return snapshot;
-}
-
-/**
- * Admin sync (`POST /api/reviews`): refreshes from Google when a key is configured, otherwise
- * reports the stored state so an operator sees `refreshed: false` instead of a stale success.
- */
-export async function syncGoogleReviews() {
-  const refreshed = configuredPlacesKey() !== null;
-  if (refreshed) await refreshGoogleReviewsSnapshot();
-  const snapshot = await getCachedGoogleReviews('en');
-  return {
-    success: true as const,
-    refreshed,
-    syncedAt: snapshot.lastUpdated,
-    totalReviews: snapshot.totalReviewsCount,
-    rating: snapshot.overallRating,
-    reviews: snapshot.reviews,
-  };
 }

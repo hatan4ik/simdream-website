@@ -139,16 +139,6 @@ function checklist(): Item[] {
     add('API routes', `${route} (${methods.join(', ')})`, new RegExp(`${pattern}(?![\\w-])`, 'i'));
   }
 
-  const schema = read('lib/db/schema.sql');
-  for (const [, table] of schema.matchAll(/CREATE TABLE IF NOT EXISTS public\.(\w+)/g)) add('Database', `table ${table}`, literal(table));
-  for (const [, fn] of schema.matchAll(/CREATE OR REPLACE FUNCTION public\.(\w+)/g)) add('Database', `function ${fn}`, literal(fn));
-  add('Database', 'EXCLUDE overlap constraint', /EXCLUDE USING gist|exclusion constraint|EXCLUDE constraint/i);
-  add('Database', 'row level security', /row[- ]level security|\bRLS\b/i);
-  for (const file of readdirSync('lib/db/migrations').sort()) {
-    const number = file.slice(0, 3);
-    add('Database', `migration ${file}`, new RegExp(`\\b${number}\\b|${escape(file)}`, 'i'));
-  }
-
   for (const [, name] of read('.env.example').matchAll(/^([A-Z][A-Z0-9_]+)=/gm)) add('Environment', name);
   add('Environment', 'ALLOW_IN_MEMORY_STORE');
 
@@ -161,11 +151,10 @@ function checklist(): Item[] {
     add('Catalog', `price ₪${formatted} (${id})`, new RegExp(`(?<![\\d,])(${escape(formatted)}|${price})(?![\\d,])`));
   }
 
-  // Domain logic: exported functions of the scheduler, checkout and auth modules.
-  for (const file of [...walk('lib/scheduler', (p) => p.endsWith('.ts')), 'lib/booking/checkout-service.ts']) {
+  // Domain logic: exported functions of the scheduler module.
+  for (const file of walk('lib/scheduler', (p) => p.endsWith('.ts'))) {
     for (const [, name] of read(file).matchAll(/^export (?:async )?function (\w+)/gm)) add('Domain functions', `${name}()`, literal(name));
   }
-  add('Domain functions', 'requireAdmin (admin guard)', /requireAdmin|admin[- ]guard/i);
 
   // Modules and components by file name.
   for (const file of walk('lib', (p) => /\.(ts|tsx)$/.test(p))) {
@@ -216,12 +205,11 @@ function checklist(): Item[] {
     ['brand cerulean #2096C7', /#2096C7/i],
     ['brand orange #FF5500', /#FF5500/i],
     ['fail-closed production (503)', /fail[- ]closed/i],
-    ['webhook is the only path to paid', /webhook[^\n]{0,120}(only|authority|verified)/i],
+    ['Wix native checkout and payment authority', /Wix[^\n]{0,120}(checkout|payment|authority)/i],
     ['server-authoritative pricing', /server[- ](authoritative|recomputes|side pric)|recompute/i],
-    ['exact email matching for member linking', /exact(ly)?[^\n]{0,40}email|email[^\n]{0,40}exact/i],
+    ['Wix Site Members authentication', /Wix (Site )?Members/i],
     ['Israel clock for departed slots', /Israel (clock|time)|Asia\/Jerusalem/i],
     ['week calendar default, optional month view', /week[^\n]{0,60}(default|calendar|view)/i],
-    ['Basic auth on /admin', /Basic auth/i],
     ['security headers (HSTS, CSP)', /HSTS|Strict-Transport-Security/i],
   ];
   for (const [label, pattern] of invariants) add('Invariants', label, pattern);

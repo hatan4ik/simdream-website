@@ -8,7 +8,6 @@ import {
   STEP_PILOT,
   WixDraftPrepareError,
   appendWixMissionSummaryToNote,
-  buildLocalCheckoutBody,
   buildSlotsApiUrl,
   buildWixCheckoutDraftKey,
   buildWixMissionNotes,
@@ -495,41 +494,6 @@ describe('submit blockers and request body', () => {
     expect(findBookingBlocker({ ...ready, pilotName: '', extraValidation: () => 'Consent is required' })).toEqual({
       kind: 'fill-fields',
     });
-  });
-
-  const body = {
-    packageId: 'pkg-captain-60',
-    bookingDate: '2026-11-09',
-    startTime: '10:00',
-    pilotName: 'Ada',
-    pilotEmail: 'ada@example.com',
-    pilotPhone: '+972501234567',
-    experienceLevel: 'beginner' as const,
-    addons: ['addon-cold-dark'],
-    requestedRouteId: undefined,
-    voucherCode: 'GIFT-1',
-    voucherDiscountIls: 0,
-    notes: '',
-  };
-
-  it('sends IDs and typed input only, and a voucher code only while a discount is applied', () => {
-    const noVoucher = buildLocalCheckoutBody(body);
-    expect(noVoucher).toMatchObject({ kind: 'booking', packageId: 'pkg-captain-60', addons: ['addon-cold-dark'] });
-    expect(noVoucher.voucherCode).toBeUndefined();
-    expect(buildLocalCheckoutBody({ ...body, voucherDiscountIls: 100 }).voucherCode).toBe('GIFT-1');
-    expect(Object.keys(noVoucher).sort()).toEqual(
-      [
-        'addons', 'bookingDate', 'experienceLevel', 'kind', 'notes', 'packageId', 'pilotEmail', 'pilotName',
-        'pilotPhone', 'requestedRouteId', 'startTime', 'voucherCode',
-      ].sort()
-    );
-  });
-
-  it('merges extra payload fields without letting them override a core field', () => {
-    const merged = buildLocalCheckoutBody(body, { birthday: '1990-04-02', packageId: 'pkg-evil', kind: 'voucher' });
-    expect(merged.birthday).toBe('1990-04-02');
-    expect(merged.packageId).toBe('pkg-captain-60');
-    expect(merged.kind).toBe('booking');
   });
 
   it('returns localized checkout extras copy and falls back to English for unknown codes', () => {

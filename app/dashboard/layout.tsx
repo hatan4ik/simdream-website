@@ -2,14 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Award, Calendar, BookOpen, Gift, ShieldAlert, LogOut, Plane } from 'lucide-react';
+import { Award, Calendar, Gift, LogOut, Plane } from 'lucide-react';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const { user, isAdmin, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { t, isRTL } = useLanguage();
   const nav = t.member.dashboardNav;
 
@@ -70,16 +68,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Gift className="w-4 h-4 text-purple-400" />
               <span>{nav.voucherPortal}</span>
             </Link>
-
-            {isAdmin && (
-              <Link
-                href="/admin"
-                className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-amber-400 hover:bg-amber-950/40 transition-colors"
-              >
-                <ShieldAlert className="w-4 h-4 text-amber-400" />
-                <span>{nav.adminBoard}</span>
-              </Link>
-            )}
           </nav>
 
           {user && (

@@ -1,3 +1,4 @@
+import { translations } from '@/lib/i18n/translations';
 import { expect, preferTheme } from '../support/e2e';
 import { test } from '../usability/support/fixtures';
 import {
@@ -6,7 +7,6 @@ import {
   findBookableDate,
   openStorefrontOn,
   openWizardStep,
-  PAYMENTS_UNAVAILABLE_MESSAGE,
   showZeroSlotState,
   storefrontVoucher,
 } from '../usability/support/booking';
@@ -41,9 +41,9 @@ for (const theme of SCAN_THEMES) {
       const voucher = storefrontVoucher(page);
       await voucher.input.fill('SD-VOUCH-NOTAREALCODE0000');
       await voucher.apply.click();
-      await expect(page.getByText('Invalid voucher code.')).toBeVisible();
+      await expect(page.getByText(translations.en.booking.wixBookingAuthorityRequired).first()).toBeVisible();
       await checkoutButton(page).click();
-      await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE }).first()).toBeVisible();
+      await expect(page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()).toBeVisible();
 
       await expectAxeBaseline(page, testInfo, bookingScanKey('manifest with errors', theme));
     });

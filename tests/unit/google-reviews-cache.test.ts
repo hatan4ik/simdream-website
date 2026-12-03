@@ -296,7 +296,7 @@ describe('Google reviews cache (stored snapshot)', () => {
       directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl,
       reviews: [],
     });
-    expect(snapshot.source).toMatch(/snapshot/i);
+    expect(snapshot.source).toMatch(/GOOGLE_PLACES_API_KEY/i);
   });
 
   it('without a stored snapshot it reads Google once per 06:00/17:00 Israel window and serves newest first', async () => {
@@ -346,94 +346,5 @@ describe('Google reviews cache (stored snapshot)', () => {
     expect(empty).toMatchObject({ overallRating: 0, totalReviewsCount: 0, reviews: [] });
     expect(empty.source).toMatch(/refused/);
     vi.useRealTimers();
-  });
-
-  it('refreshes from Google on demand, then serves the stored snapshot per language without calling Google again', async () => {
-    const fetchSpy = googleFetch();
-    vi.stubGlobal('fetch', fetchSpy);
-    const { getCachedGoogleReviews, refreshGoogleReviewsSnapshot } = await loadCache();
-
-    const stored = await refreshGoogleReviewsSnapshot(new Date('2026-11-09T04:00:00Z'));
-    const callsAfterRefresh = fetchSpy.mock.calls.length;
-    const hebrew = await getCachedGoogleReviews('he');
-    const english = await getCachedGoogleReviews('en');
-    await getCachedGoogleReviews('ar');
-
-    expect(callsAfterRefresh).toBe(1 + REVIEW_LANGUAGES.length);
-    expect(fetchSpy).toHaveBeenCalledTimes(callsAfterRefresh);
-    expect(hebrew).toMatchObject({ language: 'he', lastUpdated: stored.fetchedAt, overallRating: 4.9, totalReviewsCount: 127 });
-    expect(hebrew.reviews.map((review) => review.publishedAt)).toEqual([
-      '2026-11-01T10:00:00.000Z',
-      '2026-10-01T10:00:00.000Z',
-      '2026-09-01T10:00:00.000Z',
-    ]);
-    expect(english.reviews).toEqual(stored.reviewsByLanguage.en);
-    expect(hebrew.reviews[0]).not.toHaveProperty('publishedAtMs');
-  });
-
-  it('keeps the previous snapshot when Google refuses a refresh', async () => {
-    const fetchSpy = googleFetch();
-    vi.stubGlobal('fetch', fetchSpy);
-    const { getCachedGoogleReviews, refreshGoogleReviewsSnapshot } = await loadCache();
-    await refreshGoogleReviewsSnapshot();
-    fetchSpy.mockResolvedValue(new Response('temporarily unavailable', { status: 503 }));
-
-    await expect(refreshGoogleReviewsSnapshot()).rejects.toThrow(/503/);
-
-    expect((await getCachedGoogleReviews('en')).totalReviewsCount).toBe(127);
-  });
-
-  it('reads Google once per window when the snapshot store itself is unavailable, without throwing at the route', async () => {
-    const fetchSpy = googleFetch();
-    vi.stubGlobal('fetch', fetchSpy);
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { getCachedGoogleReviews } = await loadCache();
-    const store = await import('@/lib/reviews/reviews-snapshot-store');
-    vi.spyOn(store, 'readReviewsSnapshot').mockRejectedValue(new Error('database down'));
-
-    const snapshot = await getCachedGoogleReviews('fr');
-
-    expect(fetchSpy).toHaveBeenCalledTimes(1 + REVIEW_LANGUAGES.length);
-    expect(snapshot).toMatchObject({ language: 'fr', overallRating: 4.9, totalReviewsCount: 127 });
-    expect(snapshot.source).toMatch(/no snapshot store/);
-  });
-
-  it('serves zeros when the store is unavailable and no Places key is configured', async () => {
-    vi.stubGlobal('fetch', googleFetch());
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { getCachedGoogleReviews } = await loadCache('');
-    const store = await import('@/lib/reviews/reviews-snapshot-store');
-    vi.spyOn(store, 'readReviewsSnapshot').mockRejectedValue(new Error('database down'));
-
-    const snapshot = await getCachedGoogleReviews('fr');
-
-    expect(snapshot).toMatchObject({ language: 'fr', overallRating: 0, totalReviewsCount: 0, reviews: [] });
-    expect(snapshot.source).toMatch(/storage is unavailable/);
-  });
-
-  it('serves the memoised row for a minute and re-reads the store after that', async () => {
-    vi.stubGlobal('fetch', googleFetch());
-    const { getCachedGoogleReviews, refreshGoogleReviewsSnapshot } = await loadCache();
-    const store = await import('@/lib/reviews/reviews-snapshot-store');
-    const read = vi.spyOn(store, 'readReviewsSnapshot');
-    vi.useFakeTimers({ now: new Date('2026-11-09T04:00:00Z') });
-
-    await refreshGoogleReviewsSnapshot(new Date()); // primes the memo from the write
-    await getCachedGoogleReviews('en');
-    expect(read).not.toHaveBeenCalled();
-    vi.setSystemTime(new Date('2026-11-09T04:01:01Z'));
-    await getCachedGoogleReviews('en');
-    expect(read).toHaveBeenCalledTimes(1);
-    vi.useRealTimers();
-  });
-
-  it('refuses to refresh without a Places key, and the admin sync then reports the stored state unrefreshed', async () => {
-    const fetchSpy = googleFetch();
-    vi.stubGlobal('fetch', fetchSpy);
-    const { refreshGoogleReviewsSnapshot, ReviewsNotConfiguredError, syncGoogleReviews } = await loadCache('');
-
-    await expect(refreshGoogleReviewsSnapshot()).rejects.toBeInstanceOf(ReviewsNotConfiguredError);
-    await expect(syncGoogleReviews()).resolves.toMatchObject({ success: true, refreshed: false, totalReviews: 0, rating: 0, reviews: [] });
-    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

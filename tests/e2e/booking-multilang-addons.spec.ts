@@ -154,21 +154,12 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
       await completeBookingExtras(page);
 
       const submitBtn = page.locator('button[type="submit"][data-ui-control="button"]:visible').last();
-      const checkoutResp = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
       await submitBtn.click();
-      const response = await checkoutResp;
-      expect(response.status()).toBe(503);
 
-      await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE }).first()).toBeVisible();
-      expect(checkoutRequests).toHaveLength(1);
-      const payload = checkoutRequests[0]!.postDataJSON() as {
-        bookingDate: string;
-        addons: string[];
-        consent: { language: string };
-      };
-      expect(payload.bookingDate).toBe(date);
-      expect(payload.addons).toEqual(expect.arrayContaining([...scenario.addons]));
-      expect(payload.consent.language).toBe(scenario.lang);
+      await expect(
+        page.getByRole('alert').filter({ hasText: translations[scenario.lang].booking.wixBookingAuthorityRequired }).first()
+      ).toBeVisible();
+      expect(checkoutRequests).toHaveLength(0);
     });
   }
 
@@ -215,15 +206,12 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
       await page.locator('#storefront-pilot-phone').fill('+972547773074');
       await completeBookingExtras(page);
 
-      const checkoutResp = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
       await page.locator('#storefront-buy-box button[type="submit"]').click();
-      const response = await checkoutResp;
-      expect(response.status()).toBe(503);
 
-      await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE }).first()).toBeVisible();
-      const payload = checkoutRequests[0]!.postDataJSON() as { addons: string[]; consent: { language: string } };
-      expect(payload.addons).toHaveLength(2);
-      expect(payload.consent.language).toBe(lang);
+      await expect(
+        page.getByRole('alert').filter({ hasText: translations[lang].booking.wixBookingAuthorityRequired }).first()
+      ).toBeVisible();
+      expect(checkoutRequests).toHaveLength(0);
     });
   }
 
@@ -476,10 +464,10 @@ test.describe('mobile 390x844 multi-addon & RTL sticky clearance (CI guard)', ()
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `horizontal overflow on mobile ${lang}`).toBeLessThanOrEqual(0);
 
-      const checkoutResp = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
       await page.locator('button[type="submit"][data-ui-control="button"]:visible').last().click();
-      const response = await checkoutResp;
-      expect(response.status()).toBe(503);
+      await expect(
+        page.getByRole('alert').filter({ hasText: translations[lang].booking.wixBookingAuthorityRequired }).first()
+      ).toBeVisible();
     });
   }
 });

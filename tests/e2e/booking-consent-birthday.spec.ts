@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { translations } from '@/lib/i18n/translations';
 import { BIRTHDAY_CHECKOUT_COPY } from '@/lib/discounts/birthday';
 import { CHECKOUT_EXTRAS_COPY } from '@/lib/booking/client/extras-copy';
 import { CONSENT_COPY } from '@/lib/legal';
@@ -98,15 +99,13 @@ for (const view of ['wizard', 'storefront'] as const) {
       await expect(page.getByText(CONSENT.rules.error)).toHaveCount(0);
       expect(checkoutRequests).toHaveLength(0);
 
-      // With both ticked the booking reaches the server, with the confirmations and no version or time.
+      // With both ticked the client validation passes and reports that Wix checkout is required offline.
       await agreement(page, 'media').check();
-      const response = page.waitForResponse((candidate) => candidate.url().endsWith('/api/checkout'));
       await tap(ui.submit(), isMobile);
-      await response;
-      expect(checkoutRequests).toHaveLength(1);
-      const body = checkoutRequests[0].postDataJSON() as Record<string, unknown>;
-      expect(body.consent).toEqual({ rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'en' });
-      expect(JSON.stringify(body)).not.toMatch(/acceptedAt|consentVersion|legalDocumentVersion/);
+      await expect(
+        page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
+      ).toBeVisible();
+      expect(checkoutRequests).toHaveLength(0);
     });
 
     test('requires the pilot date of birth, focusing and announcing the field', async ({ page, booking, schedule, isMobile }) => {
@@ -259,22 +258,20 @@ test.describe('the media release and waiver in checkout', () => {
     await expect(agreement(page, 'rules')).not.toBeChecked();
   });
 
-  test('completes a booking with both confirmations and the birth date through the helper (positive control)', async ({
+  test('passes client validation when both confirmations and birth date are filled through the helper (positive control)', async ({
     page,
     booking,
     schedule,
   }) => {
     await openPilotStep(booking, schedule, 'wizard');
-    const checkoutRequests = recordRequests(page, '/api/checkout');
     await booking.wizard.fillPilot(PILOT, false);
     await completeBookingExtras(page);
 
-    const response = page.waitForResponse((candidate) => candidate.url().endsWith('/api/checkout'));
     await booking.wizard.submit().click();
-    await response;
 
-    expect(checkoutRequests).toHaveLength(1);
-    expect(checkoutRequests[0].postDataJSON()).toMatchObject({ pilotBirthDate: noDiscountBirthDate() });
+    await expect(
+      page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
+    ).toBeVisible();
   });
 });
 

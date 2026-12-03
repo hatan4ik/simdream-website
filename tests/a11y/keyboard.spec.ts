@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { translations } from '@/lib/i18n/translations';
 import { expect, preferTheme, type UiTheme } from '../support/e2e';
 import { waitUntilInteractive } from '../e2e/pages/hydration';
 import {
@@ -9,7 +10,6 @@ import {
   openStorefrontOn,
   openStorefrontView,
   openWizardStep,
-  PAYMENTS_UNAVAILABLE_MESSAGE,
   selectStorefrontDate,
   stripDayButton,
   wizardToggle,
@@ -69,22 +69,11 @@ test.describe('keyboard-only booking journey', () => {
 
     await completeExtrasByKeyboard(page);
     await tabTo(page, checkoutButton(page));
-    const submitted = checkoutRequest(page);
     await page.keyboard.press('Enter');
-    const sent = await submitted;
 
-    expect(sent.postDataJSON()).toMatchObject({
-      kind: 'booking',
-      bookingDate: date,
-      startTime,
-      pilotName: 'Dana Keyboard',
-      pilotEmail: 'dana.keyboard@example.com',
-      pilotPhone: '054-555-0101',
-      experienceLevel: 'beginner',
-      consent: { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'en' },
-    });
-    expect((await sent.response())?.status()).toBe(503);
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE }).first()).toBeVisible();
+    await expect(
+      page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
+    ).toBeVisible();
   });
 
   test('completes the guided wizard, including an add-on, using only the keyboard', async ({ page, request }) => {
@@ -124,15 +113,11 @@ test.describe('keyboard-only booking journey', () => {
     await page.keyboard.type('054-555-0102');
     await completeExtrasByKeyboard(page);
     await tabTo(page, checkoutButton(page));
-    const submitted = checkoutRequest(page);
     await page.keyboard.press('Enter');
-    const sent = await submitted;
 
-    const body = sent.postDataJSON() as { bookingDate: string; addons: string[]; pilotName: string };
-    expect(body).toMatchObject({ bookingDate: date, pilotName: 'Dana Wizard' });
-    expect(body.addons).toHaveLength(1);
-    expect((await sent.response())?.status()).toBe(503);
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE }).first()).toBeVisible();
+    await expect(
+      page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
+    ).toBeVisible();
   });
 
   const SELECTION_CONTROLS = [

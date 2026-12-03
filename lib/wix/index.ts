@@ -2,7 +2,6 @@ export {
   getWixClientId,
   getWixSiteId,
   isWixConfigured,
-  isWixShadowReadsEnabled,
   isWixAvailabilityAdapterEnabled,
   WIX_TIME_ZONE,
 } from './config';
@@ -61,9 +60,3 @@ export {
   type WixGiftCardCheckoutResult,
   type GiftCardVariantMismatch,
 } from './gift-cards';
-export {
-  createWixCheckoutShadowObserver,
-  scheduleWixCheckoutShadow,
-  runWixCheckoutShadow,
-  type WixCheckoutShadowReport,
-} from './checkout-shadow';

@@ -1,25 +1,31 @@
 import { NextResponse } from 'next/server';
-import { store } from '@/lib/db/store';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { isProduction } from '@/lib/config/server-env';
 import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
-import { israelToday } from '@/lib/scheduler/israel-clock';
-import { toPublicCapacityReport } from '@/lib/scheduler/kantorovich-engine';
+import { hasDeparted, israelToday } from '@/lib/scheduler/israel-clock';
+import {
+  evaluateDailyEfficiency,
+  generateKantorovichSlots,
+  toPublicCapacityReport,
+} from '@/lib/scheduler/kantorovich-engine';
 import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
-import { sweepStaleUnattachedHolds } from '@/lib/db/checkout-hold-store';
 import { isoDate } from '@/lib/validation';
 import {
   getWixCapacityPreservingSlots,
   getWixCapacityPreservingSlotsWithSummary,
   isWixAvailabilityAdapterEnabled,
 } from '@/lib/wix';
+import { wixServiceIdFor } from '@/lib/wix/catalog';
 import {
   throttleWixCheckoutStart,
   wixCheckoutThrottledResponse,
 } from '@/lib/wix/checkout-start-throttle';
 import { wixAvailabilityAddOnIds } from '@/lib/wix/native-addons';
+import type { FlightSlot } from '@/types';
 
 const VALID_DURATIONS = new Set([30, 45, 60, 90, 120]);
+const SELLABLE_DURATIONS = [30, 45, 60, 90, 120] as const;
 const WIX_SLOTS_CACHE_HEADERS = { 'Cache-Control': 'public, max-age=15, stale-while-revalidate=15' };
 
 function selectedAddonIds(raw: string | null): string[] | null {
@@ -29,7 +35,7 @@ function selectedAddonIds(raw: string | null): string[] | null {
   return ids.every((id) => FLIGHT_ADDONS.some((addon) => addon.id === id)) ? ids : null;
 }
 
-function availabilitySummary(slots: Awaited<ReturnType<typeof store.getAvailableSlots>>) {
+function availabilitySummary(slots: readonly FlightSlot[]) {
   const available = slots.filter((slot) => slot.available);
   return {
     availableCount: available.length,
@@ -41,6 +47,28 @@ function sanitizeForLog(value: unknown): string {
   return String(value).replace(/[\r\n\x00-\x1F\x7F]/g, ' ');
 }
 
+function offlineSlots(date: string, duration: number): FlightSlot[] {
+  return generateKantorovichSlots(date, duration, []).map((slot) =>
+    slot.available && hasDeparted(date, slot.startTime)
+      ? {
+          ...slot,
+          available: false,
+          disabledReason: 'departed' as const,
+          disabledNote: 'Departure time has already passed.',
+          maxAvailableMinutes: undefined,
+        }
+      : slot
+  );
+}
+
+function offlineDurationAvailability(date: string) {
+  const summary: Record<number, { availableCount: number; minPriceIls: number }> = {};
+  for (const duration of SELLABLE_DURATIONS) {
+    summary[duration] = availabilitySummary(offlineSlots(date, duration));
+  }
+  return summary;
+}
+
 async function getWixAdaptedResponse(
   date: string,
   packageId: string,
@@ -48,8 +76,6 @@ async function getWixAdaptedResponse(
   requestedDuration: number,
   includeEfficiency: boolean
 ) {
-  // Wix owns both the raw bookability and the real booking intervals in this
-  // mode. A missing/failed Wix read must not be replaced by the local calendar.
   const availabilityAddOnIds = wixAvailabilityAddOnIds(packageId, addonIds);
   const queryOptions =
     availabilityAddOnIds.length > 0
@@ -67,9 +93,6 @@ async function getWixAdaptedResponse(
     queryOptions
   );
 
-  // Include all 5 sellable durations so Step 2 knows whether upgraded tiers fit
-  // and zero-slot quick-switches work; when native duration add-ons extend the
-  // active grid, key that active duration by the extended slot list.
   const summaryByDuration =
     availabilityAddOnIds.length > 0
       ? { ...durationAvailability, [requestedDuration]: availabilitySummary(slots) }
@@ -104,9 +127,13 @@ export async function GET(request: Request) {
   }
 
   try {
+    const selectedPkg = packageId ? SIMULATOR_PACKAGES.find((pkg) => pkg.id === packageId) : undefined;
+    if (selectedPkg?.category === 'corporate') {
+      return NextResponse.json({ error: 'Corporate workshops are scheduled through Dispatch.' }, { status: 400 });
+    }
+
     if (isWixAvailabilityAdapterEnabled()) {
-      const selectedPkg = packageId ? SIMULATOR_PACKAGES.find((pkg) => pkg.id === packageId) : undefined;
-      if (!selectedPkg) {
+      if (!selectedPkg || !wixServiceIdFor(selectedPkg.id)) {
         return NextResponse.json({ error: 'Use a valid packageId when Wix Bookings is authoritative.' }, { status: 400 });
       }
       if (addonIds.length > 0 && !packageAllowsAddons(selectedPkg)) {
@@ -119,26 +146,21 @@ export async function GET(request: Request) {
       return await getWixAdaptedResponse(date, selectedPkg.id, addonIds, duration, includeEfficiency);
     }
 
-    await sweepStaleUnattachedHolds().catch(() => 0);
+    // Fail closed in production when Wix availability is not enabled (no synthetic prod schedule).
+    if (isProduction && process.env.ALLOW_IN_MEMORY_STORE !== 'true') {
+      return NextResponse.json({ error: 'Availability is temporarily unavailable.' }, { status: 503 });
+    }
 
+    // Deterministic pure-scheduler calendar for local dev and offline CI browser suites.
+    const slots = offlineSlots(date, duration);
     if (includeEfficiency) {
-      const bookings = await store.getBookings(date);
-      const [slots, efficiency, durationAvailability] = await Promise.all([
-        store.getAvailableSlots(date, duration, bookings),
-        store.getDailyEfficiencyReport(date, bookings),
-        store.getDurationAvailability(date, bookings),
-      ]);
-      // Public callers get capacity only. The full report (customer names, booking
-      // references, revenue) is served by the admin-only /api/admin/schedule-efficiency.
       return NextResponse.json({
         slots,
-        efficiency: toPublicCapacityReport(efficiency),
-        durationAvailability,
+        efficiency: toPublicCapacityReport(evaluateDailyEfficiency(date, [])),
+        durationAvailability: offlineDurationAvailability(date),
         wixBookingsAuthoritative: false,
       });
     }
-
-    const slots = await store.getAvailableSlots(date, duration);
 
     return NextResponse.json(slots);
   } catch (error) {
