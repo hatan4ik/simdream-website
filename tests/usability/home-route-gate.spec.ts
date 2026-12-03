@@ -362,6 +362,14 @@ test.describe('home route gate: themes and tones (axe, WCAG 2.x A/AA)', () => {
         await tints.evaluateAll((all) => {
           for (const tint of all) (tint as HTMLElement).style.visibility = 'hidden';
         });
+        // The gate's two rows are taller than the viewport, so scrollIntoViewIfNeeded() above lands its
+        // top edge at the viewport top — directly under the sticky site header (z-60). That puts the
+        // header on top of the first row's badges for elementsFromPoint, which axe now reports as
+        // "incomplete" rather than guess at a covered colour. Hide the header for the scan the same way
+        // the tint is hidden: it never occludes this content outside this induced scroll position.
+        await page.locator('[data-site-chrome]').evaluate((el) => {
+          (el as HTMLElement).style.visibility = 'hidden';
+        });
         const axe = await new AxeBuilder({ page }).include(GATE).withTags(WCAG_A_AA_TAGS).analyze();
         expect(axe.violations.map((violation) => `${violation.id}: ${violation.nodes.length} node(s)`)).toEqual([]);
         // An "incomplete" colour-contrast result means axe could not measure the text and skipped it.
