@@ -62,7 +62,7 @@
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },
   "dependencies": {
-    "@wix/members": "^1.0.556",
+    "@wix/members": "^1.0.574",
     "@wix/pricing-plans": "^1.0.455",
     "@wix/redirects": "^1.0.134",
     "@wix/sdk": "^1.21.19",
