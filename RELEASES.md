@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.41.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.2) — 2026-12-03
+
+#### Bug Fixes
+
+- **wix:** resolve Round-7 checkout, calendar, bfcache, birthday and i18n bugs (#438) (6c88e25)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.2).
+
 ### [v1.41.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.1) — 2026-12-02
 
 #### Bug Fixes
