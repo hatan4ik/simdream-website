@@ -1,5 +1,5 @@
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { SUBSCRIPTION_PASSES, type SubscriptionPassId } from '@/lib/data/subscription-passes';
+import type { SubscriptionPassId } from '@/lib/data/subscription-passes';
 
 /**
  * SimDream package id → Wix Bookings service id on the dedicated
@@ -90,15 +90,17 @@ export function wixPlanIdFor(passId: SubscriptionPassId): string | null {
   return readPlanIdEnv(passId) ?? WIX_PLAN_IDS[passId] ?? null;
 }
 
+const SUBSCRIPTION_PASS_IDS = Object.keys(WIX_PLAN_ENV_BY_PASS) as SubscriptionPassId[];
+
 export function subscriptionPassIdForWixPlan(planId: string): SubscriptionPassId | null {
-  for (const pass of SUBSCRIPTION_PASSES) {
-    if (wixPlanIdFor(pass.id) === planId) return pass.id;
+  for (const passId of SUBSCRIPTION_PASS_IDS) {
+    if (wixPlanIdFor(passId) === planId) return passId;
   }
   return null;
 }
 
 export function unmappedSubscriptionPassIds(): SubscriptionPassId[] {
-  return SUBSCRIPTION_PASSES.map((pass) => pass.id).filter((id) => !wixPlanIdFor(id));
+  return SUBSCRIPTION_PASS_IDS.filter((id) => !wixPlanIdFor(id));
 }
 
 /**

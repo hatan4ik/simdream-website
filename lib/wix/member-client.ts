@@ -3,7 +3,7 @@
 import { createClient, OAuthStrategy, type TokenStorage, type Tokens } from '@wix/sdk';
 import { redirects } from '@wix/redirects';
 import { members } from '@wix/members';
-import { orders, plansV3 } from '@wix/pricing-plans';
+import { orders } from '@wix/pricing-plans';
 import {
   getWixBrowserClientId,
   isWixBrowserClientConfigured,
@@ -49,11 +49,15 @@ const sessionTokenStorage: TokenStorage = {
     }
   },
   setTokens(tokens: Tokens): void {
-    if (!tokens.accessToken.value || !tokens.refreshToken.value) {
-      window.sessionStorage.removeItem(MEMBER_TOKENS_KEY);
-      return;
+    try {
+      if (!tokens.accessToken.value || !tokens.refreshToken.value) {
+        window.sessionStorage.removeItem(MEMBER_TOKENS_KEY);
+        return;
+      }
+      window.sessionStorage.setItem(MEMBER_TOKENS_KEY, JSON.stringify(tokens));
+    } catch {
+      // Storage unavailable (private mode / quota); keep tokens in memory only.
     }
-    window.sessionStorage.setItem(MEMBER_TOKENS_KEY, JSON.stringify(tokens));
   },
 };
 
@@ -65,7 +69,7 @@ function createWixMemberClient() {
     throw new Error('Wix member access is not configured for this environment.');
   }
   return createClient({
-    modules: { redirects, members, orders, plansV3 },
+    modules: { redirects, members, orders },
     auth: OAuthStrategy({ clientId, tokenStorage: sessionTokenStorage }),
   });
 }
@@ -83,8 +87,12 @@ let inFlightRefresh: Promise<string | null> | null = null;
 
 export function clearWixMemberSession(): void {
   inFlightRefresh = null;
-  window.sessionStorage.removeItem(MEMBER_TOKENS_KEY);
-  window.sessionStorage.removeItem(MEMBER_OAUTH_DATA_KEY);
+  try {
+    window.sessionStorage.removeItem(MEMBER_TOKENS_KEY);
+    window.sessionStorage.removeItem(MEMBER_OAUTH_DATA_KEY);
+  } catch {
+    // Ignore restricted browser storage.
+  }
   cachedClient?.auth.setTokens(EMPTY_TOKENS);
 }
 

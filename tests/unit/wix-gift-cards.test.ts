@@ -5,6 +5,7 @@ import {
   WIX_GIFT_CARD_PRODUCT_ID,
   WIX_GIFT_CARD_VARIANT_IDS,
   createWixGiftCardCheckout,
+  resetWixGiftCardProductsCacheForTests,
   resolveWixGiftCardVariant,
 } from '@/lib/wix/gift-cards';
 import * as clientModule from '@/lib/wix/client';
@@ -18,6 +19,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     process.env.NEXT_PUBLIC_WIX_CLIENT_ID = 'e03e8493-b29e-4681-9a76-30685ff52096';
     resetInMemoryRateLimitsForTests();
     resetWixCheckoutStartFallbackForTests();
+    resetWixGiftCardProductsCacheForTests();
   });
 
   afterEach(() => {

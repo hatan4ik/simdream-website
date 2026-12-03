@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { isHttpsCheckoutUrl } from '@/lib/wix/cart-v2-shared';
 import {
   hasStoredWixMemberSession,
   isWixBrowserClientConfigured,
@@ -8,6 +9,15 @@ import {
 import { subscriptionPassReturnPath, type SubscriptionPass } from '@/lib/data/subscription-passes';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+
+function isSafeHttpsUrl(value: string | undefined): value is string {
+  if (!value) return false;
+  try {
+    return isHttpsCheckoutUrl(value);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Starts the single-payment checkout of a flight track (consumer tracks on `/subscriptions`
@@ -21,18 +31,30 @@ export function useSubscriptionCheckout() {
   const inFlightRef = useRef(false);
   const { language } = useLanguage();
 
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      inFlightRef.current = false;
+      setPendingPassId(null);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
   const buySubscription = async (pass: Pick<SubscriptionPass, 'id' | 'audience'>) => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     const passId = pass.id;
     setPendingPassId(passId);
+    let clearRejected: ((err: unknown) => void) | null = null;
     try {
       let wixClient: Awaited<ReturnType<typeof import('@/lib/wix/member-client')['getWixMemberClient']>> | null = null;
       let isMember = false;
       if (isWixBrowserClientConfigured() && hasStoredWixMemberSession()) {
         try {
-          const { getWixMemberClient } = await import('@/lib/wix/member-client');
-          wixClient = getWixMemberClient();
+          const memberModule = await import('@/lib/wix/member-client');
+          clearRejected = memberModule.clearIfWixSessionRejected;
+          wixClient = memberModule.getWixMemberClient();
           isMember = wixClient.auth.loggedIn();
         } catch {
           wixClient = null;
@@ -53,24 +75,29 @@ export function useSubscriptionCheckout() {
       };
 
       if (isMember && wixClient && data.wixMemberCheckout && data.wixPlanId) {
-        const redirectSession = await wixClient.redirects.createRedirectSession({
-          paidPlansCheckout: { planId: data.wixPlanId },
-          callbacks: {
-            postFlowUrl: `${window.location.origin}${localizeInternalHref(subscriptionPassReturnPath(pass), language)}`,
-            thankYouPageUrl: `${window.location.origin}${localizeInternalHref('/subscriptions/thank-you', language)}`,
-          },
-          preferences: {
-            additionalQueryParameters: { lang: language },
-          },
-        });
-        const memberCheckoutUrl = redirectSession.redirectSession?.fullUrl;
-        if (memberCheckoutUrl) {
-          window.location.assign(memberCheckoutUrl);
-          return;
+        try {
+          const redirectSession = await wixClient.redirects.createRedirectSession({
+            paidPlansCheckout: { planId: data.wixPlanId },
+            callbacks: {
+              postFlowUrl: `${window.location.origin}${localizeInternalHref(subscriptionPassReturnPath(pass), language)}`,
+              thankYouPageUrl: `${window.location.origin}${localizeInternalHref('/subscriptions/thank-you', language)}`,
+            },
+            preferences: {
+              additionalQueryParameters: { lang: language },
+            },
+          });
+          const memberCheckoutUrl = redirectSession.redirectSession?.fullUrl;
+          if (isSafeHttpsUrl(memberCheckoutUrl)) {
+            window.location.assign(memberCheckoutUrl);
+            return;
+          }
+        } catch (memberErr) {
+          clearRejected?.(memberErr);
+          throw memberErr;
         }
       }
 
-      if (data.checkoutUrl) {
+      if (isSafeHttpsUrl(data.checkoutUrl)) {
         window.location.href = data.checkoutUrl;
         return;
       }

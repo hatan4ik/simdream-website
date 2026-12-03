@@ -61,7 +61,10 @@ export async function throttleRefundRequest(request: Request, rules: RateLimitRu
       decision = await consumeRateLimit(effective);
     } catch (error) {
       if (!(error instanceof RateLimitUnavailableError)) throw error;
-      decision = await fallbackLimiter.consume(effective);
+      const fallbackRule = effective.scope.endsWith('-ip')
+        ? { ...effective, limit: Math.max(effective.limit, SHARED_IP_FALLBACK_LIMIT) }
+        : effective;
+      decision = await fallbackLimiter.consume(fallbackRule);
     }
     if (!decision.allowed) {
       return NextResponse.json({ error: 'Too many requests. Please wait and try again.' }, { status: 429, headers: rateLimitHeaders(decision) });

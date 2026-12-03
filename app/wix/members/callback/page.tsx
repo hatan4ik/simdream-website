@@ -4,11 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import type { OauthData } from '@wix/sdk';
-import {
-  getWixMemberClient,
-  notifyWixMemberSessionChanged,
-  wixMemberOAuthStorageKey,
-} from '@/lib/wix/member-client';
+import { wixMemberOAuthStorageKey } from '@/lib/wix/member-client-config';
 import { useAuth } from '@/lib/auth/auth-context';
 
 function safeReturnPath(value: unknown): string {
@@ -31,6 +27,7 @@ export default function WixMemberCallbackPage() {
     let active = true;
     async function completeLogin() {
       try {
+        const { getWixMemberClient, notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
         const client = getWixMemberClient();
         const raw = window.sessionStorage.getItem(wixMemberOAuthStorageKey());
         if (!raw) throw new Error('No Wix member login state was found.');

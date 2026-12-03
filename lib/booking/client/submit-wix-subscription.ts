@@ -1,6 +1,7 @@
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import type { Language } from '@/lib/i18n/translations';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { isHttpsCheckoutUrl } from '@/lib/wix/cart-v2-shared';
 import { wixSubscriptionBookingPackageForPlan } from '@/lib/wix/subscription-redemption';
 
 export type WixSubscriptionBookingCopy = (typeof WIX_SUBSCRIPTION_BOOKING_COPY)['en'];
@@ -43,7 +44,10 @@ export async function startWixSubscriptionCheckout(input: WixSubscriptionCheckou
   const hasCoveredSession = (memberOrders.orders ?? []).some(
     (order) =>
       order.status === 'ACTIVE' &&
-      Boolean(order.planId && wixSubscriptionBookingPackageForPlan(order.planId) === input.packageId)
+      Boolean(
+        order.planId &&
+          wixSubscriptionBookingPackageForPlan(order.planId, order.planName ?? undefined) === input.packageId
+      )
   );
   if (!hasCoveredSession) throw new Error(copy.noEligiblePlan);
 
@@ -78,6 +82,14 @@ export async function startWixSubscriptionCheckout(input: WixSubscriptionCheckou
     },
   });
   const checkoutUrl = redirectSession.redirectSession?.fullUrl;
-  if (!checkoutUrl) throw new Error(copy.checkoutFailed);
+  let validCheckoutUrl = false;
+  if (checkoutUrl) {
+    try {
+      validCheckoutUrl = isHttpsCheckoutUrl(checkoutUrl);
+    } catch {
+      validCheckoutUrl = false;
+    }
+  }
+  if (!checkoutUrl || !validCheckoutUrl) throw new Error(copy.checkoutFailed);
   window.location.assign(checkoutUrl);
 }

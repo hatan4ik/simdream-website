@@ -34,8 +34,10 @@ export function BookingWeekPager({
   isRTL,
   onSelectDate,
 }: BookingWeekPagerProps) {
-  const previousWeekDate = addDaysToYmd(selectedDate, -7);
-  const canNavigateToPreviousWeek = previousWeekDate >= calendarTodayYmd;
+  const rawPreviousWeekDate = addDaysToYmd(selectedDate, -7);
+  const previousWeekDate =
+    calendarTodayYmd !== '' && rawPreviousWeekDate < calendarTodayYmd ? calendarTodayYmd : rawPreviousWeekDate;
+  const canNavigateToPreviousWeek = calendarTodayYmd === '' || weekStartDate > calendarTodayYmd;
   const maxDate = maxBookableDate(calendarTodayYmd);
   const canNavigateToNextWeek = maxDate === '' || weekEndDate < maxDate;
   const todayOutsideWeek =

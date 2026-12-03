@@ -60,6 +60,7 @@ export function useBookingExtras(args: UseBookingExtrasArgs) {
         language,
         confirmedAtIso: new Date().toISOString(),
         birthday: birthday.state.birthday,
+        birthdayDiscountApplied: birthday.discountIls > 0,
       }),
   };
 }

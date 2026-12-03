@@ -173,7 +173,7 @@ export function KantorovichCalendarScheduler({
                     type="button"
                     data-calendar-date={day.dateStr}
                     aria-pressed={isSelected}
-                    disabled={maxDate !== '' && day.dateStr > maxDate}
+                    disabled={(calendarTodayYmd !== '' && day.dateStr < calendarTodayYmd) || (maxDate !== '' && day.dateStr > maxDate)}
                     onClick={() => handleSelectDate(day.dateStr)}
                     className={`scroll-mb-56 snap-start shrink-0 min-w-[68px] sm:min-w-0 min-h-[72px] p-2.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center disabled:cursor-not-allowed disabled:opacity-35 ${
                       isSelected

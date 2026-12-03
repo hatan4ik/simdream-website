@@ -67,11 +67,12 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     setWixCheckoutCodeKind('coupon');
   }, [isWixSubscriptionRedemption]);
 
-  // Never leave the selector on a coupon once a Wix birthday price applies.
+  // Never leave a coupon applied or selected once a Wix birthday price applies.
   // A changed birthday invalidates the draft as well, so any former coupon is
   // not carried into the newly-priced cart.
   useEffect(() => {
-    if (!canUseWixNativeCheckout || !birthdayDiscountApplied || wixCheckoutCodeKind !== 'coupon') return;
+    if (!canUseWixNativeCheckout || !birthdayDiscountApplied) return;
+    if (wixCheckoutCodeKind !== 'coupon' && !activeDraft?.couponId) return;
     const hadCouponInputOrApplied = Boolean(voucherCode.trim()) || Boolean(activeDraft?.couponId);
     setWixCheckoutCodeKind('gift-card');
     setVoucherCode('');

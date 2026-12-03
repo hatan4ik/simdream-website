@@ -249,6 +249,11 @@ test.describe('/book when the slots API is slow', () => {
     });
     await expectDepartureSelected(page);
 
+    // Move to next week so every day (Sunday–Saturday) is in the future and enabled regardless of today's weekday.
+    const nextWeekLoad = page.waitForResponse((response) => isSlotsApi(new URL(response.url())));
+    await page.locator('[data-calendar-next-week]').click();
+    await nextWeekLoad;
+
     const weekDates = await visibleWeekDates(page);
     const saturdayDate = weekDates.find((date) => new Date(`${date}T12:00:00Z`).getUTCDay() === 6);
     const initiallySelectedDate = await selectedCalendarDate(page);

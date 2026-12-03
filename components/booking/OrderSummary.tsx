@@ -5,8 +5,9 @@ import { X } from 'lucide-react';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation } from '@/types';
 import { Badge } from '@/components/ui/Badge';
 import { formatBookingTemplate, getUpgradePromoCopy } from '@/lib/booking/client';
+import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { PromoBanner } from './PromoBanner';
 
@@ -100,7 +101,7 @@ export function OrderSummary({
       <div className="space-y-2 text-xs font-mono text-slate-300">
         <div className="flex justify-between">
           <span className="text-slate-400">{t.bookingSuccess.date}:</span>
-          <span className="font-bold text-white">{formatDate(selectedDate)}</span>
+          <span className="font-bold text-white">{formatCalendarDate(selectedDate, language)}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-slate-400">{t.bookingSuccess.time}:</span>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { FlightAddon, FlightSlot, MissionUpgradePromo, PilotExperienceLevel, SimulatorPackage } from '@/types';
 import type { Adventure, WorldRoute } from '@/lib/data/experience-routes';
 import type { translations } from '@/lib/i18n/translations';
@@ -105,6 +105,15 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [bookingError, setBookingError] = useState<string>('');
 
+  // Reset pending submit state if mobile browsers restore this page from bfcache after Back from Wix checkout.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsSubmitting(false);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
   const handleCompleteBooking = async (e: FormEvent) => {
     e.preventDefault();
     const blocker = findBookingBlocker({
@@ -151,7 +160,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
       }
 
       if (canUseWixNativeCheckout) {
-        if (birthdayDiscountApplied && voucher.wixCheckoutCodeKind === 'coupon') {
+        if (birthdayDiscountApplied && (Boolean(wixDraft.activeDraft?.couponId) || voucher.wixCheckoutCodeKind === 'coupon')) {
           voucher.setVoucherError(copy.wixBirthdayCouponNotCombinable);
           setIsSubmitting(false);
           return;
