@@ -62,7 +62,7 @@
     "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
   },
   "dependencies": {
-    "@wix/members": "^1.0.556",
+    "@wix/members": "^1.0.574",
     "@wix/pricing-plans": "^1.0.455",
     "@wix/redirects": "^1.0.134",
     "@wix/sdk": "^1.21.19",
@@ -77,23 +77,23 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@keploy/capture-sdk": "^3.2.1",
     "@opennextjs/cloudflare": "^1.20.19",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^26.6.11",
-    "@types/react": "^19.3.1",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "autocannon": "^9.0.0",
     "fast-check": "^4.11.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.1.1",
-    "wrangler": "^4.168.0"
+    "wrangler": "^4.169.1"
   },
   "overrides": {
     "@wix/members": {
