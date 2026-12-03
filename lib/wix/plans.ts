@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import {
   findSubscriptionPass,
-  SUBSCRIPTION_PASSES,
   subscriptionPassReturnPath,
   type SubscriptionPassId,
 } from '@/lib/data/subscription-passes';
@@ -107,7 +106,7 @@ export function matchLiveWixPlan(
   const keyPattern = `${pass.sessions}x${pass.sessionMinutes}`;
   const isProPass = pass.audience === 'pro';
   return activePlans.find((plan) => {
-    const cleanName = plan.name.toLowerCase().replace(/\s+/g, '');
+    const cleanName = plan.name.toLowerCase().replace(/×/g, 'x').replace(/\s+/g, '');
     const isProPlan = cleanName.includes('pro') || cleanName.includes('interview');
     return cleanName.includes(keyPattern) && isProPlan === isProPass;
   });

@@ -54,6 +54,8 @@ export interface WixCheckoutDraftInputs {
   notes: string;
   /** The raw value remains in browser memory only; it invalidates an old Wix cart if it changes. */
   birthdayValue: string;
+  /** Invalidates an existing unpaid cart if birthday pricing eligibility flips on or off. */
+  birthdayDiscountApplied?: boolean;
   addonIds?: readonly string[];
   requestedRouteId?: string;
   selectedAdventureId?: string;
@@ -73,6 +75,7 @@ export function buildWixCheckoutDraftKey(inputs: WixCheckoutDraftInputs): string
     inputs.pilotPhone.trim(),
     inputs.notes.trim(),
     inputs.birthdayValue,
+    inputs.birthdayDiscountApplied ? '1' : '0',
     (inputs.addonIds ?? []).toSorted().join(','),
     inputs.requestedRouteId ?? '',
     inputs.selectedAdventureId ?? '',

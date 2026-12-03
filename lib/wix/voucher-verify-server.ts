@@ -39,9 +39,9 @@ const giftCardSearchResponseSchema = z
 const couponSpecSchema = z
   .object({
     code: z.string().optional(),
-    active: z.boolean().optional(),
-    percentOffRate: z.union([z.number(), z.string()]).optional(),
-    moneyOffAmount: z.union([z.number(), z.string()]).optional(),
+    active: z.boolean().nullable().optional(),
+    percentOffRate: z.union([z.number(), z.string()]).nullable().optional(),
+    moneyOffAmount: z.union([z.number(), z.string()]).nullable().optional(),
     startTime: z.union([z.number(), z.string()]).nullable().optional(),
     expirationTime: z.union([z.number(), z.string()]).nullable().optional(),
     usageLimit: z.number().nullable().optional(),
@@ -55,9 +55,9 @@ const couponsQueryResponseSchema = z
         z
           .object({
             code: z.string().optional(),
-            active: z.boolean().optional(),
-            expired: z.boolean().optional(),
-            numberOfUsages: z.number().optional(),
+            active: z.boolean().nullable().optional(),
+            expired: z.boolean().nullable().optional(),
+            numberOfUsages: z.number().nullable().optional(),
             expirationTime: z.union([z.number(), z.string()]).nullable().optional(),
             specification: couponSpecSchema.optional(),
           })

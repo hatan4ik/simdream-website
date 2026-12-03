@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/Button';
 import { KantorovichCalendarScheduler } from '@/components/scheduler/KantorovichCalendarScheduler';
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { formatBookingTemplate } from '@/lib/booking/client';
+import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { getPackageIdentity } from '@/lib/scheduler/package-selector-copy';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { BookingSchedule } from './hooks';
 
@@ -99,7 +100,7 @@ export function DateSlotStep({
                 {!isPromoActive && addonsDuration > 0
                   ? ` (${formatBookingTemplate(t.booking.baseAndAddons, { base: baseDuration, addons: addonsDuration })})`
                   : ''}{' '}
-                • {formatDate(selectedDate)}
+                • {formatCalendarDate(selectedDate, language)}
               </span>
               <span className="text-xs sm:text-sm font-mono font-black text-sky-400" dir="ltr">
                 {selectedSlot.startTime}–{effectiveEndTime || selectedSlot.endTime}

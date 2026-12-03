@@ -19,6 +19,7 @@ interface UseWixCheckoutDraftArgs {
   pilotPhone: string;
   notes: string;
   birthdayValue: string;
+  birthdayDiscountApplied?: boolean;
   addonIds?: readonly string[];
   requestedRouteId?: string;
   selectedAdventureId?: string;
@@ -43,6 +44,7 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
     pilotPhone,
     notes,
     birthdayValue,
+    birthdayDiscountApplied,
     addonIds,
     requestedRouteId,
     selectedAdventureId,
@@ -60,6 +62,7 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
     pilotPhone,
     notes,
     birthdayValue,
+    birthdayDiscountApplied,
     addonIds,
     requestedRouteId,
     selectedAdventureId,

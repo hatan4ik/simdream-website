@@ -40,7 +40,11 @@ export function hasStoredWixMemberSession(): boolean {
   try {
     const raw = window.sessionStorage.getItem(WIX_MEMBER_TOKENS_KEY);
     if (!raw) return false;
-    const parsed = JSON.parse(raw) as { accessToken?: { value?: unknown }; refreshToken?: { value?: unknown } };
+    const parsed = JSON.parse(raw) as {
+      accessToken?: { value?: unknown };
+      refreshToken?: { value?: unknown; role?: unknown };
+    };
+    if (parsed.refreshToken?.role !== 'MEMBER') return false;
     return Boolean(
       (typeof parsed.accessToken?.value === 'string' && parsed.accessToken.value) ||
         (typeof parsed.refreshToken?.value === 'string' && parsed.refreshToken.value)

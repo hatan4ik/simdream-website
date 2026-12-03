@@ -73,6 +73,7 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
     pilotPhone: pilot.pilotPhone,
     notes: bookingNotes,
     birthdayValue: birthday.value,
+    birthdayDiscountApplied: birthday.discountIls > 0,
     addonIds: wixPaidAddonIds,
     requestedRouteId: activeRequestedRoute?.id,
     selectedAdventureId: activeAdventure?.id,

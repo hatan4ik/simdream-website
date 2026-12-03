@@ -17,6 +17,8 @@ export interface WixConsentNoteInput {
   confirmedAtIso: string;
   /** Day and month only (data minimisation); omitted when there is nothing to pass on. */
   birthday: BirthdayMonthDay | null;
+  /** True when the booking qualifies for and requests the Wix birthday pricing-provider discount. */
+  birthdayDiscountApplied?: boolean;
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -33,7 +35,9 @@ export function buildWixConsentNote(input: WixConsentNoteInput): string {
   if (input.birthday) {
     parts.push(
       `Pilot in Command birthday (day/month only): ${pad(input.birthday.day)}/${pad(input.birthday.month)}.`,
-      'No birthday discount was applied automatically in this checkout.'
+      input.birthdayDiscountApplied
+        ? 'Birthday discount pricing claim requested for this checkout.'
+        : 'No birthday discount was applied automatically in this checkout.'
     );
   }
   return parts.join(' ').slice(0, WIX_CART_NOTE_MAX_LENGTH);

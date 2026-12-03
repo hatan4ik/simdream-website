@@ -428,7 +428,10 @@ export function AmazonFlightStorefront({
                       type="button"
                       data-calendar-date={day.dateStr}
                       aria-pressed={isSelected}
-                      disabled={maxDate !== '' && day.dateStr > maxDate}
+                      disabled={
+                        (calendarTodayYmd !== '' && day.dateStr < calendarTodayYmd) ||
+                        (maxDate !== '' && day.dateStr > maxDate)
+                      }
                       onClick={() => selectCalendarDate(day.dateStr)}
                       className={`min-h-[64px] py-2 px-1 sm:p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center touch-manipulation select-none cursor-pointer active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 ${
                         isSelected
@@ -716,13 +719,13 @@ export function AmazonFlightStorefront({
             <span className="text-xs font-mono text-slate-400">
               {calendarCopy.edition}:{' '}
               <strong className="text-amber-400">
-                {selectedIdentity.name} · <bdi dir="ltr">{calendarCopy.minutes(selectedPackage.durationMinutes)}</bdi>
+                {selectedIdentity.name} · <bdi dir="ltr">{calendarCopy.minutes(totalDurationMinutes)}</bdi>
               </strong>
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {visiblePackages.map(({ pkg, isSelected, isSoldOut, openSlotCount: slotCount, fromPriceIls: displayPrice }) => {
+            {visiblePackages.map(({ pkg, isSelected, isSoldOut, openSlotCount: slotCount, fromPriceIls: displayPrice, effectiveDurationMinutes }) => {
               const isAvailable = !isSoldOut;
               const identity = getPackageIdentity(pkg.id, language, sanitizePackageTitle(pkg.title));
               const formulaBadge = getPackageFormulaBadge(pkg.durationMinutes, pkg.category, language);
@@ -781,7 +784,7 @@ export function AmazonFlightStorefront({
                           {formatCurrency(displayPrice)}
                         </span>
                         <span className="text-xs font-mono text-sky-300">
-                          <bdi dir="ltr">{calendarCopy.minutes(pkg.durationMinutes)}</bdi>
+                          <bdi dir="ltr">{calendarCopy.minutes(effectiveDurationMinutes ?? pkg.durationMinutes)}</bdi>
                         </span>
                       </div>
                       <div className="text-[10px] font-mono">

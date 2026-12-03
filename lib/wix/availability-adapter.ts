@@ -3,7 +3,11 @@ import 'server-only';
 import type { FlightSlot } from '@/types';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { hasDeparted, israelDateMinutes } from '@/lib/scheduler/israel-clock';
-import { is45MinutePromoDay } from '@/lib/scheduler/kantorovich-engine';
+import {
+  getDayOperatingConfig,
+  is45MinutePromoDay,
+  longestMissionWithin,
+} from '@/lib/scheduler/kantorovich-engine';
 import {
   filterCapacityPreservingStarts,
   normalizeWixAvailability,
@@ -50,7 +54,26 @@ function packageForId(packageId: string) {
   return SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId) ?? null;
 }
 
-function wixCapacityFlightSlot(date: string, packageId: string, candidate: WixNormalizedAvailability): FlightSlot {
+function computeWixMaxAvailableMinutes(
+  date: string,
+  candidate: WixNormalizedAvailability,
+  confirmedBookings: readonly WixCapacityInterval[]
+): number {
+  let nextHardStop = getDayOperatingConfig(date).closeMinutes;
+  for (const interval of confirmedBookings) {
+    if (interval.startMinutes >= candidate.endMinutes && interval.startMinutes < nextHardStop) {
+      nextHardStop = interval.startMinutes;
+    }
+  }
+  return longestMissionWithin(Math.max(0, nextHardStop - candidate.startMinutes), candidate.durationMinutes);
+}
+
+function wixCapacityFlightSlot(
+  date: string,
+  packageId: string,
+  candidate: WixNormalizedAvailability,
+  confirmedBookings: readonly WixCapacityInterval[]
+): FlightSlot {
   const pkg = packageForId(packageId);
   if (!pkg) throw new Error(`No SimDream package maps to Wix booking package ${packageId}.`);
   const isSaturday = new Date(`${date}T12:00:00Z`).getUTCDay() === 6;
@@ -77,7 +100,7 @@ function wixCapacityFlightSlot(date: string, packageId: string, candidate: WixNo
     basePriceIls: pkg.priceIls,
     yieldPerMinIls: Number((pkg.priceIls / candidate.durationMinutes).toFixed(2)),
     disabledReason: available ? null : 'departed',
-    maxAvailableMinutes: candidate.durationMinutes,
+    maxAvailableMinutes: computeWixMaxAvailableMinutes(date, candidate, confirmedBookings),
   };
 }
 
@@ -287,7 +310,7 @@ async function computeWixCapacityBundle(
     selectedCandidates,
     confirmedBookings: dayBookings,
   });
-  const slots = capacityPreserving.map((candidate) => wixCapacityFlightSlot(date, packageId, candidate));
+  const slots = capacityPreserving.map((candidate) => wixCapacityFlightSlot(date, packageId, candidate, dayBookings));
 
   const durationAvailability: Record<number, { availableCount: number; minPriceIls: number }> = {};
   if (includeSummary) {
@@ -306,7 +329,7 @@ async function computeWixCapacityBundle(
         date,
         availability,
         confirmedBookings: dayBookings,
-      }).map((candidate) => wixCapacityFlightSlot(date, target.packageId, candidate));
+      }).map((candidate) => wixCapacityFlightSlot(date, target.packageId, candidate, dayBookings));
       durationAvailability[duration] = summarizeSlots(durationSlots);
     }
   }

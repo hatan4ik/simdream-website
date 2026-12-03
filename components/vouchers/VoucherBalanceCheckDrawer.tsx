@@ -34,7 +34,11 @@ export function VoucherBalanceCheckDrawer() {
       const result = await verifyVoucherOrWixCode(trimmed);
       setVerifiedVoucher(result);
       if (typeof window !== 'undefined' && result.kind !== 'wix-gift-card') {
-        window.sessionStorage.setItem('simdream_cached_voucher', result.code);
+        try {
+          window.sessionStorage.setItem('simdream_cached_voucher', result.code);
+        } catch {
+          // Ignore restricted browser storage (private mode / quota).
+        }
       }
     } catch (err: unknown) {
       setLookupError(err instanceof Error ? err.message : 'Unable to check voucher balance right now.');
