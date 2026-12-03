@@ -1,15 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadApp, type TestApp } from '../support/app';
-import { adminRequest } from './api-helpers';
+import { loadApp } from '../support/app';
 import { apiRequest, readJson } from '../support/http';
 import { MAIL_ENV } from '../reliability/helpers';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 
-/**
- * POST /api/refund-requests and /lookup: validation, honeypot, the order check that must not leak,
- * idempotency, throttling, email, and the admin listing. Development rules: in-memory storage.
- * Production and fail-closed behaviour is in refund-requests-production.test.ts.
- */
 const REFERENCE = /^RF-[A-HJ-NP-Z2-9]{6}$/;
 
 function submission(overrides: Record<string, unknown> = {}) {
@@ -33,30 +27,15 @@ function submission(overrides: Record<string, unknown> = {}) {
 }
 
 async function routes() {
-  const [submit, lookup, server] = await Promise.all([
+  const [submit, server] = await Promise.all([
     import('@/app/api/refund-requests/route'),
-    import('@/app/api/refund-requests/lookup/route'),
     import('@/lib/refund/server'),
   ]);
-  // loadApp() clears the order store but knows nothing about this module's in-memory requests.
   server.resetRefundRequestsForTests();
   return {
     post: async (body: unknown, headers: Record<string, string> = {}) =>
       readJson<Record<string, unknown>>(await submit.POST(apiRequest('/api/refund-requests', { body, headers }))),
-    lookup: async (body: unknown, headers: Record<string, string> = {}) =>
-      readJson<Record<string, unknown>>(await lookup.POST(apiRequest('/api/refund-requests/lookup', { body, headers }))),
-    list: async (admin: boolean) =>
-      readJson<unknown>(
-        await submit.GET(admin ? adminRequest('/api/refund-requests') : apiRequest('/api/refund-requests'))
-      ),
-    stored: () => server.listRefundRequests(50),
   };
-}
-
-function paidBooking(app: TestApp) {
-  const booking = app.seed.DEMO_BOOKINGS.find((item) => item.paymentStatus === 'paid');
-  if (!booking) throw new Error('The seed has no paid booking.');
-  return booking;
 }
 
 let sent: Array<{ to: string; replyTo?: string; subject: string; html: string }>;
@@ -81,7 +60,7 @@ beforeEach(() => {
 afterEach(() => vi.doUnmock('@/lib/sendgrid-transport'));
 
 describe('POST /api/refund-requests', () => {
-  it('stores an unverified request, returns a readable reference and the likely outcome, never a refund', async () => {
+  it('returns a readable reference and likely outcome, never issuing a refund', async () => {
     await loadApp();
     const api = await routes();
 
@@ -95,60 +74,9 @@ describe('POST /api/refund-requests', () => {
       acknowledged: false,
       evaluation: { outcome: 'full_refund_possible', clauses: ['4.3', '4.1'], alsoPossible: ['reschedule_free'], urgent: false },
     });
-    const [record] = await api.stored();
-    expect(record).toMatchObject({
-      reference: response.body.reference,
-      status: 'new',
-      verification: 'unverified',
-      orderReference: 'WIX-10234',
-      email: 'dana@pilots.test',
-      sessionDate: '2026-11-20',
-      sessionTime: '18:30',
-      language: 'en',
-    });
-    expect(record.evaluation.staff.flags).toEqual(expect.arrayContaining(['order_not_verified', 'order_date_unknown']));
   });
 
-  it('verifies a paid booking by reference AND email and then trusts the order, not the form', async () => {
-    const app = await loadApp();
-    const api = await routes();
-    const booking = paidBooking(app);
-
-    const response = await api.post(
-      submission({
-        orderReference: booking.bookingReference.toLowerCase(),
-        email: booking.pilotEmail.toUpperCase(),
-        sessionDate: '2030-01-01',
-        sessionTime: '09:00',
-      })
-    );
-
-    expect(response.status).toBe(201);
-    const [record] = await api.stored();
-    expect(record).toMatchObject({
-      verification: 'verified',
-      verifiedOrderId: booking.id,
-      sessionDate: booking.bookingDate,
-      sessionTime: booking.startTime,
-      packageTitle: booking.packageTitle,
-    });
-    expect(record.evaluation.staff.flags).not.toContain('order_not_verified');
-  });
-
-  it('keeps a request unverified when the email does not match the booking', async () => {
-    const app = await loadApp();
-    const api = await routes();
-    const booking = paidBooking(app);
-
-    await api.post(submission({ orderReference: booking.bookingReference, email: 'someone.else@pilots.test' }));
-
-    const [record] = await api.stored();
-    expect(record.verification).toBe('unverified');
-    expect(record.verifiedOrderId).toBeNull();
-    expect(record.sessionDate).toBe('2026-11-20');
-  });
-
-  it('returns the same reference for a retry with the same clientRequestId and stores one request', async () => {
+  it('returns the same reference for a retry with the same clientRequestId', async () => {
     await loadApp();
     const api = await routes();
     const body = submission();
@@ -158,7 +86,6 @@ describe('POST /api/refund-requests', () => {
 
     expect(second.status).toBe(201);
     expect(second.body).toMatchObject({ reference: first.body.reference, duplicate: true });
-    expect(await api.stored()).toHaveLength(1);
   });
 
   it('flags a session inside 48 hours as urgent', async () => {
@@ -171,7 +98,7 @@ describe('POST /api/refund-requests', () => {
   });
 
   describe('rejects what it should', () => {
-    it('answers 400 for a filled honeypot and stores nothing', async () => {
+    it('answers 400 for a filled honeypot', async () => {
       await loadApp();
       const api = await routes();
 
@@ -179,7 +106,6 @@ describe('POST /api/refund-requests', () => {
 
       expect(response.status).toBe(400);
       expect(Object.keys(response.body.fields as object)).toEqual([HONEYPOT_FIELD]);
-      expect(await api.stored()).toEqual([]);
     });
 
     it.each([
@@ -196,7 +122,7 @@ describe('POST /api/refund-requests', () => {
       { name: 'an unsupported language', overrides: { language: 'xx' }, field: 'language' },
       { name: 'a message over 1,000 characters', overrides: { message: 'x'.repeat(1_001) }, field: 'message' },
       { name: 'an order reference with markup', overrides: { orderReference: '<script>' }, field: 'orderReference' },
-    ])('answers 400 for $name and stores nothing', async ({ overrides, field }) => {
+    ])('answers 400 for $name', async ({ overrides, field }) => {
       await loadApp();
       const api = await routes();
 
@@ -204,7 +130,6 @@ describe('POST /api/refund-requests', () => {
 
       expect(response.status).toBe(400);
       expect(Object.keys(response.body.fields as object)).toContain(field);
-      expect(await api.stored()).toEqual([]);
     });
 
     it('answers 403 to a cross-origin browser request', async () => {
@@ -239,80 +164,6 @@ describe('POST /api/refund-requests', () => {
   });
 });
 
-describe('POST /api/refund-requests/lookup (the order check must not leak)', () => {
-  it('reveals only the package title, session date and time and order date for a matching booking', async () => {
-    const app = await loadApp();
-    const api = await routes();
-    const booking = paidBooking(app);
-
-    const response = await api.lookup({ productKind: 'flight', orderReference: booking.bookingReference, email: booking.pilotEmail });
-
-    expect(response.status).toBe(200);
-    expect(Object.keys(response.body).sort()).toEqual(['orderDate', 'packageTitle', 'productKind', 'sessionDate', 'sessionTime', 'verified']);
-    expect(response.body).toMatchObject({
-      verified: true,
-      productKind: 'flight',
-      packageTitle: booking.packageTitle,
-      sessionDate: booking.bookingDate,
-      sessionTime: booking.startTime,
-    });
-    const text = JSON.stringify(response.body);
-    for (const secret of [booking.pilotName, booking.pilotPhone, booking.pilotEmail, String(booking.totalIls), booking.id]) {
-      expect(text).not.toContain(secret);
-    }
-  });
-
-  it('answers the identical { verified: false } for a wrong email, an unknown reference and a Wix order', async () => {
-    const app = await loadApp();
-    const api = await routes();
-    const booking = paidBooking(app);
-
-    const wrongEmail = await api.lookup({ productKind: 'flight', orderReference: booking.bookingReference, email: 'nobody@pilots.test' });
-    const unknown = await api.lookup({ productKind: 'flight', orderReference: 'SD-737-AAAAAAAAAAAAAAAA', email: booking.pilotEmail });
-    const wix = await api.lookup({ productKind: 'subscription', orderReference: '8f1c-wix-order', email: booking.pilotEmail });
-
-    for (const response of [wrongEmail, unknown, wix]) {
-      expect(response.status).toBe(200);
-      expect(response.body).toEqual({ verified: false });
-    }
-  });
-
-  it('verifies a voucher for its buyer, not for its recipient', async () => {
-    await loadApp();
-    const api = await routes();
-    const voucher = { orderReference: 'sd-vouch-df7qk3mn8r2v6x9lpa', productKind: 'voucher' };
-
-    const buyer = await api.lookup({ ...voucher, email: 'michal@example.com' });
-    const recipient = await api.lookup({ ...voucher, email: 'david@example.com' });
-
-    expect(buyer.body).toMatchObject({ verified: true, productKind: 'voucher', sessionDate: null, sessionTime: null });
-    expect(recipient.body).toEqual({ verified: false });
-  });
-
-  it('names the store by the reference prefix even when the wrong product was picked', async () => {
-    await loadApp();
-    const api = await routes();
-    const response = await api.lookup({ productKind: 'flight', orderReference: 'SD-VOUCH-DF7QK3MN8R2V6X9LPA', email: 'michal@example.com' });
-    expect(response.body).toMatchObject({ verified: true, productKind: 'voucher' });
-  });
-
-  it('validates its input and its origin', async () => {
-    await loadApp();
-    const api = await routes();
-    expect((await api.lookup({ productKind: 'flight', orderReference: '', email: 'a@b.test' })).status).toBe(400);
-    expect((await api.lookup({ productKind: 'car', orderReference: 'SD-737-X', email: 'a@b.test' })).status).toBe(400);
-    expect((await api.lookup({ productKind: 'flight', orderReference: 'SD-737-X', email: 'a@b.test' }, { origin: 'https://evil.example' })).status).toBe(403);
-  });
-
-  it('throttles guessing: the 11th try at one reference in 15 minutes answers 429', async () => {
-    await loadApp();
-    const api = await routes();
-    const body = { productKind: 'flight', orderReference: 'SD-737-GUESSGUESSGUESSX', email: 'a@b.test' };
-    for (let index = 0; index < 10; index += 1) expect((await api.lookup(body)).status).toBe(200);
-    expect((await api.lookup(body)).status).toBe(429);
-  });
-});
-
 describe('email', () => {
   it('emails the desk (Reply-To the customer) and acknowledges the customer in their language', async () => {
     mockMail();
@@ -331,9 +182,6 @@ describe('email', () => {
     expect(staff?.html).not.toContain('<b>Pilot</b>');
     expect(customer?.subject).toBe(`Votre demande de remboursement Sim Dream ${String(response.body.reference)}`);
     expect(customer?.html).toContain('dir="ltr"');
-    const [record] = await api.stored();
-    expect(record.staffNotifiedAt).not.toBeNull();
-    expect(record.customerAcknowledgedAt).not.toBeNull();
   });
 
   it('writes Arabic and Hebrew acknowledgements right to left', async () => {
@@ -356,9 +204,6 @@ describe('email', () => {
 
     expect(response.status).toBe(201);
     expect(response.body.acknowledged).toBe(false);
-    const [record] = await api.stored();
-    expect(record.staffNotifiedAt).not.toBeNull();
-    expect(record.customerAcknowledgedAt).toBeNull();
   });
 
   it('honours REFUND_NOTIFY_EMAIL for the team inbox', async () => {
@@ -376,27 +221,11 @@ describe('email', () => {
     await loadApp({ env: MAIL_ENV });
     const api = await routes();
 
-    expect((await api.post(submission())).status).toBe(201);
+    expect((await api.post(submission())).status).toBe(503);
 
     const logged = JSON.stringify([...errors.mock.calls, ...vi.mocked(console.info).mock.calls]);
     for (const secret of ['dana@pilots.test', 'secret@example.test', 'Dana Pilot', '+972501234567', 'WIX-10234', 'cannot make it']) {
       expect(logged.toLowerCase()).not.toContain(secret.toLowerCase());
     }
-  });
-});
-
-describe('GET /api/refund-requests (staff)', () => {
-  it('is closed to the public and lists the newest requests for an admin', async () => {
-    await loadApp();
-    const api = await routes();
-    await api.post(submission({ email: 'first@pilots.test' }));
-    await api.post(submission({ email: 'second@pilots.test' }));
-
-    expect((await api.list(false)).status).toBe(401);
-    const listed = await api.list(true);
-
-    expect(listed.status).toBe(200);
-    expect(listed.headers.get('cache-control')).toBe('private, no-store');
-    expect((listed.body as Array<{ email: string }>).map((item) => item.email)).toEqual(['second@pilots.test', 'first@pilots.test']);
   });
 });

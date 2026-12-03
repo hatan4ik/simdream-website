@@ -143,42 +143,9 @@ export function useRefundForm(language: string) {
 
   const lookupOrder = useCallback(async () => {
     if (checkedKey.current === lookupKey && verification.state !== 'idle') return;
-    setVerification({ state: 'checking' });
-    try {
-      const response = await fetch('/api/refund-requests/lookup', {
-        method: 'POST',
-        headers: JSON_HEADERS,
-        body: JSON.stringify({
-          productKind: values.productKind,
-          orderReference: normalizeOrderReference(values.orderReference),
-          email: values.email.trim(),
-        }),
-      });
-      const body = (await response.json().catch(() => null)) as ({ verified?: boolean } & Partial<VerifiedOrder>) | null;
-      checkedKey.current = lookupKey;
-      if (response.ok && body?.verified === true && body.orderDate && body.productKind) {
-        const order: VerifiedOrder = {
-          productKind: body.productKind,
-          packageTitle: body.packageTitle ?? null,
-          sessionDate: body.sessionDate ?? null,
-          sessionTime: body.sessionTime ?? null,
-          orderDate: body.orderDate,
-        };
-        setVerification({ state: 'verified', order });
-        setValues((current) => ({
-          ...current,
-          productKind: order.productKind,
-          sessionDate: order.sessionDate ?? current.sessionDate,
-          sessionTime: order.sessionDate ? (order.sessionTime ?? '') : current.sessionTime,
-          reason: reasonFitsProduct(order.productKind, current.reason as RefundReason) ? current.reason : '',
-        }));
-      } else {
-        setVerification({ state: response.ok || response.status === 400 ? 'unverified' : 'unavailable' });
-      }
-    } catch {
-      setVerification({ state: 'unavailable' });
-    }
-  }, [lookupKey, values.productKind, values.orderReference, values.email, verification.state]);
+    checkedKey.current = lookupKey;
+    setVerification({ state: 'unverified' });
+  }, [lookupKey, verification.state]);
 
   const goBack = useCallback(() => setStep((current) => (current > 1 ? ((current - 1) as RefundStep) : current)), []);
 

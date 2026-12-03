@@ -1,33 +1,14 @@
-import { noDiscountBirthDate } from '../support/booking-extras';
+import { translations } from '@/lib/i18n/translations';
 import { validityOf } from './pages/forms';
-import { PAYMENTS_UNAVAILABLE, type PilotDetails } from './pages/booking-page';
+import { type PilotDetails } from './pages/booking-page';
 import { addMinutes, displayDatePattern, ilsPattern } from './pages/format';
 import { activate } from './pages/hydration';
 import { expect, recordRequests, test } from './fixtures';
 
 const CAPTAIN_60_PRICE = 690;
 const PROMO_90_PRICE = 850;
-/** Seeded paid voucher (lib/db/seed-data.ts); this suite only verifies it, never redeems it. */
-const SEED_VOUCHER = { code: 'SD-VOUCH-DF7QK3MN8R2V6X9LPA', balance: 500 } as const;
+const WIX_REQUIRED_MESSAGE = translations.en.booking.wixBookingAuthorityRequired;
 const XWIND = { name: 'X-Wind / Live METAR / IFR Instrument Conditions', minutes: 30, price: 250 } as const;
-
-/** Everything a booking checkout may send (lib/validation.ts bookingCheckoutSchema); no price fields. */
-const BOOKING_REQUEST_FIELDS: readonly string[] = [
-  'kind',
-  'packageId',
-  'bookingDate',
-  'startTime',
-  'pilotName',
-  'pilotEmail',
-  'pilotPhone',
-  'experienceLevel',
-  'addons',
-  'requestedRouteId',
-  'voucherCode',
-  'notes',
-  'pilotBirthDate',
-  'consent',
-];
 
 const PILOT: PilotDetails = {
   name: 'Noa Journey-Tester',
@@ -90,15 +71,11 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await wizard.submit().click();
     expect(await validityOf(wizard.pilotEmail())).toMatchObject({ typeMismatch: true, valid: false });
 
-    // A complete manifest reaches the server, which explains that online payment is off.
+    // A complete manifest explains that Wix checkout is required when Wix is not active, without calling local checkout.
     await wizard.pilotEmail().fill(PILOT.email);
-    const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
     await wizard.submit().click();
-    const response = await checkoutResponse;
-    expect(response.status()).toBe(503);
-    expect(await response.json()).toEqual({ error: PAYMENTS_UNAVAILABLE });
 
-    await expect(booking.alert(PAYMENTS_UNAVAILABLE)).toBeVisible();
+    await expect(booking.alert(WIX_REQUIRED_MESSAGE)).toBeVisible();
     await expect(wizard.submit()).toBeEnabled();
     await expect(wizard.submit()).toHaveText(ilsPattern(total));
 
@@ -107,24 +84,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await expect(wizard.pilotEmail()).toHaveValue(PILOT.email);
     await expect(wizard.pilotPhone()).toHaveValue(PILOT.phone);
     await expect(page.getByText(`+ ${XWIND.name}`)).toBeVisible();
-
-    // Only the valid attempt was sent, with server-resolvable IDs rather than prices.
-    expect(checkoutRequests).toHaveLength(1);
-    const body = checkoutRequests[0].postDataJSON() as Record<string, unknown>;
-    expect(Object.keys(body).filter((key) => !BOOKING_REQUEST_FIELDS.includes(key))).toEqual([]);
-    expect(body).toMatchObject({
-      kind: 'booking',
-      packageId: 'pkg-captain-60',
-      bookingDate: date,
-      startTime: slot.startTime,
-      addons: ['addon-xwind-ifr'],
-      pilotName: PILOT.name,
-      pilotEmail: PILOT.email,
-      pilotPhone: PILOT.phone,
-      pilotBirthDate: noDiscountBirthDate(),
-      // Only the two confirmations and the page language: the server adds the time and the versions.
-      consent: { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'en' },
-    });
+    expect(checkoutRequests).toHaveLength(0);
   });
 
   test('removes an add-on and restores the base duration and price', async ({ page, booking, schedule }) => {
@@ -171,14 +131,13 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await expect(wizard.actionBar()).toContainText(`${slot.startTime}–${addMinutes(slot.startTime, 60)}`);
   });
 
-  test('rejects unknown and insufficient gift vouchers at checkout without discounting the order', async ({
+  test('refuses voucher verification offline without discounting the order', async ({
     page,
     booking,
     schedule,
   }) => {
     const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
     const basePrice = slot.dynamicPriceIls || CAPTAIN_60_PRICE;
-    expect(basePrice, 'the order must cost more than the seeded voucher balance').toBeGreaterThan(SEED_VOUCHER.balance);
     await booking.goto();
     const wizard = await booking.openWizard();
     await booking.selectDate(date);
@@ -189,25 +148,8 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     const apply = page.getByRole('button', { name: 'Apply', exact: true });
 
     await code.fill('SD-VOUCH-ZZZZZZZZZZZZZZZZZZ');
-    const unknown = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === '/api/vouchers' && response.request().method() === 'POST'
-    );
-    // This button is mounted with the pilot step. Wait for its React handler rather than allowing
-    // a loaded Firefox runner to click the server-rendered, not-yet-interactive control.
     await activate(apply);
-    expect((await unknown).status()).toBe(404);
-    await expect(page.getByText('Invalid voucher code.', { exact: true })).toBeVisible();
-
-    // Verification is read-only: a paid voucher smaller than the order is explained, never applied.
-    await code.fill(SEED_VOUCHER.code);
-    const insufficient = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === '/api/vouchers' && response.request().method() === 'POST'
-    );
-    await activate(apply);
-    expect((await insufficient).status()).toBe(200);
-    await expect(
-      page.getByText('This voucher cannot cover the full online order. Please contact us for split payment.')
-    ).toBeVisible();
+    await expect(page.getByText(WIX_REQUIRED_MESSAGE, { exact: true })).toBeVisible();
     await expect(page.getByText('discount applied', { exact: false })).toHaveCount(0);
     await expect(wizard.submit()).toHaveText(ilsPattern(basePrice));
   });
@@ -254,22 +196,10 @@ test.describe('recreational booking, one-page storefront', () => {
     await expect(store.submit()).toHaveText(ilsPattern(total));
 
     await store.fillPilot(PILOT);
-    const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
     await store.submit().click();
-    const response = await checkoutResponse;
-    expect(response.status()).toBe(503);
-    expect(await response.json()).toEqual({ error: PAYMENTS_UNAVAILABLE });
-    expect(response.request().postDataJSON()).toMatchObject({
-      kind: 'booking',
-      packageId: 'pkg-captain-60',
-      bookingDate: date,
-      startTime: slot.startTime,
-      experienceLevel: 'beginner',
-      addons: ['addon-xwind-ifr'],
-    });
 
     // The buy box reports the problem next to the button the customer pressed.
-    const inlineFeedback = page.locator('form').getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE });
+    const inlineFeedback = page.locator('form').getByRole('alert').filter({ hasText: WIX_REQUIRED_MESSAGE });
     await expect(inlineFeedback).toBeVisible();
     await expect(store.pilotName()).toHaveValue(PILOT.name);
     await expect(store.pilotEmail()).toHaveValue(PILOT.email);

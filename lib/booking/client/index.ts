@@ -53,13 +53,10 @@ export {
   type BookingStepLabelKey,
 } from './booking-steps';
 export {
-  buildLocalCheckoutBody,
   findBookingBlocker,
   type BookingBlocker,
   type BookingBlockerInputs,
-  type LocalCheckoutInputs,
 } from './checkout-request';
-export { startLocalCheckout, type LocalCheckoutMessages } from './submit-local-checkout';
 export {
   startWixSubscriptionCheckout,
   type WixSubscriptionBookingCopy,

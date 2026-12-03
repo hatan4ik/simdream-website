@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/auth/admin-guard';
-import { PersistenceError } from '@/lib/db/store';
 import { validationError } from '@/lib/validation';
 import {
-  listRefundRequests,
   readRefundJson,
   refundClientAddress,
   refundDeskContact,
@@ -19,9 +16,8 @@ export const runtime = 'nodejs';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
- * Public: a customer asks for a refund. Always answers with the outcome of what actually
- * happened: 201 only when the request was stored or emailed to the team, 503 (with the desk
- * contact) when neither was possible. See lib/refund/refund-service.ts.
+ * Public refund request endpoint. Answers 201 only when delivered to the operations inbox
+ * (or recorded in dev/sandbox memory); answers 503 with desk contact otherwise.
  */
 export async function POST(request: Request) {
   const crossOrigin = rejectCrossOrigin(request);
@@ -50,20 +46,5 @@ export async function POST(request: Request) {
       { error: 'Refund requests are temporarily unavailable. Nothing was sent.', contact: refundDeskContact() },
       { status: 503, headers: NO_STORE }
     );
-  }
-}
-
-/** Admin only: the newest requests, for the team to work through. Holds personal data: never cached. */
-export async function GET(request: Request) {
-  const denied = await requireAdmin(request);
-  if (denied) return denied;
-  try {
-    return NextResponse.json(await listRefundRequests(100), { headers: { 'Cache-Control': 'private, no-store' } });
-  } catch (error) {
-    if (error instanceof PersistenceError) {
-      return NextResponse.json({ error: 'Refund requests are not stored in this environment.' }, { status: 503, headers: NO_STORE });
-    }
-    console.error('Refund request listing failed', error instanceof Error ? error.name : 'unknown');
-    return NextResponse.json({ error: 'Refund requests are temporarily unavailable.' }, { status: 503, headers: NO_STORE });
   }
 }

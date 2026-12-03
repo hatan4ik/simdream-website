@@ -6,10 +6,7 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  ExternalLink,
-  FileText,
   Plane,
-  ReceiptText,
   ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -22,8 +19,6 @@ import type { LocalizedRecord } from '@/lib/i18n/translations';
 import { ON_REQUEST_ROUTE_STATUS_COPY, getOnRequestRouteTitle } from '@/lib/data/on-request-route-index';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
-import { isSupabaseConfigured, loadSupabase } from '@/lib/supabaseClient';
-import { getWixMemberAccessToken, isWixBrowserClientConfigured } from '@/lib/wix/member-client';
 import type { Booking } from '@/types';
 import { formatCurrency, formatDate } from '@/lib/utils';
 
@@ -32,15 +27,7 @@ type DashboardErrorKey =
   | 'loadFailed'
   | 'emailNotConfirmed'
   | 'authRequired'
-  | 'bookingDataUnavailable'
-  | 'receiptAuthNotConfigured'
-  | 'sessionExpired'
-  | 'receiptUnavailable'
-  | 'receiptConfirmedEmailRequired'
-  | 'bookingNotFound'
-  | 'receiptNotAvailableForBooking'
-  | 'receiptTemporarilyUnavailable'
-  | 'receiptNotPublished';
+  | 'bookingDataUnavailable';
 
 /** Keys of `t.member.dashboard.status`. */
 type BookingStatusKey = 'cancelled' | 'refunded' | 'paymentPending' | 'completed' | 'confirmed';
@@ -53,15 +40,6 @@ const BOOKINGS_API_ERRORS: ReadonlyMap<string, DashboardErrorKey> = new Map([
   ['Confirm your email address to access member purchases.', 'emailNotConfirmed'],
   ['Authentication required.', 'authRequired'],
   ['Booking data is temporarily unavailable.', 'bookingDataUnavailable'],
-]);
-
-/** The exact English messages returned by `/api/my-bookings/[ref]/receipt`. */
-const RECEIPT_API_ERRORS: ReadonlyMap<string, DashboardErrorKey> = new Map([
-  ['Authentication with a confirmed email is required.', 'receiptConfirmedEmailRequired'],
-  ['Booking not found.', 'bookingNotFound'],
-  ['A Stripe payment receipt is not available for this booking.', 'receiptNotAvailableForBooking'],
-  ['Payment receipt is temporarily unavailable.', 'receiptTemporarilyUnavailable'],
-  ['Stripe has not published a receipt for this payment yet.', 'receiptNotPublished'],
 ]);
 
 function apiErrorKey(
@@ -121,15 +99,7 @@ export default function DashboardPage() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<DashboardErrorKey | null>(null);
-  const [receiptError, setReceiptError] = useState<DashboardErrorKey | null>(null);
-  const [openingReceipt, setOpeningReceipt] = useState<string | null>(null);
 
-  /**
-   * Package titles in the active language, keyed by package ID. A booking stores the English
-   * registry title at checkout, so it is only the fallback for legacy or unknown package IDs.
-   * getLocalizedPackages applies the BASIC_20 / PROMO_45 overrides, and the duration suffix is
-   * stripped exactly as at checkout so the title never contradicts the booked duration.
-   */
   const packageTitles = useMemo(
     () => new Map(localizedPackages.map((pkg) => [pkg.id, sanitizePackageTitle(pkg.title)])),
     [localizedPackages]
@@ -151,16 +121,10 @@ export default function DashboardPage() {
       setLoadError(null);
       try {
         const headers: HeadersInit = {};
+        const { isWixBrowserClientConfigured, getWixMemberAccessToken } = await import('@/lib/wix/member-client');
         if (isWixBrowserClientConfigured()) {
           const wixAccessToken = await getWixMemberAccessToken();
           if (wixAccessToken) headers.Authorization = `Bearer ${wixAccessToken}`;
-        } else if (isSupabaseConfigured) {
-          const supabase = await loadSupabase().catch(() => null);
-          const session = supabase ? (await supabase.auth.getSession()).data.session : null;
-          if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`;
-        } else {
-          // Accepted only by the non-production local simulator route.
-          headers['x-simdream-demo-email'] = user.email;
         }
 
         const response = await fetch('/api/my-bookings', { headers, cache: 'no-store' });
@@ -205,37 +169,6 @@ export default function DashboardPage() {
     return { upcomingBookings: upcoming, historyBookings: history, paidSpend: total };
   }, [bookings]);
 
-  const openReceipt = async (bookingReference: string) => {
-    setReceiptError(null);
-    setOpeningReceipt(bookingReference);
-    try {
-      const supabase = await loadSupabase().catch(() => null);
-      if (!supabase) {
-        setReceiptError('receiptAuthNotConfigured');
-        return;
-      }
-      const { data } = await supabase.auth.getSession();
-      if (!data.session?.access_token) {
-        setReceiptError('sessionExpired');
-        return;
-      }
-      const response = await fetch(`/api/my-bookings/${encodeURIComponent(bookingReference)}/receipt`, {
-        headers: { Authorization: `Bearer ${data.session.access_token}` },
-        cache: 'no-store',
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || typeof result?.receiptUrl !== 'string') {
-        setReceiptError(apiErrorKey(RECEIPT_API_ERRORS, result?.error, 'receiptUnavailable'));
-        return;
-      }
-      window.open(result.receiptUrl, '_blank', 'noopener,noreferrer');
-    } catch {
-      setReceiptError('receiptUnavailable');
-    } finally {
-      setOpeningReceipt(null);
-    }
-  };
-
   if (!authLoading && !user) {
     return (
       <Card className="p-10 text-center space-y-4">
@@ -250,7 +183,7 @@ export default function DashboardPage() {
     return <Card className="p-10 text-center text-sm text-slate-400">{copy.loadingFlightDeck}</Card>;
   }
 
-  const renderBooking = (booking: Booking, isUpcoming: boolean) => (
+  const renderBooking = (booking: Booking) => (
     <article
       key={booking.id}
       className="p-5 rounded-xl border border-slate-800 bg-slate-900/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
@@ -276,29 +209,6 @@ export default function DashboardPage() {
           <span>{copy.durationMinutes.replace('{minutes}', String(booking.durationMinutes))}</span>
           {booking.source !== 'wix' && <span className="text-white font-bold" dir="ltr">{formatCurrency(booking.totalIls)}</span>}
         </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 shrink-0">
-        {isUpcoming && booking.source !== 'wix' && (
-          <Link href={`/book/success?ref=${encodeURIComponent(booking.bookingReference)}`}>
-            <Button variant="secondary" size="sm">
-              <FileText className="w-3.5 h-3.5" />
-              <span>{copy.boardingPass}</span>
-            </Button>
-          </Link>
-        )}
-        {booking.paymentMethod === 'stripe' && booking.paymentStatus === 'paid' && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            isLoading={openingReceipt === booking.bookingReference}
-            onClick={() => void openReceipt(booking.bookingReference)}
-          >
-            <ReceiptText className="w-3.5 h-3.5" />
-            <span>{copy.paymentReceipt}</span>
-            <ExternalLink className="w-3 h-3" />
-          </Button>
-        )}
       </div>
     </article>
   );
@@ -342,9 +252,6 @@ export default function DashboardPage() {
       {loadError && (
         <div role="alert" className="p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-sm">{copy.errors[loadError]}</div>
       )}
-      {receiptError && (
-        <div role="alert" className="p-4 rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-200 text-sm">{copy.errors[receiptError]}</div>
-      )}
 
       <section className="space-y-4">
         <div className="flex items-center justify-between">
@@ -358,7 +265,7 @@ export default function DashboardPage() {
             <p className="text-slate-400 text-sm">{copy.noUpcoming}</p>
             <Link href="/book"><Button size="sm">{copy.bookCockpitSlot}</Button></Link>
           </Card>
-        ) : <div className="space-y-3">{upcomingBookings.map((booking) => renderBooking(booking, true))}</div>}
+        ) : <div className="space-y-3">{upcomingBookings.map(renderBooking)}</div>}
       </section>
 
       <section className="space-y-4">
@@ -371,7 +278,7 @@ export default function DashboardPage() {
           <Card className="p-8 text-center text-sm text-slate-400">{copy.loadingHistory}</Card>
         ) : historyBookings.length === 0 ? (
           <Card className="p-8 text-center text-sm text-slate-400">{copy.noHistory}</Card>
-        ) : <div className="space-y-3">{historyBookings.map((booking) => renderBooking(booking, false))}</div>}
+        ) : <div className="space-y-3">{historyBookings.map(renderBooking)}</div>}
       </section>
 
       <Card className="p-4 text-xs text-slate-400 flex gap-3">

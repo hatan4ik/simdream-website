@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { translations } from '@/lib/i18n/translations';
 import { blockThirdPartyRequests, expect, preferLanguage, test } from '../support/e2e';
 import {
   PAYMENTS_DISABLED_MESSAGE,
@@ -53,49 +54,16 @@ async function openVoucherForm(page: Page, baseURL: string | undefined) {
 const voucherPurchaseButton = (page: Page) => page.getByRole('button', { name: /Proceed to Secure Checkout/ });
 
 test.describe('/book checkout', () => {
-  test('explains that online payment is unavailable and re-enables checkout', async ({ page, baseURL }) => {
+  test('explains that Wix checkout is required offline and re-enables checkout', async ({ page, baseURL }) => {
     await openReadyBookingForm(page, baseURL);
 
     await checkoutButton(page).click();
 
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_DISABLED_MESSAGE }).first()).toBeVisible();
+    await expect(
+      page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
+    ).toBeVisible();
     await expect(checkoutButton(page)).toBeEnabled();
     await expect(page.getByLabel(/Pilot Email/)).toHaveValue('resilience.pilot@example.test');
-  });
-
-  test('sends a single checkout request when the customer double-clicks', async ({ page, baseURL }) => {
-    const checkoutRequests = checkoutRequestCounter(page);
-    const release = gate();
-    await page.route(isCheckoutApi, async (route) => {
-      await release.promise;
-      await route.continue();
-    });
-    await openReadyBookingForm(page, baseURL);
-
-    await checkoutButton(page).dblclick();
-    await expect(page.getByRole('button', { name: 'Processing...' })).toBeDisabled();
-    release.open();
-
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_DISABLED_MESSAGE }).first()).toBeVisible();
-    expect(checkoutRequests()).toBe(1);
-  });
-
-  test('sends a single checkout request when the customer presses Enter twice', async ({ page, baseURL }) => {
-    const checkoutRequests = checkoutRequestCounter(page);
-    const release = gate();
-    await page.route(isCheckoutApi, async (route) => {
-      await release.promise;
-      await route.continue();
-    });
-    await openReadyBookingForm(page, baseURL);
-
-    await page.getByLabel(/Phone Number/).press('Enter');
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('button', { name: 'Processing...' })).toBeDisabled();
-    release.open();
-
-    await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_DISABLED_MESSAGE }).first()).toBeVisible();
-    expect(checkoutRequests()).toBe(1);
   });
 
   test('keeps the form filled and checkout available when the connection drops', async ({ page, baseURL }) => {

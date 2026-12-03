@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { requireAdmin } from '@/lib/auth/admin-guard';
 import { languageFromLocalePathname, stripLocalePrefix } from '@/lib/i18n/locale-routing';
 import { KEPLOY_INGEST_ORIGIN, isKeployCaptureEnabled } from '@/lib/testing/keploy-capture';
 
@@ -20,7 +19,7 @@ function createContentSecurityPolicy(nonce: string): string {
     // style-src 'unsafe-inline' does not permit JavaScript execution in modern browsers.
     "style-src 'self' 'unsafe-inline'",
     // Google Maps author photos on reviews (Places policy asks for the avatar), and the
-    // Wix media host that serves every blog cover in lib/data/blog-posts.json (the 39
+    // Wix media host that serves every blog cover in public/data/blog-posts.json (the 39
     // migrated articles). tests/unit/seo-integrity.test.ts keeps the two lists in step.
     "img-src 'self' data: blob: https://lh3.googleusercontent.com https://static.wixstatic.com",
     // Approved short-form marketing clips use Wix's dedicated video CDN. Keep this
@@ -32,12 +31,12 @@ function createContentSecurityPolicy(nonce: string): string {
     // edge.wixapis.com for the signed-in member profile. Keep both explicit instead
     // of allowing a broad third-party wildcard. Keploy ingest is added only when
     // NEXT_PUBLIC_KEPLOY_INGEST_KEY is explicitly configured for local/staging QA.
-    `connect-src 'self'${development ? ' ws: wss:' : ''} https://*.supabase.co wss://*.supabase.co https://www.wixapis.com https://edge.wixapis.com${keployEnabled ? ` ${KEPLOY_INGEST_ORIGIN}` : ''}`,
+    `connect-src 'self'${development ? ' ws: wss:' : ''} https://www.wixapis.com https://edge.wixapis.com${keployEnabled ? ` ${KEPLOY_INGEST_ORIGIN}` : ''}`,
     ...(keployEnabled ? ["worker-src 'self' blob:"] : []),
     'frame-src https://www.google.com https://maps.google.com',
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self' https://checkout.stripe.com",
+    "form-action 'self'",
     "frame-ancestors 'none'",
   ];
   return directives.join('; ');
@@ -48,31 +47,8 @@ function applyContentSecurityPolicy(response: NextResponse, nonce: string): Next
   return response;
 }
 
-/**
- * Match the admin route family without treating look-alikes such as `/admin;x`
- * as a protected route. Decode once first because path encodings otherwise let
- * a genuine `/admin` request fall through the proxy matcher.
- */
-function isAdminRoute(pathname: string): boolean {
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(pathname);
-  } catch {
-    // A malformed encoding cannot be a valid application route.
-    return false;
-  }
-
-  return (
-    decoded === '/admin' ||
-    decoded.startsWith('/admin/') ||
-    decoded === '/admin.rsc' ||
-    /^\/_next\/data\/[^/]+\/admin\.json$/.test(decoded)
-  );
-}
-
-// Next.js 16 proxy guard for the admin shell and a strict per-request CSP. Wix
-// Multilingual secondary locales (`/en/...`, `/fr/...`) are internally rewritten
-// to the shared route tree while the locale travels as a request header.
+// Next.js 16 proxy enforcing a strict per-request CSP and Wix Multilingual
+// secondary locale rewrites (`/en/...`, `/fr/...`) via `x-simdream-locale`.
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const requestHeaders = new Headers(request.headers);
@@ -86,11 +62,6 @@ export async function proxy(request: NextRequest) {
   } else if (requestHeaders.get(INTERNAL_LOCALE_MARK_HEADER) !== PROXY_INSTANCE_LOCALE_MARK) {
     requestHeaders.delete(REQUEST_LANGUAGE_HEADER);
     requestHeaders.delete(INTERNAL_LOCALE_MARK_HEADER);
-  }
-
-  if (isAdminRoute(resolvedPathname)) {
-    const denied = await requireAdmin(request);
-    if (denied) return applyContentSecurityPolicy(denied, nonce);
   }
 
   if (!language) {

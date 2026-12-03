@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TEST_STRIPE } from '../support/test-env';
 import { CheckoutError } from '@/lib/booking/checkout-error';
 import { ON_REQUEST_ROUTE_INDEX, ON_REQUEST_ROUTE_STATUS_COPY, getOnRequestRouteTitle } from '@/lib/data/on-request-route-index';
 import { EXPERIENCE_ROUTES_COPY, WORLD_ROUTES } from '@/lib/data/experience-routes';
@@ -7,7 +6,6 @@ import { LANGUAGES } from '@/lib/i18n/languages';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
 import { throttlePublicInquiry } from '@/lib/security/public-inquiry-throttle';
 import { isSendgridConfiguredNow } from '@/lib/sendgrid-transport';
-import { isPaymentsConfiguredNow, isStripeConfiguredNow, isStripeWebhookConfiguredNow } from '@/lib/stripe';
 import { filterCapacityPreservingStarts, normalizeWixAvailability } from '@/lib/wix/capacity-preserving-availability';
 import { createWixGiftCardCheckout } from '@/lib/wix/gift-cards';
 import { resolveWixPlanId } from '@/lib/wix/plans';
@@ -212,23 +210,11 @@ describe('Audit round 2 regression suite (#2–#13)', () => {
     expect(seventh?.status).toBe(429);
   });
 
-  it('#9: SendGrid and Stripe configuration helpers evaluate process.env lazily at call time', () => {
+  it('#9: SendGrid configuration helper evaluates process.env lazily at call time', () => {
     vi.stubEnv('SENDGRID_API_KEY', '');
     expect(isSendgridConfiguredNow()).toBe(false);
     vi.stubEnv('SENDGRID_API_KEY', 'SG.fixture-key');
     expect(isSendgridConfiguredNow()).toBe(true);
-
-    vi.stubEnv('STRIPE_SECRET_KEY', '');
-    vi.stubEnv('STRIPE_WEBHOOK_SECRET', '');
-    expect(isStripeConfiguredNow()).toBe(false);
-    expect(isStripeWebhookConfiguredNow()).toBe(false);
-    expect(isPaymentsConfiguredNow()).toBe(false);
-
-    vi.stubEnv('STRIPE_SECRET_KEY', TEST_STRIPE.secretKey);
-    vi.stubEnv('STRIPE_WEBHOOK_SECRET', TEST_STRIPE.webhookSecret);
-    expect(isStripeConfiguredNow()).toBe(true);
-    expect(isStripeWebhookConfiguredNow()).toBe(true);
-    expect(isPaymentsConfiguredNow()).toBe(true);
   });
 
   it('#10: invalid packageId in createWixGiftCardCheckout throws CheckoutError (400), not plain Error (503)', async () => {

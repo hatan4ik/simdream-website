@@ -4,7 +4,7 @@ import {
   resolveBookingBirthday,
   type BookingBirthdayInput,
 } from '@/lib/discounts/birthday';
-import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
 /** Booking-level decision: validate, decide eligibility, price. The server and the browser preview share it. */
 const TODAY = '2026-11-01';

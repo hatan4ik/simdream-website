@@ -205,34 +205,6 @@ describe('Round-3 audit fixes (#1–#10)', () => {
     expect(report.bookedMinutes).toBe(150);
   });
 
-  it('#8: checkout-service uses the injected clock for past-date and departed checks', async () => {
-    const { createCheckoutService } = await import('@/lib/booking/checkout-service');
-    const service = createCheckoutService({
-      clock: { now: () => new Date('2026-12-05T06:00:00Z') }, // 08:00 Israel
-      origin: { resolve: () => 'https://simdream.co.il' },
-      identity: { getAuthenticatedMember: async () => null },
-      repository: {} as never,
-      cardCheckout: {} as never,
-      confirmations: { sendBookingConfirmation: async () => {} },
-    });
-
-    await expect(
-      service.startBookingCheckout(new Request('https://simdream.co.il/api/checkout'), {
-        kind: 'booking',
-        packageId: 'pkg-captain-60',
-        bookingDate: '2026-12-04',
-        startTime: '10:00',
-        pilotName: 'Avi Pilot',
-        pilotEmail: 'avi@example.com',
-        pilotPhone: '+972547773074',
-        experienceLevel: 'beginner',
-        addons: [],
-        pilotBirthDate: '1990-05-01',
-        consent: { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'en' },
-      })
-    ).rejects.toThrow('today or a future date');
-  });
-
   it('#9: availability-adapter reuses preloadedBaseSelectedTimeSlots without re-fetching base service', async () => {
     const bookingsModule = await import('@/lib/wix/bookings');
     const readerModule = await import('@/lib/wix/bookings-reader');

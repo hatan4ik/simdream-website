@@ -2,9 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { REPO_ROOT } from './_support/source';
-import { TEST_STRIPE } from '../support/test-env';
 import { resolveAddonToggle } from '@/lib/booking/client/addon-selection';
-import { resolveUnpaidHold } from '@/lib/booking/checkout-hold-policy';
 import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { LANGUAGES } from '@/lib/i18n/languages';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
@@ -81,59 +79,6 @@ describe('Audit fixes #1–#20 regression suite', () => {
     expect(res.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('#8: lib/db/schema.sql includes migrations 003, 004, and 005 required at runtime', () => {
-    const schema = readFileSync(path.join(REPO_ROOT, 'lib/db/schema.sql'), 'utf8');
-    expect(schema).toContain('bookings_pilot_email_normalized');
-    expect(schema).toContain('bookings_pilot_email_exact_idx');
-    expect(schema).toContain('confirmation_claimed_at TIMESTAMPTZ');
-    expect(schema).toContain('confirmation_sent_at TIMESTAMPTZ');
-    expect(schema).toContain('CREATE TABLE IF NOT EXISTS public.security_rate_limits');
-    expect(schema).toContain('CREATE OR REPLACE FUNCTION public.consume_rate_limit');
-  });
-
-  it('#11: resolveUnpaidHold sweeps two stale unattached holds on other dates before enforcing the 2-hold cap', async () => {
-    const cancelled: string[] = [];
-    const now = new Date('2026-12-10T12:00:00Z');
-    const staleCreatedAt = new Date(now.getTime() - 40 * 60_000).toISOString();
-
-    const resumed = await resolveUnpaidHold(
-      {
-        repository: {
-          listUnpaidPendingBookings: vi.fn().mockResolvedValue([
-            { id: 'stale-1', packageId: 'pkg-captain-60', bookingDate: '2026-12-11', startTime: '10:00', addons: [], totalIls: 690, createdAt: staleCreatedAt },
-            { id: 'stale-2', packageId: 'pkg-captain-60', bookingDate: '2026-12-12', startTime: '10:00', addons: [], totalIls: 690, createdAt: staleCreatedAt },
-          ]),
-          cancelPendingBooking: vi.fn(async (id: string) => {
-            cancelled.push(id);
-            return undefined;
-          }),
-          assertBookableStart: vi.fn(),
-          getVoucherByCode: vi.fn(),
-          ensureMemberProfile: vi.fn(),
-          createBooking: vi.fn(),
-          updateBookingStatus: vi.fn(),
-          attachHostedCheckout: vi.fn(),
-          createPendingVoucher: vi.fn(),
-          cancelPendingVoucher: vi.fn(),
-          redeemVoucher: vi.fn(),
-        },
-        cardCheckout: { createHostedCheckout: vi.fn(), expireHostedCheckout: vi.fn() },
-      },
-      {
-        pilotEmail: 'pilot@example.test',
-        packageId: 'pkg-captain-60',
-        bookingDate: '2026-12-15',
-        startTime: '14:00',
-        addonIds: [],
-        payableIls: () => 690,
-        now,
-      }
-    );
-
-    expect(resumed).toBeNull();
-    expect(cancelled).toEqual(['stale-1', 'stale-2']);
-  });
-
   it('#12 & #4: resolveBlogPost handles malformed percent-encoding without throwing URIError and extracts nested Ricos lists', async () => {
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
     vi.stubEnv('WIX_CLIENT_ID', '');
@@ -208,31 +153,7 @@ describe('Audit fixes #1–#20 regression suite', () => {
     });
   });
 
-  it('#3: Wix members short-circuit membership bootstrap (200) and Stripe receipt (409) without touching Supabase', async () => {
-    vi.doMock('@/lib/auth/request-auth', () => ({
-      requireAuthenticatedUser: vi.fn().mockResolvedValue({
-        id: 'wix-member-1',
-        email: 'wix@example.test',
-        emailVerified: true,
-        provider: 'wix',
-      }),
-    }));
-    vi.resetModules();
-    const { POST: bootstrapPost } = await import('@/app/api/membership/bootstrap/route');
-    const { GET: receiptGet } = await import('@/app/api/my-bookings/[bookingReference]/receipt/route');
-
-    const boot = await bootstrapPost(new Request('https://simdream.co.il/api/membership/bootstrap', { method: 'POST' }));
-    expect(boot.status).toBe(200);
-    await expect(boot.json()).resolves.toEqual({ memberActive: true, linkedGuestBookings: 0, hasPurchaseHistory: false });
-
-    const receipt = await receiptGet(new Request('https://simdream.co.il/api/my-bookings/SD-737-ABCDEFGHJKLMNPQR/receipt'), {
-      params: Promise.resolve({ bookingReference: 'SD-737-ABCDEFGHJKLMNPQR' }),
-    });
-    expect(receipt.status).toBe(409);
-    vi.doUnmock('@/lib/auth/request-auth');
-  });
-
-  it('#6: cross-origin POST rejected on /api/contact and /api/wix/birthday/claim; oversized Stripe webhook returns 413', async () => {
+  it('#6: cross-origin POST rejected on /api/contact and /api/wix/birthday/claim', async () => {
     const { POST: contactPost } = await import('@/app/api/contact/route');
     const cRes = await contactPost(
       new Request('https://simdream.co.il/api/contact', {
@@ -252,19 +173,6 @@ describe('Audit fixes #1–#20 regression suite', () => {
       })
     );
     expect(bRes.status).toBe(403);
-
-    vi.stubEnv('STRIPE_SECRET_KEY', TEST_STRIPE.secretKey);
-    vi.stubEnv('STRIPE_WEBHOOK_SECRET', TEST_STRIPE.webhookSecret);
-    vi.resetModules();
-    const { POST: stripePost } = await import('@/app/api/webhooks/stripe/route');
-    const sRes = await stripePost(
-      new Request('https://simdream.co.il/api/webhooks/stripe', {
-        method: 'POST',
-        headers: { 'stripe-signature': 't=1,v1=deadbeef' },
-        body: 'x'.repeat(260 * 1024),
-      })
-    );
-    expect(sRes.status).toBe(413);
   });
 
   it('#10: GET /api/blog?language=en answers Cache-Control: no-store when serving degraded Hebrew fallback', async () => {

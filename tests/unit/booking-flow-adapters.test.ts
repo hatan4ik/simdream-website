@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const supabase = vi.hoisted(() => ({
-  configured: false,
-  getSession: vi.fn(),
-}));
 const wix = vi.hoisted(() => ({
   client: {} as Record<string, unknown>,
   applyWixCoupon: vi.fn(),
@@ -14,12 +10,6 @@ const wix = vi.hoisted(() => ({
   getWixBookingCheckoutUrl: vi.fn(),
 }));
 
-vi.mock('@/lib/supabaseClient', () => ({
-  get isSupabaseConfigured() {
-    return supabase.configured;
-  },
-  loadSupabase: async () => (supabase.configured ? { auth: { getSession: supabase.getSession } } : null),
-}));
 vi.mock('@/lib/wix/member-client', () => ({
   getWixMemberClient: () => wix.client,
   wixMemberOAuthStorageKey: () => 'oauth-key',
@@ -39,7 +29,6 @@ import {
   getWixCheckoutUrl,
   prepareWixCheckoutDraft,
   removeAppliedCodeFromDraft,
-  startLocalCheckout,
   startWixSubscriptionCheckout,
   type WixCheckoutDraftState,
 } from '@/lib/booking/client';
@@ -53,7 +42,6 @@ function json(body: unknown, status = 200): Response {
 }
 
 beforeEach(() => {
-  supabase.configured = false;
   vi.stubGlobal('fetch', fetchMock);
   vi.stubGlobal('window', {
     location: { assign, origin: 'https://simdream.test', href: 'https://simdream.test/book?subscription=wix' },
@@ -65,55 +53,6 @@ afterEach(() => {
   vi.clearAllMocks();
   fetchMock.mockReset();
   wix.client = {};
-});
-
-const MESSAGES = { paymentStartFailed: 'start failed', paymentInitializeFailed: 'init failed' };
-
-describe('startLocalCheckout', () => {
-  it('posts the booking and sends the browser to Stripe', async () => {
-    fetchMock.mockImplementation(async () => json({ kind: 'stripe', url: 'https://checkout.stripe.test/s' }));
-    await startLocalCheckout({ kind: 'booking', packageId: 'p' }, MESSAGES);
-
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('/api/checkout');
-    expect(init.method).toBe('POST');
-    expect(JSON.parse(init.body)).toEqual({ kind: 'booking', packageId: 'p' });
-    expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
-    expect(assign).toHaveBeenCalledWith('https://checkout.stripe.test/s');
-  });
-
-  it('goes straight to the success page when a voucher funds the whole booking', async () => {
-    fetchMock.mockImplementation(async () => json({ kind: 'voucher', successUrl: '/book/success?ref=SD-1' }));
-    await startLocalCheckout({}, MESSAGES);
-    expect(assign).toHaveBeenCalledWith('/book/success?ref=SD-1');
-  });
-
-  it('forwards the member session token when Supabase is configured and a session exists', async () => {
-    supabase.configured = true;
-    supabase.getSession.mockResolvedValue({ data: { session: { access_token: 'tok' } } });
-    fetchMock.mockImplementation(async () => json({ kind: 'stripe', url: 'https://checkout.stripe.test/s' }));
-    await startLocalCheckout({}, MESSAGES);
-    expect(fetchMock.mock.calls[0][1].headers).toEqual({
-      'Content-Type': 'application/json',
-      Authorization: 'Bearer tok',
-    });
-
-    supabase.getSession.mockResolvedValue({ data: { session: null } });
-    await startLocalCheckout({}, MESSAGES);
-    expect(fetchMock.mock.calls[1][1].headers).toEqual({ 'Content-Type': 'application/json' });
-  });
-
-  it('throws the server message, then the localized fallbacks, and never navigates', async () => {
-    fetchMock.mockResolvedValueOnce(json({ error: 'Slot taken' }, 409));
-    await expect(startLocalCheckout({}, MESSAGES)).rejects.toThrow('Slot taken');
-    fetchMock.mockResolvedValueOnce(json({}, 500));
-    await expect(startLocalCheckout({}, MESSAGES)).rejects.toThrow('start failed');
-    fetchMock.mockResolvedValueOnce(json({ kind: 'stripe' }));
-    await expect(startLocalCheckout({}, MESSAGES)).rejects.toThrow('init failed');
-    fetchMock.mockResolvedValueOnce(json({ kind: 'voucher', successUrl: 42 }));
-    await expect(startLocalCheckout({}, MESSAGES)).rejects.toThrow('init failed');
-    expect(assign).not.toHaveBeenCalled();
-  });
 });
 
 const signIn = vi.fn(async (returnPath: string) => {

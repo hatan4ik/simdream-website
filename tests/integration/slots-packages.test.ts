@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadApp, type TestApp } from '../support/app';
 import { apiRequest, readJson } from '../support/http';
-import { collectKeys, createVoucherFundedBooking, EMPTY_DAY, getSlots } from './api-helpers';
+import { EMPTY_DAY, getSlots } from './api-helpers';
 import {
   DURATION_KEYS,
   errorBody,
@@ -104,21 +104,8 @@ describe('GET /api/slots', () => {
     expect(body.slots).toEqual(await getSlots(app, EMPTY_DAY.sunday, 60));
   });
 
-  it('reflects a new booking in the public capacity report', async () => {
-    const app = await loadApp();
-    await createVoucherFundedBooking(app, { date: EMPTY_DAY.sunday });
-
-    const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}&duration=30&includeEfficiency=true`);
-
-    expect(response.status).toBe(200);
-    const { efficiency } = expectContract(slotsWithEfficiency, response.body);
-    expect(efficiency).toMatchObject({ bookedMinutes: 45, pureFlightMinutes: 30, turnaroundMinutes: 15 });
-    expect(efficiency.timelineBlocks.filter((block) => block.type === 'booked')).toHaveLength(1);
-  });
-
   it('reports duration availability that agrees with the slot list of every duration', async () => {
     const app = await loadApp();
-    await createVoucherFundedBooking(app, { date: EMPTY_DAY.sunday });
 
     const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}&duration=60&includeEfficiency=true`);
 
@@ -132,22 +119,13 @@ describe('GET /api/slots', () => {
     }
   });
 
-  it('keeps customer names and contact details out of the public efficiency report (API-1)', async () => {
+  it('rejects corporate packages with 400 (not bookable online)', async () => {
     const app = await loadApp();
-    const customer = { pilotName: 'Zelda Contractprobe', pilotEmail: 'zelda.probe@pilots.test', pilotPhone: '+972500000777' };
-    await createVoucherFundedBooking(app, { date: EMPTY_DAY.sunday, ...customer });
 
-    const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}&duration=60&includeEfficiency=true`);
+    const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}&duration=60&packageId=pkg-corporate-crm`);
 
-    expect(response.status).toBe(200);
-    const body = expectContract(slotsWithEfficiency, response.body);
-    expect(body.efficiency.bookedMinutes).toBeGreaterThan(0);
-    const keys = collectKeys(body);
-    for (const privateKey of ['pilotEmail', 'pilotPhone', 'stripePaymentIntentId', 'userId', 'voucherCode']) {
-      expect(keys.has(privateKey), privateKey).toBe(false);
-    }
-    const text = JSON.stringify(body);
-    for (const value of Object.values(customer)) expect(text).not.toContain(value);
+    expect(response.status).toBe(400);
+    expectContract(errorBody, response.body);
   });
 
   it('marks every Saturday 45-minute promo departure unavailable because the promotion runs Sun–Tue only', async () => {
@@ -248,20 +226,13 @@ describe('GET /api/slots', () => {
     expect(elapsed.filter((slot) => slot.available).map((slot) => slot.startTime)).toEqual([]);
   });
 
-  it('answers an internal failure with a generic error and no stack trace (API-9)', async () => {
-    const app = await loadApp();
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.spyOn(app.store, 'getAvailableSlots').mockRejectedValue(
-      new Error('connect ECONNREFUSED 10.0.0.12:5432 (postgres://simdream@db.internal)')
-    );
+  it('fails closed with 503 in production without live Wix availability credentials', async () => {
+    const app = await loadApp({ env: { NODE_ENV: 'production', ALLOW_IN_MEMORY_STORE: '' } });
 
     const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}&duration=60`);
 
-    // Any 5xx is acceptable (the remediation suggests 503); only the body shape is pinned.
-    expect(response.status).toBeGreaterThanOrEqual(500);
-    expect(response.status).toBeLessThan(600);
+    expect(response.status).toBe(503);
     expectContract(errorBody, response.body);
-    expect(JSON.stringify(response.body)).not.toMatch(/ECONNREFUSED|db\.internal|\.ts:\d+/);
   });
 
 });

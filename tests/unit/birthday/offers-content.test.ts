@@ -6,7 +6,7 @@ import {
   PRO_SUBSCRIPTION_PASSES,
   getSubscriptionPassFinancials,
 } from '@/lib/data/subscription-passes';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { applyBirthdayDiscount } from '@/lib/discounts/birthday';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { OFFERS_NAV_LABEL } from '@/lib/offers/nav-label';

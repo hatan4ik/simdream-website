@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_ADDONS } from '@/lib/db/seed-data';
+import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { WIX_SERVICE_IDS } from '@/lib/wix/catalog';
 import {
   WIX_NATIVE_ADDON_ENTRIES,

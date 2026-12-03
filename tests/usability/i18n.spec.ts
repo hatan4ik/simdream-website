@@ -163,12 +163,12 @@ test.describe('LTR isolation of aviation telemetry on RTL pages', () => {
         expect(report.notIsolated).toEqual([]);
       });
 
-      test('keeps the booking reference and flight window left-to-right on the boarding pass', async ({ page }) => {
+      test('keeps the booking reference left-to-right on the boarding pass', async ({ page }) => {
         await showPaidBoardingPass(page);
         await expectLanguageRendered(page, language);
         const report = await inspectTelemetryDirection(page);
 
-        expect(report.found).toEqual(expect.arrayContaining([expect.stringMatching(/^SD-737-/), expect.stringMatching(/^11:15–12:15/)]));
+        expect(report.found).toEqual(expect.arrayContaining([expect.stringMatching(/^SD-737-/)]));
         expect(report.notIsolated).toEqual([]);
       });
     });

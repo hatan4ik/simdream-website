@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOME_PRO_SESSION_MINUTES, HOME_READOUTS_COPY, HOME_TIMELINE_WAYPOINTS, type HomeReadout } from '@/components/home/home-readouts-copy';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { LANGUAGES } from '@/lib/i18n/translations';
 
 // The home page readouts were English literals in all seven languages, and two of them stated things

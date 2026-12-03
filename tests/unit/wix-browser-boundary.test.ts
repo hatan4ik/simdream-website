@@ -50,7 +50,6 @@ const SERVER_MODULES: Readonly<Record<string, string>> = {
   'lib/wix/gift-cards.ts': 'the server Gift Card adapter',
   'lib/wix/client.ts':
     "the process-wide anonymous-visitor client; the browser's Wix session is lib/wix/member-client.ts (AGENTS.md §6.7)",
-  'lib/stripe.ts': 'reads STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET',
   'lib/sendgrid.ts': 'reads SENDGRID_API_KEY',
 };
 

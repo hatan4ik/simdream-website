@@ -1,9 +1,10 @@
-import { expect, recordRequests, test } from './fixtures';
+import { expect, test } from './fixtures';
 import type { BookingPage } from './pages/booking-page';
 import { ilsPattern } from './pages/format';
 import type { ScheduleApi } from './pages/schedule-api';
 import { follow } from './pages/hydration';
-import { SIMULATOR_PACKAGES } from '@/lib/db/seed-data';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { translations } from '@/lib/i18n/translations';
 
 const PRO_60_PRICE_ILS = SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-pro-60')!.priceIls;
 
@@ -105,13 +106,12 @@ test.describe('professional training booking', () => {
     await expect(page.getByText('🎯 NOISE-FREE AIRLINE ASSESSMENT SCHEDULING')).toBeVisible();
   });
 
-  test('resolves and submits Airline Interview Prep 60 PRO (registry price)', async ({
+  test('resolves and prepares Airline Interview Prep 60 PRO (registry price)', async ({
     page,
     booking,
     schedule,
   }) => {
     const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
-    const checkoutRequests = recordRequests(page, '/api/checkout');
 
     await booking.goto('?package=airline-prep-60-pro');
     const wizard = await booking.openWizard();
@@ -128,19 +128,10 @@ test.describe('professional training booking', () => {
       email: 'avi.screening@example.com',
       phone: '+972-54-555-0199',
     });
-    const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
     await wizard.submit().click();
-    await checkoutResponse;
-
-    expect(checkoutRequests).toHaveLength(1);
-    expect(checkoutRequests[0].postDataJSON()).toMatchObject({
-      kind: 'booking',
-      packageId: 'pkg-pro-60',
-      bookingDate: date,
-      startTime: slot.startTime,
-      experienceLevel: 'atpl',
-      addons: [],
-    });
+    await expect(
+      page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
+    ).toBeVisible();
   });
 });
 

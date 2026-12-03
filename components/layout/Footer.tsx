@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { MapPin, Phone, Mail, Clock, UserCheck, ChevronDown, FileText, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { LanguageSelector } from './LanguageSelector';
 import { UiThemeSwitcher } from './UiThemeSwitcher';
@@ -20,7 +19,6 @@ import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
 export function Footer() {
   const { t, language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const { isAdmin } = useAuth();
   const liveStatus = useLiveFacilityStatus();
   // Read in the browser: a render-time read froze the build year into prerendered pages (E2E-12).
   const year = useClientValue(() => new Date().getFullYear());
@@ -183,13 +181,6 @@ export function Footer() {
                   {t.nav.logbook}
                 </Link>
               </li>
-              {isAdmin && (
-                <li>
-                  <Link href={localHref('/admin')} className="hover:text-amber-400 transition-colors text-slate-400">
-                    {t.nav.adminBoard}
-                  </Link>
-                </li>
-              )}
             </ul>
           </div>
 

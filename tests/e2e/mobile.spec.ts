@@ -1,5 +1,5 @@
+import { translations } from '@/lib/i18n/translations';
 import { completeBookingExtras } from '../support/booking-extras';
-import { PAYMENTS_UNAVAILABLE } from './pages/booking-page';
 import { addMinutes, israelDate } from './pages/format';
 import { expect, test } from './fixtures';
 import { follow } from './pages/hydration';
@@ -179,7 +179,7 @@ test.describe('mobile affordances', () => {
     await completeBookingExtras(page);
     await wizard.submit().tap();
 
-    await expect(booking.alert(PAYMENTS_UNAVAILABLE)).toBeVisible();
+    await expect(booking.alert(translations.en.booking.wixBookingAuthorityRequired)).toBeVisible();
     await expect(wizard.pilotName()).toHaveValue('Touch Pilot');
     await expect(page.getByText('+ Extra Cockpit Jumpseat Passenger')).toBeVisible();
   });

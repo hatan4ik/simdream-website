@@ -47,16 +47,10 @@ test.describe('error responses', () => {
       send: (request) => request.post('/api/checkout', { data: { kind: 'booking', packageId: { $ne: null } } }),
     },
     { label: 'invalid slot query', status: 400, send: (request) => request.get('/api/slots?date=%3Cscript%3E&duration=999') },
-    { label: 'malformed booking reference', status: 404, send: (request) => request.get("/api/bookings?ref=' OR 1=1 --") },
     {
-      label: 'malformed JSON to /api/vouchers',
+      label: 'malformed JSON to /api/workshops',
       status: 400,
-      send: (request) => request.post('/api/vouchers', { headers: { 'content-type': 'application/json' }, data: '\u0000' }),
-    },
-    {
-      label: 'unsigned Stripe webhook',
-      status: 503,
-      send: (request) => request.post('/api/webhooks/stripe', { data: { type: 'checkout.session.completed' } }),
+      send: (request) => request.post('/api/workshops', { headers: { 'content-type': 'application/json' }, data: '\u0000' }),
     },
   ];
 
@@ -177,7 +171,7 @@ test.describe('robots.txt', () => {
 
 test.describe('cookies', () => {
   test('public pages and APIs set no cookies (nothing to steal or fixate)', async ({ request }) => {
-    const paths = [...PUBLIC_ROUTES, '/api/packages', '/api/reviews', '/dashboard', '/auth/callback'];
+    const paths = [...PUBLIC_ROUTES, '/api/packages', '/api/reviews', '/dashboard'];
     const setCookies: string[] = [];
     for (const path of paths) {
       const response = await request.get(path, { maxRedirects: 0 });

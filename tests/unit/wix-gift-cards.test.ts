@@ -424,5 +424,47 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(throttled.status).toBe(429);
     expect(throttled.headers.get('cache-control')).toBe('no-store');
   });
+
+  it('rejects kind: booking with 409 and forwards CheckoutError statuses on POST /api/checkout', async () => {
+    const bookingRes = await checkoutPost(
+      new Request('http://localhost:3000/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'booking',
+          packageId: 'pkg-captains-60',
+          bookingDate: '2026-12-20',
+          startTime: '11:00',
+          pilotName: 'Aviad Stern',
+          pilotEmail: 'aviad@example.com',
+          pilotPhone: '+972541234567',
+          experienceLevel: 'beginner',
+          addons: [],
+          pilotBirthDate: '1990-05-15',
+          consent: { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'en' },
+        }),
+      })
+    );
+    expect(bookingRes.status).toBe(409);
+
+    const badPkgRes = await checkoutPost(
+      new Request('http://localhost:3000/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'voucher',
+          amountIls: 500,
+          packageId: 'pkg-does-not-exist',
+          recipientName: 'Aviad Stern',
+          recipientEmail: 'aviad@example.com',
+          senderName: 'Danielle Cohen',
+          senderEmail: 'danielle@example.com',
+          senderPhone: '+972541234567',
+          personalMessage: '',
+        }),
+      })
+    );
+    expect(badPkgRes.status).toBe(400);
+  });
 });
 

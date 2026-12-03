@@ -9,11 +9,9 @@ import { extractErrorMessage } from '@/lib/utils';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
   appendWixMissionSummaryToNote,
-  buildLocalCheckoutBody,
   findBookingBlocker,
   getWixCheckoutUrl,
   recordNoteOnWixDraft,
-  startLocalCheckout,
   startWixSubscriptionCheckout,
   WixBirthdayClaimContactError,
   type WixSubscriptionBookingCopy,
@@ -190,32 +188,13 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
         return;
       }
 
-      const localNotes = activeAdventure
-        ? [notes.trim(), `Adventure: ${activeAdventure.id} (${activeAdventure.copy.en.title})`]
-            .filter(Boolean)
-            .join(' | ')
-        : notes;
-
-      await startLocalCheckout(
-        buildLocalCheckoutBody(
-          {
-            packageId: activePackage.id,
-            bookingDate: selectedDate,
-            startTime: selectedSlot.startTime,
-            pilotName,
-            pilotEmail,
-            pilotPhone,
-            experienceLevel,
-            addons: selectedAddons,
-            requestedRouteId: activeRequestedRoute?.id,
-            voucherCode: voucher.voucherCode,
-            voucherDiscountIls: voucher.voucherDiscount,
-            notes: localNotes,
-          },
-          extraPayload
-        ),
-        { paymentStartFailed: copy.paymentStartFailed, paymentInitializeFailed: copy.paymentInitializeFailed }
-      );
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setBookingError(copy.offlineError);
+        setIsSubmitting(false);
+        return;
+      }
+      setBookingError(copy.wixBookingAuthorityRequired);
+      setIsSubmitting(false);
     } catch (err: unknown) {
       // fetch rejects with a TypeError on network loss; never show the raw "Failed to fetch".
       const offline = err instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine);
