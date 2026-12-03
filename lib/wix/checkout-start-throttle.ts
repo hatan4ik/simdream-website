@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { NextResponse } from 'next/server';
-import { UNKNOWN_CLIENT } from '@/lib/security/client-address';
+import { shouldUseSharedRateLimit } from '@/lib/security/client-address';
 import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 import {
   consumeRateLimit,
@@ -36,6 +36,7 @@ const LIMITS = {
   'wix-gift-card-checkout-ip': { perAddress: 10, shared: 60 },
   'wix-voucher-verify-ip': { perAddress: 20, shared: 120 },
   'wix-slots-read-ip': { perAddress: 120, shared: 600 },
+  'wix-my-bookings-ip': { perAddress: 30, shared: 240 },
 } as const;
 
 export type WixCheckoutStartScope = keyof typeof LIMITS;
@@ -46,7 +47,7 @@ const fallbackLimiter = createFixedWindowLimiter({ maxBuckets: FALLBACK_MAX_BUCK
 
 export function wixCheckoutStartRule(request: Request, scope: WixCheckoutStartScope): RateLimitRule {
   const client = rateLimitClientAddress(request);
-  const limit = client === UNKNOWN_CLIENT ? LIMITS[scope].shared : LIMITS[scope].perAddress;
+  const limit = shouldUseSharedRateLimit(client) ? LIMITS[scope].shared : LIMITS[scope].perAddress;
   return { scope, subject: client, limit, windowSeconds: TEN_MINUTES };
 }
 

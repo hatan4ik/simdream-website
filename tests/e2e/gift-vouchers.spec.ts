@@ -103,12 +103,8 @@ test.describe('gift vouchers', () => {
       await expect(vouchers.tier(service)).toContainText(ilsPattern(amount));
     }
 
-    // Certificate mode is active by default and allows hiding the price on the recipient boarding pass.
-    const hidePriceToggle = page.getByRole('button', {
-      name: /Hide ₪ price on recipient Boarding Pass Certificate/,
-    });
-    await hidePriceToggle.click();
-    await expect(page.getByText('PRE-PAID CAPTAIN MISSION')).toBeVisible();
+    // Certificate mode is active by default and displays the exact selected package amount.
+    await expect(page.locator('[data-voucher-preview]')).toContainText(ilsPattern(690));
 
     // Flexible money cards have their own intentional denomination ladder, defaulting to ₪100.
     await page.getByRole('button', { name: /Flexible Monetary Gift Card/ }).click();

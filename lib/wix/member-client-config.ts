@@ -11,7 +11,9 @@ export function wixMemberOAuthStorageKey(): string {
 }
 
 const isSandboxedTestRuntime =
-  process.env.ALLOW_IN_MEMORY_STORE === 'true' || process.env.NEXT_DIST_DIR === '.next-test';
+  process.env.NEXT_PUBLIC_SANDBOX_RUNTIME === 'true' ||
+  process.env.ALLOW_IN_MEMORY_STORE === 'true' ||
+  process.env.NEXT_DIST_DIR === '.next-test';
 
 const clientId =
   process.env.NEXT_PUBLIC_WIX_CLIENT_ID ||
@@ -44,7 +46,10 @@ export function hasStoredWixMemberSession(): boolean {
       accessToken?: { value?: unknown };
       refreshToken?: { value?: unknown; role?: unknown };
     };
-    if (parsed.refreshToken?.role !== 'MEMBER') return false;
+    // `@wix/sdk` sets `TokenRole.MEMBER = "member"` (lowercase); compare case-insensitively.
+    if (typeof parsed.refreshToken?.role !== 'string' || parsed.refreshToken.role.toLowerCase() !== 'member') {
+      return false;
+    }
     return Boolean(
       (typeof parsed.accessToken?.value === 'string' && parsed.accessToken.value) ||
         (typeof parsed.refreshToken?.value === 'string' && parsed.refreshToken.value)

@@ -122,7 +122,8 @@ export async function GET(request: Request) {
   if (addonIds.length > 0 && countSelectedMissionAddons(addonIds, FLIGHT_ADDONS) > MAX_MISSION_ADDONS) {
     return NextResponse.json({ error: `Select at most ${MAX_MISSION_ADDONS} mission add-ons.` }, { status: 400 });
   }
-  if (isBeyondBookingHorizon(date, israelToday())) {
+  const today = israelToday();
+  if (isBeyondBookingHorizon(date, today)) {
     return NextResponse.json({ error: BOOKING_HORIZON_MESSAGE }, { status: 400 });
   }
 
@@ -133,6 +134,9 @@ export async function GET(request: Request) {
     }
 
     if (isWixAvailabilityAdapterEnabled()) {
+      if (date < today) {
+        return NextResponse.json({ error: 'Past dates cannot be booked.' }, { status: 400 });
+      }
       if (!selectedPkg || !wixServiceIdFor(selectedPkg.id)) {
         return NextResponse.json({ error: 'Use a valid packageId when Wix Bookings is authoritative.' }, { status: 400 });
       }

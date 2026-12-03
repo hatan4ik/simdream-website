@@ -52,7 +52,7 @@ async function loadMemberClient(renewToken = vi.fn()) {
 
 const VALID_TOKENS = {
   accessToken: { value: 'valid-wix-member-access-token', expiresAt: Math.floor(Date.now() / 1_000) + 600 },
-  refreshToken: { value: 'member-refresh-token', role: 'MEMBER' },
+  refreshToken: { value: 'member-refresh-token', role: 'member' },
 };
 
 afterEach(() => {
@@ -76,7 +76,7 @@ describe('Wix member browser session', () => {
   it('renews an expired token and clears the session when renewal is refused', async () => {
     const renewed = {
       accessToken: { value: 'renewed-wix-member-access-token', expiresAt: Math.floor(Date.now() / 1_000) + 600 },
-      refreshToken: { value: 'renewed-refresh-token', role: 'MEMBER' },
+      refreshToken: { value: 'renewed-refresh-token', role: 'member' },
     };
     const renewToken = vi.fn().mockResolvedValueOnce(renewed).mockRejectedValueOnce(new Error('expired refresh'));
     const { browser, memberClient } = await loadMemberClient(renewToken);
@@ -118,7 +118,7 @@ describe('Wix member browser session', () => {
     const client = memberClient.getWixMemberClient();
     client.auth.setTokens({
       accessToken: { value: 'access-without-refresh', expiresAt: Math.floor(Date.now() / 1_000) + 600 },
-      refreshToken: { value: '', role: 'NONE' },
+      refreshToken: { value: '', role: 'none' },
     } as never);
     expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).toBeNull();
 

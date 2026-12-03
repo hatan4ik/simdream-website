@@ -42,8 +42,15 @@ function createContentSecurityPolicy(nonce: string): string {
   return directives.join('; ');
 }
 
-function applyContentSecurityPolicy(response: NextResponse, nonce: string): NextResponse {
+function isWixHostedPreviewHost(host: string | null): boolean {
+  return Boolean(host && host.split(':', 1)[0].toLowerCase().endsWith('.wix-site-host.com'));
+}
+
+function applyContentSecurityPolicy(response: NextResponse, nonce: string, noIndexPreview: boolean): NextResponse {
   response.headers.set('Content-Security-Policy', createContentSecurityPolicy(nonce));
+  if (noIndexPreview) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  }
   return response;
 }
 
@@ -53,6 +60,7 @@ export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
+  const noIndexPreview = isWixHostedPreviewHost(request.headers.get('host'));
 
   const language = languageFromLocalePathname(request.nextUrl.pathname);
   const resolvedPathname = language ? stripLocalePrefix(request.nextUrl.pathname) : request.nextUrl.pathname;
@@ -65,14 +73,15 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!language) {
-    return applyContentSecurityPolicy(NextResponse.next({ request: { headers: requestHeaders } }), nonce);
+    return applyContentSecurityPolicy(NextResponse.next({ request: { headers: requestHeaders } }), nonce, noIndexPreview);
   }
 
   const destination = request.nextUrl.clone();
   destination.pathname = resolvedPathname;
   return applyContentSecurityPolicy(
     NextResponse.rewrite(destination, { request: { headers: requestHeaders } }),
-    nonce
+    nonce,
+    noIndexPreview
   );
 }
 

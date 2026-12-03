@@ -3,6 +3,7 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { shouldUseSharedRateLimit } from '@/lib/security/client-address';
 import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 import {
   consumeRateLimit,
@@ -39,14 +40,13 @@ export async function readRefundJson(request: Request): Promise<{ body: unknown 
 // Supabase). It lives in one process, so another instance has its own counters: it slows a script
 // down, it does not stop a determined one. Keys are hashed; nothing personal is kept.
 const fallbackLimiter = createFixedWindowLimiter({ maxBuckets: 5_000 });
-/** Looser shared ceiling when client IP is unknown or in-process fallback handles shared Worker traffic. */
+/** Looser shared ceiling when client IP is unknown or unconfigured on shared Worker traffic. */
 const SHARED_IP_FALLBACK_LIMIT = 60;
-const UNKNOWN_CLIENT_SUBJECT = 'unknown-client';
 
 function effectiveRuleForAddress(rule: RateLimitRule): RateLimitRule {
   const isIpRule = rule.scope.endsWith('-ip');
   if (!isIpRule) return rule;
-  if (rule.subject === UNKNOWN_CLIENT_SUBJECT) {
+  if (shouldUseSharedRateLimit(rule.subject)) {
     return { ...rule, limit: Math.max(rule.limit, SHARED_IP_FALLBACK_LIMIT) };
   }
   return rule;

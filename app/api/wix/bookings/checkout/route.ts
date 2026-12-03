@@ -24,7 +24,11 @@ export async function POST(request: Request) {
   if (!input.success) {
     return NextResponse.json({ error: 'Use a valid package, date, and departure time.' }, { status: 400 });
   }
-  if (isBeyondBookingHorizon(input.data.bookingDate, israelToday())) {
+  const today = israelToday();
+  if (input.data.bookingDate < today) {
+    return NextResponse.json({ error: 'Past dates cannot be booked.' }, { status: 400 });
+  }
+  if (isBeyondBookingHorizon(input.data.bookingDate, today)) {
     return NextResponse.json({ error: BOOKING_HORIZON_MESSAGE }, { status: 400 });
   }
 

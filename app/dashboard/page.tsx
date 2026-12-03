@@ -154,7 +154,7 @@ export default function DashboardPage() {
     };
   }, [user?.id]);
 
-  const { upcomingBookings, historyBookings, paidSpend } = useMemo(() => {
+  const { upcomingBookings, historyBookings } = useMemo(() => {
     const today = israelToday();
     const upcoming = bookings
       .filter((booking) => booking.bookingDate >= today && booking.status !== 'cancelled' && booking.status !== 'completed')
@@ -163,10 +163,7 @@ export default function DashboardPage() {
     const history = bookings
       .filter((booking) => !upcomingIds.has(booking.id))
       .sort((a, b) => `${b.bookingDate}${b.startTime}`.localeCompare(`${a.bookingDate}${a.startTime}`));
-    const total = bookings
-      .filter((booking) => booking.paymentStatus === 'paid')
-      .reduce((sum, booking) => sum + booking.totalIls, 0);
-    return { upcomingBookings: upcoming, historyBookings: history, paidSpend: total };
+    return { upcomingBookings: upcoming, historyBookings: history };
   }, [bookings]);
 
   if (!authLoading && !user) {
@@ -229,7 +226,7 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card className="p-4 space-y-1">
           <span className="text-[10px] font-mono text-slate-400 uppercase">{copy.stats.upcomingLabel}</span>
           <p className="text-2xl font-black text-sky-400 font-mono">{upcomingBookings.length}</p>
@@ -239,11 +236,6 @@ export default function DashboardPage() {
           <span className="text-[10px] font-mono text-slate-400 uppercase">{copy.stats.recordsLabel}</span>
           <p className="text-2xl font-black text-white font-mono">{bookings.length}</p>
           <p className="text-[10px] text-slate-400">{copy.stats.recordsHint}</p>
-        </Card>
-        <Card className="p-4 space-y-1">
-          <span className="text-[10px] font-mono text-slate-400 uppercase">{copy.stats.paidTotalLabel}</span>
-          <p className="text-2xl font-black text-emerald-400 font-mono"><span dir="ltr">{formatCurrency(paidSpend)}</span></p>
-          <p className="text-[10px] text-slate-400">{copy.stats.paidTotalHint}</p>
         </Card>
       </div>
 
