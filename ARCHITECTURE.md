@@ -28,14 +28,13 @@ flowchart TD
     end
 
     subgraph BusinessCheckout["Checkout & Commerce"]
-        BookingEngine --> WixHeadless["Wix Headless Cloud<br/>Primary Booking, Calendar & Member Area"]
-        BookingEngine -.-> LegacyStripe["Stripe Payments<br/>Self-Hosted Backup Payment Path"]
+        BookingEngine --> WixHeadless["Wix Headless Cloud<br/>Bookings, Cart V2, Gift Cards, Plans & Site Members"]
         SubTrack --> WixHeadless
     end
 
-    subgraph Management["Operations & Command Center"]
-        Dispatcher["Flight Dispatcher"] --> AdminDeck["Dispatch Command Center<br/>Slot Management, Vouchers & Analytics"]
-        AdminDeck --> Engine
+    subgraph Management["Operations & Back Office"]
+        Dispatcher["Flight Dispatcher"] --> WixDashboard["Wix Dashboard<br/>Bookings, Orders, Vouchers & Customer CRM"]
+        WixDashboard --> WixHeadless
     end
 ```
 
@@ -43,7 +42,7 @@ flowchart TD
 
 ### 1B. System Topology & Component Graph (Professional Technical Deep-Dive)
 
-The complete engineering topology mapping client UI layers, App Router pages, domain business logic, API route handlers, and backend persistence boundaries:
+The complete engineering topology mapping client UI layers, App Router pages, domain business logic, API route handlers, and Wix/external service boundaries:
 
 ```mermaid
 flowchart TD
@@ -58,11 +57,10 @@ flowchart TD
     end
 
     subgraph RoutingLayer["Edge Routing and Next.js 16 App Router"]
-        EdgeProxy["Edge Security & Locale Proxy (proxy.ts)<br/>Strict CSP Nonce Injection • Locale Rewriting (/en, /fr)<br/>Admin HTTP Basic Guard with 429 Lockout Preflight (requireAdmin)"]
+        EdgeProxy["Edge Security & Locale Proxy (proxy.ts)<br/>Strict CSP Nonce Injection • Locale Rewriting (/en, /fr)"]
         CanonicalRedirects["Configured 301 Permanent Redirects (8)<br/>/simulator and /training -> /pro • /aerophobia -> /fear-of-flying<br/>/book-online -> /book • /לקנות-כמתנה -> /vouchers<br/>/cooperation -> /workshops • /pricing-plans/list -> /subscriptions • /blog/:slug -> /post/:slug"]
         PublicPages["Public Pages (20 Routes)<br/>/ (Home Route Gate with 6 Intent Funnels) • /about • /pro • /experiences • /book • /book/success<br/>/offers • /subscriptions • /subscriptions/thank-you • /workshops • /simulator (redirect)<br/>/vouchers • /ground-school • /contact • /rules • /privacy-policy<br/>/refund • /fear-of-flying • /blog • /post/(segments)"]
-        MemberPages["Member Area (5 Routes)<br/>/dashboard • /login • /wix/members/callback<br/>Legacy /auth/callback • /auth/reset-password"]
-        AdminPages["Admin Dispatch Command Center (4 Routes)<br/>/admin • /admin/bookings • /admin/vouchers • /admin/workshops"]
+        MemberPages["Member Area (3 Routes)<br/>/dashboard • /login • /wix/members/callback"]
     end
 
     subgraph BusinessLogic["Core Business Logic and Engines"]
@@ -70,25 +68,22 @@ flowchart TD
         KantorovichEngine["Tiled Interval Scheduler Engine<br/>lib/scheduler/kantorovich-engine.ts"]
         MissionCalc["Mission Duration and Upgrade Calculator<br/>lib/scheduler/mission-upgrade-promo.ts"]
         WixPlansResolver["Wix Pricing Plans Resolver<br/>lib/wix/plans.ts"]
-        ReviewsCache["Google Reviews Snapshot Cache<br/>lib/reviews/ - Israel window refresh with fallback"]
+        ReviewsCache["Google Reviews Window Cache<br/>lib/reviews/ - Per-isolate 06:00/17:00 Israel window with fallback"]
     end
 
-    subgraph APILayer["Next.js Route Handlers (26 Route Files)"]
-        BookingAPIs["Booking and Capacity APIs<br/>GET /api/slots (Wix-mode throttled 120/10m + 20s cache) • GET /api/packages<br/>POST /api/checkout • POST /api/webhooks/stripe"]
+    subgraph APILayer["Next.js Route Handlers (17 Route Files)"]
+        BookingAPIs["Booking, Gift Card and Capacity APIs<br/>GET /api/slots (Wix-mode throttled 120/10m + 20s cache) • GET /api/packages<br/>POST /api/checkout (Wix Gift Cards; 409 for bookings)"]
         SubscriptionAPIs["Subscription Checkout API<br/>POST and GET /api/subscriptions/checkout<br/>Throttled 10/10m per client address"]
-        MemberAPIs["Member Profile and Receipts<br/>GET /api/my-bookings • GET /api/my-bookings/(ref)/receipt<br/>POST /api/membership/bootstrap"]
-        ContentAPIs["Content, Offers and Diagnostics APIs<br/>GET /api/blog • GET /api/offers/capabilities • GET /api/diagnostics/client-address"]
-        OperationsAPIs["Operational and Customer APIs<br/>GET/POST/PATCH /api/bookings • GET/POST/PATCH /api/vouchers<br/>POST /api/contact • GET/POST/PATCH /api/ground-school/inquiries<br/>GET/POST /api/refund-requests • POST /api/refund-requests/lookup<br/>GET/POST /api/reviews • POST /api/reviews/refresh • GET/POST/PATCH /api/workshops"]
-        AdminAPIs["Admin Optimization APIs<br/>GET /api/admin/schedule-efficiency<br/>POST /api/admin/schedule-optimization"]
+        MemberAPIs["Member Flight Deck API<br/>GET /api/my-bookings (Wix Site Member Bearer -> memberId/me)"]
+        ContentAPIs["Content, Offers and Diagnostics APIs<br/>GET /api/blog • GET /api/offers/capabilities • GET /api/diagnostics/client-address • GET /api/reviews"]
+        InquiryAPIs["Public Inquiry and Refund APIs (SendGrid)<br/>POST /api/contact • POST /api/workshops<br/>POST /api/ground-school/inquiries • POST /api/refund-requests"]
         WixAPIs["Wix Pricing, Verification and Booking APIs<br/>POST /api/wix/bookings/checkout (throttled 30/10m)<br/>POST /api/wix/vouchers/verify (read-only, throttled 20/10m)<br/>POST /api/wix/birthday/claim<br/>POST /api/wix/birthday-pricing/v1/calculate-price"]
     end
 
-    subgraph PersistenceLayer["Persistence and External Services"]
-        SupabaseDB[("Supabase PostgreSQL Production<br/>Row-Level Security, GiST Exclusion & Date Indexing")]
-        InMemoryFallback[("In-Memory Store Fallback<br/>Local Dev and Demo Resilience")]
-        StripeService["Stripe Hosted Checkout<br/>Legacy card payment flow and webhooks"]
-        WixHeadless["Wix Headless Platform SDK<br/>Members, Calendar, Bookings, Pricing Plans"]
-        GooglePlaces["Google Places and Translation API<br/>Twice-daily snapshot refresh"]
+    subgraph ExternalServices["External Services"]
+        WixHeadless["Wix Headless Platform<br/>Bookings, Cart V2, Gift Cards, Pricing Plans, Coupons, Site Members, Blog V3"]
+        SendGridService["SendGrid v3 Mail API<br/>Contact, Workshop, Ground School & Refund Notifications"]
+        GooglePlaces["Google Places and Translation API<br/>Per-isolate 06:00/17:00 Israel window cache"]
     end
 
     UserNode --> ThemeEngine --> I18nEngine
@@ -102,24 +97,22 @@ flowchart TD
     EdgeProxy --> CanonicalRedirects
     EdgeProxy --> PublicPages
     EdgeProxy --> MemberPages
-    EdgeProxy --> AdminPages
 
     StorefrontUI --> BookingAPIs
     SubPortalUI --> SubscriptionAPIs
     PublicPages --> ContentAPIs
+    PublicPages --> InquiryAPIs
 
     BookingAPIs --> KantorovichEngine
     BookingAPIs --> MissionCalc
     SubscriptionAPIs --> WixPlansResolver
-    BookingAPIs -.->|Wix-authoritative mode| WixAPIs
+    BookingAPIs --> WixAPIs
 
-    BookingAPIs --> SupabaseDB
-    BookingAPIs --> StripeService
+    BookingAPIs --> WixHeadless
     SubscriptionAPIs --> WixHeadless
     MemberAPIs --> WixHeadless
-    AdminAPIs --> SupabaseDB
-    OperationsAPIs --> SupabaseDB
     WixAPIs --> WixHeadless
+    InquiryAPIs --> SendGridService
     ContentAPIs --> ReviewsCache
     ReviewsCache --> GooglePlaces
 ```
@@ -127,27 +120,24 @@ flowchart TD
 ### Edge Security & Request Proxy boundary (`proxy.ts`)
 
 Next.js 16 request routing, security enforcement, and locale handling are anchored in [`proxy.ts`](proxy.ts) at the repository root:
-1. **Per-Request Content Security Policy (CSP)**: Generates a cryptographically strong UUID base64 nonce (`x-nonce`) for every HTML document request, binding `script-src 'self' 'nonce-{nonce}' 'strict-dynamic'` while allowing necessary image hosts (`lh3.googleusercontent.com`, `static.wixstatic.com`), media hosts (`'self'`, `https://video.wixstatic.com`), connect hosts (`*.supabase.co`, `www.wixapis.com`, `edge.wixapis.com`, plus conditional Keploy collector `connect-src`/`worker-src` when `NEXT_PUBLIC_KEPLOY_INGEST_KEY` is configured via `isKeployCaptureEnabled()`), `form-action 'self' https://checkout.stripe.com`, and Google Maps frames.
+1. **Per-Request Content Security Policy (CSP)**: Generates a cryptographically strong UUID base64 nonce (`x-nonce`) for every HTML document request, binding `script-src 'self' 'nonce-{nonce}' 'strict-dynamic'` while allowing necessary image hosts (`lh3.googleusercontent.com`, `static.wixstatic.com`), media hosts (`'self'`, `https://video.wixstatic.com`), connect hosts (`'self'`, `https://www.wixapis.com`, `https://edge.wixapis.com`, plus dev websockets and conditional Keploy collector `connect-src`/`worker-src` when `NEXT_PUBLIC_KEPLOY_INGEST_KEY` is configured via `isKeployCaptureEnabled()`), `form-action 'self'`, and Google Maps frames.
 2. **Wix Multilingual Locale Routing**: Normalizes secondary locale URL paths (`/en/...`, `/fr/...`, etc.) to the internal Next.js route tree while stamping `x-simdream-locale` together with a per-instance `x-simdream-locale-mark` (`PROXY_INSTANCE_LOCALE_MARK`) so forged client `x-simdream-locale` headers on root URLs are stripped while internal rewrites are preserved.
-3. **Admin Shell Protection**: Matches the `/admin` route family (`/admin`, `/admin/*`, `/admin.rsc`, and Next.js data routes) and enforces server-side HTTP Basic authentication via `requireAdmin(request)` before any page or handler evaluates. Before verifying credentials, `requireAdmin` checks `addressLockout` using non-consuming `peekRateLimit` on `admin-login-ip` (12 failed attempts per 15 minutes). If the client address is locked out, it responds with HTTP 429 even if the correct password was supplied.
 
-### Checkout dependency boundary
+### Checkout & API boundary
 
-`POST /api/checkout` is the legacy local Next.js checkout path (and the server-side Wix Gift Card checkout entry point when Stripe is unconfigured). It calls the provider-neutral business service in `lib/booking/checkout-service.ts`, whose server composition binds Supabase, Stripe, SendGrid (failing closed in production when `SENDGRID_API_KEY` is missing), and Supabase Auth. It preserves server-authoritative schedule, pricing, voucher (preferring single-transaction RPC `create_voucher_booking_atomic()` from migration `014` with `redeemVoucherOrRollback` fallback in non-persistent/pre-014 mode), guest-checkout, and Stripe webhook rules (handling both `checkout.session.completed` and `checkout.session.async_payment_succeeded`, plus global 35-minute stale unattached hold sweeps via `sweepStaleUnattachedHolds()` triggered with a 60s throttle from `GET /api/slots` and checkout). `GET /api/slots` also enforces `MAX_MISSION_ADDONS = 2` (HTTP 400). Outbound idempotent fetches enforce strict deadlines (`lib/http/timeouts.ts`: 5s member-token check, 8s Wix catalog/availability/calendar/Google, 20s availability query). `POST /api/checkout` overlaps member identity verification and voucher lookup with slot checking (preserving hold precedence and error priority), and awaits voucher-funded confirmation emails with a bounded 3s timeout (`runBoundedBestEffort` in `lib/booking/after-response.ts`) so Worker runtimes without durable `waitUntil` do not drop them. Stateful server-side Wix writes (`createWixGiftCardCheckout`, `createPlanCheckoutUrl`) use a fresh per-request `createWixClient()` so concurrent buyers never share a visitor session. Same-origin checks (`lib/security/same-origin.ts`) accept one-way `http:`→`https:` upgrades behind TLS-terminating proxies plus Wix immutable preview prefixes (`^[a-z0-9]{4,16}$-`) of the receiving `.wix-site-host.com` host strictly when `Sec-Fetch-Site: same-origin`. Unauthenticated Wix routes (`POST /api/wix/bookings/checkout` 30/10m, `/api/subscriptions/checkout` 10/10m, Wix Gift Card `POST /api/checkout` 10/10m, `POST /api/wix/vouchers/verify` 20/10m IP + 20/10m per-code `wix-voucher-verify-code` with 60s auth-epoch Wix Coupons cache, Wix-mode `GET /api/slots` 120/10m) and public inquiry routes (`/api/contact`, `/api/workshops`, `/api/ground-school/inquiries`, all with silent honeypot absorption and `lib/security/public-inquiry-throttle.ts`) use bounded in-process fallback limiting (`lib/security/fixed-window-limiter.ts`) when no persistent limiter store is configured. When `WIX_AVAILABILITY_ADAPTER_ENABLED=true`, that local writer refuses mapped base-flight checkout so that Wix-native browser checkout is the only writer for the same slot. The frontend's Wix path switches `/api/slots` to the upgraded duration's own schedule grid when a promotional tier bump-up activates (`resolveScheduleDurationMinutes()` + `SlotAdjustmentBanner`), revalidates the live slot through `getWixCapacityPreservingSlots()` (reusing preloaded target-service slots, lengthening via `customerChoices.addOnIds` for duration add-ons, and surfacing `409`/`503` failures through `WixDraftPrepareError`), creates a Wix booking carrying native `bookedAddOns` (`lib/wix/native-addons.ts`), builds Cart V2 (skipping Wix Stores products for add-ons already booked natively; `WIX_ADDON_PRODUCT_IDS` remains a fallback for unmapped add-ons; preserving `pilot.notes` in the Cart V2 note on birthday checkouts), calculates the cart, and opens Wix-hosted checkout. The repository proves this integration code and its flags—not that any external Wix payment/provider configuration is active.
+SimDream runs on a **pure Wix Headless + SendGrid** architecture (legacy Supabase/Postgres, Stripe, `/admin`, `/auth/*`, and `checkout-shadow.ts` were retired in PR #437):
+- `POST /api/checkout` handles server-side **Wix Gift Card** checkout (`kind: 'voucher'`, throttled `10/10m` per IP via `lib/wix/checkout-start-throttle.ts`, 5-minute isolate cache on `listWixGiftCardProducts()`) and rejects `kind: 'booking'` with HTTP `409`.
+- Flight bookings validate the chosen slot through `POST /api/wix/bookings/checkout` (throttled `30/10m`), switch `/api/slots` to the upgraded duration's own schedule grid on promotional tier bump-ups (`resolveScheduleDurationMinutes()` + `SlotAdjustmentBanner`), create a visitor-owned Wix Booking with native `bookedAddOns` (`lib/wix/native-addons.ts`), build Cart V2 (attaching the consent/birthday note via `buildWixConsentNote`), calculate the cart, and open Wix-hosted checkout (resetting pending submit locks on mobile bfcache `pageshow`).
+- Outbound idempotent reads enforce strict deadlines (`lib/http/timeouts.ts`: 5s member-token check, 8s Wix/Google reads, 20s full availability query), while mutating Wix cart/checkout writes carry no artificial client timeout. Stateful server-side Wix writes (`createWixGiftCardCheckout`, `createPlanCheckoutUrl`) instantiate a fresh per-request `createWixClient()`.
+- Same-origin checks (`lib/security/same-origin.ts`) accept one-way `http:`→`https:` upgrades behind TLS-terminating proxies plus Wix immutable preview prefixes (`^[a-z0-9]{4,16}$-`) of the receiving `.wix-site-host.com` host strictly when `Sec-Fetch-Site: same-origin`. Rate limiting runs in bounded per-isolate memory (`lib/security/rate-limit.ts`, 10,000 max buckets). Public inquiry and refund routes (`/api/contact`, `/api/workshops`, `/api/ground-school/inquiries`, `/api/refund-requests`) absorb filled honeypots silently and fail closed (`503`) in production when `SENDGRID_API_KEY` is missing or delivery fails.
 
-**Wix capacity enforcement (`lib/wix/capacity-preserving-availability.ts`, `availability-adapter.ts`, `bookings-reader.ts`).** `/api/slots`, checkout preflight and the pricing provider share `getWixCapacityPreservingSlots()`: raw Time Slots V2 (backed by a 5-minute deduplicated isolate cache on `listWixServices()`) for one representative sellable service per distinct duration (`30/45/60/90/120` = 5 calls, always including the exact selected service and native add-ons), a single 48-hour contact-free `CONFIRMED` Bookings Reader V2 query (`includePreviousDay: true`, failing closed on missing pagination cursors, authenticating via `WIX_BOOKINGS_READ_API_KEY` or deduplicated Wix Managed Hosting OAuth2 tokens in `lib/wix/managed-app-auth.ts`), and duration-stepped starts (`effectiveDuration + 15m` turnaround inside each free Wix window with `dayClose` computed across `sellableAvailability` and trailing-booking clearance, narrow 5-minute exception for `30m`/`45m` when 15-minute clearance loses every slot in a tight window, Sun–Tue `10:00–18:00` inclusive enforcement on `pkg-promo-45`, and closed-day / off-grid signed-slot rejection) that protect adjacent Wix-bookable sessions. Public `/api/slots` reads coalesce concurrent requests and cache for 20s in process (`Cache-Control: public, max-age=15, stale-while-revalidate=15`), while checkout and pricing callbacks always read live Wix state with no local-store fallback.
+**Wix capacity enforcement (`lib/wix/capacity-preserving-availability.ts`, `availability-adapter.ts`, `bookings-reader.ts`).** `/api/slots`, checkout preflight and the pricing provider share `getWixCapacityPreservingSlots()`: raw Time Slots V2 (backed by a 5-minute deduplicated isolate cache on `listWixServices()`) for one representative sellable service per distinct duration (`30/45/60/90/120` = 5 calls, always including the exact selected service and native add-ons), a single 48-hour contact-free `CONFIRMED` Bookings Reader V2 query (`includePreviousDay: true`, failing closed on missing pagination cursors, authenticating via `WIX_BOOKINGS_READ_API_KEY` or deduplicated Wix Managed Hosting OAuth2 tokens in `lib/wix/managed-app-auth.ts`), and duration-stepped starts (`effectiveDuration + 15m` turnaround inside each free Wix window with `dayClose` computed across `sellableAvailability` and trailing-booking clearance, continuous `maxAvailableMinutes` computed via `longestMissionWithin`, narrow 5-minute exception for `30m`/`45m` when 15-minute clearance loses every slot in a tight window, Sun–Tue `10:00–18:00` inclusive enforcement on `pkg-promo-45`, and closed-day / off-grid signed-slot rejection) that protect adjacent Wix-bookable sessions. Public `/api/slots` reads coalesce concurrent requests and cache for 20s in process (`Cache-Control: public, max-age=15, stale-while-revalidate=15`), while checkout and pricing callbacks always read live Wix state with no local fallback in production.
 
-### Wix Member identity and Flight Deck boundary
+### Wix Site Members identity and Flight Deck boundary
 
-Wix Members is the primary login for the managed frontend. `/login`, subscription purchase and the subscription panel share a PKCE launch routine in `lib/auth/auth-context.tsx`; the Wix-hosted page returns to `/wix/members/callback`, which stores a tab-scoped member session and refreshes the React profile. Guest checkout does not depend on this state. In the browser, `@supabase/supabase-js` is loaded dynamically on first call (`lib/supabaseClient.ts`, ~56 KiB gz saved), `@wix/sdk` (`lib/wix/member-client.ts`) is lazy-loaded via `lib/wix/member-client-config.ts` only when a stored member session exists or sign-in/logout runs (~61 KiB gz saved for anonymous visitors), `BookingStorefrontView.tsx` lazy-loads `AmazonFlightStorefront` via `next/dynamic`, and `app/(public)/contact/page.tsx` dynamically imports `subscription-passes` and `experience-routes`.
+Native **Wix Site Members** OAuth is the sole member login mechanism. `/login`, subscription purchase, and the subscription panel share a PKCE launch routine in `lib/auth/auth-context.tsx`; the Wix-hosted page returns to `/wix/members/callback`, which stores a tab-scoped member session and refreshes the React profile. Guest checkout does not depend on this state. In the browser, `@wix/sdk` (`lib/wix/member-client.ts`, with unused `plansV3` removed) is lazy-loaded via `lib/wix/member-client-config.ts` only when `hasStoredWixMemberSession()` (`refreshToken.role === 'MEMBER'`) is true or sign-in/logout runs (~61 KiB gz saved for anonymous visitors); `BookingStorefrontView.tsx` lazy-loads `AmazonFlightStorefront` via `next/dynamic`, and `app/(public)/contact/page.tsx` dynamically imports `subscription-passes` and `experience-routes`.
 
-For `/dashboard`, the browser sends its short-lived member access token to `GET /api/my-bookings`. `lib/auth/request-auth.ts` chooses the provider by the token's shape (only a compact three-segment JWT can be a Supabase session token and is asked of Supabase first under a 5-second `AUTH_READ_TIMEOUT_MS` deadline; any other token goes straight to Wix) and validates that token with Wix's current-member endpoint before `lib/wix/member-bookings.ts` queries Calendar using `memberId/me`. The result is a read-only Wix appointment projection: title, status, date, time and duration only. The UI deliberately hides price, invoice, Stripe receipt and local boarding-pass actions for it; Calendar is not payment proof. Active Pricing Plan orders remain in the shared `WixMemberSubscriptionPanel`; local Stripe receipts continue through the legacy verified Supabase ownership path. In `lib/db/store.ts`, per-day availability, daily efficiency report, reschedule conflict checks, and admin schedule-optimization preview scope their database reads to `booking_date` (`getBookings(bookingDate)`) using the indexed `bookings_date_idx` column.
-
-### Wix availability and shadow-read boundaries
-
-When `WIX_SHADOW_READS_ENABLED=true`, a successful local booking initialization schedules a post-response diagnostic through Next.js `after()`. [`lib/wix/checkout-shadow.ts`](lib/wix/checkout-shadow.ts) queries only Wix Bookings' public service catalog and the mapped appointment service's availability for the already-selected local departure. It emits a redacted correlation event containing package/date/time, catalog-drift fields and match/mismatch status—never customer identity, voucher, booking-record, payment or card data.
-
-The observer is strictly optional and non-blocking: disabled is the default; Wix failure is reduced to a diagnostic event; no Wix booking, checkout session, payment, member, voucher, coupon or CMS writer is reachable from the shadow interface. This describes the shadow path only. With `WIX_AVAILABILITY_ADAPTER_ENABLED=true`, the separate Wix-authoritative browser flow is allowed to create the mapped Wix booking and Cart V2 checkout, while the local writer is blocked. Stripe's signed webhook remains the only payment authority for the local path. The documented Wix Bookings endpoints are paginated so a comparison never silently uses only a partial availability result.
+For `/dashboard`, the browser sends its short-lived member access token to `GET /api/my-bookings`. `lib/auth/request-auth.ts` validates that token directly with Wix's current-member endpoint under a 5-second `AUTH_READ_TIMEOUT_MS` deadline before `lib/wix/member-bookings.ts` queries Calendar using `memberId/me`. The result is a read-only Wix appointment projection (title, status, date, time, and duration only); active Pricing Plan orders render in the shared `WixMemberSubscriptionPanel`.
 
 ### Wix Pricing Plans & flight subscriptions checkout boundary
 
@@ -222,7 +212,7 @@ flowchart TD
         SubAction --> SubCheckout["POST /api/subscriptions/checkout"]
     end
 
-    Step3Pro --> SubmitCheckout["Checkout Handoff<br/>Wix native when enabled - legacy /api/checkout otherwise"]
+    Step3Pro --> SubmitCheckout["Checkout Handoff<br/>Wix Bookings & Cart V2 Hosted Checkout"]
     Step3Rec --> SubmitCheckout
     SubCheckout --> WixRedirectFlow["Wix Pricing Plans Hosted Checkout via redirects API"]
 ```
@@ -332,56 +322,7 @@ sequenceDiagram
 
 ---
 
-### 4B. Legacy Supabase / Stripe Checkout Flow (Sequence Diagram)
-
-This fallback flow applies only while `WIX_AVAILABILITY_ADAPTER_ENABLED` is disabled. When Wix authority is enabled, the local `POST /api/checkout` writer returns `409` rather than creating a competing reservation:
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Customer as Customer / Pilot
-    participant Browser as Storefront (/book)
-    participant Server as Next.js API (/api/checkout)
-    participant DB as Supabase PostgreSQL Database
-    participant Stripe as Stripe Payment Gateway
-    participant Webhook as Next.js Webhook (/api/webhooks/stripe)
-    actor Admin as Admin Dispatch Board
-
-    Customer->>Browser: Selects Package, Slot, Manifest and Clicks Checkout
-    Browser->>Server: POST /api/checkout (manifest and choices without price authority)
-
-    activate Server
-    Server->>DB: Fetch authoritative price, slot capacity and existing bookings
-    Server->>Server: Recalculate duration, end time and price on server
-
-    alt Fully Funded Voucher Applied
-        Server->>DB: Mark Voucher Redeemed and Create Confirmed Booking
-        Server-->>Browser: HTTP 201 { success: true, bookingReference: "SD-..." }
-        Browser-->>Customer: Redirect to /book/success
-    else Card Payment Required
-        Server->>DB: Create Pending Booking with UUID
-        Server->>Stripe: Create Stripe Checkout Session (metadata: booking_id, slot_id)
-        Stripe-->>Server: Checkout URL
-        Server-->>Browser: HTTP 201 { checkoutUrl: "https://checkout.stripe.com/..." }
-        deactivate Server
-        Browser-->>Customer: Redirect to Stripe Hosted Checkout
-        Customer->>Stripe: Completes Card Payment
-        Stripe-->>Customer: Redirects to /book/success with session parameters
-
-        Note over Stripe,Webhook: Asynchronous Secure Webhook
-        Stripe->>Webhook: POST /api/webhooks/stripe (checkout.session.completed)
-        activate Webhook
-        Webhook->>Webhook: Verify Stripe-Signature header
-        Webhook->>DB: Update booking to confirmed and payment to paid
-        Admin->>Server: Refreshes dispatch board through protected APIs
-        Webhook-->>Stripe: HTTP 200 { received: true }
-        deactivate Webhook
-    end
-```
-
----
-
-### 4C. Wix Pricing Plans & Subscriptions Checkout Flow (Sequence Diagram)
+### 4B. Wix Pricing Plans & Subscriptions Checkout Flow (Sequence Diagram)
 
 ```mermaid
 sequenceDiagram
@@ -497,7 +438,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 205 files (3,871 tests) and TypeScript strict"]
+    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 175 files (2,824 tests) and TypeScript strict"]
     Gate1 --> Gate2["2. Sandboxed Production Build<br/>Isolated build to .next-test directory"]
     Gate2 --> Gate3["3. Real Browser Validation<br/>Playwright across 5 browsers and Axe-Core A11y"]
     Gate3 --> Gate4["4. Load and Web Vitals<br/>Autocannon concurrency and Lighthouse CWV"]
@@ -514,7 +455,7 @@ flowchart TD
 
     subgraph Stage1["1. Static and Fast Unit Verification (Vitest)"]
         Typecheck["TypeScript Strict Check via tsc --noEmit"]
-        UnitTests["Vitest Projects (205 Files, 3,871 Tests)<br/>Scheduling math and mission manifests<br/>i18n key parity and unicode purity<br/>Member auth ownership contracts<br/>Wix catalog and plans resolution"]
+        UnitTests["Vitest Projects (175 Files, 2,824 Tests)<br/>Scheduling math and mission manifests<br/>i18n key parity and unicode purity<br/>Wix Site Member auth contracts<br/>Wix catalog, availability and plans resolution"]
     end
 
     subgraph Stage2["2. Build and Artifact Verification"]

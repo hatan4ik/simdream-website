@@ -1,13 +1,12 @@
 # Sim Dream LTD - Boeing 737 MAX Flight Simulation Center
 
 [![Framework](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
-[![Database](https://img.shields.io/badge/Supabase-PostgreSQL-green)](https://supabase.com/)
+[![Backend](https://img.shields.io/badge/Wix-Headless-0C6EFC)](https://dev.wix.com/docs/go-headless)
 [![Styling](https://img.shields.io/badge/Tailwind-CSS-38BDF8)](https://tailwindcss.com/)
-[![Payments](https://img.shields.io/badge/Stripe-Payments-635BFF)](https://stripe.com/)
 
-Production-grade website, multi-step booking engine, Amazon-style flight storefront, gift-voucher terminal, corporate CRM workshop portal, member purchase dashboard, and flight-dispatch command system for **Sim Dream LTD** (`simdream.co.il`), located at **Gershon Shatz St 36, Tel Aviv-Yafo, Israel** (Yehudit Light Rail / HaShalom Train Station • `055-507-1307` • `desk@simdream.co.il`).
+Production-grade website, multi-step booking engine, Amazon-style flight storefront, gift-card portal, corporate CRM workshop portal, and member Flight Deck for **Sim Dream LTD** (`simdream.co.il`), located at **Gershon Shatz St 36, Tel Aviv-Yafo, Israel** (Yehudit Light Rail / HaShalom Train Station • `055-507-1307` • `desk@simdream.co.il`).
 
-> **Wix Headless architecture:** [`docs/WIX_HEADLESS_ARCHITECTURE.md`](docs/WIX_HEADLESS_ARCHITECTURE.md) describes the platform boundary, [`docs/WIX_HEADLESS_CUTOVER_RUNBOOK.md`](docs/WIX_HEADLESS_CUTOVER_RUNBOOK.md) is the controlled activation guide, [`docs/GITHUB_WIX_CICD.md`](docs/GITHUB_WIX_CICD.md) is the GitHub-controlled preview, release and rollback procedure, and [`docs/GITHUB_PR_AUTOMATION.md`](docs/GITHUB_PR_AUTOMATION.md) defines protected PR preflight and native auto-merge. The codebase includes visitor service reads, direct Wix capacity-preserving availability (`lib/wix/availability-adapter.ts`, `bookings-reader.ts`, and `capacity-preserving-availability.ts`), catalog reconciliation (`npm run wix:smoke`), a no-write activation gate (`npm run wix:readiness`), non-blocking shadow reads, native Wix Bookings + native duration-extending `bookedAddOns` (`lib/wix/native-addons.ts`, with `WIX_ADDON_PRODUCT_IDS` retained as a fallback for unmapped add-ons) checkout with combinable Wix Coupons (`100-OFF`, `15-OFF`) and Gift Cards (`8AQMJWNT1V5RK98D`) (`lib/wix/booking-checkout-client.ts`, active when `WIX_AVAILABILITY_ADAPTER_ENABLED=true`), native Wix eCommerce Cart V2 + Redirects V1 Gift Card variant checkout (`lib/wix/gift-cards.ts`), unified `/vouchers` Gift Card and Coupon verification (`lib/wix/verify-voucher-or-code.ts`), and a Pricing Plans hosted-checkout handoff with a Captain Dispatch fallback.
+> **Pure Wix Headless architecture:** [`docs/WIX_HEADLESS_ARCHITECTURE.md`](docs/WIX_HEADLESS_ARCHITECTURE.md) describes the platform boundary, [`docs/WIX_HEADLESS_CUTOVER_RUNBOOK.md`](docs/WIX_HEADLESS_CUTOVER_RUNBOOK.md) is the controlled activation guide, [`docs/GITHUB_WIX_CICD.md`](docs/GITHUB_WIX_CICD.md) is the GitHub-controlled preview, release and rollback procedure, and [`docs/GITHUB_PR_AUTOMATION.md`](docs/GITHUB_PR_AUTOMATION.md) defines protected PR preflight and native auto-merge. SimDream runs purely on **Wix Headless** (Bookings Time Slots V2 + Bookings Reader V2 capacity-preserving availability, native `bookedAddOns`, eCommerce Cart V2 with combinable Wix Coupons and Gift Cards, Wix Gift Cards checkout, Pricing Plans hosted checkout, Blog V3, and native Wix Site Members OAuth) plus **SendGrid** for public inquiry/refund notifications. Legacy Supabase/Postgres, Stripe, `/admin`, and custom `/auth/*` code were retired in PR #437.
 
 > 📐 **System Architecture & Visual Diagrams**: See [`ARCHITECTURE.md`](ARCHITECTURE.md) for full Mermaid sequence, workflow, topology, and interval-scheduling engine diagrams.
 > 🧬 **Canonical Genesis & System Blueprint**: [`GENESIS.md`](GENESIS.md) is the sole current architecture/reconstruction prompt. Its source-coverage and fingerprint verification runs in CI; historical drafts live in [`docs/archive/`](docs/archive/README.md).
@@ -45,7 +44,7 @@ Production-grade website, multi-step booking engine, Amazon-style flight storefr
 
 4. **Rules-Based Tiled Interval Calendar & Booking Engine (`/book`)**:
    - The legacy `kantorovich-engine.ts` module is a deterministic interval scheduler, not a linear-programming solver. It uses fixed reservation buffers, overlap checks, and dynamic-programming gap tiling. Its full specification is documented in [`KANTOROVICH_SCHEDULER_SPEC.md`](KANTOROVICH_SCHEDULER_SPEC.md).
-   - **Outbound fetch deadlines & concurrency (`lib/http/timeouts.ts`, `lib/booking/after-response.ts`)**: idempotent outbound reads carry deadlines (5s member token, 8s Wix/Google, 20s availability query); `POST /api/checkout` starts member verification and voucher resolution concurrently with slot checking; and voucher-funded confirmation emails run through `runBoundedBestEffort()` (3s bounded await before flushing so Workers without a durable `waitUntil` do not drop mail).
+   - **Outbound fetch deadlines (`lib/http/timeouts.ts`)**: idempotent outbound reads carry deadlines (5s member token check, 8s Wix/Google reads, 20s full availability query), while mutating Wix cart/checkout writes carry no artificial client timeout.
    - **Zero-Duplication Calendar-First 3-Step Flow (+ 2-Step World Trio Fast-Track)**:
      - Landing on `/book` (from the Navbar, Homepage, or `/experiences?package=...`) opens the **Smart Calendar immediately as Step 1** with identity-first 7-language mission names (`PackageSelectorStrip`, `lib/scheduler/package-selector-copy.ts`: `Step 1: Mission, Date & Departure Slot` &rarr; `Step 2: Cockpit Upgrades & Mission Add-Ons` &rarr; `Step 3: Pilot Manifest & Payment`). Bookable World Trio CTAs on `/experiences#world-routes` fast-track straight to a locked 90-minute ₪850 mission in 2 steps (with an opt-in link in `OrderSummary` to open Step 2 add-ons).
    - **Core Reservation Mapping (Under the Hood)**: capacity is reserved through the server's canonical duration map (`30m -> 45m`, `45m -> 60m`, `60m -> 75m`, `90m -> 105m`, `120m -> 150m`, `240m -> 255m`); integrations must not infer the buffer themselves.
@@ -70,67 +69,51 @@ Production-grade website, multi-step booking engine, Amazon-style flight storefr
        6. **Tropical Caribbean & Ocean Runways Trio**: St. Maarten Maho Beach (`TNCM`), Rio Santos Dumont (`SBRJ`) & Maldives (`VRMM`).
        7. **Aviation Legends & Iconic Hubs Trio**: Dubai (`OMDB`), Gibraltar Rock (`LXGB`) & Larnaca (`LCLK`).
       - **Extra Cockpit Jumpseat Passenger (`+0 min` • `+₪90`)**: Bring a 4th observer guest into the cockpit behind the pilot seats (first 2 observer guests are included free).
-   - **Availability-Driven Slot Selection (`store.getDurationAvailability`)**:
-     - The slots API returns per-duration availability and daily-efficiency data for the selected date. The current package's slot list automatically selects the first available or smart-pairing recommendation when possible.
+   - **Availability-Driven Slot Selection (`GET /api/slots`)**:
+     - The slots API returns per-duration availability and daily-efficiency data for the selected date (from live Wix Time Slots V2 + Bookings Reader V2 in production, or deterministic `generateKantorovichSlots()` in local dev / offline CI). The current package's slot list automatically selects the first available or smart-pairing recommendation when possible.
      - When a recreational promotional tier bump-up activates (e.g. `30m+1→60m`, `45m/60m+1→90m`, `any+2→120m`), `useBookingSchedule` switches `/api/slots` to the upgraded duration's own schedule grid (`resolveScheduleDurationMinutes()`), auto-snapping off-grid departures to the nearest compatible start with `SlotAdjustmentBanner`, and restoring pre-upgrade times when add-ons are unchecked.
      - Every displayed choice remains server-validated at checkout; unavailable dates, changed inventory, or add-ons that no longer fit produce a clear in-context error rather than a stale reservation.
    - **Quiet UI & Mobile/iPhone Optimization (`KantorovichCalendarScheduler.tsx`)**:
      - **Zero Technical Clutter**: Capacity rules run silently in the backend; customer-facing date cells, 7-language mission selector cards, and slot buttons display clean, human-readable times, prices, and **`★ Best Match`** badges without internal jargon.
-     - **iPhone & Modern Smartphone Ergonomics**: Localized **week calendar by default** with an optional month view, 2-column generous mobile time-slot grid (`min-h-[64px]`), floating sticky bottom confirmation bar (`sticky bottom-3`), and `touch-action: manipulation` (zero 300ms tap delay).
+     - **iPhone & Modern Smartphone Ergonomics**: Localized **week calendar by default** (past dates disabled, Previous Week clamped to today) with an optional month view, 2-column generous mobile time-slot grid (`min-h-[64px]`), floating sticky bottom confirmation bar (`sticky bottom-3`), and `touch-action: manipulation` (zero 300ms tap delay).
      - **100% Browser-Blocker Immunity**: Built with semantic first-party `<button type="button">` elements and inline React state—zero iframes, popups, or ad-triggering class names.
-   - **35-Day Pre-Populated QA Seed Dataset (`lib/db/seed-data.ts`)**:
-     - `generateMonthAheadBookings()` deterministically generates realistic bookings for **today plus the next 35 calendar days** (36 dates total) across all 5 duration profiles and the 10-package `SIMULATOR_PACKAGES` catalog on the seven-day `09:00–24:00` schedule; the exact seed count varies with the calendar, and Saturday retains `saturday_prime` operating metadata (forbidding the Sun–Tue 45m promo) while all package prices remain flat all day.
 
 5. **Corporate CRM Leadership Workshops (`/workshops`)**:
    - Executive leadership & team offsite modules based on commercial aviation **Crew Resource Management (CRM)** and **Threat & Error Management (TEM)**.
-   - Dynamic inquiry submission pipeline directly feeding the Admin Dispatch board.
+   - Validated, honeypot-protected, rate-limited inquiry submission pipeline delivered directly to Captain Dispatch via SendGrid (`POST /api/workshops`).
 
 6. **Gift Voucher System (`/vouchers`)**:
    - Customizable digital boarding pass gift certificates (`voucherType: 'flight_certificate'`, package tiers `₪450`, `₪690`, `₪850`, `₪1,590`; no custom amount), matching each public package's flat all-day price.
    - Flexible **Gift Cards** (`voucherType: 'gift_card'`) skip the package value picker and offer the 7 fixed preset denominations (`GIFT_CARD_AMOUNTS_ILS`: `₪50`, `₪100`, `₪200`, `₪300`, `₪500`, `₪700`, `₪1,000`) followed by "Personalized Gift Card Details". Each card colour is mapped 1:1 to one balance (`skyline` ₪50, `ivory` ₪100, `moonlight` ₪200, `aurora` ₪300, `sunset` ₪500, `dusk` ₪700, `pearl` ₪1,000) and its live Wix Gift Card `variantId` and `wixMediaId` (`lib/catalog/gift-card-designs.ts`, `lib/wix/gift-cards.ts`).
-   - Cryptographically generated, high-entropy redeemable flight codes valid for 12 months with online and counter redemption.
+   - Read-only Wix Gift Card and Wix Coupon balance/eligibility lookup via `POST /api/wix/vouchers/verify` (`VoucherBalanceCheckDrawer`) without creating carts or bookings.
 
 7. **Member Flight Deck (`/dashboard`)**:
-   - Displays future sessions, previous sessions, saved purchase records, payment state, and boarding-pass links for the authenticated member.
-   - Authentication runs through Wix Members PKCE OAuth via [`/login`](app/(auth)/login/page.tsx) and returns to [`/wix/members/callback`](app/wix/members/callback/page.tsx) with a tab-scoped session (legacy Supabase authentication remains as a self-hosted fallback on `/auth/callback` and `/auth/reset-password`).
-   - Historical guest bookings are attached only after sign-in with the exact same confirmed email and only after payment; an anonymous email cannot retrieve purchase history.
-   - Paid Stripe bookings expose a protected Stripe payment-receipt link. Formal tax invoices remain an external accounting integration.
+   - Displays upcoming and past Wix Calendar sessions and active Wix Pricing Plan orders for the authenticated member (`GET /api/my-bookings`, queried via `memberId/me`).
+   - Authentication runs exclusively through native **Wix Site Members** PKCE OAuth via [`/login`](app/(auth)/login/page.tsx) and returns to [`/wix/members/callback`](app/wix/members/callback/page.tsx) with a tab-scoped session. All back-office operations (bookings, vouchers, orders, CRM) run natively in **Wix Dashboard**.
 
-8. **Admin Dispatch Command Center & Tiled Capacity Monitor (`/admin`)**:
-   - **Tiled Daily Efficiency Bar**: Displays live occupied vs. total capacity minutes (`Занято: X / 900 мин`), wasted tail minutes (`Потери («хвосты»): 0 мин`), booked revenue, and a rules-based capacity projection.
-   - **Dedicated Operational Sub-Consoles**:
-     - Schedule & Bookings Command Center ([`/admin/bookings`](app/admin/bookings/page.tsx)): Live slot monitoring, booking status updates, and drag-and-drop or manual rescheduling.
-     - Voucher Operations & Counter Redemptions ([`/admin/vouchers`](app/admin/vouchers/page.tsx)): Counter terminal for verifying and redeeming `SD-VOUCH-*` codes and checking Wix Gift Cards.
-     - Corporate Workshop Leads Pipeline ([`/admin/workshops`](app/admin/workshops/page.tsx)): B2B CRM pipeline tracking executive offsite requests and participant capacities.
-   - **Red Gap Collision Alert & Interactive Auto-Snap**: Detects orphan gaps if an admin manually shifts a slot to an unaligned time (e.g. `19:00`) and provides one-click **Auto-Snap** buttons (`18:00` or `19:15`) to restore Zero-Waste alignment.
-   - **Exact dry-run draft allocator**: `POST /api/admin/schedule-optimization` evaluates up to eight flexible, 15-minute-aligned draft requests against existing immutable bookings. It maximizes declared value without increasing orphan capacity and never writes a booking. This is the safe integration boundary for a later OR-Tools CP-SAT service.
-   - **Master AI Reproduction Blueprint**: Full technical blueprint and prompt instructions for reproducing both Member and Admin dashboards are documented in [`DASHBOARD_REPRODUCTION_SPEC.md`](DASHBOARD_REPRODUCTION_SPEC.md).
-   - Admin booking operations: protected reads plus PATCH-based rescheduling and status changes. In legacy local mode, checkout creation is handled by `/api/checkout`; in Wix-authoritative mode, the browser validates the selection through `/api/wix/bookings/checkout` and creates the native Wix Booking/Cart V2 checkout instead. `POST /api/bookings` intentionally returns 405 in both modes. Also includes the Corporate CRM leads pipeline and counter voucher redemption terminal.
-
-9. **Amazon.com Shop-Style Flight Storefront GUI (`/book`)**:
+8. **Amazon.com Shop-Style Flight Storefront GUI (`/book`)**:
    - **Dual Storefront Mode**: Toggle seamlessly on desktop (`hidden sm:flex`) between the **Amazon-Style Single-Page Catalog** ([`AmazonFlightStorefront.tsx`](components/scheduler/AmazonFlightStorefront.tsx)) and the **Guided 3-Step Wizard** ([`KantorovichCalendarScheduler.tsx`](components/scheduler/KantorovichCalendarScheduler.tsx)).
-   - **Sticky Flight Buy Box**: Right-hand sticky column (`lg:col-span-4`) tracking real-time basket calculations, capacity runway bar (`maxAvailableMinutes`), combinable Coupon + Gift Card stacked discounts, and 1-click Express Pilot Manifest checkout.
+   - **Sticky Flight Buy Box**: Right-hand sticky column (`lg:col-span-4`) tracking real-time basket calculations, continuous capacity runway bar (`maxAvailableMinutes`), combinable Coupon + Gift Card stacked discounts, and 1-click Express Pilot Manifest checkout.
    - **Curated 1-Click Package Combos ("Frequently Flown Together")**: Instant bundling of popular add-ons (e.g. *Cold & Dark Startup + Classical EU Trio*, *Crosswind/IFR Storm + Paro/Kai Tak Extreme Approaches*, *Mediterranean Islands + Extra Cockpit Guest*) with instant savings badges (`Save ₪212` / `15% OFF → 120m`, `Save ₪290`).
    - **Package Formula Badges**: Crystal-clear descriptions on every card eliminating customer uncertainty (e.g., `⭐ Takeoff/Landing + 1 World Trio (3 Airports Included)`, `⚡ Takeoff/Landing + 2 World Trios + Emergencies (1–2 Pilots)`).
    - **Accessible Mission Blueprint Modal**: Semantic `<dialog>` (`role="dialog"`, `aria-modal="true"`) breaking down the exact minute-by-minute flight profile, free observer jumpseat policy, and included world airport options.
-   - **Fail-Closed Payment Feedback**: In legacy Stripe mode, if card payments are not configured, the checkout API returns a safe error and the storefront displays it immediately beside the checkout button. It does not create a pending card reservation or redirect to an unconfigured provider. In Wix-authoritative mode, Wix owns the hosted payment configuration and the local checkout writer refuses competing reservations.
+   - **Fail-Closed Payment Feedback**: Wix Bookings owns booking creation and hosted checkout; `POST /api/checkout` refuses `kind: 'booking'` with `409` and only handles Wix Gift Card checkouts (`kind: 'voucher'`). When Wix is unconfigured in offline environments, the UI displays a clear fail-closed alert without creating phantom reservations.
 
-10. **Google Places Review Feed (`/api/reviews`)**:
-    - The header utility bar is the only place reviews render (no home-page carousel). It loads rating, count and review excerpts from `/api/reviews` without exposing `GOOGLE_PLACES_API_KEY` to visitors. A stored snapshot is served with a one-minute in-process memo plus edge caching (`Cache-Control: public, s-maxage=1800, stale-while-revalidate=3600` when populated, `s-maxage=60, stale-while-revalidate=30` when empty); if no snapshot exists or its store is unavailable, the server performs at most one shared Google read per process for each Israel 06:00/17:00 window rather than one read per page view.
-    - If Google is unavailable on the first read of a cold process, or no Places key is configured, `/api/reviews` deliberately serves **no rating, count, or review excerpts**. The website never substitutes local or generated review *texts* for Google data; the utility bar then falls back to a labelled last-known aggregate (grade and count only, see below).
-    - **Newest first, dated, translated by Google**: the refresh reads the legacy Place Details web service with `reviews_sort=newest` (Places API (New) has no review sort and returns five relevance-ranked favourites) once, untranslated, and Google Cloud Translation renders each review into the page languages it was not written in (Google Places itself never translates), so `/api/reviews?language=<page language>` serves the translation and the text as written; the utility-bar dropdown shows the newest reviews in chronological order with the author's avatar, name and profile link, the publish date, a "Show original" switch and a "Translated by Google" notice, plus the ordering notice and Google's review-policy link the Places policies require.
-    - **Twice-daily snapshot**: [`.github/workflows/google-reviews-snapshot.yml`](.github/workflows/google-reviews-snapshot.yml) calls `POST /api/reviews/refresh` at 06:00 and 17:00 Israel time (the cron fires at both candidate UTC hours and [`scripts/google-reviews-snapshot-hour.mjs`](scripts/google-reviews-snapshot-hour.mjs) skips the wrong one) with the `REVIEWS_REFRESH_TOKEN` repository secret as a Bearer token; the same value must be set on the Wix site (`wix env set REVIEWS_REFRESH_TOKEN`). The route stores one row in `google_reviews_snapshot` (migration 009) and [`lib/reviews/google-reviews-cache.ts`](lib/reviews/google-reviews-cache.ts) serves it with a one-minute in-process memo. The browser asks again when a long-open tab is shown. The refresh needs `GOOGLE_PLACES_API_KEY`; without a snapshot, the process-window fallback attempts the newest-first Google read, and only a missing key or a cold-process read failure makes the bar show five filled yellow stars, the grade and the count as a link to the Google profile, taken from the labelled last-known aggregate `LAST_KNOWN_GOOGLE_RATING` (exported by [`lib/reviews/use-google-reviews.ts`](lib/reviews/use-google-reviews.ts), stored as two numbers in [`lib/reviews/last-known-rating.json`](lib/reviews/last-known-rating.json); grade and count only, no review texts). Do not edit those numbers by hand: [`google-rating-refresh.yml`](.github/workflows/google-rating-refresh.yml) refreshes them weekly from the official Places API (New) through [`scripts/refresh-google-rating.mjs`](scripts/refresh-google-rating.mjs) and opens one rolling pull request for you to merge. It needs the `GOOGLE_PLACES_API_KEY` repository secret (see [`docs/GITHUB_PR_AUTOMATION.md`](docs/GITHUB_PR_AUTOMATION.md); [`scripts/setup-google-places-key.sh`](scripts/setup-google-places-key.sh) creates the restricted key and stores it without displaying it) and skips with a notice until it exists. Google's numbers replace it on every load once a snapshot is stored, and the dropdown appears only with real review texts.
+9. **Google Places Review Feed (`/api/reviews`)**:
+   - The header utility bar is the only place reviews render (no home-page carousel). It loads rating, count, and newest-first review excerpts from `GET /api/reviews?language=<lang>` without exposing `GOOGLE_PLACES_API_KEY` to visitors. Each runtime isolate performs at most one shared Google read per Israel `06:00`/`17:00` window (`lib/reviews/google-reviews-cache.ts`, `Cache-Control: public, s-maxage=1800, stale-while-revalidate=3600` when populated, `s-maxage=60, stale-while-revalidate=30` when empty).
+   - If Google is unavailable or no Places key is configured, `/api/reviews` serves zero live excerpts and the utility bar falls back to the labelled last-known aggregate `LAST_KNOWN_GOOGLE_RATING` (`lib/reviews/last-known-rating.json`, refreshed weekly by [`.github/workflows/google-rating-refresh.yml`](.github/workflows/google-rating-refresh.yml) + `scripts/refresh-google-rating.mjs`, never edited by hand).
+   - **Newest first, dated, translated by Google**: reads the legacy Place Details web service with `reviews_sort=newest`, translates non-matching reviews via Google Cloud Translation Basic v2, and renders chronological reviews with author attribution, publish date, "Show original" toggle, "Translated by Google" notice, ordering notice, and Google review-policy link.
 
-11. **Voucher Management & 1-Click Session Cache Reapply**:
-    - **Instant Removal & Price Reset**: Customers can remove applied gift vouchers or promo codes at any time to verify the original package price without page reloads.
-    - **Session Storage Cache (`sessionStorage`)**: Cached as `simdream_cached_voucher`, providing an intuitive *«Saved in cache: [CODE] — 1-Click Reapply ↗»* chip to reapply discounts with zero typing.
+10. **Voucher Management & 1-Click Session Cache Reapply**:
+    - **Instant Removal & Price Reset**: Customers can remove applied gift cards or coupons at any time to verify the original package price without page reloads.
+    - **Session Storage Cache (`sessionStorage`)**: Non-bearer coupon codes can be cached in `simdream_cached_voucher` for quick reapply; native Wix Gift Card bearer codes are never persisted in browser storage.
 
-12. **B2B / B2C Separation, Facility Hub & Regulatory Compliance**:
+11. **B2B / B2C Separation, Facility Hub & Regulatory Compliance**:
     - **Strict B2B / B2C Isolation**: Relocated "Corporate CRM Leadership Workshop" out of the consumer flight catalog, establishing an executive-tier B2B portal ([`/workshops`](app/(public)/workshops/page.tsx)) for corporate offsites.
     - **Operations & Facility Hub ([`/contact`](app/(public)/contact/page.tsx))**: Live transit directions (Yehudit Light Rail Red Line, HaShalom Train Station, paid parking), operating hours (Sun–Sat 09:00–24:00), minimum pilot age 10+, and verified contact lines (`055-507-1307`, `desk@simdream.co.il`).
     - **Legal Compliance Pages**: Integrated flight simulator safety regulations ([`/rules`](app/(public)/rules/page.tsx)) and privacy policies ([`/privacy-policy`](app/(public)/privacy-policy/page.tsx)).
 
-13. **Flight Tracks & Wix Pricing Plans Checkout ([`/subscriptions`](app/(public)/subscriptions/page.tsx), `/experiences`, and `/pro#pro-tracks`)**:
+12. **Flight Tracks & Wix Pricing Plans Checkout ([`/subscriptions`](app/(public)/subscriptions/page.tsx), `/experiences`, and `/pro#pro-tracks`)**:
     - **Customer-Centric Learning Portal**: Dedicated 7-language hub (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) designed to communicate the value of structured captain-led progression with savings up to ₪2,550 (shared checkout hook `useSubscriptionCheckout` across `/subscriptions`, `/experiences` Flight Tracks tab, and `/pro#pro-tracks`).
     - **6 Structured Flight Tracks (4 Consumer + 2 PRO)**:
       - **Flight Foundations 5 × 60 min** (`₪2,750`): Cockpit orientation, FMS logic, crosswind and ILS foundations.
@@ -149,17 +132,14 @@ Production-grade website, multi-step booking engine, Amazon-style flight storefr
 
 ## Runtime and security model
 
-- **Production is fail-closed.** Supabase service credentials, `NEXT_PUBLIC_APP_URL`, Stripe webhook signing, admin credentials, and migration `005_security_rate_limits.sql` must be configured before the related production features operate. The app never falls back to in-memory orders in production.
-- **Abuse and script-injection controls are enforced.** Voucher verification and failed admin sign-ins answer `429` with `Retry-After` after their scoped limits; `requireAdmin` enforces an address lockout preflight (12 failed attempts per 15 min returning `429` even for correct credentials); unauthenticated Wix routes are rate-limited (`lib/wix/checkout-start-throttle.ts`: 30/10m bookings checkout, 10/10m subscriptions, 10/10m Wix Gift Cards, 20/10m IP + 20/10m per-code `wix-voucher-verify-code` on read-only `/api/wix/vouchers/verify` with a 60s auth-epoch Wix Coupons cache, 120/10m Wix-mode `/api/slots`, with bounded in-process fallback on Worker deployments); `GET /api/slots` caps time-extending add-ons at `MAX_MISSION_ADDONS = 2` (HTTP 400); public inquiry forms (`/api/contact`, `/api/workshops`, `/api/ground-school/inquiries`) absorb filled honeypots silently and use `lib/security/public-inquiry-throttle.ts`; and `lib/sendgrid.ts` fails closed in production when `SENDGRID_API_KEY` is missing. `proxy.ts` supplies a per-request CSP nonce with no `script-src 'unsafe-inline'`; pages therefore render dynamically rather than relying on static HTML caching.
-- **Optimized Client & Database Access.** `@supabase/supabase-js` (`lib/supabaseClient.ts`, ~56 KiB gz saved) and `@wix/sdk` (`lib/wix/member-client-config.ts`, ~61 KiB gz saved for anonymous visitors) load dynamically on first use in the browser, `BookingStorefrontView.tsx` lazy-loads `AmazonFlightStorefront` via `next/dynamic`, `app/(public)/contact/page.tsx` dynamically imports `subscription-passes` and `experience-routes`, and client i18n delivers only the active SSR locale bundle while language switches fetch `public/data/i18n/<lang>.json` instead of bundling all 7 dictionaries. In `lib/db/store.ts` (decomposed across `store-*.ts`, `checkout-hold-store.ts`, and `demo-users.ts`), per-day availability, efficiency, and schedule optimization queries scope their database reads to `booking_date` (`getBookings(bookingDate)`) using the indexed `bookings_date_idx` column rather than loading the whole table.
-- **Local simulation is development-only.** It is intended for UX development and is never a production persistence substitute.
-- **Server-authoritative checkout has two mutually exclusive modes.** With `WIX_AVAILABILITY_ADAPTER_ENABLED=true`, the browser revalidates the selected mapped slot through the Wix checkout route, then Wix creates the Booking and Cart V2 draft and opens Wix-hosted checkout; the local `/api/checkout` writer returns `409` to prevent a second reservation. With the adapter disabled, the browser submits package, slot, add-on IDs and pilot details to the local checkout service; that server calculates duration and price, creates the Stripe Checkout URL, and a verified Stripe webhook alone confirms card payment.
-- **Payment configuration is mandatory in the active authority.** In legacy Stripe mode, `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` must both be usable; missing or invalid configuration returns a clear HTTP 503 instead of a silent redirect failure. In Wix mode, the Wix payment provider and hosted checkout must be configured in Wix; source code alone cannot prove that external configuration.
-- **Least-privilege database access.** Browser roles can read active package catalog data only. Bookings, voucher balances, workshop inquiries, and flight logs are accessed through server routes using the service role.
-- **Ground School is a coordinator-confirmed cohort request.** [`/ground-school`](app/(public)/ground-school/page.tsx) presents the seven-language FAA/EASA theory and oral-preparation overview, a four-week monthly study sequence, online / Tel Aviv / hybrid study formats, and public total tuition in ILS. Its request form records only a consented request through [`POST /api/ground-school/inquiries`](app/api/ground-school/inquiries/route.ts); it does not charge, reserve capacity, claim instructor credentials, award official training credit, or guarantee an external exam result. The coordinator must confirm dates, capacity, instructor and final cohort plan before accepting enrollment.
-- **Verified member ownership.** A booking is linked to a member only when the checkout email exactly matches that member's confirmed identity-provider email. Guest checkout remains available without an account; a verified member may later claim matching **paid** guest bookings. Protected history and Stripe receipts are never returned by an anonymous email lookup.
-- **Database schema & migrations live in `lib/db/migrations/`.** Fourteen deterministic SQL migrations (`001_production_hardening.sql` through `014_atomic_voucher_and_hold_sweep.sql`) and `lib/db/schema.sql` define the complete persistence contract (including RLS, the GiST slot exclusion constraint, and atomic voucher/hold RPCs). Standard Supabase projects often default to `supabase/migrations/`; in SimDream, migrations are maintained in `lib/db/migrations/` for unified in-memory test mocks and zero-dependency local resilience.
-- **Full Route & API Inventory.** All 29 page routes (`app/**/page.tsx`) and 26 API endpoints (`app/api/**/route.ts`) are completely mapped in [`ARCHITECTURE.md`](ARCHITECTURE.md) §1B and verified against [`GENESIS.md`](GENESIS.md) (658/658 coverage).
+- **Production is fail-closed.** Live Wix Headless availability (`WIX_AVAILABILITY_ADAPTER_ENABLED=true`), Wix checkout configuration, `NEXT_PUBLIC_APP_URL`, and `SENDGRID_API_KEY` must be configured before production availability, checkout, or inquiry/refund routes serve live traffic. The app never falls back to fake bookings or silent email simulation in production.
+- **Abuse and script-injection controls are enforced.** `lib/security/rate-limit.ts` bounds requests in a per-isolate fixed-window limiter (10,000 max buckets). Unauthenticated Wix routes are rate-limited (`lib/wix/checkout-start-throttle.ts`: 30/10m bookings checkout, 10/10m subscriptions, 10/10m Wix Gift Cards, 20/10m IP + 20/10m per-code `wix-voucher-verify-code` on read-only `/api/wix/vouchers/verify` with a 60s auth-epoch Wix Coupons cache, 120/10m Wix-mode `/api/slots`); `GET /api/slots` caps time-extending add-ons at `MAX_MISSION_ADDONS = 2` and rejects `category === 'corporate'` (HTTP 400); public inquiry forms (`/api/contact`, `/api/workshops`, `/api/ground-school/inquiries`) absorb filled honeypots silently and use `lib/security/public-inquiry-throttle.ts`; and `lib/sendgrid.ts` fails closed in production when `SENDGRID_API_KEY` is missing. `proxy.ts` supplies a per-request CSP nonce with no `script-src 'unsafe-inline'`; pages therefore render dynamically rather than relying on static HTML caching.
+- **Optimized Client Bundle.** `@wix/sdk` (`lib/wix/member-client-config.ts`, ~61 KiB gz saved for anonymous visitors, with unused `plansV3` removed) loads dynamically on first member use, `BookingStorefrontView.tsx` lazy-loads `AmazonFlightStorefront` via `next/dynamic`, `app/(public)/contact/page.tsx` dynamically imports `subscription-passes` and `experience-routes`, `lib/wix/{catalog,plans}.ts` avoid `SUBSCRIPTION_PASSES` value imports, and client i18n delivers only the active SSR locale bundle while language switches fetch `public/data/i18n/<lang>.json`.
+- **Local offline simulation is development-only.** `npm run start:local` (`ALLOW_IN_MEMORY_STORE=true`) enables deterministic `generateKantorovichSlots()` and simulated SendGrid delivery for laptops and offline CI without Wix or SendGrid secrets. Never set `ALLOW_IN_MEMORY_STORE=true` in production.
+- **Wix Headless is the sole booking and payment authority.** The browser revalidates the selected slot through `POST /api/wix/bookings/checkout`, creates a visitor-owned Wix Booking + Cart V2 draft, attaches the consent/birthday note, and opens Wix-hosted checkout. `POST /api/checkout` refuses `kind: 'booking'` with `409` and only handles Wix Gift Card checkouts (`kind: 'voucher'`).
+- **Ground School is a coordinator-confirmed cohort request.** [`/ground-school`](app/(public)/ground-school/page.tsx) presents the seven-language FAA/EASA theory and oral-preparation overview, a four-week monthly study sequence, online / Tel Aviv / hybrid study formats, and public total tuition in ILS. Its request form delivers a consented request to Dispatch via SendGrid ([`POST /api/ground-school/inquiries`](app/api/ground-school/inquiries/route.ts)); it does not charge, reserve capacity, claim instructor credentials, award official training credit, or guarantee an external exam result.
+- **Verified member isolation.** `GET /api/my-bookings` verifies every `Bearer` token against Wix Members and reads Calendar appointments as `memberId/me` alongside active Pricing Plan orders.
+- **Full Route & API Inventory.** All 23 page routes (`app/**/page.tsx`, 22 non-root) and 17 API endpoints (`app/api/**/route.ts`) are mapped in [`ARCHITECTURE.md`](ARCHITECTURE.md) §1B and verified against [`GENESIS.md`](GENESIS.md) (`576/576` coverage).
 
 ---
 
@@ -201,66 +181,18 @@ Only the exact value `true` counts. It does not change what the server binds to:
 
 ---
 
-## Local demo accounts
+## Local offline preview (`start:local`)
 
-Local demo controls appear only when Supabase is not configured and the app is not in production. They are not an authentication mechanism. On the Wix-managed frontend, production customer login uses Wix Members; Supabase authentication remains a legacy/self-hosted compatibility path for local booking history and Stripe receipts. `/admin` additionally requires the configured server-side HTTP Basic credentials.
-
-To run the production build on your machine without Supabase, use `npm run start:local` (after `npm run build`). It sets `ALLOW_IN_MEMORY_STORE=true`, so the calendar and catalog use the seeded demo data. A plain `npm run start` is production mode and fails closed without a database: availability and the catalog answer 503 rather than showing data that isn't real. Never set `ALLOW_IN_MEMORY_STORE` in a real deployment.
+To run the production build locally without live Wix availability or SendGrid credentials, run `npm run build` followed by `npm run start:local`. It sets `ALLOW_IN_MEMORY_STORE=true`, so `/api/slots` uses the deterministic Kantorovich timetable and inquiry/refund routes simulate SendGrid delivery. Plain `npm run start` runs in fail-closed production mode (`503` without Wix availability / SendGrid). Never set `ALLOW_IN_MEMORY_STORE=true` in a real deployment.
 
 ---
 
-## Supabase Database Setup (Production)
+## Wix Member authentication setup
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open the **SQL Editor** in your Supabase dashboard.
-3. For a new project, apply [`lib/db/schema.sql`](lib/db/schema.sql), then review and apply any migrations not already represented by that schema. For an existing project, take a reviewed backup first and apply [`001_production_hardening.sql`](lib/db/migrations/001_production_hardening.sql) through [`014_atomic_voucher_and_hold_sweep.sql`](lib/db/migrations/014_atomic_voucher_and_hold_sweep.sql) in numeric order. Migration 001 intentionally rejects unresolved overlapping bookings; 002 adds member ownership and the `auth.users` profile trigger; 005 provides durable, privacy-preserving abuse controls; 010 adds the RLS-protected Ground School coordinator-request table; 011 adds refund-request persistence; 012 stores booking consent and birthday-discount facts; 013 adds the hosted Stripe Checkout columns of an unpaid card hold; and 014 adds the single-transaction atomic voucher booking and global stale-hold sweep RPCs.
-
-   **Apply [`013_booking_hosted_checkout.sql`](lib/db/migrations/013_booking_hosted_checkout.sql) before deploying the release that contains it.** Without it card checkout still works: the customer still reaches Stripe, the booking is held as before, and the server logs that the hosted checkout could not be stored (the database error code and one fixed line, no customer data). But a pilot who returns and submits the same departure again cannot resume that payment page: until Stripe expires the session (30 minutes) and its webhook releases the hold, the retry answers 409 "You already have an unpaid reservation for this departure…".
-4. In **Project Settings &rarr; API**, copy your project URL, anon key, and service role key into `.env.local`.
-5. To elevate an account to Administrator:
-   ```sql
-   UPDATE public.profiles SET role = 'admin' WHERE email = 'your-email@simdream.co.il';
-   ```
-
----
-
-## Wix Member authentication setup (managed frontend)
-
-1. Install Wix Members and configure email, recovery and any Google, Facebook or Apple providers in the Wix dashboard; the provider credentials stay in Wix.
+1. Install Wix Site Members and configure email, recovery and any Google, Facebook or Apple providers in the Wix dashboard; all provider credentials stay in Wix.
 2. In the Headless OAuth app, register the exact HTTPS callback `https://<host>/wix/members/callback` for every deployed origin. A broad origin allow-list alone is insufficient.
 3. Grant the OAuth app the documented **Read Calendar** access needed for the signed-in member's Flight Deck session history.
 4. Verify the Wix-hosted sign-in/register route, a guest booking without a Wix account, an active Pricing Plan order on `/subscriptions`, and the signed-in member's own appointments on `/dashboard`.
-
-## Legacy Supabase member authentication setup (self-hosted/local history)
-
-The application includes the login UI, secure callback pages, password recovery, guest-to-member purchase linking, and protected booking/receipt APIs. Provider credentials cannot be created safely from source code, so complete these one-time dashboard steps before enabling the buttons in production:
-
-1. In **Supabase Auth &rarr; URL Configuration**, set the production Site URL and explicitly allow each deployed callback URL, including:
-   - `https://your-domain/auth/callback`
-   - `https://your-domain/auth/reset-password`
-   - `http://localhost:3000/auth/callback`
-   - `http://localhost:3000/auth/reset-password`
-   Add preview-domain variants only when those deployments need login.
-2. In **Supabase Auth &rarr; Providers**, enable Email and choose the desired confirmation policy. For production delivery, configure a transactional SMTP provider and keep email confirmation enabled.
-3. Configure Google OAuth in Google Cloud, Facebook Login in Meta for Developers, and Sign in with Apple in the Apple Developer portal. For each provider, register the Supabase callback URL shown by that provider's Supabase settings (normally `https://<project-ref>.supabase.co/auth/v1/callback`), then paste the provider's client credentials into Supabase. Keep every client secret out of `.env*` files and source control.
-4. In Supabase, enable Google, Facebook, and Apple only after their credentials and scopes have been verified. A provider that does not return a verified email cannot claim historical guest purchases.
-5. Run a real end-to-end test for each login method: create/sign in, confirm the email when applicable, make a guest booking, sign in with the exact same confirmed address, then verify the booking appears in `/dashboard` and the Stripe receipt is restricted to that member.
-
-The dashboard exposes Stripe's payment receipt for paid card purchases. It does not create a statutory/tax invoice; connect the business's invoicing system if a formal invoice is required.
-
----
-
-## Legacy Stripe Webhook Setup (Production)
-
-To listen to local Stripe checkout events during development:
-```bash
-stripe listen --forward-to localhost:3000/api/webhooks/stripe
-```
-Add the outputted `whsec_...` secret to `STRIPE_WEBHOOK_SECRET` in `.env.local`.
-
-Set `STRIPE_SECRET_KEY` as well. In legacy Stripe mode, card checkout remains intentionally unavailable until both values are valid; the storefront will show the server's message directly above the checkout button. `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is not required by the current hosted Stripe Checkout redirect flow.
-
-For a legacy Stripe deployment, register `https://your-domain/api/webhooks/stripe` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`, and `checkout.session.async_payment_failed`. A legacy booking or voucher is not marked paid from the redirect page; only this signature-verified webhook activates it, and expired sessions release their pending inventory. Wix-authoritative checkout instead requires Wix-side payment and order verification.
 
 ---
 
@@ -286,8 +218,8 @@ npm run build
 # Build isolated test bundle in .next-test (used by Playwright suites)
 npm run test:build
 
-# Preview the production build locally on http://localhost:3000 with demo data
-npm run start:local   # plain `npm run start` needs Supabase (fails closed without it)
+# Preview the production build locally on http://localhost:3000 offline
+npm run start:local   # plain `npm run start` fails closed without live Wix availability / SendGrid
 
 # Verify Wix Headless Bookings catalog, capacity pool, and Pricing Plans readiness (read-only)
 npm run wix:smoke

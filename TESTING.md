@@ -8,20 +8,20 @@ npx playwright install --with-deps   # once per machine
 npm run test:all
 ```
 
-No secrets, Stripe account or Supabase project are needed. Every test runs in a sandbox (see [The sandbox](#the-sandbox)), so a run can't charge a card, send an email or touch real data.
+No secrets, Wix API credentials, or SendGrid keys are needed. Every test runs in a sandbox (see [The sandbox](#the-sandbox)), so a run can't charge a card, send an email or touch real data.
 
 ## What is covered
 
 | Layer | Tool | Location | Guards |
 | --- | --- | --- | --- |
-| Unit / domain | Vitest, fast-check | `tests/unit` | Scheduler and gap optimiser, pricing, validation, Israel clock, admin guard, safe redirects, catalog and i18n integrity |
-| API integration | Vitest | `tests/integration` | Every route handler's contract: slots, packages, bookings, checkout, Stripe webhook, vouchers, workshops, members, admin |
-| Security | Vitest | `tests/security` | Authorization matrix, IDOR, webhook authenticity, payment integrity, input fuzzing, error disclosure, host-header redirects, secrets hygiene |
-| Reliability | Vitest | `tests/reliability` | Concurrency (double booking), idempotency (Stripe retries), persistence outages, failure injection, DST and midnight edges |
-| Browser journeys | Playwright | `tests/e2e` | Booking (storefront and wizard), success page, vouchers, workshops, contact, admin, member area, language and theme, navigation, mobile. The shared suite runs on Chromium, Firefox and WebKit; Pixel 7 and iPhone 15 run the dedicated touch journey `tests/e2e/mobile.spec.ts`, because phones get the Guided Wizard only and never show the desktop Express Shop (`ci.yml`, `e2e` matrix) |
-| Accessibility | Playwright, axe-core | `tests/a11y` | WCAG 2.x AA scans in all three themes (Cockpit Night, Brand Daylight, Clean Studio; `SCAN_THEMES` in `tests/a11y/support/scan-keys.ts`): every public route (English and Hebrew; Arabic on the main funnel), booking states, success, member, auth and 404 pages, keyboard paths, mobile and admin |
+| Unit / domain | Vitest, fast-check | `tests/unit` | Scheduler and gap optimiser, pricing, validation, Israel clock, Wix adapters & birthday provider, safe redirects, catalog and i18n integrity |
+| API integration | Vitest | `tests/integration` | Route handler contracts: slots, packages, Wix checkout/vouchers, contact, workshops, Ground School, refund requests, blog, reviews, members, body-byte caps |
+| Security | Vitest | `tests/security` | Authorization matrix, input fuzzing, error disclosure, secrets hygiene (including client bundle scan) |
+| Reliability | Vitest | `tests/reliability` | DST and midnight calendar edges |
+| Browser journeys | Playwright | `tests/e2e` | Booking (storefront and wizard), success page, vouchers, workshops, contact, member handoff, language and theme, navigation, mobile. The shared suite runs on Chromium, Firefox and WebKit; Pixel 7 and iPhone 15 run the dedicated touch journey `tests/e2e/mobile.spec.ts`, because phones get the Guided Wizard only and never show the desktop Express Shop (`ci.yml`, `e2e` matrix) |
+| Accessibility | Playwright, axe-core | `tests/a11y` | WCAG 2.x AA scans in all three themes (Cockpit Night, Brand Daylight, Clean Studio; `SCAN_THEMES` in `tests/a11y/support/scan-keys.ts`): every public route (English and Hebrew; Arabic on the main funnel), booking states, success, member/login, 404 pages, keyboard paths, and mobile |
 | Usability | Playwright | `tests/usability` | Hydration (including on a later day than the build), forms, i18n and RTL (including the member area in all seven languages), header theme switch and header fit in all seven languages, layout stability (CLS), reduced motion, page structure, responsive layout from 320 to 1280px |
-| Security (browser) | Playwright | `tests/security-web` | Response headers and CSP, access control, information disclosure, stored XSS |
+| Security (browser) | Playwright | `tests/security-web` | Response headers and CSP, access control, information disclosure |
 | Resilience | Playwright | `tests/resilience` | Slot loading and checkout under slow, failing and offline networks |
 | Visual | Playwright | `tests/visual` | Screenshot baselines for key pages |
 | Load smoke | autocannon | `tests/load/smoke.ts` | p99 latency budgets for the hot endpoints |
@@ -48,7 +48,7 @@ No secrets, Stripe account or Supabase project are needed. Every test runs in a 
 | `npm run test:a11y:baseline` | Re-records the accessibility baseline after a fix |
 | `npm run test:visual:update` | Re-records Linux screenshot baselines in the pinned Playwright Docker image. The build runs on a private copy inside the container; only the snapshots are copied back, as the whole `visual.spec.ts-snapshots` directory (`cp -R`), so run it **before** refreshing darwin baselines with `--update-snapshots=changed`: a darwin snapshot changed while the container is running is overwritten by the copy-back. |
 | `npm run test:load` / `test:lighthouse` | Starts a sandboxed server and runs the load smoke or Lighthouse |
-| `npm run docs:verify` / `docs:genesis` | Fails unless canonical [`GENESIS.md`](GENESIS.md) still covers every route, table, migration, environment variable, catalog price, domain function, module, component, test script and AGENTS.md invariant—and has a reviewed source fingerprint. Also runs in `test:all`, `test:quick` and CI. |
+| `npm run docs:verify` / `docs:genesis` | Fails unless canonical [`GENESIS.md`](GENESIS.md) still covers every route, environment variable, catalog price, domain function, module, component, test script and AGENTS.md invariant—and has a reviewed source fingerprint. Also runs in `test:all`, `test:quick` and CI. |
 | `tests/security/secrets-hygiene.test.ts` | Scans the production client bundle (`.next-test/static`, or `.next/static` when that is the only build) for server-only names and secret-shaped values. Without any build the bundle suite skips; the CI build job runs it with `REQUIRE_CLIENT_BUNDLE=1` right after `npm run test:build`, where a missing bundle fails. |
 | Git history secret scan | The `secret-scan` CI job uses Gitleaks to block secrets introduced by every pull request and `main` push. It extends provider rules with a Wix Headless API-key rule. [`security-history-audit.yml`](.github/workflows/security-history-audit.yml) is the separately owner-triggered full-history audit; historical findings require rotation and a reviewed remediation, never a broad allowlist. |
 | `npm run docs:genesis:stamp` | Re-stamps the canonical document after a human source review. Use only after verifying the code change is accurately reflected in `GENESIS.md`; CI rejects a stale fingerprint. The fingerprint hashes only files git would commit (tracked, or untracked and not ignored), so a stamp made locally matches the clean checkout CI verifies; git-ignored output such as `tests/perf/reports/` never affects it. |
@@ -67,29 +67,24 @@ npx playwright test --project=usability --ui      # interactive runner
 
 `tests/support/test-env.ts` is the single source of truth.
 
-- `SANDBOX_ENV` blanks every external secret (Stripe, Supabase, SendGrid, Google). An accidental `.env.local` can never leak into a test.
-- The test admin is `qa-admin` with a fixed test password, used by the Basic-auth guard.
-- Stripe is replaced per test: mocked (it records the sessions it would create), disabled, or failing. Webhooks are signed with a test secret through Stripe's own `generateTestHeaderString`.
-- The production store fails closed without Supabase. Browser test servers opt into the in-memory store with `ALLOW_IN_MEMORY_STORE=true` (`SERVER_SANDBOX_ENV`). Production never sets it.
-- Browser test servers also use a triple-gated `.next-test` marker to isolate their parallel synthetic failed-admin attempts; Vitest continues to exercise the actual rate-limit boundary and production never receives that marker.
+- `SANDBOX_ENV` blanks every external secret (Wix, SendGrid, Google). An accidental `.env.local` can never leak into a test.
+- Production routes fail closed without live Wix availability or SendGrid. Browser test servers opt into deterministic offline slots and simulated SendGrid with `ALLOW_IN_MEMORY_STORE=true` (`SERVER_SANDBOX_ENV`). Production never sets it.
+- Browser test servers also use a triple-gated `.next-test` marker (`SIMDREAM_TEST_RATE_LIMIT_BYPASS=true` + `ALLOW_IN_MEMORY_STORE=true` + `NEXT_DIST_DIR=.next-test`) so parallel Playwright journeys do not trip per-isolate rate limits; Vitest continues to exercise the actual rate-limit boundary and production never receives that marker.
 - `TZ` is pinned to `Asia/Jerusalem`, the business's time zone. Tests that go through the app harness (`tests/support/app.ts`) get a clock frozen at 2026-11-01 08:00 Israel time unless the test chooses another moment. `tests/support/vitest.setup.ts` restores real timers after every test, so a test that calls library code directly with a fixed date must pin the clock itself in a `beforeEach` (a `beforeAll` lasts for one test only): the slot engine closes departures that already left on today's date, and `wix-dynamic-availability.test.ts` broke `main` that way on its own date. Browser tests read live availability through `tests/e2e/pages/schedule-api.ts` instead of hardcoding dates.
 
 ### Writing a Vitest test
 
-`loadApp()` in `tests/support/app.ts` loads the real route handlers with a fresh store, a frozen clock and the chosen Stripe mode:
+`loadApp()` in `tests/support/app.ts` loads the real route handlers with a fresh in-memory rate limiter and a frozen clock:
 
 ```ts
-const app = await loadApp({ now: '2026-12-13T08:00:00+02:00', stripe: 'mocked' });
-const slot = await findOpenSlot(app, '2026-12-13', 30);
-const { POST } = await app.routes.checkout();
-const response = await POST(
-  apiRequest('/api/checkout', { body: bookingCheckoutBody({ bookingDate: '2026-12-13', startTime: slot.startTime }) })
-);
-expect((await readJson(response)).status).toBe(201);
-expect(app.checkoutSessions).toHaveLength(1);
+const app = await loadApp({ now: '2026-12-13T08:00:00+02:00' });
+const slot = await findOpenSlot(app, '2026-12-13', 60);
+const { GET } = await app.routes.slots();
+const response = await GET(new Request('http://localhost:3000/api/slots?date=2026-12-13&duration=60'));
+expect((await readJson(response)).status).toBe(200);
 ```
 
-Signed webhooks come from `signedWebhookRequest()` (`tests/support/stripe.ts`). `apiRequest`, `readJson` and `adminHeaders` are in `tests/support/http.ts`.
+`apiRequest` and `readJson` are in `tests/support/http.ts`.
 
 ### Writing a Playwright test
 
@@ -110,12 +105,9 @@ Import `test` and `expect` from `tests/support/e2e.ts`, or from the folder's `fi
 | Home route gate | `tests/usability/home-route-gate.spec.ts` | Six funnels in reading order as single links, in two groups led by Experiences and PRO. The painted geometry is read at 1024px and 1440px (English, Hebrew, Arabic), at 820px and on phones (English, Arabic). In seven languages and three themes, from 320px to 1920px, no heading, paragraph or readout may be wider than its own box, clipped by it or outside its card, and no card may leave the screen. Readout panels exist only on the two anchors; in each of the seven languages their labels and values equal the copy, words sit in the page direction and codes are isolated left-to-right; on Hebrew and Arabic pages the cards' labels, badges and link texts carry no letter-spacing. The anchors' corner tint sits in the inline-end corner and curves and fades toward the inside of the card in both writing directions. The stretched anchor keeps its readouts 24px above its link row. axe runs on the section in every theme and tone and must measure the contrast of the text, not skip it: the anchors' decorative corner tint (pinned at sky-500 5%) is hidden for the scan, and text that meets it must clear 4.5:1 with 7% to spare. |
 | First paint | `tests/usability/first-paint.spec.ts`, `tests/unit/language-bootstrap.test.ts` | With the client bundle blocked, a first-time or Hebrew visitor's body is visible at `DOMContentLoaded` (no `data-language-pending`); only a saved non-Hebrew language hides the hand-over, and the 3 s fail-safe reveals it. The state is read once with `page.evaluate`: a retrying `not.toHaveAttribute` would wait out the fail-safe and pass. |
 | Worker bundle | `scripts/wix-worker-guards.mjs` (run by `scripts/prepare-wix-worker.mjs`), `tests/unit/wix-worker-guards.test.ts` | `npm run wix:build` fails when the middleware bundles the `cookie` parser without esbuild's node-mode flag: every request with a Cookie header answered HTTP 500 on the Wix Worker (`@opennextjs/cloudflare` 1.20.18). |
-| Outbound deadlines and overlapped reads | `tests/unit/outbound-timeouts.test.ts`, `tests/unit/checkout-service-ports.test.ts`, `tests/unit/slots-route-wix-concurrency.test.ts`, `tests/unit/after-response.test.ts` | Reads carry a deadline and writes carry none; checkout starts the member and voucher reads during the slot check yet keeps the hold check first, the error order and the profile-then-booking order; `/api/slots` starts the efficiency read with the Wix reads; the voucher email runs after the response and the webhook's does not. |
-| Per-day bookings read | `tests/unit/store-bookings-by-date.test.ts` | Availability, duration availability, the efficiency report and the admin optimizer preview filter on `booking_date` in the database; `getBookings()` with no date still reads every booking; the in-memory store returns the same rows the scheduler kept. |
-| Admin lockout | `tests/unit/admin-guard.test.ts`, `tests/unit/rate-limit.test.ts` | From a trusted address that used up its failed attempts, the correct password gets the same 429 as a wrong one. It is accepted from another address, with attempts left, when the owner's username budget is spent by someone else, with no resolvable address, with no configured client-address header and when the lockout state cannot be read (logged). 40 valid requests and 40 requests with no `Authorization` header spend nothing. `peekRateLimit()` never consumes, reads only the open window by hashed subject with a deadline, and throws `RateLimitUnavailableError` on a read error or a malformed row. |
-| Wix checkout start throttle | `tests/unit/wix-checkout-start-throttle.test.ts` | The 31st booking lookup and the 11th subscription start from one address in ten minutes get 429 and make no Wix call; another address is unaffected; refused-by-validation requests are not counted; `unknown-client` gets the looser shared limit; a throttled subscription page navigation redirects to the contact page; without a limiter store the count runs in process and never answers 503. |
-| Identity provider by token shape | `tests/unit/request-auth.test.ts` | With Supabase configured, a token that is not a compact three-segment JWT (five segments, opaque, non-base64url characters, an empty segment) is never sent to Supabase and is verified by Wix; a JWT-shaped token is asked of Supabase first, and of Wix only when Supabase does not verify it. |
-| Supabase SDK on demand | `tests/unit/supabase-client-lazy.test.ts` | No file under `app/`, `components/` or `lib/` imports `@supabase/supabase-js` as a value except the server-only admin client; `loadSupabase()` resolves null without loading the SDK when Supabase is not configured, loads it on the first call, shares one client and retries after a failed load. |
+| Outbound deadlines and Wix concurrency | `tests/unit/outbound-timeouts.test.ts`, `tests/unit/slots-route-wix-concurrency.test.ts` | Idempotent outbound reads carry deadlines and mutating writes carry none; Wix-authoritative `/api/slots` overlaps Time Slots V2 and Bookings Reader V2 reads. |
+| Wix checkout start throttle | `tests/unit/wix-checkout-start-throttle.test.ts` | The 31st booking lookup and the 11th subscription start from one address in ten minutes get 429 and make no Wix call; another address is unaffected; refused-by-validation requests are not counted; `unknown-client` gets the looser shared limit; a throttled subscription page navigation redirects to the contact page. |
+| Wix member auth & lazy SDK | `tests/unit/request-auth.test.ts`, `tests/unit/wix-browser-boundary.test.ts`, `tests/unit/audit-fixes-round7.test.ts` | `request-auth.ts` validates Bearer tokens strictly through Wix Members; `@wix/sdk` loads lazily in browser member flows only when `hasStoredWixMemberSession()` confirms `refreshToken.role === 'MEMBER'` or sign-in/logout runs. |
 | Wix publish smoke | `ci.yml`, `wix-release.yml`, `wix-rollback.yml`; `tests/unit/wix-smoke-translated-article.test.ts` | After a publish the site is requested with a `Cookie` header and a translated blog article must carry its own canonical. The test keeps the article used by the check real. |
 | Agent guardrails | `.claude/hooks/block-main-commit.sh`, `tests/unit/block-main-commit-hook.test.ts` | The hook blocks a commit whose target repository is on `main`; it ignores words in messages and heredocs and allows what it cannot resolve (`.githooks/pre-commit` is the backstop). Nine cases against real temporary repositories. |
 | Load | `tests/load/smoke.ts` | p99 budgets from a measured baseline. `LOAD_BUDGET_SCALE=0.5` tightens them. Never raise them to hide a regression. |
@@ -187,11 +179,8 @@ These are coverage gaps the framework review found that are not yet closed. Each
 
 | ID | Gap |
 | --- | --- |
-| GAP-4 | Production database defences are untested against real Postgres: the `EXCLUDE` overlap constraint, `redeem_gift_voucher`, the `23P01` → 409 mapping, durable `consume_rate_limit`, and migrations 001–005. This needs a Postgres service container. |
-| GAP-6 | Admin back-office mutations (reschedule, cancel, voucher actions) aren't exercised in a browser |
-| GAP-7 | Signed-in member journeys (dashboard, receipts, auth callback, password reset) have no browser coverage |
-| GAP-8 | No resilience tests for the success page's polling of the payment status |
-| GAP-9 | Transactional email rendering (escaping, recipient routing, no PII in logs) is untested |
+| GAP-7 | Signed-in Wix Site Member journeys (`/wix/members/callback`, `/dashboard` with live Wix Calendar/Plans) have no live OAuth browser coverage in sandboxed CI |
+| GAP-9 | Transactional email rendering (escaping, recipient routing, no PII in logs) is only partly covered |
 | GAP-11 | No browser checks that booked slots stay hidden (open slots only), storefront/wizard parity or the Friday/Saturday grids (AGENTS.md §4) |
 | GAP-12 | The `/pro` page content required by AGENTS.md §2 is unverified |
 | GAP-13 | The SEO and metadata contract is only partly tested: `tests/unit/route-coverage.test.ts` (sitemap vs `app/(public)` pages and `noindex`), `tests/unit/llms-txt.test.ts` (generated `public/llms.txt`) and `tests/unit/blog-structured-data.test.ts` (article `BlogPosting`/`BreadcrumbList`) exist; canonical URLs, hreflang, OpenGraph and the global JSON-LD graph are still unverified |
