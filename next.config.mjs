@@ -26,13 +26,15 @@ const nextConfig = {
   poweredByHeader: false,
   // Lets a test build go to a separate folder (NEXT_DIST_DIR) without disturbing .next.
   distDir: process.env.NEXT_DIST_DIR || '.next',
-  // Propagate sandboxed test/local runtime detection into client bundles so browser
+  // Propagate sandboxed test/local runtime mode into client bundles so browser
   // Wix client config matches SSR and never falls back to the live staging appId.
   env: {
     NEXT_PUBLIC_SANDBOX_RUNTIME:
-      process.env.ALLOW_IN_MEMORY_STORE === 'true' || process.env.NEXT_DIST_DIR === '.next-test'
-        ? 'true'
-        : '',
+      process.env.NEXT_DIST_DIR === '.next-test'
+        ? 'test'
+        : process.env.ALLOW_IN_MEMORY_STORE === 'true'
+          ? 'local'
+          : '',
   },
   // No remote image hosts are allowed. The site renders no remote images, and a
   // wildcard turned /_next/image into an optimizer proxy for any HTTPS host.

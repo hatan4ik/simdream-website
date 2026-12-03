@@ -10,18 +10,25 @@ export function wixMemberOAuthStorageKey(): string {
   return WIX_MEMBER_OAUTH_DATA_KEY;
 }
 
-const isSandboxedTestRuntime =
-  process.env.NEXT_PUBLIC_SANDBOX_RUNTIME === 'true' ||
-  process.env.ALLOW_IN_MEMORY_STORE === 'true' ||
-  process.env.NEXT_DIST_DIR === '.next-test';
+const TEST_SANDBOX_WIX_CLIENT_ID = '00000000-0000-4000-8000-000000000000';
+
+const sandboxMode =
+  process.env.NEXT_PUBLIC_SANDBOX_RUNTIME ||
+  (process.env.NEXT_DIST_DIR === '.next-test'
+    ? 'test'
+    : process.env.ALLOW_IN_MEMORY_STORE === 'true'
+      ? 'local'
+      : '');
 
 const clientId =
   process.env.NEXT_PUBLIC_WIX_CLIENT_ID ||
-  (!isSandboxedTestRuntime &&
-  process.env.NODE_ENV === 'production' &&
-  typeof wixManagedProject.appId === 'string'
-    ? wixManagedProject.appId
-    : undefined);
+  (sandboxMode === 'test'
+    ? TEST_SANDBOX_WIX_CLIENT_ID
+    : sandboxMode === 'local'
+      ? undefined
+      : process.env.NODE_ENV === 'production' && typeof wixManagedProject.appId === 'string'
+        ? wixManagedProject.appId
+        : undefined);
 
 /** Public Wix client-id resolved for the browser without importing `@wix/sdk`. */
 export function getWixBrowserClientId(): string | undefined {

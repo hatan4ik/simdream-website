@@ -118,17 +118,23 @@ describe('Round-8 audit fixes (#0–#11)', () => {
     });
   });
 
-  it('#6: member-client-config suppresses fallback appId when NEXT_PUBLIC_SANDBOX_RUNTIME is true', async () => {
+  it('#6: member-client-config never leaks live staging appId in local or test sandbox builds', async () => {
     vi.resetModules();
     vi.stubEnv('NODE_ENV', 'production');
     vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
     vi.stubEnv('ALLOW_IN_MEMORY_STORE', '');
     vi.stubEnv('NEXT_DIST_DIR', '');
-    vi.stubEnv('NEXT_PUBLIC_SANDBOX_RUNTIME', 'true');
+    vi.stubEnv('NEXT_PUBLIC_SANDBOX_RUNTIME', 'local');
 
-    const { getWixBrowserClientId, isWixBrowserClientConfigured } = await import('@/lib/wix/member-client-config');
-    expect(getWixBrowserClientId()).toBeUndefined();
-    expect(isWixBrowserClientConfigured()).toBe(false);
+    const localCfg = await import('@/lib/wix/member-client-config');
+    expect(localCfg.getWixBrowserClientId()).toBeUndefined();
+    expect(localCfg.isWixBrowserClientConfigured()).toBe(false);
+
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_SANDBOX_RUNTIME', 'test');
+    const testCfg = await import('@/lib/wix/member-client-config');
+    expect(testCfg.getWixBrowserClientId()).toBe('00000000-0000-4000-8000-000000000000');
+    expect(testCfg.isWixBrowserClientConfigured()).toBe(true);
   });
 
   it('#7: proxy sets X-Robots-Tag noindex on *.wix-site-host.com previews and omits it on simdream.co.il', async () => {
