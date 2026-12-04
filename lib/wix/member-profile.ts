@@ -10,6 +10,7 @@ import type { UserProfile } from '@/types';
  */
 export interface WixMemberProfile {
   id: string;
+  contactId?: string;
   email?: string;
   emailVerified: boolean;
   fullName?: string;
@@ -20,6 +21,7 @@ export interface WixMemberProfile {
 interface WixMemberValue {
   _id?: unknown;
   id?: unknown;
+  contactId?: unknown;
   loginEmail?: unknown;
   loginEmailVerified?: unknown;
   profile?: { nickname?: unknown; firstName?: unknown; lastName?: unknown };
@@ -64,8 +66,10 @@ export function readWixMemberProfile(member: unknown): WixMemberProfile | null {
   const nickname = stringValue(value.profile?.nickname);
   const fullName = nickname ?? ([firstName, lastName].filter(Boolean).join(' ') || undefined);
 
+  const contactId = stringValue(value.contactId);
   return {
     id,
+    ...(contactId ? { contactId } : {}),
     email,
     emailVerified: value.loginEmailVerified === true,
     fullName,

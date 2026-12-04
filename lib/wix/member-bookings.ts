@@ -1,13 +1,19 @@
 import 'server-only';
 
+import { normalizeMemberEmail, type VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { ISRAEL_TIME_ZONE, israelWallClock } from '@/lib/scheduler/israel-clock';
 import type { Booking } from '@/types';
+import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
+import { wixServiceIdFor } from './catalog';
 
 const WIX_MEMBER_EVENTS_URL = 'https://www.wixapis.com/calendar/v3/events/memberId';
 const WIX_TIME_ZONE = ISRAEL_TIME_ZONE;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const pad2 = (value: number) => String(value).padStart(2, '0');
+
+export type WixMemberBookingScope = Pick<VerifiedMemberIdentity, 'id' | 'email' | 'emailVerified' | 'contactId'>;
 
 interface WixCalendarEvent {
   id?: unknown;
@@ -22,6 +28,26 @@ interface WixCalendarEventsResponse {
   events?: WixCalendarEvent[];
 }
 
+interface WixExtendedBookingItem {
+  booking?: {
+    id?: unknown;
+    status?: unknown;
+    startDate?: unknown;
+    endDate?: unknown;
+    createdDate?: unknown;
+    createdBy?: { memberId?: unknown };
+    contactDetails?: { contactId?: unknown; email?: unknown };
+    bookedEntity?: {
+      title?: unknown;
+      slot?: { serviceId?: unknown; startDate?: unknown; endDate?: unknown };
+    };
+  };
+}
+
+interface WixExtendedBookingsResponse {
+  extendedBookings?: WixExtendedBookingItem[];
+}
+
 function localDateTimeInIsrael(date: Date): string {
   const c = israelWallClock(date);
   return `${String(c.year).padStart(4, '0')}-${pad2(c.month)}-${pad2(c.day)}T${pad2(c.hour)}:${pad2(c.minute)}:${pad2(c.second)}`;
@@ -34,6 +60,121 @@ function dateParts(value: unknown): { date: string; time: string; timestamp: num
   const [year, month, day] = match[1].split('-').map(Number);
   const [hour, minute] = match[2].split(':').map(Number);
   return { date: match[1], time: match[2], timestamp: Date.UTC(year, month - 1, day, hour, minute) };
+}
+
+function isoDatePartsInIsrael(value: unknown): { date: string; time: string; timestamp: number } | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const parsed = new Date(value);
+  const timestamp = parsed.getTime();
+  if (Number.isNaN(timestamp)) return null;
+  const c = israelWallClock(parsed);
+  return {
+    date: `${String(c.year).padStart(4, '0')}-${pad2(c.month)}-${pad2(c.day)}`,
+    time: `${pad2(c.hour)}:${pad2(c.minute)}`,
+    timestamp,
+  };
+}
+
+function packageByServiceId(): Map<string, { id: string; title: string }> {
+  const map = new Map<string, { id: string; title: string }>();
+  for (const pkg of SIMULATOR_PACKAGES) {
+    const serviceId = wixServiceIdFor(pkg.id);
+    if (serviceId) map.set(serviceId, { id: pkg.id, title: pkg.title });
+  }
+  return map;
+}
+
+function isOwnedByVerifiedMember(
+  booking: NonNullable<WixExtendedBookingItem['booking']>,
+  member: WixMemberBookingScope
+): boolean {
+  if (member.contactId && typeof booking.contactDetails?.contactId === 'string' && booking.contactDetails.contactId === member.contactId) {
+    return true;
+  }
+  if (typeof booking.contactDetails?.email === 'string' && normalizeMemberEmail(booking.contactDetails.email) === normalizeMemberEmail(member.email)) {
+    return true;
+  }
+  if (typeof booking.createdBy?.memberId === 'string' && booking.createdBy.memberId === member.id) {
+    return true;
+  }
+  return false;
+}
+
+async function listMemberExtendedBookings(member: WixMemberBookingScope): Promise<{ bookings: Booking[]; ok: boolean }> {
+  const filters: Record<string, unknown>[] = [];
+  if (member.contactId) {
+    filters.push({ 'booking.contactDetails.contactId': { $eq: member.contactId } });
+  }
+  const rawEmail = member.email.trim();
+  const normalizedEmail = normalizeMemberEmail(rawEmail);
+  if (normalizedEmail) {
+    filters.push({ 'booking.contactDetails.email': { $eq: normalizedEmail } });
+    if (rawEmail !== normalizedEmail) {
+      filters.push({ 'booking.contactDetails.email': { $eq: rawEmail } });
+    }
+  }
+  if (member.id) {
+    filters.push({ 'booking.createdBy.memberId': { $eq: member.id } });
+  }
+  if (filters.length === 0) return { bookings: [], ok: false };
+
+  const settled = await Promise.allSettled(filters.map((filter) => queryWixExtendedBookings(filter, 100)));
+  const packages = packageByServiceId();
+  const seen = new Set<string>();
+  const bookings: Booking[] = [];
+  let anySucceeded = false;
+
+  for (const result of settled) {
+    if (result.status !== 'fulfilled') continue;
+    anySucceeded = true;
+    const payload = result.value as WixExtendedBookingsResponse | null;
+    const items = Array.isArray(payload?.extendedBookings) ? payload.extendedBookings : [];
+    for (const item of items) {
+      const booking = item?.booking;
+      if (!booking || !isOwnedByVerifiedMember(booking, member)) continue;
+      const id = typeof booking.id === 'string' ? booking.id : '';
+      const rawStatus = typeof booking.status === 'string' ? booking.status.toUpperCase() : '';
+      // Skip transient unpaid checkout drafts (`CREATED`) so abandoned carts never appear as booked flights.
+      if (!id || seen.has(id) || !rawStatus || rawStatus === 'CREATED') continue;
+      const startIso = booking.startDate ?? booking.bookedEntity?.slot?.startDate;
+      const endIso = booking.endDate ?? booking.bookedEntity?.slot?.endDate;
+      const start = isoDatePartsInIsrael(startIso);
+      const end = isoDatePartsInIsrael(endIso);
+      if (!start || !end) continue;
+      seen.add(id);
+
+      const serviceId = typeof booking.bookedEntity?.slot?.serviceId === 'string' ? booking.bookedEntity.slot.serviceId : '';
+      const mappedPkg = serviceId ? packages.get(serviceId) : undefined;
+      const entityTitle = typeof booking.bookedEntity?.title === 'string' ? booking.bookedEntity.title.trim() : '';
+      const durationMinutes = Math.max(0, Math.round((end.timestamp - start.timestamp) / 60_000));
+      const isCancelled = rawStatus === 'CANCELED' || rawStatus === 'CANCELLED' || rawStatus === 'DECLINED';
+      bookings.push({
+        id,
+        source: 'wix',
+        bookingReference: `WIX-${id.slice(0, 8).toUpperCase()}`,
+        packageId: mappedPkg?.id ?? 'wix-booking',
+        packageTitle: mappedPkg?.title ?? (entityTitle || 'Sim Dream flight session'),
+        durationMinutes,
+        bookingDate: start.date,
+        startTime: start.time,
+        endTime: end.time,
+        pilotName: 'Wix member',
+        pilotEmail: '',
+        pilotPhone: '',
+        experienceLevel: 'beginner',
+        addons: [],
+        subtotalIls: 0,
+        discountIls: 0,
+        totalIls: 0,
+        status: isCancelled ? 'cancelled' : 'confirmed',
+        paymentStatus: 'pending',
+        paymentMethod: 'desk',
+        createdAt: typeof booking.createdDate === 'string' ? booking.createdDate : typeof startIso === 'string' ? startIso : `${start.date}T${start.time}:00`,
+      });
+    }
+  }
+
+  return { bookings, ok: anySucceeded };
 }
 
 async function listEventsInRange(
@@ -57,15 +198,7 @@ async function listEventsInRange(
   return Array.isArray(payload.events) ? payload.events : [];
 }
 
-/**
- * Returns only the signed-in Wix member's appointments. Calendar events are
- * Wix's authority for session timing; we never recreate price, payment, or
- * customer data from client-side input.
- */
-export async function listWixMemberBookings(
-  accessToken: string,
-  now = new Date()
-): Promise<Booking[]> {
+async function listCalendarMemberBookings(accessToken: string, now: Date): Promise<Booking[]> {
   const midFuture = new Date(now.getTime() + 185 * DAY_MS);
   const [past, futureNear, futureFar] = await Promise.all([
     listEventsInRange(accessToken, new Date(now.getTime() - 364 * DAY_MS), now),
@@ -114,5 +247,42 @@ export async function listWixMemberBookings(
       createdAt: typeof event.start?.utcDate === 'string' ? event.start.utcDate : `${start.date}T${start.time}:00`,
     });
   }
-  return bookings.sort((a, b) => `${a.bookingDate}${a.startTime}`.localeCompare(`${b.bookingDate}${b.startTime}`));
+  return bookings;
+}
+
+/**
+ * Returns only the signed-in Wix member's appointments. Combines Wix Bookings
+ * Reader V2 (for bookings linked by verified contactId, email, or createdBy.memberId)
+ * with Wix Calendar V3 (`memberId/me`), deduplicating by ID and Israel slot window.
+ */
+export async function listWixMemberBookings(
+  accessToken: string,
+  now = new Date(),
+  member?: WixMemberBookingScope
+): Promise<Booking[]> {
+  const canQueryReader = Boolean(member?.emailVerified && hasWixBookingsReaderCredentials());
+  const [readerResult, calendarResult] = await Promise.all([
+    canQueryReader && member ? listMemberExtendedBookings(member) : Promise.resolve({ bookings: [], ok: false }),
+    listCalendarMemberBookings(accessToken, now).then(
+      (bookings) => ({ bookings, ok: true as const }),
+      (error: unknown) => ({ bookings: [] as Booking[], ok: false as const, error })
+    ),
+  ]);
+
+  if (!calendarResult.ok && !readerResult.ok) {
+    throw calendarResult.error instanceof Error ? calendarResult.error : new Error('Wix member calendar is unavailable.');
+  }
+
+  const seenIds = new Set<string>();
+  const seenSlots = new Set<string>();
+  const merged: Booking[] = [];
+  for (const booking of [...readerResult.bookings, ...calendarResult.bookings]) {
+    const slotKey = `${booking.bookingDate}|${booking.startTime}|${booking.endTime}`;
+    if (seenIds.has(booking.id) || seenSlots.has(slotKey)) continue;
+    seenIds.add(booking.id);
+    seenSlots.add(slotKey);
+    merged.push(booking);
+  }
+
+  return merged.sort((a, b) => `${a.bookingDate}${a.startTime}`.localeCompare(`${b.bookingDate}${b.startTime}`));
 }

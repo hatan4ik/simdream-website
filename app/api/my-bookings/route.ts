@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     if (!accessToken) {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE });
     }
-    return NextResponse.json(await listWixMemberBookings(accessToken), {
+    return NextResponse.json(await listWixMemberBookings(accessToken, new Date(), authenticated), {
       headers: PRIVATE_NO_STORE,
     });
   } catch (error) {
