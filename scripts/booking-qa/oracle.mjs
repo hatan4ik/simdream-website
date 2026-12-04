@@ -82,7 +82,6 @@ export function violations(date, pkg, start, bookings) {
 }
 // Free windows between bookings and the minutes that no sequence of products (15 min apart) can use
 export function gaps(date, bookings) {
-  const h = hours(date, 'pkg-discovery-30');
   const sizes = dow(date) <= 2 ? [30, 45, 60, 90, 120] : [30, 60, 90, 120];
   return windows(date, 'pkg-discovery-30', bookings).map((w) => {
     const lo = w.left ? w.left.e + 15 : w.from, hi = w.right ? w.right.s - 15 : w.to;

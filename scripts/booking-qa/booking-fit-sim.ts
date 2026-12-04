@@ -262,7 +262,6 @@ const SCALES = (process.env.SCALES ?? '1,2,3,5').split(',').map(Number);
 const POLICIES = (process.env.POLICIES ?? 'raster,today,today+guard,today+upsell,today+yield,bench').split(',') as (Policy | 'bench')[];
 const acc = (a: DayResult, b: DayResult) => { for (const k of Object.keys(a) as (keyof DayResult)[]) a[k] += b[k]; };
 const zero = (): DayResult => ({ n: 0, sold: 0, rev: 0, minutes: 0, reserved: 0, lost: 0, lostRev: 0, upgrades: 0, primeMin: 0 });
-const WEEK_W = BASE_PER_DAY; // weight a weekday by how many days of that kind exist (1 each per week)
 
 const out = { assumptions: { TOL, REPS, dispersionK: DISPERSION_K, basePerDay: BASE_PER_DAY.map((x) => +x.toFixed(2)), mixNonPromo, promoWeekly, nonPromoWeekly }, results: [] as Record<string, unknown>[] };
 const t0 = Date.now();
