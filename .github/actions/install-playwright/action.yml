@@ -1,5 +1,5 @@
 name: Install Playwright browser with resilient Ubuntu APT mirror
-description: Configures DNS and switches away from throttled azure.archive.ubuntu.com mirrors before installing Playwright and OS dependencies.
+description: Configures DNS and uses Canonical Ubuntu mirrors instead of throttled azure.archive.ubuntu.com before installing Playwright and OS dependencies.
 
 inputs:
   browser:
@@ -9,7 +9,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Configure reliable package mirror DNS and APT fallback
+    - name: Configure reliable package mirror DNS and Canonical APT mirror
       shell: bash
       run: |
         set -euo pipefail
@@ -20,18 +20,12 @@ runs:
         printf "nameserver 8.8.8.8\nnameserver 1.1.1.1\nnameserver 168.63.129.16\n" | sudo tee /etc/resolv.conf >/dev/null || true
         printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99ci-network >/dev/null || true
 
-        probe="$(curl -sS --max-time 3 -r 0-524287 -o /dev/null -w '%{http_code} %{speed_download}' http://azure.archive.ubuntu.com/ubuntu/ls-lR.gz 2>/dev/null || true)"
-        code="${probe%% *}"
-        speed="${probe##* }"
-        if ! awk -v c="${code:-0}" -v s="${speed:-0}" 'BEGIN { exit !((c == 200 || c == 206) && s + 0 >= 500000) }'; then
-          echo "azure.archive.ubuntu.com probe unhealthy (HTTP ${code:-0}, ${speed:-0} B/s); switching APT to archive.ubuntu.com"
-          if [ -f /etc/apt/apt-mirrors.txt ]; then
-            printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://us.archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://security.ubuntu.com/ubuntu/\tpriority:3\n' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
-          fi
-          sudo sed -i 's|http://azure\.archive\.ubuntu\.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
-        else
-          echo "azure.archive.ubuntu.com probe healthy (HTTP ${code}, ${speed} B/s)"
+        # azure.archive.ubuntu.com/ubuntu/pool/ throttles ubuntu-26.04 downloads to ~40 KB/s
+        # even when metadata probes look fast; always prefer Canonical's mirrors.
+        if [ -f /etc/apt/apt-mirrors.txt ]; then
+          printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://us.archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://security.ubuntu.com/ubuntu/\tpriority:3\n' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
         fi
+        sudo sed -i 's|http://azure\.archive\.ubuntu\.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
 
     - name: Install Playwright browser and OS dependencies
       shell: bash
@@ -42,11 +36,13 @@ runs:
         if timeout --kill-after=15s 8m npx playwright install --with-deps "$PLAYWRIGHT_BROWSER"; then
           exit 0
         fi
-        echo "Initial Playwright install failed or timed out; forcing archive.ubuntu.com mirror and retrying..."
+        echo "Initial Playwright install failed or timed out; releasing root apt-get, switching to us.archive.ubuntu.com, and retrying..."
+        sudo pkill -TERM -x apt-get 2>/dev/null || true
+        sleep 2
+        sudo pkill -KILL -x apt-get 2>/dev/null || true
         sudo dpkg --configure -a || true
         if [ -f /etc/apt/apt-mirrors.txt ]; then
-          printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://us.archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://security.ubuntu.com/ubuntu/\tpriority:3\n' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          printf 'http://us.archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://security.ubuntu.com/ubuntu/\tpriority:3\n' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
         fi
-        sudo sed -i 's|http://azure\.archive\.ubuntu\.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
         sleep 3
         timeout --kill-after=15s 10m npx playwright install --with-deps "$PLAYWRIGHT_BROWSER"
