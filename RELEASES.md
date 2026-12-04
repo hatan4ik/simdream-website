@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.42.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.2) — 2026-12-04
+
+#### Bug Fixes
+
+- **qa:** resolve all 10 CodeQL alerts in scripts/booking-qa (#457) (de25178)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.2).
+
 ### [v1.42.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.1) — 2026-12-04
 
 #### Bug Fixes

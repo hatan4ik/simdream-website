@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.2](https://github.com/hatan4ik/simdream-website/compare/v1.42.1...v1.42.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* **qa:** resolve all 10 CodeQL alerts in scripts/booking-qa ([#457](https://github.com/hatan4ik/simdream-website/issues/457)) ([de25178](https://github.com/hatan4ik/simdream-website/commit/de251780e262b37cf551f9eb6056f91f67e88d4e))
+
 ## [1.42.1](https://github.com/hatan4ik/simdream-website/compare/v1.42.0...v1.42.1) (2026-12-04)
 
 
