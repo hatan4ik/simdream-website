@@ -22,8 +22,6 @@ export {
   type StoredRefundRequest,
 } from './refund-service';
 export {
-  refundLookupSchema,
   refundSubmissionSchema,
-  type RefundLookupRequest,
   type RefundSubmission,
 } from './refund-schema';

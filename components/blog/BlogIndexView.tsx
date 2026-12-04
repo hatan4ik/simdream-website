@@ -188,7 +188,7 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
       </header>
 
       {/* Interactive Blog Catalog */}
-      <main className="space-y-12">
+      <div className="space-y-12">
         {/* Featured Spotlight Article */}
       {selectedCategory === 'all' && !searchQuery && featuredPost && (
         <section aria-label={copy.featuredBadge}>
@@ -285,7 +285,7 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
           </div>
         )}
       </section>
-      </main>
+      </div>
     </div>
   );
 }

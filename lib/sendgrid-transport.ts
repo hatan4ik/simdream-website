@@ -13,8 +13,6 @@ export function isSendgridConfiguredNow(): boolean {
   return Boolean(configuredSendgridApiKey());
 }
 
-export const isSendgridConfigured = isSendgridConfiguredNow();
-
 export function escapeHtml(value: string | number): string {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -48,7 +46,7 @@ export async function sendSendgridMail(message: SendgridMailMessage): Promise<vo
   const payload: Record<string, unknown> = {
     personalizations: [{ to: [{ email: message.to }] }],
     from: { email: message.from },
-    subject: message.subject,
+    subject: message.subject.replace(/[\r\n]+/g, ' ').trim(),
     content,
   };
   if (message.replyTo) payload.reply_to = { email: message.replyTo };

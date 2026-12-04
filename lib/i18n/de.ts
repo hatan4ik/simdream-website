@@ -18,10 +18,7 @@ export const germanTranslations = {
     bookFlight: 'Flug buchen',
     bookFlightShort: 'Buchen',
     pilotLogin: 'Piloten-Login',
-    pilotMode: 'Pilotenmodus',
-    adminMode: 'Admin-Modus',
     logbook: 'Flugbuch & Buchungen',
-    adminBoard: 'Admin-Dispositionsboard',
     logout: 'Abmelden',
   },
   uiTheme: {
@@ -34,12 +31,6 @@ export const germanTranslations = {
     toneSquadron: 'Staffel-Mittelblau',
     toneLabel: 'Nachtpalette',
     switchToneLabel: 'Cockpit-Nachtpalette wechseln',
-  },
-  metar: {
-    statusReady: 'SIM 1: STARTKLAR',
-    aircraft: 'BOEING 737 MAX 8',
-    tower: 'LLBG TWR 118.100',
-    nextSlot: 'Nächster freier Slot: Heute 18:30',
   },
   hero: {
     badge: 'FLUGDECK TEL AVIV • 1:1 BOEING 737 MAX 8',
@@ -127,56 +118,6 @@ export const germanTranslations = {
     step3Number: '03',
     step3Title: 'Persönliches Missions-Debriefing',
     step3Desc: 'Besprechen Sie Ihre Anflüge und Flugleistung gemeinsam mit Ihrem Kapitäns-Instruktor und reflektieren Sie Ihre Zeit am Steuer.',
-  },
-  simulator: {
-    pageBadge: 'ÜBER SIM DREAM ISRAEL',
-    pageTitle: 'Über Sim Dream & das Boeing 737 Erlebnis',
-    pageSubtitle:
-      'Ein authentisches Boeing 737 Flugdeck im Maßstab 1:1 im Herzen von Tel Aviv – 1-zu-1 betreut von Verkehrspiloten.',
-    visualsTitle: 'Flugdeck-Umgebung',
-    visualsDesc:
-      'Eine immersive Boeing 737 Cockpit-Umgebung richtet den vollen Fokus auf den Flug, die Verfahren und das direkte Steuererlebnis.',
-    controlsTitle: 'Gekoppelte Steuersäulen',
-    controlsDesc:
-      'Sowohl Kapitäns- als auch Co-Piloten-Steuersäulen sind mechanisch gekoppelt und verfügen über eine dynamische Steuerkraftsimulation, die den aerodynamischen Höhen- und Querruderwiderstand geschwindigkeitsabhängig nachbildet.',
-    visualsProjectors: 'Immersive Flugdeck-Umgebung',
-    visualsWarp: 'Authentische Cockpit-Sichtachsen und Bedienelemente',
-    visualsShadows: 'Dynamische Tag-/Nacht- und Wetterbedingungen',
-    prosimTitle: 'Integrierte Boeing 737 Avionik',
-    prosimDesc:
-      'Vollständige Boeing 737 Systemlogik, Hydraulikkreise, elektrische Busse, Kabinendruck, Zapfluft und duale FMC-Kopplung mit weltweiten AIRAC-Navigationsdaten.',
-    prosimDisplays: 'Große 15,1"-Displays (PFD/ND/EICAS)',
-    prosimTcas: 'Vollständige TCAS-II-Ausweichempfehlungen & EGPWS-Bodenwarnung',
-    prosimFmc: 'Duale FMC-Kopplung mit weltweiten AIRAC-Zyklusdaten',
-    controlsColumns: 'Mechanisch gekoppelte Steuersäulen mit dynamischen Nick- & Rollkräften',
-    controlsRudders: 'Aktive Kapitäns- & FO-Seitenruderpedale mit differenziellen Fußbremsen',
-    controlsShaker: 'Authentische Stick-Shaker-Motoren zur taktilen Strömungsabrisswarnung',
-    tableBadge: 'SIM DREAM FLUGDECK',
-    tableTitle: 'Detaillierte Cockpit-Spezifikationen',
-    tableSubtitle: 'Geschlossene Boeing 737 Cockpit-Umgebung im Maßstab 1:1',
-    thComponent: 'KOMPONENTE',
-    thHardware: 'KONFIGURATION',
-    thFunctionality: 'FUNKTION & INTEGRATION',
-    rowMcpTitle: 'MCP & EFIS Bedienfelder',
-    rowMcpHw: '1:1 Autopilot-Bedienfeld',
-    rowMcpDesc:
-      'Vollständiges Autopilot-Mode-Control-Panel mit optischen Drehgebern, elektromagnetischer Entkopplung, Querneigungsbegrenzer und beleuchteten dualen EFIS-Einheiten.',
-    rowFmcTitle: 'Flight Management Computer (FMC)',
-    rowFmcHw: 'Duale taktile CDU-Einheiten',
-    rowFmcDesc:
-      'Farb-LCD-Bildschirme mit taktilen alphanumerischen Tastaturen für Routenprogrammierung, SID/STAR-Auswahl, Leistungsberechnung und V-Geschwindigkeiten.',
-    rowThrottleTitle: 'Motorisierter Schubhebelquadrant',
-    rowThrottleHw: 'Motorisierter B737 MAX TQ',
-    rowThrottleDesc:
-      'Zwei motorisierte Schubhebel mit A/T-Disconnect-Tasten, TO/GA-Schaltern, motorisierten Trimmrädern mit Drehanzeige und Klappenrasten (1 bis 40).',
-    rowOverheadTitle: 'Overhead-Panel (FWD & AFT)',
-    rowOverheadHw: 'Hinterleuchtetes Panel im Originalmaßstab',
-    rowOverheadDesc:
-      'Vollständige Elektrik-, Pneumatik-, Treibstoff-, Klimaanlagen-, Druckkabinen-, IRS-Ausrichtungs- und APU-Startschalter mit warmer Boeing-Bernsteinbeleuchtung.',
-    rowIosTitle: 'Instructor Operating Station (IOS)',
-    rowIosHw: 'Duale Touchscreen-Konsole',
-    rowIosDesc:
-      'Ermöglicht Instruktoren das sofortige Positionieren auf jeder Piste oder jedem Anflugpunkt weltweit sowie das Einspielen von Scherwinden, Fallböen, Triebwerksausfällen und Telemetrie-Tracking.',
   },
   experiences: {
     badge: 'WÄHLEN SIE IHREN FLUG',
@@ -384,12 +325,6 @@ export const germanTranslations = {
       description:
         'Tiefer Einstieg mit Ihrem Instruktor in die Boeing 737 MAX FMC-Flugcomputerprogrammierung, Routenplanung, V-Geschwindigkeiten und Anflugkarten.',
     },
-  },
-  experienceLevels: {
-    beginner: 'Erstflieger (Keine Flugerfahrung)',
-    enthusiast: 'Flugsimulator-Fan (PC-Sim-Erfahrung)',
-    student: 'Flugschüler (PPL in Ausbildung)',
-    commercial: 'Berufs- / ATPL-Pilot (Screening- oder Check-Vorbereitung)',
   },
   booking: {
     slotsLoadError: 'Die Abflugzeiten für dieses Datum konnten nicht geladen werden.',
@@ -852,23 +787,6 @@ export const germanTranslations = {
       demoUnavailable:
         'Der Demo-Zugang ist nur verfügbar, wenn keine lokale Authentifizierung konfiguriert ist.',
     },
-    auth: {
-      authNotConfigured: 'Die Mitglieder-Authentifizierung ist nicht konfiguriert.',
-      invalidCredentials: 'E-Mail-Adresse oder Passwort ist falsch.',
-      emailNotConfirmed: 'Bitte bestätigen Sie vor der Anmeldung Ihre E-Mail-Adresse.',
-      registrationNotConfigured: 'Die Mitgliederregistrierung ist noch nicht konfiguriert.',
-      passwordTooShort: 'Verwenden Sie ein Passwort mit mindestens 12 Zeichen.',
-      signupFailed: 'Das Mitgliederprofil konnte nicht erstellt werden. Bitte versuchen Sie es erneut.',
-      confirmEmailToActivate:
-        'Prüfen Sie Ihr E-Mail-Postfach, um Ihre Adresse zu bestätigen und Ihr Profil zu aktivieren.',
-      socialAuthNotConfigured: 'Die Mitglieder-Authentifizierung ist noch nicht konfiguriert.',
-      providerUnavailable:
-        'Die Anmeldung mit {provider} ist nicht verfügbar. Nutzen Sie bitte E-Mail oder versuchen Sie es später erneut.',
-      recoveryNotConfigured: 'Die Passwort-Wiederherstellung ist noch nicht konfiguriert.',
-      recoveryFailed: 'Wir konnten keine Wiederherstellungs-E-Mail senden. Bitte versuchen Sie es später erneut.',
-      recoveryEmailSent:
-        'Falls ein Konto für diese E-Mail existiert, ist ein Wiederherstellungslink unterwegs.',
-    },
     dashboard: {
       signInTitle: 'Melden Sie sich in Ihrem Flight Deck an',
       signInSubtitle:
@@ -934,38 +852,7 @@ export const germanTranslations = {
       logbook: 'Flugbuch & Missionen',
       bookNewMission: 'Neue Flugmission buchen',
       voucherPortal: 'Geschenkgutschein-Portal',
-      adminBoard: 'Admin-Dispositionsboard',
       signOut: 'Abmelden',
-    },
-    callback: {
-      loadingFallback: 'Sichere Mitglieder-Anmeldung wird abgeschlossen…',
-      preparingTitle: 'Ihr Flight Deck wird vorbereitet',
-      preparingDescription: 'Ihr Mitgliederprofil und Ihre Kaufhistorie werden sicher verbunden.',
-      errorTitle: 'Mitglieder-Anmeldung erfordert Aufmerksamkeit',
-      returnToLogin: 'Zurück zum Mitglieder-Login',
-      errorNotConfigured: 'Die Mitglieder-Authentifizierung ist für diese Umgebung nicht konfiguriert.',
-      errorLinkExpired: 'Dieser Anmelde-Link ist abgelaufen oder wurde bereits verwendet. Bitte starten Sie erneut.',
-      errorSessionMissing:
-        'Wir konnten Ihre Anmeldung nicht abschließen. Bitte kehren Sie zur Login-Seite zurück.',
-      errorHistoryUnavailable:
-        'Ihr Konto wurde erstellt, aber die Kaufhistorie ist vorübergehend nicht verfügbar. Bitte versuchen Sie es in Kürze erneut.',
-    },
-    resetPassword: {
-      title: 'Neues Passwort festlegen',
-      subtitle: 'Wählen Sie ein sicheres Passwort für Ihr Sim Dream Mitgliederprofil.',
-      newPasswordPlaceholder: 'Neues Passwort (12+ Zeichen)',
-      confirmPasswordPlaceholder: 'Neues Passwort bestätigen',
-      submit: 'Neues Passwort speichern',
-      validating: 'Wiederherstellungslink wird geprüft…',
-      returnToLogin: 'Zurück zum Mitglieder-Login',
-      successUpdated: 'Passwort aktualisiert. Weiterleitung zu Ihrem Flight Deck…',
-      errorNotConfigured: 'Die Passwort-Wiederherstellung ist für diese Umgebung nicht konfiguriert.',
-      errorLinkInvalid:
-        'Dieser Wiederherstellungslink ist ungültig oder abgelaufen. Fordern Sie im Login einen neuen Link an.',
-      errorTooShort: 'Verwenden Sie ein Passwort mit mindestens 12 Zeichen.',
-      errorMismatch: 'Die Passwörter stimmen nicht überein.',
-      errorUpdateFailed:
-        'Ihr Passwort konnte nicht aktualisiert werden. Fordern Sie einen neuen Link an und versuchen Sie es erneut.',
     },
   },
 };

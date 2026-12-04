@@ -10,14 +10,6 @@ export function hasUsableValue(value: string | undefined): value is string {
 
 export const isProduction = process.env.NODE_ENV === 'production';
 
-export function getRequiredProductionEnv(name: string): string {
-  const value = process.env[name];
-  if (!hasUsableValue(value)) {
-    throw new Error(`${name} must be configured in production.`);
-  }
-  return value;
-}
-
 export function getApplicationOrigin(request?: Request): string {
   const configured = process.env.NEXT_PUBLIC_APP_URL;
   if (hasUsableValue(configured)) {

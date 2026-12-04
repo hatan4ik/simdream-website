@@ -31,13 +31,6 @@ export interface GoogleReviewsSnapshot {
   reviews: GoogleReview[];
 }
 
-export class ReviewsNotConfiguredError extends Error {
-  constructor() {
-    super('GOOGLE_PLACES_API_KEY is not configured.');
-    this.name = 'ReviewsNotConfiguredError';
-  }
-}
-
 let liveWindow: { windowId: string; snapshot: StoredReviewsSnapshot } | null = null;
 let liveInFlight: Promise<StoredReviewsSnapshot | null> | null = null;
 let liveRetryAfterMs = 0;

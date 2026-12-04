@@ -8,9 +8,11 @@ import { Card } from '@/components/ui/Card';
 import { buttonClassName } from '@/components/ui/Button';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 
 export function HomeFeaturedPackages() {
   const { t, isRTL, localizedPackages } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const featuredPackages = localizedPackages
     .filter((pkg) => pkg.category === 'recreational')
     .slice(0, 3);
@@ -29,7 +31,7 @@ export function HomeFeaturedPackages() {
             </p>
           </div>
           <Link
-            href="/experiences"
+            href={localHref('/experiences')}
             className={buttonClassName('secondary')}
             data-ui-control="button"
             data-button-variant="secondary"
@@ -107,7 +109,7 @@ export function HomeFeaturedPackages() {
 
                 <div className="pt-6 p-2">
                   <Link
-                    href={`/book?package=${pkg.slug}`}
+                    href={localHref(`/book?package=${pkg.slug}`)}
                     className={buttonClassName(isFlagship ? 'primary' : 'outline', 'md', 'w-full')}
                     data-ui-control="button"
                     data-button-variant={isFlagship ? 'primary' : 'outline'}

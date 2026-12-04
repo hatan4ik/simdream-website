@@ -89,8 +89,6 @@ interface AmazonFlightStorefrontProps {
   isVerifyingVoucher: boolean;
   onVerifyVoucher: () => void;
   onRemoveVoucher?: () => void;
-  cachedVoucherCode?: string;
-  onReapplyCachedVoucher?: (code: string) => void;
   // Submit
   isSubmitting: boolean;
   checkoutError?: string;
@@ -196,8 +194,6 @@ export function AmazonFlightStorefront({
   isVerifyingVoucher,
   onVerifyVoucher,
   onRemoveVoucher,
-  cachedVoucherCode,
-  onReapplyCachedVoucher,
   isSubmitting,
   checkoutError,
   onSubmitBooking,
@@ -1389,8 +1385,6 @@ export function AmazonFlightStorefront({
               isVerifyingVoucher={isVerifyingVoucher}
               onVerifyVoucher={onVerifyVoucher}
               onRemoveVoucher={onRemoveVoucher}
-              cachedVoucherCode={cachedVoucherCode}
-              onReapplyCachedVoucher={onReapplyCachedVoucher}
             />
 
             {/* Special Notes */}
@@ -1402,6 +1396,7 @@ export function AmazonFlightStorefront({
                 id="storefront-notes"
                 name="notes"
                 rows={2}
+                maxLength={500}
                 value={notes}
                 onChange={(e) => onChangeNotes(e.target.value)}
                 placeholder={t.booking.specialRequestsPlaceholder}

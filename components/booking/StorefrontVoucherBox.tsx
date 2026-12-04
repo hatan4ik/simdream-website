@@ -16,8 +16,6 @@ interface StorefrontVoucherBoxProps {
   isVerifyingVoucher: boolean;
   onVerifyVoucher: () => void;
   onRemoveVoucher?: () => void;
-  cachedVoucherCode?: string;
-  onReapplyCachedVoucher?: (code: string) => void;
 }
 
 const CODE_KIND_BASE =
@@ -40,8 +38,6 @@ export function StorefrontVoucherBox({
   isVerifyingVoucher,
   onVerifyVoucher,
   onRemoveVoucher,
-  cachedVoucherCode,
-  onReapplyCachedVoucher,
 }: StorefrontVoucherBoxProps) {
   const { t } = useLanguage();
   const canUseWix = Boolean(voucher?.canUseWixNativeCheckout);
@@ -215,19 +211,6 @@ export function StorefrontVoucherBox({
               {isVerifyingVoucher ? '...' : t.booking.applyCode}
             </Button>
           </div>
-
-          {cachedVoucherCode && onReapplyCachedVoucher && (!canUseWix || (wixCodeKind === 'coupon' && !isCouponApplied)) && (
-            <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 bg-slate-950/80 border border-slate-800 px-3 py-1.5 rounded-lg">
-              <span>{t.booking.savedVoucher} <strong className="text-sky-300">{cachedVoucherCode}</strong></span>
-              <button
-                type="button"
-                onClick={() => onReapplyCachedVoucher(cachedVoucherCode)}
-                className="text-amber-400 hover:text-amber-300 font-bold underline transition-colors"
-              >
-                {t.booking.reapplyVoucher}
-              </button>
-            </div>
-          )}
         </div>
       )}
 

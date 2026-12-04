@@ -191,20 +191,66 @@ export async function fetchNewestGoogleReviews({ key, translationKey = key, fetc
     .filter((review): review is NonNullable<typeof review> => review !== null);
 
   let translationFailure: string | null = null;
-  const reviewsByLanguage = {} as Record<ReviewLanguage, GoogleReview[]>;
-  for (const language of REVIEW_LANGUAGES) {
-    const foreign = written.filter((review) => review.language !== language);
-    const translated = new Map<string, { text: string; detectedLanguage: ReviewLanguage | null }>();
-    if (foreign.length > 0 && translationKey && translationFailure === null) {
+  const translatedByLanguage = new Map<
+    ReviewLanguage,
+    Map<string, { text: string; detectedLanguage: ReviewLanguage | null }>
+  >();
+
+  if (translationKey) {
+    const languagesToTranslate = REVIEW_LANGUAGES.map((language) => ({
+      language,
+      foreign: written.filter((review) => review.language !== language),
+    })).filter((entry) => entry.foreign.length > 0);
+
+    const runOne = async ({ language, foreign }: { language: ReviewLanguage; foreign: typeof written }) => {
+      const results = await translateTexts({
+        key: translationKey,
+        texts: foreign.map((review) => review.text),
+        target: language,
+        fetchImpl,
+      });
+      return {
+        language,
+        results: foreign.map((review, index) => ({ id: review.id, ...results[index] })),
+      };
+    };
+
+    const recordSuccess = (value: { language: ReviewLanguage; results: Array<{ id: string; text: string; detectedLanguage: ReviewLanguage | null }> }) => {
+      const map = new Map<string, { text: string; detectedLanguage: ReviewLanguage | null }>();
+      for (const item of value.results) {
+        map.set(item.id, { text: item.text, detectedLanguage: item.detectedLanguage });
+      }
+      translatedByLanguage.set(value.language, map);
+    };
+
+    if (languagesToTranslate.length > 0) {
+      // Probe the first language first so an unenabled/refused Translation API fails fast without 6 extra requests,
+      // then translate all remaining languages concurrently.
+      const [first, ...rest] = languagesToTranslate;
       try {
-        const results = await translateTexts({ key: translationKey, texts: foreign.map((review) => review.text), target: language, fetchImpl });
-        foreign.forEach((review, index) => translated.set(review.id, results[index]));
+        recordSuccess(await runOne(first!));
+        if (rest.length > 0) {
+          const settled = await Promise.allSettled(rest.map(runOne));
+          for (const outcome of settled) {
+            if (outcome.status === 'fulfilled') {
+              recordSuccess(outcome.value);
+            } else if (translationFailure === null) {
+              const error = outcome.reason;
+              translationFailure = error instanceof ReviewTranslationError ? error.message : 'Cloud Translation request failed.';
+              console.warn('Google reviews translation unavailable; serving originals', translationFailure);
+            }
+          }
+        }
       } catch (error) {
-        // One warning per refresh; every language then serves the originals until the next refresh.
         translationFailure = error instanceof ReviewTranslationError ? error.message : 'Cloud Translation request failed.';
         console.warn('Google reviews translation unavailable; serving originals', translationFailure);
       }
     }
+  }
+
+  const reviewsByLanguage = {} as Record<ReviewLanguage, GoogleReview[]>;
+  for (const language of REVIEW_LANGUAGES) {
+    const translated = translatedByLanguage.get(language) ?? new Map<string, { text: string; detectedLanguage: ReviewLanguage | null }>();
     reviewsByLanguage[language] = sortNewestFirst(
       written.map(({ text, language: writtenLanguage, ...core }): GoogleReview => {
         const translation = translated.get(core.id);

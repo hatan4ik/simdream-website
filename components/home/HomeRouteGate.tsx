@@ -10,12 +10,11 @@ import {
   Briefcase,
   Gift,
   ArrowRight,
-  Shield,
-  Zap,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { HOME_READOUTS_COPY, type HomeReadout } from './home-readouts-copy';
 
 interface RouteCardItem {
@@ -35,6 +34,7 @@ interface RouteCardItem {
 
 export function HomeRouteGate() {
   const { t, isRTL, language } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const rg = t.routeGate;
   const readouts = HOME_READOUTS_COPY[language] ?? HOME_READOUTS_COPY.en;
 
@@ -130,7 +130,7 @@ export function HomeRouteGate() {
     const Icon = item.icon;
     return (
       <Link
-        href={item.href}
+        href={localHref(item.href)}
         data-route-card="anchor"
         data-testid={`home-route-${item.href.slice(1)}`}
         className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl transition-transform duration-200 motion-safe:hover:-translate-y-1 h-full"
@@ -207,7 +207,7 @@ export function HomeRouteGate() {
     const Icon = item.icon;
     return (
       <Link
-        href={item.href}
+        href={localHref(item.href)}
         data-route-card="secondary"
         data-testid={`home-route-${item.href.slice(1)}`}
         className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl transition-transform duration-200 motion-safe:hover:-translate-y-1 h-full"

@@ -89,7 +89,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
 
   const relatedPosts = getRelatedBlogPosts(post, 3, corpus).map((related) => ({
     ...related,
-    canonicalPath: blogPostPath(related.slug, 'he'),
+    canonicalPath: blogPostPath(related.shortSlug || related.slug, lang),
   }));
   const author = getBlogAuthor(post.authorId);
 
@@ -122,6 +122,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
       />
 
       <BlogPostLanguageSync
+        key={lang}
         siblingSlugs={post.siblingSlugs}
         siblingPaths={siblingPaths}
         currentLang={lang}

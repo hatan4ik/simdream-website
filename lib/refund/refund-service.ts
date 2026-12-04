@@ -170,8 +170,6 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     const stored = await run;
     return toReceipt(stored, { duplicate: false, acknowledged: Boolean(stored.customerAcknowledgedAt) });
   } finally {
-    if (inFlightByClientRequestId.get(submission.clientRequestId) === run) {
-      inFlightByClientRequestId.delete(submission.clientRequestId);
-    }
+    inFlightByClientRequestId.delete(submission.clientRequestId);
   }
 }

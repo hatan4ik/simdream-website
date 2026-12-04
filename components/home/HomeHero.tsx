@@ -6,9 +6,11 @@ import { buttonClassName } from '@/components/ui/Button';
 import { CockpitMediaFrame } from '@/components/ui/CockpitMediaFrame';
 import { HOME_HERO_MEDIA, pickLocalizedMediaText } from '@/lib/media/cockpit-media';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 
 export function HomeHero() {
   const { t, language } = useLanguage();
+  const localHref = useLocalizedInternalHref();
 
   return (
     <section className="relative min-h-[75vh] sm:min-h-[85vh] flex items-center justify-center overflow-hidden px-4 sm:px-6 lg:px-8 pt-6 sm:pt-16 short-desktop:pt-6 pb-[calc(var(--consent-banner-offset,0px)+3rem)] sm:pb-20 hud-grid">
@@ -41,7 +43,7 @@ export function HomeHero() {
         {/* Hero CTAs: single semantic links with buttonClassName (no nested Button in Link) */}
         <div className="flex flex-row flex-wrap items-center justify-center gap-3 sm:gap-4 sm:pt-4 short-desktop:pt-0">
           <Link
-            href="/book"
+            href={localHref('/book')}
             className={buttonClassName('primary', 'lg')}
             data-ui-control="button"
             data-button-variant="primary"
@@ -49,7 +51,7 @@ export function HomeHero() {
             {t.hero.bookFlight}
           </Link>
           <Link
-            href="/about"
+            href={localHref('/about')}
             className={buttonClassName('outline', 'lg')}
             data-ui-control="button"
             data-button-variant="outline"
@@ -57,7 +59,7 @@ export function HomeHero() {
             {t.hero.cockpitSpecs}
           </Link>
           <Link
-            href="/vouchers"
+            href={localHref('/vouchers')}
             className={buttonClassName('outline', 'lg')}
             data-ui-control="button"
             data-button-variant="outline"

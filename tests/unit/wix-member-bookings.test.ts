@@ -16,10 +16,18 @@ describe('Wix member appointment projection', () => {
       start: { localDate: '2026-11-12T10:00:00', utcDate: '2026-11-12T08:00:00Z' },
       end: { localDate: '2026-11-12T11:00:00', utcDate: '2026-11-12T09:00:00Z' },
     };
+    const farFutureEvent = {
+      id: 'calendar-event-day366',
+      scheduleName: 'Ultimate Aviator 90',
+      status: 'CONFIRMED',
+      start: { localDate: '2027-11-10T14:00:00.000', utcDate: '2027-11-10T12:00:00Z' },
+      end: { localDate: '2027-11-10T15:30:00.000', utcDate: '2027-11-10T13:30:00Z' },
+    };
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(Response.json({ events: [event] }))
-      .mockResolvedValueOnce(Response.json({ events: [event] }));
+      .mockResolvedValueOnce(Response.json({ events: [event] }))
+      .mockResolvedValueOnce(Response.json({ events: [farFutureEvent] }));
     vi.stubGlobal('fetch', fetchMock);
     const { listWixMemberBookings } = await import('@/lib/wix/member-bookings');
 
@@ -39,8 +47,15 @@ describe('Wix member appointment projection', () => {
         paymentMethod: 'desk',
         totalIls: 0,
       }),
+      expect.objectContaining({
+        id: 'calendar-event-day366',
+        bookingDate: '2027-11-10',
+        startTime: '14:00',
+        endTime: '15:30',
+        durationMinutes: 90,
+      }),
     ]);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     for (const [url, options] of fetchMock.mock.calls) {
       expect(String(url)).toContain('/calendar/v3/events/memberId/me?');
       expect(options).toMatchObject({ headers: { Authorization: VALID_MEMBER_TOKEN } });
@@ -57,7 +72,8 @@ describe('Wix member appointment projection', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(Response.json({ events: [{ id: 'missing-start' }, event] }))
-      .mockResolvedValueOnce(Response.json({ events: [event] }));
+      .mockResolvedValueOnce(Response.json({ events: [event] }))
+      .mockResolvedValueOnce(Response.json({ events: [] }));
     vi.stubGlobal('fetch', fetchMock);
     const { listWixMemberBookings } = await import('@/lib/wix/member-bookings');
 

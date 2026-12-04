@@ -31,10 +31,7 @@ const baseTranslations = {
       bookFlight: 'Book a Flight',
       bookFlightShort: 'Book',
       pilotLogin: 'Pilot Login',
-      pilotMode: 'Pilot Mode',
-      adminMode: 'Admin Mode',
       logbook: 'Pilot Logbook & Bookings',
-      adminBoard: 'Admin Dispatch Board',
       logout: 'Logout',
     },
     uiTheme: {
@@ -47,12 +44,6 @@ const baseTranslations = {
       toneSquadron: 'Squadron Mid-Navy',
       toneLabel: 'Night palette',
       switchToneLabel: 'Switch cockpit night palette',
-    },
-    metar: {
-      statusReady: 'SIM 1: READY FOR DEPARTURE',
-      aircraft: 'BOEING 737 MAX 8',
-      tower: 'LLBG TWR 118.100',
-      nextSlot: 'Next available slot: Today 18:30',
     },
     hero: {
       badge: 'TEL AVIV FLIGHT DECK • 1:1 BOEING 737 MAX 8',
@@ -140,56 +131,6 @@ const baseTranslations = {
       step3Number: '03',
       step3Title: 'Personalized Mission Wrap-Up',
       step3Desc: 'Debrief your approaches and flight performance with your captain instructor and reflect on your time at the controls of an airliner.',
-    },
-    simulator: {
-      pageBadge: 'ABOUT SIM DREAM ISRAEL',
-      pageTitle: 'About Sim Dream & The Boeing 737 Experience',
-      pageSubtitle:
-        'An authentic 1:1 scale Boeing 737 flight deck experience in central Tel Aviv guided 1-on-1 by commercial pilots.',
-      visualsTitle: 'Flight Deck Environment',
-      visualsDesc:
-        'An immersive Boeing 737 cockpit setting keeps the attention on the flight, procedures, and hands-on control experience.',
-      controlsTitle: 'Dual-Linked Control Columns',
-      controlsDesc:
-        'Both Captain and First Officer control columns are physically coupled and feature dynamic control loading, replicating aerodynamic elevator and aileron resistance as airspeed increases.',
-      visualsProjectors: 'Immersive flight deck environment',
-      visualsWarp: 'Authentic cockpit sightlines and controls',
-      visualsShadows: 'Dynamic day/night and weather conditions',
-      prosimTitle: 'Integrated Boeing 737 Avionics',
-      prosimDesc:
-        'Full Boeing 737 system logic, hydraulic circuits, electrical buses, pressurization, bleed air, and dual FMC cross-talk with global AIRAC cycle navigation data.',
-      prosimDisplays: '15.1" Large Display Units (PFD/ND/EICAS)',
-      prosimTcas: 'Full TCAS II Resolution Advisories & EGPWS terrain warning',
-      prosimFmc: 'Dual FMC cross-talk with global AIRAC cycle data',
-      controlsColumns: 'Dual-linked control columns with dynamic pitch & roll force loading',
-      controlsRudders: 'Active Captain & FO rudder pedals with differential toe brakes',
-      controlsShaker: 'Authentic stick shaker tactile stall warning motors',
-      tableBadge: 'SIM DREAM FLIGHT DECK',
-      tableTitle: 'Fine-Print Cockpit Specifications',
-      tableSubtitle: '1:1 scale enclosed Boeing 737 cabin environment',
-      thComponent: 'COMPONENT',
-      thHardware: 'CONFIGURATION',
-      thFunctionality: 'FUNCTIONALITY & INTEGRATION',
-      rowMcpTitle: 'MCP & EFIS Controls',
-      rowMcpHw: '1:1 Scale Autopilot Panel',
-      rowMcpDesc:
-        'Full autopilot mode control panel with optical encoders, solenoid auto-disengage, bank angle limiter, and illuminated dual EFIS control units.',
-      rowFmcTitle: 'Flight Management Computer (FMC)',
-      rowFmcHw: 'Dual Tactile CDU Units',
-      rowFmcDesc:
-        'Color liquid-crystal screens with tactile alphanumeric keyboards. Allows route programming, SID/STAR procedure selection, performance calculation, and V-speeds.',
-      rowThrottleTitle: 'Motorized Throttle Quadrant',
-      rowThrottleHw: 'Motorized B737 MAX TQ',
-      rowThrottleDesc:
-        'Dual motorized thrust levers with A/T disconnect buttons, TO/GA triggers, motorized trim wheels with spin indicators, and flap detent gating (1 through 40).',
-      rowOverheadTitle: 'Overhead Panel (FWD & AFT)',
-      rowOverheadHw: 'Full Scale Backlit Panel',
-      rowOverheadDesc:
-        'Complete electrical, pneumatic, fuel, air conditioning, pressurization, IRS alignment switches, APU startup, and Boeing warm-amber incandescent lighting backplanes.',
-      rowIosTitle: 'Instructor Operating Station (IOS)',
-      rowIosHw: 'Dual Touchscreen Console',
-      rowIosDesc:
-        'Allows instructors to instantly position the aircraft onto any runway or approach fix worldwide, inject windshear, microbursts, engine flameouts, and track telemetry.',
     },
     experiences: {
       badge: 'CHOOSE YOUR FLIGHT',
@@ -377,12 +318,6 @@ const baseTranslations = {
         name: 'Extended 30-Min Pre-Flight Masterclass',
         description: 'Deep dive with your instructor into Boeing 737 MAX FMC flight computer setup, route planning, performance V-speeds, and navigation chart reading.',
       },
-    },
-    experienceLevels: {
-      beginner: 'First-time flyer (No flight experience)',
-      enthusiast: 'Flight simulator enthusiast (PC sim familiarity)',
-      student: 'Student pilot (PPL in progress)',
-      commercial: 'Commercial / ATPL pilot (Screening or recurrent prep)',
     },
     booking: {
       slotsLoadError: 'We couldn\'t load departures for this date.',
@@ -805,22 +740,6 @@ const baseTranslations = {
         demoUnavailable:
           'Demo access is only available when local authentication is not configured.',
       },
-      auth: {
-        authNotConfigured: 'Member authentication is not configured.',
-        invalidCredentials: 'Email or password is incorrect.',
-        emailNotConfirmed: 'Please confirm your email address before signing in.',
-        registrationNotConfigured: 'Member registration is not configured yet.',
-        passwordTooShort: 'Use a password with at least 12 characters.',
-        signupFailed: 'We could not create the member profile. Please try again.',
-        confirmEmailToActivate:
-          'Check your email to confirm your address and activate your member profile.',
-        socialAuthNotConfigured: 'Member authentication is not configured yet.',
-        providerUnavailable:
-          '{provider} sign-in is unavailable. Please use email or try again later.',
-        recoveryNotConfigured: 'Password recovery is not configured yet.',
-        recoveryFailed: 'We could not send a recovery email. Please try again later.',
-        recoveryEmailSent: 'If an account exists for this email, a recovery link is on its way.',
-      },
       dashboard: {
         signInTitle: 'Sign in to your Flight Deck',
         signInSubtitle:
@@ -887,38 +806,7 @@ const baseTranslations = {
         logbook: 'Pilot Logbook & Missions',
         bookNewMission: 'Book New Flight Mission',
         voucherPortal: 'Gift Voucher Portal',
-        adminBoard: 'Admin Dispatch Board',
         signOut: 'Sign Out',
-      },
-      callback: {
-        loadingFallback: 'Completing secure member sign-in…',
-        preparingTitle: 'Preparing your flight deck',
-        preparingDescription: 'Securely connecting your member profile and purchase history.',
-        errorTitle: 'Member sign-in needs attention',
-        returnToLogin: 'Return to member login',
-        errorNotConfigured: 'Member authentication is not configured for this environment.',
-        errorLinkExpired: 'This sign-in link has expired or was already used. Please start again.',
-        errorSessionMissing:
-          'We could not finish your sign-in. Please return to the member login page.',
-        errorHistoryUnavailable:
-          'Your account was created, but purchase history is temporarily unavailable. Please try again shortly.',
-      },
-      resetPassword: {
-        title: 'Set a new password',
-        subtitle: 'Choose a strong password for your Sim Dream member profile.',
-        newPasswordPlaceholder: 'New password (12+ characters)',
-        confirmPasswordPlaceholder: 'Confirm new password',
-        submit: 'Save new password',
-        validating: 'Validating your recovery link…',
-        returnToLogin: 'Return to member login',
-        successUpdated: 'Password updated. Redirecting to your flight deck…',
-        errorNotConfigured: 'Password recovery is not configured for this environment.',
-        errorLinkInvalid:
-          'This recovery link is invalid or has expired. Request a new link from member login.',
-        errorTooShort: 'Use a password with at least 12 characters.',
-        errorMismatch: 'The passwords do not match.',
-        errorUpdateFailed:
-          'We could not update your password. Request a new recovery link and try again.',
       },
     },
   },
@@ -943,10 +831,7 @@ const baseTranslations = {
       bookFlight: 'הזמן טיסה',
       bookFlightShort: 'הזמן',
       pilotLogin: 'כניסת טייסים',
-      pilotMode: 'מצב טייס',
-      adminMode: 'מצב מנהל',
       logbook: 'יומן טיסות והזמנות',
-      adminBoard: 'לוח בקרה ודיספצ׳ר',
       logout: 'התנתקות',
     },
     uiTheme: {
@@ -959,12 +844,6 @@ const baseTranslations = {
       toneSquadron: 'כחול טייסת בינוני',
       toneLabel: 'גוון תצוגת לילה',
       switchToneLabel: 'החלף גוון כחול בתצוגת הלילה',
-    },
-    metar: {
-      statusReady: 'סימולטור 1: מוכן להמראה',
-      aircraft: 'בואינג 737 MAX 8',
-      tower: 'מגדל בן גוריון 118.100',
-      nextSlot: 'מועד פנוי קרוב: היום ב-18:30',
     },
     hero: {
       badge: 'תא הטייס של תל אביב • בואינג 737 MAX 8 ביחס 1:1',
@@ -1052,56 +931,6 @@ const baseTranslations = {
       step3Number: '03',
       step3Title: 'תחקיר משימה אישי',
       step3Desc: 'סקירת ביצועי הטיסה והגישות לנחיתה יחד עם הקברניט המדריך וסיכום החוויה בקוקפיט הבואינג 737.',
-    },
-    simulator: {
-      pageBadge: 'אודות סים דרים ישראל',
-      pageTitle: 'אודות סים דרים וחווית הבואינג 737',
-      pageSubtitle:
-        'חווית הטסה בקנה מידה 1:1 בלב תל אביב בליווי אישי של טייסים ומדריכים מנוסים.',
-      visualsTitle: 'סביבת תא הטייס',
-      visualsDesc:
-        'סביבת תא טייס אותנטית של בואינג 737 ממקדת את החוויה בטיסה, בנהלים ובהטסה מעשית.',
-      controlsTitle: 'עמודי הגה מקושרים (Control Columns)',
-      controlsDesc:
-        'עמודי ההגה של הקברניט והקצין הראשון מקושרים פיזית ומצוידים במנגנון עומס בקרה דינמי (Dynamic Control Loading), המדמה התנגדות אווירודינמית אמיתית של הגה הגובה והמאזנות ככל שמהירות הטיסה עולה.',
-      visualsProjectors: 'סביבת תא טייס סוחפת',
-      visualsWarp: 'קווי ראייה והגאים אותנטיים',
-      visualsShadows: 'תנאי יום/לילה ומזג אוויר דינמיים',
-      prosimTitle: 'מערכות אוויוניקה ומודל טיסה מלא',
-      prosimDesc:
-        'הדמיה מלאה של מערכות הבואינג: הידראוליקה, פנאומטיקה, רשתות חשמל, דיחוס תא נוסעים, מיזוג אוויר וזוג מחשבי טיסה FMC הפועלים בתיאום מלא עם נתוני ניווט עולמיים.',
-      prosimDisplays: 'מסכי תצוגה ענקיים בגודל 15.1 אינץ׳ (PFD/ND/EICAS)',
-      prosimTcas: 'התרעות תנועה והימנעות מהתנגשות TCAS II ומערכת התרעת קרקע מתקדמת EGPWS',
-      prosimFmc: 'זוג מחשבי FMC מסונכרנים עם מאגר נתוני ניווט מעודכן AIRAC',
-      controlsColumns: 'עמודי הגה מקושרים עם מנגנון עומס בקרה דינמי בציר העלרוד והגלגול',
-      controlsRudders: 'דוושות כיוון פעילות לקברניט ולקצין ראשון עם בלמי קצות אצבעות (Toe Brakes)',
-      controlsShaker: 'מנועי Stick Shaker מקוריים להתרעת הזדקרות תחושתית בהגה',
-      tableBadge: 'תא הטייס של סים דרים',
-      tableTitle: 'מפרט טכני כללי',
-      tableSubtitle: 'תא טייס סגור בקנה מידה 1:1',
-      thComponent: 'רכיב / מערכת',
-      thHardware: 'תצורה',
-      thFunctionality: 'פונקציונליות ואינטגרציה מבצעית',
-      rowMcpTitle: 'לוח בקרת טייס אוטומטי MCP וצגי EFIS',
-      rowMcpHw: 'פאנל טייס אוטומטי 1:1',
-      rowMcpDesc:
-        'פאנל בקרת טייס אוטומטי מלא עם אנקודרים אופטיים בדיוק תעופתי, ניתוק סולנואיד אוטומטי, מגביל זווית הטיה (Bank Angle), וצגי EFIS כפולים ומוארים.',
-      rowFmcTitle: 'מחשב ניהול טיסה (FMC)',
-      rowFmcHw: 'זוג עמדות CDU',
-      rowFmcDesc:
-        'מסכי LCD צבעוניים עם מקלדת אלפא-נומרית מלאה. מאפשר תכנות נתיב טיסה מלא, בחירת תהליכי יציאה והצטרפות SID/STAR, חישובי ביצועים ומהירויות V-Speeds.',
-      rowThrottleTitle: 'מצערת מנועים ממונעת (Throttle Quadrant)',
-      rowThrottleHw: 'מצערת ממונעת מקורית B737 MAX',
-      rowThrottleDesc:
-        'ידיות דחף ממונעות כפולות עם לחצני ניתוק מצערת אוטומטית (A/T), מתגי TO/GA, גלגלי קיזוז ממונעים המסתובבים פיזית ומנגנון מגרעות מדפים מדורג (1 עד 40).',
-      rowOverheadTitle: 'פאנל תקורה עליון (Overhead FWD & AFT)',
-      rowOverheadHw: 'פאנל בגודל 1:1 עם תאורת רקע מלאה',
-      rowOverheadDesc:
-        'שליטה מלאה במערכות חשמל, פנאומטיקה, דלק, מיזוג אוויר, דיחוס, מתגי תיאום IRS, התנעת מנוע עזר APU ותאורת רקע תעופתית מקורית בגוון ענבר חם.',
-      rowIosTitle: 'עמדת מדריך ובקרת טיסה (IOS)',
-      rowIosHw: 'קונסולת מסכי מגע כפולה',
-      rowIosDesc:
-        'מאפשרת למדריך למקם את המטוס באופן מיידי בכל מסלול או נקודת גישה בעולם, להזריק גזירת רוח (Windshear), מיקרו-ברסטים, כשל מנועים ולעקוב אחר הטלמטריה.',
     },
     experiences: {
       badge: 'בחרו את חוויית הטיסה שלכם',
@@ -1289,12 +1118,6 @@ const baseTranslations = {
         name: 'תדריך מקדים מורחב (מאסטר-קלאס 30 דק׳)',
         description: 'צלילת עומק מקצועית עם המדריך לתכנות מחשב הטיסה (FMC), תכנון נתיב, חישוב מהירויות המראה וקריאת מפות ניווט תעופתיות.',
       },
-    },
-    experienceLevels: {
-      beginner: 'פעם ראשונה (ללא ניסיון תעופתי קודם)',
-      enthusiast: 'חובב סימולטורים (היכרות עם סימולטור מחשב ביתי)',
-      student: 'חניך טיס (במהלך רישיון טיס פרטי PPL)',
-      commercial: 'טייס מסחרי / ATPL (הכנה למיונים או שמירת כשירות)',
     },
     booking: {
       slotsLoadError: 'לא הצלחנו לטעון את מועדי ההמראה לתאריך זה.',
@@ -1716,22 +1539,6 @@ const baseTranslations = {
         socialUnavailable: 'ההתחברות דרך רשתות חברתיות אינה זמינה כרגע.',
         demoUnavailable: 'גישת הדגמה זמינה רק כאשר לא הוגדר אימות משתמשים מקומי.',
       },
-      auth: {
-        authNotConfigured: 'מערכת הכניסה לאזור האישי אינה מוגדרת.',
-        invalidCredentials: 'כתובת הדוא״ל או הסיסמה שגויות.',
-        emailNotConfirmed: 'יש לאשר את כתובת הדוא״ל לפני הכניסה.',
-        registrationNotConfigured: 'ההרשמה לאזור האישי עדיין לא הוגדרה.',
-        passwordTooShort: 'בחרו סיסמה באורך 12 תווים לפחות.',
-        signupFailed: 'לא הצלחנו ליצור את הפרופיל האישי. נסו שוב.',
-        confirmEmailToActivate:
-          'בדקו את תיבת הדוא״ל שלכם כדי לאשר את הכתובת ולהפעיל את הפרופיל האישי.',
-        socialAuthNotConfigured: 'מערכת הכניסה לאזור האישי עדיין לא הוגדרה.',
-        providerUnavailable:
-          'ההתחברות עם {provider} אינה זמינה כרגע. התחברו עם דוא״ל או נסו שוב מאוחר יותר.',
-        recoveryNotConfigured: 'שחזור הסיסמה עדיין לא הוגדר.',
-        recoveryFailed: 'לא הצלחנו לשלוח דוא״ל לשחזור. נסו שוב מאוחר יותר.',
-        recoveryEmailSent: 'אם קיים חשבון עבור כתובת הדוא״ל הזו, קישור לשחזור כבר בדרך אליכם.',
-      },
       dashboard: {
         signInTitle: 'התחברו לתא הטייס שלכם',
         signInSubtitle:
@@ -1796,36 +1603,7 @@ const baseTranslations = {
         logbook: 'יומן טיסות ומשימות',
         bookNewMission: 'הזמנת משימת טיסה חדשה',
         voucherPortal: 'פורטל שוברי מתנה',
-        adminBoard: 'לוח בקרה ודיספצ׳ר',
         signOut: 'התנתקות',
-      },
-      callback: {
-        loadingFallback: 'משלימים כניסה מאובטחת לאזור האישי…',
-        preparingTitle: 'מכינים עבורכם את תא הטייס',
-        preparingDescription: 'מחברים באופן מאובטח את הפרופיל האישי והיסטוריית הרכישות שלכם.',
-        errorTitle: 'הכניסה לאזור האישי לא הושלמה',
-        returnToLogin: 'חזרה לכניסה לאזור האישי',
-        errorNotConfigured: 'הכניסה לאזור האישי אינה מוגדרת בסביבה זו.',
-        errorLinkExpired: 'קישור הכניסה פג תוקף או שכבר נעשה בו שימוש. אנא התחילו את התהליך מחדש.',
-        errorSessionMissing: 'לא הצלחנו להשלים את הכניסה. אנא חזרו לעמוד הכניסה לאזור האישי.',
-        errorHistoryUnavailable:
-          'החשבון שלכם נוצר בהצלחה, אך היסטוריית הרכישות אינה זמינה כרגע. אנא נסו שוב בעוד מספר דקות.',
-      },
-      resetPassword: {
-        title: 'הגדרת סיסמה חדשה',
-        subtitle: 'בחרו סיסמה חזקה לפרופיל האישי שלכם ב-Sim Dream.',
-        newPasswordPlaceholder: 'סיסמה חדשה (לפחות 12 תווים)',
-        confirmPasswordPlaceholder: 'אימות הסיסמה החדשה',
-        submit: 'שמירת הסיסמה החדשה',
-        validating: 'מאמתים את קישור השחזור…',
-        returnToLogin: 'חזרה לכניסה לאזור האישי',
-        successUpdated: 'הסיסמה עודכנה. מעבירים אתכם לתא הטייס…',
-        errorNotConfigured: 'שחזור סיסמה אינו מוגדר בסביבה זו.',
-        errorLinkInvalid:
-          'קישור השחזור אינו תקין או שפג תוקפו. בקשו קישור חדש מעמוד הכניסה לאזור האישי.',
-        errorTooShort: 'יש לבחור סיסמה באורך של 12 תווים לפחות.',
-        errorMismatch: 'הסיסמאות אינן תואמות.',
-        errorUpdateFailed: 'לא הצלחנו לעדכן את הסיסמה. בקשו קישור שחזור חדש ונסו שוב.',
       },
     },
   },
@@ -1850,10 +1628,7 @@ const baseTranslations = {
       bookFlight: 'Забронировать полет',
       bookFlightShort: 'Бронь',
       pilotLogin: 'Вход для пилотов',
-      pilotMode: 'Режим пилота',
-      adminMode: 'Режим админа',
       logbook: 'Летная книжка и бронирования',
-      adminBoard: 'Панель диспетчера',
       logout: 'Выйти',
     },
     uiTheme: {
@@ -1866,12 +1641,6 @@ const baseTranslations = {
       toneSquadron: 'Эскадренный синий',
       toneLabel: 'Оттенок ночи',
       switchToneLabel: 'Переключить оттенок ночного режима',
-    },
-    metar: {
-      statusReady: 'СИМУЛЯТОР 1: ГОТОВ К ВЫЛЕТУ',
-      aircraft: 'BOEING 737 MAX 8',
-      tower: 'LLBG ВЫШКА 118.100',
-      nextSlot: 'Ближайший слот: Сегодня 18:30',
     },
     hero: {
       badge: 'КАБИНА ТЕЛЬ-АВИВА • 1:1 BOEING 737 MAX 8',
@@ -1959,56 +1728,6 @@ const baseTranslations = {
       step3Number: '03',
       step3Title: 'Персональный разбор полета',
       step3Desc: 'Обсуждение выполненных заходов и пилотирования вместе с командиром-инструктором и подведение итогов миссии.',
-    },
-    simulator: {
-      pageBadge: 'О ЦЕНТРЕ SIM DREAM ISRAEL',
-      pageTitle: 'О центре Sim Dream и полете на Boeing 737',
-      pageSubtitle:
-        'Аутентичная кабина Boeing 737 в масштабе 1:1 в центре Тель-Авива с персональным пилотом-инструктором.',
-      visualsTitle: 'Среда кабины экипажа',
-      visualsDesc:
-        'Аутентичная среда кабины Boeing 737 помогает сосредоточиться на полете, процедурах и практическом управлении.',
-      controlsTitle: 'Связанные штурвальные колонки (Control Columns)',
-      controlsDesc:
-        'Штурвальные колонки командира (КВС) и второго пилота механически связаны и оснащены системой динамической загрузки усилий, точно воспроизводящей аэродинамическое сопротивление руля высоты и элеронов по мере роста приборной скорости.',
-      visualsProjectors: 'Иммерсивная среда кабины экипажа',
-      visualsWarp: 'Аутентичные линии обзора и органы управления',
-      visualsShadows: 'Динамические условия дня, ночи и погоды',
-      prosimTitle: 'Интегрированная авионика Boeing 737',
-      prosimDesc:
-        'Воспроизводит гидравлические контуры, электросети, наддув гермокабины, систему кондиционирования воздуха и перекрестный обмен данными между двумя FMC с актуальной навигационной базой данных AIRAC.',
-      prosimDisplays: 'Широкоформатные дисплеи 15.1" высокой четкости (PFD/ND/EICAS)',
-      prosimTcas: 'Система предупреждения столкновений TCAS II и предупреждения близости земли EGPWS',
-      prosimFmc: 'Двойной бортовой компьютер FMC с актуальной базой циклов AIRAC',
-      controlsColumns: 'Связанные штурвальные колонки с динамической загрузкой по тангажу и крену',
-      controlsRudders: 'Педали направления КВС и 2-го пилота с раздельными тормозами носков',
-      controlsShaker: 'Оригинальные тактильные вибромоторы предупреждения о сваливании (Stick Shaker)',
-      tableBadge: 'КАБИНА SIM DREAM',
-      tableTitle: 'Краткие технические параметры',
-      tableSubtitle: 'Полноразмерная кабина Boeing 737 в масштабе 1:1',
-      thComponent: 'ПОДСИСТЕМА',
-      thHardware: 'КОНФИГУРАЦИЯ',
-      thFunctionality: 'ФУНКЦИОНАЛЬНОСТЬ И ИНТЕГРАЦИЯ',
-      rowMcpTitle: 'Панель управления автопилотом MCP и EFIS',
-      rowMcpHw: 'Панель автопилота 1:1',
-      rowMcpDesc:
-        'Полнофункциональная панель режимов автопилота с оптическими энкодерами, электромагнитным расцеплением, селектором крена и дублированными блоками EFIS.',
-      rowFmcTitle: 'Бортовой компьютер управления полетом (FMC/CDU)',
-      rowFmcHw: 'Двойной блок CDU',
-      rowFmcDesc:
-        'Цветные ЖК-дисплеи с тактильной буквенно-цифровой клавиатурой. Обеспечивают ввод плана полета, схем SID/STAR, расчет летно-технических данных и взлетных скоростей.',
-      rowThrottleTitle: 'Моторизованный сектор газа (РУД)',
-      rowThrottleHw: 'Motorized B737 MAX TQ',
-      rowThrottleDesc:
-        'Сдвоенные моторизованные рычаги тяги с кнопками отключения A/T, гашетками TO/GA, вращающимися колесами триммера и ступенчатой кулисой закрылков (1–40).',
-      rowOverheadTitle: 'Верхняя панель (FWD & AFT Overhead)',
-      rowOverheadHw: 'Полноразмерная подсвечиваемая панель 1:1',
-      rowOverheadDesc:
-        'Управление электросистемой, пневматикой, топливной системой, СКВ, герметизацией, согласованием IRS, запуском ВСУ и авиационной янтарной подсветкой.',
-      rowIosTitle: 'Инструкторская станция управления (IOS)',
-      rowIosHw: 'Двухмониторная сенсорная консоль',
-      rowIosDesc:
-        'Позволяет инструктору мгновенно позиционировать самолет на любую ВПП мира, моделировать сдвиг ветра, микропорывы, отказ двигателей и считывать параметры полета.',
     },
     experiences: {
       badge: 'ВЫБЕРИТЕ ВАШ ПОЛЕТ',
@@ -2196,12 +1915,6 @@ const baseTranslations = {
         name: 'Расширенный предполетный мастер-класс (30 мин)',
         description: 'Глубокий разбор программирования компьютера FMC Boeing 737 MAX, расчета взлетных скоростей V-speeds и аэронавигационных карт.',
       },
-    },
-    experienceLevels: {
-      beginner: 'Первый полет (нет авиационного опыта)',
-      enthusiast: 'Любитель авиасимуляторов (опыт домашних симуляторов)',
-      student: 'Курсант летной школы (обучение на PPL/CPL)',
-      commercial: 'Действующий пилот (ATPL / подготовка к собеседованию)',
     },
     booking: {
       slotsLoadError: 'Не удалось загрузить вылеты на эту дату.',
@@ -2623,22 +2336,6 @@ const baseTranslations = {
         socialUnavailable: 'Вход через соцсети сейчас недоступен.',
         demoUnavailable: 'Демо-доступ работает, только если локальная аутентификация не настроена.',
       },
-      auth: {
-        authNotConfigured: 'Вход в личный кабинет не настроен.',
-        invalidCredentials: 'Неверный email или пароль.',
-        emailNotConfirmed: 'Перед входом подтвердите адрес email.',
-        registrationNotConfigured: 'Регистрация в личном кабинете пока не настроена.',
-        passwordTooShort: 'Пароль должен содержать не менее 12 символов.',
-        signupFailed: 'Не удалось создать профиль. Пожалуйста, попробуйте еще раз.',
-        confirmEmailToActivate: 'Проверьте почту, чтобы подтвердить адрес и активировать профиль.',
-        socialAuthNotConfigured: 'Вход в личный кабинет пока не настроен.',
-        providerUnavailable:
-          'Вход через {provider} недоступен. Войдите по email или повторите попытку позже.',
-        recoveryNotConfigured: 'Восстановление пароля пока не настроено.',
-        recoveryFailed: 'Не удалось отправить письмо для восстановления. Повторите попытку позже.',
-        recoveryEmailSent:
-          'Если к этому email привязан аккаунт, ссылка для восстановления уже в пути.',
-      },
       dashboard: {
         signInTitle: 'Войдите в личный кабинет',
         signInSubtitle:
@@ -2706,39 +2403,7 @@ const baseTranslations = {
         logbook: 'Летная книжка и миссии',
         bookNewMission: 'Забронировать новый полет',
         voucherPortal: 'Подарочные сертификаты',
-        adminBoard: 'Панель диспетчера',
         signOut: 'Выйти',
-      },
-      callback: {
-        loadingFallback: 'Завершаем безопасный вход в личный кабинет…',
-        preparingTitle: 'Готовим ваш личный кабинет',
-        preparingDescription: 'Безопасно подключаем ваш личный профиль и историю покупок.',
-        errorTitle: 'Вход в личный кабинет не завершен',
-        returnToLogin: 'Вернуться ко входу в личный кабинет',
-        errorNotConfigured: 'Вход в личный кабинет не настроен в этой среде.',
-        errorLinkExpired:
-          'Срок действия ссылки для входа истек, или она уже была использована. Пожалуйста, начните заново.',
-        errorSessionMissing:
-          'Не удалось завершить вход. Пожалуйста, вернитесь на страницу входа в личный кабинет.',
-        errorHistoryUnavailable:
-          'Ваш аккаунт создан, но история покупок временно недоступна. Пожалуйста, повторите попытку чуть позже.',
-      },
-      resetPassword: {
-        title: 'Задайте новый пароль',
-        subtitle: 'Придумайте надежный пароль для личного кабинета Sim Dream.',
-        newPasswordPlaceholder: 'Новый пароль (не менее 12 символов)',
-        confirmPasswordPlaceholder: 'Повторите новый пароль',
-        submit: 'Сохранить новый пароль',
-        validating: 'Проверяем ссылку для восстановления…',
-        returnToLogin: 'Вернуться ко входу в личный кабинет',
-        successUpdated: 'Пароль обновлен. Переходим в личный кабинет…',
-        errorNotConfigured: 'Восстановление пароля не настроено в этой среде.',
-        errorLinkInvalid:
-          'Ссылка для восстановления недействительна или устарела. Запросите новую ссылку на странице входа в личный кабинет.',
-        errorTooShort: 'Пароль должен содержать не менее 12 символов.',
-        errorMismatch: 'Пароли не совпадают.',
-        errorUpdateFailed:
-          'Не удалось обновить пароль. Запросите новую ссылку для восстановления и попробуйте снова.',
       },
     },
   },
@@ -2763,10 +2428,7 @@ const baseTranslations = {
       bookFlight: 'Réserver un vol',
       bookFlightShort: 'Réserver',
       pilotLogin: 'Espace Pilote',
-      pilotMode: 'Mode Pilote',
-      adminMode: 'Mode Admin',
       logbook: 'Carnet de vol & Réservations',
-      adminBoard: 'Tableau de Dispatch',
       logout: 'Déconnexion',
     },
     uiTheme: {
@@ -2779,12 +2441,6 @@ const baseTranslations = {
       toneSquadron: 'Marine escadrille',
       toneLabel: 'Nuance de nuit',
       switchToneLabel: 'Changer la nuance du mode nuit',
-    },
-    metar: {
-      statusReady: 'SIM 1 : PRÊT AU DÉCOLLAGE',
-      aircraft: 'BOEING 737 MAX 8',
-      tower: 'LLBG TOUR 118.100',
-      nextSlot: 'Prochain créneau : Aujourd’hui 18:30',
     },
     hero: {
       badge: 'COCKPIT DE TEL AVIV • BOEING 737 MAX 8 ÉCHELLE 1:1',
@@ -2872,56 +2528,6 @@ const baseTranslations = {
       step3Number: '03',
       step3Title: 'Débriefing personnalisé',
       step3Desc: 'Analyse bienveillante de vos approches et de votre pilotage avec le commandant instructeur pour clore votre session.',
-    },
-    simulator: {
-      pageBadge: 'À PROPOS DE SIM DREAM ISRAEL',
-      pageTitle: 'À Propos de Sim Dream & L’Expérience Boeing 737',
-      pageSubtitle:
-        'Un cockpit authentique de Boeing 737 à l’échelle 1:1 au cœur de Tel Aviv, accompagné en 1-sur-1 par des pilotes de ligne.',
-      visualsTitle: 'Environnement de Cockpit',
-      visualsDesc:
-        'Un environnement authentique de cockpit Boeing 737 permet de vous concentrer sur le vol, les procédures et le pilotage manuel.',
-      controlsTitle: 'Colonnes de commandes couplées (Control Columns)',
-      controlsDesc:
-        'Les colonnes de manche du commandant et du copilote sont mécaniquement reliées et dotées d’un système de restitution d’effort dynamique, répliquant la résistance aérodynamique réelle de la profondeur et des ailerons au fur et à mesure que la vitesse augmente.',
-      visualsProjectors: 'Environnement de cockpit immersif',
-      visualsWarp: 'Lignes de vue et commandes authentiques',
-      visualsShadows: 'Conditions dynamiques de jour, nuit et météo',
-      prosimTitle: 'Suite Avionique Boeing 737 Intégrée',
-      prosimDesc:
-        'Reproduisant l’ensemble des circuits hydrauliques, électriques, de pressurisation, de climatisation et la synchronisation des deux FMC avec cycles de navigation AIRAC.',
-      prosimDisplays: 'Écrans grand format 15.1" haute définition (PFD/ND/EICAS)',
-      prosimTcas: 'Système anticollision TCAS II complet & alertes de proximité du sol EGPWS',
-      prosimFmc: 'Double FMC interconnecté avec base de données mondiale AIRAC',
-      controlsColumns: 'Colonnes de manche couplées avec restitution dynamique d’effort en tangage et roulis',
-      controlsRudders: 'Palonniers actifs commandant et copilote avec freins différentiels au pied',
-      controlsShaker: 'Vibreurs de manche tactiles authentiques (Stick Shakers) d’alerte de décrochage',
-      tableBadge: 'COCKPIT SIM DREAM',
-      tableTitle: 'Résumé Technique du Simulateur',
-      tableSubtitle: 'Environnement de cabine Boeing 737 à l’échelle 1:1',
-      thComponent: 'COMPOSANT / SOUS-SYSTÈME',
-      thHardware: 'CONFIGURATION',
-      thFunctionality: 'FONCTIONNALITÉS & INTÉGRATION OPÉRATIONNELLE',
-      rowMcpTitle: 'Panneau de Commande Pilote Automatique (MCP) & EFIS',
-      rowMcpHw: 'Panneau Pilote Automatique 1:1',
-      rowMcpDesc:
-        'Panneau MCP complet avec encodeurs optiques, désengagement automatique à solénoïde, sélecteur d’inclinaison et double panneau EFIS rétroéclairé.',
-      rowFmcTitle: 'Ordinateur de Gestion de Vol (FMC / CDU)',
-      rowFmcHw: 'Double CDU Tactile',
-      rowFmcDesc:
-        'Écrans LCD couleur avec claviers alphanumériques tactiles. Permet la programmation de vol, la sélection des procédures SID/STAR et le calcul des vitesses V-speeds.',
-      rowThrottleTitle: 'Quadrant des Manettes de Poussée Motorisé (TQ)',
-      rowThrottleHw: 'B737 MAX TQ Motorisé',
-      rowThrottleDesc:
-        'Double manette de poussée motorisée avec boutons de découplage A/T, déclencheurs TO/GA, volants de trim motorisés rotatifs et crans de volets (1 à 40).',
-      rowOverheadTitle: 'Panneau Supérieur Overhead (FWD & AFT)',
-      rowOverheadHw: 'Panneau Rétroéclairé Échelle 1:1',
-      rowOverheadDesc:
-        'Gestion complète de l’électricité, pneumatique, carburant, conditionnement d’air, pressurisation, alignement IRS, démarrage APU et rétroéclairage ambre chaud Boeing.',
-      rowIosTitle: 'Poste Instructeur & Contrôle de Simulation (IOS)',
-      rowIosHw: 'Console Tactile Double Écran',
-      rowIosDesc:
-        'Permet à l’instructeur de repositionner l’avion sur n’importe quelle piste mondiale, d’injecter des cisaillements de vent (Windshear), pannes moteur et d’analyser les données de vol.',
     },
     experiences: {
       badge: 'CHOISISSEZ VOTRE MISSION',
@@ -3109,12 +2715,6 @@ const baseTranslations = {
         name: 'Masterclass Pré-Vol Approfondie (30 min)',
         description: 'Étude technique approfondie avec votre instructeur : programmation du calculateur FMC, calcul des vitesses de décollage V-speeds et lecture des cartes Jeppesen.',
       },
-    },
-    experienceLevels: {
-      beginner: 'Débutant complet (Aucune expérience de vol)',
-      enthusiast: 'Passionné de simulation (Familiarisé sur simulateur PC)',
-      student: 'Élève-pilote (PPL en cours de formation)',
-      commercial: 'Pilote professionnel / ATPL (Préparation aux sélections)',
     },
     booking: {
       slotsLoadError: 'Impossible de charger les départs pour cette date.',
@@ -3537,24 +3137,6 @@ const baseTranslations = {
         demoUnavailable:
           'L’accès démo n’est disponible que lorsque l’authentification locale n’est pas configurée.',
       },
-      auth: {
-        authNotConfigured: 'L’authentification des membres n’est pas configurée.',
-        invalidCredentials: 'Adresse email ou mot de passe incorrect.',
-        emailNotConfirmed: 'Veuillez confirmer votre adresse email avant de vous connecter.',
-        registrationNotConfigured: 'L’inscription des membres n’est pas encore configurée.',
-        passwordTooShort: 'Choisissez un mot de passe d’au moins 12 caractères.',
-        signupFailed: 'Impossible de créer le profil membre. Veuillez réessayer.',
-        confirmEmailToActivate:
-          'Consultez votre boîte email pour confirmer votre adresse et activer votre profil membre.',
-        socialAuthNotConfigured: 'L’authentification des membres n’est pas encore configurée.',
-        providerUnavailable:
-          'La connexion avec {provider} est indisponible. Utilisez votre email ou réessayez plus tard.',
-        recoveryNotConfigured: 'La récupération du mot de passe n’est pas encore configurée.',
-        recoveryFailed:
-          'Impossible d’envoyer l’email de récupération. Veuillez réessayer plus tard.',
-        recoveryEmailSent:
-          'Si un compte existe pour cette adresse email, un lien de récupération est en route.',
-      },
       dashboard: {
         signInTitle: 'Connectez-vous à votre Espace Pilote',
         signInSubtitle:
@@ -3622,42 +3204,7 @@ const baseTranslations = {
         logbook: 'Carnet de vol & Missions',
         bookNewMission: 'Réserver une nouvelle mission',
         voucherPortal: 'Espace bons cadeaux',
-        adminBoard: 'Tableau de Dispatch',
         signOut: 'Déconnexion',
-      },
-      callback: {
-        loadingFallback: 'Finalisation de votre connexion sécurisée à l’Espace Pilote…',
-        preparingTitle: 'Préparation de votre Espace Pilote',
-        preparingDescription:
-          'Connexion sécurisée de votre profil membre et de votre historique d’achats.',
-        errorTitle: 'La connexion à l’Espace Pilote n’a pas abouti',
-        returnToLogin: 'Retour à la connexion membre',
-        errorNotConfigured:
-          'L’authentification des membres n’est pas configurée dans cet environnement.',
-        errorLinkExpired:
-          'Ce lien de connexion a expiré ou a déjà été utilisé. Veuillez recommencer.',
-        errorSessionMissing:
-          'Nous n’avons pas pu finaliser votre connexion. Veuillez revenir à la page de connexion membre.',
-        errorHistoryUnavailable:
-          'Votre compte a bien été créé, mais votre historique d’achats est momentanément indisponible. Veuillez réessayer dans quelques instants.',
-      },
-      resetPassword: {
-        title: 'Définir un nouveau mot de passe',
-        subtitle: 'Choisissez un mot de passe robuste pour votre profil membre Sim Dream.',
-        newPasswordPlaceholder: 'Nouveau mot de passe (12 caractères minimum)',
-        confirmPasswordPlaceholder: 'Confirmez le nouveau mot de passe',
-        submit: 'Enregistrer le nouveau mot de passe',
-        validating: 'Vérification de votre lien de récupération…',
-        returnToLogin: 'Retour à la connexion membre',
-        successUpdated: 'Mot de passe mis à jour. Redirection vers votre Espace Pilote…',
-        errorNotConfigured:
-          'La récupération du mot de passe n’est pas configurée dans cet environnement.',
-        errorLinkInvalid:
-          'Ce lien de récupération est invalide ou a expiré. Demandez un nouveau lien depuis la page de connexion membre.',
-        errorTooShort: 'Utilisez un mot de passe d’au moins 12 caractères.',
-        errorMismatch: 'Les mots de passe ne correspondent pas.',
-        errorUpdateFailed:
-          'Nous n’avons pas pu mettre à jour votre mot de passe. Demandez un nouveau lien de récupération et réessayez.',
       },
     },
   },
@@ -3682,10 +3229,7 @@ const baseTranslations = {
       bookFlight: 'احجز رحلة طيران',
       bookFlightShort: 'احجز',
       pilotLogin: 'تسجيل دخول الطيار',
-      pilotMode: 'وضع الطيار',
-      adminMode: 'وضع الإدارة',
       logbook: 'سجل الطيران والحجوزات',
-      adminBoard: 'لوحة العمليات والديسباتش',
       logout: 'تسجيل الخروج',
     },
     uiTheme: {
@@ -3698,12 +3242,6 @@ const baseTranslations = {
       toneSquadron: 'كحلي السرب المتوسط',
       toneLabel: 'درجة الوضع الليلي',
       switchToneLabel: 'تبديل درجة اللون الليلي',
-    },
-    metar: {
-      statusReady: 'جهاز المحاكاة 1: جاهز للإقلاع',
-      aircraft: 'بوينغ 737 ماكس 8',
-      tower: 'برج بن غوريون 118.100',
-      nextSlot: 'الموعد المتاح التالي: اليوم 18:30',
     },
     hero: {
       badge: 'قمرة قيادة تل أبيب • بوينغ 737 ماكس 8 بمقياس 1:1',
@@ -3791,56 +3329,6 @@ const baseTranslations = {
       step3Number: '03',
       step3Title: 'استخلاص الدروس والتقييم الشخصي',
       step3Desc: 'مراجعة أداء الطيران ومحاولات الاقتراب مع القبطان المدرب في نهاية جلستك في قمرة القيادة.',
-    },
-    simulator: {
-      pageBadge: 'عن سيم دريم إسرائيل',
-      pageTitle: 'عن مركز سيم دريم وتجربة طيران بوينغ 737',
-      pageSubtitle:
-        'تجربة قمرة قيادة بوينغ 737 بمقياس 1:1 في قلب تل أبيب بإشراف مباشر من طيارين محترفين.',
-      visualsTitle: 'بيئة قمرة القيادة',
-      visualsDesc:
-        'بيئة قمرة بوينغ 737 أصيلة تحافظ على تركيزك على الطيران والإجراءات والتحكم العملي.',
-      controlsTitle: 'أعمدة مقاود التحكم المزدوجة والمقترنة',
-      controlsDesc:
-        'عمودا مقود القبطان والمساعد مقترنان ميكانيكياً ومزودان بنظام محاكاة المقاومة الديناميكية (Dynamic Control Loading)، الذي يحاكي بدقة مقاومة الهواء على أسطح التوجيه وموازنات الارتفاع مع تزايد السرعة الجوية.',
-      visualsProjectors: 'بيئة قمرة قيادة غامرة',
-      visualsWarp: 'خطوط رؤية وأدوات تحكم أصيلة',
-      visualsShadows: 'ظروف ديناميكية للنهار والليل والطقس',
-      prosimTitle: 'منظومة إلكترونيات الطيران المتكاملة',
-      prosimDesc:
-        'تحاكي بدقة متناهية دوائر الهيدروليك والأنظمة الكهربائية والضغط الجوي والتكييف والربط الكامل بين جهازي كمبيوتر إدارة الرحلة (FMC) مع تحديثات بيانات الملاحة العالمية AIRAC.',
-      prosimDisplays: 'شاشات عرض عريضة مقاس 15.1 بوصة عالية الدقة (PFD/ND/EICAS)',
-      prosimTcas: 'نظام تفادي الاصطدام الجوي TCAS II ونظام التحذير من الاقتراب من التضاريس EGPWS',
-      prosimFmc: 'كمبيوتر ملاحة وإدارة رحلة مزدوج FMC متزامن بالكامل مع دورات AIRAC الملاحية',
-      controlsColumns: 'أعمدة مقاود مقترنة ميكانيكياً بمقاومة ديناميكية في محوري الانحدار والانعطاف',
-      controlsRudders: 'دواسات توجيه فعالة للقبطان والمساعد مع مكابح تفاضلية بالأقدام (Toe Brakes)',
-      controlsShaker: 'محركات اهتزاز المقود الأصلية (Stick Shakers) للتحذير التكتيكي من الانهيار',
-      tableBadge: 'قمرة قيادة سيم دريم',
-      tableTitle: 'ملخص المواصفات العامة',
-      tableSubtitle: 'بيئة قمرة قيادة بوينغ 737 بمقياس 1:1',
-      thComponent: 'النظام الفرعي',
-      thHardware: 'التكوين',
-      thFunctionality: 'الوظائف والاندماج التشغيلي',
-      rowMcpTitle: 'لوحة التحكم بالطيار الآلي (MCP) وأنظمة EFIS',
-      rowMcpHw: 'لوحة طيار آلي بمقياس 1:1',
-      rowMcpDesc:
-        'لوحة قيادة طيار آلي متكاملة بمشفرات بصرية عالية الدقة، وفصل كهرومغناطيسي ذاتي، ومحدد زاوية الميلان، مع وحدات تحكم EFIS مضاءة مزدوجة.',
-      rowFmcTitle: 'كمبيوتر إدارة الرحلة الملاحي (FMC / CDU)',
-      rowFmcHw: 'وحدتا CDU مزدوجتان',
-      rowFmcDesc:
-        'شاشات كريستال سائل ملونة مع لوحات مفاتيح أبجدية ورقمية ملموسة. تتيح برمجة المسار الكامل واختيار إجراءات المغادرة والوصول SID/STAR وحساب سرعات الإقلاع V-Speeds.',
-      rowThrottleTitle: 'منصة أذرع دفع المحركات الآلية (Throttle Quadrant)',
-      rowThrottleHw: 'منصة B737 MAX آلية بالكامل',
-      rowThrottleDesc:
-        'أذرع دفع مزدوجة ذاتية الحركة مزودة بأزرار فصل الدفع التلقائي A/T ومفاتيح TO/GA وعجلات توازن تدور آلياً ومجرى مدرج لضبط القلابات من 1 إلى 40.',
-      rowOverheadTitle: 'اللوحة العلوية السقفية (Overhead FWD & AFT)',
-      rowOverheadHw: 'لوحة كاملة بمقياس 1:1 بإضاءة خلفية',
-      rowOverheadDesc:
-        'تحكم شامل في الدوائر الكهربائية والهوائية والوقود والتكييف والضغط ومفاتيح موازنة الملاحة بالقصور الذاتي IRS وتشغيل محرك المولد الإضافي APU.',
-      rowIosTitle: 'محطة المدرب والتحكم بالعمليات (IOS)',
-      rowIosHw: 'شاشات لمس تفاعلية مزدوجة',
-      rowIosDesc:
-        'تمكّن المدرب من نقل الطائرة فوراً إلى أي مدرج أو نقطة ملاحية حول العالم، وإدراج قص الرياح (Windshear) وحالات فشل المحركات وتتبع البيانات بدقة.',
     },
     experiences: {
       badge: 'اختر مسار رحلتك',
@@ -4028,12 +3516,6 @@ const baseTranslations = {
         name: 'جلسة تمهيدية متقدمة (ماستركلاس 30 دقيقة)',
         description: 'دراسة فنية معمقة مع المدرب لبرمجة كمبيوتر الملاحة FMC وحساب سرعات الإقلاع V-speeds وقراءة الخرائط الملاحية الاحترافية.',
       },
-    },
-    experienceLevels: {
-      beginner: 'المبتدئ (لا توجد خبرة طيران سابقة)',
-      enthusiast: 'هاوي أجهزة المحاكاة (معرفة ببرامج الطيران المنزلية)',
-      student: 'طالب طيران (قيد دراسة رخصة الطيران الخاص PPL)',
-      commercial: 'طيار تجاري / ATPL (استعداد لاختبارات القبول أو الكفاءة)',
     },
     booking: {
       slotsLoadError: 'تعذّر تحميل مواعيد الإقلاع لهذا التاريخ.',
@@ -4454,22 +3936,6 @@ const baseTranslations = {
         socialUnavailable: 'تسجيل الدخول عبر الشبكات الاجتماعية غير متاح حالياً.',
         demoUnavailable: 'الوصول التجريبي متاح فقط عندما لا تكون المصادقة المحلية مُهيّأة.',
       },
-      auth: {
-        authNotConfigured: 'لم تتم تهيئة مصادقة الأعضاء.',
-        invalidCredentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
-        emailNotConfirmed: 'يُرجى تأكيد بريدك الإلكتروني قبل تسجيل الدخول.',
-        registrationNotConfigured: 'لم تتم تهيئة تسجيل الأعضاء بعد.',
-        passwordTooShort: 'استخدم كلمة مرور لا تقل عن 12 حرفاً.',
-        signupFailed: 'تعذّر إنشاء ملف العضوية. يُرجى المحاولة مرة أخرى.',
-        confirmEmailToActivate: 'تحقّق من بريدك الإلكتروني لتأكيد عنوانك وتفعيل ملف العضوية.',
-        socialAuthNotConfigured: 'لم تتم تهيئة مصادقة الأعضاء بعد.',
-        providerUnavailable:
-          'تسجيل الدخول عبر {provider} غير متاح حالياً. يُرجى استخدام البريد الإلكتروني أو المحاولة لاحقاً.',
-        recoveryNotConfigured: 'لم تتم تهيئة استعادة كلمة المرور بعد.',
-        recoveryFailed: 'تعذّر إرسال رسالة الاستعادة. يُرجى المحاولة لاحقاً.',
-        recoveryEmailSent:
-          'إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فإن رابط الاستعادة في طريقه إليك.',
-      },
       dashboard: {
         signInTitle: 'سجّل الدخول إلى قمرة القيادة الخاصة بك',
         signInSubtitle:
@@ -4534,39 +4000,7 @@ const baseTranslations = {
         logbook: 'سجل الطيران والمهام',
         bookNewMission: 'احجز مهمة طيران جديدة',
         voucherPortal: 'بوابة قسائم الهدايا',
-        adminBoard: 'لوحة العمليات والديسباتش',
         signOut: 'تسجيل الخروج',
-      },
-      callback: {
-        loadingFallback: 'جارٍ إكمال تسجيل الدخول الآمن إلى حساب العضوية…',
-        preparingTitle: 'نُجهّز قمرة القيادة الخاصة بك',
-        preparingDescription: 'نربط ملفك الشخصي وسجل مشترياتك بشكل آمن.',
-        errorTitle: 'لم يكتمل تسجيل الدخول إلى حساب العضوية',
-        returnToLogin: 'العودة إلى تسجيل دخول الأعضاء',
-        errorNotConfigured: 'تسجيل دخول الأعضاء غير مُفعّل في هذه البيئة.',
-        errorLinkExpired:
-          'انتهت صلاحية رابط تسجيل الدخول هذا أو سبق استخدامه. يُرجى البدء من جديد.',
-        errorSessionMissing:
-          'تعذّر علينا إكمال تسجيل دخولك. يُرجى العودة إلى صفحة تسجيل دخول الأعضاء.',
-        errorHistoryUnavailable:
-          'تم إنشاء حسابك، لكن سجل المشتريات غير متاح مؤقتاً. يُرجى المحاولة مرة أخرى بعد قليل.',
-      },
-      resetPassword: {
-        title: 'تعيين كلمة مرور جديدة',
-        subtitle: 'اختر كلمة مرور قوية لحساب العضوية الخاص بك في Sim Dream.',
-        newPasswordPlaceholder: 'كلمة المرور الجديدة (12 حرفاً على الأقل)',
-        confirmPasswordPlaceholder: 'تأكيد كلمة المرور الجديدة',
-        submit: 'حفظ كلمة المرور الجديدة',
-        validating: 'جارٍ التحقق من رابط الاستعادة…',
-        returnToLogin: 'العودة إلى تسجيل دخول الأعضاء',
-        successUpdated: 'تم تحديث كلمة المرور. جارٍ تحويلك إلى قمرة القيادة…',
-        errorNotConfigured: 'استعادة كلمة المرور غير مُفعّلة في هذه البيئة.',
-        errorLinkInvalid:
-          'رابط الاستعادة هذا غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً من صفحة تسجيل دخول الأعضاء.',
-        errorTooShort: 'استخدم كلمة مرور لا تقل عن 12 حرفاً.',
-        errorMismatch: 'كلمتا المرور غير متطابقتين.',
-        errorUpdateFailed:
-          'تعذّر علينا تحديث كلمة المرور. اطلب رابط استعادة جديداً وحاول مرة أخرى.',
       },
     },
   },
@@ -4594,10 +4028,7 @@ const spanishTranslations = {
     bookFlight: 'Reservar un vuelo',
     bookFlightShort: 'Reservar',
     pilotLogin: 'Acceso de piloto',
-    pilotMode: 'Modo piloto',
-    adminMode: 'Modo administrador',
     logbook: 'Bitácora y reservas',
-    adminBoard: 'Panel de despacho',
     logout: 'Cerrar sesión',
   },
   uiTheme: {
@@ -4872,24 +4303,6 @@ const spanishTranslations = {
       upcomingHeading: 'Próximas sesiones',
       historyHeading: 'Sesiones y compras anteriores',
       bookNextMission: 'Reservar próxima misión',
-    },
-    resetPassword: {
-      ...baseTranslations.en.member.resetPassword,
-      title: 'Crea una nueva contraseña',
-      subtitle: 'Elige una contraseña segura para tu perfil de miembro de Sim Dream.',
-      newPasswordPlaceholder: 'Nueva contraseña (12 caracteres o más)',
-      confirmPasswordPlaceholder: 'Confirma la nueva contraseña',
-      submit: 'Guardar nueva contraseña',
-      validating: 'Validando tu enlace de recuperación…',
-      returnToLogin: 'Volver al acceso de miembros',
-      successUpdated: 'Contraseña actualizada. Redirigiendo a tu cabina de vuelo…',
-      errorNotConfigured: 'La recuperación de contraseña no está configurada para este entorno.',
-      errorLinkInvalid:
-        'Este enlace de recuperación no es válido o ha caducado. Solicita un enlace nuevo desde el acceso de miembros.',
-      errorTooShort: 'Usa una contraseña de al menos 12 caracteres.',
-      errorMismatch: 'Las contraseñas no coinciden.',
-      errorUpdateFailed:
-        'No hemos podido actualizar tu contraseña. Solicita un nuevo enlace de recuperación e inténtalo de nuevo.',
     },
   },
 };

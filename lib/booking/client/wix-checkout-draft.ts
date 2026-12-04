@@ -167,7 +167,7 @@ export function appendWixMissionSummaryToNote(
     promoDurationMinutes,
     selectedAdventure
   );
-  const combined = [trimmedBase, pilotNotePart, ...missionParts].filter(Boolean).join(' | ');
+  const combined = [trimmedBase, ...missionParts, pilotNotePart].filter(Boolean).join(' | ');
   if (!combined) return null;
   return combined.slice(0, WIX_CART_NOTE_MAX_LENGTH);
 }

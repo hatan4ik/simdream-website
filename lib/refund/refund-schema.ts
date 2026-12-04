@@ -35,12 +35,6 @@ const productKind = z.enum(REFUND_PRODUCT_KINDS);
 /** An optional field the browser leaves empty arrives as '' or not at all; both mean "not given". */
 const blankToUndefined = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value);
 
-export const refundLookupSchema = z.object({
-  productKind,
-  orderReference,
-  email,
-});
-
 export const refundSubmissionSchema = z
   .object({
     /** Generated once per form in the browser; a double click or retry returns the same reference. */
@@ -75,5 +69,4 @@ export const refundSubmissionSchema = z
     }
   });
 
-export type RefundLookupRequest = z.infer<typeof refundLookupSchema>;
 export type RefundSubmission = z.infer<typeof refundSubmissionSchema>;

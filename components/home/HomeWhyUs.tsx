@@ -13,9 +13,11 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 
 export function HomeWhyUs() {
   const { t, isRTL } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const wu = t.whyUs;
 
   // Top Tier: 2 Flagship Pillars (The Machine & The Mentors)
@@ -176,7 +178,7 @@ export function HomeWhyUs() {
         {/* Engineering & Hardware Specs Teaser Link */}
         <div className="text-center pt-2">
           <Link
-            href="/pro"
+            href={localHref('/pro')}
             className="inline-flex items-center gap-2 text-xs font-mono text-slate-400 hover:text-sky-400 transition-colors"
           >
             <span>{wu.proTrainingSpecs}</span>

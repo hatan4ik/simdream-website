@@ -224,4 +224,40 @@ describe('Round-8 audit fixes (#0–#11)', () => {
     expect(throttled.status).toBe(429);
     expect(throttled.headers.get('cache-control')).toBe('no-store');
   });
+
+  it('#12: appendWixMissionSummaryToNote preserves mission add-ons and requested route ahead of long pilot notes', async () => {
+    const { appendWixMissionSummaryToNote } = await import('@/lib/booking/client/wix-checkout-draft');
+    const longPilotNote = 'A'.repeat(900);
+    const result = appendWixMissionSummaryToNote(
+      'Consent ok',
+      ['addon-classical-eu'],
+      { id: 'route-israel-home-skies', airports: [{ icao: 'LLBG' }, { icao: 'LLHA' }] },
+      [{ id: 'addon-classical-eu', name: 'Classical Europe Trio' }],
+      90,
+      longPilotNote
+    );
+    expect(result).toBeTruthy();
+    expect(result!.length).toBeLessThanOrEqual(1000);
+    expect(result).toContain('Requested route: route-israel-home-skies');
+    expect(result).toContain('Promo Upgrade (90m) Add-ons: Classical Europe Trio');
+    expect(result!.indexOf('Requested route:')).toBeLessThan(result!.indexOf('Pilot note:'));
+  });
+
+  it('#19: sendSendgridMail strips newlines from email subjects to avoid SendGrid 400 errors', async () => {
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-value');
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 202 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { sendSendgridMail } = await import('@/lib/sendgrid-transport');
+    await sendSendgridMail({
+      to: 'desk@simdream.co.il',
+      from: 'info@simdream.co.il',
+      subject: 'Workshop\r\nAcme\nAviation',
+      html: '<p>Hello</p>',
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1].body)) as { subject: string };
+    expect(body.subject).toBe('Workshop Acme Aviation');
+  });
 });

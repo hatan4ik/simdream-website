@@ -6,9 +6,11 @@ import { Plane } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 
 export function HomeCtaRibbon() {
   const { t } = useLanguage();
+  const localHref = useLocalizedInternalHref();
 
   return (
     <section className="py-14 sm:py-20 px-4 sm:px-6 lg:px-8 bg-sky-950/40 border-t border-sky-900/60 relative overflow-hidden">
@@ -22,7 +24,7 @@ export function HomeCtaRibbon() {
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-2 sm:pt-4">
           <Link
-            href="/book"
+            href={localHref('/book')}
             className={buttonClassName('primary', 'lg', 'w-full sm:w-auto')}
             data-ui-control="button"
             data-button-variant="primary"
@@ -31,7 +33,7 @@ export function HomeCtaRibbon() {
             <span>{t.cta.bookFlight}</span>
           </Link>
           <Link
-            href="/vouchers"
+            href={localHref('/vouchers')}
             className={buttonClassName('outline', 'lg', 'w-full sm:w-auto')}
             data-ui-control="button"
             data-button-variant="outline"

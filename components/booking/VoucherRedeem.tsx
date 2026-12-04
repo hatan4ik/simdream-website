@@ -28,7 +28,6 @@ export function VoucherRedeem({ formId, voucher, canUseWixNativeCheckout }: Vouc
   const {
     voucherCode,
     setVoucherCode,
-    cachedVoucherCode,
     voucherDiscount,
     voucherError,
     voucherSuccess,
@@ -193,19 +192,6 @@ export function VoucherRedeem({ formId, voucher, canUseWixNativeCheckout }: Vouc
               {isVerifyingVoucher ? t.booking.verifyingVoucher : t.booking.applyCode}
             </Button>
           </div>
-
-          {cachedVoucherCode && (!canUseWixNativeCheckout || (wixCheckoutCodeKind === 'coupon' && !isCouponApplied)) && (
-            <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg">
-              <span>{t.booking.savedVoucher} <strong className="text-sky-300">{cachedVoucherCode}</strong></span>
-              <button
-                type="button"
-                onClick={() => verifyVoucher(cachedVoucherCode)}
-                className="text-amber-400 hover:text-amber-300 font-bold underline"
-              >
-                {t.booking.reapplyVoucher}
-              </button>
-            </div>
-          )}
         </div>
       )}
 

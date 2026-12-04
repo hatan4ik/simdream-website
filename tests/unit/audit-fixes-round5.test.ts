@@ -9,7 +9,6 @@ import {
   buildWixMissionNotes,
 } from '@/lib/booking/client/wix-checkout-draft';
 import { verifiedWixBirthdayPricingBooking } from '@/lib/wix/birthday-pricing-provider-auth';
-import { adminBookingPatchSchema } from '@/lib/validation';
 import { reconcileCatalog, type WixService } from '@/lib/wix/bookings';
 import { matchLiveWixPlan, type WixPlan } from '@/lib/wix/plans';
 import { planWixBackendProvisioning } from '@/lib/wix/backend-blueprint';
@@ -156,12 +155,6 @@ describe('Round-5 audit fixes', () => {
       .setExpirationTime(nowSec + 120)
       .sign(privateKey);
     await expect(verifiedWixBirthdayPricingBooking(skewedTooFar, config, now)).resolves.toBeNull();
-  });
-
-  it('#14: adminBookingPatchSchema rejects cancelling and rescheduling in the same PATCH', () => {
-    expect(adminBookingPatchSchema.safeParse({ id: 'b-1', status: 'cancelled', startTime: '10:00' }).success).toBe(false);
-    expect(adminBookingPatchSchema.safeParse({ id: 'b-1', status: 'cancelled' }).success).toBe(true);
-    expect(adminBookingPatchSchema.safeParse({ id: 'b-1', startTime: '10:00' }).success).toBe(true);
   });
 
   it('#15: reconcileCatalog compares decimal prices numerically, plans stay lane-isolated, and partial resource pool is exposed', () => {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, LogIn, LogOut, ShieldCheck, UserRound } from 'lucide-react';
-import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
+import type { Language } from '@/lib/i18n/translations';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
@@ -29,7 +29,7 @@ interface MemberCopy {
   signInFailed: string;
 }
 
-const COPY: LocalizedRecord<MemberCopy> = {
+const COPY: Record<Language, MemberCopy> = {
   en: {
     eyebrow: 'WIX MEMBERS',
     title: 'Your flight track deck',
@@ -94,6 +94,19 @@ const COPY: LocalizedRecord<MemberCopy> = {
     active: 'نشط',
     redeem: 'حجز رحلة مشمولة',
     signInFailed: 'تعذر فتح تسجيل دخول Wix. يرجى المحاولة مرة أخرى.',
+  },
+  es: {
+    eyebrow: 'MIEMBROS WIX',
+    title: 'Tu panel de programas de vuelo',
+    signedOut: 'Inicia sesión o crea una cuenta de miembro Wix antes de comprar un programa de vuelo o reservar uno de sus vuelos.',
+    signedIn: 'A continuación se muestran tus programas de vuelo activos en SimDream. Se requiere membresía para comprar un programa y reservar sus vuelos.',
+    signIn: 'Iniciar sesión o crear cuenta',
+    signOut: 'Cerrar sesión',
+    loading: 'Cargando tus programas de vuelo…',
+    noActive: 'Todavía no tienes programas de vuelo activos.',
+    active: 'Activo',
+    redeem: 'Reservar un vuelo incluido',
+    signInFailed: 'No pudimos abrir el inicio de sesión de Wix. Inténtalo de nuevo.',
   },
   de: {
     eyebrow: 'WIX-MITGLIEDER',
