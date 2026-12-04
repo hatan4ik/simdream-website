@@ -6,7 +6,6 @@ import { hasDeparted, israelDateMinutes } from '@/lib/scheduler/israel-clock';
 import {
   getDayOperatingConfig,
   is45MinutePromoDay,
-  longestMissionWithin,
 } from '@/lib/scheduler/kantorovich-engine';
 import {
   filterCapacityPreservingStarts,
@@ -54,18 +53,22 @@ function packageForId(packageId: string) {
   return SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId) ?? null;
 }
 
-function computeWixMaxAvailableMinutes(
+const WIX_NEXT_BOOKING_CLEARANCE_MINUTES = 15;
+
+export function computeWixMaxAvailableMinutes(
   date: string,
-  candidate: WixNormalizedAvailability,
+  candidate: Pick<WixNormalizedAvailability, 'startMinutes' | 'endMinutes' | 'durationMinutes'>,
   confirmedBookings: readonly WixCapacityInterval[]
 ): number {
-  let nextHardStop = getDayOperatingConfig(date).closeMinutes;
+  const closeMinutes = getDayOperatingConfig(date).closeMinutes;
+  let nextBookingStart = Number.POSITIVE_INFINITY;
   for (const interval of confirmedBookings) {
-    if (interval.startMinutes >= candidate.endMinutes && interval.startMinutes < nextHardStop) {
-      nextHardStop = interval.startMinutes;
+    if (interval.startMinutes >= candidate.endMinutes && interval.startMinutes < nextBookingStart) {
+      nextBookingStart = interval.startMinutes;
     }
   }
-  return longestMissionWithin(Math.max(0, nextHardStop - candidate.startMinutes), candidate.durationMinutes);
+  const hardCeiling = Math.min(closeMinutes, nextBookingStart - WIX_NEXT_BOOKING_CLEARANCE_MINUTES);
+  return Math.max(candidate.durationMinutes, hardCeiling - candidate.startMinutes);
 }
 
 function wixCapacityFlightSlot(

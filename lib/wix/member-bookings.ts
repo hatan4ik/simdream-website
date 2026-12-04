@@ -137,8 +137,12 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
       if (!booking || !isOwnedByVerifiedMember(booking, member)) continue;
       const id = typeof booking.id === 'string' ? booking.id : '';
       const rawStatus = typeof booking.status === 'string' ? booking.status.toUpperCase() : '';
-      // Skip transient unpaid checkout drafts (`CREATED`) so abandoned carts never appear as booked flights.
-      if (!id || seen.has(id) || !rawStatus || rawStatus === 'CREATED') continue;
+      // Allowlist real booking statuses so unpaid CREATED drafts, WAITING_LIST entries,
+      // and unknown states never appear as confirmed flights on /dashboard.
+      const isCancelled = rawStatus === 'CANCELED' || rawStatus === 'CANCELLED' || rawStatus === 'DECLINED';
+      const isPending = rawStatus === 'PENDING';
+      const isConfirmed = rawStatus === 'CONFIRMED';
+      if (!id || seen.has(id) || (!isConfirmed && !isPending && !isCancelled)) continue;
       const startIso = booking.startDate ?? booking.bookedEntity?.slot?.startDate;
       const endIso = booking.endDate ?? booking.bookedEntity?.slot?.endDate;
       const start = isoDatePartsInIsrael(startIso);
@@ -150,7 +154,6 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
       const mappedPkg = serviceId ? packages.get(serviceId) : undefined;
       const entityTitle = typeof booking.bookedEntity?.title === 'string' ? booking.bookedEntity.title.trim() : '';
       const durationMinutes = Math.max(0, Math.round((end.timestamp - start.timestamp) / 60_000));
-      const isCancelled = rawStatus === 'CANCELED' || rawStatus === 'CANCELLED' || rawStatus === 'DECLINED';
       bookings.push({
         id,
         source: 'wix',
@@ -169,7 +172,7 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
         subtotalIls: 0,
         discountIls: 0,
         totalIls: 0,
-        status: isCancelled ? 'cancelled' : 'confirmed',
+        status: isCancelled ? 'cancelled' : isPending ? 'pending' : 'confirmed',
         paymentStatus: 'pending',
         paymentMethod: 'desk',
         createdAt: typeof booking.createdDate === 'string' ? booking.createdDate : typeof startIso === 'string' ? startIso : `${start.date}T${start.time}:00`,

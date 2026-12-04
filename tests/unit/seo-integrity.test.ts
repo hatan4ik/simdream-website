@@ -7,7 +7,7 @@ import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { LANGUAGES, type Language } from '@/lib/i18n/translations';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
-import { BLOG_POSTS } from '@/lib/data/blog-posts';
+import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import { PAGE_SEO_DEFINITIONS } from '@/lib/seo/seo-config';
 import { buildFaqPageStructuredData, schemaClosingTime } from '@/lib/seo/structured-data';
 import { StructuredDataJsonLd } from '@/components/seo/StructuredDataJsonLd';
@@ -198,7 +198,7 @@ describe('blog cover images and the CSP', () => {
     const imgSrc = /"img-src ([^"]+)"/.exec(proxy)?.[1];
     expect(imgSrc).toBeDefined();
     const allowed = imgSrc!.split(/\s+/);
-    const coverHosts = new Set(BLOG_POSTS.map((post) => new URL(post.coverImage).origin));
+    const coverHosts = new Set(getAllBlogPosts().map((post) => new URL(post.coverImage).origin));
     expect(coverHosts.size).toBeGreaterThan(0);
     for (const host of coverHosts) expect(allowed, `${host} is blocked by the CSP`).toContain(host);
     // Only the hosts the site really uses: no wildcard, no unexplained extra origins.

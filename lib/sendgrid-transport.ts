@@ -5,7 +5,7 @@ import { UPSTREAM_READ_TIMEOUT_MS } from './http/timeouts';
 const SENDGRID_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
 
 function configuredSendgridApiKey(): string {
-  const apiKey = process.env.SENDGRID_API_KEY || '';
+  const apiKey = process.env.SENDGRID_API_KEY?.trim() || '';
   return apiKey.startsWith('SG.') && !apiKey.includes('SG....') ? apiKey : '';
 }
 

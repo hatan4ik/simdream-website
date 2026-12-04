@@ -151,7 +151,8 @@ export async function resolveWixGiftCardVariant(options: {
   giftCardDesignId?: GiftCardDesignId;
 }): Promise<{ productId: string; variantId: string | null }> {
   const liveProducts = await listWixGiftCardProducts();
-  const liveProduct = liveProducts[0];
+  const liveProduct =
+    liveProducts.find((entry) => entry.id === WIX_GIFT_CARD_PRODUCT_ID) ?? liveProducts[0];
   const productId = liveProduct?.id || WIX_GIFT_CARD_PRODUCT_ID;
 
   // 1. Check live product preset variants for an exact amount match

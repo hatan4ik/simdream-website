@@ -1,9 +1,4 @@
-import {
-  getBlogPostBySlug,
-  loadBlogPosts,
-  type BlogPost,
-  type BlogContentNode,
-} from '@/lib/data/blog-posts';
+import { getBlogPostBySlug, loadBlogPosts, type BlogPost, type BlogContentNode } from '@/lib/data/blog-posts';
 import blogSlugMapData from '@/lib/data/blog-slug-map.json';
 import { resolveShortSlug } from '@/lib/data/blog-short-slugs';
 import { getShortSlugMatch } from '@/lib/data/blog-legacy-slugs';
@@ -11,12 +6,7 @@ import { blogPostPath } from '@/lib/seo/site-routes';
 import { isWixConfigured } from './config';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { wixPost } from './client';
-import { queryBlogPostsResponseSchema, wixBlogPostSchema } from './blog-schema';
-import type { WixBlogPost } from './blog-schema';
-
-// Re-exported so `lib/wix/index.ts` and its callers keep one import path.
-export { wixBlogPostSchema };
-export type { WixBlogPost };
+import { queryBlogPostsResponseSchema, wixBlogPostSchema, type WixBlogPost } from './blog-schema';
 import {
   FALLBACK_REASON_NO_POST,
   FALLBACK_REASON_NO_SLUG,
@@ -24,6 +14,10 @@ import {
   describeWixFailure,
   warnBlogFallback,
 } from './blog-fallback';
+
+// Re-exported so `lib/wix/index.ts` and its callers keep one import path.
+export { wixBlogPostSchema };
+export type { WixBlogPost };
 
 const WIX_BLOG_QUERY_POSTS_URL = 'https://www.wixapis.com/blog/v3/posts/query';
 
@@ -37,13 +31,6 @@ interface BlogGroupMeta {
   category?: BlogPost['category'];
   coverImage?: string;
   ctaTarget?: BlogPost['ctaTarget'];
-  he?: string;
-  en?: string;
-  ru?: string;
-  fr?: string;
-  es?: string;
-  ar?: string;
-  de?: string;
   [key: string]: unknown;
 }
 
@@ -177,6 +164,14 @@ export function getBlogPostSiblings(slugOrTranslationId: string): Record<string,
   return {};
 }
 
+const WIX_BLOG_LIST_CACHE_TTL_MS = 5 * 60 * 1000;
+const wixBlogListCache = new Map<string, { posts: readonly BlogPost[]; expiresAt: number }>();
+
+/** Test seam: clears the per-isolate Wix blog list cache. */
+export function resetWixBlogListCacheForTests(): void {
+  wixBlogListCache.clear();
+}
+
 /**
  * Queries blog posts from the Wix Blog v3 API for the requested language,
  * falling back seamlessly to the authoritative local repository of published articles.
@@ -185,15 +180,21 @@ export async function listWixBlogPosts(
   options: WixBlogListOptions = {}
 ): Promise<readonly BlogPost[]> {
   const targetLang = options.language || 'he';
+  const limit = options.limit ?? 50;
+  const cacheKey = `${targetLang}:${limit}`;
 
   if (isWixConfigured()) {
+    const cached = wixBlogListCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.posts;
+    }
     let fallbackReason: string | undefined;
     try {
       const raw = await wixPost<unknown>(WIX_BLOG_QUERY_POSTS_URL, {
         query: {
           filter: { language: { $eq: targetLang } },
           cursorPaging: {
-            limit: options.limit ?? 50,
+            limit,
           },
         },
       }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
@@ -215,7 +216,7 @@ export async function listWixBlogPosts(
         const localBySlug = needsLocalFallback
           ? new Map((await loadBlogPosts()).map((post) => [post.slug, post] as const))
           : null;
-        return posts.map((p) => {
+        const sortedPosts = posts.map((p) => {
           const groupMeta = p.translationId ? blogSlugMap.byTranslationId[p.translationId] : undefined;
           const localFallback =
             groupMeta?.localSlug && localBySlug ? localBySlug.get(groupMeta.localSlug) : undefined;
@@ -248,6 +249,11 @@ export async function listWixBlogPosts(
             hasTranslatedBody: true,
           };
         }).toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
+        wixBlogListCache.set(cacheKey, {
+          posts: sortedPosts,
+          expiresAt: Date.now() + WIX_BLOG_LIST_CACHE_TTL_MS,
+        });
+        return sortedPosts;
       }
       fallbackReason = parsed.success ? FALLBACK_REASON_NO_POST : FALLBACK_REASON_SHAPE;
     } catch (error) {

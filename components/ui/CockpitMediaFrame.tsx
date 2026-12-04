@@ -119,6 +119,14 @@ export function CockpitMediaFrame({
     }
   }, [hasValidVideo, inView, reducedMotion]);
 
+  useEffect(() => {
+    return () => {
+      if (activeLoopVideo && activeLoopVideo === videoRef.current) {
+        activeLoopVideo = null;
+      }
+    };
+  }, []);
+
   if (!hasValidPoster) return null;
 
   const togglePlayback = () => {
@@ -157,6 +165,8 @@ export function CockpitMediaFrame({
               width={media.width}
               height={media.height}
               aria-label={alt}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
               className="w-full h-full object-cover object-center"
             >
               {hasValidWebm && <source src={media.webmSrc} type="video/webm" />}

@@ -75,7 +75,11 @@ function formatMissionDate(ymd: string, language: Language): string {
 }
 
 function bookingStatusKey(booking: Booking): BookingStatusKey {
-  if (booking.source === 'wix') return booking.status === 'cancelled' ? 'cancelled' : 'confirmed';
+  if (booking.source === 'wix') {
+    if (booking.status === 'cancelled') return 'cancelled';
+    if (booking.status === 'pending') return 'paymentPending';
+    return 'confirmed';
+  }
   if (booking.status === 'cancelled') return 'cancelled';
   if (booking.paymentStatus === 'refunded') return 'refunded';
   if (booking.paymentStatus === 'pending') return 'paymentPending';
@@ -84,7 +88,11 @@ function bookingStatusKey(booking: Booking): BookingStatusKey {
 }
 
 function bookingStatusVariant(booking: Booking): 'sky' | 'emerald' | 'amber' | 'slate' {
-  if (booking.source === 'wix') return booking.status === 'cancelled' ? 'slate' : 'sky';
+  if (booking.source === 'wix') {
+    if (booking.status === 'cancelled') return 'slate';
+    if (booking.status === 'pending') return 'amber';
+    return 'sky';
+  }
   if (booking.status === 'cancelled' || booking.paymentStatus === 'refunded') return 'slate';
   if (booking.paymentStatus === 'pending') return 'amber';
   if (booking.status === 'completed') return 'emerald';

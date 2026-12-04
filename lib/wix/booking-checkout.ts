@@ -227,12 +227,16 @@ export async function resolveWixBookingCheckout(
     if (!extendedWixSlot) {
       throw new WixBookingUnavailableError('The requested Wix booking slot cannot accommodate the selected add-on duration.');
     }
-    // The registry and the Wix add-ons both own minutes. If they disagree, booking either figure would
-    // mis-block the simulator, so refuse and let the mismatch surface instead of guessing.
+    // The registry and the Wix native add-ons both own minutes. Wix Time Slots V2 lengthens
+    // the base service additively by each selected native duration add-on, so compare against
+    // the additive total rather than the recreational promo tier ladder.
+    const expectedNativeMinutes =
+      durationMinutes +
+      addonIds.reduce((sum, id) => sum + (FLIGHT_ADDONS.find((addon) => addon.id === id)?.durationMinutes ?? 0), 0);
     const wixMinutes = slotMinutes(extendedWixSlot);
-    if (wixMinutes !== requiredMissionMinutes) {
+    if (wixMinutes !== expectedNativeMinutes) {
       throw new Error(
-        `Wix add-on duration mismatch for ${input.packageId}: Wix books ${wixMinutes} minutes, SimDream expects ${requiredMissionMinutes}.`
+        `Wix add-on duration mismatch for ${input.packageId}: Wix books ${wixMinutes} minutes, SimDream expects ${expectedNativeMinutes}.`
       );
     }
     slotAvailability = extendedWixSlot;

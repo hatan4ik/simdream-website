@@ -85,7 +85,9 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
     (id) => Boolean(wixServiceIdFor(id))
   );
   const queryPackageId = wixTarget.packageId;
-  const queryAddonIdsKey = wixTarget.addonIds.join(',');
+  const queryAddonIdsKey = wixTarget.addonIds
+    .filter((id) => (FLIGHT_ADDONS.find((addon) => addon.id === id)?.durationMinutes ?? 0) > 0)
+    .join(',');
 
   const [loadedGrid, setLoadedGrid] = useState<{ date: string; duration: number; slots: FlightSlot[] }>({
     date: '',

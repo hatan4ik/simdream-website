@@ -84,8 +84,10 @@ export function getWixMemberClient(): WixMemberClient {
 
 const TOKEN_EXPIRY_BUFFER_SECONDS = 30;
 let inFlightRefresh: Promise<string | null> | null = null;
+let sessionGeneration = 0;
 
 export function clearWixMemberSession(): void {
+  sessionGeneration += 1;
   inFlightRefresh = null;
   try {
     window.sessionStorage.removeItem(MEMBER_TOKENS_KEY);
@@ -123,13 +125,17 @@ export async function getWixMemberAccessToken(): Promise<string | null> {
   if (!tokens.refreshToken.value) return null;
 
   if (inFlightRefresh) return inFlightRefresh;
+  const startedGeneration = sessionGeneration;
   const runRefresh = async (): Promise<string | null> => {
     try {
       const refreshed = await client.auth.renewToken(tokens.refreshToken);
+      if (sessionGeneration !== startedGeneration) return null;
       client.auth.setTokens(refreshed);
       return refreshed.accessToken.value || null;
     } catch {
-      clearWixMemberSession();
+      if (sessionGeneration === startedGeneration) {
+        clearWixMemberSession();
+      }
       return null;
     }
   };

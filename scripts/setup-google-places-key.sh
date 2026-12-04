@@ -18,6 +18,8 @@ REPO="${GITHUB_REPOSITORY:-hatan4ik/simdream-website}"
 KEY_DISPLAY_NAME='simdream-places'
 SECRET_NAME='GOOGLE_PLACES_API_KEY'
 PLACES_SERVICE='places.googleapis.com'
+PLACES_LEGACY_SERVICE='places-backend.googleapis.com'
+TRANSLATE_SERVICE='translate.googleapis.com'
 WORKFLOW_FILE='google-rating-refresh.yml'
 
 project=''
@@ -54,17 +56,24 @@ if [ "$billing" != 'True' ]; then
   exit 1
 fi
 
-echo "Enabling $PLACES_SERVICE and the API Keys service on $project…"
-gcloud services enable "$PLACES_SERVICE" apikeys.googleapis.com --quiet
+services_to_enable=("$PLACES_SERVICE" apikeys.googleapis.com)
+api_target_flags=(--api-target="service=$PLACES_SERVICE")
+if [ "$wix_env" = true ]; then
+  services_to_enable+=("$PLACES_LEGACY_SERVICE" "$TRANSLATE_SERVICE")
+  api_target_flags+=(--api-target="service=$PLACES_LEGACY_SERVICE" --api-target="service=$TRANSLATE_SERVICE")
+fi
+
+echo "Enabling ${services_to_enable[*]} on $project…"
+gcloud services enable "${services_to_enable[@]}" --quiet
 
 key_name="$(gcloud services api-keys list --filter="displayName=$KEY_DISPLAY_NAME" --format='value(name)' | head -1)"
 if [ -z "$key_name" ]; then
-  echo "Creating API key '$KEY_DISPLAY_NAME' restricted to $PLACES_SERVICE…"
+  echo "Creating API key '$KEY_DISPLAY_NAME' with targets: ${api_target_flags[*]}…"
   key_name="$(gcloud services api-keys create --display-name="$KEY_DISPLAY_NAME" \
-    --api-target="service=$PLACES_SERVICE" --format='value(response.name)' --quiet)"
+    "${api_target_flags[@]}" --format='value(response.name)' --quiet)"
 else
-  echo "Reusing API key '$KEY_DISPLAY_NAME'; enforcing the $PLACES_SERVICE restriction…"
-  gcloud services api-keys update "$key_name" --api-target="service=$PLACES_SERVICE" --quiet >/dev/null
+  echo "Reusing API key '$KEY_DISPLAY_NAME'; enforcing targets: ${api_target_flags[*]}…"
+  gcloud services api-keys update "$key_name" "${api_target_flags[@]}" --quiet >/dev/null
 fi
 test -n "$key_name" || { echo 'Could not resolve the API key resource name.' >&2; exit 1; }
 
