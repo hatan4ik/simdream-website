@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.42.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.1) — 2026-12-04
+
+#### Bug Fixes
+
+- **ci:** fix install-playwright browser input and add 429 hash-reload backoff for post-deploy staging checks (#454) (e2086f4)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.1).
+
 ### [v1.42.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.0) — 2026-12-04
 
 #### Features
