@@ -287,7 +287,10 @@ function formatSummaryMarkdown(base, expectedVersion) {
     '',
     '| Group | Check | Result |',
     '| :--- | :--- | :--- |',
-    ...results.map((entry) => `| \`${entry.group}\` | ${entry.name.replace(/\|/g, '\\|')} | ${entry.ok ? '✅ pass' : '❌ fail'} |`),
+    ...results.map(
+      (entry) =>
+        `| \`${entry.group}\` | ${entry.name.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')} | ${entry.ok ? '✅ pass' : '❌ fail'} |`
+    ),
     '',
   ];
   return lines.join('\n');

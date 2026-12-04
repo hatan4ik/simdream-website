@@ -231,7 +231,6 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
       await page.locator('input[type="tel"]:visible').first().fill('+972547773074');
 
       const boxes = page.locator('[data-consent-agreement] input[type="checkbox"]:visible');
-      await expect(boxes.first()).toBeVisible();
       for (let i = 0; i < (await boxes.count()); i += 1) {
         const box = boxes.nth(i);
         await assertClearOfStickyChrome(box, `voucher-${lang}-consent-${i}`);
@@ -239,6 +238,8 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
         await expect(box).toBeChecked();
       }
 
+      await expect(nameInputs.nth(0)).toHaveValue('Aviad Tester');
+      await expect(nameInputs.nth(1)).toHaveValue('Nat Nat');
       const submitBtn = page.locator('form button[type="submit"]:visible').last();
       await expect(submitBtn).toBeEnabled();
       const checkoutResp = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));

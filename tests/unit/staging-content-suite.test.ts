@@ -106,8 +106,8 @@ describe('post-deploy staging verification wiring', () => {
     const mod = await import('../../scripts/staging-suites/live-api-and-routes.mjs');
     expect(mod.BLOG_SSR_MAX_BYTES).toBeGreaterThan(100_000);
     expect(mod.BLOG_SSR_MAX_BYTES).toBeLessThan(350_000);
-    expect(mod.CORE_LIVE_ROUTES).toContain('/book');
-    expect(mod.CORE_LIVE_ROUTES).toContain('/dashboard');
-    expect(mod.CORE_LIVE_ROUTES).toContain('/login');
+    expect(mod.CORE_LIVE_ROUTES).toContain('/experiences');
+    expect(mod.CORE_LIVE_ROUTES).toContain('/vouchers');
+    expect(mod.CORE_LIVE_ROUTES).toContain('/subscriptions');
   });
 });
