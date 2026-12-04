@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.4](https://github.com/hatan4ik/simdream-website/compare/v1.41.3...v1.41.4) (2026-12-04)
+
+
+### Bug Fixes
+
+* **wix:** show signed-in member bookings on /dashboard via Bookings Reader V2 ([#447](https://github.com/hatan4ik/simdream-website/issues/447)) ([f921dca](https://github.com/hatan4ik/simdream-website/commit/f921dca7b4d9d943060918ed5a1092bc185370ff))
+
 ## [1.41.3](https://github.com/hatan4ik/simdream-website/compare/v1.41.2...v1.41.3) (2026-12-04)
 
 
