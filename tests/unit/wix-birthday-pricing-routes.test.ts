@@ -429,19 +429,18 @@ describe('POST /api/wix/birthday-pricing/v1/calculate-price', () => {
 });
 
 describe('GET /api/offers/capabilities', () => {
-  it('reports the dynamic provider capability and passes it through to the enforceability policy', async () => {
+  it('reports false when Wix availability is off and passes through the dynamic provider capability when on', async () => {
     pricing.wixAvailability.mockReturnValueOnce(false).mockReturnValueOnce(true);
-    // The provider check is intentionally short-circuited on the local path.
     pricing.providerEnabled.mockReturnValue(true);
-    pricing.enforceable.mockReturnValueOnce(true).mockReturnValueOnce(true);
+    pricing.enforceable.mockReturnValueOnce(true);
 
-    const local = await readJson<{ birthdayDiscountEnforceable: boolean; wixBirthdayPricingProviderEnabled: boolean }>(await capabilities());
+    const offline = await readJson<{ birthdayDiscountEnforceable: boolean; wixBirthdayPricingProviderEnabled: boolean }>(await capabilities());
     const wix = await readJson<{ birthdayDiscountEnforceable: boolean; wixBirthdayPricingProviderEnabled: boolean }>(await capabilities());
 
-    expect(local).toMatchObject({ status: 200, body: { birthdayDiscountEnforceable: true, wixBirthdayPricingProviderEnabled: false } });
+    expect(offline).toMatchObject({ status: 200, body: { birthdayDiscountEnforceable: false, wixBirthdayPricingProviderEnabled: false } });
     expect(wix).toMatchObject({ status: 200, body: { birthdayDiscountEnforceable: true, wixBirthdayPricingProviderEnabled: true } });
-    expect(local.headers.get('cache-control')).toContain('s-maxage=60');
-    expect(pricing.enforceable).toHaveBeenNthCalledWith(1, { wixAuthoritative: false, wixPathCanEnforce: false });
-    expect(pricing.enforceable).toHaveBeenNthCalledWith(2, { wixAuthoritative: true, wixPathCanEnforce: true });
+    expect(offline.headers.get('cache-control')).toContain('s-maxage=60');
+    expect(pricing.enforceable).toHaveBeenCalledTimes(1);
+    expect(pricing.enforceable).toHaveBeenCalledWith({ wixAuthoritative: true, wixPathCanEnforce: true });
   });
 });

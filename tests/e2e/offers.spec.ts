@@ -160,10 +160,10 @@ test.describe('Offers & Benefits page', () => {
       await expect(page.locator('[data-offers-birthday-unavailable]')).toContainText(OFFERS_COPY.en.birthdayUnavailable);
     });
 
-    test('reports the local checkout path as able to apply it', async ({ request }) => {
+    test('fails closed when Wix birthday pricing is not enabled', async ({ request }) => {
       const response = await request.get('/api/offers/capabilities');
       expect(response.status()).toBe(200);
-      expect(await response.json()).toEqual({ birthdayDiscountEnforceable: true, wixBirthdayPricingProviderEnabled: false });
+      expect(await response.json()).toEqual({ birthdayDiscountEnforceable: false, wixBirthdayPricingProviderEnabled: false });
     });
   });
 });

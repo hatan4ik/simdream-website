@@ -824,7 +824,7 @@ const baseTranslations = {
       dashboard: {
         signInTitle: 'Sign in to your Flight Deck',
         signInSubtitle:
-          'Members can view reservations, purchase history, and Stripe payment receipts.',
+          'Members can view upcoming simulator sessions, past bookings, and active Flight Tracks.',
         signInCta: 'Sign in or create a member profile',
         loadingFlightDeck: 'Loading your secure Flight Deck…',
         secureBadge: 'Secure member Flight Deck',
@@ -848,7 +848,7 @@ const baseTranslations = {
         historyHeading: 'Previous sessions & purchases',
         verifiedHistoryBadge: 'VERIFIED ACCOUNT HISTORY',
         receiptNotice:
-          'Stripe payments include a protected Stripe payment receipt. A tax invoice requires the business’s invoicing system.',
+          'Payment confirmations and receipts are sent by email upon Wix checkout completion. A tax invoice requires the business’s invoicing system.',
         loadingHistory: 'Loading purchase history…',
         noHistory: 'No previous sessions or purchases are saved to this member profile.',
         guestBookingsNotice:
@@ -1735,7 +1735,7 @@ const baseTranslations = {
       dashboard: {
         signInTitle: 'התחברו לתא הטייס שלכם',
         signInSubtitle:
-          'חברים רשומים יכולים לצפות בהזמנות, בהיסטוריית הרכישות ובקבלות התשלום של Stripe.',
+          'חברים רשומים יכולים לצפות בטיסות קרובות, בהיסטוריית ההזמנות ובמסלולי הטיסה הפעילים.',
         signInCta: 'התחברות או יצירת פרופיל אישי',
         loadingFlightDeck: 'טוענים את תא הטייס המאובטח שלכם…',
         secureBadge: 'תא טייס אישי ומאובטח',
@@ -1759,7 +1759,7 @@ const baseTranslations = {
         historyHeading: 'טיסות ורכישות קודמות',
         verifiedHistoryBadge: 'היסטוריית חשבון מאומתת',
         receiptNotice:
-          'תשלומים ב-Stripe כוללים קבלת תשלום מאובטחת של Stripe. חשבונית מס מופקת רק ממערכת החשבוניות של העסק.',
+          'אישור תשלום וקבלה נשלחים במייל בסיום התשלום המאובטח. חשבונית מס מופקת דרך מערכת החשבוניות של העסק.',
         loadingHistory: 'טוענים את היסטוריית הרכישות…',
         noHistory: 'אין טיסות או רכישות קודמות השמורות בפרופיל שלכם.',
         guestBookingsNotice:
@@ -2642,7 +2642,7 @@ const baseTranslations = {
       dashboard: {
         signInTitle: 'Войдите в личный кабинет',
         signInSubtitle:
-          'В личном кабинете доступны бронирования, история покупок и платежные квитанции Stripe.',
+          'В личном кабинете доступны предстоящие полеты, история бронирований и активные пакеты полетов.',
         signInCta: 'Войти или создать профиль',
         loadingFlightDeck: 'Загружаем ваш защищенный личный кабинет…',
         secureBadge: 'Защищенный личный кабинет',
@@ -2666,7 +2666,7 @@ const baseTranslations = {
         historyHeading: 'Прошлые полеты и покупки',
         verifiedHistoryBadge: 'ПОДТВЕРЖДЕННАЯ ИСТОРИЯ АККАУНТА',
         receiptNotice:
-          'К платежам через Stripe прилагается защищенная квитанция Stripe. Счет-фактура для налоговых целей выставляется только через бухгалтерскую систему компании.',
+          'Подтверждение оплаты и квитанция отправляются на email после завершения оплаты. Счет-фактура для налоговых целей выставляется через бухгалтерскую систему компании.',
         loadingHistory: 'Загружаем историю покупок…',
         noHistory: 'В этом профиле нет прошлых полетов или покупок.',
         guestBookingsNotice:
@@ -3558,7 +3558,7 @@ const baseTranslations = {
       dashboard: {
         signInTitle: 'Connectez-vous à votre Espace Pilote',
         signInSubtitle:
-          'Les membres peuvent consulter leurs réservations, leur historique d’achats et leurs reçus de paiement Stripe.',
+          'Les membres peuvent consulter leurs séances à venir, leur historique de réservations et leurs parcours de vol actifs.',
         signInCta: 'Se connecter ou créer un profil membre',
         loadingFlightDeck: 'Chargement de votre Espace Pilote sécurisé…',
         secureBadge: 'Espace Pilote membre sécurisé',
@@ -3582,7 +3582,7 @@ const baseTranslations = {
         historyHeading: 'Séances et achats précédents',
         verifiedHistoryBadge: 'HISTORIQUE DE COMPTE VÉRIFIÉ',
         receiptNotice:
-          'Les paiements Stripe incluent un reçu de paiement Stripe sécurisé. Une facture fiscale doit être émise via le système de facturation de l’entreprise.',
+          'Les confirmations et reçus de paiement sont envoyés par email à l’issue du paiement sécurisé. Une facture fiscale est émise via le système de facturation de l’entreprise.',
         loadingHistory: 'Chargement de l’historique d’achats…',
         noHistory: 'Aucune séance ni aucun achat précédent n’est enregistré sur ce profil.',
         guestBookingsNotice:
@@ -4473,7 +4473,7 @@ const baseTranslations = {
       dashboard: {
         signInTitle: 'سجّل الدخول إلى قمرة القيادة الخاصة بك',
         signInSubtitle:
-          'يمكن للأعضاء الاطلاع على الحجوزات وسجل المشتريات وإيصالات الدفع من Stripe.',
+          'يمكن للأعضاء الاطلاع على الجلسات القادمة وسجل الحجوزات ومسارات الطيران النشطة.',
         signInCta: 'سجّل الدخول أو أنشئ ملف عضوية',
         loadingFlightDeck: 'جارٍ تحميل قمرة القيادة الآمنة الخاصة بك…',
         secureBadge: 'قمرة قيادة آمنة للأعضاء',
@@ -4497,7 +4497,7 @@ const baseTranslations = {
         historyHeading: 'الجلسات والمشتريات السابقة',
         verifiedHistoryBadge: 'سجل حساب موثَّق',
         receiptNotice:
-          'تتضمن مدفوعات Stripe إيصال دفع محمياً من Stripe. أما الفاتورة الضريبية فتصدر عبر نظام الفوترة الخاص بالشركة.',
+          'تُرسل تأكيدات الدفع والإيصالات عبر البريد الإلكتروني بعد إتمام الدفع الآمن. أما الفاتورة الضريبية فتصدر عبر نظام الفوترة الخاص بالشركة.',
         loadingHistory: 'جارٍ تحميل سجل المشتريات…',
         noHistory: 'لا توجد جلسات أو مشتريات سابقة محفوظة في ملف العضوية هذا.',
         guestBookingsNotice:

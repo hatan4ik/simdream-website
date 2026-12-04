@@ -2,7 +2,7 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
-import { UNKNOWN_CLIENT } from '@/lib/security/client-address';
+import { shouldUseSharedRateLimit } from '@/lib/security/client-address';
 import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 import {
   consumeRateLimit,
@@ -53,7 +53,7 @@ export function birthdayClaimThrottleRules(request: Request, email: string): Rat
     {
       scope: ADDRESS_SCOPE,
       subject: client,
-      limit: client === UNKNOWN_CLIENT ? LIMIT_PER_UNKNOWN_CLIENT : LIMIT_PER_ADDRESS,
+      limit: shouldUseSharedRateLimit(client) ? LIMIT_PER_UNKNOWN_CLIENT : LIMIT_PER_ADDRESS,
       windowSeconds: TEN_MINUTES,
     },
     // Trimmed and lower-cased, as the claim's identity key and the checkout throttle use it.

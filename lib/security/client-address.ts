@@ -44,6 +44,16 @@ export function clientAddressIsConfigured(env: Environment = process.env): boole
   return env.VERCEL === '1' || CONFIGURABLE_HEADERS.some((header) => header === configured);
 }
 
+/**
+ * True when an IP-keyed rate limit must use its wider shared ceiling rather than a tight per-visitor cap:
+ * either no usable address was resolved, or production has not named a trusted edge header yet (so every
+ * visitor behind Wix Managed Hosting's proxy may share one forwarded IP).
+ */
+export function shouldUseSharedRateLimit(subject: string, env: Environment = process.env): boolean {
+  if (subject === UNKNOWN_CLIENT) return true;
+  return env.NODE_ENV === 'production' && !clientAddressIsConfigured(env);
+}
+
 /** RATE_LIMIT_TRUSTED_PROXY_HOPS as an integer from 1 to 5; any other value means the default. */
 function trustedProxyHops(env: Environment): number {
   const configured = env.RATE_LIMIT_TRUSTED_PROXY_HOPS?.trim() ?? '';

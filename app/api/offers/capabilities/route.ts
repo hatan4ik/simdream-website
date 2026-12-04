@@ -13,12 +13,17 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const wixAuthoritative = isWixAvailabilityAdapterEnabled();
   const wixBirthdayPricingProviderEnabled = wixAuthoritative && isWixBirthdayPricingProviderEnabled();
+  // Pure Wix checkout: birthday discounts are enforceable only when Wix availability and the
+  // Wix Birthday Pricing provider are both active (POST /api/checkout refuses kind: 'booking').
+  const birthdayDiscountEnforceable =
+    wixAuthoritative &&
+    isBirthdayDiscountEnforceableOnActivePath({
+      wixAuthoritative,
+      wixPathCanEnforce: wixBirthdayPricingProviderEnabled,
+    });
   return NextResponse.json(
     {
-      birthdayDiscountEnforceable: isBirthdayDiscountEnforceableOnActivePath({
-        wixAuthoritative,
-        wixPathCanEnforce: wixBirthdayPricingProviderEnabled,
-      }),
+      birthdayDiscountEnforceable,
       wixBirthdayPricingProviderEnabled,
     },
     { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=30' } }

@@ -165,11 +165,14 @@ function priceFromCalculation(calculation: WixCartCalculationResponse): WixCartP
     throw new WixBookingCheckoutClientError('Wix did not return a complete checkout total. Please try again.');
   }
   const payment = calculation.summary?.paymentSummary;
-  const giftCardAppliedIls = (payment?.giftCards ?? []).reduce(
+  const giftCards = payment?.giftCards ?? [];
+  const giftCardAppliedIls = giftCards.reduce(
     (sum, giftCard) => sum + (wixMoneyAmount(giftCard.redeemAmount?.amount) ?? 0),
     0
   );
-  if (giftCardAppliedIls <= 0) return { discountIls, totalIls };
+  if (giftCardAppliedIls <= 0) {
+    return giftCards.length > 0 ? { discountIls, totalIls, giftCardAppliedIls: 0 } : { discountIls, totalIls };
+  }
   const totalAfterGiftCards =
     wixMoneyAmount(payment?.totalAfterGiftCards?.amount) ??
     wixMoneyAmount(payment?.payNow?.amount) ??

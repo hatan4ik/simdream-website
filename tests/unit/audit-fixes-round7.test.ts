@@ -59,7 +59,7 @@ describe('Round-7 Wix audit fixes', () => {
     expect(notApplied).toContain('No birthday discount was applied automatically in this checkout.');
   });
 
-  it('#11: hasStoredWixMemberSession requires refreshToken.role === MEMBER', () => {
+  it('#11: hasStoredWixMemberSession accepts lowercase @wix/sdk TokenRole.MEMBER and rejects visitor/none', () => {
     const store = new Map<string, string>();
     vi.stubGlobal('window', {
       sessionStorage: {
@@ -69,13 +69,13 @@ describe('Round-7 Wix audit fixes', () => {
 
     store.set(
       WIX_MEMBER_TOKENS_KEY,
-      JSON.stringify({ accessToken: { value: 'tok', expiresAt: 9999999999 }, refreshToken: { value: 'ref', role: 'VISITOR' } })
+      JSON.stringify({ accessToken: { value: 'tok', expiresAt: 9999999999 }, refreshToken: { value: 'ref', role: 'visitor' } })
     );
     expect(hasStoredWixMemberSession()).toBe(false);
 
     store.set(
       WIX_MEMBER_TOKENS_KEY,
-      JSON.stringify({ accessToken: { value: 'tok', expiresAt: 9999999999 }, refreshToken: { value: 'ref', role: 'MEMBER' } })
+      JSON.stringify({ accessToken: { value: 'tok', expiresAt: 9999999999 }, refreshToken: { value: 'ref', role: 'member' } })
     );
     expect(hasStoredWixMemberSession()).toBe(true);
   });

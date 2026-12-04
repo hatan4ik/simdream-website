@@ -872,7 +872,7 @@ export const germanTranslations = {
     dashboard: {
       signInTitle: 'Melden Sie sich in Ihrem Flight Deck an',
       signInSubtitle:
-        'Mitglieder können Reservierungen, Kaufhistorie und Stripe-Zahlungsbelege einsehen.',
+        'Mitglieder können kommende Sessions, frühere Buchungen und aktive Flight Tracks einsehen.',
       signInCta: 'Anmelden oder Mitgliederprofil erstellen',
       loadingFlightDeck: 'Ihr sicheres Flight Deck wird geladen…',
       secureBadge: 'Sicheres Mitglieder-Flight Deck',
@@ -896,7 +896,7 @@ export const germanTranslations = {
       historyHeading: 'Frühere Sessions & Käufe',
       verifiedHistoryBadge: 'VERIFIZIERTE KONTOHISTORIE',
       receiptNotice:
-        'Stripe-Zahlungen enthalten einen geschützten Stripe-Zahlungsbeleg. Eine Steuerrechnung erfordert das Buchhaltungssystem des Unternehmens.',
+        'Zahlungsbestätigungen und Belege werden nach dem sicheren Checkout per E-Mail gesendet. Eine Steuerrechnung erfolgt über das Buchhaltungssystem des Unternehmens.',
       loadingHistory: 'Kaufhistorie wird geladen…',
       noHistory: 'In diesem Mitgliederprofil sind keine früheren Sessions oder Käufe gespeichert.',
       guestBookingsNotice:

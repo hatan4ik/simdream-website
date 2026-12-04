@@ -12,8 +12,6 @@ import {
   Calendar,
   CreditCard,
   Award,
-  EyeOff,
-  Eye,
   Printer,
   Users,
   CheckCircle2,
@@ -77,7 +75,6 @@ export default function GiftVouchersPage() {
   const [selectedCertificateAmount, setSelectedCertificateAmount] = useState<number>(
     DEFAULT_GIFT_CERTIFICATE_AMOUNT
   );
-  const [hidePriceOnCertificate, setHidePriceOnCertificate] = useState<boolean>(false);
   const [deliveryMethod, setDeliveryMethod] = useState<'direct' | 'print'>('direct');
   const [giftCardDesignId, setGiftCardDesignId] = useState<GiftCardDesignId>(INITIAL_GIFT_CARD_DESIGN_ID);
 
@@ -465,40 +462,6 @@ export default function GiftVouchersPage() {
                     );
                   })}
                 </div>
-
-                {/* Certificate Price Privacy Toggle (SMM Gift Etiquette Feature) */}
-                {giftMode === 'certificate' && (
-                  <div className="mt-5 pt-4 border-t border-slate-800/80">
-                    <button
-                      type="button"
-                      onClick={() => setHidePriceOnCertificate((prev) => !prev)}
-                      aria-pressed={hidePriceOnCertificate}
-                      className={`w-full flex items-center justify-between gap-3 p-3.5 rounded-xl border text-start transition-all ${
-                        hidePriceOnCertificate
-                          ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
-                          : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        {hidePriceOnCertificate ? (
-                          <EyeOff className="w-4 h-4 text-emerald-400 shrink-0" />
-                        ) : (
-                          <Eye className="w-4 h-4 text-sky-400 shrink-0" />
-                        )}
-                        <span className="text-xs font-medium">{t.vouchers.hidePriceLabel}</span>
-                      </div>
-                      <div
-                        className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 ${
-                          hidePriceOnCertificate
-                            ? 'bg-emerald-500 border-emerald-400 text-slate-950'
-                            : 'border-slate-700 text-transparent'
-                        }`}
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </div>
-                    </button>
-                  </div>
-                )}
               </div>
             )}
 
@@ -570,16 +533,9 @@ export default function GiftVouchersPage() {
                       </div>
                       <div className="text-right">
                         <div className="text-[10px] font-mono uppercase text-slate-400">{t.vouchers.voucherValue}</div>
-                        {hidePriceOnCertificate ? (
-                          <div className="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-mono font-bold">
-                            <EyeOff className="w-3 h-3" />
-                            <span>{t.vouchers.prepaidMissionBadge}</span>
-                          </div>
-                        ) : (
-                          <div className="text-2xl font-black text-sky-400 mt-0.5" dir="ltr">
-                            {formatCurrency(activeAmount)}
-                          </div>
-                        )}
+                        <div className="text-2xl font-black text-sky-400 mt-0.5" dir="ltr">
+                          {formatCurrency(activeAmount)}
+                        </div>
                       </div>
                     </div>
 

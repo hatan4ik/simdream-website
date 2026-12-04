@@ -67,7 +67,12 @@ export default async function RootLayout({
     <html lang={initialLanguage} dir={languageDirection(initialLanguage)} data-ui="brand" className="scroll-smooth" suppressHydrationWarning>
       <head>
         <StructuredDataJsonLd nonce={nonce} />
-        {noIndexPreview && <meta name="robots" content="noindex, nofollow, noarchive" />}
+        {noIndexPreview && (
+          <>
+            <meta name="robots" content="noindex, nofollow, noarchive" />
+            <meta name="googlebot" content="noindex, nofollow, noarchive" />
+          </>
+        )}
         {languageBootstrap && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: languageBootstrap }} />}
         {/* Blocking on purpose: sets data-ui before first paint. Same-origin file keeps the CSP strict. */}
         <script nonce={nonce} src="/theme-bootstrap.js" />

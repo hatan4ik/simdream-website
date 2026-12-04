@@ -20,7 +20,7 @@ const MEMBER_OAUTH_DATA_KEY = WIX_MEMBER_OAUTH_DATA_KEY;
 
 const EMPTY_TOKENS: Tokens = {
   accessToken: { value: '', expiresAt: 0 },
-  refreshToken: { value: '', role: 'NONE' },
+  refreshToken: { value: '', role: 'none' },
 };
 
 function isTokens(value: unknown): value is Tokens {

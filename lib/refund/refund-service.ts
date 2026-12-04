@@ -64,6 +64,7 @@ export interface RefundReceipt {
 
 const MAX_RECENT_IDS = 500;
 const recentByClientRequestId = new Map<string, StoredRefundRequest>();
+const inFlightByClientRequestId = new Map<string, Promise<StoredRefundRequest>>();
 
 function allowLocalSimulation(): boolean {
   return !isProduction || process.env.ALLOW_IN_MEMORY_STORE === 'true';
@@ -79,6 +80,7 @@ function rememberRequest(record: StoredRefundRequest): void {
 
 export function resetRefundRequestsForTests(): void {
   recentByClientRequestId.clear();
+  inFlightByClientRequestId.clear();
 }
 
 function toReceipt(stored: StoredRefundRequest, extras: { duplicate: boolean; acknowledged: boolean }): RefundReceipt {
@@ -106,53 +108,70 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     return toReceipt(existing, { duplicate: true, acknowledged: false });
   }
 
-  const sessionDate = submission.sessionDate ?? null;
-  const sessionTime = submission.sessionTime ?? null;
-  const evaluation = evaluateRefundEligibility({
-    productKind: submission.productKind,
-    reason: submission.reason,
-    orderDate: null,
-    sessionDateTime: sessionDate ? (sessionTime ? `${sessionDate}T${sessionTime}` : sessionDate) : null,
-    requestedAt: now,
-  });
-  if (!evaluation.staff.flags.includes('order_not_verified')) {
-    evaluation.staff.flags.push('order_not_verified');
+  const pending = inFlightByClientRequestId.get(submission.clientRequestId);
+  if (pending) {
+    const stored = await pending;
+    return toReceipt(stored, { duplicate: true, acknowledged: false });
   }
 
-  const reference = generateRefundReference();
-  const stored: StoredRefundRequest = {
-    id: reference,
-    reference,
-    clientRequestId: submission.clientRequestId,
-    productKind: submission.productKind,
-    reason: submission.reason,
-    orderReference: submission.orderReference,
-    contactName: submission.contactName,
-    email: submission.email.toLowerCase(),
-    phone: submission.phone,
-    sessionDate,
-    sessionTime,
-    verification: 'unverified',
-    verifiedOrderId: null,
-    orderDate: null,
-    packageTitle: null,
-    message: submission.message ?? null,
-    language: submission.language,
-    priority: evaluation.staff.priority,
-    evaluation,
-    status: 'new',
-    submittedAt: now.toISOString(),
-    staffNotifiedAt: null,
-    customerAcknowledgedAt: null,
-  };
+  const run = (async (): Promise<StoredRefundRequest> => {
+    const sessionDate = submission.sessionDate ?? null;
+    const sessionTime = submission.sessionTime ?? null;
+    const evaluation = evaluateRefundEligibility({
+      productKind: submission.productKind,
+      reason: submission.reason,
+      orderDate: null,
+      sessionDateTime: sessionDate ? (sessionTime ? `${sessionDate}T${sessionTime}` : sessionDate) : null,
+      requestedAt: now,
+    });
+    if (!evaluation.staff.flags.includes('order_not_verified')) {
+      evaluation.staff.flags.push('order_not_verified');
+    }
 
-  const staffNotified = mailAvailable ? await sendRefundStaffNotice(stored) : false;
-  if (mailAvailable && !staffNotified) throw new RefundUnavailableError();
+    const reference = generateRefundReference();
+    const stored: StoredRefundRequest = {
+      id: reference,
+      reference,
+      clientRequestId: submission.clientRequestId,
+      productKind: submission.productKind,
+      reason: submission.reason,
+      orderReference: submission.orderReference,
+      contactName: submission.contactName,
+      email: submission.email.toLowerCase(),
+      phone: submission.phone,
+      sessionDate,
+      sessionTime,
+      verification: 'unverified',
+      verifiedOrderId: null,
+      orderDate: null,
+      packageTitle: null,
+      message: submission.message ?? null,
+      language: submission.language,
+      priority: evaluation.staff.priority,
+      evaluation,
+      status: 'new',
+      submittedAt: now.toISOString(),
+      staffNotifiedAt: null,
+      customerAcknowledgedAt: null,
+    };
 
-  const acknowledged = mailAvailable ? await sendRefundAcknowledgement(stored) : false;
-  if (staffNotified) stored.staffNotifiedAt = now.toISOString();
-  if (acknowledged) stored.customerAcknowledgedAt = now.toISOString();
-  rememberRequest(stored);
+    const staffNotified = mailAvailable ? await sendRefundStaffNotice(stored) : false;
+    if (mailAvailable && !staffNotified) throw new RefundUnavailableError();
 
-  return toReceipt(stored, { duplicate: false, acknowledged });
+    const acknowledged = mailAvailable ? await sendRefundAcknowledgement(stored) : false;
+    if (staffNotified) stored.staffNotifiedAt = now.toISOString();
+    if (acknowledged) stored.customerAcknowledgedAt = now.toISOString();
+    rememberRequest(stored);
+    return stored;
+  })();
+
+  inFlightByClientRequestId.set(submission.clientRequestId, run);
+  try {
+    const stored = await run;
+    return toReceipt(stored, { duplicate: false, acknowledged: Boolean(stored.customerAcknowledgedAt) });
+  } finally {
+    if (inFlightByClientRequestId.get(submission.clientRequestId) === run) {
+      inFlightByClientRequestId.delete(submission.clientRequestId);
+    }
+  }
 }
