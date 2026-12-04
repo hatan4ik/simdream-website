@@ -104,9 +104,9 @@ Production-grade website, multi-step booking engine, Amazon-style flight storefr
    - If Google is unavailable or no Places key is configured, `/api/reviews` serves zero live excerpts and the utility bar falls back to the labelled last-known aggregate `LAST_KNOWN_GOOGLE_RATING` (`lib/reviews/last-known-rating.json`, refreshed weekly by [`.github/workflows/google-rating-refresh.yml`](.github/workflows/google-rating-refresh.yml) + `scripts/refresh-google-rating.mjs`, never edited by hand).
    - **Newest first, dated, translated by Google**: reads the legacy Place Details web service with `reviews_sort=newest`, translates non-matching reviews via Google Cloud Translation Basic v2, and renders chronological reviews with author attribution, publish date, "Show original" toggle, "Translated by Google" notice, ordering notice, and Google review-policy link.
 
-10. **Voucher Management & 1-Click Session Cache Reapply**:
+10. **Voucher Management & Stateless Checkout Handling**:
     - **Instant Removal & Price Reset**: Customers can remove applied gift cards or coupons at any time to verify the original package price without page reloads.
-    - **Session Storage Cache (`sessionStorage`)**: Non-bearer coupon codes can be cached in `simdream_cached_voucher` for quick reapply; native Wix Gift Card bearer codes are never persisted in browser storage.
+    - **No Browser Code Caching**: Neither Wix Gift Card bearer codes nor coupon codes are persisted in browser storage (`sessionStorage`/`localStorage`).
 
 11. **B2B / B2C Separation, Facility Hub & Regulatory Compliance**:
     - **Strict B2B / B2C Isolation**: Relocated "Corporate CRM Leadership Workshop" out of the consumer flight catalog, establishing an executive-tier B2B portal ([`/workshops`](app/(public)/workshops/page.tsx)) for corporate offsites.
@@ -139,7 +139,7 @@ Production-grade website, multi-step booking engine, Amazon-style flight storefr
 - **Wix Headless is the sole booking and payment authority.** The browser revalidates the selected slot through `POST /api/wix/bookings/checkout`, creates a visitor-owned Wix Booking + Cart V2 draft, attaches the consent/birthday note, and opens Wix-hosted checkout. `POST /api/checkout` refuses `kind: 'booking'` with `409` and only handles Wix Gift Card checkouts (`kind: 'voucher'`).
 - **Ground School is a coordinator-confirmed cohort request.** [`/ground-school`](app/(public)/ground-school/page.tsx) presents the seven-language FAA/EASA theory and oral-preparation overview, a four-week monthly study sequence, online / Tel Aviv / hybrid study formats, and public total tuition in ILS. Its request form delivers a consented request to Dispatch via SendGrid ([`POST /api/ground-school/inquiries`](app/api/ground-school/inquiries/route.ts)); it does not charge, reserve capacity, claim instructor credentials, award official training credit, or guarantee an external exam result.
 - **Verified member isolation.** `GET /api/my-bookings` verifies every `Bearer` token against Wix Members and reads Calendar appointments as `memberId/me` alongside active Pricing Plan orders.
-- **Full Route & API Inventory.** All 23 page routes (`app/**/page.tsx`, 22 non-root) and 17 API endpoints (`app/api/**/route.ts`) are mapped in [`ARCHITECTURE.md`](ARCHITECTURE.md) §1B and verified against [`GENESIS.md`](GENESIS.md) (`576/576` coverage).
+- **Full Route & API Inventory.** All 23 page routes (`app/**/page.tsx`, 22 non-root) and 17 API endpoints (`app/api/**/route.ts`) are mapped in [`ARCHITECTURE.md`](ARCHITECTURE.md) §1B and verified against [`GENESIS.md`](GENESIS.md) (`573/573` coverage).
 
 ---
 
