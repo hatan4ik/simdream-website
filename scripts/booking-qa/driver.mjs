@@ -1,6 +1,6 @@
 import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { PKG, israelMinutes } from './oracle.mjs';
+import { PKG, israelMinutes, toDate, toHm } from './oracle.mjs';
 const BASE = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
 const [planFile, ...flags] = process.argv.slice(2);
 const PEEK = flags.includes('--peek'); // stop before submit: nothing is created
@@ -10,16 +10,6 @@ const plan = JSON.parse(readFileSync(existsSync(`${O}/${planFile}`) ? `${O}/${pl
 const load = () => existsSync(`${O}/ledger.json`) ? JSON.parse(readFileSync(`${O}/ledger.json`)) : [];
 const record = e => { const l = load(); l.push(e); writeFileSync(`${O}/ledger.json`, JSON.stringify(l, null, 1)); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const toHm = (v) => {
-  const m = typeof v === 'string' ? /^(\d{2}):(\d{2})$/.exec(v) : null;
-  if (!m) return null;
-  const hh = Number(m[1]), mm = Number(m[2]);
-  return hh <= 24 && mm <= 59 ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : null;
-};
-const toDate = (v) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
-  return m ? `${Number(m[1])}-${String(Number(m[2])).padStart(2, '0')}-${String(Number(m[3])).padStart(2, '0')}` : null;
-};
 const ALLOWED_PKGS = Object.keys(PKG);
 
 const GIFT = existsSync('/secrets/giftcard-30k.txt') ? readFileSync('/secrets/giftcard-30k.txt', 'utf8').trim() : null;

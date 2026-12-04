@@ -1,7 +1,9 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { expected, violations, hm, qaDates, israelMinutes } from '../../scripts/booking-qa/oracle.mjs';
+import { expected, violations, hm, qaDates, israelMinutes, toDate, toHm } from '../../scripts/booking-qa/oracle.mjs';
 
 const DIR = join(process.cwd(), 'scripts/booking-qa');
 const STAGING = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
@@ -35,6 +37,42 @@ describe('booking QA oracle', () => {
 
   it('builds an inclusive date range', () => {
     expect(qaDates('2026-12-30', '2027-01-02')).toEqual(['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']);
+  });
+
+  it('validates HH:MM times (accepting 24:00, rejecting 24:01+) and calendar YYYY-MM-DD dates', () => {
+    expect(toHm('09:30')).toBe('09:30');
+    expect(toHm('24:00')).toBe('24:00');
+    expect(toHm('24:01')).toBeNull();
+    expect(toHm('24:30')).toBeNull();
+    expect(toHm('25:00')).toBeNull();
+    expect(toHm('9:30')).toBeNull();
+    expect(toDate('2026-12-17')).toBe('2026-12-17');
+    expect(toDate('2026-12-9')).toBeNull();
+    expect(toDate('2026-02-30')).toBeNull();
+    expect(toDate('2026-13-01')).toBeNull();
+  });
+
+  it('sweep.mjs rejects mistyped dates/packages and refuses to overwrite corrupt JSON', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'booking-qa-sweep-'));
+    try {
+      const sweep = join(DIR, 'sweep.mjs');
+      const out = join(dir, 'slots.json');
+
+      const badDate = spawnSync(process.execPath, [sweep, out, '2026-12-9', 'pkg-captain-60'], { encoding: 'utf8' });
+      expect(badDate.status).toBe(2);
+      expect(badDate.stderr).toContain('invalid date');
+
+      const badPkg = spawnSync(process.execPath, [sweep, out, '2026-12-17', 'captains-command-60'], { encoding: 'utf8' });
+      expect(badPkg.status).toBe(2);
+      expect(badPkg.stderr).toContain('unknown packageId');
+
+      writeFileSync(out, '{corrupt json', 'utf8');
+      const corrupt = spawnSync(process.execPath, [sweep, out, '2026-12-17', 'pkg-captain-60'], { encoding: 'utf8' });
+      expect(corrupt.status).not.toBe(0);
+      expect(readFileSync(out, 'utf8')).toBe('{corrupt json');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
