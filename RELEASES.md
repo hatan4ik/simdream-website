@@ -10,6 +10,18 @@
 
 ## Product changes by version
 
+### [v1.42.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.0) — 2026-12-04
+
+#### Features
+
+- **ci:** add automated post-tag staging verification suite and fix WebKit E2E flakes (#452) (077dacb)
+
+#### Bug Fixes
+
+- resolve Round-9 Should/Nice & Lean audit findings (#9–#20) (#451) (cc3e65b)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.0).
+
 ### [v1.41.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.5) — 2026-12-04
 
 #### Bug Fixes
