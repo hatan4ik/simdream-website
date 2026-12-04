@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.1](https://github.com/hatan4ik/simdream-website/compare/v1.42.0...v1.42.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **ci:** fix install-playwright browser input and add 429 hash-reload backoff for post-deploy staging checks ([#454](https://github.com/hatan4ik/simdream-website/issues/454)) ([e2086f4](https://github.com/hatan4ik/simdream-website/commit/e2086f4890e8ac6a1a633218b9569af7d226dbce))
+
 ## [1.42.0](https://github.com/hatan4ik/simdream-website/compare/v1.41.5...v1.42.0) (2026-12-04)
 
 
