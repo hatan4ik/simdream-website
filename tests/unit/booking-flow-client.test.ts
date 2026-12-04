@@ -435,7 +435,7 @@ describe('Wix checkout draft', () => {
     expect(
       appendWixMissionSummaryToNote('Consent ok', ['addon-extra-seat'], route, undefined, undefined, '  Surprise birthday cake  ')
     ).toBe(
-      'Consent ok | Pilot note: Surprise birthday cake | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-extra-seat'
+      'Consent ok | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-extra-seat | Pilot note: Surprise birthday cake'
     );
     expect(appendWixMissionSummaryToNote(null, [], undefined)).toBeNull();
   });

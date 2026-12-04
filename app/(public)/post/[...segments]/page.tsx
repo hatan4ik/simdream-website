@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import {
@@ -10,8 +10,10 @@ import { getShortSlugMatch } from '@/lib/data/blog-legacy-slugs';
 import { loadBlogPosts } from '@/lib/data/blog-posts';
 import { buildBlogPostMetadata } from '@/lib/seo/blog-post-metadata';
 import { blogPostPath } from '@/lib/seo/site-routes';
-import { resolveBlogPost } from '@/lib/wix/blog';
+import { listWixBlogPosts, resolveBlogPost } from '@/lib/wix/blog';
 import { BlogPostPageView } from '@/components/blog/BlogPostPageView';
+
+const getCachedBlogPost = cache((slug: string, lang: string) => resolveBlogPost(slug, lang));
 
 interface PostCatchAllPageProps {
   params: Promise<{ segments: string[] }>;
@@ -46,7 +48,7 @@ export async function generateMetadata({ params }: PostCatchAllPageProps): Promi
     const slug = segments[0]!;
     const match = getShortSlugMatch(slug);
     const lang = match?.language ?? 'he';
-    const post = await resolveBlogPost(slug, lang);
+    const post = await getCachedBlogPost(slug, lang);
     return buildBlogPostMetadata(post);
   }
 
@@ -55,7 +57,7 @@ export async function generateMetadata({ params }: PostCatchAllPageProps): Promi
     if (!isBlogSeoLang(lang)) {
       return buildBlogPostMetadata(undefined);
     }
-    const post = await resolveBlogPost(slug!, lang);
+    const post = await getCachedBlogPost(slug!, lang);
     return buildBlogPostMetadata(post);
   }
 
@@ -77,7 +79,7 @@ export default async function PostCatchAllPage({ params }: PostCatchAllPageProps
       }
     }
 
-    const [post, corpus] = await Promise.all([resolveBlogPost(slug, 'he'), loadBlogPosts()]);
+    const [post, corpus] = await Promise.all([getCachedBlogPost(slug, 'he'), loadBlogPosts()]);
     if (!post) {
       notFound();
     }
@@ -102,10 +104,14 @@ export default async function PostCatchAllPage({ params }: PostCatchAllPageProps
       }
     }
 
-    const [post, corpus] = await Promise.all([resolveBlogPost(slug!, lang), loadBlogPosts()]);
+    const [post, localizedCorpus] = await Promise.all([
+      getCachedBlogPost(slug!, lang),
+      listWixBlogPosts({ language: lang }),
+    ]);
     if (!post) {
       notFound();
     }
+    const corpus = localizedCorpus.length > 0 ? localizedCorpus : await loadBlogPosts();
     return <BlogPostPageView post={post} corpus={corpus} />;
   }
 

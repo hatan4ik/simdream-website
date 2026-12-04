@@ -94,8 +94,6 @@ export function BookingStorefrontView({
       isVerifyingVoucher={voucher.isVerifyingVoucher}
       onVerifyVoucher={() => voucher.verifyVoucher()}
       onRemoveVoucher={voucher.removeVoucher}
-      cachedVoucherCode={voucher.cachedVoucherCode}
-      onReapplyCachedVoucher={(code) => voucher.verifyVoucher(code)}
       isSubmitting={checkout.isSubmitting}
       checkoutError={checkout.bookingError}
       onSubmitBooking={checkout.handleCompleteBooking}

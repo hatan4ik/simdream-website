@@ -3,28 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
   CHECKOUT_CONSENT_LANGUAGES,
-  adminBookingPatchSchema,
-  adminScheduleOptimizationSchema,
-  adminVoucherRedemptionSchema,
-  adminWorkshopPatchSchema,
   bookingCheckoutSchema,
   checkoutRequestSchema,
   validationError,
   voucherCheckoutSchema,
-  voucherVerificationSchema,
   workshopInquirySchema,
 } from '@/lib/validation';
 import { minutesToTime } from '@/lib/scheduler/kantorovich-engine';
 import { LANGUAGES } from '@/lib/i18n/translations';
 import { bookingCheckoutBody, voucherCheckoutBody } from '../support/app';
-
-const optimizationRequest = (id: string, overrides: Record<string, unknown> = {}) => ({
-  id,
-  durationMinutes: 60,
-  valueIls: 690,
-  candidateStartTimes: ['10:00'],
-  ...overrides,
-});
 
 const PRICE_FIELDS = ['priceIls', 'totalIls', 'subtotalIls', 'discountIls', 'dynamicPriceIls', 'basePriceIls'] as const;
 
@@ -267,57 +254,7 @@ describe('checkoutRequestSchema', () => {
   });
 });
 
-describe('voucherVerificationSchema', () => {
-  it.each([
-    ['a 15-character code', { action: 'verify', code: 'SD-VOUCH-ABCDE' + 'F' }],
-    ['a code that is too short once trimmed', { action: 'verify', code: '   SD-VOUCH-ABCDEF    ' }],
-    ['a 65-character code', { action: 'verify', code: 'S'.repeat(65) }],
-    ['another action', { action: 'redeem', code: 'SD-VOUCH-DF7QK3MN8R2V6X9LPA' }],
-    ['a missing code', { action: 'verify' }],
-  ])('rejects %s', (_label, input) => {
-    expect(voucherVerificationSchema.safeParse(input).success).toBe(false);
-  });
-
-  it('accepts codes of 16 to 64 characters and normalises case and whitespace', () => {
-    fc.assert(
-      fc.property(fc.stringMatching(/^[a-z0-9-]{16,64}$/), (code) => {
-        expect(voucherVerificationSchema.parse({ action: 'verify', code: ` ${code} ` })).toEqual({
-          action: 'verify',
-          code: code.toUpperCase(),
-        });
-      })
-    );
-  });
-});
-
-describe('admin and inquiry schemas', () => {
-  it('requires a status or a start time when patching a booking, reported against the request', () => {
-    expect(failedFields(adminBookingPatchSchema, { id: 'booking-1' })).toEqual(['request']);
-    expect(adminBookingPatchSchema.safeParse({ id: 'booking-1', status: 'cancelled' }).success).toBe(true);
-    expect(adminBookingPatchSchema.safeParse({ id: 'booking-1', startTime: '11:15' }).success).toBe(true);
-  });
-
-  it.each([
-    [{ id: '', status: 'confirmed' }, 'id'],
-    [{ id: 'booking-1', status: 'refunded' }, 'status'],
-    [{ id: 'booking-1', startTime: '25:00' }, 'startTime'],
-  ])('rejects the booking patch %j at %s', (input, field) => {
-    expect(failedFields(adminBookingPatchSchema, input)).toContain(field);
-  });
-
-  it.each([
-    [{ code: 'SD-VOUCH-X', amount: 0 }, 'amount'],
-    [{ code: 'SD-VOUCH-X', amount: -50 }, 'amount'],
-    [{ code: 'SD-VOUCH-X', amount: 100_001 }, 'amount'],
-    [{ code: '   ', amount: 50 }, 'code'],
-  ])('rejects the voucher redemption %j at %s', (input, field) => {
-    expect(failedFields(adminVoucherRedemptionSchema, input)).toEqual([field]);
-  });
-
-  it('upper-cases a redeemed voucher code', () => {
-    expect(adminVoucherRedemptionSchema.parse({ code: ' sd-vouch-x ', amount: 1 })).toEqual({ code: 'SD-VOUCH-X', amount: 1 });
-  });
-
+describe('workshop inquiry schema', () => {
   const workshop = {
     companyName: 'Acme Aviation',
     contactName: 'Dana',
@@ -344,75 +281,9 @@ describe('admin and inquiry schemas', () => {
   it.each([1, 500])('accepts a workshop team of %i', (teamSize) => {
     expect(workshopInquirySchema.safeParse({ ...workshop, teamSize }).success).toBe(true);
   });
-
-  it('accepts only the four workshop pipeline statuses', () => {
-    for (const status of ['new', 'contacted', 'quoted', 'confirmed']) {
-      expect(adminWorkshopPatchSchema.safeParse({ id: 'corp-01', status }).success).toBe(true);
-    }
-    expect(failedFields(adminWorkshopPatchSchema, { id: 'corp-01', status: 'won' })).toEqual(['status']);
-  });
-});
-
-describe('adminScheduleOptimizationSchema', () => {
-  it('accepts up to eight requests with up to four candidate starts each', () => {
-    const requests = Array.from({ length: 8 }, (_, index) =>
-      optimizationRequest(`r${index}`, { candidateStartTimes: ['10:00', '11:15', '12:30', '13:45'] })
-    );
-    expect(adminScheduleOptimizationSchema.safeParse({ date: '2026-11-01', requests }).success).toBe(true);
-  });
-
-  it.each([
-    ['no requests', [], 'requests'],
-    ['nine requests', Array.from({ length: 9 }, (_, index) => optimizationRequest(`r${index}`)), 'requests'],
-    ['five candidate starts', [optimizationRequest('a', { candidateStartTimes: ['10:00', '10:15', '10:30', '10:45', '11:00'] })], 'requests.0.candidateStartTimes'],
-    ['no candidate starts', [optimizationRequest('a', { candidateStartTimes: [] })], 'requests.0.candidateStartTimes'],
-    ['an unsupported duration', [optimizationRequest('a', { durationMinutes: 75 })], 'requests.0.durationMinutes'],
-    ['a zero value', [optimizationRequest('a', { valueIls: 0 })], 'requests.0.valueIls'],
-  ])('rejects %s', (_label, requests, field) => {
-    expect(failedFields(adminScheduleOptimizationSchema, { date: '2026-11-01', requests })).toEqual([field]);
-  });
-
-  it('accepts every quarter-hour start and rejects every other minute', () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 0, max: 23 * 60 + 59 }), (minute) => {
-        const result = adminScheduleOptimizationSchema.safeParse({
-          date: '2026-11-01',
-          requests: [optimizationRequest('a', { candidateStartTimes: [minutesToTime(minute)] })],
-        });
-        expect(result.success).toBe(minute % 15 === 0);
-      }),
-      { numRuns: 300 }
-    );
-  });
 });
 
 describe('validationError', () => {
-  it('maps every issue to a dotted field path with a generic headline', () => {
-    const result = adminScheduleOptimizationSchema.safeParse({
-      date: '2026-11-01',
-      requests: [
-        optimizationRequest('a', { candidateStartTimes: ['10:00', '10:10'] }),
-        optimizationRequest('a'),
-      ],
-    });
-    expect(result.success).toBe(false);
-    expect(result.error && validationError(result.error)).toEqual({
-      error: 'Invalid request.',
-      fields: {
-        'requests.0.candidateStartTimes.1': 'Start times must align to 15-minute boundaries.',
-        requests: 'Request IDs must be unique.',
-      },
-    });
-  });
-
-  it('reports root-level failures under "request"', () => {
-    const result = adminBookingPatchSchema.safeParse({ id: 'booking-1' });
-    expect(result.error && validationError(result.error)).toEqual({
-      error: 'Invalid request.',
-      fields: { request: 'Provide a status or start time.' },
-    });
-  });
-
   it('returns one non-empty message per failing field of a checkout command', () => {
     const result = checkoutRequestSchema.safeParse(bookingCheckoutBody({ pilotEmail: 'nope', startTime: '7am', pilotName: '' }));
     expect(result.error && validationError(result.error).fields).toEqual({

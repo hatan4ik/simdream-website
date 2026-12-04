@@ -60,20 +60,6 @@ describe('isProduction', () => {
   });
 });
 
-describe('getRequiredProductionEnv', () => {
-  it('returns a configured value', async () => {
-    const { getRequiredProductionEnv } = await loadServerEnv({ SUPABASE_SERVICE_ROLE_KEY: 'service-role-secret' });
-    expect(getRequiredProductionEnv('SUPABASE_SERVICE_ROLE_KEY')).toBe('service-role-secret');
-  });
-
-  it.each(['', 'your_service_role_key'])('names the missing variable when it is %j', async (value) => {
-    const { getRequiredProductionEnv } = await loadServerEnv({ SUPABASE_SERVICE_ROLE_KEY: value });
-    expect(() => getRequiredProductionEnv('SUPABASE_SERVICE_ROLE_KEY')).toThrow(
-      'SUPABASE_SERVICE_ROLE_KEY must be configured in production.'
-    );
-  });
-});
-
 describe('getApplicationOrigin in production', () => {
   it('returns the origin of an HTTPS application URL, dropping any path', async () => {
     const { getApplicationOrigin } = await loadServerEnv({

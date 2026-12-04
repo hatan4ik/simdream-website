@@ -50,7 +50,6 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
   } = args;
 
   const [voucherCode, setVoucherCode] = useState<string>(initialVoucherCode);
-  const cachedVoucherCode = '';
   const [voucherDiscount, setVoucherDiscount] = useState<number>(0);
   const [voucherError, setVoucherError] = useState<string>('');
   const [voucherSuccess, setVoucherSuccess] = useState<string>('');
@@ -256,7 +255,6 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     canUseWixNativeCheckout,
     voucherCode,
     setVoucherCode,
-    cachedVoucherCode,
     voucherDiscount,
     voucherError,
     setVoucherError,

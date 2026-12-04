@@ -108,6 +108,7 @@ export function PilotManifestForm({
         <textarea
           id={`${formId}-special-requests`}
           rows={2}
+          maxLength={500}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder={t.booking.specialRequestsPlaceholder}

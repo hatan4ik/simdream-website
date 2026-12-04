@@ -87,28 +87,6 @@ export const checkoutRequestSchema = z.discriminatedUnion('kind', [
   voucherCheckoutSchema,
 ]);
 
-export const adminBookingPatchSchema = z
-  .object({
-    id: z.string().trim().min(1).max(128),
-    status: z.enum(['pending', 'confirmed', 'completed', 'cancelled']).optional(),
-    startTime: time.optional(),
-  })
-  .refine((value) => value.status || value.startTime, 'Provide a status or start time.')
-  .refine(
-    (value) => !(value.status === 'cancelled' && value.startTime),
-    'Cannot reschedule a booking while cancelling it.'
-  );
-
-export const adminVoucherRedemptionSchema = z.object({
-  code: z.string().trim().toUpperCase().min(1).max(64),
-  amount: money.positive(),
-});
-
-export const voucherVerificationSchema = z.object({
-  action: z.literal('verify'),
-  code: z.string().trim().toUpperCase().min(16).max(64),
-});
-
 export const workshopInquirySchema = z.object({
   companyName: safeText(160),
   contactName: safeText(120),
@@ -129,11 +107,6 @@ export const contactInquirySchema = z.object({
   message: safeText(2_000),
 });
 
-export const adminWorkshopPatchSchema = z.object({
-  id: z.string().trim().min(1).max(128),
-  status: z.enum(['new', 'contacted', 'quoted', 'confirmed']),
-});
-
 /** Public course-detail request. This intentionally has no price, payment or cohort-capacity field. */
 export const groundSchoolInquirySchema = z.object({
   fullName: safeText(120),
@@ -143,44 +116,6 @@ export const groundSchoolInquirySchema = z.object({
   modality: z.enum(['online', 'in_person', 'hybrid']),
   focusTopics: z.string().trim().max(2_000).optional(),
   consent: z.literal(true),
-});
-
-export const adminGroundSchoolInquiryPatchSchema = z.object({
-  id: z.string().trim().min(1).max(128),
-  status: z.enum(['new', 'contacted', 'enrolled', 'closed']),
-});
-
-const optimizableDuration = z.union([
-  z.literal(30),
-  z.literal(45),
-  z.literal(60),
-  z.literal(90),
-  z.literal(120),
-  z.literal(240),
-]);
-
-const quarterHourTime = time.refine(
-  (value) => Number(value.slice(3)) % 15 === 0,
-  'Start times must align to 15-minute boundaries.'
-);
-
-export const adminScheduleOptimizationSchema = z.object({
-  date: isoDate,
-  requests: z
-    .array(
-      z.object({
-        id: z.string().trim().min(1).max(80),
-        durationMinutes: optimizableDuration,
-        valueIls: money.positive(),
-        candidateStartTimes: z.array(quarterHourTime).min(1).max(4),
-      })
-    )
-    .min(1)
-    .max(8)
-    .refine(
-      (requests) => new Set(requests.map((request) => request.id)).size === requests.length,
-      'Request IDs must be unique.'
-    ),
 });
 
 export function validationError(error: z.ZodError): { error: string; fields: Record<string, string> } {

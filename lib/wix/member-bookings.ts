@@ -29,7 +29,7 @@ function localDateTimeInIsrael(date: Date): string {
 
 function dateParts(value: unknown): { date: string; time: string; timestamp: number } | null {
   if (typeof value !== 'string') return null;
-  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2})?$/.exec(value);
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(value);
   if (!match) return null;
   const [year, month, day] = match[1].split('-').map(Number);
   const [hour, minute] = match[2].split(':').map(Number);
@@ -66,14 +66,16 @@ export async function listWixMemberBookings(
   accessToken: string,
   now = new Date()
 ): Promise<Booking[]> {
-  const [past, future] = await Promise.all([
+  const midFuture = new Date(now.getTime() + 185 * DAY_MS);
+  const [past, futureNear, futureFar] = await Promise.all([
     listEventsInRange(accessToken, new Date(now.getTime() - 364 * DAY_MS), now),
-    listEventsInRange(accessToken, now, new Date(now.getTime() + 364 * DAY_MS)),
+    listEventsInRange(accessToken, now, midFuture),
+    listEventsInRange(accessToken, midFuture, new Date(now.getTime() + 370 * DAY_MS)),
   ]);
   const seen = new Set<string>();
   const bookings: Booking[] = [];
 
-  for (const event of [...past, ...future]) {
+  for (const event of [...past, ...futureNear, ...futureFar]) {
     const id = typeof event.id === 'string' ? event.id : '';
     const start = dateParts(event.start?.localDate);
     const end = dateParts(event.end?.localDate);

@@ -1,7 +1,7 @@
 import { FACILITY_INFO } from './config/facility-info';
-import { escapeHtml, isSendgridConfigured, isSendgridConfiguredNow, sendSendgridMail } from './sendgrid-transport';
+import { escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from './sendgrid-transport';
 
-export { isSendgridConfigured, isSendgridConfiguredNow };
+export { isSendgridConfiguredNow };
 
 function getSenderEmail(): string {
   return process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'info@simdream.co.il';

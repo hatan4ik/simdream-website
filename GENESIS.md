@@ -5,7 +5,7 @@ The **single canonical architecture and reconstruction document** for this repos
 - **Phase 1, codebase analysis**: what the system is, how it is built, and why.
 - **Phase 2, the Genesis Prompt**: a self-contained prompt that instructs an AI coding agent to rebuild this exact system from scratch.
 
-<!-- GENESIS-SOURCE-FINGERPRINT: sha256:130f13f06660d9863517a3f785b78fed563da09dc844e185340f6c4302f46ccb -->
+<!-- GENESIS-SOURCE-FINGERPRINT: sha256:7c98dba256805536c5906048fab75989e8fe2a771e3532aee78a3be80f4da5da -->
 
 ## Verification contract
 
@@ -456,13 +456,13 @@ components/
   about/AboutExperienceView  experiences/WorldRoutesSection RouteVisualShowcase  pro/ProSessionsView  subscriptions/useSubscriptionCheckout  fear-of-flying/FearOfFlyingView  vouchers/ VoucherSenderFields GiftCardDesignPicker  blog/BlogCard BlogContentRenderer BlogConversionCta BlogIndexView BlogPostLanguageSync BlogPostPageView  legal/ PrivacyPolicyContentView RulesContentView
   seo/ StructuredDataJsonLd FaqPageJsonLd  ui/ Button Card Badge HoneypotField CockpitMediaFrame
 lib/
-  scheduler/ kantorovich-engine mission-calculator mission-upgrade-promo package-presentation package-selector-copy tiled-interval-optimizer israel-clock booking-horizon availability-view-model
+  scheduler/ kantorovich-engine mission-calculator mission-upgrade-promo package-presentation package-selector-copy israel-clock booking-horizon availability-view-model
   booking/ checkout-error client/ (addon-selection birthday-field booking-format booking-steps checkout-mode checkout-request consent-state extras-copy slot-selection slots-api submit-wix-subscription upgrade-promo-copy url-intent wix-birthday-claim wix-checkout-cart wix-checkout-draft wix-consent-note)
   wix/ client config catalog bookings bookings-reader availability-adapter capacity-preserving-availability native-addons booking-checkout booking-grid-policy booking-grid-enforcement booking-cart-create booking-checkout-client cart-v2-shared checkout-prefill subscription-redemption member-client member-client-config member-auth member-bookings member-profile managed-app-auth voucher-verify-server verify-voucher-or-code backend-blueprint pricing-plan-payload gift-cards plans plan-benefit-pools readiness blog blog-fallback blog-schema blog-language-contract birthday-pricing-config birthday-pricing-claim birthday-pricing-provider-auth birthday-pricing-server birthday-claim-request birthday-claim-identity birthday-claim-throttle booking-additional-fields cart-note checkout-start-throttle
   catalog/flight-catalog gift-voucher-packages gift-card-designs  data/experience-routes on-request-route-index subscription-passes subscription-page-copy blog-posts blog-sitemap-entries.json blog-categories blog-authors blog-seo blog-short-slugs blog-legacy-slugs
   auth/ request-auth member-ownership safe-redirect auth-context
   customer/ customer-draft
-  security/rate-limit fixed-window-limiter public-inquiry-throttle client-address client-address-diagnostic constant-time same-origin honeypot  http/read-json-body timeouts
+  security/rate-limit fixed-window-limiter public-inquiry-throttle client-address client-address-diagnostic same-origin honeypot  http/read-json-body timeouts
   i18n/ translations languages locale-bundle server-locale language-context language-preference language-bootstrap locale-routing calendar-presentation booking-blueprint-copy wix-subscription-booking-copy
   config/ facility-info server-env use-live-facility-status
   blog/ language-sync  # decides when a blog article switches the site language or navigates to its translation (no loop on a language mismatch)
