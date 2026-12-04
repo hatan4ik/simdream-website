@@ -10,6 +10,15 @@
 
 ## Product changes by version
 
+### [v1.41.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.3) — 2026-12-04
+
+#### Bug Fixes
+
+- resolve Round-8 Should/Nice fixes (#12–#20) and prune 1.4k lines of dead code (#442) (868321f)
+- resolve Wix member login regression and Round-8 Must Fix bugs (#0–#11) (#441) (8496094)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.3).
+
 ### [v1.41.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.2) — 2026-12-03
 
 #### Bug Fixes
