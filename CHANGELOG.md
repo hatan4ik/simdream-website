@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.41.3](https://github.com/hatan4ik/simdream-website/compare/v1.41.2...v1.41.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* resolve Round-8 Should/Nice fixes ([#12](https://github.com/hatan4ik/simdream-website/issues/12)–[#20](https://github.com/hatan4ik/simdream-website/issues/20)) and prune 1.4k lines of dead code ([#442](https://github.com/hatan4ik/simdream-website/issues/442)) ([868321f](https://github.com/hatan4ik/simdream-website/commit/868321f9e60ff1d34b1646eac2f2a5184038358e))
+* resolve Wix member login regression and Round-8 Must Fix bugs ([#0](https://github.com/hatan4ik/simdream-website/issues/0)–[#11](https://github.com/hatan4ik/simdream-website/issues/11)) ([#441](https://github.com/hatan4ik/simdream-website/issues/441)) ([8496094](https://github.com/hatan4ik/simdream-website/commit/849609425fa776a32ba267d10236629e14386678))
+
 ## [1.41.2](https://github.com/hatan4ik/simdream-website/compare/v1.41.1...v1.41.2) (2026-12-03)
 
 
