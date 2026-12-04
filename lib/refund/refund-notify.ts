@@ -18,7 +18,7 @@ import type { StoredRefundRequest } from './refund-service';
  * Neither function throws: a failed send is reported as `false`, and only the error name is logged.
  */
 function senderEmail(): string {
-  return process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'info@simdream.co.il';
+  return process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || 'info@simdream.co.il';
 }
 
 export const isRefundMailConfigured = (): boolean => isSendgridConfiguredNow();

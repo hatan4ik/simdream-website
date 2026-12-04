@@ -4,7 +4,7 @@ import { escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from './sendgri
 export { isSendgridConfiguredNow };
 
 function getSenderEmail(): string {
-  return process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'info@simdream.co.il';
+  return process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || 'info@simdream.co.il';
 }
 
 function getContactInquiryRecipient(): string {

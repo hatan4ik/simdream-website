@@ -8,11 +8,24 @@ import { CheckCircle2, MapPin } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/translations';
+
+const ARRIVE_EARLY_MINUTES = FACILITY_INFO.requirements.arriveEarlyMinutes;
+const ARRIVAL_NOTICE: Record<Language, string> = {
+  he: `גרשון שץ 36, תל אביב-יפו. נא להגיע ${ARRIVE_EARLY_MINUTES} דקות לפני שעת ההמראה.`,
+  en: `Gershon Shatz St 36, Tel Aviv-Yafo. Please arrive ${ARRIVE_EARLY_MINUTES} minutes before departure.`,
+  ru: `ул. Гершон Шац 36, Тель-Авив-Яффо. Пожалуйста, приходите за ${ARRIVE_EARLY_MINUTES} минут до вылета.`,
+  fr: `36 rue Gershon Shatz, Tel-Aviv-Jaffa. Merci d'arriver ${ARRIVE_EARLY_MINUTES} minutes avant le départ.`,
+  es: `Calle Gershon Shatz 36, Tel Aviv-Yafo. Llega ${ARRIVE_EARLY_MINUTES} minutos antes de la salida.`,
+  ar: `شارع غرشون شاتس 36، تل أبيب-يافا. يُرجى الوصول قبل ${ARRIVE_EARLY_MINUTES} دقائق من موعد الإقلاع.`,
+  de: `Gershon Shatz St 36, Tel Aviv-Jaffa. Bitte erscheinen Sie ${ARRIVE_EARLY_MINUTES} Minuten vor Abflug.`,
+};
 
 function BookingSuccessContent() {
   const searchParams = useSearchParams();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const bookingReference = searchParams.get('ref')?.trim() || '';
 
   useEffect(() => {
@@ -56,7 +69,7 @@ function BookingSuccessContent() {
 
         <div className="flex items-center gap-2 text-xs text-slate-300">
           <MapPin className="w-4 h-4 text-sky-400 shrink-0" />
-          <span>Gershon Shatz St 36, Tel Aviv-Yafo. Please arrive 15 minutes before departure.</span>
+          <span>{ARRIVAL_NOTICE[language] ?? ARRIVAL_NOTICE.en}</span>
         </div>
       </div>
 

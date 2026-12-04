@@ -31,16 +31,43 @@ interface WixSlotCheckoutResponse {
  * the live Wix slot and redirects to the Wix-hosted Bookings checkout. Throws an `Error` with a
  * displayable message on failure; on success the browser navigates away.
  */
+async function retryWithSignInIfAuthRejected(
+  err: unknown,
+  signIn: (returnPath: string) => Promise<void>,
+  clearIfRejected: (err: unknown) => void,
+  notifyChanged: () => void
+): Promise<boolean> {
+  const status =
+    typeof err === 'object' && err !== null && 'details' in err
+      ? (err as { details?: { httpStatus?: unknown } }).details?.httpStatus
+      : undefined;
+  if (status !== 401 && status !== 403) return false;
+  clearIfRejected(err);
+  notifyChanged();
+  await signIn(window.location.href);
+  return true;
+}
+
 export async function startWixSubscriptionCheckout(input: WixSubscriptionCheckoutInput): Promise<void> {
   const { copy } = input;
-  const { getWixMemberClient } = await import('@/lib/wix/member-client');
+  const { getWixMemberClient, clearIfWixSessionRejected, notifyWixMemberSessionChanged } = await import(
+    '@/lib/wix/member-client'
+  );
   const wixClient = getWixMemberClient();
   if (!wixClient.auth.loggedIn()) {
     await input.signIn(window.location.href);
     return;
   }
 
-  const memberOrders = await wixClient.orders.memberListOrders({ limit: 50 });
+  let memberOrders;
+  try {
+    memberOrders = await wixClient.orders.memberListOrders({ limit: 50 });
+  } catch (err) {
+    if (await retryWithSignInIfAuthRejected(err, input.signIn, clearIfWixSessionRejected, notifyWixMemberSessionChanged)) {
+      return;
+    }
+    throw err;
+  }
   const hasCoveredSession = (memberOrders.orders ?? []).some(
     (order) =>
       order.status === 'ACTIVE' &&
@@ -69,18 +96,26 @@ export async function startWixSubscriptionCheckout(input: WixSubscriptionCheckou
     throw new Error(copy.checkoutFailed);
   }
 
-  const redirectSession = await wixClient.redirects.createRedirectSession({
-    bookingsCheckout: {
-      slotAvailability,
-      timezone: checkout.timeZone || 'Asia/Jerusalem',
-    },
-    callbacks: {
-      postFlowUrl: `${window.location.origin}${localizeInternalHref('/subscriptions#flight-deck', input.language)}`,
-    },
-    preferences: {
-      additionalQueryParameters: { lang: input.language },
-    },
-  });
+  let redirectSession;
+  try {
+    redirectSession = await wixClient.redirects.createRedirectSession({
+      bookingsCheckout: {
+        slotAvailability,
+        timezone: checkout.timeZone || 'Asia/Jerusalem',
+      },
+      callbacks: {
+        postFlowUrl: `${window.location.origin}${localizeInternalHref('/subscriptions#flight-deck', input.language)}`,
+      },
+      preferences: {
+        additionalQueryParameters: { lang: input.language },
+      },
+    });
+  } catch (err) {
+    if (await retryWithSignInIfAuthRejected(err, input.signIn, clearIfWixSessionRejected, notifyWixMemberSessionChanged)) {
+      return;
+    }
+    throw err;
+  }
   const checkoutUrl = redirectSession.redirectSession?.fullUrl;
   let validCheckoutUrl = false;
   if (checkoutUrl) {

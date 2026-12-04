@@ -7,13 +7,14 @@ import {
   getRelatedBlogPosts,
   BLOG_CATEGORIES,
 } from '@/lib/data/blog-posts';
-import { listWixBlogPosts, resolveBlogPost, getBlogPostSiblings } from '@/lib/wix/blog';
+import { listWixBlogPosts, resolveBlogPost, getBlogPostSiblings, resetWixBlogListCacheForTests } from '@/lib/wix/blog';
 import * as wixConfig from '@/lib/wix/config';
 import * as wixClient from '@/lib/wix/client';
 import blogSlugMapData from '@/lib/data/blog-slug-map.json';
 
 describe('Wix Headless Blog System & 39-Article Content Engine', () => {
   afterEach(() => {
+    resetWixBlogListCacheForTests();
     vi.restoreAllMocks();
   });
   it('loads all 39 published aviation articles with complete metadata', () => {

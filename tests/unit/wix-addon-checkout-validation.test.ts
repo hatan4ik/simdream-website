@@ -107,6 +107,30 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
     });
   });
 
+  it('#12: validates additive native add-on minutes (25m / 40m on 60m) instead of promo tier duration', async () => {
+    mockWixAvailability([
+      { localStartDate: '2099-05-10T09:00:00', localEndDate: '2099-05-10T10:40:00', bookable: true },
+    ]);
+    const classicalResult = await resolveWixBookingCheckout({
+      packageId: 'pkg-captain-60',
+      bookingDate: '2099-05-10',
+      startTime: '09:00',
+      addonIds: ['addon-classical-eu'], // 60 + 40 = 100 minutes
+    });
+    expect(classicalResult.slotAvailability.localEndDate).toBe('2099-05-10T10:40:00');
+
+    mockWixAvailability([
+      { localStartDate: '2099-05-10T09:00:00', localEndDate: '2099-05-10T10:25:00', bookable: true },
+    ]);
+    const extremeResult = await resolveWixBookingCheckout({
+      packageId: 'pkg-captain-60',
+      bookingDate: '2099-05-10',
+      startTime: '09:00',
+      addonIds: ['addon-extreme-airports'], // 60 + 25 = 85 minutes
+    });
+    expect(extremeResult.slotAvailability.localEndDate).toBe('2099-05-10T10:25:00');
+  });
+
   it('rejects when Wix has no slot with the add-on duration at that departure', async () => {
     // 09:00 is free for 60m, but not for 90m: the 90m slot only starts at 10:00.
     mockWixAvailability([

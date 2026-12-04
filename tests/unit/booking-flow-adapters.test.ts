@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const wix = vi.hoisted(() => ({
   client: {} as Record<string, unknown>,
+  clearIfWixSessionRejected: vi.fn(),
+  notifyWixMemberSessionChanged: vi.fn(),
   applyWixCoupon: vi.fn(),
   removeWixCoupon: vi.fn(),
   applyWixGiftCard: vi.fn(),
@@ -12,6 +14,8 @@ const wix = vi.hoisted(() => ({
 
 vi.mock('@/lib/wix/member-client', () => ({
   getWixMemberClient: () => wix.client,
+  clearIfWixSessionRejected: wix.clearIfWixSessionRejected,
+  notifyWixMemberSessionChanged: wix.notifyWixMemberSessionChanged,
   wixMemberOAuthStorageKey: () => 'oauth-key',
 }));
 vi.mock('@/lib/wix/booking-checkout-client', () => ({
@@ -154,6 +158,44 @@ describe('startWixSubscriptionCheckout', () => {
       expect.objectContaining({ bookingsCheckout: expect.objectContaining({ timezone: 'Asia/Jerusalem' }) })
     );
     expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('#17: clears a rejected 401/403 member session and re-launches signIn, while rethrowing non-auth errors', async () => {
+    const authError = { details: { httpStatus: 401 } };
+    wix.client = memberClient({
+      orders: { memberListOrders: vi.fn(async () => { throw authError; }) },
+    });
+    signIn.mockClear();
+
+    await startWixSubscriptionCheckout(SUBSCRIPTION_INPUT);
+
+    expect(wix.clearIfWixSessionRejected).toHaveBeenCalledWith(authError);
+    expect(wix.notifyWixMemberSessionChanged).toHaveBeenCalledTimes(1);
+    expect(signIn).toHaveBeenCalledWith('https://simdream.test/book?subscription=wix');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Non-auth error from memberListOrders rethrows unchanged.
+    wix.client = memberClient({
+      orders: { memberListOrders: vi.fn(async () => { throw new Error('network boom'); }) },
+    });
+    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow('network boom');
+
+    // 403 from createRedirectSession clears session and re-launches signIn.
+    const forbiddenError = { details: { httpStatus: 403 } };
+    wix.client = memberClient({
+      redirects: { createRedirectSession: vi.fn(async () => { throw forbiddenError; }) },
+    });
+    fetchMock.mockResolvedValueOnce(json(OPEN_SLOT));
+    signIn.mockClear();
+    await startWixSubscriptionCheckout(SUBSCRIPTION_INPUT);
+    expect(signIn).toHaveBeenCalledWith('https://simdream.test/book?subscription=wix');
+
+    // Non-auth error from createRedirectSession rethrows unchanged.
+    wix.client = memberClient({
+      redirects: { createRedirectSession: vi.fn(async () => { throw new Error('redirect down'); }) },
+    });
+    fetchMock.mockResolvedValueOnce(json(OPEN_SLOT));
+    await expect(startWixSubscriptionCheckout(SUBSCRIPTION_INPUT)).rejects.toThrow('redirect down');
   });
 });
 

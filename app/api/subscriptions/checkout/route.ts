@@ -28,6 +28,7 @@ function resolveSubscriptionBaseUrl(req: NextRequest): string {
   }
 }
 const SUBSCRIPTION_CHECKOUT_MAX_BODY_BYTES = 16 * 1024;
+const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 async function handleCheckout(req: NextRequest) {
   if (req.method === 'POST') {
@@ -37,7 +38,10 @@ async function handleCheckout(req: NextRequest) {
     req.headers.get('sec-fetch-site') === 'cross-site' &&
     req.headers.get('sec-fetch-mode') !== 'navigate'
   ) {
-    return NextResponse.json({ error: 'Cross-origin requests are not allowed.' }, { status: 403 });
+    return NextResponse.json(
+      { error: 'Cross-origin requests are not allowed.' },
+      { status: 403, headers: PRIVATE_NO_STORE }
+    );
   }
 
   let planId = '';
@@ -94,7 +98,7 @@ async function handleCheckout(req: NextRequest) {
   if (!pass) {
     return NextResponse.json(
       { error: 'Unknown or invalid subscription pass id', planId },
-      { status: 400 }
+      { status: 400, headers: PRIVATE_NO_STORE }
     );
   }
 
@@ -139,16 +143,22 @@ async function handleCheckout(req: NextRequest) {
   }
 
   if (wantsPage) {
-    return NextResponse.redirect(new URL(checkoutUrl, req.url), 303);
+    return NextResponse.redirect(new URL(checkoutUrl, req.url), {
+      status: 303,
+      headers: PRIVATE_NO_STORE,
+    });
   }
 
-  return NextResponse.json({
-    checkoutUrl,
-    planId: pass.id,
-    wixConnected,
-    wixMemberCheckout: wixMemberCheckout && Boolean(wixPlanId),
-    wixPlanId,
-  });
+  return NextResponse.json(
+    {
+      checkoutUrl,
+      planId: pass.id,
+      wixConnected,
+      wixMemberCheckout: wixMemberCheckout && Boolean(wixPlanId),
+      wixPlanId,
+    },
+    { headers: PRIVATE_NO_STORE }
+  );
 }
 
 export async function POST(req: NextRequest) {

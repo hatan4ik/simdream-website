@@ -39,8 +39,6 @@ function loadFromDiskSync(): readonly BlogPost[] {
   }
 }
 
-export const BLOG_POSTS: readonly BlogPost[] = loadFromDiskSync();
-
 /** Loads the Hebrew fallback corpus from disk (Node/tests) or static assets (Wix Worker). */
 export async function loadBlogPosts(): Promise<readonly BlogPost[]> {
   if (cachedPosts && cachedPosts.length > 0) return cachedPosts;
