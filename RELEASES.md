@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.41.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.4) — 2026-12-04
+
+#### Bug Fixes
+
+- **wix:** show signed-in member bookings on /dashboard via Bookings Reader V2 (#447) (f921dca)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.4).
+
 ### [v1.41.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.3) — 2026-12-04
 
 #### Bug Fixes
