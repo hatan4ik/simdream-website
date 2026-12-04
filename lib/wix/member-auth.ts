@@ -34,6 +34,7 @@ export async function getWixMemberIdentity(accessToken: string): Promise<WixMemb
     if (!member?.email) return null;
     return {
       id: member.id,
+      ...(member.contactId ? { contactId: member.contactId } : {}),
       email: member.email,
       emailVerified: member.emailVerified,
       fullName: member.fullName,

@@ -81,6 +81,28 @@ export function resetWixBookingsReaderAuthForTests(): void {
   resetManagedWixAppAuthForTests();
 }
 
+/** True when server-side Wix Bookings Reader V2 credentials are configured in this runtime. */
+export function hasWixBookingsReaderCredentials(): boolean {
+  return Boolean((process.env.WIX_BOOKINGS_READ_API_KEY?.trim() && getWixSiteId()) || getManagedWixAppCredentials());
+}
+
+/** Issues one authenticated Wix Bookings Reader V2 `extended-bookings/query` page with read deadline and 401 refresh. */
+export async function queryWixExtendedBookings(
+  filter: Record<string, unknown>,
+  limit = PAGE_LIMIT
+): Promise<unknown> {
+  const response = await postBookingsReaderPage({
+    query: {
+      filter,
+      cursorPaging: { limit },
+    },
+  });
+  if (!response.ok) {
+    throw new WixBookingsReaderError(`Wix Bookings Reader returned HTTP ${response.status}.`, response.status);
+  }
+  return response.json();
+}
+
 async function resolveBookingsReaderAuth(forceRefresh = false): Promise<{
   headers: Record<string, string>;
   canRetryOn401: boolean;

@@ -1,5 +1,6 @@
 export interface VerifiedMemberIdentity {
   id: string;
+  contactId?: string;
   email: string;
   emailVerified: boolean;
   fullName?: string;
