@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.41.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.5) — 2026-12-04
+
+#### Bug Fixes
+
+- resolve Round-9 Must Fix bugs (#1–#8) (#449) (1dbe010)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.5).
+
 ### [v1.41.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.41.4) — 2026-12-04
 
 #### Bug Fixes
