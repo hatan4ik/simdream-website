@@ -87,9 +87,26 @@ function guard429(response) {
   if (response.status() === 429) throw new Error('HTTP 429 from staging: stopping (go slowly, then retry later).');
 }
 
+async function with429Retry(run, onRetry) {
+  for (let attempt = 0; attempt <= 2; attempt += 1) {
+    const response = await run();
+    if (!response || response.status() !== 429) return response;
+    if (attempt === 2) guard429(response);
+    const retryAfterSec = Number(response.headers()['retry-after'] ?? 0);
+    const waitMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
+      ? Math.min(Math.max(retryAfterSec * 1000, 15_000), 90_000)
+      : 65_000 * (attempt + 1);
+    console.log(`INFO  [rate-limit] HTTP 429 from staging; cooling down ${Math.round(waitMs / 1000)}s (retry ${attempt + 1}/2)`);
+    await sleep(waitMs);
+    if (onRetry) await onRetry();
+  }
+}
+
+const requestGet = (context, url, options) => with429Retry(() => context.request.get(url, options));
+const requestPost = (context, url, options) => with429Retry(() => context.request.post(url, options));
+
 async function checkCookie(base, context) {
-  const response = await context.request.get(`${base}/`, { headers: { Cookie: COOKIE_HEADER } });
-  guard429(response);
+  const response = await requestGet(context, `${base}/`, { headers: { Cookie: COOKIE_HEADER } });
   const body = await response.text();
   record('cookie', 'GET / with a Cookie header', response.status() === 200 && !/Error while running user code/.test(body), `HTTP ${response.status()}`);
 }
@@ -99,8 +116,7 @@ async function checkArticles(base, context, articles) {
     for (const language of LANGUAGES) {
       await sleep(PAUSE_MS);
       const path = articlePath(short, language);
-      const response = await context.request.get(`${base}${path}`, { headers: { Cookie: COOKIE_HEADER } });
-      guard429(response);
+      const response = await requestGet(context, `${base}${path}`, { headers: { Cookie: COOKIE_HEADER } });
       const html = await response.text();
       const title = /<title>([^<]*)/.exec(html)?.[1] ?? '';
       const canonical = /rel="canonical" href="([^"]*)"/.exec(html)?.[1] ?? '';
@@ -112,8 +128,11 @@ async function checkArticles(base, context, articles) {
 }
 
 async function open(base, page, path) {
-  const response = await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
-  if (response) guard429(response);
+  // Navigate to about:blank before retrying a 429 so a #hash URL always triggers a full reload instead of a hash jump.
+  await with429Retry(
+    () => page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' }),
+    () => page.goto('about:blank')
+  );
   await page
     .waitForFunction(() => !document.documentElement.hasAttribute('data-language-pending'), null, { timeout: 25_000 })
     .catch(() => undefined);
@@ -237,8 +256,7 @@ async function checkLegal(base, browser, language, { path, id }, { stall = false
 async function checkServedHtml(base, context) {
   for (const { path, id } of LEGAL_PAGES) {
     await sleep(PAUSE_MS);
-    const response = await context.request.get(`${base}${path}`, { headers: { Cookie: COOKIE_HEADER } });
-    guard429(response);
+    const response = await requestGet(context, `${base}${path}`, { headers: { Cookie: COOKIE_HEADER } });
     const html = await response.text();
     const hidden = (html.match(/id="S:\d+"/g) ?? []).length;
     const templates = (html.match(/id="B:\d+"/g) ?? []).length;
@@ -250,7 +268,7 @@ async function checkServedHtml(base, context) {
 async function checkSameOriginCheckout(base, context) {
   for (const planId of ['pro-interview-3x90', 'flight-foundations-5x60']) {
     await sleep(PAUSE_MS);
-    const response = await context.request.post(`${base}/api/subscriptions/checkout`, {
+    const response = await requestPost(context, `${base}/api/subscriptions/checkout`, {
       headers: {
         'Content-Type': 'application/json',
         Origin: base,
@@ -258,7 +276,6 @@ async function checkSameOriginCheckout(base, context) {
       },
       data: { planId, language: 'en' },
     });
-    guard429(response);
     const body = await response.json().catch(() => ({}));
     const cc = response.headers()['cache-control'] ?? '';
     const ok =
@@ -323,6 +340,7 @@ async function main() {
     pauseMs: PAUSE_MS,
     sleep,
     guard429,
+    requestGet,
     record,
     open,
   };

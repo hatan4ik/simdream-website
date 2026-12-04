@@ -231,7 +231,7 @@ jobs:
     needs: publish
     if: vars.WIX_PRODUCTION_CI_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       RELEASE_TAG: ${{ github.event.client_payload.release_tag || inputs.release_tag }}
     steps:
@@ -245,7 +245,7 @@ jobs:
       - run: npm ci
       - uses: ./.github/actions/install-playwright
         with:
-          browsers: chromium
+          browser: chromium
       - name: Run full read-only staging suite against the deployed tag
         run: |
           npm run test:staging:content -- --expect-version="$RELEASE_TAG" --summary-file=staging-verification-summary.md

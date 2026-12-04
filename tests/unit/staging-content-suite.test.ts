@@ -97,6 +97,8 @@ describe('post-deploy staging verification wiring', () => {
     const workflow = readFileSync(path.join(REPO_ROOT, '.github/workflows/wix-release.yml'), 'utf8');
     const postDeployBlock = workflow.split('  verify-deployed-tag:\n')[1] ?? '';
     expect(postDeployBlock).toContain('needs: publish');
+    expect(postDeployBlock).toContain('browser: chromium');
+    expect(postDeployBlock).not.toContain('browsers:');
     expect(postDeployBlock).toContain('--expect-version="$RELEASE_TAG"');
     expect(postDeployBlock).toContain('npm run wix:check-blog-languages');
     expect(postDeployBlock).toContain('npm run test:staging:purchases -- --suite=coupons-giftcards');
