@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.5](https://github.com/hatan4ik/simdream-website/compare/v1.41.4...v1.41.5) (2026-12-04)
+
+
+### Bug Fixes
+
+* resolve Round-9 Must Fix bugs ([#1](https://github.com/hatan4ik/simdream-website/issues/1)–[#8](https://github.com/hatan4ik/simdream-website/issues/8)) ([#449](https://github.com/hatan4ik/simdream-website/issues/449)) ([1dbe010](https://github.com/hatan4ik/simdream-website/commit/1dbe0106b9b9ab45615eb1fdc3f7be7213211765))
+
 ## [1.41.4](https://github.com/hatan4ik/simdream-website/compare/v1.41.3...v1.41.4) (2026-12-04)
 
 
