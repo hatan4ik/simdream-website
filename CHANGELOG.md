@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.42.0](https://github.com/hatan4ik/simdream-website/compare/v1.41.5...v1.42.0) (2026-12-04)
+
+
+### Features
+
+* **ci:** add automated post-tag staging verification suite and fix WebKit E2E flakes ([#452](https://github.com/hatan4ik/simdream-website/issues/452)) ([077dacb](https://github.com/hatan4ik/simdream-website/commit/077dacb4008affbd32c194ee896cf5e20ad37eaa))
+
+
+### Bug Fixes
+
+* resolve Round-9 Should/Nice & Lean audit findings ([#9](https://github.com/hatan4ik/simdream-website/issues/9)–[#20](https://github.com/hatan4ik/simdream-website/issues/20)) ([#451](https://github.com/hatan4ik/simdream-website/issues/451)) ([cc3e65b](https://github.com/hatan4ik/simdream-website/commit/cc3e65b89f5813fb4f3060e0682cd76c68bdf6ce))
+
 ## [1.41.5](https://github.com/hatan4ik/simdream-website/compare/v1.41.4...v1.41.5) (2026-12-04)
 
 
