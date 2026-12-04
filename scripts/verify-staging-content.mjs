@@ -22,7 +22,14 @@
  * override, and production, localhost or any other host is refused. Requests are paced (staging answers HTTP 429
  * when pushed) and the run stops at the first 429.
  */
+import { writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
+import {
+  checkLiveApis,
+  checkLiveRoutes,
+  checkReleaseVersion,
+  checkSecurityHeaders,
+} from './staging-suites/live-api-and-routes.mjs';
 
 export const DEFAULT_BASE_URL = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
 export const LANGUAGES = ['he', 'en', 'ru', 'fr', 'es', 'ar', 'de'];
@@ -253,31 +260,78 @@ async function checkSameOriginCheckout(base, context) {
     });
     guard429(response);
     const body = await response.json().catch(() => ({}));
+    const cc = response.headers()['cache-control'] ?? '';
     const ok =
       response.status() === 200 &&
       body.wixConnected === true &&
       typeof body.checkoutUrl === 'string' &&
-      !body.checkoutUrl.includes('/contact');
+      !body.checkoutUrl.includes('/contact') &&
+      /private/i.test(cc) &&
+      /no-store/i.test(cc);
     record(
       'checkout',
       `same-origin POST /api/subscriptions/checkout (${planId})`,
       ok,
-      `HTTP ${response.status()}, wixConnected=${String(body.wixConnected)}`
+      `HTTP ${response.status()}, wixConnected=${String(body.wixConnected)}, cache-control=${cc || '(none)'}`
     );
   }
 }
 
+function formatSummaryMarkdown(base, expectedVersion) {
+  const passed = results.filter((entry) => entry.ok).length;
+  const failed = results.length - passed;
+  const lines = [
+    `### Staging post-deploy verification (\`${expectedVersion ?? 'live'}\`)`,
+    `- Target: ${base}`,
+    `- Result: **${passed}/${results.length} passed** (${failed} failed)`,
+    '',
+    '| Group | Check | Result |',
+    '| :--- | :--- | :--- |',
+    ...results.map((entry) => `| \`${entry.group}\` | ${entry.name.replace(/\|/g, '\\|')} | ${entry.ok ? '✅ pass' : '❌ fail'} |`),
+    '',
+  ];
+  return lines.join('\n');
+}
+
 async function main() {
   const base = assertStagingUrl(DEFAULT_BASE_URL);
-  const arg = (name) => process.argv.find((value) => value.startsWith(`--${name}=`))?.split('=')[1];
-  const only = new Set((arg('only') ?? 'cookie,article,loop,index,legal,html,checkout').split(','));
+  const arg = (name) => process.argv.find((value) => value.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
+  const expectedVersion = arg('expect-version');
+  const summaryFile = arg('summary-file');
+  const defaultGroups = [
+    ...(expectedVersion ? ['version'] : []),
+    'cookie',
+    'headers',
+    'api',
+    'routes',
+    'article',
+    'loop',
+    'index',
+    'legal',
+    'html',
+    'checkout',
+  ];
+  const only = new Set((arg('only') ?? defaultGroups.join(',')).split(','));
   const articles = (arg('article') ?? DEFAULT_ARTICLES.join(',')).split(',');
-  console.log(`Staging content verification against ${base}`);
+  console.log(`Staging verification against ${base}${expectedVersion ? ` (expecting ${expectedVersion})` : ''}`);
+
+  const helpers = {
+    cookieHeader: COOKIE_HEADER,
+    pauseMs: PAUSE_MS,
+    sleep,
+    guard429,
+    record,
+    open,
+  };
 
   const browser = await chromium.launch({ headless: true });
   try {
     const context = await browser.newContext();
+    if (only.has('version') && expectedVersion) await checkReleaseVersion(base, context, expectedVersion, helpers);
     if (only.has('cookie')) await checkCookie(base, context);
+    if (only.has('headers')) await checkSecurityHeaders(base, context, helpers);
+    if (only.has('api')) await checkLiveApis(base, context, helpers);
+    if (only.has('routes')) await checkLiveRoutes(base, context, browser, helpers);
     if (only.has('article')) await checkArticles(base, context, articles);
     if (only.has('loop')) await checkLanguageLoop(base, browser, articles[0]);
     if (only.has('index')) await checkBlogIndex(base, browser);
@@ -294,6 +348,10 @@ async function main() {
     await context.close();
   } finally {
     await browser.close();
+  }
+
+  if (summaryFile) {
+    writeFileSync(summaryFile, formatSummaryMarkdown(base, expectedVersion), 'utf8');
   }
 
   const failed = results.filter((entry) => !entry.ok);

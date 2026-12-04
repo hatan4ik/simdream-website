@@ -41,6 +41,14 @@ export function isCancelledLocalRscPrefetch(message: string): boolean {
 }
 
 /**
+ * Same WebKit loopback teardown quirk for the header utility bar's background
+ * `/api/reviews` fetch when a test navigates or closes the page mid-flight.
+ */
+export function isCancelledLocalReviewsFetch(message: string): boolean {
+  return /^\/127\.0\.0\.1:\d+\/api\/reviews(?:\?[^\s]*)? due to access control checks\.$/.test(message);
+}
+
+/**
  * Base test with an automatic guard: any uncaught exception thrown in the page
  * fails the test, so a journey cannot pass while the UI is silently broken.
  */
@@ -64,7 +72,9 @@ export const test = base.extend<{ pageErrors: string[] }>({
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on('pageerror', (error) => {
-        if (!isCancelledLocalRscPrefetch(error.message)) errors.push(error.message);
+        if (!isCancelledLocalRscPrefetch(error.message) && !isCancelledLocalReviewsFetch(error.message)) {
+          errors.push(error.message);
+        }
       });
       await use(errors);
       expect(errors, 'uncaught exceptions in the page').toEqual([]);

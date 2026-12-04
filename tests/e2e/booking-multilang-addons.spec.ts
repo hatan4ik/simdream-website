@@ -220,6 +220,7 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
       await preferPageLanguage(page, lang);
       const path = localizeInternalHref('/vouchers', lang);
       await page.goto(path);
+      await expect(page.locator('html')).not.toHaveAttribute('data-language-pending', /.*/);
       const nameInputs = page.locator('input[type="text"]:visible');
       // A routed-locale or Hebrew page shows the server HTML at once, and the form hydrates after the layout:
       // text typed into a control React does not own yet is reset when it takes over (seen in CI as an empty first field).
@@ -230,14 +231,18 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
       await page.locator('input[type="tel"]:visible').first().fill('+972547773074');
 
       const boxes = page.locator('[data-consent-agreement] input[type="checkbox"]:visible');
+      await expect(boxes.first()).toBeVisible();
       for (let i = 0; i < (await boxes.count()); i += 1) {
         const box = boxes.nth(i);
         await assertClearOfStickyChrome(box, `voucher-${lang}-consent-${i}`);
         await box.check();
+        await expect(box).toBeChecked();
       }
 
+      const submitBtn = page.locator('form button[type="submit"]:visible').last();
+      await expect(submitBtn).toBeEnabled();
       const checkoutResp = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
-      await page.locator('form button[type="submit"]:visible').last().click();
+      await submitBtn.click();
       const response = await checkoutResp;
       expect(response.status(), `POST /api/checkout for ${path}`).toBe(503);
     }
