@@ -135,7 +135,7 @@ SimDream runs on a **pure Wix Headless + SendGrid** architecture (legacy Supabas
 
 ### Wix Site Members identity and Flight Deck boundary
 
-Native **Wix Site Members** OAuth is the sole member login mechanism. `/login`, subscription purchase, and the subscription panel share a PKCE launch routine in `lib/auth/auth-context.tsx`; the Wix-hosted page returns to `/wix/members/callback`, which stores a tab-scoped member session and refreshes the React profile. Guest checkout does not depend on this state. In the browser, `@wix/sdk` (`lib/wix/member-client.ts`, with unused `plansV3` removed) is lazy-loaded via `lib/wix/member-client-config.ts` only when `hasStoredWixMemberSession()` (`refreshToken.role === 'MEMBER'`) is true or sign-in/logout runs (~61 KiB gz saved for anonymous visitors); `BookingStorefrontView.tsx` lazy-loads `AmazonFlightStorefront` via `next/dynamic`, and `app/(public)/contact/page.tsx` dynamically imports `subscription-passes` and `experience-routes`.
+Native **Wix Site Members** OAuth is the sole member login mechanism. `/login`, subscription purchase, and the subscription panel share a PKCE launch routine in `lib/auth/auth-context.tsx`; the Wix-hosted page returns to `/wix/members/callback`, which stores a tab-scoped member session and refreshes the React profile. Guest checkout does not depend on this state. In the browser, `@wix/sdk` (`lib/wix/member-client.ts`, with unused `plansV3` removed) is lazy-loaded via `lib/wix/member-client-config.ts` only when `hasStoredWixMemberSession()` (case-insensitive `'member'` refresh-token role) is true or sign-in/logout runs (~61 KiB gz saved for anonymous visitors); `BookingStorefrontView.tsx` lazy-loads `AmazonFlightStorefront` via `next/dynamic`, and `app/(public)/contact/page.tsx` dynamically imports `subscription-passes` and `experience-routes`.
 
 For `/dashboard`, the browser sends its short-lived member access token to `GET /api/my-bookings`. `lib/auth/request-auth.ts` validates that token directly with Wix's current-member endpoint under a 5-second `AUTH_READ_TIMEOUT_MS` deadline before `lib/wix/member-bookings.ts` queries Calendar using `memberId/me`. The result is a read-only Wix appointment projection (title, status, date, time, and duration only); active Pricing Plan orders render in the shared `WixMemberSubscriptionPanel`.
 
@@ -438,7 +438,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 175 files (2,824 tests) and TypeScript strict"]
+    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 174 files (2,793 tests) and TypeScript strict"]
     Gate1 --> Gate2["2. Sandboxed Production Build<br/>Isolated build to .next-test directory"]
     Gate2 --> Gate3["3. Real Browser Validation<br/>Playwright across 5 browsers and Axe-Core A11y"]
     Gate3 --> Gate4["4. Load and Web Vitals<br/>Autocannon concurrency and Lighthouse CWV"]
@@ -455,7 +455,7 @@ flowchart TD
 
     subgraph Stage1["1. Static and Fast Unit Verification (Vitest)"]
         Typecheck["TypeScript Strict Check via tsc --noEmit"]
-        UnitTests["Vitest Projects (175 Files, 2,824 Tests)<br/>Scheduling math and mission manifests<br/>i18n key parity and unicode purity<br/>Wix Site Member auth contracts<br/>Wix catalog, availability and plans resolution"]
+        UnitTests["Vitest Projects (174 Files, 2,793 Tests)<br/>Scheduling math and mission manifests<br/>i18n key parity and unicode purity<br/>Wix Site Member auth contracts<br/>Wix catalog, availability and plans resolution"]
     end
 
     subgraph Stage2["2. Build and Artifact Verification"]

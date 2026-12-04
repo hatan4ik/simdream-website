@@ -2,7 +2,7 @@
 
 **Start here when you need to understand the website.** This is a plain-English ownership map, not a second Genesis document. [`GENESIS.md`](../GENESIS.md) remains the canonical reconstruction blueprint; this page tells a human where a feature lives and which system is responsible for it.
 
-**Source reviewed:** `origin/main` at `1f1613d` (`v1.41.2`, 2026-12-03), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or SendGrid credential is enabled in a deployed environment.
+**Source reviewed:** `origin/main` at `374f74d` (`v1.41.3` + #445, 2026-12-04), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or SendGrid credential is enabled in a deployed environment.
 
 ## The 30-second answer
 
@@ -36,7 +36,7 @@ NEXT.JS FRONTEND ── displays pages, calendar, package choices and forms
 | Gift cards & coupons | Gift card purchase (`/vouchers`) and read-only balance/coupon check | Gift selection UI & `VoucherBalanceCheckDrawer` | `POST /api/checkout` (`kind: 'voucher'`, 5m `listWixGiftCardProducts` cache) & `POST /api/wix/vouchers/verify` | Native Wix Gift Cards & Wix Coupons | Built |
 | Birthday discount | Birthday entry and congratulation copy | Yes (invalidates cart draft & blocks coupon stacking) | Signs opaque Wix pricing claim (`POST /api/wix/birthday/claim`) & verifies signed Wix pricing callback (`calculate-price`) | Wix `SimDream Birthday Pricing` CLI app enforces 10% (60m) and 15% (90m/120m) | Built & verified live on `SimDream-Staging` (60m, 90m, 120m) |
 | Returning-customer discount | Intended 5/7/10% reward | Copy/claim types only | No purchase-union lookup or tier issuer yet | No completed Wix order/contact lookup implementation | **Not delivered** |
-| Login and member area | `/login`, `/wix/members/callback`, `/dashboard` | Lazy `@wix/sdk` (`hasStoredWixMemberSession` requires `role === 'MEMBER'`) | Verifies Bearer token via Wix (`GET /api/my-bookings`) | Native Wix Site Members OAuth, Calendar (`memberId/me`), and Pricing Plan orders | Built (no Wix order/invoice history UI yet) |
+| Login and member area | `/login`, `/wix/members/callback`, `/dashboard` | Lazy `@wix/sdk` (`hasStoredWixMemberSession` checks case-insensitive `'member'` role) | Verifies Bearer token via Wix (`GET /api/my-bookings`, throttled 30/10m, `private, no-store`) | Native Wix Site Members OAuth, Calendar (`memberId/me`, 370-day window), and Pricing Plan orders | Built (no Wix order/invoice history UI yet) |
 | Subscriptions / flight tracks | Pass cards and plan checkout CTA | Yes (`useSubscriptionCheckout`, HTTPS URL validation) | `POST/GET /api/subscriptions/checkout` | Wix Pricing Plans and benefits | Built; staging plans configured |
 | Operations & admin | Back-office bookings, vouchers, orders, CRM | None (`/admin` retired) | None | Wix Dashboard | Managed natively in Wix Dashboard |
 | Leads and requests | Contact, Ground School, workshop, unlisted `/refund` | Forms | Validation, honeypot, per-isolate rate limit, SendGrid delivery (fail-closed `503` in prod) | No | Built; requests only, not confirmed orders |
@@ -112,7 +112,7 @@ The customer never needs to know that Wix is behind the screen; it is the busine
 1. **Returning-customer loyalty discount:** the 5%/7%/10% UI vocabulary and Wix claim structure exist, but there is no authoritative paid-order lookup by email-or-phone or tier issuer yet.
 2. **Wix order/invoice history:** Wix Member Calendar appointments and active Pricing Plan orders are displayed on `/dashboard`, without full Wix eCommerce invoice history yet.
 3. **Production proof:** source verifies staging mappings (`SimDream-Staging`); production Wix dashboard services, plans, payment settings, and birthday extension must be verified separately before cutover.
-4. **Editorial completeness:** the platform supports seven selectable languages and three UI themes; specialist World Route and subscription records currently use controlled English fallback for Spanish until Spanish copy is authored.
+4. **Editorial completeness:** the platform supports seven selectable languages and three UI themes (`WixMemberSubscriptionPanel` now includes native Spanish copy); specialist World Route records still use controlled English fallback for Spanish until Spanish copy is authored.
 
 ## How to read the repository without getting lost
 
@@ -125,5 +125,5 @@ The customer never needs to know that Wix is behind the screen; it is the busine
 
 ## Review evidence
 
-- `npm run docs:verify` passes: `576/576` source-derived items, zero known-false claims, and a current Genesis fingerprint.
-- `npm run lint` and `npm run test:quick` pass on `v1.41.2` (`175` Vitest files, `2,824` tests; `68` Playwright `*.spec.ts` files across 10 projects); Wix Worker measures `7.72 MiB` UTF-8 (`6.28 MiB` under the `14.00 MiB` budget).
+- `npm run docs:verify` passes: `573/573` source-derived items, zero known-false claims, and a current Genesis fingerprint.
+- `npm run lint` and `npm run test:quick` pass on `v1.41.3` (`174` Vitest files, `2,793` tests; `68` Playwright `*.spec.ts` files across 10 projects); Wix Worker measures `7.68 MiB` UTF-8 (`6.32 MiB` under the `14.00 MiB` budget, CI run `47258501144`).
