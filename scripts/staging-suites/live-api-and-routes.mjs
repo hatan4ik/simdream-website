@@ -37,8 +37,7 @@ export async function checkReleaseVersion(base, context, expectedVersion, helper
   const pollMs = 5_000;
   let observed = '(missing)';
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    const response = await context.request.get(`${base}/`, { headers: { Cookie: helpers.cookieHeader } });
-    helpers.guard429(response);
+    const response = await helpers.requestGet(context, `${base}/`, { headers: { Cookie: helpers.cookieHeader } });
     observed = response.headers()['x-simdream-release'] ?? '(missing)';
     if (response.status() === 200 && observed === expectedVersion) {
       helpers.record('version', `deployed tag ${expectedVersion}`, true, `matched on attempt ${attempt}/${maxAttempts}`);
@@ -67,8 +66,7 @@ function cspConnectSrcAllows(csp, origin) {
 /** Checks app-owned baseline security & preview headers on live Wix staging. */
 export async function checkSecurityHeaders(base, context, helpers) {
   await helpers.sleep(helpers.pauseMs);
-  const response = await context.request.get(`${base}/`, { headers: { Cookie: helpers.cookieHeader } });
-  helpers.guard429(response);
+  const response = await helpers.requestGet(context, `${base}/`, { headers: { Cookie: helpers.cookieHeader } });
   const headers = response.headers();
   const csp = headers['content-security-policy'] ?? '';
   // Note: Wix's outer hosting proxy injects `x-powered-by: Express`; assert app-owned headers here.
@@ -92,8 +90,7 @@ export async function checkSecurityHeaders(base, context, helpers) {
 export async function checkLiveApis(base, context, helpers) {
   // 1. /api/packages
   await helpers.sleep(helpers.pauseMs);
-  const pkgRes = await context.request.get(`${base}/api/packages`);
-  helpers.guard429(pkgRes);
+  const pkgRes = await helpers.requestGet(context, `${base}/api/packages`);
   const pkgBody = await pkgRes.json().catch(() => ({}));
   const pkgList = Array.isArray(pkgBody) ? pkgBody : pkgBody?.packages;
   helpers.record(
@@ -110,10 +107,10 @@ export async function checkLiveApis(base, context, helpers) {
   for (const offset of [2, 3, 4, 5]) {
     await helpers.sleep(helpers.pauseMs);
     const candidateDate = israelDateOffsetYmd(offset);
-    const res = await context.request.get(
+    const res = await helpers.requestGet(
+      context,
       `${base}/api/slots?date=${candidateDate}&packageId=pkg-captain-60&includeEfficiency=true`
     );
-    helpers.guard429(res);
     const body = await res.json().catch(() => ({}));
     const rawSlots = Array.isArray(body) ? body : body?.slots;
     const slots = Array.isArray(rawSlots) ? rawSlots.filter((s) => s?.available) : [];
@@ -135,10 +132,10 @@ export async function checkLiveApis(base, context, helpers) {
   const addonDate = openDate ?? israelDateOffsetYmd(3);
   for (const addonId of ['addon-classical-eu', 'addon-extra-seat']) {
     await helpers.sleep(helpers.pauseMs);
-    const res = await context.request.get(
+    const res = await helpers.requestGet(
+      context,
       `${base}/api/slots?date=${addonDate}&packageId=pkg-captain-60&addonIds=${addonId}`
     );
-    helpers.guard429(res);
     const body = await res.json().catch(() => null);
     const slots = Array.isArray(body) ? body : body?.slots;
     helpers.record(
@@ -151,8 +148,7 @@ export async function checkLiveApis(base, context, helpers) {
 
   // 4. /api/my-bookings refuses unauthenticated requests (pure Wix member auth)
   await helpers.sleep(helpers.pauseMs);
-  const myRes = await context.request.get(`${base}/api/my-bookings`);
-  helpers.guard429(myRes);
+  const myRes = await helpers.requestGet(context, `${base}/api/my-bookings`);
   const myCc = myRes.headers()['cache-control'] ?? '';
   helpers.record(
     'api',
@@ -163,10 +159,9 @@ export async function checkLiveApis(base, context, helpers) {
 
   // 5. GET /api/subscriptions/checkout sets private, no-store (#11)
   await helpers.sleep(helpers.pauseMs);
-  const subGetRes = await context.request.get(`${base}/api/subscriptions/checkout?plan=flight-foundations-5x60`, {
+  const subGetRes = await helpers.requestGet(context, `${base}/api/subscriptions/checkout?plan=flight-foundations-5x60`, {
     maxRedirects: 0,
   });
-  helpers.guard429(subGetRes);
   const subCc = subGetRes.headers()['cache-control'] ?? '';
   helpers.record(
     'api',
@@ -177,8 +172,7 @@ export async function checkLiveApis(base, context, helpers) {
 
   // 6. /api/offers/capabilities
   await helpers.sleep(helpers.pauseMs);
-  const capRes = await context.request.get(`${base}/api/offers/capabilities`);
-  helpers.guard429(capRes);
+  const capRes = await helpers.requestGet(context, `${base}/api/offers/capabilities`);
   const capBody = await capRes.json().catch(() => ({}));
   helpers.record(
     'api',
@@ -189,8 +183,7 @@ export async function checkLiveApis(base, context, helpers) {
 
   // 7. /api/reviews?language=en
   await helpers.sleep(helpers.pauseMs);
-  const revRes = await context.request.get(`${base}/api/reviews?language=en`);
-  helpers.guard429(revRes);
+  const revRes = await helpers.requestGet(context, `${base}/api/reviews?language=en`);
   const revBody = await revRes.json().catch(() => ({}));
   helpers.record(
     'api',
@@ -201,8 +194,7 @@ export async function checkLiveApis(base, context, helpers) {
 
   // 8. /api/blog?language=en (Wix Multilingual strips ?lang= at the edge)
   await helpers.sleep(helpers.pauseMs);
-  const blogRes = await context.request.get(`${base}/api/blog?language=en`);
-  helpers.guard429(blogRes);
+  const blogRes = await helpers.requestGet(context, `${base}/api/blog?language=en`);
   const blogBody = await blogRes.json().catch(() => ({}));
   const blogCc = blogRes.headers()['cache-control'] ?? '';
   helpers.record(
@@ -217,14 +209,12 @@ export async function checkLiveApis(base, context, helpers) {
 export async function checkLiveRoutes(base, context, browser, helpers) {
   // 1. /admin is retired (404)
   await helpers.sleep(helpers.pauseMs);
-  const adminRes = await context.request.get(`${base}/admin`, { headers: { Cookie: helpers.cookieHeader } });
-  helpers.guard429(adminRes);
+  const adminRes = await helpers.requestGet(context, `${base}/admin`, { headers: { Cookie: helpers.cookieHeader } });
   helpers.record('routes', 'GET /admin returns 404 (retired)', adminRes.status() === 404, `HTTP ${adminRes.status()}`);
 
   // 2. /en/blog SSR HTML stays lean (contentNodes stripped, #6)
   await helpers.sleep(helpers.pauseMs);
-  const blogHtmlRes = await context.request.get(`${base}/en/blog`, { headers: { Cookie: helpers.cookieHeader } });
-  helpers.guard429(blogHtmlRes);
+  const blogHtmlRes = await helpers.requestGet(context, `${base}/en/blog`, { headers: { Cookie: helpers.cookieHeader } });
   const blogHtml = await blogHtmlRes.text();
   const blogBytes = Buffer.byteLength(blogHtml, 'utf8');
   helpers.record(
@@ -237,8 +227,7 @@ export async function checkLiveRoutes(base, context, browser, helpers) {
   // 3. Core public routes return 200 without Worker runtime errors
   for (const route of CORE_LIVE_ROUTES) {
     await helpers.sleep(helpers.pauseMs);
-    const res = await context.request.get(`${base}${route}`, { headers: { Cookie: helpers.cookieHeader } });
-    helpers.guard429(res);
+    const res = await helpers.requestGet(context, `${base}${route}`, { headers: { Cookie: helpers.cookieHeader } });
     const body = await res.text();
     const ok = res.status() === 200 && !/Error while running user code/.test(body);
     helpers.record('routes', `GET ${route}`, ok, `HTTP ${res.status()}`);
