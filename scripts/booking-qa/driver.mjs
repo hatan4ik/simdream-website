@@ -1,6 +1,6 @@
 import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { israelMinutes } from './oracle.mjs';
+import { PKG, israelMinutes } from './oracle.mjs';
 const BASE = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
 const [planFile, ...flags] = process.argv.slice(2);
 const PEEK = flags.includes('--peek'); // stop before submit: nothing is created
@@ -10,7 +10,17 @@ const plan = JSON.parse(readFileSync(existsSync(`${O}/${planFile}`) ? `${O}/${pl
 const load = () => existsSync(`${O}/ledger.json`) ? JSON.parse(readFileSync(`${O}/ledger.json`)) : [];
 const record = e => { const l = load(); l.push(e); writeFileSync(`${O}/ledger.json`, JSON.stringify(l, null, 1)); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const mins = t => +t.slice(0,2)*60 + +t.slice(3,5);
+const toHm = (v) => {
+  const m = typeof v === 'string' ? /^(\d{2}):(\d{2})$/.exec(v) : null;
+  if (!m) return null;
+  const hh = Number(m[1]), mm = Number(m[2]);
+  return hh <= 24 && mm <= 59 ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : null;
+};
+const toDate = (v) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+  return m ? `${Number(m[1])}-${String(Number(m[2])).padStart(2, '0')}-${String(Number(m[3])).padStart(2, '0')}` : null;
+};
+const ALLOWED_PKGS = Object.keys(PKG);
 
 const GIFT = existsSync('/secrets/giftcard-30k.txt') ? readFileSync('/secrets/giftcard-30k.txt', 'utf8').trim() : null;
 const GIFT2 = existsSync('/secrets/giftcard-35k.txt') ? readFileSync('/secrets/giftcard-35k.txt', 'utf8').trim() : GIFT;
@@ -29,42 +39,65 @@ async function priceFacts(page) {
 // read slots back after a booking: 7 s pacing, honours Retry-After
 async function snapshot(item, wait = true) {
   if (wait) await sleep(60000); // slot responses are cached
-  const d = new Date(`${item.date}T12:00:00Z`).getUTCDay();
-  const pk = ['pkg-discovery-30', ...(d <= 2 ? ['pkg-promo-45'] : []), 'pkg-captain-60', 'pkg-ultimate-90', 'pkg-grand-120', ...(item.snapExtra || [])];
+  const safeDate = toDate(item.date);
+  if (!safeDate) return;
+  const d = new Date(`${safeDate}T12:00:00Z`).getUTCDay();
+  const requested = ['pkg-discovery-30', ...(d <= 2 ? ['pkg-promo-45'] : []), 'pkg-captain-60', 'pkg-ultimate-90', 'pkg-grand-120', ...(item.snapExtra || [])];
+  const pk = requested.map((candidate) => ALLOWED_PKGS.find((allowed) => allowed === candidate)).filter(Boolean);
   const out = { bookedAt: new Date().toISOString() };
   for (const pkg of pk) {
     for (let a = 1; a <= 3; a++) {
       await sleep(7000);
-      const r = await fetch(`${BASE}/api/slots?date=${item.date}&packageId=${pkg}`);
-      const entry = { status: r.status, at: new Date().toISOString(), failures: out[`${item.date}|${pkg}`]?.failures || [] };
-      if (r.status === 200) { const j = await r.json(); const l = (Array.isArray(j) ? j : j.slots).filter(x => x.available); entry.starts = l.map(x => x.startTime); entry.ends = l.map(x => x.endTime); }
-      else { entry.failures.push(r.status); await sleep(Math.max(Number(r.headers.get('retry-after') || 0) * 1000, 30000 * a)); }
-      out[`${item.date}|${pkg}`] = entry;
-      if (r.status === 200) break;
+      const r = await fetch(`${BASE}/api/slots?date=${safeDate}&packageId=${pkg}`);
+      const status = Number(r.status);
+      const entry = { status, at: new Date().toISOString(), failures: out[`${safeDate}|${pkg}`]?.failures || [] };
+      if (status === 200) {
+        const j = await r.json();
+        const raw = Array.isArray(j) ? j : j.slots;
+        const l = Array.isArray(raw) ? raw.filter((x) => x && x.available === true) : [];
+        entry.starts = l.map((x) => toHm(x.startTime)).filter(Boolean);
+        entry.ends = l.map((x) => toHm(x.endTime)).filter(Boolean);
+      } else {
+        entry.failures.push(status);
+        const retryAfter = Number(r.headers.get('retry-after') || 0);
+        await sleep(Math.max((Number.isFinite(retryAfter) ? retryAfter : 0) * 1000, 30000 * a));
+      }
+      out[`${safeDate}|${pkg}`] = entry;
+      if (status === 200) break;
     }
   }
-  writeFileSync(`${O}/snapshots/${item.n}-${item.date}.json`, JSON.stringify(out));
+  writeFileSync(`${O}/snapshots/${Number(item.n)}-${safeDate}.json`, JSON.stringify(out));
 }
 const SVC = { '4d52163a': ['pkg-captain-60', 60], '97b47c8c': ['pkg-ultimate-90', 90], e5ba4fbc: ['pkg-grand-120', 120], '8a4722fd': ['pkg-discovery-30', 30] };
 const localMin = israelMinutes;
 const hm2 = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
 // Poll /api/slots after confirmation: first moment the booking is reflected (own list drops the start; 30-min list drops overlapping starts).
 async function stalePoll(item, res) {
+  const safeDate = toDate(item.date);
+  if (!safeDate) return;
   const [pkg, dur] = SVC[res.sent.service];
   const bs = localMin(res.sent.start), be = localMin(res.sent.end), startTxt = hm2(bs);
-  const urls = { own: `${BASE}/api/slots?date=${item.date}&packageId=${pkg}&duration=${dur}&includeEfficiency=true`, thirty: `${BASE}/api/slots?date=${item.date}&packageId=pkg-discovery-30` };
+  const urls = { own: `${BASE}/api/slots?date=${safeDate}&packageId=${pkg}&duration=${dur}&includeEfficiency=true`, thirty: `${BASE}/api/slots?date=${safeDate}&packageId=pkg-discovery-30` };
   const out = [];
   for (const off of [5, 20, 40, 70, 100]) {
     const wait = res.confirmedAtMs + off * 1000 - Date.now(); if (wait > 0) await sleep(wait);
     const row = { target: off, actual: Math.round((Date.now() - res.confirmedAtMs) / 1000) };
     for (const [k, u] of Object.entries(urls)) {
-      const r = await fetch(u); row[k + 'Status'] = r.status; row[k + 'Age'] = r.headers.get('age');
-      if (r.status === 200) { const j = await r.json(); const list = (Array.isArray(j) ? j : j.slots).filter((x) => x.available).map((x) => x.startTime);
-        row[k + 'Shows'] = k === 'own' ? !list.includes(startTxt) : !list.some((t) => { const m = +t.slice(0, 2) * 60 + +t.slice(3); return m < be && m + 30 > bs; }); }
+      const r = await fetch(u);
+      const status = Number(r.status);
+      const ageHeader = r.headers.get('age');
+      row[k + 'Status'] = status;
+      row[k + 'Age'] = ageHeader !== null && /^\d+$/.test(ageHeader) ? Number(ageHeader) : null;
+      if (status === 200) {
+        const j = await r.json();
+        const raw = Array.isArray(j) ? j : j.slots;
+        const list = (Array.isArray(raw) ? raw : []).filter((x) => x && x.available === true).map((x) => toHm(x.startTime)).filter(Boolean);
+        row[k + 'Shows'] = k === 'own' ? !list.includes(startTxt) : !list.some((t) => { const m = +t.slice(0, 2) * 60 + +t.slice(3); return m < be && m + 30 > bs; });
+      }
     }
     out.push(row); await sleep(1500);
   }
-  res.stale = out; writeFileSync(`${O}/snapshots/stale-${item.n}.json`, JSON.stringify(out));
+  res.stale = out; writeFileSync(`${O}/snapshots/stale-${Number(item.n)}.json`, JSON.stringify(out));
 }
 async function order(browser, item) {
   const res = { addons: [], ...item, startedAt: new Date().toISOString(), status: 'failed', http: [] };

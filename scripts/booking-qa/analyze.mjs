@@ -1,6 +1,6 @@
 // Run in the round folder. Compare the swept offered starts with the independent oracle and with raw Wix Time Slots.
-import { readFileSync, writeFileSync } from 'node:fs';
-import { PKG, m, hm, expected, violations, bookingsOf, gaps } from './oracle.mjs';
+import { readFileSync } from 'node:fs';
+import { m, hm, expected, violations, bookingsOf } from './oracle.mjs';
 const slots = JSON.parse(readFileSync('raw/slots.json'));
 const wix = JSON.parse(readFileSync('raw/wix-raw-slots.json'));
 const B = bookingsOf('raw/wix-bookings-all.txt');
