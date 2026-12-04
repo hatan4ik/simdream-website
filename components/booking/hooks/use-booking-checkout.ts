@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { FlightAddon, FlightSlot, MissionUpgradePromo, PilotExperienceLevel, SimulatorPackage } from '@/types';
 import type { Adventure, WorldRoute } from '@/lib/data/experience-routes';
 import type { translations } from '@/lib/i18n/translations';
@@ -103,12 +103,16 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
   const { pilotName, pilotEmail, pilotPhone, notes } = pilot;
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const inFlightRef = useRef<boolean>(false);
   const [bookingError, setBookingError] = useState<string>('');
 
   // Reset pending submit state if mobile browsers restore this page from bfcache after Back from Wix checkout.
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) setIsSubmitting(false);
+      if (event.persisted) {
+        inFlightRef.current = false;
+        setIsSubmitting(false);
+      }
     };
     window.addEventListener('pageshow', onPageShow);
     return () => window.removeEventListener('pageshow', onPageShow);
@@ -116,6 +120,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
 
   const handleCompleteBooking = async (e: FormEvent) => {
     e.preventDefault();
+    if (inFlightRef.current || voucher.isVerifyingVoucher) return;
     const blocker = findBookingBlocker({
       hasAvailableSlot: Boolean(selectedSlot),
       isWixSubscriptionRedemption,
@@ -140,6 +145,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
     }
     if (!selectedSlot) return;
 
+    inFlightRef.current = true;
     setIsSubmitting(true);
     setBookingError('');
 
@@ -162,6 +168,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
       if (canUseWixNativeCheckout) {
         if (birthdayDiscountApplied && (Boolean(wixDraft.activeDraft?.couponId) || voucher.wixCheckoutCodeKind === 'coupon')) {
           voucher.setVoucherError(copy.wixBirthdayCouponNotCombinable);
+          inFlightRef.current = false;
           setIsSubmitting(false);
           return;
         }
@@ -174,6 +181,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           voucher.setVoucherError(
             voucher.wixCheckoutCodeKind === 'gift-card' ? copy.wixGiftCardApplyFirst : copy.wixCouponApplyFirst
           );
+          inFlightRef.current = false;
           setIsSubmitting(false);
           return;
         }
@@ -199,10 +207,12 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
 
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
         setBookingError(copy.offlineError);
+        inFlightRef.current = false;
         setIsSubmitting(false);
         return;
       }
       setBookingError(copy.wixBookingAuthorityRequired);
+      inFlightRef.current = false;
       setIsSubmitting(false);
     } catch (err: unknown) {
       // fetch rejects with a TypeError on network loss; never show the raw "Failed to fetch".
@@ -215,6 +225,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
             ? copy.errorFillFields
             : extractErrorMessage(err, copy.reservationCreateFailed)
       );
+      inFlightRef.current = false;
       setIsSubmitting(false);
     }
   };

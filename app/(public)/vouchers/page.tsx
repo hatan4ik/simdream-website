@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Gift,
   Sparkles,
@@ -152,8 +152,22 @@ export default function GiftVouchersPage() {
 
   const handleSelectGiftCardDesign = (designId: GiftCardDesignId) => setGiftCardDesignId(designId);
 
+  const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      inFlightRef.current = false;
+      setIsSubmitting(false);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
   const handlePurchase = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
 
     setIsSubmitting(true);
     setCheckoutError(null);
@@ -186,6 +200,8 @@ export default function GiftVouchersPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
         setCheckoutError(data.error || 'Unable to start gift voucher checkout. Please try again.');
+        inFlightRef.current = false;
+        setIsSubmitting(false);
         return;
       }
       window.location.assign(data.url);
@@ -199,7 +215,7 @@ export default function GiftVouchersPage() {
           ? t.booking.offlineError
           : 'Unable to start gift voucher checkout. Please try again.'
       );
-    } finally {
+      inFlightRef.current = false;
       setIsSubmitting(false);
     }
   };

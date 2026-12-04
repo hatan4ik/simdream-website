@@ -118,7 +118,7 @@ export function PilotManifestStep({
           {agreements}
           <CheckoutSubmit
             isSubmitting={isSubmitting}
-            disabled={isSwitchingGrid}
+            disabled={isSwitchingGrid || voucher.isVerifyingVoucher}
             totalIls={displayTotalAmount}
             canUseWixNativeCheckout={canUseWixNativeCheckout}
             subscriptionCheckout={subscriptionCheckout}

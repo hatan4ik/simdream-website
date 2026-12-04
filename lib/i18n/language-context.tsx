@@ -134,6 +134,10 @@ export function LanguageProvider({
     persistLanguagePreference(selectedLanguage);
 
     if (selectedLanguage === initialLanguage) {
+      if (initialBundle) {
+        clientBundleCache.set(initialLanguage, initialBundle);
+        setActiveBundle(initialBundle);
+      }
       setLanguageState(selectedLanguage);
       setPreferenceResolved(true);
       return;
@@ -162,7 +166,7 @@ export function LanguageProvider({
     return () => {
       cancelled = true;
     };
-  }, [initialLanguage, routedLanguage]);
+  }, [initialBundle, initialLanguage, routedLanguage]);
 
   useEffect(() => {
     if (!preferenceResolved) return;

@@ -63,8 +63,9 @@ export function StorefrontVoucherBox({
         {voucherDiscount > 0 && onRemoveVoucher && (
           <button
             type="button"
+            disabled={isVerifyingVoucher}
             onClick={() => onRemoveVoucher()}
-            className="inline-flex items-center gap-1 text-[11px] font-mono text-red-400 hover:text-red-300 underline font-bold"
+            className="inline-flex items-center gap-1 text-[11px] font-mono text-red-400 hover:text-red-300 underline font-bold disabled:opacity-50"
           >
             <X className="w-3 h-3" />
             <span>{t.booking.removeVoucher}</span>
@@ -95,6 +96,7 @@ export function StorefrontVoucherBox({
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={isVerifyingVoucher}
                 onClick={() => voucher.removeVoucher('coupon')}
                 className="text-xs text-slate-400 hover:text-red-300 px-2 py-1 h-auto"
               >
@@ -120,6 +122,7 @@ export function StorefrontVoucherBox({
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={isVerifyingVoucher}
                 onClick={() => voucher.removeVoucher('gift-card')}
                 className="text-xs text-slate-400 hover:text-red-300 px-2 py-1 h-auto"
               >
@@ -145,6 +148,7 @@ export function StorefrontVoucherBox({
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={isVerifyingVoucher}
                 onClick={() => onRemoveVoucher()}
                 className="text-xs text-slate-400 hover:text-red-300 px-2 py-1 h-auto"
               >

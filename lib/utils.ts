@@ -6,19 +6,25 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCurrency(amount: number, currency: 'ILS' | 'USD' = 'ILS'): string {
+  const rounded = Math.round(amount * 100) / 100;
+  const hasFraction = !Number.isInteger(rounded);
+  const fractionOptions = hasFraction
+    ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+    : { maximumFractionDigits: 0 };
+
   if (currency === 'USD') {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
-      maximumFractionDigits: 0,
-    }).format(amount);
+      ...fractionOptions,
+    }).format(rounded);
   }
 
   return new Intl.NumberFormat('he-IL', {
     style: 'currency',
     currency: 'ILS',
-    maximumFractionDigits: 0,
-  }).format(amount).replace('ILS', '₪');
+    ...fractionOptions,
+  }).format(rounded).replace('ILS', '₪');
 }
 
 function cryptographicallyRandomToken(length: number): string {

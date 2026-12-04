@@ -263,6 +263,7 @@ export async function listWixBlogPosts(
     const shortSlug = resolveShortSlug(entry?.translationId || p.slug);
     return {
       ...p,
+      contentNodes: [],
       shortSlug,
       canonicalPath: blogPostPath(shortSlug, 'he'),
       language: 'he',

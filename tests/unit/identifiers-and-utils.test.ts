@@ -114,15 +114,22 @@ describe('extractErrorMessage', () => {
 });
 
 describe('formatCurrency', () => {
-  it('formats shekels with the ₪ symbol, rounded to whole shekels', () => {
-    const formatted = formatCurrency(1_250.4);
-    expect(formatted).toContain('₪');
-    expect(formatted).toContain('1,250');
-    expect(formatted).not.toContain('ILS');
+  it('formats whole shekels without decimals and preserves fractional agorot to match Wix Checkout', () => {
+    const whole = formatCurrency(690);
+    expect(whole).toContain('₪');
+    expect(whole).toContain('690');
+    expect(whole).not.toContain('.00');
+    expect(whole).not.toContain('ILS');
+
+    const fractional = formatCurrency(586.5);
+    expect(fractional).toContain('₪');
+    expect(fractional).toContain('586.50');
+    expect(fractional).not.toContain('ILS');
   });
 
   it('formats dollars for the US price list', () => {
     expect(formatCurrency(70, 'USD')).toBe('$70');
+    expect(formatCurrency(70.5, 'USD')).toBe('$70.50');
   });
 });
 
