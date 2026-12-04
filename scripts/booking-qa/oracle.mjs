@@ -2,6 +2,22 @@
 import { readFileSync } from 'node:fs';
 export const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
 export const hm = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+export function toHm(v) {
+  const match = typeof v === 'string' ? /^(\d{2}):(\d{2})$/.exec(v) : null;
+  if (!match) return null;
+  const hh = Number(match[1]), mm = Number(match[2]);
+  return (hh < 24 && mm <= 59) || (hh === 24 && mm === 0)
+    ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
+    : null;
+}
+export function toDate(v) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+  if (!match) return null;
+  const y = Number(match[1]), mo = Number(match[2]), d = Number(match[3]);
+  const check = new Date(Date.UTC(y, mo - 1, d));
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() + 1 !== mo || check.getUTCDate() !== d) return null;
+  return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
 // The round's date range: QA_FROM..QA_TO (YYYY-MM-DD), default today and the next 31 days.
 export function qaDates(from = process.env.QA_FROM, to = process.env.QA_TO) {
   const start = Date.parse(`${from || new Date().toISOString().slice(0, 10)}T00:00:00Z`);

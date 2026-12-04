@@ -1,23 +1,37 @@
 // usage: node sweep.mjs <outfile.json> <date,date|all> <pkg,pkg>   ('all' = QA_FROM..QA_TO, see oracle.mjs)   (resumable, 7s pacing, honours Retry-After)
 import { readFileSync, writeFileSync } from 'node:fs';
-import { PKG, qaDates } from './oracle.mjs';
+import { PKG, qaDates, toDate, toHm } from './oracle.mjs';
 const BASE = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
 const [out, datesArg, pkgArg] = process.argv.slice(2);
+if (!out || !datesArg || !pkgArg) {
+  console.error('usage: node sweep.mjs <outfile.json> <date,date|all> <pkg,pkg>');
+  process.exit(2);
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const toHm = (v) => {
-  const m = typeof v === 'string' ? /^(\d{2}):(\d{2})$/.exec(v) : null;
-  if (!m) return null;
-  const hh = Number(m[1]), mm = Number(m[2]);
-  return hh <= 24 && mm <= 59 ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : null;
-};
-const toDate = (v) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
-  return m ? `${Number(m[1])}-${String(Number(m[2])).padStart(2, '0')}-${String(Number(m[3])).padStart(2, '0')}` : null;
-};
-const dates = (datesArg === 'all' ? qaDates() : datesArg.split(',')).map(toDate).filter(Boolean);
-const pkgs = pkgArg.split(',').filter((p) => Object.prototype.hasOwnProperty.call(PKG, p));
+const rawDates = datesArg === 'all' ? qaDates() : datesArg.split(',');
+const dates = rawDates.map((raw) => {
+  const parsed = toDate(raw);
+  if (!parsed) {
+    console.error(`invalid date: ${raw}`);
+    process.exit(2);
+  }
+  return parsed;
+});
+const allowedPkgs = Object.keys(PKG);
+const pkgs = pkgArg.split(',').map((raw) => {
+  const matched = allowedPkgs.find((allowed) => allowed === raw);
+  if (!matched) {
+    console.error(`unknown packageId: ${raw}`);
+    process.exit(2);
+  }
+  return matched;
+});
 let data = {};
-try { data = JSON.parse(readFileSync(out, 'utf8')); } catch {}
+try {
+  data = JSON.parse(readFileSync(out, 'utf8'));
+} catch (err) {
+  if (err?.code !== 'ENOENT') throw err;
+}
 for (const date of dates) for (const pkg of pkgs) {
   const key = `${date}|${pkg}`;
   if (data[key]?.status === 200) continue;
