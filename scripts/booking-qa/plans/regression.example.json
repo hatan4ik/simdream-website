@@ -1,0 +1,73 @@
+[
+ {
+  "n": 201,
+  "date": "2026-12-18",
+  "slug": "captains-command-60",
+  "at": "09:00",
+  "case": "pair 1: plain 60 (coupon)",
+  "send": true,
+  "gap": 30
+ },
+ {
+  "n": 202,
+  "date": "2026-12-18",
+  "slug": "ultimate-aviator-90",
+  "at": ">=10:00",
+  "case": "pair 2: plain 90, 15 min after pair 1 (coupon)",
+  "send": true,
+  "gap": 30
+ },
+ {
+  "n": 203,
+  "date": "2026-12-19",
+  "slug": "captains-command-60",
+  "at": "23:00",
+  "case": "late-in-day plain 60 on an empty Saturday (coupon)",
+  "send": true,
+  "gap": 30
+ },
+ {
+  "n": 204,
+  "date": "2026-12-24",
+  "slug": "discovery-30",
+  "at": ">=12:00",
+  "case": "module upgrade: 30 + Cold & Dark -> 60 (coupon)",
+  "send": true,
+  "gap": 30,
+  "addons": [
+   "addon-cold-dark"
+  ]
+ },
+ {
+  "n": 205,
+  "date": "2026-12-24",
+  "slug": "captains-command-60",
+  "at": ">=16:00",
+  "case": "Flight Adventure link: Storm Diversion (coupon)",
+  "send": true,
+  "gap": 30,
+  "adventure": "adventure-storm-diversion"
+ },
+ {
+  "n": 206,
+  "date": "2026-12-25",
+  "slug": "captains-command-60",
+  "at": ">=09:00",
+  "case": "Express Shop: 60 + Cold & Dark -> 90 (coupon)",
+  "send": true,
+  "gap": 30,
+  "express": [
+   "Add to Flight"
+  ]
+ },
+ {
+  "n": 207,
+  "date": "2026-12-25",
+  "slug": "captains-command-60",
+  "at": ">=12:00",
+  "case": "fast-track World Trio from /experiences, Classical EU (coupon)",
+  "send": true,
+  "gap": 30,
+  "expLink": "route=route-classical-eu"
+ }
+]

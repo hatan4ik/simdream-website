@@ -141,6 +141,17 @@ The Playwright projects above run against a sandbox build that `playwright.confi
 
 At this stage both run against the Wix staging site only, `https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com`: the content suite has no override, and the purchases suite refuses any other `STAGING_BASE_URL` (production, localhost, another host or a lookalike; exit 2). They go slowly on purpose: staging answers HTTP 429 when pushed, and the content run stops at the first 429. Run the content check after every Wix publish. `tests/unit/staging-content-suite.test.ts` pins the suite's helpers and keeps its sample articles real; the same assertions exist as the sandbox specs `blog-language-sync`, `legal-duplicate-ids` and `legal-pages`.
 
+## Booking QA testbed (staging, manual)
+
+[`docs/modules/booking-qa-testbed.md`](docs/modules/booking-qa-testbed.md) is the full booking and ordering test plan for the staging site. It covers the ground rules, a case matrix (A availability to L after the order) and the per-case loop. The scripts are in [`scripts/booking-qa/`](scripts/booking-qa/):
+
+- a plan-driven order driver;
+- an independent availability oracle and a 32-day sweep;
+- gift card balance and coupon probes;
+- a report builder.
+
+They run in the pinned Playwright Docker image through `scripts/booking-qa/run.sh`. Each round places real zero-total orders with the one real test contact, so it runs only when the owner asks, by hand or through the `booking-qa` agent (`.claude/agents/booking-qa.md`). It is never part of `test:all` or CI. Secrets and round output stay outside the repo. `tests/unit/booking-qa-testbed.test.ts` pins the oracle and checks that the scripts reach only the staging host and carry no e-mail address or gift card code.
+
 ## Manual studies
 
 [`docs/agents/slot-utilization-study.md`](docs/agents/slot-utilization-study.md) is the prompt for an owner-triggered agent that measures how much of the simulator's week can be sold and what it earns. It simulates the current policy with read-only Wix evidence; it never creates, confirms, cancels, or deletes a Wix booking. It is not part of `test:all` or CI, and it never runs against production Wix. Run it after a change to the scheduler, the packages, the promo tier ladder, the Wix availability adapter or the opening hours.

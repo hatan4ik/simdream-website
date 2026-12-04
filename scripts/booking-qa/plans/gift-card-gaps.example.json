@@ -1,0 +1,60 @@
+[
+ {
+  "n": 101,
+  "date": "2026-12-10",
+  "slug": "discovery-30",
+  "at": ">=10:00",
+  "case": "plain 30 paid by gift card alone (30k card)",
+  "send": true,
+  "gap": 20,
+  "gift": true,
+  "coupon": false
+ },
+ {
+  "n": 102,
+  "date": "2026-12-13",
+  "slug": "daytime-promo-45",
+  "at": ">=11:00",
+  "case": "plain 45 promotion (Sunday) paid by gift card alone (35k card)",
+  "send": true,
+  "gap": 20,
+  "gift": 2,
+  "coupon": false
+ },
+ {
+  "n": 103,
+  "date": "2026-12-14",
+  "slug": "captains-command-60",
+  "at": ">=09:30",
+  "case": "birthday 60 paid by gift card alone (35k card B)",
+  "send": true,
+  "gap": 300,
+  "gift": 3,
+  "coupon": false,
+  "birth": "2000-12-05"
+ },
+ {
+  "n": 104,
+  "date": "2026-12-14",
+  "slug": "ultimate-aviator-90",
+  "at": ">=11:30",
+  "case": "birthday 90 paid by gift card alone (30k card)",
+  "send": true,
+  "gap": 300,
+  "gift": true,
+  "coupon": false,
+  "birth": "2000-12-05"
+ },
+ {
+  "n": 105,
+  "date": "2026-12-14",
+  "slug": "grand-odyssey-120",
+  "at": ">=14:00",
+  "case": "birthday 120 paid by gift card alone (30k card)",
+  "send": true,
+  "gap": 300,
+  "gift": true,
+  "coupon": false,
+  "birth": "2000-12-05"
+ }
+]
