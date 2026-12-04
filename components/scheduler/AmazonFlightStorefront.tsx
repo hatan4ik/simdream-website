@@ -1430,7 +1430,7 @@ export function AmazonFlightStorefront({
             type="submit"
             size="lg"
             isLoading={isSubmitting}
-            disabled={isSwitchingGrid || isSubmitting}
+            disabled={isSwitchingGrid || isSubmitting || isVerifyingVoucher}
             className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300"
           >
             <CreditCard className="w-5 h-5" />

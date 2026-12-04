@@ -101,20 +101,23 @@ function isOwnedByVerifiedMember(
 }
 
 async function listMemberExtendedBookings(member: WixMemberBookingScope): Promise<{ bookings: Booking[]; ok: boolean }> {
+  const withNonDraftFilter = (predicate: Record<string, unknown>): Record<string, unknown> => ({
+    $and: [predicate, { 'booking.status': { $ne: 'CREATED' } }],
+  });
   const filters: Record<string, unknown>[] = [];
   if (member.contactId) {
-    filters.push({ 'booking.contactDetails.contactId': { $eq: member.contactId } });
+    filters.push(withNonDraftFilter({ 'booking.contactDetails.contactId': { $eq: member.contactId } }));
   }
   const rawEmail = member.email.trim();
   const normalizedEmail = normalizeMemberEmail(rawEmail);
   if (normalizedEmail) {
-    filters.push({ 'booking.contactDetails.email': { $eq: normalizedEmail } });
+    filters.push(withNonDraftFilter({ 'booking.contactDetails.email': { $eq: normalizedEmail } }));
     if (rawEmail !== normalizedEmail) {
-      filters.push({ 'booking.contactDetails.email': { $eq: rawEmail } });
+      filters.push(withNonDraftFilter({ 'booking.contactDetails.email': { $eq: rawEmail } }));
     }
   }
   if (member.id) {
-    filters.push({ 'booking.createdBy.memberId': { $eq: member.id } });
+    filters.push(withNonDraftFilter({ 'booking.createdBy.memberId': { $eq: member.id } }));
   }
   if (filters.length === 0) return { bookings: [], ok: false };
 
@@ -274,13 +277,20 @@ export async function listWixMemberBookings(
   }
 
   const seenIds = new Set<string>();
-  const seenSlots = new Set<string>();
+  const seenReaderSlotStatus = new Set<string>();
   const merged: Booking[] = [];
-  for (const booking of [...readerResult.bookings, ...calendarResult.bookings]) {
-    const slotKey = `${booking.bookingDate}|${booking.startTime}|${booking.endTime}`;
-    if (seenIds.has(booking.id) || seenSlots.has(slotKey)) continue;
+  // Keep every distinct booking ID from Bookings Reader V2 so a cancelled booking
+  // can never hide a later confirmed rebooking on the same date and time.
+  for (const booking of readerResult.bookings) {
+    if (seenIds.has(booking.id)) continue;
     seenIds.add(booking.id);
-    seenSlots.add(slotKey);
+    seenReaderSlotStatus.add(`${booking.bookingDate}|${booking.startTime}|${booking.endTime}|${booking.status}`);
+    merged.push(booking);
+  }
+  for (const booking of calendarResult.bookings) {
+    const slotStatusKey = `${booking.bookingDate}|${booking.startTime}|${booking.endTime}|${booking.status}`;
+    if (seenIds.has(booking.id) || seenReaderSlotStatus.has(slotStatusKey)) continue;
+    seenIds.add(booking.id);
     merged.push(booking);
   }
 

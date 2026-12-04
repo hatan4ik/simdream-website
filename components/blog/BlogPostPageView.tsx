@@ -85,6 +85,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'UTC',
   }).format(new Date(post.datePublished));
 
   const relatedPosts = getRelatedBlogPosts(post, 3, corpus).map((related) => ({
@@ -201,7 +202,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
             <BlogContentRenderer nodes={post.contentNodes} />
           </div>
 
-          <BlogConversionCta target={post.ctaTarget} />
+          <BlogConversionCta target={post.ctaTarget} language={lang} />
 
           <div className="my-10 text-center">
             <Link

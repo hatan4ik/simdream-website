@@ -60,8 +60,9 @@ export function VoucherRedeem({ formId, voucher, canUseWixNativeCheckout }: Vouc
         {voucherDiscount > 0 && (
           <button
             type="button"
+            disabled={isVerifyingVoucher}
             onClick={() => removeVoucher()}
-            className="text-xs font-mono text-red-400 hover:text-red-300 underline font-bold shrink-0"
+            className="text-xs font-mono text-red-400 hover:text-red-300 underline font-bold shrink-0 disabled:opacity-50"
           >
             {t.booking.removeVoucher}
           </button>
@@ -88,6 +89,7 @@ export function VoucherRedeem({ formId, voucher, canUseWixNativeCheckout }: Vouc
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={isVerifyingVoucher}
                 onClick={() => removeVoucher('coupon')}
                 className="text-xs text-slate-400 hover:text-red-300 h-auto py-1 px-2"
               >
@@ -110,6 +112,7 @@ export function VoucherRedeem({ formId, voucher, canUseWixNativeCheckout }: Vouc
                 type="button"
                 variant="ghost"
                 size="sm"
+                disabled={isVerifyingVoucher}
                 onClick={() => removeVoucher('gift-card')}
                 className="text-xs text-slate-400 hover:text-red-300 h-auto py-1 px-2"
               >
@@ -131,6 +134,7 @@ export function VoucherRedeem({ formId, voucher, canUseWixNativeCheckout }: Vouc
               type="button"
               variant="ghost"
               size="sm"
+              disabled={isVerifyingVoucher}
               onClick={() => removeVoucher()}
               className="text-xs text-slate-400 hover:text-red-300 h-auto py-1 px-2"
             >

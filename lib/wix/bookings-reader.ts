@@ -86,21 +86,40 @@ export function hasWixBookingsReaderCredentials(): boolean {
   return Boolean((process.env.WIX_BOOKINGS_READ_API_KEY?.trim() && getWixSiteId()) || getManagedWixAppCredentials());
 }
 
-/** Issues one authenticated Wix Bookings Reader V2 `extended-bookings/query` page with read deadline and 401 refresh. */
+/**
+ * Queries Wix Bookings Reader V2 `extended-bookings/query` across cursor pages
+ * (bounded by `maxPages`) with read deadline and 401 refresh.
+ */
 export async function queryWixExtendedBookings(
   filter: Record<string, unknown>,
-  limit = PAGE_LIMIT
-): Promise<unknown> {
-  const response = await postBookingsReaderPage({
-    query: {
-      filter,
-      cursorPaging: { limit },
-    },
-  });
-  if (!response.ok) {
-    throw new WixBookingsReaderError(`Wix Bookings Reader returned HTTP ${response.status}.`, response.status);
+  limit = PAGE_LIMIT,
+  maxPages = 10
+): Promise<{ extendedBookings: unknown[] }> {
+  const extendedBookings: unknown[] = [];
+  let cursor: string | undefined;
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const body = cursor
+      ? { query: { cursorPaging: { limit, cursor } } }
+      : { query: { filter, cursorPaging: { limit } } };
+    const response = await postBookingsReaderPage(body);
+    if (!response.ok) {
+      throw new WixBookingsReaderError(`Wix Bookings Reader returned HTTP ${response.status}.`, response.status);
+    }
+    const payload = (await response.json()) as {
+      extendedBookings?: unknown[];
+      pagingMetadata?: { hasNext?: boolean; cursors?: { next?: string } };
+    };
+    if (Array.isArray(payload.extendedBookings)) {
+      extendedBookings.push(...payload.extendedBookings);
+    }
+    if (!payload.pagingMetadata?.hasNext) break;
+    const nextCursor = payload.pagingMetadata.cursors?.next;
+    if (!nextCursor) break;
+    cursor = nextCursor;
   }
-  return response.json();
+
+  return { extendedBookings };
 }
 
 async function resolveBookingsReaderAuth(forceRefresh = false): Promise<{

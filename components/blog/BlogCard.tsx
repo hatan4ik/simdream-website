@@ -55,6 +55,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    timeZone: 'UTC',
   }).format(new Date(post.datePublished));
 
   const postUrl = post.canonicalPath || `/post/${encodeURIComponent(post.shortSlug || post.slug)}`;

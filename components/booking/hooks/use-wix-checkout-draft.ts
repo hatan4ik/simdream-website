@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FlightSlot } from '@/types';
 import {
   buildWixCheckoutDraftKey,
@@ -52,6 +52,7 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
     messages,
   } = args;
   const [draft, setDraft] = useState<WixCheckoutDraftState | null>(null);
+  const inFlightRef = useRef<{ key: string; promise: Promise<WixCheckoutDraftState> } | null>(null);
 
   const draftKey = buildWixCheckoutDraftKey({
     packageId,
@@ -70,25 +71,38 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
   const activeDraft = pickActiveWixCheckoutDraft(draft, draftKey);
 
   const prepareDraft = async (): Promise<WixCheckoutDraftState> => {
-    if (!selectedSlot) throw new Error(messages.errorSelectSlot);
-    // The claim is bound to the same email and phone the Wix booking below carries.
-    const birthdayPricingClaim = await createBirthdayPricingClaim?.({ email: pilotEmail, phone: pilotPhone });
-    const prepared = await prepareWixCheckoutDraft({
-      inputKey: draftKey,
-      packageId,
-      bookingDate: selectedDate,
-      startTime: selectedSlot.startTime,
-      pilotName,
-      pilotEmail,
-      pilotPhone,
-      pilotBirthDate: birthdayValue || undefined,
-      notes,
-      addonIds,
-      birthdayPricingClaim,
-      paymentStartFailed: messages.paymentStartFailed,
-    });
-    setDraft(prepared);
-    return prepared;
+    if (inFlightRef.current?.key === draftKey) {
+      return inFlightRef.current.promise;
+    }
+    const run = (async () => {
+      if (!selectedSlot) throw new Error(messages.errorSelectSlot);
+      // The claim is bound to the same email and phone the Wix booking below carries.
+      const birthdayPricingClaim = await createBirthdayPricingClaim?.({ email: pilotEmail, phone: pilotPhone });
+      const prepared = await prepareWixCheckoutDraft({
+        inputKey: draftKey,
+        packageId,
+        bookingDate: selectedDate,
+        startTime: selectedSlot.startTime,
+        pilotName,
+        pilotEmail,
+        pilotPhone,
+        pilotBirthDate: birthdayValue || undefined,
+        notes,
+        addonIds,
+        birthdayPricingClaim,
+        paymentStartFailed: messages.paymentStartFailed,
+      });
+      setDraft(prepared);
+      return prepared;
+    })();
+    inFlightRef.current = { key: draftKey, promise: run };
+    try {
+      return await run;
+    } finally {
+      if (inFlightRef.current?.promise === run) {
+        inFlightRef.current = null;
+      }
+    }
   };
 
   const ensureDraft = async (): Promise<WixCheckoutDraftState> => activeDraft ?? prepareDraft();
