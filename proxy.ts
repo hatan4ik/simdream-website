@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import packageJson from './package.json';
 import { languageFromLocalePathname, stripLocalePrefix } from '@/lib/i18n/locale-routing';
 import { KEPLOY_INGEST_ORIGIN, isKeployCaptureEnabled } from '@/lib/testing/keploy-capture';
 
@@ -50,6 +51,7 @@ function applyContentSecurityPolicy(response: NextResponse, nonce: string, noInd
   response.headers.set('Content-Security-Policy', createContentSecurityPolicy(nonce));
   if (noIndexPreview) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    response.headers.set('X-SimDream-Release', `v${packageJson.version}`);
   }
   return response;
 }

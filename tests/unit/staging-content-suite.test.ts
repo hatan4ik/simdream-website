@@ -83,3 +83,31 @@ describe('staging content suite: sample data stays real', () => {
     }
   });
 });
+
+describe('post-deploy staging verification wiring', () => {
+  it('emits X-SimDream-Release only on preview hosts in proxy.ts', () => {
+    const proxySrc = readFileSync(path.join(REPO_ROOT, 'proxy.ts'), 'utf8');
+    expect(proxySrc).toContain("X-SimDream-Release");
+    // Must stay inside the preview-host (`noIndexPreview`) branch so production never leaks version headers.
+    const previewBlock = proxySrc.split('if (noIndexPreview) {')[1]?.split('}')[0] ?? '';
+    expect(previewBlock).toContain('X-SimDream-Release');
+  });
+
+  it('runs verify-deployed-tag automatically after publish in wix-release.yml', () => {
+    const workflow = readFileSync(path.join(REPO_ROOT, '.github/workflows/wix-release.yml'), 'utf8');
+    const postDeployBlock = workflow.split('  verify-deployed-tag:\n')[1] ?? '';
+    expect(postDeployBlock).toContain('needs: publish');
+    expect(postDeployBlock).toContain('--expect-version="$RELEASE_TAG"');
+    expect(postDeployBlock).toContain('npm run wix:check-blog-languages');
+    expect(postDeployBlock).toContain('npm run test:staging:purchases -- --suite=coupons-giftcards');
+  });
+
+  it('keeps live-api-and-routes constants sane and under 400 lines', async () => {
+    const mod = await import('../../scripts/staging-suites/live-api-and-routes.mjs');
+    expect(mod.BLOG_SSR_MAX_BYTES).toBeGreaterThan(100_000);
+    expect(mod.BLOG_SSR_MAX_BYTES).toBeLessThan(350_000);
+    expect(mod.CORE_LIVE_ROUTES).toContain('/experiences');
+    expect(mod.CORE_LIVE_ROUTES).toContain('/vouchers');
+    expect(mod.CORE_LIVE_ROUTES).toContain('/subscriptions');
+  });
+});

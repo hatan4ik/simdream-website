@@ -13,6 +13,11 @@ on:
         description: Commit SHA recorded by the release (optional; checked when supplied)
         required: false
         type: string
+      run_purchase_suite:
+        description: Also run the live staging purchase & coupon/gift-card E2E suite after deploy
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -219,4 +224,45 @@ jobs:
             wix-build.log
             wix-deploy.log
             release-publication.md
+          if-no-files-found: ignore
+
+  verify-deployed-tag:
+    name: Post-deploy staging verification (${{ github.event.client_payload.release_tag || inputs.release_tag }})
+    needs: publish
+    if: vars.WIX_PRODUCTION_CI_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      RELEASE_TAG: ${{ github.event.client_payload.release_tag || inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.client_payload.release_tag || inputs.release_tag }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/install-playwright
+        with:
+          browsers: chromium
+      - name: Run full read-only staging suite against the deployed tag
+        run: |
+          npm run test:staging:content -- --expect-version="$RELEASE_TAG" --summary-file=staging-verification-summary.md
+      - name: Append staging verification summary
+        if: always()
+        run: |
+          if [ -f staging-verification-summary.md ]; then
+            cat staging-verification-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Verify live Wix blog translations (all 39 groups x 7 languages)
+        run: npm run wix:check-blog-languages
+      - name: Run live staging purchase, coupon & gift-card suite (when requested)
+        if: inputs.run_purchase_suite == true
+        run: npm run test:staging:purchases -- --suite=coupons-giftcards
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: wix-staging-verification-${{ github.event.client_payload.release_tag || inputs.release_tag }}
+          path: staging-verification-summary.md
           if-no-files-found: ignore
