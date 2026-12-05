@@ -27,7 +27,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-          persist-credentials: false
       - name: Prove the branch can merge with its current base
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}

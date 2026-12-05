@@ -1,5 +1,5 @@
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
+import type { LocalizedRecord } from '@/lib/i18n/translations';
 
 /**
  * Single-payment flight tracks (sold to customers as "flight tracks", held in Wix as
@@ -181,6 +181,26 @@ export const SUBSCRIPTION_SECTION_COPY: LocalizedRecord<SubscriptionSectionCopy>
       'تدريب مسارات الطيران هو تجربة محاكاة تعليمية وتطبيقية فقط. لا يمنح ساعات طيران مسجلة أو رخصة أو تأهيلاً على طراز أو رصيداً لاختبار أو ضمان عمل لدى شركة طيران.',
     consultDispatch: 'هل لديكم استفسار؟ تواصلوا مع العمليات',
   },
+  es: {
+    badge: 'PROGRAMAS DE VUELO CON COMANDANTE',
+    title: 'Elige tu programa de vuelo',
+    subtitle:
+      'Cinco o diez vuelos en Boeing 737 con el mismo comandante, en un solo pago y a tu ritmo. Criterio, confianza y soltura en cabina que un único vuelo no puede dar.',
+    sessionLabel: 'vuelos incluidos',
+    totalFlightTimeLabel: 'tiempo total en cabina',
+    flexibilityLabel: 'reserva cada vuelo cuando te convenga · pago único',
+    standardValueLabel: 'valor en vuelos sueltos',
+    savingsLabel: 'ahorras',
+    curriculumLabel: 'Secuencia de aprendizaje con comandante',
+    trainingModulesLabel: 'Temas enfocados de los módulos adicionales',
+    trainingModulesDescription:
+      'Tu comandante puede integrar estos temas guiados dentro de un vuelo del programa. Cualquier tiempo adicional indicado por separado queda sujeto a la capacidad de reserva y a las condiciones confirmadas al inscribirse.',
+    requestEnrollment: 'Empezar este programa',
+    redirectingToPayment: 'Redirigiendo al pago...',
+    educationalDisclosure:
+      'El acompañamiento en los programas de vuelo es únicamente una experiencia formativa en simulador. No otorga horas de vuelo registrables, licencia de piloto, habilitación de tipo, crédito de evaluación ni garantía de empleo en aerolíneas.',
+    consultDispatch: '¿Tienes preguntas? Consulta con Despacho',
+  },
   de: {
     badge: 'FLUG-TRACKS UNTER KAPITÄNSLEITUNG',
     title: 'Wählen Sie Ihren Flug-Track',
@@ -269,6 +289,17 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'مهمة ختامية مع استخلاص شخصي من الكابتن',
         ],
       },
+      es: {
+        title: 'Fundamentos de Vuelo · 5 × 60 min',
+        summary: 'Una primera progresión segura, desde la orientación en cabina hasta un aterrizaje estable teniendo en cuenta la meteorología.',
+        curriculum: [
+          'Flujo de comandante: mandos, escaneo de instrumentos y aproximación estabilizada',
+          'Lógica del FMS y de la cabina de vuelo explicada paso a paso',
+          'Comprensión de la meteorología real y bases del escaneo instrumental IFR',
+          'Decisiones con viento cruzado y entrenamiento ILS',
+          'Misión final con debriefing personalizado del comandante',
+        ],
+      },
       de: {
         title: 'Flug-Grundlagen · 5 × 60 Min.',
         summary: 'Ein souveräner Einstieg von der Cockpit-Orientierung bis zur stabilen, wetterbewussten Landung.',
@@ -347,6 +378,17 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'مهمة قيادة متعددة المراحل مع ملاحظات الكابتن',
         ],
       },
+      es: {
+        title: 'Comandante Avanzado · 5 × 90 min',
+        summary: 'Cinco misiones más profundas para quienes quieren tiempo para planificar, volar, recuperarse y analizar cada escenario.',
+        curriculum: [
+          'Configuración del 737 como una tripulación: ruta, combustible y rendimiento',
+          'Aproximaciones por instrumentos, decisiones de frustrada y conciencia de amenazas',
+          'Gestión de escenarios de meteorología, cizalladura y viento cruzado',
+          'Comunicación ante situaciones anormales y toma de decisiones serena',
+          'Misión de mando en varios tramos con comentarios del comandante',
+        ],
+      },
       de: {
         title: 'Fortgeschrittener Kapitän · 5 × 90 Min.',
         summary: 'Fünf intensive Sitzungen für ruhige Entscheidungsfindung, Seitenwind und unerwartete Situationen.',
@@ -423,6 +465,17 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'بناء المسار في FMC وإحاطات المغادرة والوصول',
           'مسح العدادات وإدارة الطاقة وبوابات الاقتراب',
           'CRM وTEM واتخاذ القرارات العملية في قمرة القيادة',
+        ],
+      },
+      es: {
+        title: 'Dominio de Cabina y Sistemas · 10 × 60 min',
+        summary: 'Diez vuelos enfocados que combinan el mando práctico en cabina con la explicación de un comandante sobre sistemas, navegación y trabajo en equipo.',
+        curriculum: [
+          'Historia de los sistemas del avión: electricidad, aire, hidráulica y redundancia',
+          'Planificación de vuelo: meteorología, combustible, alternativos y márgenes operativos',
+          'Construcción de ruta en el FMC y briefings de salida y llegada',
+          'Escaneo de instrumentos, gestión de la energía y puertas de aproximación',
+          'CRM, TEM y toma de decisiones práctica en cabina',
         ],
       },
       de: {
@@ -508,6 +561,18 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'مهمة التخرج: مساركم وهبوطكم واستخلاص الكابتن',
         ],
       },
+      es: {
+        title: 'Curso de Comandantes · 10 × 90 min',
+        summary:
+          'Nuestra progresión más completa: diez misiones de 90 minutos que te llevan desde el asiento derecho hasta planificar, volar y analizar una misión completa por ti mismo, con un comandante a tu lado en cada vuelo.',
+        curriculum: [
+          'Flujos de comandante: quién hace qué y cuándo en una cabina de dos pilotos',
+          'Vuelo manual por instrumentos: actitud, potencia y recuperación de una aproximación desestabilizada',
+          'Días de meteorología exigente: viento cruzado, baja visibilidad y decisión de motor y al aire',
+          'Cuando algo falla: fallo de motor y lista de comprobación con serenidad',
+          'Misión de graduación: tu propia ruta, tu propio aterrizaje y debriefing del comandante',
+        ],
+      },
       de: {
         title: 'Der Kapitänskurs · 10 × 90 Min.',
         summary: 'Zehn vollwertige Sitzungen vom Cold-&-Dark-Start bis zum souveränen Führen einer Boeing 737.',
@@ -591,6 +656,18 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'ورقة تقييم نهائية وإحاطة ليوم المقابلة من كابتن عامل في شركة طيران',
         ],
       },
+      es: {
+        title: 'Preparación de Entrevista de Aerolínea · 3 × 90 PRO',
+        summary:
+          'Tres ensayos completos de evaluación antes de tu prueba: el perfil íntegro de 90 minutos volado tres veces, con hoja de evaluación del comandante tras cada sesión y plan específico para la siguiente.',
+        curriculum: [
+          'Ensayo 1: perfil completo de selección en condiciones de examen, desde configuración de FMS hasta ILS con un solo motor',
+          'Debriefing puntuado frente a tolerancias de aerolínea con lista escrita de prioridades',
+          'Ensayo 2: vuelo en raw data, fallo de motor en V1 y motor y al aire reconstruidos en torno a tus puntos débiles',
+          'Ensayo 3: evaluación completa cronometrada de nuevo, con callouts de PM y disciplina de QRH',
+          'Hoja de evaluación final y briefing para el día de la entrevista con un comandante de aerolínea en activo',
+        ],
+      },
       de: {
         title: 'Airline-Interview-Vorbereitung PRO · 3 × 90 Min.',
         summary: 'Drei volle 90-Minuten-Simulator-Checks für Piloten im Auswahlverfahren bei El Al, Arkia, Israir, Wizz Air oder Ryanair.',
@@ -672,6 +749,18 @@ export const SUBSCRIPTION_PASSES: readonly SubscriptionPass[] = [
           'الاقترابات الدقيقة وغير الدقيقة: ILS وLOC/DME وRNAV مع الدخول إلى الانتظار',
           'العمل بمحرك واحد: الفشل عند V1 وILS بمحرك واحد والذهاب حول وتسلسل QRH',
           'ملف كامل بتوقيت فعلي مع تنسيق PM وورقة تقييم من الكابتن',
+        ],
+      },
+      es: {
+        title: 'Preparación de Entrevista de Aerolínea · 5 × 60 PRO',
+        summary:
+          'Cinco bloques concentrados de 60 minutos en los que llevas cada competencia al estándar de aerolínea: raw data, virajes escarpados y pérdidas, procedimientos instrumentales, trabajo con un solo motor y el perfil completo.',
+        curriculum: [
+          'Vuelo manual en raw data (FD OFF, A/T OFF): tablas de actitud y potencia, compensación y escaneo',
+          'Virajes escarpados, pérdidas y actitudes inusuales volados dentro de tolerancias de evaluación',
+          'Aproximaciones de precisión y no precisión: ILS, LOC/DME y RNAV con entradas en espera',
+          'Trabajo con un solo motor: fallo en V1, ILS con motor inoperativo, motor y al aire y flujo de QRH',
+          'Perfil completo cronometrado con coordinación PM y hoja de evaluación del comandante',
         ],
       },
       de: {

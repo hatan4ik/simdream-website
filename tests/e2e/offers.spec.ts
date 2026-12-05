@@ -24,6 +24,7 @@ test.describe('Offers & Benefits page', () => {
     test(`opens from the header menu and carries the page direction (${language})`, async ({ page, chrome }) => {
       await preferLanguage(page, language);
       await page.goto('/');
+      await waitUntilPageHydrated(page);
       await expect(page.locator('html')).toHaveAttribute('lang', language);
 
       await follow(await chrome.primaryLink(OFFERS_NAV_LABEL[language]), '/offers');

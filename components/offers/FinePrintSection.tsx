@@ -1,11 +1,15 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import { BIRTHDAY_MIN_PILOT_AGE_YEARS } from '@/lib/discounts/birthday';
 import { fillOffersTemplate, type OffersCopy } from '@/lib/offers/offers-copy';
 
 /** `#terms`: the no-stacking rule, the age note and the fair-use fine print, then the booking call to action. */
 export function FinePrintSection({ copy }: { copy: OffersCopy }) {
+  const localHref = useLocalizedInternalHref();
   return (
     <>
       <section id="terms" aria-labelledby="terms-title" className="scroll-mt-28 space-y-5" data-offers-terms>
@@ -20,7 +24,7 @@ export function FinePrintSection({ copy }: { copy: OffersCopy }) {
             </li>
           ))}
         </ul>
-        <Link href="/rules" data-ui-control="button" data-button-variant="ghost" className={buttonClassName('ghost', 'md')}>
+        <Link href={localHref('/rules')} data-ui-control="button" data-button-variant="ghost" className={buttonClassName('ghost', 'md')}>
           {copy.termsLink}
         </Link>
       </section>
@@ -34,7 +38,7 @@ export function FinePrintSection({ copy }: { copy: OffersCopy }) {
           {copy.ctaTitle}
         </h2>
         <p className="text-sm sm:text-base text-slate-300">{copy.ctaBody}</p>
-        <Link href="/book" data-ui-control="button" data-button-variant="primary" className={buttonClassName('primary', 'lg')}>
+        <Link href={localHref('/book')} data-ui-control="button" data-button-variant="primary" className={buttonClassName('primary', 'lg')}>
           {copy.ctaButton}
         </Link>
       </section>

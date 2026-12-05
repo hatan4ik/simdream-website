@@ -152,13 +152,19 @@ describe('Round-8 audit fixes (#0–#11)', () => {
     expect(prodRes.headers.get('x-robots-tag')).toBeNull();
   });
 
-  it('#8: concurrent double-click on submitRefundRequest sends email once and shares one RF reference', async () => {
+  it('#8: concurrent-pending double-click on submitRefundRequest returns duplicate without sharing Promises, sends email once, and cleans up on failure', async () => {
     vi.spyOn(refundNotify, 'isRefundMailConfigured').mockReturnValue(true);
     let releaseStaffMail!: (ok: boolean) => void;
+    let staffEntered!: () => void;
+    const staffStarted = new Promise<void>((resolve) => {
+      staffEntered = resolve;
+    });
     const staffSpy = vi.spyOn(refundNotify, 'sendRefundStaffNotice').mockImplementation(
-      () => new Promise<boolean>((resolve) => {
-        releaseStaffMail = resolve;
-      })
+      () =>
+        new Promise<boolean>((resolve) => {
+          releaseStaffMail = resolve;
+          staffEntered();
+        })
     );
     const ackSpy = vi.spyOn(refundNotify, 'sendRefundAcknowledgement').mockResolvedValue(true);
 
@@ -176,15 +182,67 @@ describe('Round-8 audit fixes (#0–#11)', () => {
     };
 
     const first = submitRefundRequest(submission, new Date('2026-12-03T10:00:00Z'));
-    const second = submitRefundRequest(submission, new Date('2026-12-03T10:00:00Z'));
-    releaseStaffMail(true);
+    await staffStarted;
 
-    const [r1, r2] = await Promise.all([first, second]);
+    // Second request arrives while first is still pending: resolves immediately without awaiting first's Promise.
+    const r2 = await submitRefundRequest(submission, new Date('2026-12-03T10:00:01Z'));
+    expect(r2.duplicate).toBe(true);
+    expect(r2.acknowledged).toBe(false);
+
+    releaseStaffMail(true);
+    const r1 = await first;
     expect(staffSpy).toHaveBeenCalledTimes(1);
     expect(ackSpy).toHaveBeenCalledTimes(1);
     expect(r1.reference).toBe(r2.reference);
     expect(r1.duplicate).toBe(false);
-    expect(r2.duplicate).toBe(true);
+    expect(r1.acknowledged).toBe(true);
+
+    // If sendRefundStaffNotice fails, the pending entry is deleted so a retry succeeds.
+    const retrySubmission = {
+      ...submission,
+      clientRequestId: '22222222-2222-4222-8222-222222222222',
+    };
+    staffSpy.mockRejectedValueOnce(new Error('transient smtp error')).mockResolvedValueOnce(true);
+    await expect(submitRefundRequest(retrySubmission, new Date('2026-12-03T10:05:00Z'))).rejects.toThrow(
+      'transient smtp error'
+    );
+    const retried = await submitRefundRequest(retrySubmission, new Date('2026-12-03T10:05:05Z'));
+    expect(retried.duplicate).toBe(false);
+  });
+
+  it('#8b: same clientRequestId with a different email or orderReference does not collide or leak receipt', async () => {
+    vi.spyOn(refundNotify, 'isRefundMailConfigured').mockReturnValue(true);
+    const staffSpy = vi.spyOn(refundNotify, 'sendRefundStaffNotice').mockResolvedValue(true);
+    vi.spyOn(refundNotify, 'sendRefundAcknowledgement').mockResolvedValue(true);
+
+    const base = {
+      clientRequestId: '33333333-3333-4333-8333-333333333333',
+      productKind: 'flight' as const,
+      reason: 'change_of_plans' as const,
+      orderReference: 'SD-737-ORDER123',
+      contactName: 'Aviad Pilot',
+      email: 'aviad@example.com',
+      phone: '+972541234567',
+      language: 'en' as const,
+      acceptedTruth: true as const,
+      acceptedRules: true as const,
+    };
+
+    const first = await submitRefundRequest(base, new Date('2026-12-03T10:00:00Z'));
+    const differentEmail = await submitRefundRequest(
+      { ...base, email: 'other@example.com' },
+      new Date('2026-12-03T10:00:05Z')
+    );
+    const differentOrder = await submitRefundRequest(
+      { ...base, orderReference: 'SD-737-ORDER999' },
+      new Date('2026-12-03T10:00:10Z')
+    );
+
+    expect(first.duplicate).toBe(false);
+    expect(differentEmail.duplicate).toBe(false);
+    expect(differentOrder.duplicate).toBe(false);
+    expect(new Set([first.reference, differentEmail.reference, differentOrder.reference]).size).toBe(3);
+    expect(staffSpy).toHaveBeenCalledTimes(3);
   });
 
   it('#9: past dates are rejected with 400 on Wix-mode /api/slots and POST /api/wix/bookings/checkout', async () => {

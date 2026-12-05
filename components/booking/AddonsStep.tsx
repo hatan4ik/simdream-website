@@ -74,7 +74,10 @@ export function AddonsStep({
             durationAvailability,
           });
           const isChecked = preview.isChecked;
-          const exceedsSlotWindow = !isChecked && !preview.fitsSlot;
+          const tierSoldOutToday =
+            !isChecked && !preview.fitsSlot && preview.effectiveDurationAfterAdd <= maxSlotMinutes;
+          const exceedsSlotWindow =
+            !isChecked && !preview.fitsSlot && preview.effectiveDurationAfterAdd > maxSlotMinutes;
           const isBundledInActivePromo = Boolean(
             upgradePromo?.isPromoActive && upgradePromo.bundledMissionAddonIds.includes(addon.id)
           );
@@ -86,6 +89,7 @@ export function AddonsStep({
               addon={addon}
               isChecked={isChecked}
               exceedsSlotWindow={exceedsSlotWindow}
+              tierSoldOutToday={tierSoldOutToday}
               maxUpgradesReached={preview.wouldExceedCap}
               upgradePreview={preview}
               isBundledInActivePromo={isBundledInActivePromo}

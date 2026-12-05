@@ -13,6 +13,7 @@ import {
   countRouteAirports, type Adventure, type RouteRegion, type WorldRoute,
 } from '@/lib/data/experience-routes';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
@@ -42,6 +43,7 @@ function bookHref(route: WorldRoute): string {
  */
 export function WorldRoutesSection() {
   const { t, language, isRTL } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const copy = EXPERIENCE_ROUTES_COPY[language] || EXPERIENCE_ROUTES_COPY.en;
   const [region, setRegion] = useState<RouteRegion | 'all'>('all');
 
@@ -281,7 +283,7 @@ export function WorldRoutesSection() {
                   )}
                   {trioOffer ? (
                     <Link
-                      href={bookHref(route)}
+                      href={localHref(bookHref(route))}
                       data-ui-control="button"
                       data-button-variant="primary"
                       className={buttonClassName('primary', 'md', 'w-full min-h-[44px]')}
@@ -291,7 +293,7 @@ export function WorldRoutesSection() {
                     </Link>
                   ) : (
                     <Link
-                      href={requestHref(route)}
+                      href={localHref(requestHref(route))}
                       data-ui-control="button"
                       data-button-variant="outline"
                       className={buttonClassName('outline', 'md', 'w-full min-h-[44px]')}
@@ -343,7 +345,7 @@ export function WorldRoutesSection() {
                       <span>{copy.fromSession(adventure.minimumSessionMinutes)}</span>
                     </div>
                     <Link
-                      href={adventureBookHref(adventure)}
+                      href={localHref(adventureBookHref(adventure))}
                       data-ui-control="button"
                       data-button-variant="primary"
                       className={buttonClassName('primary', 'md', 'w-full min-h-[44px]')}
@@ -352,7 +354,7 @@ export function WorldRoutesSection() {
                       <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
                     </Link>
                     <Link
-                      href={adventureInquiryHref(adventure.id)}
+                      href={localHref(adventureInquiryHref(adventure.id))}
                       className="text-[11px] text-slate-400 hover:text-amber-300 text-center block underline"
                     >
                       <span>{copy.askCaptainCta}</span>

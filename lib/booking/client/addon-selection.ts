@@ -21,8 +21,6 @@ export interface AddonToggleInputs {
   addonId: string;
   selectedAddonIds: readonly string[];
   addons: readonly FlightAddon[];
-  wixBookingsAuthoritative?: boolean;
-  isWixSubscriptionRedemption?: boolean;
   baseDurationMinutes?: number;
   packageCategory?: PackageCategory;
   totalDurationMinutes: number;

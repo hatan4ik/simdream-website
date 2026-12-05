@@ -1,18 +1,17 @@
-# Wix Headless Cutover Runbook
+# Wix Headless Cutover Runbook (SimDream-Staging → Production)
 
-This runbook prepares the current SimDream **self-managed Next.js frontend** to use the configured Wix Headless target as a business backend. It does not replace the frontend design or enable a payment provider by itself. The repository implements Wix-native guest/member checkout for mapped one-service base flights, but account configuration and a paid staging purchase must verify activation separately.
+This runbook governs promoting the live **Pure Wix Headless + SendGrid** SimDream frontend and backend blueprint from **SimDream-Staging** (`317b0c6d-6608-499a-bb3c-b1c37650e460`) to the **Production Wix Headless** target. Legacy Supabase persistence, Stripe Checkout/webhooks, `/admin` routes, local `SD-VOUCH-*` voucher ledgers, and shadow reads were retired in PR #437.
 
-With `WIX_AVAILABILITY_ADAPTER_ENABLED=true`, Wix Bookings is the calendar authority: `/api/slots` evaluates raw package-specific Time Slots against direct `CONFIRMED` Booking Reader intervals and preserves every raw Wix start on an empty day; the browser revalidates and creates the Wix booking before hosted checkout, and `POST /api/checkout` refuses a competing local booking. A failed Wix capacity read returns 503 rather than a local fallback. Local Supabase/Stripe checkout remains available only while that adapter is disabled or for domains not yet represented natively in Wix.
+Wix Bookings is the sole calendar authority: `/api/slots` evaluates raw package-specific Time Slots V2 against direct `CONFIRMED` Bookings Reader V2 intervals (never inferring bookings from availability holes) and steps departures by `effectiveDuration + 15m` inside each free Wix window (with a 5-minute short-session clearance for 30m/45m only when 15m leaves zero slots); the browser revalidates and creates the Wix booking before hosted checkout. A failed Wix capacity read fails closed (HTTP 503) rather than falling back to a local timetable.
 
 ## 1. Safety boundary
 
-- Keep the SimDream React/Next.js product, scheduling, seven-language UX, and guest-first experience.
-- Use Wix native Bookings, Members, Pricing Plans, dashboard operations, hosted checkout, and PayPlus configuration where they fit.
+- Keep the SimDream React/Next.js product, scheduling, seven-language UX (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`), and guest-first experience.
+- Use Wix native Bookings, Members, Pricing Plans, Gift Cards, Coupons, dashboard operations, hosted checkout, and PayPlus configuration.
 - Never put a Wix client secret, API key, PayPlus credential, or privileged Wix token in the browser, repository, `.env.example`, or application logs.
-- A guest must always be able to start a one-off booking without registration. Member identity may grant access to the matching customer's orders; it must never expose purchases by an unauthenticated email lookup.
-- A browser return from Wix checkout is not confirmation. The trusted server must verify the provider's confirmed booking/order state before showing a paid or confirmed result.
-- Keep `WIX_SHADOW_READS_ENABLED=false` unless diagnostic traffic is explicitly desired. Shadow reads are anonymous, redacted, and never create a booking or payment.
-- `WIX_AVAILABILITY_ADAPTER_ENABLED=true` is enabled on the staging Wix worker only. It makes Wix the sole calendar writer for mapped base-flight services: the browser revalidates and creates the native booking before Wix-hosted checkout, while the local checkout route rejects a duplicate writer. A separate member-only subscription redemption handoff resolves one live Wix slot and opens Wix-hosted Bookings checkout, where Wix validates plan benefits and performs the reservation.
+- A guest must always be able to start a one-off booking without registration. Member identity (`GET /api/my-bookings`) grants access only to the verified member's own orders via Wix Bookings Reader V2 + Calendar V3 (`memberId/me`); it never exposes purchases by an unauthenticated email lookup.
+- A browser return from Wix checkout is not confirmation. Payment and reservation authority stays with Wix and its configured payment provider.
+- `WIX_AVAILABILITY_ADAPTER_ENABLED=true` keeps Wix Bookings as the sole calendar authority across `/api/slots`, checkout preflight (`/api/wix/bookings/checkout`), and the live Bookings Pricing Provider (`POST /api/wix/birthday-pricing/v1/calculate-price`). Member subscription redemption (`lib/wix/subscription-redemption.ts`) resolves one live Wix slot and opens member-bound Wix-hosted `bookingsCheckout`, where Wix validates plan benefits and records the booking.
 
 ## 2. Automated read-only readiness gate
 
@@ -27,7 +26,7 @@ It uses the public Wix visitor client and exits non-zero when any of these gates
 | Gate | What is checked | Why it blocks activation |
 | --- | --- | --- |
 | Headless connection | `NEXT_PUBLIC_WIX_CLIENT_ID` is configured and public service reads succeed | The frontend cannot safely use Wix without a visitor session. |
-| Bookings parity and capacity | Every local package is mapped, its Wix service name, base duration, and base price match, and every mapped service requires the same physical Boeing 737 resource type | A customer must never be shown one offer and reserve another, and a booking of one duration must block every other duration from using the physical simulator. |
+| Bookings parity and capacity | All **10** local packages (including `pkg-grand-120`) are mapped, their Wix service names, base durations, and base prices match, and every mapped service requires the same physical Boeing 737 resource type (`23/23` blueprint entities in sync) | A customer must never be shown one offer and reserve another, and a booking of one duration must block every other duration from using the physical simulator. |
 | Subscription-plan resolvability | Each of the six local subscriptions resolves to one public Wix Pricing Plan | A checkout redirect must target an explicit, published plan. |
 | Gift Card variant parity | The live Wix Gift Card product (`07209324-1536-4ca3-aad2-d8782d04398a`) carries all 7 signature design tiers (`50`, `100`, `200`, `300`, `500`, `700`, `1000` ILS) with their mapped variant UUIDs | Voucher checkout (`POST /api/checkout`) relies on exact preset variant UUIDs to display the buyer's chosen card artwork on Wix Checkout. |
 
@@ -49,8 +48,7 @@ Copy the names below into the appropriate deployment environment only. Values ar
 | `WIX_PLAN_ID_AIRLINE_10X90` | Trusted server environment | Immutable Wix plan ID for Airline Readiness. |
 | `WIX_PLAN_ID_PRO_3X90` | Trusted server environment | Immutable Wix plan ID for the 3 × 90 PRO track. |
 | `WIX_PLAN_ID_PRO_5X60` | Trusted server environment | Immutable Wix plan ID for the 5 × 60 PRO track. |
-| `WIX_SHADOW_READS_ENABLED` | Frontend/server environment | Optional diagnostic switch. Default is `false`. |
-| `WIX_AVAILABILITY_ADAPTER_ENABLED` | Frontend/server environment | Optional calendar-read switch. It intersects Kantorovich slots with Wix Bookings availability; default is `false` outside staging. |
+| `WIX_AVAILABILITY_ADAPTER_ENABLED` | Frontend/server environment | Keeps Wix Bookings authoritative for live availability and checkout preflight (`true` on staging and production). |
 | Wix client secret, API key, privileged token | Wix or server-side secret manager only | Required only for approved privileged operations; never a browser value. |
 | PayPlus credentials | Wix payment settings only | Wix-hosted checkout payment-provider configuration; never this app. |
 
@@ -62,11 +60,11 @@ Complete these steps in a **staging Headless site** first. Do not test against p
 
 ### Bookings catalogue — code-mapped; verify in staging
 
-1. The registry maps all nine local packages to Wix service IDs for **SimDream-Staging**. Confirm the services exist and those immutable IDs still point to the intended entities before any enablement; do not create duplicates.
+1. The registry maps all **10** local packages (including `pkg-grand-120`, 120m Grand Captain's Odyssey) to Wix service IDs for **SimDream-Staging**. Confirm all 10 services exist and those immutable IDs still point to the intended entities before production cutover; do not create duplicates.
 2. A single native Boeing 737 simulator resource type must be required by every service. The 45-minute ₪490 Discounted Promotion is enforced by the headless availability and checkout resolver on Sunday–Tuesday for departures from 10:00 to 18:00, then intersected with Wix's live availability; this restriction must not create a second hardware capacity pool or change shared staff hours.
-3. Verify the operational hours, ILS price, base duration and turnaround buffer with live reads. `npm run wix:smoke` reports future bookable 60-minute slots and the shared capacity resource; `npm run wix:readiness` blocks a pilot if the shared capacity pool or catalog alignment drifts.
-4. Correct any subsequent mismatch through an approved product decision. The known simulator offers remain defined locally; never silently change price or duration only in Wix.
-5. Keep the duration-aware adapter aligned with the package reservation map: 30m → 45m, 45m → 60m, 60m → 75m, 90m → 105m, 120m → 150m. Wix returns a 5-minute appointment raster; the engine derives the bookings from its holes and offers the first start 15 minutes after each (14:05 end → 14:20), never a start Wix does not list. Duration add-ons are native Wix Bookings add-ons: Wix returns the extended slot for `customerChoices.addOnIds` and the booking carries `bookedAddOns`, so the calendar blocks the whole mission (the extended-tier probe remains only for a subscription redemption). Create the add-on groups on every production service first. Do not enable an unmapped add-on or route through a local fallback while Wix owns the calendar.
+3. Verify the operational hours, ILS price, base duration and turnaround buffer with live reads. `npm run wix:smoke` reports future bookable 60-minute slots and the shared capacity resource; `npm run wix:readiness` blocks a release if the shared capacity pool or catalog alignment drifts.
+4. Correct any subsequent mismatch through an approved product decision. The known simulator offers remain defined in `lib/catalog/flight-catalog.ts`; never silently change price or duration only in Wix.
+5. Keep the duration-aware adapter (`lib/wix/capacity-preserving-availability.ts`) aligned with the package reservation map: 30m → 45m, 45m → 60m, 60m → 75m, 90m → 105m, 120m → 150m. The adapter evaluates raw Time Slots V2 against direct `CONFIRMED` Bookings Reader V2 intervals (never inferring bookings from availability holes) and steps departures by `effectiveDuration + 15m` inside each free Wix window (with a 5-minute short-session clearance for 30m/45m only when 15m leaves zero bookable slots). Duration add-ons are native Wix Bookings add-ons: Wix returns the extended slot for `customerChoices.addOnIds` and the booking carries `bookedAddOns`, so the calendar blocks the whole mission. Create the add-on groups on every production service first. Do not enable an unmapped add-on or route through a local fallback.
 6. **Provisioned 120m package (`pkg-grand-120`)**:
    - Local Package: Grand Captain's Odyssey (120m), price ₪1,200 (`pkg-grand-120`).
    - Provisioned on SimDream-Staging as `e5ba4fbc-cf00-43be-9c82-76f2d66242a8` (`APPOINTMENT`, base duration 120 min, buffer 30 min, shared Boeing 737 Simulator resource `07a6a30e-426e-4647-87cb-3e5bf850500a`, 3 native add-on groups) and wired in `lib/wix/catalog.ts` + `lib/wix/native-addons.ts` (optional `WIX_SERVICE_ID_GRAND_120` / `NEXT_PUBLIC_WIX_SERVICE_ID_GRAND_120` override still supported for alternate sites).
@@ -81,8 +79,8 @@ The source defines the six public, purchasable **single-payment, 12-month** plan
 | `advanced-captain-5x90` | Advanced Captain Subscription | 5 × 90 min | 3,390 | Ultimate 90 |
 | `atpl-concepts-10x60` | Flight Deck Mastery & Systems | 10 × 60 min | 4,850 | Captain's Command 60 |
 | `airline-readiness-10x90` | Captains' Course | 10 × 90 min | 5,950 | Ultimate 90 |
-| `pro-interview-3x90` | Airline Interview Prep · 3 × 90 PRO (sold on `/pro` only; not yet created in staging) | 3 × 90 min | 2,565 | Airline Interview Prep 90 PRO |
-| `pro-interview-5x60` | Airline Interview Prep · 5 × 60 PRO (sold on `/pro` only; not yet created in staging) | 5 × 60 min | 4,165 | Airline Interview Prep 60 PRO |
+| `pro-interview-3x90` | Airline Interview Prep · 3 × 90 PRO (sold on `/pro`; provisioned on SimDream-Staging) | 3 × 90 min | 2,565 | Airline Interview Prep 90 PRO |
+| `pro-interview-5x60` | Airline Interview Prep · 5 × 60 PRO (sold on `/pro`; provisioned on SimDream-Staging) | 5 × 60 min | 4,165 | Airline Interview Prep 60 PRO |
 
 For every plan, publish the seven-language customer terms and make these limitations explicit: simulator education is not logged flight time, a licence, type rating, airline assessment credit, or employment guarantee. Training topics may include Cold & Dark, Crosswind/IFR, and Extreme Airports only as instructor-led themes until an entitlement decision states whether they consume time or price separately.
 
@@ -94,42 +92,39 @@ For every plan, publish the seven-language customer terms and make these limitat
 2. Permit the hosted-checkout return domain for the current frontend. Use the deployed origin—not a path, wildcard, unrelated domain, or development URL in production.
 3. **Required blocker:** Configure an approved PayPlus provider inside Wix using merchant sandbox/test configuration. The staging site currently has no connected provider, and no published PayPlus App Market listing was discoverable through Wix's supported search API. Complete a non-charging or test-card payment, cancellation, and failure recovery path before live credentials are considered.
 4. Verify Wix Members is installed and the hosted callback is registered. Subscription purchase and usage are member-gated; active plans can link to a duration-matched `/book?subscription=wix` flow. It resolves a live strict-grid slot and opens member-bound Wix-hosted Bookings checkout; Wix verifies the benefit and consumes the credit. One-off booking remains guest-first. Verify hosted sign-in/register, plan purchase, covered-session checkout, cancellation, and member-order updates after each release.
-5. The Wix availability adapter is implemented in source; enable it only on the intended staging worker after its live validation. It can operate without copying a Supabase secret into the worker; it marks Wix as the authoritative calendar and blocks the local booking writer. Mapped base flights use native Wix reservation and hosted checkout. The source supports mapped Store add-ons and route notes; verify every native entity and customer-facing checkout result before enabling it in this mode.
+5. The Wix availability adapter is live on **SimDream-Staging** and carries `WIX_AVAILABILITY_ADAPTER_ENABLED=true`. Mapped base flights use native Wix reservation, Cart V2 hydration, and hosted checkout; the live Bookings Pricing Provider (v3.2.0 CLI app) enforces slot compliance and tiered birthday discounts server-side. Verify every native entity and customer-facing checkout result before promoting to production.
 6. The Headless frontend intentionally has no Wix AI Site-Chat integration. Its persistent contact route is the official WhatsApp action (`+972 55 507 1307`), rendered from `FACILITY_INFO.contact.whatsappHref`. Do not install or configure a separate chat widget for this customer journey.
 
-## 5. Staged cutover sequence
+## 5. Staging → Production cutover sequence
 
 | Stage | Change | Required proof | Rollback |
 | --- | --- | --- | --- |
-| 0 — Baseline | No operational Wix writes | Current Supabase/Stripe checkout succeeds and existing tests pass | No action. |
-| 1 — Read-only parity | Run readiness and, if approved, enable shadow reads in staging | `npm run wix:readiness` reports catalog alignment; no PII in observer logs | Set `WIX_SHADOW_READS_ENABLED=false`. |
-| 2 — Booking pilot | Enable the existing browser-side Wix Bookings + Cart V2 flow for one aligned non-production service | Guest happy path, failure, duplicate callback, staff-dashboard visibility, and trusted confirmation tests | Disable the adapter and route the pilot back to the current Stripe gateway; do not delete Wix records. |
-| 3 — Subscription redirect | Allow the existing subscription endpoint to redirect only to four resolved published plans | Hosted checkout success/cancel return plus server-side verified plan/order state | Keep Dispatch fallback; remove plan ID mapping or disable the pilot selection. |
-| 4 — Entitlement ledger | Add an idempotent, server-side credit and expiry ledger before reservation | Each eligible reservation consumes exactly one approved credit; cancellation/expiry/duplicate events do not double-credit | Stop consumption, reconcile confirmed Wix orders, then repair with audited adjustments. |
-| 5 — Production cutover | Make Wix the declared canonical writer for explicitly approved domains only | Staging acceptance, monitoring owner, backup, data map, and business sign-off | Route traffic to the last verified frontend release and reconcile records; never delete live orders. |
+| 0 — Staging blueprint parity | Verify `23/23` Wix entities on **SimDream-Staging** (`10` services, shared simulator resource, `6` Pricing Plans incl. 2 PRO tracks, `7` signature Gift Card variants) | `npm run wix:readiness`, `npm run wix:provision` (dry-run), and `npm run wix:check-blog-languages` all green | No action (read-only). |
+| 1 — Staging checkout & QA acceptance | Validate guest & member bookings, native add-ons, tiered birthday pricing (v3.2.0 CLI app), Gift Cards, Coupons, and Pricing Plans on **SimDream-Staging** | `npm run test:staging:content`, booking QA rounds, and PayPlus sandbox test-card payment/cancel/refund checks | Roll back frontend tag via `Roll back Wix production` workflow; never delete Wix records. |
+| 2 — Production Wix project provisioning | Provision the **Production Wix Headless** project (10 services + shared Boeing 737 resource + 6 Pricing Plans + 7 signature Gift Card variants + Bookings Pricing Provider Custom App + PayPlus live) | `npm run wix:readiness` and `npm run wix:provision` dry-run green against production target; OAuth callbacks and return origins allow-listed | Keep custom domain DNS on existing production site until checks pass. |
+| 3 — Production frontend release & DNS cutover | Bind production Wix IDs/secrets, publish verified SemVer tag via `wix-release.yml`, and cut over `simdream.co.il` DNS | Post-deploy `verify-deployed-tag` suite green across all 7 languages; live smoke order confirmed in Wix Dashboard | Roll back via `Roll back Wix production` workflow to the last verified SemVer tag (or revert DNS if needed) and reconcile live Wix orders; never delete orders. |
 
-No stage authorises a permanent dual write. One booking domain has one canonical writer at a time.
+One Wix Headless project is the sole canonical writer per environment; never dual-write across environments.
 
-## 6. Required proof before an active payment launch
+## 6. Required proof before production payment launch
 
-- `npm run wix:readiness` passes against staging for the exact deployed configuration.
-- `npm run lint`, `npm run test:quick`, and `npm run build` pass for the deployment commit.
-- One guest booking and one member booking are tested end-to-end without using live customer data.
-- Staff can find the booking/order in the Wix Dashboard and the frontend renders the correct authoritative pending, paid, cancelled, or failed state.
-- The booking flow is verified in Hebrew, English, Russian, French, Arabic, Spanish, and German; Hebrew/Arabic remain RTL while telemetry stays LTR.
+- `npm run wix:readiness` and `npm run wix:provision` (dry-run) pass against the exact target Wix site (`23/23` entities in sync).
+- `npm run lint`, `npm run test:quick`, `npm run build`, and `npm run test:all` pass for the release commit.
+- One guest booking, one member booking, one Gift Card order, and one Pricing Plan purchase are verified end-to-end with PayPlus sandbox/live acceptance.
+- Staff can find every booking/order in the Wix Dashboard and the frontend renders the authoritative pending, paid, cancelled, or failed state.
+- The booking flow is verified in all **7** languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`); Hebrew and Arabic remain RTL while telemetry stays LTR.
 - A documented failure, cancellation, timeout, duplicated-event, and rollback path exists.
 - A business owner confirms payment settings, plan terms, refunds/cancellation policy, support ownership, and monitoring response.
 
-## 7. What remains intentionally inactive
+## 7. What requires explicit operator approval before production cutover
 
-- The repository holds mappings and a provisioning blueprint for Bookings, resources, operating hours, Pricing Plans, and plan-to-service benefits; their Wix account state must be confirmed through the read-only gates and dashboard evidence before activation. No production-site Wix data is written by this repository.
-- It does not add a Wix booking writer, migrate historical Supabase/Stripe records, or change the current checkout authority.
-- It does not activate PayPlus or hold its credentials, because no payment provider is currently connected.
-- It does not claim that a plan purchase automatically creates usable flight credits. That requires the entitlement ledger in Stage 4.
+- Connecting live **PayPlus** merchant credentials in Wix **Accept Payments** on the production Wix project.
+- Installing and authorizing the **SimDream Birthday Pricing** Custom App (Bookings Pricing Integration service plugin) on the production Wix project with fresh production `WIX_BIRTHDAY_CLAIM_SECRET` and custom field GUID.
+- Configuring production OAuth callbacks (`/wix/members/callback`), permitted checkout return origins, and `simdream.co.il` custom domain DNS cutover (never modifying the live Editor site per `AGENTS.md` §6.7).
 
 ## 8. Pre-payment release gate
 
-The following is deliverable before a payment provider is attached. It separates
+The following is deliverable before live production payments are attached. It separates
 customer-trust and migration work from the later paid-order proof; a missing
 PayPlus provider must never become an excuse to publish misleading content or
 unverifiable customer flows.
@@ -137,10 +132,8 @@ unverifiable customer flows.
 ### Customer-facing correctness
 
 - The server-rendered default is Hebrew with `lang="he"` and `dir="rtl"`. A
-  customer's explicit `simdream_lang` choice remains the only override and is
-  persisted in browser local storage, not a public cookie. A bounded
-  pre-hydration guard keeps the Hebrew server fallback off-screen until a saved
-  language commits. Verify all seven languages after every release.
+  customer's explicit `simdream_lang` choice or routed locale prefix (`/en`, `/ru`, `/fr`, `/ar`, `/es`, `/de`)
+  selects the active language. Verify all **7** languages after every release.
 - `/book` must never render a fabricated date. The server renders the first
   step from the Israel date it reads for that request, and the browser's own
   Israel clock takes over after hydration; the raw page HTML must not contain
@@ -149,44 +142,29 @@ unverifiable customer flows.
   defaults **Aviad Stern** and **Danielle Cohen**. They are editable before
   checkout and make the boarding-pass concept immediately understandable; they
   must never be presented as real customer data.
-- A Wix Gift Card and a legacy `SD-VOUCH-*` voucher are different instruments.
-  Do not promise native Gift Card issuance, partial redemption, expiry, refund,
-  or balance transfer until the paid native issuance contract is tested. The
-  browser may redeem an already-issued native card only through the Wix Cart V2
-  calculation path, which returns the authoritative price and masks the code.
-- The local flexible-voucher preview offers seven compact colour swatches. Its
-  selected design is a closed server-validated ID, persisted as
-  `gift_card_design_id` only after the local payment lifecycle starts, and is
-  used in the signed webhook's activation email. This cannot be described as a
-  Wix-native Gift Card design or issuance flow. Native media/product updates
-  require a management key with **Manage eCommerce** and **Manage Media
-  Manager** permission and the current Wix Gift Card product revision.
+- Gift Cards on `/vouchers` map 1:1 across 7 signature visual designs (`skyline` ₪50 through `pearl` ₪1,000) to native Wix Gift Card product variants (`lib/catalog/gift-card-designs.ts`, `lib/wix/gift-cards.ts`). Redemption at booking checkout uses the Wix Cart V2 `add-gift-card` / `Calculate Cart` path, which returns the authoritative payable total and masks the code.
 
 ### Search and migration safety
 
 - `*.wix-site-host.com` is a staging/preview delivery host. It is explicitly
   `noindex, nofollow, noarchive`; `simdream.co.il` remains the sole canonical
   production host.
-- Do not publish hreflang declarations until every language has a distinct,
-  crawlable URL and equivalent localized content. Five identical URLs are not
-  five localized pages.
-- The only legacy redirects safe to activate without losing intent are below.
-  They are implemented in `next.config.mjs` and must retain a permanent status
-  after the custom domain cutover.
+- All **7** languages (`he` at `/` plus `/en`, `/ru`, `/fr`, `/ar`, `/es`, `/de`) have distinct crawlable URLs via `proxy.ts` locale rewrites and emit matching canonical and `hreflang` alternates (`x-default` → Hebrew).
+- Legacy redirects in `next.config.mjs` and locale rewrites in `proxy.ts`:
 
 | Legacy path | Destination | Status | Why it is safe |
 | --- | --- | --- | --- |
-| `/simulator`, `/training` | `/pro` | Active | Canonical professional-training route. |
-| `/book-online` | `/book` | Active | Same appointment intent. |
-| `/לקנות-כמתנה` | `/vouchers` | Active | Same gift-purchase intent. |
-| `/cooperation` | `/workshops` | Active | Same B2B inquiry intent. |
-| `/pricing-plans/list` | `/subscriptions` | Active | Dedicated subscription destination. |
-| `/promotion` | Hold | Not implemented | Preserve until birthday/promotion terms, eligibility and automation are approved. |
-| `/aerophobia` | Hold | Not implemented | Needs a dedicated, clinically safe fear-of-flying route; do not dilute it into a generic catalog. |
-| `/blog`, `/post/:slug` | Hold | Not implemented | Export, publish, and map every article before redirecting traffic. |
+| `/simulator`, `/training` | `/pro` | **Implemented & Active** | Canonical professional-training route. |
+| `/aerophobia` | `/fear-of-flying` | **Implemented & Active** | Dedicated, clinically safe fear-of-flying route. |
+| `/book-online` | `/book` | **Implemented & Active** | Same appointment intent. |
+| `/לקנות-כמתנה` | `/vouchers` | **Implemented & Active** | Same gift-purchase intent. |
+| `/cooperation` | `/workshops` | **Implemented & Active** | Same B2B inquiry intent. |
+| `/pricing-plans/list` | `/subscriptions` | **Implemented & Active** | Dedicated subscription destination. |
+| `/blog/:slug` | `/post/:slug` | **Implemented & Active** | Canonical article route (legacy long slugs 301 to short canonical URLs). |
+| `/en/*`, `/ru/*`, `/fr/*`, `/ar/*`, `/es/*`, `/de/*` | Localized App Router tree (`proxy.ts` rewrites) | **Implemented & Active** | Stable subdirectory locale routing for all 7 languages. |
+| `/promotion` | Hold | Not implemented | Preserve until dedicated promotion redirect target is approved. |
 | `/service-page/:slug` | Hold | Not implemented | Map each real legacy SKU one-to-one; never send an unknown paid offer to a default package. |
-| `/en/*` and other legacy locale paths | Hold | Not implemented | Requires stable locale-prefixed routing, not a client-storage guess. |
-| `gift.simdream.co.il/*` | Separate decision | Not implemented | It is an independent business/system migration, not a main-site catch-all. |
+| `gift.simdream.co.il/*` | Separate decision | Not implemented | Independent business/system migration, not a main-site catch-all. |
 
 ### Measurement contract
 
@@ -226,7 +204,7 @@ npm run build
 
 Then check the rendered deployment in a clean browser:
 
-1. New visitor starts in Hebrew; switching to HE/EN/RU/FR/AR updates both
+1. New visitor starts in Hebrew; switching across all **7** languages (`HE`/`EN`/`RU`/`FR`/`AR`/`ES`/`DE`) updates both
    document `lang` and `dir`, and survives a reload.
 2. `/book` has no `2099` in its initial HTML, uses Israel dates, provides only
    open slots, and does not overwrite a package chosen on an unavailable date.
@@ -251,7 +229,7 @@ to prove a pre-production flow.
 
 ## 9. Disaster Recovery & Protected Wix-as-Code Provisioning (`npm run wix:provision`)
 
-All Wix backend definitions (9 Bookings services, turnaround buffers, shared Boeing 737 simulator resource pool, 6 Pricing Plans, and 17 Gift Card preset variants including the 7 signature design media bindings) are codified in [`lib/wix/backend-blueprint.ts`](../lib/wix/backend-blueprint.ts) and audited by [`scripts/wix-provision.ts`](../scripts/wix-provision.ts).
+All Wix backend definitions (**10** Bookings services including `pkg-grand-120`, turnaround buffers, shared Boeing 737 simulator resource pool, **6** Pricing Plans including 2 PRO tracks, and **7** signature Gift Card preset variants — **23/23** blueprint entities in sync) are codified in [`lib/wix/backend-blueprint.ts`](../lib/wix/backend-blueprint.ts) and audited by [`scripts/wix-provision.ts`](../scripts/wix-provision.ts).
 
 ### Why Accidental Backend Recreation Is Dangerous (Risks of Running a Restore by Mistake)
 
@@ -266,7 +244,7 @@ To prevent any accidental backend recreation, `evaluateWixProvisionSafetyGate()`
 
 1. **Lock 1 — Read-Only Default (`--dry-run`)**: Running `npm run wix:provision` (or `npm run wix:provision -- --dry-run`) performs **zero writes**. It queries the public visitor APIs and prints the reconciliation diff (`in_sync`, `create`, `update`).
 2. **Lock 2 — Forbidden Site Denylist (`forbidden-site-id`)**: Hard-blocks the retired site ID `4c5e1c7a-163c-48ce-8278-cdc42e4deed4` and any missing `WIX_SITE_ID`.
-3. **Lock 3 — Already-Provisioned Circuit Breaker (`already-provisioned`)**: If `planWixBackendProvisioning()` finds that the target Wix site already has all 9 services, the shared simulator resource pool, all 6 Pricing Plans, and all 7 signature Gift Card variants in sync (`alreadyFullyProvisioned === true`), `--apply` is **unconditionally blocked** even if all flags and keys are supplied.
+3. **Lock 3 — Already-Provisioned Circuit Breaker (`already-provisioned`)**: If `planWixBackendProvisioning()` finds that the target Wix site already has all 10 services, the shared simulator resource pool, all 6 Pricing Plans, and all 7 signature Gift Card variants in sync (`23/23`, `alreadyFullyProvisioned === true`), `--apply` is **unconditionally blocked** even if all flags and keys are supplied.
 4. **Lock 4 — Explicit Site Confirmation (`missing-site-confirmation`)**: Requires `--confirm-site-id=<exact-WIX_SITE_ID>` on the command line.
 5. **Lock 5 — Environment Interlock & Ephemeral Admin Key (`missing-apply-interlock` / `missing-admin-api-key`)**: Requires both `WIX_PROVISION_ALLOW_APPLY=true` and an ephemeral `WIX_ADMIN_API_KEY` in the shell environment (never stored in `.env*` or committed to Git).
 

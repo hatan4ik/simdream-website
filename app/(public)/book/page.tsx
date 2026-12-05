@@ -44,8 +44,6 @@ function BookContent() {
     wixBookingsAuthoritative: schedule.wixBookingsAuthoritative,
     wixBookingFrontendActive: isWixBrowserClientConfigured(),
     effectivePackageWixMapped: Boolean(wixServiceIdFor(effectivePackageId)),
-    selectedAddonCount: selectedAddons.length,
-    hasRequestedRoute: Boolean(selection.activeRequestedRoute),
   });
   const extras = useBookingExtras({
     // The tier actually bought: a promo upgraded by add-ons is a normal 90/120 booking, not the Discounted Promotion.
@@ -67,7 +65,6 @@ function BookContent() {
     initialVoucherCode: intent.initialVoucherCode,
     isWixSubscriptionRedemption,
     canUseWixNativeCheckout,
-    subtotalIls,
     upgradePromo,
     birthday: extras.birthday,
     copy: t.booking,
@@ -107,8 +104,6 @@ function BookContent() {
     maxSlotMinutes: manifest.maxAvailableMinutes,
     durationAvailability: schedule.durationAvailability,
     isSwitchingGrid: schedule.isSwitchingGrid,
-    wixBookingsAuthoritative: schedule.wixBookingsAuthoritative,
-    isWixSubscriptionRedemption,
   });
   const subscriptionCheckout = isWixSubscriptionRedemption
     ? { notice: wixSubscriptionCopy.description, cta: wixSubscriptionCopy.checkoutLabel }
@@ -131,6 +126,7 @@ function BookContent() {
         selectedRoute={intent.selectedRoute}
         requestedRoute={intent.requestedRoute}
         selectedAdventure={intent.selectedAdventure}
+        routesCopy={intent.routesCopy}
         selectedRouteAddon={selection.selectedRouteAddon}
         hasSelectedRouteAddon={selection.hasSelectedRouteAddon}
         isNoiseFreeBooking={isNoiseFreeBooking}

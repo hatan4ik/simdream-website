@@ -10,9 +10,10 @@ import {
   ArrowRight,
   Loader2,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { WorldRoutesSection } from '@/components/experiences/WorldRoutesSection';
@@ -25,6 +26,7 @@ import {
 
 export default function ExperiencesPage() {
   const { t, language, isRTL, localizedPackages, localizedAddons } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const { pendingPassId, buySubscription } = useSubscriptionCheckout();
 
@@ -79,8 +81,13 @@ export default function ExperiencesPage() {
 
         {/* Direct Launch Bar to Live Kantorovich Calendar */}
         <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/book">
-            <Button size="lg">{t.nav.bookFlight}</Button>
+          <Link
+            href={localHref('/book')}
+            data-ui-control="button"
+            data-button-variant="primary"
+            className={buttonClassName('primary', 'lg')}
+          >
+            {t.nav.bookFlight}
           </Link>
         </div>
       </div>
@@ -170,23 +177,25 @@ export default function ExperiencesPage() {
               {/* Action Button */}
               <div className="pt-8 mt-auto">
                 <Link
-                  href={
+                  href={localHref(
                     pkg.category === 'corporate'
                       ? '/workshops'
                       : `/book?package=${pkg.slug}`
-                  }
+                  )}
+                  data-ui-control="button"
+                  data-button-variant={pkg.featured ? 'primary' : 'secondary'}
+                  className={buttonClassName(
+                    pkg.featured ? 'primary' : 'secondary',
+                    'md',
+                    'w-full justify-between min-h-[44px]'
+                  )}
                 >
-                  <Button
-                    variant={pkg.featured ? 'primary' : 'secondary'}
-                    className="w-full justify-between min-h-[44px]"
-                  >
-                    <span>
-                      {pkg.category === 'corporate'
-                        ? t.experiences.inquireCorporate
-                        : t.experiences.bookThisFlight}
-                    </span>
-                    <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-                  </Button>
+                  <span>
+                    {pkg.category === 'corporate'
+                      ? t.experiences.inquireCorporate
+                      : t.experiences.bookThisFlight}
+                  </span>
+                  <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
                 </Link>
               </div>
             </Card>
@@ -300,7 +309,7 @@ export default function ExperiencesPage() {
                     )}
                   </Button>
                   <Link
-                    href={`/contact?subject=subscription&plan=${pass.id}`}
+                    href={localHref(`/contact?subject=subscription&plan=${pass.id}`)}
                     className="text-[11px] text-slate-400 hover:text-sky-400 text-center block pt-1 underline"
                   >
                     <span>{subscriptionCopy.consultDispatch}</span>
@@ -323,11 +332,14 @@ export default function ExperiencesPage() {
             {t.experiences.proBridgeDesc}
           </p>
         </div>
-        <Link href="/pro" className="shrink-0">
-          <Button size="lg" className="bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300 min-h-[44px]">
-            <span>{t.experiences.proBridgeButton}</span>
-            <ArrowRight className={`w-4 h-4 text-slate-950 ${isRTL ? 'rotate-180' : ''}`} />
-          </Button>
+        <Link
+          href={localHref('/pro')}
+          data-ui-control="button"
+          data-button-variant="primary"
+          className={buttonClassName('primary', 'lg', 'shrink-0 bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300 min-h-[44px]')}
+        >
+          <span>{t.experiences.proBridgeButton}</span>
+          <ArrowRight className={`w-4 h-4 text-slate-950 ${isRTL ? 'rotate-180' : ''}`} />
         </Link>
       </div>
 
@@ -342,11 +354,14 @@ export default function ExperiencesPage() {
             {t.experiences.b2bDesc}
           </p>
         </div>
-        <Link href="/workshops" className="shrink-0">
-          <Button size="lg" className="bg-amber-500 hover:bg-amber-400 text-slate-950 min-h-[44px]">
-            <span>{t.experiences.b2bButton}</span>
-            <ArrowRight className={`w-4 h-4 text-slate-950 ${isRTL ? 'rotate-180' : ''}`} />
-          </Button>
+        <Link
+          href={localHref('/workshops')}
+          data-ui-control="button"
+          data-button-variant="primary"
+          className={buttonClassName('primary', 'lg', 'shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 min-h-[44px]')}
+        >
+          <span>{t.experiences.b2bButton}</span>
+          <ArrowRight className={`w-4 h-4 text-slate-950 ${isRTL ? 'rotate-180' : ''}`} />
         </Link>
       </div>
 
@@ -362,12 +377,15 @@ export default function ExperiencesPage() {
             {t.experiences.giftTeaserDesc}
           </p>
         </div>
-        <Link href="/vouchers">
-          {/* Wraps on phones: a no-wrap label made the page ~359px wide at 320px. */}
-          <Button size="lg" className="text-center sm:whitespace-nowrap min-h-[44px]">
-            <Gift className="w-5 h-5" />
-            <span>{t.experiences.customizeVoucher}</span>
-          </Button>
+        {/* Wraps on phones: a no-wrap label made the page ~359px wide at 320px. */}
+        <Link
+          href={localHref('/vouchers')}
+          data-ui-control="button"
+          data-button-variant="primary"
+          className={buttonClassName('primary', 'lg', 'text-center sm:whitespace-nowrap min-h-[44px]')}
+        >
+          <Gift className="w-5 h-5" />
+          <span>{t.experiences.customizeVoucher}</span>
         </Link>
       </div>
     </div>

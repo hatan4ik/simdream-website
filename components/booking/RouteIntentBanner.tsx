@@ -1,7 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import type { FlightAddon, MissionUpgradePromo } from '@/types';
-import { EXPERIENCE_ROUTES_COPY, type Adventure, type WorldRoute } from '@/lib/data/experience-routes';
+import type { Adventure, EXPERIENCE_ROUTES_COPY, WorldRoute } from '@/lib/data/experience-routes';
 import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -13,6 +14,8 @@ interface RouteIntentBannerProps {
   requestedRoute: WorldRoute | undefined;
   /** A scenario Flight Adventure carried from `/experiences#world-routes`. */
   selectedAdventure?: Adventure | undefined;
+  /** Localized route/adventure labels resolved lazily by `useBookingUrlIntent`. */
+  routesCopy?: typeof EXPERIENCE_ROUTES_COPY;
   /** The add-on of `selectedRoute`, when the catalog offers it for this booking. */
   selectedRouteAddon: FlightAddon | undefined;
   /** The add-on is currently part of the booking. */
@@ -36,6 +39,7 @@ export function RouteIntentBanner({
   selectedRoute,
   requestedRoute,
   selectedAdventure,
+  routesCopy,
   selectedRouteAddon,
   hasSelectedRouteAddon,
   isNoiseFreeBooking,
@@ -44,7 +48,24 @@ export function RouteIntentBanner({
   subtotalIls,
 }: RouteIntentBannerProps) {
   const { language } = useLanguage();
-  const routeCopy = EXPERIENCE_ROUTES_COPY[language] || EXPERIENCE_ROUTES_COPY.en;
+  const hasIntent = Boolean(!isNoiseFreeBooking && (selectedRoute || requestedRoute || selectedAdventure));
+  const [fallbackCopy, setFallbackCopy] = useState<typeof EXPERIENCE_ROUTES_COPY | undefined>(undefined);
+
+  useEffect(() => {
+    if (!hasIntent || routesCopy || fallbackCopy) return;
+    let cancelled = false;
+    void import('@/lib/data/experience-routes').then((mod) => {
+      if (!cancelled) setFallbackCopy(mod.EXPERIENCE_ROUTES_COPY);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasIntent, routesCopy, fallbackCopy]);
+
+  const activeCopy = routesCopy ?? fallbackCopy;
+  if (!hasIntent || !activeCopy) return null;
+
+  const routeCopy = activeCopy[language] || activeCopy.en;
   const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
   const selectedRouteText = selectedRoute?.copy[language] || selectedRoute?.copy.en;
   const selectedAdventureText = selectedAdventure?.copy[language] || selectedAdventure?.copy.en;

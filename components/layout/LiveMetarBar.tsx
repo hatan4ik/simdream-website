@@ -7,6 +7,7 @@ import type { Language } from '@/lib/i18n/translations';
 import { reviewDirection } from '@/lib/reviews/review-language';
 import { useGoogleReviews, type LiveGoogleReviewsSnapshot } from '@/lib/reviews/use-google-reviews';
 import { displayedReviewText, ReviewMeta } from '@/components/reviews/ReviewMeta';
+import { IntlText } from '@/components/ui/IntlText';
 import { LanguageSelector } from './LanguageSelector';
 import { SOCIAL_CHANNELS } from './social-channels';
 import { WhatsAppAction } from './WhatsAppAction';
@@ -51,7 +52,7 @@ function RatingRow({ snapshot, language, formattedCount }: { snapshot: LiveGoogl
       </span>
       <RatingStars rating={snapshot.overallRating} />
       <span data-google-review-count className="shrink-0 whitespace-nowrap text-slate-400">
-        {formattedCount}
+        <IntlText>{formattedCount}</IntlText>
         <span className="hidden sm:inline"> {reviewNoun(language, snapshot.totalReviewsCount)}</span>
       </span>
     </>
@@ -65,7 +66,7 @@ function localeFor(language: Language): string {
       he: 'he-IL',
       ru: 'ru',
       fr: 'fr',
-      ar: 'ar',
+      ar: 'ar-u-nu-latn',
       es: 'es',
       de: 'de-DE',
     } satisfies Record<Language, string>

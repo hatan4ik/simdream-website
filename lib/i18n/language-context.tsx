@@ -117,6 +117,7 @@ export function LanguageProvider({
 
   useEffect(() => {
     let cancelled = false;
+    const effectRequestId = switchRequestRef.current;
     let saved: string | null = null;
     try {
       saved = localStorage.getItem('simdream_lang');
@@ -152,7 +153,7 @@ export function LanguageProvider({
     }
 
     void fetchLocaleBundle(selectedLanguage).then((loaded) => {
-      if (cancelled) return;
+      if (cancelled || switchRequestRef.current !== effectRequestId) return;
       if (loaded) {
         setActiveBundle(loaded);
         setLanguageState(selectedLanguage);
@@ -179,29 +180,30 @@ export function LanguageProvider({
 
   const setLanguage = (lang: Language) => {
     const requestId = ++switchRequestRef.current;
+    persistLanguagePreference(lang);
     const cached = clientBundleCache.get(lang);
     if (cached) {
-      persistLanguagePreference(lang);
       applyDocumentLanguage(lang);
       setActiveBundle(cached);
       setLanguageState(lang);
+      setPreferenceResolved(true);
       return;
     }
     if (testFallbackBundleResolver) {
       const resolved = testFallbackBundleResolver(lang);
       clientBundleCache.set(lang, resolved);
-      persistLanguagePreference(lang);
       applyDocumentLanguage(lang);
       setActiveBundle(resolved);
       setLanguageState(lang);
+      setPreferenceResolved(true);
       return;
     }
     void fetchLocaleBundle(lang).then((loaded) => {
       if (loaded && switchRequestRef.current === requestId) {
-        persistLanguagePreference(lang);
         applyDocumentLanguage(lang);
         setActiveBundle(loaded);
         setLanguageState(lang);
+        setPreferenceResolved(true);
       }
     });
   };

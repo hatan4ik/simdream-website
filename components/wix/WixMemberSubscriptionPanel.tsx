@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, LogIn, LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import type { Language } from '@/lib/i18n/translations';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
@@ -147,6 +148,7 @@ function isActiveOrder(status: string): boolean {
 
 export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPanelProps) {
   const copy = COPY[language] ?? COPY.en;
+  const localHref = useLocalizedInternalHref();
   const { user, isLoading: authLoading, logout, startWixMemberSignIn } = useAuth();
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [orders, setOrders] = useState<SubscriptionOrder[]>([]);
@@ -258,7 +260,7 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
                   <span className="text-xs text-emerald-300">{copy.active}</span>
                   {order.bookingPackageId && (
                     <Link
-                      href={`/book?package=${bookingSlugFor(order.bookingPackageId)}&subscription=wix`}
+                      href={localHref(`/book?package=${bookingSlugFor(order.bookingPackageId)}&subscription=wix`)}
                       className="shrink-0 text-xs font-semibold text-sky-300 hover:text-sky-200 hover:underline"
                     >
                       {copy.redeem}

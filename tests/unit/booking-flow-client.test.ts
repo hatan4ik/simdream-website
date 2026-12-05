@@ -296,8 +296,6 @@ describe('add-on toggling', () => {
   const inputs = {
     selectedAddonIds: [] as string[],
     addons,
-    wixBookingsAuthoritative: false,
-    isWixSubscriptionRedemption: false,
     totalDurationMinutes: 60,
     maxSlotMinutes: 120,
   };
@@ -316,22 +314,6 @@ describe('add-on toggling', () => {
     expect(resolveAddonToggle({ ...inputs, addonId: 'plain', totalDurationMinutes: 120 }).kind).toBe('set');
     expect(resolveAddonToggle({ ...inputs, addonId: 'ghost' })).toEqual({ kind: 'set', ids: ['ghost'] });
   });
-
-  it('allows toggling add-ons on a live Wix calendar whenever they fit in the slot', () => {
-    expect(resolveAddonToggle({ ...inputs, addonId: 'trio', wixBookingsAuthoritative: true })).toEqual({
-      kind: 'set',
-      ids: ['trio'],
-    });
-    expect(
-      resolveAddonToggle({ ...inputs, addonId: 'trio', wixBookingsAuthoritative: true, totalDurationMinutes: 100 })
-    ).toEqual({ kind: 'no-fit' });
-    expect(
-      resolveAddonToggle({ ...inputs, addonId: 'trio', wixBookingsAuthoritative: true, selectedAddonIds: ['trio'] })
-    ).toEqual({ kind: 'set', ids: [] });
-    expect(
-      resolveAddonToggle({ ...inputs, addonId: 'trio', wixBookingsAuthoritative: true, isWixSubscriptionRedemption: true }).kind
-    ).toBe('set');
-  });
 });
 
 describe('checkout mode', () => {
@@ -339,34 +321,22 @@ describe('checkout mode', () => {
     isWixSubscriptionRedemption: false,
     wixBookingsAuthoritative: true,
     wixBookingFrontendActive: true,
-    selectedAddonCount: 0,
-    hasRequestedRoute: false,
   };
 
-  it('uses the Wix native checkout on a live Wix calendar including add-ons and route requests', () => {
+  it('uses the Wix native checkout on a live Wix calendar when the frontend client and mapping are active', () => {
     expect(resolveCheckoutMode(base)).toEqual({ canUseWixNativeCheckout: true, requiresUnsupportedLocalCheckout: false });
-    expect(resolveCheckoutMode({ ...base, selectedAddonCount: 1 })).toEqual({
-      canUseWixNativeCheckout: true,
-      requiresUnsupportedLocalCheckout: false,
-    });
-    expect(resolveCheckoutMode({ ...base, hasRequestedRoute: true })).toEqual({
-      canUseWixNativeCheckout: true,
-      requiresUnsupportedLocalCheckout: false,
-    });
-    expect(resolveCheckoutMode({ ...base, selectedAddonCount: 2, hasRequestedRoute: true })).toEqual({
+    expect(resolveCheckoutMode({ ...base, effectivePackageWixMapped: true })).toEqual({
       canUseWixNativeCheckout: true,
       requiresUnsupportedLocalCheckout: false,
     });
   });
 
-  it('still blocks local checkout when Wix is authoritative and the Wix frontend client is inactive', () => {
+  it('blocks local checkout when Wix is authoritative and the Wix frontend client is inactive or target unmapped', () => {
     expect(resolveCheckoutMode({ ...base, wixBookingFrontendActive: false })).toEqual({
       canUseWixNativeCheckout: false,
       requiresUnsupportedLocalCheckout: true,
     });
-    expect(
-      resolveCheckoutMode({ ...base, wixBookingFrontendActive: false, selectedAddonCount: 1, hasRequestedRoute: true })
-    ).toEqual({
+    expect(resolveCheckoutMode({ ...base, effectivePackageWixMapped: false })).toEqual({
       canUseWixNativeCheckout: false,
       requiresUnsupportedLocalCheckout: true,
     });

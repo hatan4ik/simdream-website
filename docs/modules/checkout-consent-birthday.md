@@ -1,5 +1,7 @@
 # Module handoff: checkout consent and birthday (workstream A6)
 
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; tiered birthday pricing (10% on 60m, 15% on 90m/120m; bare 30m/45m excluded) is now enforced live by the Wix Bookings Pricing Provider (v3.2.0 CLI app) with contact-bound HMAC claims and German (`de`) copy.
+
 Branch `feat/checkout-consent-birthday` (on top of the four merged workstreams). It wires the mandatory
 consent block and the mandatory Pilot in Command birthday, with its 15 percent discount, into the booking
 checkout, using the seams of `docs/modules/modular-booking.md`, the copy and records of

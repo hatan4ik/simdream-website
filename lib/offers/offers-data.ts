@@ -27,8 +27,15 @@ export function getBirthdayExample(): BirthdayExample {
   return { packageId: chosen.id, durationMinutes: chosen.durationMinutes, price: applyBirthdayDiscount(chosen.priceIls, chosen.discountPercent) };
 }
 
+export interface DaytimePromotion {
+  id: string;
+  slug: string;
+  durationMinutes: number;
+  priceIls: number;
+}
+
 /** The Discounted Promotion package: the one flagged `daytimeOnly` in the registry. */
-export function getDaytimePromotion(): { id: string; slug: string; durationMinutes: number; priceIls: number } {
+export function getDaytimePromotion(): DaytimePromotion {
   const promo = SIMULATOR_PACKAGES.find((pkg) => pkg.daytimeOnly);
   if (!promo) throw new Error('The package registry has no Discounted Promotion.');
   return { id: promo.id, slug: promo.slug, durationMinutes: promo.durationMinutes, priceIls: promo.priceIls };

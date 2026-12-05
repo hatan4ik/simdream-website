@@ -42,12 +42,10 @@ const LANG_BASE_KEYWORDS: Record<BlogSeoLang, readonly [string, string, string]>
 // Keep literal path segments so Turbopack traces only this asset, not the full project.
 const PUBLIC_SEO_JSON_PATH = path.join(process.cwd(), 'public', 'data', 'blog-seo.json');
 let cachedSeoData: CompactSeoByTid | null = null;
-let inflightLoad: Promise<CompactSeoByTid | null> | null = null;
 
 /** Test seam: clears the in-process blog SEO cache. */
 export function resetBlogSeoCacheForTests(): void {
   cachedSeoData = null;
-  inflightLoad = null;
 }
 
 function publicAssetsOrigin(): string {
@@ -73,37 +71,28 @@ function loadFromDiskSync(): CompactSeoByTid | null {
 
 export async function loadBlogSeoData(): Promise<CompactSeoByTid | null> {
   if (cachedSeoData) return cachedSeoData;
-  if (inflightLoad) return inflightLoad;
 
-  inflightLoad = (async (): Promise<CompactSeoByTid | null> => {
-    try {
-      try {
-        const raw = await readFile(PUBLIC_SEO_JSON_PATH, 'utf8');
-        const parsed = JSON.parse(raw) as CompactSeoByTid;
-        cachedSeoData = parsed;
-        return parsed;
-      } catch {
-        // Worker runtime without local public/ filesystem access: fetch from static assets.
-      }
+  try {
+    const raw = await readFile(PUBLIC_SEO_JSON_PATH, 'utf8');
+    const parsed = JSON.parse(raw) as CompactSeoByTid;
+    cachedSeoData = parsed;
+    return parsed;
+  } catch {
+    // Worker runtime without local public/ filesystem access: fetch from static assets.
+  }
 
-      try {
-        const res = await fetch(`${publicAssetsOrigin()}/data/blog-seo.json`, {
-          cache: 'force-cache',
-          signal: AbortSignal.timeout(3000),
-        });
-        if (!res.ok) return null;
-        const parsed = (await res.json()) as CompactSeoByTid;
-        cachedSeoData = parsed;
-        return parsed;
-      } catch {
-        return null;
-      }
-    } finally {
-      inflightLoad = null;
-    }
-  })();
-
-  return inflightLoad;
+  try {
+    const res = await fetch(`${publicAssetsOrigin()}/data/blog-seo.json`, {
+      cache: 'force-cache',
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return null;
+    const parsed = (await res.json()) as CompactSeoByTid;
+    cachedSeoData = parsed;
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 function buildRecord(

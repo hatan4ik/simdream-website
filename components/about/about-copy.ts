@@ -448,6 +448,90 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsNoticeTitle: 'قاعدة المطارات والإشعار التنظيمي',
     specsNoticeDesc: `أكثر من 24,000 مطار حول العالم مع محاكاة الطقس الحية. يُدار المركز كمنشأة ترفيهية وتدريبية متطورة.`,
   },
+  es: {
+    heroBadge: 'SOBRE SIM DREAM ISRAEL • CENTRO DE EXPERIENCIAS DE VUELO EN TEL AVIV',
+    heroTitle: 'Donde los sueños de aviación despegan en el corazón de Tel Aviv',
+    heroSubtitle:
+      'Fundado en el centro de Tel Aviv (Gershon Shatz 36), Sim Dream Israel abre la puerta de la cabina del avión comercial más emblemático del mundo —el Boeing 737— a principiantes, familias, apasionados de la aviación y equipos directivos con acompañamiento individual 1 a 1 de pilotos comerciales.',
+    ratingLabel: 'Sesión en cabina Boeing 737 MAX a escala 1:1',
+    minAgePillar: 'Edad mínima: 10+ (Sin experiencia previa)',
+    locationPillar: 'Gershon Shatz 36, Tel Aviv (a 4 min del tren ligero Yehudit)',
+    stepsBadge: 'CÓMO FUNCIONA TU SESIÓN',
+    stepsTitle: 'Del briefing previo al vuelo hasta la toma en pista',
+    stepsSubtitle:
+      'Cada sesión es una misión práctica y personalizada en la que pilotas el avión desde el asiento del comandante.',
+    missionSteps: [
+      {
+        step: '01',
+        title: 'Briefing personal de comandante (Pre-Flight)',
+        desc: 'Toma asiento a la izquierda (puesto del comandante) junto a tu instructor, piloto comercial. Juntos elegís los aeropuertos de salida y llegada, la hora del día, la meteorología y el plan de vuelo adaptado a tus objetivos.',
+        badge: 'Guía 1 a 1 con piloto',
+      },
+      {
+        step: '02',
+        title: 'Potencia de despegue y carrera en pista',
+        desc: 'Avanza las dobles palancas de empuje, mantén el eje de pista a través de la vista panorámica frontal, rota a la velocidad V y asciende bajo control manual completo.',
+        badge: 'Control real de vuelo',
+      },
+      {
+        step: '03',
+        title: 'Aproximaciones míticas y retos meteorológicos',
+        desc: 'Vuela aproximaciones inolvidables a Ben Gurión (TLV), Maho Beach en San Martín, los Alpes en Innsbruck, Madeira, JFK o Hong Kong Kai Tak, con cielo despejado, atardecer o vientos cruzados exigentes.',
+        badge: 'Más de 24.000 aeropuertos',
+      },
+      {
+        step: '04',
+        title: 'Invitados en cabina y debriefing posterior',
+        desc: 'Trae gratis hasta 2 familiares o amigos en los asientos de observador de la cabina para compartir la emoción, hacer fotos y vídeos y celebrar tu aterrizaje.',
+        badge: 'Hasta 2 invitados gratis',
+      },
+    ],
+    audienceBadge: 'DISEÑADO PARA CADA PILOTO',
+    audienceTitle: 'Adaptado a tu nivel de experiencia y tus metas',
+    audienceProfiles: [
+      {
+        title: 'Principiantes, familias y jóvenes (10+ años)',
+        desc: 'No hace falta ninguna experiencia previa. Tu instructor adapta cada fase a tu ritmo. Ideal desde los 10 años (de 10 a 15 años acompañados por un adulto), cumpleaños, Bar/Bat Mitzvá y regalos memorables.',
+      },
+      {
+        title: 'Entusiastas de la aviación y alumnos piloto',
+        desc: 'Practica procedimientos reales de aerolínea, aproximaciones instrumentales ILS y RNAV, aterrizajes con viento cruzado y preparación para evaluaciones de simulador en una auténtica cabina 1:1.',
+      },
+      {
+        title: 'Superación del miedo a volar (Vuelo sin miedo)',
+        desc: 'Desmitifica las turbulencias, los sonidos del avión y los sistemas redundantes de seguridad en una sesión serena y cercana guiada por un piloto experimentado que te cede los mandos.',
+      },
+      {
+        title: 'Dirección ejecutiva y equipos corporativos CRM',
+        desc: 'Talleres dinámicos de Crew Resource Management (CRM) que trasladan la comunicación en cabina, la delegación de cargas de trabajo y la toma de decisiones en crisis al liderazgo empresarial.',
+      },
+    ],
+    hoursTitle: 'Horario y llegada',
+    hoursVal: 'Dom–Sáb 09:00–24:00',
+    hoursDesc:
+      'Por favor, llega 5 minutos antes de tu horario reservado. La duración de la sesión incluye el briefing en cabina.',
+    ageTitle: 'Política de edad y acompañantes',
+    ageVal: 'Vuela desde los 10 años • Hasta 2 invitados gratis en cabina',
+    ageDesc:
+      'Los pilotos de 10 a 15 años deben acudir acompañados por un adulto (18+). La reserva en línea requiere ser mayor de 18 años.',
+    locTitle: 'Ubicación céntrica en Tel Aviv',
+    locVal: 'Gershon Shatz St 36, Tel Aviv-Yafo',
+    locDesc:
+      'A 4 minutos a pie de la estación Yehudit del tren ligero (Línea Roja) y a 8 minutos a pie de la estación de tren HaShalom.',
+    socialTitle: 'Sigue el próximo vuelo',
+    socialSubtitle:
+      'Descubre momentos en cabina, aterrizajes de clientes, novedades entre bastidores y nuevas misiones en nuestros canales oficiales.',
+    specsSummary:
+      'Especificaciones técnicas y entorno del simulador (Nota técnica opcional)',
+    specsVisualsTitle: 'Entorno visual y de cabina',
+    specsVisualsDesc:
+      'Estructura cerrada de cabina Boeing 737 a escala 1:1 con condiciones dinámicas de día, atardecer y noche y audio espacial de cabina.',
+    specsControlsTitle: 'Mandos de vuelo y aviónica',
+    specsControlsDesc:
+      'Dobles columnas de control y pedales de timón enlazados mecánicamente con carga dinámica, palancas de empuje motorizadas, panel de control de modo (MCP), dobles computadoras de gestión de vuelo y pantallas digitales.',
+    specsNoticeTitle: 'Escenarios globales y aviso del centro',
+    specsNoticeDesc: `Más de 24.000 aeropuertos mundiales con síntesis meteorológica en tiempo real. Operado por ${FACILITY_INFO.legalNameEn} (C.N. ${FACILITY_INFO.companyRegistrationNumber}) estrictamente como centro experiencial y de entretenimiento.`,
+  },
   de: {
     heroBadge: 'ÜBER SIM DREAM ISRAEL • FLUGERLEBNISZENTRUM TEL AVIV',
     heroTitle: 'Wo Luftfahrtträume im Herzen von Tel Aviv abheben',

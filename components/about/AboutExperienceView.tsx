@@ -13,7 +13,6 @@ import {
   UserCheck,
   ShieldCheck,
   Globe,
-  ArrowRight,
   ChevronDown,
   ExternalLink,
   Facebook,
@@ -21,12 +20,12 @@ import {
   Youtube,
   MapPin,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { CockpitMediaFrame } from '@/components/ui/CockpitMediaFrame';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { type Language, type LocalizedRecord } from '@/lib/i18n/translations';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import {
   ABOUT_REEL_TEASERS,
@@ -38,7 +37,8 @@ import {
 import { ABOUT_COPY } from './about-copy';
 
 export function AboutExperienceView() {
-  const { t, language, isRTL } = useLanguage();
+  const { t, language } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const copy = ABOUT_COPY[language] || ABOUT_COPY.en;
   const mediaControls = MEDIA_CONTROL_COPY[language] || MEDIA_CONTROL_COPY.en;
 
@@ -265,11 +265,21 @@ export function AboutExperienceView() {
         <h2 className="text-2xl sm:text-3xl font-black text-white">{t.cta.title}</h2>
         <p className="text-slate-300 max-w-xl mx-auto text-sm">{t.cta.subtitle}</p>
         <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
-          <Link href="/book">
-            <Button size="lg">{t.cta.bookFlight}</Button>
+          <Link
+            href={localHref('/book')}
+            data-ui-control="button"
+            data-button-variant="primary"
+            className={buttonClassName('primary', 'lg')}
+          >
+            {t.cta.bookFlight}
           </Link>
-          <Link href="/experiences">
-            <Button variant="outline" size="lg">{t.experiences.viewAll}</Button>
+          <Link
+            href={localHref('/experiences')}
+            data-ui-control="button"
+            data-button-variant="outline"
+            className={buttonClassName('outline', 'lg')}
+          >
+            {t.experiences.viewAll}
           </Link>
         </div>
       </section>

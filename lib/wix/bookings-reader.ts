@@ -110,7 +110,15 @@ async function paginateBookingsReader<T>(
     if (!response.ok) {
       throw new WixBookingsReaderError(`Wix Bookings Reader returned HTTP ${response.status}.`, response.status);
     }
-    const { items, hasNext, nextCursor } = parsePage(await response.json());
+    let parsedPage: { items: T[]; hasNext: boolean; nextCursor?: string };
+    try {
+      const json: unknown = await response.json();
+      parsedPage = parsePage(json);
+    } catch (err) {
+      if (err instanceof WixBookingsReaderError) throw err;
+      throw new WixBookingsReaderError('Wix Bookings Reader returned a malformed JSON payload.', 502);
+    }
+    const { items, hasNext, nextCursor } = parsedPage;
     results.push(...items);
     if (!hasNext) return results;
     if (!nextCursor) {

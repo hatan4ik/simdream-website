@@ -4,7 +4,6 @@ import {
   WIX_CART_NOTE_MAX_LENGTH,
   birthdayDateBounds,
   birthdayStatusKind,
-  buildCheckoutExtraPayload,
   buildWixConsentNote,
   evaluateBirthdayField,
   findBookingBlocker,
@@ -176,25 +175,12 @@ describe('birthdayStatusKind', () => {
   });
 });
 
-describe('consent state and the checkout payload', () => {
+describe('consent state', () => {
   it('names the first missing confirmation in page order and never lets one imply the other', () => {
     expect(firstMissingConsent({ rules: false, media: false })).toBe('rules');
     expect(firstMissingConsent({ rules: false, media: true })).toBe('rules');
     expect(firstMissingConsent({ rules: true, media: false })).toBe('media');
     expect(firstMissingConsent({ rules: true, media: true })).toBeNull();
-  });
-
-  it('sends the two booleans, the page language and the typed date: no version, time or discount', () => {
-    const payload = buildCheckoutExtraPayload({
-      choices: { rules: true, media: true },
-      language: 'ar',
-      pilotBirthDate: '1990-11-25',
-    });
-    expect(payload).toEqual({
-      consent: { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'ar' },
-      pilotBirthDate: '1990-11-25',
-    });
-    expect(JSON.stringify(payload)).not.toMatch(/version|acceptedAt|discount/i);
   });
 });
 

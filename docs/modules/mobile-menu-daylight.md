@@ -1,5 +1,7 @@
 # Mobile menu in Brand Daylight (workstream A7)
 
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; `AGENTS.md` §1.5 now documents Brand Daylight as the default theme and the daylight slate override guard remains active across all 3 themes.
+
 Branch `fix/mobile-menu-daylight`, from `origin/main` 65fc3a5.
 
 ## Report and root cause (reproduced, not assumed)

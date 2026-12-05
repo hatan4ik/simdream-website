@@ -149,6 +149,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['عشاق الإثارة', 'طيارو المحاكاة المتمرسون', 'هدايا الأحلام'],
       },
+      es: {
+        title: 'Aeropuertos Extremos del Mundo',
+        tagline: 'Tres aproximaciones donde solo las manos de un comandante pueden aterrizar el reactor.',
+        pilotNote:
+          'Menos de unas pocas decenas de comandantes en el mundo están certificados para Paro. El piloto automático va desconectado, las paredes del valle quedan muy cerca y vuelas a vista. Es lo más parecido que vivirás al vuelo comercial de alta montaña.',
+        airports: [
+          { name: 'Paro, Bután', sight: 'Slalom visual entre crestas del Himalaya de 18.000 pies hasta una pista oculta en el valle' },
+          { name: 'Hong Kong Kai Tak', sight: 'El legendario viraje de 47° sobre el tablero a 650 pies sobre los tejados de Kowloon' },
+          { name: 'Innsbruck', sight: 'Descenso pronunciado por el valle alpino con circuito visual hacia la pista 08' },
+        ],
+        bestFor: ['Amantes de la adrenalina', 'Pilotos de simulador experimentados', 'Regalos inolvidables'],
+      },
       de: {
         title: 'Extreme Flughäfen der Welt',
         tagline: 'Drei Anflüge, bei denen nur die Hände eines Kapitäns das Flugzeug landen können.',
@@ -234,6 +246,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
           { name: 'أمستردام سخيبول', sight: 'بولدربان: مدرج على عمق أربعة أمتار تحت سطح البحر' },
         ],
         bestFor: ['الطيارون لأول مرة', 'المسافرون الدائمون', 'العائلات'],
+      },
+      es: {
+        title: 'Grandes Hubs Clásicos de Europa',
+        tagline: 'Los tres grandes aeropuertos que todo piloto de aerolínea conoce de memoria.',
+        pilotNote:
+          'Esta es mi oficina diaria. La pista 27L de Heathrow sobre el Támesis, las pistas paralelas de Charles de Gaulle y la Polderbaan de Schiphol, cuatro metros bajo el nivel del mar. Volarás aproximaciones ILS reales tal como lo hacen las aerolíneas.',
+        airports: [
+          { name: 'Londres Heathrow', sight: 'ILS sobre el Támesis con el Castillo de Windsor y Wembley junto al ala' },
+          { name: 'París Charles de Gaulle', sight: 'Operaciones en pistas paralelas con la Torre Eiffel en el horizonte' },
+          { name: 'Ámsterdam Schiphol', sight: 'La Polderbaan: una pista situada cuatro metros bajo el nivel del mar' },
+        ],
+        bestFor: ['Pilotos por primera vez', 'Viajeros frecuentes', 'Familias'],
       },
       de: {
         title: 'Klassische Europa-Drehkreuze',
@@ -321,6 +345,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['الأزواج', 'عشاق عطلات الصيف', 'محبو الطيران البصري'],
       },
+      es: {
+        title: 'Islas del Mediterráneo y Riviera',
+        tagline: 'Aproximaciones costeras bañadas de sol a hora y media de Tel Aviv.',
+        pilotNote:
+          'Vuelo veraniego en estado puro. La pista de Corfú nace en el agua, en Scíathos los bañistas miran bajo el umbral y la Riviera Visual de Niza dibuja una curva frente a Mónaco. Vuelo visual puro, pies en los pedales.',
+        airports: [
+          { name: 'Corfú', sight: 'Sobre la pasarela del monasterio de Vlacherna hacia una pista rodeada de agua' },
+          { name: 'Scíathos', sight: 'El San Martín de Europa: observadores en la playa justo bajo el umbral' },
+          { name: 'Niza Costa Azul', sight: 'La Riviera Visual: aproximación curva bordeando Mónaco y Cap d’Antibes' },
+        ],
+        bestFor: ['Parejas', 'Amantes de las vacaciones de verano', 'Aficionados al vuelo visual'],
+      },
       de: {
         title: 'Mittelmeerinseln & Riviera',
         tagline: 'Sonnenverwöhnte Küstenanflüge, anderthalb Flugstunden von Tel Aviv entfernt.',
@@ -406,6 +442,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
           { name: 'سان فرانسيسكو', sight: 'هبوط فوق جسر البوابة الذهبية نحو الخليج وألكاتراز في الأسفل' },
         ],
         bestFor: ['المسافرون إلى أمريكا', 'عشاق المدن', 'محبو المعالم الحضرية'],
+      },
+      es: {
+        title: 'Horizontes de las Megaciudades de EE. UU.',
+        tagline: 'Las tres aproximaciones visuales más fotografiadas de Estados Unidos.',
+        pilotNote:
+          'La Expressway Visual a LaGuardia es un viraje manual a 1.500 pies con Manhattan llenando el parabrisas. La River Visual a Washington sigue el río Potomac entre zonas prohibidas. Son las aproximaciones de las que presumen los pilotos.',
+        airports: [
+          { name: 'Nueva York LaGuardia', sight: 'Expressway Visual a la pista 31 pasando junto al Empire State y la Estatua de la Libertad' },
+          { name: 'Washington National', sight: 'River Visual a la pista 19 siguiendo el Potomac junto al Monumento y el Pentágono' },
+          { name: 'San Francisco', sight: 'Descenso sobre el puente Golden Gate hacia la bahía con Alcatraz debajo' },
+        ],
+        bestFor: ['Viajeros a EE. UU.', 'Amantes de las ciudades', 'Aficionados a los grandes iconos'],
       },
       de: {
         title: 'Amerikanische Megacity-Skylines',
@@ -493,6 +541,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['جلسات المساء', 'هدايا رومانسية', 'ذكريات مشتركة من الرحلة'],
       },
+      es: {
+        title: 'Centros Urbanos y Neón Nocturno',
+        tagline: 'Aterrizajes al atardecer y de noche en tres de las ciudades más luminosas del planeta.',
+        pilotNote:
+          'Volar de noche lo cambia todo: la pista se convierte en una cinta de luz y la ciudad en una alfombra de neón. La senda de 5,5° de London City casi duplica el ángulo habitual, y Tokio de noche es la aproximación más hermosa que he volado.',
+        airports: [
+          { name: 'London City', sight: 'Aproximación empinada de 5,5° junto al Puente de la Torre y Canary Wharf' },
+          { name: 'Tokio Haneda', sight: 'Sobre el Rainbow Bridge y la Torre de Tokio hasta una pista ganada a la bahía' },
+          { name: 'Las Vegas', sight: 'Aterrizaje en paralelo al Strip, The Sphere y las fuentes del Bellagio' },
+        ],
+        bestFor: ['Sesiones de tarde-noche', 'Regalos románticos', 'Recuerdos compartidos'],
+      },
       de: {
         title: 'City-Centre & Nacht-Neon',
         tagline: 'Sonnenuntergangs- und Nachtlandungen in drei der hellsten Städte der Welt.',
@@ -578,6 +638,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
           { name: 'سالزبورغ', sight: 'دورة بصرية تحت منحدرات أونترسبرغ في مدينة موزارت' },
         ],
         bestFor: ['عشاق التزلج', 'مصوّرو الطبيعة', 'محبو الطيران الدقيق'],
+      },
+      es: {
+        title: 'Maestros de los Alpes y Fiordos',
+        tagline: 'Picos nevados, lagos glaciares y aproximaciones curvas entre paredes de roca.',
+        pilotNote:
+          'El vuelo de montaña es gestión de energía: no puedes frustrar como de costumbre, así que cada nudo y cada pie cuentan. La trayectoria curva RNP de Queenstown entre los Remarkables es el vuelo más preciso que ejecuta un avión comercial.',
+        airports: [
+          { name: 'Queenstown', sight: 'Aproximación curva RNP-AR entre los Remarkables sobre el lago Wakatipu' },
+          { name: 'Ginebra', sight: 'Descenso junto al Mont Blanc a lo largo del lago Lemán' },
+          { name: 'Salzburgo', sight: 'Circuito visual bajo los acantilados del Untersberg en la ciudad de Mozart' },
+        ],
+        bestFor: ['Aficionados al esquí', 'Amantes de la naturaleza', 'Entusiastas de la precisión'],
       },
       de: {
         title: 'Alpen- & Fjord-Bergmeister',
@@ -665,6 +737,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['شهر العسل', 'عشاق الشواطئ', 'تحدي المدرج القصير'],
       },
+      es: {
+        title: 'Caribe Tropical y Pistas Oceánicas',
+        tagline: 'Arrecifes turquesa, umbrales sobre la playa y pistas construidas en el mar.',
+        pilotNote:
+          'Cortas, húmedas y calurosas: las pistas oceánicas castigan una recogida larga. Santos Dumont mide 1.323 metros con agua en ambos extremos, así que el punto de toma lo es todo. Te enseñaré cómo clavan el aterrizaje las tripulaciones comerciales.',
+        airports: [
+          { name: 'San Martín Princess Juliana', sight: 'A doce metros sobre la valla de Maho Beach rumbo a la pista 10' },
+          { name: 'Río de Janeiro Santos Dumont', sight: 'Junto al Cristo Redentor y el Pan de Azúcar hacia una pista de 1.323 m en la bahía' },
+          { name: 'Malé Velana', sight: 'Una pista sobre un atolón de coral rodeada por la laguna del océano Índico' },
+        ],
+        bestFor: ['Lunas de miel', 'Amantes de la playa', 'Reto de pista corta'],
+      },
       de: {
         title: 'Tropische Karibik & Ozean-Pisten',
         tagline: 'Türkisfarbene Riffe, Strandschwellen und mitten ins Meer gebaute Landebahnen.',
@@ -750,6 +834,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
           { name: 'لارنكا', sight: 'المقاربة الساحلية الكلاسيكية لشرق المتوسط، أقرب مطار بديل لإسرائيل' },
         ],
         bestFor: ['المسافرون إلى الخليج', 'عشاق التاريخ', 'أول ثلاثية عالمية'],
+      },
+      es: {
+        title: 'Leyendas de la Aviación y Hubs Icónicos',
+        tagline: 'Del Burj Khalifa al Peñón de Gibraltar y regreso a casa vía Chipre.',
+        pilotNote:
+          'Dubái es el aeropuerto internacional con más tráfico del mundo y Gibraltar tiene una avenida principal cruzando la pista. Lárnaca es la aproximación que conoce toda tripulación israelí: nuestro alternativo más cercano, a cuarenta minutos de Ben Gurión.',
+        airports: [
+          { name: 'Dubái Internacional', sight: 'Junto al Burj Khalifa y Palm Jumeirah hacia pistas paralelas' },
+          { name: 'Gibraltar', sight: 'Turbulencias del Peñón de 1.400 pies hacia una pista cruzada por la avenida Winston Churchill' },
+          { name: 'Lárnaca', sight: 'La clásica aproximación costera del Mediterráneo oriental, el alternativo más próximo a Israel' },
+        ],
+        bestFor: ['Viajeros del Golfo', 'Apasionados de la historia', 'Primer trío mundial'],
       },
       de: {
         title: 'Luftfahrt-Legenden & Ikonische Hubs',
@@ -838,6 +934,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['العائلات', 'الأجداد والأحفاد', 'المهاجرون الجدد'],
       },
+      es: {
+        title: 'Cielos de Israel',
+        tagline: 'Despega desde Ben Gurión y contempla el país desde el asiento del comandante.',
+        pilotNote:
+          'Nada supera reconocer tu propia calle desde 3.000 pies. Salimos por la pista 26 sobre Tel Aviv, recorremos la costa y el mar Muerto a 1.400 pies bajo el nivel del mar y aterrizamos en el desierto de Timna en Ramón. Todo el mundo debería volar esta ruta al menos una vez.',
+        airports: [
+          { name: 'Tel Aviv Ben Gurión', sight: 'Despegue sobre la costa de Tel Aviv y las torres Azrieli' },
+          { name: 'Eilat Ramón', sight: 'Aproximación por el valle desértico junto a las montañas de Timna con el mar Rojo al frente' },
+          { name: 'Ovda', sight: 'Antigua pista aérea en el Néguev volada como aterrizaje panorámico en el desierto' },
+        ],
+        bestFor: ['Familias', 'Abuelos y nietos', 'Quienes quieren ver Israel desde el aire'],
+      },
       de: {
         title: 'Heimathimmel Israel',
         tagline: 'Starten Sie in Ben Gurion und sehen Sie Ihr Land vom Kapitänssitz aus.',
@@ -922,6 +1030,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
           { name: 'تينيريفي الشمالي', sight: 'مقاربة ILS داخل غيوم سريعة الحركة على ارتفاع 2,000 قدم فوق منحدرات جبل تيدي' },
         ],
         bestFor: ['محبو الطيران في الأحوال الجوية', 'طيارو المحاكاة المتمرسون', 'متنقلو الجزر'],
+      },
+      es: {
+        title: 'Puestos Avanzados del Atlántico',
+        tagline: 'Pistas insulares sobre pilares, entre fiordos y envueltas en nubes.',
+        pilotNote:
+          'Madeira exige una cualificación especial de comandante: la pista se apoya sobre pilares de hormigón y el viento cae desde los acantilados. Vágar se esconde entre fiordos feroeses y Tenerife Norte vive entre nubes orográficas. Tres aeropuertos que imponen respeto.',
+        airports: [
+          { name: 'Madeira Funchal', sight: 'Aproximación curva manual hacia una pista prolongada sobre 180 pilares de hormigón' },
+          { name: 'Islas Feroe Vágar', sight: 'Entre fiordos del Atlántico Norte hasta una pista corta batida por el viento' },
+          { name: 'Tenerife Norte', sight: 'ILS entre nubes cambiantes a 2.000 pies en las laderas del Teide' },
+        ],
+        bestFor: ['Amantes de la meteorología', 'Pilotos de simulador experimentados', 'Exploradores de islas'],
       },
       de: {
         title: 'Atlantik-Außenposten',
@@ -1008,6 +1128,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['رومانسيو الشتاء', 'الحالمون بالشفق القطبي', 'التعامل مع الطقس البارد'],
       },
+      es: {
+        title: 'Auroras Boreales del Ártico',
+        tagline: 'Nieve, auroras y pistas heladas más allá del Círculo Polar Ártico.',
+        pilotNote:
+          'Svalbard es el aeropuerto más septentrional al que vuela un Boeing 737 en servicio regular, a 78° norte. En invierno el sol no sale, la frenada se notifica en coeficientes de fricción y la aurora baila sobre la senda de planeo. Trae abrigo.',
+        airports: [
+          { name: 'Tromsø', sight: 'Aproximación por el fiordo entre cumbres nevadas bajo la aurora boreal' },
+          { name: 'Svalbard Longyearbyen', sight: 'El destino 737 más al norte del mundo: noche polar y pista helada' },
+          { name: 'Keflavík', sight: 'Campos de lava y rachas atlánticas en el ventoso ILS de Islandia' },
+        ],
+        bestFor: ['Amantes del invierno', 'Soñadores de la aurora boreal', 'Operaciones en clima frío'],
+      },
       de: {
         title: 'Arktisches Nordlicht',
         tagline: 'Schnee, Polarlichter und vereiste Pisten jenseits des Polarkreises.',
@@ -1092,6 +1224,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
           { name: 'لاسا غونغار', sight: 'هضبة التبت على ارتفاع 11,713 قدماً على طول نهر يارلونغ تسانغبو' },
         ],
         bestFor: ['عشاق الجبال', 'المتنزهون والمتسلقون', 'طيارون يريدون الأرقام'],
+      },
+      es: {
+        title: 'El Techo del Mundo',
+        tagline: 'Tres aeropuertos de gran altitud donde el aire es fino y los márgenes aún más.',
+        pilotNote:
+          'A 11.000 pies de elevación el 737 aterriza más rápido, asciende más lento y necesita casi toda la pista. El pronunciado descenso VOR de Katmandú hacia el Himalaya, el valle de sentido único de Leh y Lhasa en la meseta tibetana: aquí el rendimiento deja de ser teoría.',
+        airports: [
+          { name: 'Katmandú Tribhuvan', sight: 'Pronunciado descenso VOR/DME hacia el valle con el Everest en el horizonte' },
+          { name: 'Leh Kushok Bakula Rimpochee', sight: 'Aterrizaje en valle de un solo sentido a 10.682 pies, sin frustrada tras el punto de compromiso' },
+          { name: 'Lhasa Gonggar', sight: 'La meseta tibetana a 11.713 pies junto al río Yarlung Tsangpo' },
+        ],
+        bestFor: ['Amantes de la montaña', 'Alpinistas y senderistas', 'Pilotos apasionados por el rendimiento'],
       },
       de: {
         title: 'Dach der Welt',
@@ -1178,6 +1322,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['الحالمون بالسفاري', 'جولة مريحة', 'الأجداد'],
       },
+      es: {
+        title: 'Grandes Horizontes de África',
+        tagline: 'La Montaña de la Mesa, el Kilimanjaro y las Pirámides desde la cabina.',
+        pilotNote:
+          'África es el continente de los cielos inmensos. La aproximación a Ciudad del Cabo vira justo bajo la Montaña de la Mesa, la nieve del Kilimanjaro asoma sobre las nubes en final corta y El Cairo al alba coloca las Pirámides de Guiza bajo tu ala izquierda. Sereno e inolvidable.',
+        airports: [
+          { name: 'Ciudad del Cabo', sight: 'Aproximación bajo la Montaña de la Mesa con ambos océanos encontrándose debajo' },
+          { name: 'Kilimanjaro', sight: 'Tramo final apuntando a la cumbre más alta de África por encima de las nubes' },
+          { name: 'El Cairo', sight: 'Llegada al amanecer sobre el Nilo con las Pirámides de Guiza junto al ala' },
+        ],
+        bestFor: ['Soñadores de safari', 'Vuelo panorámico relajado', 'Abuelos y familias'],
+      },
       de: {
         title: 'Afrikas große Horizonte',
         tagline: 'Tafelberg, Kilimandscharo und die Pyramiden aus dem Cockpit.',
@@ -1262,6 +1418,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
           { name: 'هونولولو دانيال ك. إينوي', sight: 'دايموند هيد ووايكيكي قبل الملامسة على مدرج الشعاب' },
         ],
         bestFor: ['المسافرون إلى الشرق الأقصى', 'تدريب الرياح الجانبية', 'غروب استوائي'],
+      },
+      es: {
+        title: 'Cinturón del Pacífico y Vientos Alisios',
+        tagline: 'Puentes icónicos, costas volcánicas y la pista más ventosa del Pacífico.',
+        pilotNote:
+          'Wellington tiene fama entre tripulaciones por una razón: pista corta con el mar en ambos extremos y un viento sur racheado que no cesa. La 34L de Sídney deja el Puente del Puerto y la Ópera a tu derecha, y la Reef Runway de Honolulú se construyó sobre el océano.',
+        airports: [
+          { name: 'Wellington', sight: 'Viento cruzado racheado hacia una pista de 2.081 m con el estrecho de Cook en ambos extremos' },
+          { name: 'Sídney Kingsford Smith', sight: 'El Puente del Puerto y la Ópera junto al ala en la pista 34L' },
+          { name: 'Honolulú Daniel K. Inouye', sight: 'Diamond Head y Waikiki antes de tomar en la Reef Runway' },
+        ],
+        bestFor: ['Viajeros de Asia-Pacífico', 'Práctica de viento cruzado', 'Atardeceres tropicales'],
       },
       de: {
         title: 'Pazifik-Ring & Passatwinde',
@@ -1348,6 +1516,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['عشاق أمريكا الجنوبية', 'مهووسو الأداء', 'طيارو المحاكاة المتمرسون'],
       },
+      es: {
+        title: 'Altitud de América Latina',
+        tagline: 'De una pista de ladera en Honduras al aeropuerto internacional más alto del planeta.',
+        pilotNote:
+          'La Paz El Alto está a 13.325 pies: el 737 necesita 4.000 metros de pista y aun así toma a velocidades que parecen de despegue. Toncontín es el reto opuesto: una pista corta escondida tras una cresta. Dos extremos para el mismo avión.',
+        airports: [
+          { name: 'Tegucigalpa Toncontín', sight: 'Viraje cerrado en descenso tras la cresta hacia una pista corta en ladera' },
+          { name: 'Quito Mariscal Sucre', sight: 'Aproximación a 7.900 pies entre volcanes andinos con el Cotopaxi al fondo' },
+          { name: 'La Paz El Alto', sight: 'El aeropuerto internacional más alto del mundo, a 13.325 pies en el Altiplano' },
+        ],
+        bestFor: ['Amantes de Sudamérica', 'Entusiastas del rendimiento', 'Pilotos de simulador experimentados'],
+      },
       de: {
         title: 'Lateinamerikanische Höhenflüge',
         tagline: 'Von einer Hangpiste in Honduras bis zum höchsten internationalen Flughafen der Erde.',
@@ -1433,6 +1613,18 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['عشاق الطبيعة', 'محبو التزلج والمشي', 'طيران خلاب هادئ'],
       },
+      es: {
+        title: 'Naturaleza Salvaje de Norteamérica',
+        tagline: 'Glaciares, los Grand Tetons y un puerto del Pacífico rodeado de montañas.',
+        pilotNote:
+          'Jackson Hole es el único aeropuerto de Estados Unidos dentro de un parque nacional: los Tetons se alzan 7.000 pies junto a la pista. Anchorage regala el Denali y los glaciares Chugach, y Vancouver se abre paso entre las montañas North Shore y el estrecho de Georgia.',
+        airports: [
+          { name: 'Jackson Hole', sight: 'Aproximación pronunciada bajo los Grand Tetons dentro del Parque Nacional Grand Teton' },
+          { name: 'Anchorage Ted Stevens', sight: 'Glaciares y el Denali en el horizonte, el gran centro de carga del Pacífico' },
+          { name: 'Vancouver', sight: 'Entre las montañas North Shore y el estrecho de Georgia hasta la pista a nivel del mar' },
+        ],
+        bestFor: ['Amantes de la naturaleza', 'Aficionados al esquí y senderismo', 'Vuelo panorámico sereno'],
+      },
       de: {
         title: 'Nordamerikanische Wildnis',
         tagline: 'Gletscher, die Grand Tetons und ein von Bergen umrahmter Pazifikhafen.',
@@ -1485,6 +1677,12 @@ export const ADVENTURES: Adventure[] = [
         description:
           'أدنى رحلة على وجه الأرض. أقلع من بن غوريون، واعبر القدس عند الفجر، وانزل فوق صحراء يهودا لتطير على طول البحر الميت على ارتفاع 1,400 قدم تحت سطح البحر، ومسعدة ومنحدرات عين جدي بجوار جناحك.',
       },
+      es: {
+        title: 'Vuelo Rasante sobre el Mar Muerto y Amanecer en Masada',
+        where: 'Israel, saliendo de Ben Gurión',
+        description:
+          'El vuelo más bajo de la Tierra. Despega de Ben Gurión, cruza Jerusalén al amanecer y desciende sobre el desierto de Judea para recorrer el mar Muerto a 1.400 pies bajo el nivel del mar, con Masada y los acantilados de Ein Gedi junto al ala.',
+      },
       de: {
         title: 'Tiefflug über das Tote Meer & Sonnenaufgang über Masada',
         where: 'Israel, ab Ben Gurion',
@@ -1527,6 +1725,12 @@ export const ADVENTURES: Adventure[] = [
         where: 'شمال الأطلسي، كيفلافيك كمطار بديل',
         description:
           'حلّق في مرحلة محيطية مكثفة من نيويورك إلى لندن كما تفعل أطقم 737 في الرحلات الطويلة: تصريح محيطي، وتقارير موقع، وقرار وقود فوق المحيط، وعطل محرك يرسلك إلى المطار البديل المتجمد في كيفلافيك.',
+      },
+      es: {
+        title: 'Travesía Transatlántica ETOPS',
+        where: 'Atlántico Norte, con Keflavík como alternativo',
+        description:
+          'Vuela una etapa oceánica comprimida entre Nueva York y Londres como lo hacen las tripulaciones de 737 de largo alcance: autorización oceánica, informes de posición, decisión de combustible en medio del océano y un fallo de motor que te desvía al alternativo helado de Keflavík.',
       },
       de: {
         title: 'Transatlantik-ETOPS-Überquerung',
@@ -1571,6 +1775,12 @@ export const ADVENTURES: Adventure[] = [
         description:
           'الرحلة الخلابة التي تشتهر بها نيبال، على متن 737. اصعد من كاتماندو عند الشروق واتجه شرقاً على طول سلسلة الهيمالايا على ارتفاع 29,000 قدم، وجهاً لوجه مع إيفرست ولوتسي وماكالو، قبل العودة إلى الوادي.',
       },
+      es: {
+        title: 'Vuelo Panorámico al Everest',
+        where: 'Himalaya, desde Katmandú',
+        description:
+          'El célebre vuelo escénico de Nepal, ahora a los mandos de un 737. Asciende desde Katmandú al amanecer y sigue hacia el este la cordillera del Himalaya a 29.000 pies, cara a cara con el Everest, el Lhotse y el Makalu, antes de regresar al valle.',
+      },
       de: {
         title: 'Everest-Gebirgsrundflug',
         where: 'Himalaya, ab Kathmandu',
@@ -1613,6 +1823,12 @@ export const ADVENTURES: Adventure[] = [
         where: 'أي وجهة، طقس حي أو مخصص',
         description:
           'تصل لتجد خلية عاصفة تجلس فوق المطار. انتظر في نمط الانتظار، واقرأ رادار الطقس، ووازن الوقود مقابل الوقت، واتخذ قرار القبطان: الانتظار، أو التحويل إلى المطار البديل والهبوط تحت المطر مع رياح جانبية بسرعة 25 عقدة. القرار قرارك.',
+      },
+      es: {
+        title: 'Decisión de Desvío por Tormenta',
+        where: 'Cualquier destino, con meteorología real o a medida',
+        description:
+          'Llegas y encuentras una célula tormentosa sobre el aeropuerto. Entra en espera, interpreta el radar meteorológico, sopesa combustible frente a tiempo y toma la decisión del comandante: aguardar o desviarte al alternativo y aterrizar bajo lluvia con 25 nudos de viento cruzado. La decisión es tuya.',
       },
       de: {
         title: 'Gewitter-Ausweichentscheidung',
@@ -1657,6 +1873,12 @@ export const ADVENTURES: Adventure[] = [
         description:
           'جولة حول العالم بزمن مكثف: هبوط واحد في كل قارة تختاره مع قبطانك. شروق في سيدني، وظهيرة فوق كيب تاون، وغروب في ريو، وأضواء طوكيو، مع إعادة تموضع المحاكي بين المراحل لتُقضى كل دقيقة في المقاربة.',
       },
+      es: {
+        title: 'La Vuelta al Mundo en 90 Minutos',
+        where: 'Seis continentes, seis aterrizajes',
+        description:
+          'Una vuelta al mundo en tiempo comprimido: un aterrizaje en cada continente elegido junto a tu comandante. Amanecer en Sídney, mediodía sobre Ciudad del Cabo, atardecer en Río y las luces de Tokio, reposicionando el simulador entre etapas para aprovechar cada minuto en aproximación.',
+      },
       de: {
         title: 'In 90 Minuten um die Welt',
         where: 'Sechs Kontinente, sechs Landungen',
@@ -1699,6 +1921,12 @@ export const ADVENTURES: Adventure[] = [
         where: 'أي مطار من 24,000 مطار حول العالم',
         description:
           'أين نشأت؟ أين يعيش والداك؟ أخبرنا بالمدينة ونحمّل المطار الحقيقي والتضاريس الحقيقية وطقس اليوم. اهبط حيث تعيش عائلتك، وهم يشاهدون من مقاعد المقصورة.',
+      },
+      es: {
+        title: 'Vuela a Casa: Tu Propio Aeropuerto',
+        where: 'Cualquiera de los 24.000 aeropuertos del mundo',
+        description:
+          '¿Dónde creciste? ¿Dónde vive tu familia? Dinos la ciudad y cargamos el aeropuerto real, el relieve real y la meteorología de hoy. Aterriza donde viven los tuyos mientras te observan desde los asientos de cabina.',
       },
       de: {
         title: 'Heimflug: Ihr eigener Flughafen',
@@ -2071,6 +2299,69 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       `ثلاثية موسّعة ${minutes} دقيقة (+${upgradeDelta} · ${total} إجمالاً)`,
     extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
       `ترقي رحلة 60 دقيقة إلى جلسة كاملة مدتها ${minutes} دقيقة مع 3 مطارات جاهزة مسبقاً — توفير ${savings} مقارنة بسعر ${anchor}.`,
+  },
+  es: {
+    badge: 'VUELOS DE EXPERIENCIA • DEL LIBRO DE VUELO DEL COMANDANTE',
+    title: 'Rutas, Paisajes y Aventuras por Todo el Mundo',
+    subtitle:
+      'Cada vuelo de experiencia incluye un ejercicio de despegue y aterrizaje y un Trío Mundial: tres aeropuertos reales volados seguidos. Estas son las rutas que pondría ante un invitado, elegidas tras treinta años en cabina.',
+    captainIntro:
+      'He aterrizado de verdad en la mayoría de estas pistas. Elige un trío por región o por nivel de desafío, lee mi nota sobre qué hace especial cada aproximación y la volaremos juntos en el Boeing 737 con meteorología real o a medida.',
+    statsRoutes: 'tríos mundiales seleccionados',
+    statsAirports: 'aeropuertos escogidos',
+    statsWorldwide: 'aeropuertos disponibles bajo petición',
+    filterAll: 'Todas las regiones',
+    regions: {
+      israel: 'Israel',
+      europe: 'Europa y Atlántico',
+      americas: 'América',
+      asia_pacific: 'Asia-Pacífico',
+      africa_middle_east: 'África y Oriente Medio',
+      extreme: 'Aproximaciones extremas',
+    },
+    bookableBadge: (minutes) => `Misión Extendida de ${minutes} min`,
+    onRequestBadge: 'Incluida en el vuelo de 60 min',
+    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
+      `${totalMinutes} min en total · +${upgradeDelta} sobre 60 min (Ahorra ${savings})`,
+    difficultyLabel: 'Valoración de pilotaje del comandante',
+    difficultyLevels: {
+      1: 'Panorámico relajado',
+      2: 'Fácil, totalmente guiado',
+      3: 'Vuelo visual manual',
+      4: 'Exigente, con asistencia del instructor',
+      5: 'Aproximación nivel comandante',
+    },
+    pilotNoteLabel: 'Nota del comandante',
+    bestForLabel: 'Ideal para',
+    bookTrioCta: (minutes, total = '₪850') => `Reservar Misión Extendida de ${minutes} min — ${total}`,
+    requestRouteCta: 'Volar esta ruta en vuelo de 60 min',
+    bookingIntentEyebrow: 'MISIÓN EXTENDIDA TRÍO MUNDIAL SELECCIONADA',
+    bookingIntentDescription: (minutes) =>
+      `Tu vuelo se amplía a una sesión completa de ${minutes} minutos con los tres aeropuertos precargados. Elige abajo tu fecha y hora de despegue para ir directo al pago.`,
+    bookingIntentAddOn: 'Total de la misión extendida',
+    routeRequestEyebrow: 'SOLICITUD DE RUTA PERSONALIZADA',
+    routeRequestDescription:
+      'Elige fecha y hora para una sesión de 60 minutos o más. Guardamos esta solicitud de ruta en tu reserva y tu comandante confirmará el plan de misión final antes de tu visita.',
+    routeRequestPriceNote: 'Sin recargo de ruta hoy',
+    routeRequestSaved: 'Solicitud de ruta guardada en la reserva',
+    routeRequestConfirmation: 'Requiere confirmación del comandante',
+    adventuresBadge: 'AVENTURAS DE VUELO',
+    adventuresTitle: 'Más Allá de los Tríos: Misiones que Volaría un Comandante',
+    adventuresSubtitle:
+      'Vuelos por escenarios preparados con tu comandante y volados dentro de tu sesión reservada. Indícanos cuál prefieres al reservar o pídelo en el briefing.',
+    fromSession: (minutes) => `Desde una sesión de ${minutes} minutos`,
+    askCaptainCta: 'Pregunta a tu comandante',
+    bookableHint: 'Los tríos reservables amplían tu vuelo Captain’s Command de 60 minutos a una misión completa de 90 minutos con el trío precargado; elige tu horario y pasa directo al pago.',
+    onRequestHint: 'Las solicitudes de ruta abren el calendario con una sesión de 60 minutos seleccionada. Guardamos tu petición en la reserva y tu comandante confirma el plan de vuelo.',
+    howItWorksTitle: 'Cómo Elegir tu Ruta de Vuelo',
+    howItWorksSubtitle: 'Vuela rutas reales emblemáticas. Escoge una ruta incluida dentro de tu vuelo de 60 minutos o amplía a una misión Trío Mundial de 90 minutos.',
+    includedPillarTitle: 'Incluida en el vuelo de 60 min (₪0 extra)',
+    includedPillarDesc: (count) =>
+      `Elige cualquiera de nuestras ${count} rutas seleccionadas en todo el mundo para volarla dentro de tu sesión Captain’s Command de 60 minutos sin coste adicional. Tu comandante confirma el plan final antes de tu visita.`,
+    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
+      `Trío Mundial Extendido de ${minutes} min (+${upgradeDelta} · ${total} en total)`,
+    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
+      `Amplía tu vuelo de 60 minutos a un Captains’ Challenge completo de ${minutes} minutos con los 3 aeropuertos precargados — ahorrando ${savings} respecto a la tarifa combinada de ${anchor}.`,
   },
   de: {
     badge: 'ERLEBNISFLÜGE • AUS DEM LOGBUCH DES KAPITÄNS',

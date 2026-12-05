@@ -18,8 +18,6 @@ interface UseAddonControlsArgs {
   maxSlotMinutes: number;
   durationAvailability?: DurationAvailabilitySummary;
   isSwitchingGrid?: boolean;
-  wixBookingsAuthoritative: boolean;
-  isWixSubscriptionRedemption: boolean;
 }
 
 /**
@@ -40,8 +38,6 @@ export function useAddonControls(args: UseAddonControlsArgs) {
     maxSlotMinutes,
     durationAvailability,
     isSwitchingGrid = false,
-    wixBookingsAuthoritative,
-    isWixSubscriptionRedemption,
   } = args;
 
   useEffect(() => {
@@ -64,8 +60,6 @@ export function useAddonControls(args: UseAddonControlsArgs) {
       addonId,
       selectedAddonIds: selectedAddons,
       addons: localizedAddons,
-      wixBookingsAuthoritative,
-      isWixSubscriptionRedemption,
       baseDurationMinutes,
       packageCategory,
       totalDurationMinutes,

@@ -20,6 +20,7 @@ import { blogPostPath } from '@/lib/seo/site-routes';
 import { serializeJsonLd } from '@/lib/seo/structured-data';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { isSupportedLanguage } from '@/lib/i18n/language-preference';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { BlogContentRenderer } from './BlogContentRenderer';
 import { BlogConversionCta } from './BlogConversionCta';
 import { BlogCard } from './BlogCard';
@@ -135,11 +136,11 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
             aria-label={BREADCRUMB_NAV_LABELS[lang]}
             className="flex items-center gap-2 text-xs text-slate-400 mb-8"
           >
-            <Link href="/" className="hover:text-white transition-colors">
+            <Link href={localizeInternalHref('/', lang)} className="hover:text-white transition-colors">
               {breadcrumbLabels.home}
             </Link>
             <span>/</span>
-            <Link href="/blog" className="hover:text-white transition-colors">
+            <Link href={localizeInternalHref('/blog', lang)} className="hover:text-white transition-colors">
               {breadcrumbLabels.blog}
             </Link>
             <span>/</span>
@@ -206,7 +207,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
 
           <div className="my-10 text-center">
             <Link
-              href="/blog"
+              href={localizeInternalHref('/blog', lang)}
               className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-slate-900 hover:bg-slate-800 border border-slate-700 text-sm font-bold text-white transition-colors"
             >
               <BackArrow className="w-4 h-4" />

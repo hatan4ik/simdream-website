@@ -86,14 +86,6 @@ export function BookingStorefrontView({
       notes={pilot.notes}
       onChangeNotes={pilot.setNotes}
       voucher={voucher}
-      voucherCode={voucher.voucherCode}
-      onChangeVoucherCode={voucher.setVoucherCode}
-      voucherDiscount={voucher.voucherDiscount}
-      voucherError={voucher.voucherError}
-      voucherSuccess={voucher.voucherSuccess}
-      isVerifyingVoucher={voucher.isVerifyingVoucher}
-      onVerifyVoucher={() => voucher.verifyVoucher()}
-      onRemoveVoucher={voucher.removeVoucher}
       isSubmitting={checkout.isSubmitting}
       checkoutError={checkout.bookingError}
       onSubmitBooking={checkout.handleCompleteBooking}

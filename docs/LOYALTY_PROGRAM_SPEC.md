@@ -36,8 +36,8 @@ SimDream operates a single Boeing 737 MAX 8 simulator bay (`900 reserved min/day
 | **Ultimate Aviator 90m** (`pkg-ultimate-90`) | ₪850 | 90m / 105m | ~₪304 | 64.2% | **₪90** (90m) | 10.6% | ₪180* | 21.2%* | *Gated to 90-day currency window only |
 | **Grand Odyssey 120m** (`pkg-grand-120`) | ₪1,200 | 120m / 150m | ~₪406 | 66.2% | **₪120** (120m) | 10.0% | ₪240* | 20.0%* | *Gated to 90-day currency window only |
 | **Fear of Flying 60m** (`pkg-fear-of-flying-90`) | ₪690 | 60m / 75m | ~₪205 | 70.3% | **₪60** (60m) | 8.7% | ₪120 | 17.4% | Cash-offset burn only (keeps 2-step flow clean) |
-| **PRO 60m / 90m / 120m** (`pkg-pro-*`) | ₪950–₪1,590 | 60–120m | ~₪231–₪440 | 72%–76% | **₪60 / ₪90 / ₪120** | 6.3%–7.5% | ₪120–₪240 | 12.6%–15.1% | Cash-offset burn only (keeps 2-step flow clean) |
-| **Flight Tracks (5× / 10×)** | ₪2,750–₪5,950 | 300–900m | ~₪1,010–₪2,980 | 50%–63% | **₪0** | 0.0% | **₪0** | 0.0% | Already 20%–30% off; counts toward Crew Rank status |
+| **PRO 60m / 90m / 120m** (`pkg-pro-60`, `pkg-pro-90`, `pkg-assessment-prep-120`) | ₪950–₪1,590 | 60–120m | ~₪231–₪440 | 72%–76% | **₪60 / ₪90 / ₪120** | 6.3%–7.5% | ₪120–₪240 | 12.6%–15.1% | Cash-offset burn only (keeps 2-step flow clean) |
+| **Flight Tracks (3× / 5× / 10×)** | ₪2,565–₪5,950 | 270–900m | ~₪912–₪2,980 | 50%–65% | **₪0** | 0.0% | **₪0** | 0.0% | 4 consumer + 2 PRO tracks; already discounted, counts toward Crew Rank status |
 | **Gift Cards / Vouchers** | ₪50–₪1,590 | — | — | — | **₪0** | 0.0% | **₪0** | 0.0% | Prevents circular ₪50 card farming |
 | **Corporate Workshops** (`/workshops`) | B2B | 240m | — | — | **₪0** | 0.0% | **₪0** | 0.0% | B2B excluded |
 

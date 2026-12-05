@@ -6,9 +6,6 @@ export interface CheckoutModeInputs {
   wixBookingFrontendActive: boolean;
   /** True when the effective target package (after any promo tier bump-up) has a live Wix Service ID. */
   effectivePackageWixMapped?: boolean;
-  selectedAddonCount?: number;
-  /** A captain-confirmed custom World Trio request is part of the booking. */
-  hasRequestedRoute?: boolean;
 }
 
 export interface CheckoutMode {

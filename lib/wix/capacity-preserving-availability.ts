@@ -262,6 +262,29 @@ function stepCadenceInWindows(
 }
 
 /**
+ * Merges overlapping or contiguous sellable availability intervals into continuous open
+ * simulator windows. Any mid-day Wix Blocked Time (where no service has slots) splits the
+ * intervals so neither signed-slot validation nor `maxAvailableMinutes` extends across it.
+ */
+export function mergeOpenIntervals(
+  slots: readonly WixCapacityInterval[]
+): WixCapacityInterval[] {
+  const openIntervals: WixCapacityInterval[] = [];
+  const allSorted = [...slots].sort(
+    (left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes
+  );
+  for (const slot of allSorted) {
+    const prev = openIntervals[openIntervals.length - 1];
+    if (prev && slot.startMinutes <= prev.endMinutes) {
+      prev.endMinutes = Math.max(prev.endMinutes, slot.endMinutes);
+    } else {
+      openIntervals.push({ startMinutes: slot.startMinutes, endMinutes: slot.endMinutes });
+    }
+  }
+  return openIntervals;
+}
+
+/**
  * Steps raw Wix starts at `effectiveDuration + 15m` turnaround inside each free
  * window between confirmed Wix bookings, keeping only departures that exist in
  * Wix Time Slots and preserve adjacent real booking opportunities. The 5-minute
@@ -302,18 +325,7 @@ export function filterCapacityPreservingStarts({
   // Merge across all sellable simulator services so promo windows like pkg-promo-45
   // (starts <= 18:00) can still extend into open evening simulator hours while any
   // Wix Blocked Time (where no service has slots) still splits the open interval.
-  const openIntervals: Array<{ startMinutes: number; endMinutes: number }> = [];
-  const allSorted = [...sellableAvailability].sort(
-    (left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes
-  );
-  for (const slot of allSorted) {
-    const prev = openIntervals[openIntervals.length - 1];
-    if (prev && slot.startMinutes <= prev.endMinutes) {
-      prev.endMinutes = Math.max(prev.endMinutes, slot.endMinutes);
-    } else {
-      openIntervals.push({ startMinutes: slot.startMinutes, endMinutes: slot.endMinutes });
-    }
-  }
+  const openIntervals = mergeOpenIntervals(sellableAvailability);
   const fitsInOpenInterval = (startMinutes: number, endMinutes: number) =>
     openIntervals.some((interval) => startMinutes >= interval.startMinutes && endMinutes <= interval.endMinutes);
 

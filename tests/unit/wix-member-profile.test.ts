@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readWixMemberProfile } from '@/lib/wix/member-profile';
 
 describe('Wix member profile projection', () => {
-  it('keeps a Google-linked member signed in when Wix supplies email through contact data', () => {
+  it('keeps a Google-linked member signed in when Wix supplies email through contact data without marking contact-only email verified', () => {
     expect(
       readWixMemberProfile({
         _id: 'wix-google-member',
@@ -14,7 +14,7 @@ describe('Wix member profile projection', () => {
     ).toEqual({
       id: 'wix-google-member',
       email: 'captain@gmail.example',
-      emailVerified: true,
+      emailVerified: false,
       fullName: 'Google Captain',
       phone: '+972501234567',
       createdAt: '2026-11-06T10:00:00.000Z',

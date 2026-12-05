@@ -60,7 +60,8 @@ export function readWixMemberProfile(member: unknown): WixMemberProfile | null {
   const id = stringValue(value._id) ?? stringValue(value.id);
   if (!id) return null;
 
-  const email = stringValue(value.loginEmail) ?? firstString(value.contact?.emails);
+  const loginEmail = stringValue(value.loginEmail);
+  const email = loginEmail ?? firstString(value.contact?.emails);
   const firstName = stringValue(value.profile?.firstName) ?? stringValue(value.contact?.firstName);
   const lastName = stringValue(value.profile?.lastName) ?? stringValue(value.contact?.lastName);
   const nickname = stringValue(value.profile?.nickname);
@@ -71,7 +72,7 @@ export function readWixMemberProfile(member: unknown): WixMemberProfile | null {
     id,
     ...(contactId ? { contactId } : {}),
     email,
-    emailVerified: value.loginEmailVerified === true,
+    emailVerified: Boolean(loginEmail) && value.loginEmailVerified === true,
     fullName,
     phone: firstString(value.contact?.phones),
     createdAt: dateValue(value._createdDate) ?? dateValue(value.createdDate),

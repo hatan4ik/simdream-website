@@ -32,7 +32,7 @@ export const ON_REQUEST_ROUTE_TITLES: Readonly<Record<string, Readonly<Record<La
     ru: 'Родное небо: Израиль',
     fr: 'Le ciel de la maison : Israël',
     ar: 'سماء الوطن: إسرائيل',
-    es: 'Israel Home Skies',
+    es: 'Cielos de Israel',
     de: 'Heimathimmel Israel',
   },
   'route-atlantic-outposts': {
@@ -41,7 +41,7 @@ export const ON_REQUEST_ROUTE_TITLES: Readonly<Record<string, Readonly<Record<La
     ru: 'Форпосты Атлантики',
     fr: 'Avant-postes de l’Atlantique',
     ar: 'مواقع الأطلسي النائية',
-    es: 'Atlantic Outposts',
+    es: 'Puestos Avanzados del Atlántico',
     de: 'Atlantik-Außenposten',
   },
   'route-arctic-lights': {
@@ -50,7 +50,7 @@ export const ON_REQUEST_ROUTE_TITLES: Readonly<Record<string, Readonly<Record<La
     ru: 'Северное сияние Арктики',
     fr: 'Aurores boréales de l’Arctique',
     ar: 'الشفق القطبي في القطب الشمالي',
-    es: 'Arctic Northern Lights',
+    es: 'Auroras Boreales del Ártico',
     de: 'Arktisches Nordlicht',
   },
   'route-himalaya-roof': {
@@ -59,7 +59,7 @@ export const ON_REQUEST_ROUTE_TITLES: Readonly<Record<string, Readonly<Record<La
     ru: 'Крыша мира',
     fr: 'Le toit du monde',
     ar: 'سقف العالم',
-    es: 'Roof of the World',
+    es: 'El Techo del Mundo',
     de: 'Dach der Welt',
   },
   'route-african-horizons': {
@@ -68,7 +68,7 @@ export const ON_REQUEST_ROUTE_TITLES: Readonly<Record<string, Readonly<Record<La
     ru: 'Великие горизонты Африки',
     fr: 'Grands horizons d’Afrique',
     ar: 'آفاق أفريقيا الكبرى',
-    es: 'African Great Horizons',
+    es: 'Grandes Horizontes de África',
     de: 'Afrikas große Horizonte',
   },
   'route-pacific-winds': {
@@ -77,7 +77,7 @@ export const ON_REQUEST_ROUTE_TITLES: Readonly<Record<string, Readonly<Record<La
     ru: 'Тихоокеанский пояс и пассаты',
     fr: 'Bord du Pacifique et alizés',
     ar: 'حافة المحيط الهادئ والرياح التجارية',
-    es: 'Pacific Rim & Trade Winds',
+    es: 'Cinturón del Pacífico y Vientos Alisios',
     de: 'Pazifik-Ring & Passatwinde',
   },
   'route-andes-altitude': {
@@ -86,7 +86,7 @@ export const ON_REQUEST_ROUTE_TITLES: Readonly<Record<string, Readonly<Record<La
     ru: 'Высоты Латинской Америки',
     fr: 'Altitudes d’Amérique latine',
     ar: 'ارتفاعات أمريكا اللاتينية',
-    es: 'Latin American Altitude',
+    es: 'Altitud de América Latina',
     de: 'Lateinamerikanische Höhenflüge',
   },
   'route-north-american-wilderness': {
@@ -95,7 +95,7 @@ export const ON_REQUEST_ROUTE_TITLES: Readonly<Record<string, Readonly<Record<La
     ru: 'Дикая природа Северной Америки',
     fr: 'Grands espaces d’Amérique du Nord',
     ar: 'براري أمريكا الشمالية',
-    es: 'North American Wilderness',
+    es: 'Naturaleza Salvaje de Norteamérica',
     de: 'Nordamerikanische Wildnis',
   },
 };
@@ -108,7 +108,7 @@ export const ON_REQUEST_ROUTE_STATUS_COPY: Readonly<
   ru: { routeRequestSaved: 'Запрос маршрута сохранён с бронированием', routeRequestConfirmation: 'Требуется подтверждение командира' },
   fr: { routeRequestSaved: 'Demande d’itinéraire enregistrée avec la réservation', routeRequestConfirmation: 'Confirmation du commandant requise' },
   ar: { routeRequestSaved: 'تم حفظ طلب المسار مع الحجز', routeRequestConfirmation: 'يلزم تأكيد القبطان' },
-  es: { routeRequestSaved: 'Route request saved with booking', routeRequestConfirmation: 'Captain confirmation required' },
+  es: { routeRequestSaved: 'Solicitud de ruta guardada en la reserva', routeRequestConfirmation: 'Requiere confirmación del comandante' },
   de: { routeRequestSaved: 'Routenanfrage mit Buchung gespeichert', routeRequestConfirmation: 'Kapitänsbestätigung erforderlich' },
 };
 

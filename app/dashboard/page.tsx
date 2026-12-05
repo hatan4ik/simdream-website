@@ -9,9 +9,10 @@ import {
   Plane,
   ShieldCheck,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscriptionPanel';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
@@ -102,6 +103,7 @@ function bookingStatusVariant(booking: Booking): 'sky' | 'emerald' | 'amber' | '
 export default function DashboardPage() {
   const { user, isLoading: authLoading } = useAuth();
   const { t, language, localizedPackages } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const copy = t.member.dashboard;
   const routeCopy = ON_REQUEST_ROUTE_STATUS_COPY[language] || ON_REQUEST_ROUTE_STATUS_COPY.en;
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -184,7 +186,14 @@ export default function DashboardPage() {
       <Card className="p-10 text-center space-y-4">
         <h1 className="text-2xl font-black text-white">{copy.signInTitle}</h1>
         <p className="text-sm text-slate-400">{copy.signInSubtitle}</p>
-        <Link href="/login"><Button>{copy.signInCta}</Button></Link>
+        <Link
+          href={localHref('/login')}
+          data-ui-control="button"
+          data-button-variant="primary"
+          className={buttonClassName('primary', 'md')}
+        >
+          {copy.signInCta}
+        </Link>
       </Card>
     );
   }
@@ -231,11 +240,14 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-black text-white mt-1">{copy.welcomeBack.replace('{name}', () => user.fullName || copy.defaultPilotName)}</h1>
           <p className="text-xs text-slate-400"><span dir="ltr">{user.email}</span> · {copy.verifiedEmailScope}</p>
         </div>
-        <Link href="/book">
-          <Button size="sm" className="whitespace-nowrap">
-            <Plane className="w-4 h-4 -rotate-45" />
-            <span>{copy.bookNextMission}</span>
-          </Button>
+        <Link
+          href={localHref('/book')}
+          data-ui-control="button"
+          data-button-variant="primary"
+          className={buttonClassName('primary', 'sm', 'whitespace-nowrap')}
+        >
+          <Plane className="w-4 h-4 -rotate-45" />
+          <span>{copy.bookNextMission}</span>
         </Link>
       </div>
 
@@ -268,7 +280,14 @@ export default function DashboardPage() {
         ) : upcomingBookings.length === 0 ? (
           <Card className="p-8 text-center space-y-3">
             <p className="text-slate-400 text-sm">{copy.noUpcoming}</p>
-            <Link href="/book"><Button size="sm">{copy.bookCockpitSlot}</Button></Link>
+            <Link
+              href={localHref('/book')}
+              data-ui-control="button"
+              data-button-variant="primary"
+              className={buttonClassName('primary', 'sm')}
+            >
+              {copy.bookCockpitSlot}
+            </Link>
           </Card>
         ) : <div className="space-y-3">{upcomingBookings.map(renderBooking)}</div>}
       </section>

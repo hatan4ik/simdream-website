@@ -132,7 +132,7 @@ Import `test` and `expect` from `tests/support/e2e.ts`, or from the folder's `fi
 
 ## Checking the deployed staging site
 
-The Playwright projects above run against a sandbox build that `playwright.config.ts` starts itself, so they cannot be aimed at staging. To check what a publish actually deployed, run the staging suites in the pinned Playwright Docker image (`mcr.microsoft.com/playwright:v1.65.1-noble`, the same image as the visual baselines). Do not drive a personal browser profile: it carries the owner's cookies and localStorage, is not reproducible, and a long run can freeze it.
+The Playwright projects above run against a sandbox build that `playwright.config.ts` starts itself, so they cannot be aimed at staging. To check what a publish actually deployed, run the staging suites in the pinned Playwright Docker image (`mcr.microsoft.com/playwright:v1.65.1-noble`, matching `package.json` and `scripts/update-visual-baselines.sh` while `@playwright/test` is `^1.65.2`). Do not drive a personal browser profile: it carries the owner's cookies and localStorage, is not reproducible, and a long run can freeze it.
 
 | Command | What it does |
 | --- | --- |

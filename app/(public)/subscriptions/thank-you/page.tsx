@@ -3,12 +3,11 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, Calendar, Phone, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
-import { BrandMark } from '@/components/brand/BrandLogo';
-import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
+import { CheckCircle2, Calendar, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
+import { buttonClassName } from '@/components/ui/Button';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
-import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
+import type { LocalizedRecord } from '@/lib/i18n/translations';
 
 interface ThankYouCopy {
   badge: string;
@@ -95,6 +94,20 @@ const THANK_YOU_COPY: LocalizedRecord<ThankYouCopy> = {
     calendarButton: 'فتح تقويم الطيران',
     dispatchNotice: 'هل تحتاجون لمساعدة في الجدولة؟ قسم العمليات في خدمتكم دائماً.',
   },
+  es: {
+    badge: 'COMPRA CONFIRMADA',
+    title: '¡Bienvenido al Club de Vuelo de Sim Dream!',
+    subtitle:
+      'Tu programa de vuelos en Boeing 737 está confirmado. Tus sesiones incluidas ya están activas y puedes reservar cada una cuando mejor te convenga.',
+    orderRefLabel: 'Referencia del pedido',
+    nextStepsTitle: 'Próximos pasos para tomar los mandos',
+    step1: 'Tu confirmación y tu recibo se han enviado a tu correo electrónico.',
+    step2: 'Programa tu primera sesión de vuelo directamente en el calendario o con Despacho.',
+    step3: 'Cada sesión incluye acompañamiento individual 1 a 1 con un comandante de aerolínea en activo.',
+    dashboardButton: 'Ir a mi Panel de Vuelo',
+    calendarButton: 'Abrir calendario de vuelos',
+    dispatchNotice: '¿Necesitas ayuda o una programación a medida? Despacho está a tu disposición.',
+  },
   de: {
     badge: 'KAUF BESTÄTIGT',
     title: 'Willkommen im Sim Dream Flight Club!',
@@ -114,6 +127,7 @@ const THANK_YOU_COPY: LocalizedRecord<ThankYouCopy> = {
 function ThankYouContent() {
   const searchParams = useSearchParams();
   const { language, isRTL } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const copy = THANK_YOU_COPY[language] || THANK_YOU_COPY.en;
   const planOrderId = searchParams.get('planOrderId') || searchParams.get('orderId');
 
@@ -177,24 +191,30 @@ function ThankYouContent() {
 
         {/* Action Buttons */}
         <div className="pt-4 flex flex-col sm:flex-row gap-3">
-          <Link href="/dashboard" className="flex-1">
-            <Button variant="primary" className="w-full">
-              <span>{copy.dashboardButton}</span>
-              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-            </Button>
+          <Link
+            href={localHref('/dashboard')}
+            data-ui-control="button"
+            data-button-variant="primary"
+            className={buttonClassName('primary', 'md', 'flex-1 w-full')}
+          >
+            <span>{copy.dashboardButton}</span>
+            <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
           </Link>
-          <Link href="/book" className="flex-1">
-            <Button variant="outline" className="w-full">
-              <Calendar className="w-4 h-4" />
-              <span>{copy.calendarButton}</span>
-            </Button>
+          <Link
+            href={localHref('/book')}
+            data-ui-control="button"
+            data-button-variant="outline"
+            className={buttonClassName('outline', 'md', 'flex-1 w-full')}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>{copy.calendarButton}</span>
           </Link>
         </div>
       </div>
 
       <p className="text-center text-xs text-slate-400">
         {copy.dispatchNotice}{' '}
-        <Link href="/contact" className="text-sky-400 underline hover:text-sky-300">
+        <Link href={localHref('/contact')} className="text-sky-400 underline hover:text-sky-300">
           Sim Dream Dispatch
         </Link>
       </p>

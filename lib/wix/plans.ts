@@ -7,7 +7,7 @@ import {
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { isHttpsCheckoutUrl } from './cart-v2-shared';
 import { createWixClient, wixPost } from './client';
-import { isWixConfigured } from './config';
+import { getWixClientId, isWixConfigured } from './config';
 import { WIX_PLAN_IDS, wixPlanIdFor } from './catalog';
 import { PRIMARY_WIX_LANGUAGE, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { Language } from '@/lib/i18n/translations';
@@ -66,7 +66,7 @@ export function resetWixPlansCacheForTests(): void {
  */
 export async function listWixPlans(): Promise<WixPlan[]> {
   if (!isWixConfigured()) return [];
-  const clientId = (process.env.NEXT_PUBLIC_WIX_CLIENT_ID ?? '').trim();
+  const clientId = getWixClientId() ?? '';
   if (cachedWixPlans && cachedWixPlans.clientId === clientId && Date.now() < cachedWixPlans.expiresAtMs) {
     return cachedWixPlans.plans;
   }

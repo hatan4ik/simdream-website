@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { computeRequiredMissionMinutes } from '@/lib/booking/client/slot-selection';
+import { is45MinutePromoDay } from '@/lib/scheduler/kantorovich-engine';
 import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
 import { isoDate } from '@/lib/validation';
@@ -123,6 +124,9 @@ export async function resolveWixBookingCheckout(
   if (!pkg || pkg.category === 'corporate') {
     throw new WixBookingUnavailableError('Select an active consumer or training flight package.');
   }
+  if (input.packageId === 'pkg-promo-45' && !is45MinutePromoDay(input.bookingDate)) {
+    throw new WixBookingUnavailableError('The requested Wix booking slot is no longer available.');
+  }
   const durationMinutes = packageDuration(input.packageId);
   const addonIds = [...new Set(input.addonIds ?? [])];
   if (addonIds.some((id) => !isKnownAddonId(id))) {
@@ -150,24 +154,33 @@ export async function resolveWixBookingCheckout(
   const resourceTypeIds = wixResourceTypeIdsForService(service);
   const dayWindow = { serviceId, fromLocalDate: `${input.bookingDate}T00:00:00`, toLocalDate: `${input.bookingDate}T23:59:59` };
 
-  const [availability, nativeExtended] = await Promise.all([
-    listWixAvailability({ ...dayWindow, includeResourceTypeIds: resourceTypeIds }),
+  const availabilityPromise = listWixAvailability({ ...dayWindow, includeResourceTypeIds: resourceTypeIds });
+  const nativeExtendedPromise =
     availabilityAddOnIds.length > 0
       ? listWixAvailability({ ...dayWindow, includeResourceTypeIds: resourceTypeIds, addOnIds: availabilityAddOnIds })
-      : Promise.resolve(null),
-  ]);
-  // Reuse both the already-fetched base and extended target-service Time Slots so
-  // capacity validation does not issue duplicate availability fetches for the same service.
-  const resolvedOfferedSlots =
+      : Promise.resolve(null);
+  const preloadedBaseSlots = availabilityPromise.then((res) => res.timeSlots);
+  preloadedBaseSlots.catch(() => {});
+  const preloadedExtendedSlots =
+    availabilityAddOnIds.length > 0 ? nativeExtendedPromise.then((res) => res?.timeSlots ?? []) : undefined;
+  preloadedExtendedSlots?.catch(() => {});
+  // Overlap the other representative durations and Bookings Reader inside capacity validation
+  // with the target service Time Slots fetches, while reusing the fetched target-service slots.
+  const resolvedOfferedSlotsPromise =
     availabilityAddOnIds.length > 0
-      ? await getWixCapacityPreservingSlots(input.bookingDate, input.packageId, {
+      ? getWixCapacityPreservingSlots(input.bookingDate, input.packageId, {
           selectedAvailabilityAddOnIds: availabilityAddOnIds,
-          preloadedBaseSelectedTimeSlots: availability.timeSlots,
-          preloadedSelectedTimeSlots: nativeExtended?.timeSlots,
+          preloadedBaseSelectedTimeSlots: preloadedBaseSlots,
+          preloadedSelectedTimeSlots: preloadedExtendedSlots,
         })
-      : await getWixCapacityPreservingSlots(input.bookingDate, input.packageId, {
-          preloadedSelectedTimeSlots: availability.timeSlots,
+      : getWixCapacityPreservingSlots(input.bookingDate, input.packageId, {
+          preloadedSelectedTimeSlots: preloadedBaseSlots,
         });
+  const [availability, nativeExtended, resolvedOfferedSlots] = await Promise.all([
+    availabilityPromise,
+    nativeExtendedPromise,
+    resolvedOfferedSlotsPromise,
+  ]);
 
   // The very list the calendar shows, so the checkout accepts exactly the departures a customer could pick.
   const canonicalSlot = resolvedOfferedSlots.find((slot) => slot.startTime === input.startTime && slot.available);

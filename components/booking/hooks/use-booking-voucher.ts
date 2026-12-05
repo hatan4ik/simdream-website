@@ -184,11 +184,12 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
       setVoucherError(copy.wixBookingAuthorityRequired);
     } catch (err: unknown) {
       // A birthday price needs a usable pilot email before the Wix cart exists, and a slot/draft
-      // refusal (409/503 from /api/wix/bookings/checkout) is a departure error—never disguise it as "code failed".
+      // refusal (409/503 from /api/wix/bookings/checkout or 400/409 pilot/slot validation from Wix
+      // booking/cart creation) is a departure or manifest error—never disguise it as "code failed".
       const needsPilotDetails = err instanceof WixBirthdayClaimContactError;
       const draftPrepareFailure = err instanceof WixDraftPrepareError;
       setVoucherError(
-        draftPrepareFailure
+        draftPrepareFailure && err.message
           ? err.message
           : wixCheckoutCodeKind === 'gift-card'
             ? needsPilotDetails

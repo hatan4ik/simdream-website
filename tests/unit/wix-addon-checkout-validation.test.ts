@@ -95,13 +95,14 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
     expect(result.bookedAddOns).toEqual([{ id: COLD_DARK_WIX_ID, groupId: MISSION_GROUP_ID }]);
     expect(result.availabilityAddOnIds).toEqual([COLD_DARK_WIX_ID]);
     expect(result.nativeAddonIds).toEqual(['addon-cold-dark']);
-    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith('2099-05-10', 'pkg-captain-60', {
-      selectedAvailabilityAddOnIds: [COLD_DARK_WIX_ID],
-      preloadedBaseSelectedTimeSlots: BASE_SLOTS,
-      preloadedSelectedTimeSlots: [
-        { localStartDate: '2099-05-10T09:00:00', localEndDate: '2099-05-10T10:30:00', bookable: true },
-      ],
-    });
+    const [calledDate, calledPackageId, calledOptions] = mocks.getWixCapacityPreservingSlots.mock.calls[0];
+    expect(calledDate).toBe('2099-05-10');
+    expect(calledPackageId).toBe('pkg-captain-60');
+    expect(calledOptions.selectedAvailabilityAddOnIds).toEqual([COLD_DARK_WIX_ID]);
+    await expect(Promise.resolve(calledOptions.preloadedBaseSelectedTimeSlots)).resolves.toEqual(BASE_SLOTS);
+    await expect(Promise.resolve(calledOptions.preloadedSelectedTimeSlots)).resolves.toEqual([
+      { localStartDate: '2099-05-10T09:00:00', localEndDate: '2099-05-10T10:30:00', bookable: true },
+    ]);
   });
 
   it('#12: validates additive native add-on minutes (25m / 40m on 60m) instead of promo tier duration', async () => {
@@ -261,9 +262,10 @@ describe('resolveWixBookingCheckout enforces the upgraded tier own grid (Option 
 
     expect(resolved.slotAvailability.localStartDate).toBe(`${date}T11:30:00`);
     expect(resolved.slotAvailability.localEndDate).toBe(`${date}T13:00:00`);
-    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith(date, 'pkg-ultimate-90', {
-      preloadedSelectedTimeSlots: slots90,
-    });
+    const [calledDate, calledPackageId, calledOptions] = mocks.getWixCapacityPreservingSlots.mock.calls[0];
+    expect(calledDate).toBe(date);
+    expect(calledPackageId).toBe('pkg-ultimate-90');
+    await expect(Promise.resolve(calledOptions.preloadedSelectedTimeSlots)).resolves.toEqual(slots90);
   });
 
   it('rejects a 90m grid departure when Wix does not offer the 90m slot at that time', async () => {

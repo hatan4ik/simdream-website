@@ -2,10 +2,9 @@ export type Language = 'en' | 'he' | 'ru' | 'fr' | 'ar' | 'es' | 'de';
 export type SupportedLanguage = Language;
 
 /**
- * Existing specialist copy may intentionally fall back to English while a new
- * locale is being translated. Customer entry points always use `translations`.
+ * Every customer-facing and specialist copy table ships all 7 supported locales.
  */
-export type LocalizedRecord<T> = Record<Exclude<Language, 'es'>, T> & Partial<Record<'es', T>>;
+export type LocalizedRecord<T> = Record<Language, T>;
 
 export interface LanguageInfo {
   code: Language;

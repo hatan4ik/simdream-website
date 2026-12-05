@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { getBirthdayCheckoutCopy, getBirthdayErrorText, getBirthdayPackageEligibility } from '@/lib/discounts/birthday';
 import { useCustomerDraft } from '@/lib/customer/customer-draft';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useServerBirthdayPricingEnabled } from '../ServerIsraelToday';
 import {
   birthdayDateBounds,
   birthdayStatusKind,
@@ -60,14 +61,17 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
   );
   const [blurred, setBlurred] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [wixBirthdayPricingProviderEnabled, setWixBirthdayPricingProviderEnabled] = useState(false);
+  const serverBirthdayPricingEnabled = useServerBirthdayPricingEnabled();
+  const [fetchedBirthdayPricingEnabled, setFetchedBirthdayPricingEnabled] = useState(false);
 
-  // The provider is configured only on the server. Start fail-closed (the
-  // existing Wix notice), then learn the public capability for this visit.
+  // When rendered inside BookLayout, the server supplies the capability synchronously on
+  // first paint (avoiding the async `/api/offers/capabilities` race). Fall back to the
+  // client fetch only when rendered outside BookLayout (e.g. isolated unit tests).
   useEffect(() => {
+    if (serverBirthdayPricingEnabled !== undefined) return;
     let disposed = false;
     if (!wixAuthoritative || !canUseWixNativeCheckout || isWixSubscriptionRedemption) {
-      setWixBirthdayPricingProviderEnabled(false);
+      setFetchedBirthdayPricingEnabled(false);
       return () => {
         disposed = true;
       };
@@ -85,12 +89,15 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
       })
       .catch(() => false)
       .then((enabled) => {
-        if (!disposed) setWixBirthdayPricingProviderEnabled(enabled);
+        if (!disposed) setFetchedBirthdayPricingEnabled(enabled);
       });
     return () => {
       disposed = true;
     };
-  }, [wixAuthoritative, canUseWixNativeCheckout, isWixSubscriptionRedemption]);
+  }, [serverBirthdayPricingEnabled, wixAuthoritative, canUseWixNativeCheckout, isWixSubscriptionRedemption]);
+
+  const wixBirthdayPricingProviderEnabled =
+    serverBirthdayPricingEnabled ?? fetchedBirthdayPricingEnabled;
 
   const mode = resolveBirthdayPathMode({
     wixAuthoritative,

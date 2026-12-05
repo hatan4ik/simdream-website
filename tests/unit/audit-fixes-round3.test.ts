@@ -146,17 +146,16 @@ describe('Round-3 audit fixes (#1–#10)', () => {
     }
   });
 
-  it('#5: createFixedWindowLimiter supports peek without incrementing and evicts expired buckets', async () => {
+  it('#5: createFixedWindowLimiter enforces fixed-window limits and evicts expired buckets', async () => {
     let nowMs = 1_700_000_000_000;
     const { createFixedWindowLimiter } = await import('@/lib/security/fixed-window-limiter');
     const limiter = createFixedWindowLimiter({ maxBuckets: 2, now: () => nowMs });
     const rule = { scope: 'test-scope', subject: 'a', limit: 2, windowSeconds: 60 };
 
-    expect((await limiter.peek(rule)).allowed).toBe(true);
     expect(limiter.size()).toBe(0);
     expect((await limiter.consume(rule)).allowed).toBe(true);
     expect((await limiter.consume(rule)).allowed).toBe(true);
-    expect((await limiter.peek(rule)).allowed).toBe(false);
+    expect((await limiter.consume(rule)).allowed).toBe(false);
 
     // Advance past window and add new subjects to trigger expiry sweep
     nowMs += 120_000;

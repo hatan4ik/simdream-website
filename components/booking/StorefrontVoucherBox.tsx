@@ -5,14 +5,6 @@ import { VoucherRedeem } from './VoucherRedeem';
 
 interface StorefrontVoucherBoxProps {
   voucher?: BookingVoucher;
-  voucherCode: string;
-  onChangeVoucherCode: (value: string) => void;
-  voucherDiscount: number;
-  voucherError: string;
-  voucherSuccess: string;
-  isVerifyingVoucher: boolean;
-  onVerifyVoucher: () => void;
-  onRemoveVoucher?: () => void;
 }
 
 /** Express Shop voucher box: delegates to the shared `VoucherRedeem` component in compact mode. */

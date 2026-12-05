@@ -4,15 +4,24 @@ import { connection } from 'next/server';
 import { ServerIsraelTodayProvider } from '@/components/booking/ServerIsraelToday';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { buildPageMetadata } from '@/lib/seo/seo-config';
+import { isWixBirthdayPricingProviderEnabled } from '@/lib/wix/birthday-pricing-config';
 
 export const metadata: Metadata = buildPageMetadata('book');
 
 /**
- * Supplies Israel's date for the first HTML so `/book` paints its calendar before any script loads.
- * `connection()` makes the reading per request: a prerender must never freeze a build-time date here.
+ * Supplies Israel's date and Wix birthday pricing capability for the first HTML so `/book` paints
+ * its calendar and birthday banner state before any script loads. `connection()` makes the reading
+ * per request: a prerender must never freeze a build-time date or flag here.
  * Live departures are not read here; the browser fetches `/api/slots`, uncached, after hydration.
  */
 export default async function BookLayout({ children }: { children: React.ReactNode }) {
   await connection();
-  return <ServerIsraelTodayProvider value={israelToday()}>{children}</ServerIsraelTodayProvider>;
+  return (
+    <ServerIsraelTodayProvider
+      value={israelToday()}
+      birthdayDiscountEnabled={isWixBirthdayPricingProviderEnabled()}
+    >
+      {children}
+    </ServerIsraelTodayProvider>
+  );
 }

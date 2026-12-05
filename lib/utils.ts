@@ -39,32 +39,6 @@ export function formatCurrency(amount: number, currency: 'ILS' | 'USD' = 'ILS'):
   }).format(rounded).replace('ILS', '₪');
 }
 
-function cryptographicallyRandomToken(length: number): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  if (!globalThis.crypto?.getRandomValues) {
-    throw new Error('Secure random number generation is unavailable.');
-  }
-  const values = new Uint32Array(length);
-  globalThis.crypto.getRandomValues(values);
-  return Array.from(values, (value) => chars[value % chars.length]).join('');
-}
-
-/** Capability-style booking reference; do not make this short or guessable. */
-export function generateBookingReference(): string {
-  return `SD-737-${cryptographicallyRandomToken(16)}`;
-}
-
-export function generateVoucherCode(): string {
-  return `SD-VOUCH-${cryptographicallyRandomToken(18)}`;
-}
-
-export function formatLocalYMD(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 /**
  * Adds calendar days to a YYYY-MM-DD date. Pure calendar arithmetic: parsing the string
  * as an instant and adding 24h steps breaks west of UTC and across DST changes.

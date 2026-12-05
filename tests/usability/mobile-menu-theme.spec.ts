@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, expectThemeApplied, preferLanguage, preferTheme, type Language, type UiTheme } from '../support/e2e';
 import { WCAG_A_AA_TAGS } from '../a11y/support/axe-baseline';
 import { test } from './support/fixtures';
+import { waitUntilInteractive } from '../e2e/pages/hydration';
 import { measureSurfaceContrast } from './support/contrast';
 import { expectLanguageRendered, freezeCssMotion, gotoSettled, isolateFromThirdParties } from './support/page';
 
@@ -43,7 +44,9 @@ async function openMobileMenu(page: Page): Promise<void> {
   // The Russian header currently pushes the menu button past the right edge of a 390px screen, where
   // Playwright's actionability check refuses to click it. Dispatching the click opens the menu exactly as
   // the button's handler does, and keeps this spec about the panel's colours rather than that layout.
-  await page.locator('[data-mobile-menu-trigger]').dispatchEvent('click');
+  const trigger = page.locator('[data-mobile-menu-trigger]');
+  await waitUntilInteractive(trigger);
+  await trigger.dispatchEvent('click');
   const panel = page.locator('#mobile-navigation');
   await expect(panel).toBeVisible();
   // Open the About disclosure too so its four links are measured with the rest.
