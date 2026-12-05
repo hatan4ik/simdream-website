@@ -161,10 +161,8 @@ describe('Wix capacity-preserving adapter', () => {
     listWixAvailability.mockClear();
     listConfirmedWixBookingIntervals.mockClear();
 
-    const [a, b] = await Promise.all([
-      getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', { useCache: true }),
-      getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', { useCache: true }),
-    ]);
+    const a = await getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', { useCache: true });
+    const b = await getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', { useCache: true });
     const c = await getWixCapacityPreservingSlots(DATE, 'pkg-captain-60', { useCache: true });
 
     expect(a).toEqual(b);

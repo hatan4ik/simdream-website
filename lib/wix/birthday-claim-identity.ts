@@ -43,12 +43,12 @@ function contactCandidates(contactDetails: WixPricingContactDetails): string[] {
   if (digits) {
     candidates.add(digits);
     candidates.add(`phone:${digits}`);
-    // An Israeli number matches in its international (972…) and its local (0…) form.
+    // An Israeli number (9-digit landline or 10-digit mobile) matches in its international (972…) and local (0…) form.
     if (digits.startsWith('972') && digits.length >= 11) {
       const local = `0${digits.slice(3)}`;
       candidates.add(local);
       candidates.add(`phone:${local}`);
-    } else if (digits.startsWith('0') && digits.length === 10) {
+    } else if (digits.startsWith('0') && (digits.length === 9 || digits.length === 10)) {
       const intl = `972${digits.slice(1)}`;
       candidates.add(intl);
       candidates.add(`phone:${intl}`);

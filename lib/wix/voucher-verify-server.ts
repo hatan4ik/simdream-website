@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
   getManagedWixAppAuthEpoch,
   getManagedWixAppCredentials,
@@ -185,7 +185,6 @@ async function lookupWixGiftCard(normalizedCode: string, nowMs: number): Promise
 type WixCouponRecord = z.infer<typeof couponsQueryResponseSchema>['coupons'][number];
 
 let couponCatalogCache: { epoch: number; expiresAtMs: number; coupons: WixCouponRecord[] } | null = null;
-let inFlightCouponCatalog: { epoch: number; promise: Promise<WixCouponRecord[]> } | null = null;
 
 async function fetchAllWixCoupons(): Promise<WixCouponRecord[]> {
   const epoch = getManagedWixAppAuthEpoch();
@@ -193,42 +192,46 @@ async function fetchAllWixCoupons(): Promise<WixCouponRecord[]> {
   if (couponCatalogCache && couponCatalogCache.epoch === epoch && nowRealMs < couponCatalogCache.expiresAtMs) {
     return couponCatalogCache.coupons;
   }
-  if (inFlightCouponCatalog && inFlightCouponCatalog.epoch === epoch) {
-    return inFlightCouponCatalog.promise;
-  }
 
-  const loadPromise = (async () => {
-    const allCoupons: WixCouponRecord[] = [];
-    let offset = 0;
-    for (let page = 0; page < MAX_COUPON_PAGES; page += 1) {
-      const response = await postReadOnlyWixJson(COUPONS_QUERY_URL, {
-        query: { paging: { limit: COUPON_PAGE_LIMIT, offset } },
-      });
-      if (!response.ok) {
-        throw new WixVoucherVerifyUnavailableError(`Wix Coupons query returned HTTP ${response.status}.`, response.status);
-      }
-      const parsed = couponsQueryResponseSchema.parse(await response.json());
-      allCoupons.push(...parsed.coupons);
-      offset += parsed.coupons.length;
-      if (parsed.coupons.length < COUPON_PAGE_LIMIT) break;
-      if (typeof parsed.totalResults === 'number' && offset >= parsed.totalResults) break;
+  const allCoupons: WixCouponRecord[] = [];
+  let offset = 0;
+  const startedAt = Date.now();
+  let completed = false;
+  for (let page = 0; page < MAX_COUPON_PAGES; page += 1) {
+    if (Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) {
+      throw new WixVoucherVerifyUnavailableError(
+        `Wix Coupons query took longer than ${AVAILABILITY_TOTAL_TIMEOUT_MS} ms across its pages.`,
+        504
+      );
     }
+    const response = await postReadOnlyWixJson(COUPONS_QUERY_URL, {
+      query: { paging: { limit: COUPON_PAGE_LIMIT, offset } },
+    });
+    if (!response.ok) {
+      throw new WixVoucherVerifyUnavailableError(`Wix Coupons query returned HTTP ${response.status}.`, response.status);
+    }
+    const parsed = couponsQueryResponseSchema.parse(await response.json());
+    allCoupons.push(...parsed.coupons);
+    offset += parsed.coupons.length;
+    if (parsed.coupons.length < COUPON_PAGE_LIMIT || (typeof parsed.totalResults === 'number' && offset >= parsed.totalResults)) {
+      completed = true;
+      break;
+    }
+  }
+  if (!completed) {
+    throw new WixVoucherVerifyUnavailableError(
+      `Wix Coupons query exceeded the safe ${MAX_COUPON_PAGES}-page catalog limit.`,
+      502
+    );
+  }
+  if (getManagedWixAppAuthEpoch() === epoch) {
     couponCatalogCache = {
-      epoch: getManagedWixAppAuthEpoch(),
+      epoch,
       expiresAtMs: Date.now() + COUPON_CACHE_TTL_MS,
       coupons: allCoupons,
     };
-    return allCoupons;
-  })();
-
-  inFlightCouponCatalog = { epoch, promise: loadPromise };
-  try {
-    return await loadPromise;
-  } finally {
-    if (inFlightCouponCatalog?.promise === loadPromise) {
-      inFlightCouponCatalog = null;
-    }
   }
+  return allCoupons;
 }
 
 async function lookupWixCoupon(normalizedCode: string, nowMs: number): Promise<VerifiedVoucherOrCodeResult | null> {

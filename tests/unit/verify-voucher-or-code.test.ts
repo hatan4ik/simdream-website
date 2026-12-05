@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
-import { resetWixCheckoutStartFallbackForTests } from '@/lib/wix/checkout-start-throttle';
 import { verifyWixVoucherOrCouponCode, WixVoucherVerifyUnavailableError } from '@/lib/wix/voucher-verify-server';
 
 const OAUTH_TOKEN_URL = 'https://www.wixapis.com/oauth2/token';
@@ -18,7 +17,6 @@ function stubManagedAppEnv() {
 beforeEach(() => {
   resetManagedWixAppAuthForTests();
   resetInMemoryRateLimitsForTests();
-  resetWixCheckoutStartFallbackForTests();
 });
 
 afterEach(() => {
@@ -286,7 +284,7 @@ describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
 
     stubManagedAppEnv();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('not-json', { status: 200 })));
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new TypeError('network down')));
     const unexpectedError = await POST(makeReq());
     expect(unexpectedError.status).toBe(503);
     expect(errorSpy).toHaveBeenCalled();

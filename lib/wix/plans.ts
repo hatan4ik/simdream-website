@@ -52,12 +52,24 @@ const queryPlansResponseSchema = z
   })
   .loose();
 
+const WIX_PLANS_CACHE_TTL_MS = 5 * 60 * 1_000;
+let cachedWixPlans: { clientId: string; expiresAtMs: number; plans: WixPlan[] } | null = null;
+
+/** Test seam: clears the per-isolate Wix pricing plans cache. */
+export function resetWixPlansCacheForTests(): void {
+  cachedWixPlans = null;
+}
+
 /**
- * List public pricing plans from Wix Plans V3 REST endpoint.
+ * List public pricing plans from Wix Plans V3 REST endpoint (5-minute plain-value cache per isolate).
  * Returns empty array if Wix is not configured or in case of error.
  */
 export async function listWixPlans(): Promise<WixPlan[]> {
   if (!isWixConfigured()) return [];
+  const clientId = (process.env.NEXT_PUBLIC_WIX_CLIENT_ID ?? '').trim();
+  if (cachedWixPlans && cachedWixPlans.clientId === clientId && Date.now() < cachedWixPlans.expiresAtMs) {
+    return cachedWixPlans.plans;
+  }
   try {
     const raw = await wixPost<unknown>(
       'https://www.wixapis.com/pricing-plans/v3/plans/query',
@@ -65,7 +77,11 @@ export async function listWixPlans(): Promise<WixPlan[]> {
       { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
     );
     const parsed = queryPlansResponseSchema.safeParse(raw);
-    return parsed.success ? parsed.data.plans : [];
+    const plans = parsed.success ? parsed.data.plans : [];
+    if (parsed.success && plans.length > 0) {
+      cachedWixPlans = { clientId, expiresAtMs: Date.now() + WIX_PLANS_CACHE_TTL_MS, plans };
+    }
+    return plans;
   } catch (err) {
     console.warn('[wix:plans] Failed to query Wix plans:', err);
     return [];

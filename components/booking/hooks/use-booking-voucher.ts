@@ -23,8 +23,6 @@ interface UseBookingVoucherArgs {
   canUseWixNativeCheckout: boolean;
   /** Wix pricing-provider birthday reduction and a coupon are deliberately non-stackable. */
   birthdayDiscountApplied: boolean;
-  /** Preserved for caller compatibility; Wix calculates live cart totals. */
-  subtotalIls: number;
   pilotName: string;
   pilotEmail: string;
   pilotPhone: string;

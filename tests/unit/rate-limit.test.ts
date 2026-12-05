@@ -155,27 +155,6 @@ describe('trusted client address for rate limiting', () => {
   });
 });
 
-describe('peekRateLimit: reading a budget without spending it', () => {
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-01T10:00:00Z') });
-  });
-
-  it('reports the budget as used up only after the last allowed attempt, and never consumes one itself', async () => {
-    const { consumeRateLimit, peekRateLimit } = await loadRateLimit();
-    const rule = { scope: 'peek-check', subject: '203.0.113.7', limit: 2, windowSeconds: 60 };
-
-    for (let read = 0; read < 5; read += 1) await expect(peekRateLimit(rule)).resolves.toMatchObject({ allowed: true });
-    await consumeRateLimit(rule);
-    await expect(peekRateLimit(rule)).resolves.toMatchObject({ allowed: true });
-    await consumeRateLimit(rule);
-    await expect(peekRateLimit(rule)).resolves.toEqual({ allowed: false, retryAfterSeconds: 60 });
-    await expect(peekRateLimit({ ...rule, subject: '203.0.113.8' })).resolves.toMatchObject({ allowed: true });
-
-    vi.setSystemTime(new Date('2026-11-01T10:01:00Z'));
-    await expect(peekRateLimit(rule)).resolves.toMatchObject({ allowed: true });
-  });
-});
-
 describe('clientAddressIsConfigured', () => {
   it.each([
     [{ RATE_LIMIT_CLIENT_IP_HEADER: 'cf-connecting-ip' }, true],

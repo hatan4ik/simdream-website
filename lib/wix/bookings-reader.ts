@@ -2,7 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { israelOffsetMs } from '@/lib/scheduler/israel-clock';
 import { addDaysToYmd } from '@/lib/utils';
 import { isoDate } from '@/lib/validation';
@@ -86,19 +86,23 @@ export function hasWixBookingsReaderCredentials(): boolean {
   return Boolean((process.env.WIX_BOOKINGS_READ_API_KEY?.trim() && getWixSiteId()) || getManagedWixAppCredentials());
 }
 
-/**
- * Queries Wix Bookings Reader V2 `extended-bookings/query` across cursor pages
- * (bounded by `maxPages`) with read deadline and 401 refresh.
- */
-export async function queryWixExtendedBookings(
+async function paginateBookingsReader<T>(
   filter: Record<string, unknown>,
-  limit = PAGE_LIMIT,
-  maxPages = 10
-): Promise<{ extendedBookings: unknown[] }> {
-  const extendedBookings: unknown[] = [];
+  limit: number,
+  maxPages: number,
+  parsePage: (json: unknown) => { items: T[]; hasNext: boolean; nextCursor?: string }
+): Promise<T[]> {
+  const results: T[] = [];
   let cursor: string | undefined;
+  const startedAt = Date.now();
 
   for (let page = 0; page < maxPages; page += 1) {
+    if (Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) {
+      throw new WixBookingsReaderError(
+        `Wix Bookings Reader took longer than ${AVAILABILITY_TOTAL_TIMEOUT_MS} ms across its pages.`,
+        504
+      );
+    }
     const body = cursor
       ? { query: { cursorPaging: { limit, cursor } } }
       : { query: { filter, cursorPaging: { limit } } };
@@ -106,19 +110,38 @@ export async function queryWixExtendedBookings(
     if (!response.ok) {
       throw new WixBookingsReaderError(`Wix Bookings Reader returned HTTP ${response.status}.`, response.status);
     }
-    const payload = (await response.json()) as {
-      extendedBookings?: unknown[];
-      pagingMetadata?: { hasNext?: boolean; cursors?: { next?: string } };
-    };
-    if (Array.isArray(payload.extendedBookings)) {
-      extendedBookings.push(...payload.extendedBookings);
+    const { items, hasNext, nextCursor } = parsePage(await response.json());
+    results.push(...items);
+    if (!hasNext) return results;
+    if (!nextCursor) {
+      throw new WixBookingsReaderError('Wix Bookings Reader reported another page without a cursor.', 502);
     }
-    if (!payload.pagingMetadata?.hasNext) break;
-    const nextCursor = payload.pagingMetadata.cursors?.next;
-    if (!nextCursor) break;
     cursor = nextCursor;
   }
 
+  throw new WixBookingsReaderError(`Wix Bookings Reader exceeded the safe ${maxPages}-page read limit.`, 502);
+}
+
+/**
+ * Queries Wix Bookings Reader V2 `extended-bookings/query` across cursor pages
+ * with total deadline, missing-cursor / page-limit fail-closed checks, and 401 refresh.
+ */
+export async function queryWixExtendedBookings(
+  filter: Record<string, unknown>,
+  limit = PAGE_LIMIT,
+  maxPages = 10
+): Promise<{ extendedBookings: unknown[] }> {
+  const extendedBookings = await paginateBookingsReader<unknown>(filter, limit, maxPages, (json) => {
+    const payload = json as {
+      extendedBookings?: unknown[];
+      pagingMetadata?: { hasNext?: boolean; cursors?: { next?: string } };
+    };
+    return {
+      items: Array.isArray(payload.extendedBookings) ? payload.extendedBookings : [],
+      hasNext: Boolean(payload.pagingMetadata?.hasNext),
+      nextCursor: payload.pagingMetadata?.cursors?.next,
+    };
+  });
   return { extendedBookings };
 }
 
@@ -254,29 +277,17 @@ export async function listConfirmedWixBookingIntervals(
   // Fail closed before issuing any paging loop when no valid server credentials exist.
   await resolveBookingsReaderAuth();
 
-  const intervals: WixConfirmedBookingInterval[] = [];
-  let cursor: string | undefined;
-
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const body = cursor
-      ? { query: { cursorPaging: { limit: PAGE_LIMIT, cursor } } }
-      : {
-          query: {
-            filter: dayStartFilter(date, options.includePreviousDay === true),
-            cursorPaging: { limit: PAGE_LIMIT },
-          },
-        };
-    const response = await postBookingsReaderPage(body);
-    if (!response.ok) throw new WixBookingsReaderError(`Wix Bookings Reader returned HTTP ${response.status}.`, response.status);
-
-    const parsed = bookingReaderResponseSchema.parse(await response.json());
-    intervals.push(...capacityProjection(parsed));
-    if (!parsed.pagingMetadata?.hasNext) return intervals;
-    cursor = parsed.pagingMetadata.cursors?.next;
-    if (!cursor) {
-      throw new WixBookingsReaderError('Wix Bookings Reader reported another page without a cursor.', 502);
+  return paginateBookingsReader<WixConfirmedBookingInterval>(
+    dayStartFilter(date, options.includePreviousDay === true),
+    PAGE_LIMIT,
+    MAX_PAGES,
+    (json) => {
+      const parsed = bookingReaderResponseSchema.parse(json);
+      return {
+        items: capacityProjection(parsed),
+        hasNext: Boolean(parsed.pagingMetadata?.hasNext),
+        nextCursor: parsed.pagingMetadata?.cursors?.next,
+      };
     }
-  }
-
-  throw new WixBookingsReaderError(`Wix Bookings Reader exceeded the safe ${MAX_PAGES}-page capacity-read limit.`, 502);
+  );
 }

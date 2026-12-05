@@ -8,6 +8,7 @@ import {
 } from '@/lib/wix/catalog';
 import {
   listWixPlans,
+  resetWixPlansCacheForTests,
   resolveWixPlanId,
   createPlanCheckoutUrl,
   wixPlanSchema,
@@ -34,6 +35,7 @@ describe('Wix Pricing Plans schema & resolution', () => {
   const originalClientId = process.env.NEXT_PUBLIC_WIX_CLIENT_ID;
 
   beforeEach(() => {
+    resetWixPlansCacheForTests();
     process.env.NEXT_PUBLIC_WIX_CLIENT_ID = 'test-client-id';
   });
 

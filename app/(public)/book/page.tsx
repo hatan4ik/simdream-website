@@ -77,7 +77,6 @@ function BookContent() {
     selectedDate,
     selectedSlot,
     pilot,
-    experienceLevel: selection.experienceLevel,
     selectedAddons,
     addons: selection.scopedAddons,
     upgradePromo,
@@ -94,7 +93,6 @@ function BookContent() {
     birthdayDiscountApplied: extras.birthday.discountIls > 0,
     onSlotMissing: () => setCurrentStep(STEP_DATE_SLOT),
     extraValidation: extras.validate,
-    extraPayload: extras.payload,
     wixCartNote: extras.wixCartNote,
   });
   const addonControls = useAddonControls({

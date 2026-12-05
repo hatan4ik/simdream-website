@@ -10,7 +10,6 @@ import {
 } from '@/lib/wix/gift-cards';
 import * as clientModule from '@/lib/wix/client';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
-import { resetWixCheckoutStartFallbackForTests } from '@/lib/wix/checkout-start-throttle';
 
 describe('Wix Gift Cards catalog & checkout integration', () => {
   const originalClientId = process.env.NEXT_PUBLIC_WIX_CLIENT_ID;
@@ -18,7 +17,6 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_WIX_CLIENT_ID = 'e03e8493-b29e-4681-9a76-30685ff52096';
     resetInMemoryRateLimitsForTests();
-    resetWixCheckoutStartFallbackForTests();
     resetWixGiftCardProductsCacheForTests();
   });
 

@@ -1,9 +1,8 @@
 'use client';
 
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import confetti from 'canvas-confetti';
 import { CheckCircle2, MapPin } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
 import { buttonClassName } from '@/components/ui/Button';
@@ -27,13 +26,6 @@ function BookingSuccessContent() {
   const searchParams = useSearchParams();
   const { t, language } = useLanguage();
   const bookingReference = searchParams.get('ref')?.trim() || '';
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
-    void confetti({ particleCount: 70, spread: 60, origin: { y: 0.65 } });
-  }, []);
 
   return (
     <div className="flex-1 w-full min-w-0 py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-10 text-center">

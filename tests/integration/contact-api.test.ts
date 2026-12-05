@@ -127,10 +127,10 @@ describe('POST /api/contact', () => {
     expect(throttled.response.headers.get('retry-after')).toBe('321');
     expect(throttled.sendContactInquiryEmail).not.toHaveBeenCalled();
 
-    // Wix Managed Hosting (no Supabase durable limiter): falls back to bounded in-process counting and delivers.
+    // Without a separate fallback limiter, consumeRateLimit errors fail closed with 503.
     const unavailable = await submitContact(contactInquiry, { rateFailure: 'unavailable' });
-    expect(unavailable.response.status).toBe(202);
-    expect(unavailable.sendContactInquiryEmail).toHaveBeenCalledTimes(1);
+    expect(unavailable.response.status).toBe(503);
+    expect(unavailable.sendContactInquiryEmail).not.toHaveBeenCalled();
 
     const unexpectedFailure = await submitContact(contactInquiry, { rateFailure: 'unexpected' });
     expect(unexpectedFailure.response.status).toBe(503);

@@ -138,6 +138,11 @@ export default function DashboardPage() {
         const response = await fetch('/api/my-bookings', { headers, cache: 'no-store' });
         const data = await response.json().catch(() => null);
         if (!response.ok) {
+          if (response.status === 401 && isWixBrowserClientConfigured()) {
+            const { clearWixMemberSession, notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
+            clearWixMemberSession();
+            notifyWixMemberSessionChanged();
+          }
           if (active) {
             setBookings([]);
             setLoadError(apiErrorKey(BOOKINGS_API_ERRORS, data?.error, 'loadFailed'));

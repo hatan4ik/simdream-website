@@ -2,7 +2,6 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shouldUseSharedRateLimit } from '@/lib/security/client-address';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
-import { resetWixCheckoutStartFallbackForTests } from '@/lib/wix/checkout-start-throttle';
 import {
   resetWixGiftCardProductsCacheForTests,
   resolveWixGiftCardVariant,
@@ -15,7 +14,6 @@ import * as refundNotify from '@/lib/refund/refund-notify';
 describe('Round-8 audit fixes (#0–#11)', () => {
   beforeEach(() => {
     resetInMemoryRateLimitsForTests();
-    resetWixCheckoutStartFallbackForTests();
     resetWixGiftCardProductsCacheForTests();
     resetRefundRequestsForTests();
   });

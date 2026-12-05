@@ -79,10 +79,11 @@ export default async function PostCatchAllPage({ params }: PostCatchAllPageProps
       }
     }
 
-    const [post, corpus] = await Promise.all([getCachedBlogPost(slug, 'he'), loadBlogPosts()]);
+    const post = await getCachedBlogPost(slug, 'he');
     if (!post) {
       notFound();
     }
+    const corpus = await loadBlogPosts();
     return <BlogPostPageView post={post} corpus={corpus} />;
   }
 
@@ -104,13 +105,11 @@ export default async function PostCatchAllPage({ params }: PostCatchAllPageProps
       }
     }
 
-    const [post, localizedCorpus] = await Promise.all([
-      getCachedBlogPost(slug!, lang),
-      listWixBlogPosts({ language: lang }),
-    ]);
+    const post = await getCachedBlogPost(slug!, lang);
     if (!post) {
       notFound();
     }
+    const localizedCorpus = await listWixBlogPosts({ language: lang });
     const corpus = localizedCorpus.length > 0 ? localizedCorpus : await loadBlogPosts();
     return <BlogPostPageView post={post} corpus={corpus} />;
   }

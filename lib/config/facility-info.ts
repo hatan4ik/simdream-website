@@ -140,6 +140,44 @@ export function getLiveFacilityStatus(now: Date = new Date()): LiveFacilityStatu
   }
 }
 
+export function formatFacilityStatusHeadline(liveStatus: LiveFacilityStatus, language: string): string {
+  switch (language) {
+    case 'he':
+      return liveStatus.statusHeadlineHe;
+    case 'ru':
+      return liveStatus.isOpen ? 'ОТКРЫТО • По предварительной записи' : 'ЗАКРЫТО • Бронирование 24/7';
+    case 'fr':
+      return liveStatus.isOpen ? 'OUVERT • Sur réservation préalable' : 'FERMÉ • Réservation en ligne 24/7';
+    case 'ar':
+      return liveStatus.isOpen ? 'مفتوح ويعمل • بالحجز المسبق' : 'مغلق حالياً • الحجز الإلكتروني متاح 24/7';
+    case 'es':
+      return liveStatus.isOpen ? 'ABIERTO • Con reserva previa' : 'CERRADO • Reservas en línea 24/7';
+    case 'de':
+      return liveStatus.isOpen ? 'GEÖFFNET • Mit vorheriger Buchung' : 'GESCHLOSSEN • Online-Buchung 24/7';
+    default:
+      return liveStatus.statusHeadlineEn;
+  }
+}
+
+export function formatFacilityStatusSubline(liveStatus: LiveFacilityStatus, language: string): string {
+  switch (language) {
+    case 'he':
+      return liveStatus.statusSublineHe;
+    case 'ru':
+      return `Время в Тель-Авиве: ${liveStatus.israelTimeFormatted} IST • Онлайн-бронирование 24/7`;
+    case 'fr':
+      return `Heure de Tel-Aviv : ${liveStatus.israelTimeFormatted} IST • Réservation en ligne 24/7`;
+    case 'ar':
+      return `توقيت تل أبيب: ${liveStatus.israelTimeFormatted} IST • الحجز الإلكتروني متاح 24/7`;
+    case 'es':
+      return `Hora de Tel Aviv: ${liveStatus.israelTimeFormatted} IST • Reservas en línea 24/7`;
+    case 'de':
+      return `Ortszeit Tel Aviv: ${liveStatus.israelTimeFormatted} IST • Online-Buchung 24/7`;
+    default:
+      return liveStatus.statusSublineEn;
+  }
+}
+
 export interface RouteOriginPreset {
   id: string;
   labelEn: string;

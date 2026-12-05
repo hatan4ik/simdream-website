@@ -18,7 +18,6 @@ vi.mock('@/lib/wix', () => ({
 
 import { GET } from '@/app/api/slots/route';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
-import { resetWixCheckoutStartFallbackForTests } from '@/lib/wix/checkout-start-throttle';
 
 function request(query: string, headers: Record<string, string> = {}) {
   return new Request(`https://simdream.example.test/api/slots?date=${israelToday()}&${query}`, { headers });
@@ -29,7 +28,6 @@ beforeEach(() => {
   mocks.getWixCapacityPreservingSlots.mockReset();
   mocks.getWixCapacityPreservingSlotsWithSummary.mockReset();
   resetInMemoryRateLimitsForTests();
-  resetWixCheckoutStartFallbackForTests();
 });
 
 describe('GET /api/slots package-specific Wix authority', () => {
@@ -163,7 +161,7 @@ describe('GET /api/slots package-specific Wix authority', () => {
 
   it('throttles excessive Wix-mode GET /api/slots bursts from one client address', async () => {
     mocks.getWixCapacityPreservingSlots.mockResolvedValue([]);
-    for (let i = 0; i < 120; i += 1) {
+    for (let i = 0; i < 25; i += 1) {
       expect((await GET(request('packageId=pkg-captain-60&duration=60', { 'x-forwarded-for': '203.0.113.55' }))).status).toBe(200);
     }
     const throttled = await GET(request('packageId=pkg-captain-60&duration=60', { 'x-forwarded-for': '203.0.113.55' }));

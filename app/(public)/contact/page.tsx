@@ -25,6 +25,8 @@ import { useDispatchInquiryForm } from '@/components/contact/use-dispatch-inquir
 import { useLanguage, SupportedLanguage } from '@/lib/i18n/language-context';
 import {
   FACILITY_INFO,
+  formatFacilityStatusHeadline,
+  formatFacilityStatusSubline,
   ROUTE_ORIGIN_PRESETS,
   RouteOriginPreset,
 } from '@/lib/config/facility-info';
@@ -194,29 +196,8 @@ export default function ContactPage() {
   // Live Israel Time & Facility Open/Closed Status (browser-only; null until mounted)
   const liveStatus = useLiveFacilityStatus(30_000);
 
-  const liveStatusHeadline = !liveStatus
-    ? ''
-    : language === 'he'
-      ? liveStatus.statusHeadlineHe
-      : language === 'ru'
-      ? (liveStatus.isOpen ? 'ОТКРЫТО • По предварительной записи' : 'СЕЙЧАС ЗАКРЫТО • Бронирование 24/7')
-      : language === 'fr'
-      ? (liveStatus.isOpen ? 'OUVERT • Sur réservation préalable' : 'ACTUELLEMENT FERMÉ • Réservation 24/7')
-      : language === 'ar'
-      ? (liveStatus.isOpen ? 'مفتوح ويعمل • يتطلب حجزاً مسبقاً' : 'مغلق حالياً • الحجز الإلكتروني متاح 24/7')
-      : liveStatus.statusHeadlineEn;
-
-  const liveStatusSubline = !liveStatus
-    ? ''
-    : language === 'he'
-      ? liveStatus.statusSublineHe
-      : language === 'ru'
-      ? `Время в Тель-Авиве: ${liveStatus.israelTimeFormatted} IST • Онлайн-бронирование 24/7`
-      : language === 'fr'
-      ? `Heure de Tel-Aviv : ${liveStatus.israelTimeFormatted} IST • Réservation en ligne 24/7`
-      : language === 'ar'
-      ? `توقيت تل أبيب: ${liveStatus.israelTimeFormatted} IST • الحجز الإلكتروني متاح 24/7`
-      : liveStatus.statusSublineEn;
+  const liveStatusHeadline = liveStatus ? formatFacilityStatusHeadline(liveStatus, language) : '';
+  const liveStatusSubline = liveStatus ? formatFacilityStatusSubline(liveStatus, language) : '';
 
   // Dynamic Arrival & Route Calculator State
   const [selectedPresetId, setSelectedPresetId] = useState<string>('yehudit-lrt');

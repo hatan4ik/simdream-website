@@ -388,6 +388,18 @@ describe('Wix checkout cart operations', () => {
       giftCardCreditIls: 400,
       totalIls: 500,
     });
+
+    wix.applyWixCoupon.mockResolvedValue({
+      couponId: 'c100',
+      percentageOff: 100,
+      price: { discountIls: 690, totalIls: 0 },
+    });
+    const zeroAfterCoupon = await applyCouponToDraft(
+      { ...DRAFT, giftCardId: 'g1', giftCardObfuscatedCode: '****K98D', giftCardCreditIls: 500, totalIls: 190 },
+      '100-OFF'
+    );
+    expect(zeroAfterCoupon.kind).toBe('applied');
+    expect(zeroAfterCoupon.draft.giftCardCreditIls).toBe(0);
   });
 
   it('returns the Wix-hosted payment URL of the draft cart', async () => {

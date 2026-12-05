@@ -237,9 +237,20 @@ export async function calculateWixBookingPrice(
     };
   }
 
-  // Birthday claim: the issuer has already checked the full birthday and age.
-  // The price helper owns the policy percentage and exact whole-shekel rounding.
-  const discountPercent = (claim.discountPercent ?? getBirthdayDiscountPercent(packageId)) as PromotionDiscountPercent;
+  // Birthday claim: enforce package eligibility and policy cap server-side so a stale or
+  // mis-minted claim can never discount an ineligible package or exceed the 10%/15% policy cap.
+  const policyPercent = getBirthdayDiscountPercent(packageId);
+  if (!isBirthdayDiscountApplicablePackage(packageId) || policyPercent <= 0) {
+    return {
+      ok: true,
+      calculatedPrice: basePriceIls,
+      birthdayApplied: false,
+      discountApplied: false,
+      discountPercent: 0,
+      promoKind: 'birthday',
+    };
+  }
+  const discountPercent = Math.min(claim.discountPercent ?? policyPercent, policyPercent) as PromotionDiscountPercent;
   const price = applyBirthdayDiscount(basePriceIls, discountPercent);
   return {
     ok: true,

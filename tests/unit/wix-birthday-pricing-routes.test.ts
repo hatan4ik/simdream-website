@@ -51,7 +51,6 @@ import {
 } from '@/lib/booking/client/wix-birthday-claim';
 import { parseWixBirthdayClaimRequest } from '@/lib/wix/birthday-claim-request';
 import { RateLimitUnavailableError } from '@/lib/security/rate-limit';
-import { resetBirthdayClaimFallbackForTests } from '@/lib/wix/birthday-claim-throttle';
 import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 
 const config = {
@@ -79,7 +78,6 @@ beforeEach(() => {
   vi.resetAllMocks();
   limiter.consume.mockImplementation((rule: RateLimitRule) => limiter.actual!.consumeRateLimit(rule));
   limiter.actual!.resetInMemoryRateLimitsForTests();
-  resetBirthdayClaimFallbackForTests();
   pricing.getConfig.mockReturnValue(config);
   pricing.issueClaim.mockResolvedValue(ISSUED);
   pricing.wixAvailability.mockReturnValue(false);
@@ -197,20 +195,12 @@ describe('POST /api/wix/birthday/claim issuance limits', () => {
     expect((await issueClaim(requests[60]!)).status).toBe(429);
   });
 
-  it('keeps issuing on a bounded in-process limit when the limiter store is unavailable', async () => {
+  it('fails closed with 503 when the limiter throws RateLimitUnavailableError', async () => {
     limiter.consume.mockRejectedValue(new RateLimitUnavailableError());
-    await expect(readJson(await issueClaim(claimRequest()))).resolves.toMatchObject({ status: 200, body: { applied: true } });
-
-    // Per email: still 5 per hour, so the 6th issuance for the same email is refused.
-    const sameEmail = Array.from({ length: 5 }, (_, index) => claimRequest(CLAIM_REQUEST, `198.51.100.${index + 1}`));
-    expect(await claimStatuses(sameEmail)).toEqual([200, 200, 200, 200, 429]);
-
-    // Per address: 60 per 10 minutes, because the Wix Worker cannot yet trust the address.
-    const sameAddress = Array.from({ length: 60 }, (_, index) => claimRequest({ ...CLAIM_REQUEST, email: `pilot${index}@example.com` }, '192.0.2.1'));
-    expect(await claimStatuses(sameAddress)).toEqual(Array(60).fill(200));
-    const refused = await issueClaim(claimRequest({ ...CLAIM_REQUEST, email: 'pilot60@example.com' }, '192.0.2.1'));
-    expect(refused.status).toBe(429);
-    expect(refused.headers.get('retry-after')).toBe('570');
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await expect(readJson(await issueClaim(claimRequest()))).resolves.toMatchObject({ status: 503 });
+    expect(pricing.issueClaim).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
   });
 
   it('fails closed with 503 and logs no request data when the limiter fails unexpectedly', async () => {

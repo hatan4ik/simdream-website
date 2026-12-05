@@ -31,11 +31,10 @@ export interface GoogleReviewsSnapshot {
   reviews: GoogleReview[];
 }
 
-let liveWindow: { windowId: string; snapshot: StoredReviewsSnapshot } | null = null;
-let liveInFlight: Promise<StoredReviewsSnapshot | null> | null = null;
+let liveWindow: { windowId: string; sealed: boolean; snapshot: StoredReviewsSnapshot } | null = null;
 let liveRetryAfterMs = 0;
 
-/** Cooldown after a live Google Places error so outages do not hammer Google on every visitor request. */
+/** Cooldown after a live Google Places or Translation error so outages do not hammer Google on every visitor request. */
 const LIVE_ERROR_RETRY_BACKOFF_MS = 5 * 60_000;
 
 function unavailableSnapshot(now: number, language: ReviewLanguage, reason: string): GoogleReviewsSnapshot {
@@ -66,27 +65,24 @@ async function liveWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | 
   const key = configuredPlacesKey();
   if (!key) return null;
   const windowId = snapshotWindowId(new Date(now));
-  if (liveWindow?.windowId === windowId) return liveWindow.snapshot;
+  if (liveWindow?.windowId === windowId && liveWindow.sealed) return liveWindow.snapshot;
   if (liveRetryAfterMs > now) return liveWindow?.snapshot ?? null;
-  if (liveInFlight) return liveInFlight;
-  liveInFlight = fetchNewestGoogleReviews({ key, translationKey: configuredTranslationKey(), now: new Date(now) })
-    .then((snapshot) => {
-      liveRetryAfterMs = 0;
-      liveWindow = {
-        windowId,
-        snapshot: { ...snapshot, source: `${snapshot.source} (${windowId} Israel window)` },
-      };
-      return liveWindow.snapshot;
-    })
-    .catch((error: unknown) => {
-      liveRetryAfterMs = now + LIVE_ERROR_RETRY_BACKOFF_MS;
-      console.warn('Google reviews window read failed; serving the previous window if any', error instanceof Error ? error.message : error);
-      return liveWindow?.snapshot ?? null;
-    })
-    .finally(() => {
-      liveInFlight = null;
-    });
-  return liveInFlight;
+  const translationKey = configuredTranslationKey();
+  try {
+    const snapshot = await fetchNewestGoogleReviews({ key, translationKey, now: new Date(now) });
+    const sealed = !translationKey || snapshot.translationsComplete !== false;
+    liveRetryAfterMs = sealed ? 0 : now + LIVE_ERROR_RETRY_BACKOFF_MS;
+    liveWindow = {
+      windowId,
+      sealed,
+      snapshot: { ...snapshot, source: `${snapshot.source} (${windowId} Israel window)` },
+    };
+    return liveWindow.snapshot;
+  } catch (error: unknown) {
+    liveRetryAfterMs = now + LIVE_ERROR_RETRY_BACKOFF_MS;
+    console.warn('Google reviews window read failed; serving the previous window if any', error instanceof Error ? error.message : error);
+    return liveWindow?.snapshot ?? null;
+  }
 }
 
 /**
@@ -115,6 +111,5 @@ export async function getCachedGoogleReviews(language: ReviewLanguage = 'en'): P
 /** Test seam. Clears the in-process reviews window cache between unit tests. */
 export function resetGoogleReviewsCacheForTests(): void {
   liveWindow = null;
-  liveInFlight = null;
   liveRetryAfterMs = 0;
 }

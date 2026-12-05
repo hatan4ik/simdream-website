@@ -7,7 +7,7 @@ import {
   getRelatedBlogPosts,
   BLOG_CATEGORIES,
 } from '@/lib/data/blog-posts';
-import { listWixBlogPosts, resolveBlogPost, getBlogPostSiblings, resetWixBlogListCacheForTests } from '@/lib/wix/blog';
+import { listWixBlogPosts, resolveBlogPost, resetWixBlogListCacheForTests } from '@/lib/wix/blog';
 import * as wixConfig from '@/lib/wix/config';
 import * as wixClient from '@/lib/wix/client';
 import blogSlugMapData from '@/lib/data/blog-slug-map.json';
@@ -88,17 +88,6 @@ describe('Wix Headless Blog System & 39-Article Content Engine', () => {
         expect(label).toBeTruthy();
         expect(typeof label).toBe('string');
       }
-    }
-  });
-
-  it('maps sibling slugs across all 6 languages for translated articles', () => {
-    const hebrewSlug = 'מדריך-ללימוד-מערכות-מטוס-בלי-ללכת-לאיבוד';
-    const siblings = getBlogPostSiblings(hebrewSlug);
-    expect(Object.keys(siblings).length).toBeGreaterThanOrEqual(1);
-
-    if (siblings.en) {
-      const fromEn = getBlogPostSiblings(siblings.en);
-      expect(fromEn.he).toBe(siblings.he);
     }
   });
 
@@ -289,6 +278,7 @@ describe('resolveBlogPost sends only filter operators that Wix accepts', () => {
   }
 
   it('never uses an operator on slug other than $eq', async () => {
+    resetWixBlogListCacheForTests();
     vi.spyOn(wixConfig, 'isWixConfigured').mockReturnValue(true);
     const wixPost = vi.spyOn(wixClient, 'wixPost').mockResolvedValue({ posts: [] });
     await resolveBlogPost(group.en!, 'en');

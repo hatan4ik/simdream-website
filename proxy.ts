@@ -66,6 +66,10 @@ export async function proxy(request: NextRequest) {
 
   const language = languageFromLocalePathname(request.nextUrl.pathname);
   const resolvedPathname = language ? stripLocalePrefix(request.nextUrl.pathname) : request.nextUrl.pathname;
+  // Never rewrite locale-prefixed API paths (e.g. /en/api/*) onto /api/*: API routes are excluded from proxy rewriting.
+  if (language && (resolvedPathname === '/api' || resolvedPathname.startsWith('/api/'))) {
+    return NextResponse.next();
+  }
   if (language) {
     requestHeaders.set(REQUEST_LANGUAGE_HEADER, language);
     requestHeaders.set(INTERNAL_LOCALE_MARK_HEADER, PROXY_INSTANCE_LOCALE_MARK);
@@ -90,7 +94,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: '/((?!api|_next/static|_next/image|favicon.ico).*)',
+      source: '/((?!api(?:/|$)|(?:en|ru|fr|ar|es|de)/api(?:/|$)|_next/static|_next/image|favicon.ico).*)',
     },
   ],
 };

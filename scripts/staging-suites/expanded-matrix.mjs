@@ -1,23 +1,7 @@
 import { chromium } from 'playwright';
+import { addDaysYmd, israelTodayYmd, nextWeekdayYmd, resolveStagingBaseUrl } from './shared.mjs';
 
-const BASE_URL = process.env.STAGING_BASE_URL || 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
-
-function israelTodayYmd() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-}
-function addDaysYmd(ymd, days) {
-  const [y, m, d] = ymd.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
-}
-function nextWeekdayYmd(targetDow, minDaysAhead = 1) {
-  const today = israelTodayYmd();
-  for (let offset = minDaysAhead; offset <= minDaysAhead + 14; offset += 1) {
-    const candidate = addDaysYmd(today, offset);
-    const [y, m, d] = candidate.split("-").map(Number);
-    if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() === targetDow) return candidate;
-  }
-  return addDaysYmd(today, minDaysAhead);
-}
+const BASE_URL = resolveStagingBaseUrl();
 const NEXT_SUN = nextWeekdayYmd(0);
 const NEXT_FRI = nextWeekdayYmd(5);
 const NEXT_SAT = nextWeekdayYmd(6);

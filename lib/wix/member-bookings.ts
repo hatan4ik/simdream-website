@@ -100,6 +100,14 @@ function isOwnedByVerifiedMember(
   return false;
 }
 
+function normalizeWixBookingStatus(raw: unknown): Booking['status'] | null {
+  const status = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
+  if (status === 'CANCELED' || status === 'CANCELLED' || status === 'DECLINED') return 'cancelled';
+  if (status === 'PENDING' || status === 'TENTATIVE') return 'pending';
+  if (status === 'CONFIRMED') return 'confirmed';
+  return null;
+}
+
 async function listMemberExtendedBookings(member: WixMemberBookingScope): Promise<{ bookings: Booking[]; ok: boolean }> {
   const withNonDraftFilter = (predicate: Record<string, unknown>): Record<string, unknown> => ({
     $and: [predicate, { 'booking.status': { $ne: 'CREATED' } }],
@@ -125,24 +133,24 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
   const packages = packageByServiceId();
   const seen = new Set<string>();
   const bookings: Booking[] = [];
-  let anySucceeded = false;
+  let allSucceeded = true;
 
   for (const result of settled) {
-    if (result.status !== 'fulfilled') continue;
-    anySucceeded = true;
+    if (result.status !== 'fulfilled') {
+      allSucceeded = false;
+      console.warn('Wix member bookings reader filter failed', result.reason instanceof Error ? result.reason.name : 'unknown');
+      continue;
+    }
     const payload = result.value as WixExtendedBookingsResponse | null;
     const items = Array.isArray(payload?.extendedBookings) ? payload.extendedBookings : [];
     for (const item of items) {
       const booking = item?.booking;
       if (!booking || !isOwnedByVerifiedMember(booking, member)) continue;
       const id = typeof booking.id === 'string' ? booking.id : '';
-      const rawStatus = typeof booking.status === 'string' ? booking.status.toUpperCase() : '';
       // Allowlist real booking statuses so unpaid CREATED drafts, WAITING_LIST entries,
       // and unknown states never appear as confirmed flights on /dashboard.
-      const isCancelled = rawStatus === 'CANCELED' || rawStatus === 'CANCELLED' || rawStatus === 'DECLINED';
-      const isPending = rawStatus === 'PENDING';
-      const isConfirmed = rawStatus === 'CONFIRMED';
-      if (!id || seen.has(id) || (!isConfirmed && !isPending && !isCancelled)) continue;
+      const normalizedStatus = normalizeWixBookingStatus(booking.status);
+      if (!id || seen.has(id) || !normalizedStatus) continue;
       const startIso = booking.startDate ?? booking.bookedEntity?.slot?.startDate;
       const endIso = booking.endDate ?? booking.bookedEntity?.slot?.endDate;
       const start = isoDatePartsInIsrael(startIso);
@@ -172,7 +180,7 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
         subtotalIls: 0,
         discountIls: 0,
         totalIls: 0,
-        status: isCancelled ? 'cancelled' : isPending ? 'pending' : 'confirmed',
+        status: normalizedStatus,
         paymentStatus: 'pending',
         paymentMethod: 'desk',
         createdAt: typeof booking.createdDate === 'string' ? booking.createdDate : typeof startIso === 'string' ? startIso : `${start.date}T${start.time}:00`,
@@ -180,7 +188,7 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
     }
   }
 
-  return { bookings, ok: anySucceeded };
+  return { bookings, ok: allSucceeded || bookings.length > 0 };
 }
 
 async function listEventsInRange(
@@ -218,7 +226,8 @@ async function listCalendarMemberBookings(accessToken: string, now: Date): Promi
     const id = typeof event.id === 'string' ? event.id : '';
     const start = dateParts(event.start?.localDate);
     const end = dateParts(event.end?.localDate);
-    if (!id || seen.has(id) || !start || !end) continue;
+    const status = event.status === undefined ? 'confirmed' : normalizeWixBookingStatus(event.status);
+    if (!id || seen.has(id) || !start || !end || !status) continue;
     seen.add(id);
     const title = typeof event.scheduleName === 'string' && event.scheduleName.trim()
       ? event.scheduleName.trim()
@@ -244,7 +253,7 @@ async function listCalendarMemberBookings(accessToken: string, now: Date): Promi
       subtotalIls: 0,
       discountIls: 0,
       totalIls: 0,
-      status: event.status === 'CANCELLED' ? 'cancelled' : 'confirmed',
+      status,
       // Calendar confirms a session, not its payment. Keep finance and
       // receipts out of this projection until an order-specific Wix adapter
       // proves them from the authoritative order/payment record.

@@ -3,7 +3,7 @@ import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { WIX_TIME_ZONE } from './config';
 import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { WixApiError, wixPost } from './client';
-import { WIX_SERVICE_IDS } from './catalog';
+import { wixServiceIdFor } from './catalog';
 
 // Endpoints confirmed against the Wix REST reference:
 // https://dev.wix.com/docs/api-reference/business-solutions/bookings/services/services-v2/query-services
@@ -172,26 +172,16 @@ const listTimeSlotsResponse = z
 
 const WIX_SERVICES_CACHE_TTL_MS = 5 * 60 * 1_000;
 let cachedWixServices: { expiresAtMs: number; services: WixService[] } | null = null;
-let inFlightWixServices: Promise<WixService[]> | null = null;
 
-/** Every Bookings service on the headless site (one page; cached 5 minutes per isolate with in-flight deduplication). */
+/** Every Bookings service on the headless site (one page; plain-value 5-minute TTL cache per isolate). */
 export async function listWixServices(): Promise<WixService[]> {
   if (cachedWixServices && Date.now() < cachedWixServices.expiresAtMs) {
     return cachedWixServices.services;
   }
-  if (inFlightWixServices) return inFlightWixServices;
-  const load = (async () => {
-    const data = await wixPost(QUERY_SERVICES_URL, { query: { paging: { limit: 100 } } }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
-    const services = queryServicesResponse.parse(data).services;
-    cachedWixServices = { expiresAtMs: Date.now() + WIX_SERVICES_CACHE_TTL_MS, services };
-    return services;
-  })();
-  inFlightWixServices = load;
-  try {
-    return await load;
-  } finally {
-    if (inFlightWixServices === load) inFlightWixServices = null;
-  }
+  const data = await wixPost(QUERY_SERVICES_URL, { query: { paging: { limit: 100 } } }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
+  const services = queryServicesResponse.parse(data).services;
+  cachedWixServices = { expiresAtMs: Date.now() + WIX_SERVICES_CACHE_TTL_MS, services };
+  return services;
 }
 
 export interface AvailabilityWindow {
@@ -277,7 +267,7 @@ export function reconcileCatalog(services: WixService[]): CatalogMismatch[] {
   const mismatches: CatalogMismatch[] = [];
 
   for (const pkg of SIMULATOR_PACKAGES) {
-    const serviceId = WIX_SERVICE_IDS[pkg.id];
+    const serviceId = wixServiceIdFor(pkg.id);
     if (!serviceId) continue;
     const service = byId.get(serviceId);
     const report = (field: CatalogMismatch['field'], expected: string, actual: string) =>

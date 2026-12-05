@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   isWixConfigured: vi.fn(() => true),
   listWixServices: vi.fn(),
   listWixAvailability: vi.fn(),
-  listWixBookableSlotsForDuration: vi.fn(),
   getWixCapacityPreservingSlots: vi.fn(),
 }));
 
@@ -25,7 +24,6 @@ vi.mock('@/lib/wix/availability-adapter', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/wix/availability-adapter')>();
   return {
     ...actual,
-    listWixBookableSlotsForDuration: mocks.listWixBookableSlotsForDuration,
     getWixCapacityPreservingSlots: mocks.getWixCapacityPreservingSlots,
   };
 });
@@ -97,7 +95,6 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
     expect(result.bookedAddOns).toEqual([{ id: COLD_DARK_WIX_ID, groupId: MISSION_GROUP_ID }]);
     expect(result.availabilityAddOnIds).toEqual([COLD_DARK_WIX_ID]);
     expect(result.nativeAddonIds).toEqual(['addon-cold-dark']);
-    expect(mocks.listWixBookableSlotsForDuration).not.toHaveBeenCalled();
     expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith('2099-05-10', 'pkg-captain-60', {
       selectedAvailabilityAddOnIds: [COLD_DARK_WIX_ID],
       preloadedBaseSelectedTimeSlots: BASE_SLOTS,
@@ -196,37 +193,6 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
     expect(result.availabilityAddOnIds).toEqual([]);
   });
 
-  it('uses the upgraded Wix interval for capacity validation when subscription checkout preflights an add-on', async () => {
-    mockWixAvailability([]);
-    mocks.listWixBookableSlotsForDuration.mockResolvedValue([
-      { localStartDate: '2099-05-10T09:00:00', localEndDate: '2099-05-10T10:30:00', bookable: true },
-    ]);
-    mocks.getWixCapacityPreservingSlots.mockImplementation(
-      async (_date, _packageId, options?: { selectedTimeSlot?: unknown }) =>
-        options?.selectedTimeSlot
-          ? [{ startTime: '09:00', available: true, maxAvailableMinutes: 90 }]
-          : [{ startTime: '09:00', available: true, maxAvailableMinutes: 60 }]
-    );
-
-    await expect(
-      resolveWixBookingCheckout(
-        {
-          packageId: 'pkg-captain-60',
-          bookingDate: '2099-05-10',
-          startTime: '09:00',
-          addonIds: ['addon-cold-dark'],
-        },
-        { nativeAddOns: false }
-      )
-    ).resolves.toMatchObject({
-      slotAvailability: { localEndDate: '2099-05-10T10:00:00' },
-    });
-    expect(mocks.getWixCapacityPreservingSlots).toHaveBeenCalledWith('2099-05-10', 'pkg-captain-60', {
-      selectedTimeSlot: expect.objectContaining({ localEndDate: '2099-05-10T10:30:00' }),
-      preloadedSelectedTimeSlots: BASE_SLOTS,
-    });
-  });
-
   it('rejects a raw Wix slot that is absent from the shared capacity-preserving calendar', async () => {
     mockWixAvailability([]);
     mocks.getWixCapacityPreservingSlots.mockResolvedValue([
@@ -239,36 +205,6 @@ describe('resolveWixBookingCheckout with add-on duration', () => {
         bookingDate: '2099-05-10',
         startTime: '09:00',
       })
-    ).rejects.toThrow(WixBookingUnavailableError);
-  });
-
-  it('keeps the preflight-only behaviour for a subscription redemption (nativeAddOns: false)', async () => {
-    mocks.listWixAvailability.mockResolvedValue({ timeZone: 'Asia/Jerusalem', timeSlots: BASE_SLOTS });
-    mocks.listWixBookableSlotsForDuration.mockResolvedValue([
-      { localStartDate: '2099-05-10T09:00:00', localEndDate: '2099-05-10T10:30:00', bookable: true },
-    ]);
-
-    const result = await resolveWixBookingCheckout(
-      { packageId: 'pkg-captain-60', bookingDate: '2099-05-10', startTime: '09:00', addonIds: ['addon-cold-dark'] },
-      { nativeAddOns: false }
-    );
-
-    expect(mocks.listWixBookableSlotsForDuration).toHaveBeenCalledWith('2099-05-10', 90);
-    expect(result.slotAvailability.localEndDate).toBe('2099-05-10T10:00:00');
-    expect(result.bookedAddOns).toEqual([]);
-  });
-
-  it('still rejects a subscription redemption the extended tier cannot hold', async () => {
-    mocks.listWixAvailability.mockResolvedValue({ timeZone: 'Asia/Jerusalem', timeSlots: BASE_SLOTS });
-    mocks.listWixBookableSlotsForDuration.mockResolvedValue([
-      { localStartDate: '2099-05-10T10:00:00', localEndDate: '2099-05-10T11:30:00', bookable: true },
-    ]);
-
-    await expect(
-      resolveWixBookingCheckout(
-        { packageId: 'pkg-captain-60', bookingDate: '2099-05-10', startTime: '09:00', addonIds: ['addon-cold-dark'] },
-        { nativeAddOns: false }
-      )
     ).rejects.toThrow(WixBookingUnavailableError);
   });
 });
