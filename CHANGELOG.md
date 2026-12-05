@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.0](https://github.com/hatan4ik/simdream-website/compare/v1.43.1...v1.44.0) (2026-12-05)
+
+
+### Features
+
+* **copy:** polish 7-locale conversion copy across home, experiences, vouchers, and offers ([#477](https://github.com/hatan4ik/simdream-website/issues/477)) ([f3575fb](https://github.com/hatan4ik/simdream-website/commit/f3575fb7734f05f6d26f2f8c6f71ffc84a2f7a6a))
+
 ## [1.43.1](https://github.com/hatan4ik/simdream-website/compare/v1.43.0...v1.43.1) (2026-12-05)
 
 
