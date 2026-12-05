@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.4](https://github.com/hatan4ik/simdream-website/compare/v1.42.3...v1.42.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* apply Round-10 ponytail-audit fixes ([#1](https://github.com/hatan4ik/simdream-website/issues/1)-[#20](https://github.com/hatan4ik/simdream-website/issues/20)), sync lockfile and docs ([#461](https://github.com/hatan4ik/simdream-website/issues/461)) ([0011716](https://github.com/hatan4ik/simdream-website/commit/00117161e7cf9aa7ca173f0b05bec5e50dd17193))
+
 ## [1.42.3](https://github.com/hatan4ik/simdream-website/compare/v1.42.2...v1.42.3) (2026-12-05)
 
 
