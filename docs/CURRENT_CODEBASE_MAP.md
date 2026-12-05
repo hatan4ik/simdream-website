@@ -2,7 +2,7 @@
 
 **Start here when you need to understand the website.** This is a plain-English ownership map, not a second Genesis document. [`GENESIS.md`](../GENESIS.md) remains the canonical reconstruction blueprint; this page tells a human where a feature lives and which system is responsible for it.
 
-**Source reviewed:** `origin/main` at `ba77568` (`v1.42.4` + PRs #464–#470, 2026-12-05), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or SendGrid credential is enabled in a deployed environment.
+**Source reviewed:** `origin/main` at `3b45f30` (`v1.43.0`, PRs #471–#473, 2026-12-05), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or SendGrid credential is enabled in a deployed environment.
 
 ## The 30-second answer
 
@@ -104,7 +104,7 @@ The customer never needs to know that Wix is behind the screen; it is the busine
 | A Wix Booking/Store/Plan identifier | `lib/wix/catalog.ts` | Run `npm run wix:smoke`; never target the live Editor site. |
 | Membership or Flight Deck | `lib/auth/`, `lib/wix/member-*.ts`, `app/api/my-bookings/` | Keep `memberId/me` isolation and lazy `@wix/sdk` loading. |
 | Discount | `lib/discounts/birthday/` or `lib/wix/birthday-pricing-*.ts` | One winning discount only; never trust browser arithmetic. |
-| Customer copy or language | `lib/i18n/`, feature component | Supply all seven locales where parity is required and test RTL. |
+| Customer copy or language | `lib/i18n/`, feature component, [`.agents/skills/simdream-copy-i18n/SKILL.md`](../.agents/skills/simdream-copy-i18n/SKILL.md) | Supply all seven locales (`LocalizedRecord<T>`), regenerate `public/data/i18n/*.json` via `npx tsx scripts/generate-i18n-bundles.ts`, and run `npm run agents:verify` if agent rules/skills change. |
 | Legal/refund rule | `lib/legal/`, `lib/refund/` | Keep `/refund` unlisted and UI/eligibility aligned. |
 
 ## Straight answer: what is not yet complete
@@ -112,7 +112,7 @@ The customer never needs to know that Wix is behind the screen; it is the busine
 1. **Loyalty & referral program ("SimDream Crew Club"):** owner-approved design specification lives in [`docs/LOYALTY_PROGRAM_SPEC.md`](LOYALTY_PROGRAM_SPEC.md) (Rev 2, PRs #462 & #470; supersedes the passive 5%/7%/10% returning-customer draft). Docs-only so far — Phase 1 is not yet implemented.
 2. **Wix order/invoice history:** Wix Member Bookings Reader V2 + Calendar V3 appointments and active Pricing Plan orders are displayed on `/dashboard`, without full Wix eCommerce invoice history yet.
 3. **Production proof:** source verifies staging mappings (`SimDream-Staging`); production Wix dashboard services, plans, payment settings, and birthday extension must be verified separately before cutover.
-4. **Editorial completeness:** the platform supports seven selectable languages and three UI themes (`WixMemberSubscriptionPanel` now includes native Spanish copy); specialist World Route records still use controlled English fallback for Spanish until Spanish copy is authored.
+4. **Editorial completeness:** the platform ships complete native copy across all seven selectable languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) — including all 8 localized data tables (`lib/data/experience-routes.ts`, `lib/data/on-request-route-index.ts`, `WixMemberSubscriptionPanel`, and `es`/`de` contact presets) enforced by strict `LocalizedRecord<T> = Record<Language, T>` and CI linguistic guards (`tests/unit/i18n-audit.test.ts`).
 
 ## How to read the repository without getting lost
 
@@ -126,4 +126,4 @@ The customer never needs to know that Wix is behind the screen; it is the busine
 ## Review evidence
 
 - `npm run docs:verify` passes: `579/579` source-derived items, zero known-false claims, and a current Genesis fingerprint.
-- `npm run lint`, `npm run build`, and `npm run test:quick` pass on `devel/round11-docs-and-fixes` (`180` Vitest files, `2,843` tests; `68` Playwright `*.spec.ts` files across 10 projects); Wix Worker measures `7.68 MiB` UTF-8 (`6.32 MiB` under the `14.00 MiB` budget, CI run `47258501144`).
+- `npm run lint`, `npm run build`, and `npm run test:quick` pass on `main` `3b45f30` (`v1.43.0`, `181` Vitest files, `2,863` tests; `68` Playwright `*.spec.ts` files across 10 projects); Wix Worker measures `7.68 MiB` UTF-8 (`6.32 MiB` under the `14.00 MiB` budget, CI run `47258501144`).
