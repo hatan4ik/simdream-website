@@ -865,4 +865,37 @@ describe('evaluateDailyEfficiency', () => {
       }),
     ]);
   });
+
+  it('treats Sun-Tue 18:00-19:00 60m gap as valid (sellable 45m promo at 18:00 inclusive), not an orphan gap', () => {
+    const date = '2026-12-28'; // Monday (promo day)
+    const report = evaluateDailyEfficiency(date, [
+      makeBooking({ bookingDate: date, startTime: '09:00', durationMinutes: 465, totalIls: 690 }),
+      makeBooking({ bookingDate: date, startTime: '19:00', durationMinutes: 60, totalIls: 690 }),
+    ]);
+    expect(report.gapAlerts.some((g) => g.gapStart === '18:00' && g.gapEnd === '19:00')).toBe(false);
+  });
+
+  it('counts only paid non-cancelled bookings in actualRevenueIls while reserving pending-hold minutes', () => {
+    const date = '2026-12-06';
+    const paid = makeBooking({
+      bookingDate: date,
+      startTime: '09:00',
+      durationMinutes: 60,
+      totalIls: 690,
+      status: 'confirmed',
+      paymentStatus: 'paid',
+    });
+    const pendingHold = makeBooking({
+      bookingDate: date,
+      startTime: '10:15',
+      durationMinutes: 60,
+      totalIls: 850,
+      status: 'pending',
+      paymentStatus: 'pending',
+    });
+
+    const report = evaluateDailyEfficiency(date, [paid, pendingHold]);
+    expect(report.actualRevenueIls).toBe(690);
+    expect(report.bookedMinutes).toBe(150);
+  });
 });

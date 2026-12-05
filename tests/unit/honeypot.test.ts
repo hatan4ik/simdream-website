@@ -106,3 +106,42 @@ describe('workshop honeypot label', () => {
     expect(AUTOFILL_TOKENS.filter((token) => label.toLowerCase().includes(token))).toEqual([]);
   });
 });
+
+describe('public inquiry routes silently absorb honeypot spam', () => {
+  it('absorbs filled honeypot submissions on /api/contact and /api/ground-school/inquiries without side effects', async () => {
+    const contactRoute = await import('@/app/api/contact/route');
+    const gsRoute = await import('@/app/api/ground-school/inquiries/route');
+
+    const contactRes = await contactRoute.POST(
+      new Request('http://localhost:3000/api/contact', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Bot',
+          email: 'bot@spam.test',
+          subject: 'Spam',
+          message: 'Buy links',
+          [HONEYPOT_FIELD]: 'filled-by-bot',
+        }),
+      })
+    );
+    expect(contactRes.status).toBe(202);
+
+    const gsRes = await gsRoute.POST(
+      new Request('http://localhost:3000/api/ground-school/inquiries', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          fullName: 'Bot',
+          email: 'bot@spam.test',
+          phone: '+972501234567',
+          pathway: 'faa',
+          modality: 'hybrid',
+          consent: true,
+          [HONEYPOT_FIELD]: 'filled-by-bot',
+        }),
+      })
+    );
+    expect(gsRes.status).toBe(201);
+  });
+});

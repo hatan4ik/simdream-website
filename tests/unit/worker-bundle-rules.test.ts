@@ -187,4 +187,60 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
       ).toBe(false);
     }
   });
+
+  it('keeps booking URL intent, RouteIntentBanner, member callback, catalog, and offers client UI off heavy static value imports', () => {
+    for (const file of [
+      'components/booking/hooks/use-booking-url-intent.ts',
+      'components/booking/RouteIntentBanner.tsx',
+    ]) {
+      expect(
+        importsValueFrom(path.join(REPO_ROOT, file), (specifier) => /(^|\/)data\/experience-routes$/.test(specifier)),
+        file
+      ).toBe(false);
+    }
+
+    expect(
+      importsValueFrom(
+        path.join(REPO_ROOT, 'app/wix/members/callback/page.tsx'),
+        (specifier) => /(^|\/)wix\/member-client$/.test(specifier)
+      )
+    ).toBe(false);
+
+    expect(
+      importsValueFrom(
+        path.join(REPO_ROOT, 'lib/wix/catalog.ts'),
+        (specifier) => /(^|\/)data\/subscription-passes$/.test(specifier)
+      )
+    ).toBe(false);
+
+    const memberClientSource = parseSource(path.join(REPO_ROOT, 'lib/wix/member-client.ts'));
+    const importedPricingPlansNames = memberClientSource.statements.flatMap((statement) => {
+      if (
+        !ts.isImportDeclaration(statement) ||
+        !ts.isStringLiteral(statement.moduleSpecifier) ||
+        statement.moduleSpecifier.text !== '@wix/pricing-plans' ||
+        !statement.importClause?.namedBindings ||
+        !ts.isNamedImports(statement.importClause.namedBindings)
+      ) {
+        return [];
+      }
+      return statement.importClause.namedBindings.elements.map((el) => (el.propertyName ?? el.name).text);
+    });
+    expect(importedPricingPlansNames).not.toContain('plansV3');
+
+    for (const file of [
+      'components/offers/MoreOffersSection.tsx',
+      'components/offers/BirthdaySection.tsx',
+      'components/offers/OffersPageContent.tsx',
+    ]) {
+      expect(
+        importsValueFrom(path.join(REPO_ROOT, file), (specifier) => /(^|\/)data\/subscription-passes$/.test(specifier)),
+        file
+      ).toBe(false);
+      expect(
+        importsValueFrom(path.join(REPO_ROOT, file), (specifier) => /(^|\/)offers\/offers-data$/.test(specifier)),
+        file
+      ).toBe(false);
+    }
+  });
 });

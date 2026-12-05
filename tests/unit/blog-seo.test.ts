@@ -154,4 +154,89 @@ describe('blog-seo.json registry & short canonical URLs', () => {
     expect(meta.robots).toBeUndefined();
     expect(meta.alternates?.canonical).toBe('https://www.simdream.co.il/post/en/aircraft-systems-guide');
   });
+
+  it('handles concurrent cold-start loads and serves warm value caches for loadBlogPosts and loadBlogSeoData', async () => {
+    const { loadBlogPosts, resetBlogPostsCacheForTests } = await import('@/lib/data/blog-posts');
+    const { loadBlogSeoData, resetBlogSeoCacheForTests } = await import('@/lib/data/blog-seo');
+    resetBlogPostsCacheForTests();
+    resetBlogSeoCacheForTests();
+
+    const [firstPosts, secondPosts] = await Promise.all([loadBlogPosts(), loadBlogPosts()]);
+    expect(firstPosts.length).toBeGreaterThan(0);
+    expect(secondPosts.length).toBe(firstPosts.length);
+    const warmPostsA = await loadBlogPosts();
+    const warmPostsB = await loadBlogPosts();
+    expect(warmPostsB).toBe(warmPostsA);
+
+    const [firstSeo, secondSeo] = await Promise.all([loadBlogSeoData(), loadBlogSeoData()]);
+    expect(firstSeo).not.toBeNull();
+    expect(secondSeo).not.toBeNull();
+    const warmSeoA = await loadBlogSeoData();
+    const warmSeoB = await loadBlogSeoData();
+    expect(warmSeoB).toBe(warmSeoA);
+  });
+
+  it('fetches blog-posts.json and blog-seo.json from NEXT_PUBLIC_APP_URL when local public/ disk is absent', async () => {
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://headless-staging.wix-site-host.com/');
+    vi.doMock('node:fs/promises', () => ({
+      readFile: vi.fn().mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })),
+    }));
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.endsWith('/data/blog-posts.json')) {
+        return new Response(
+          JSON.stringify([
+            {
+              id: 'p1',
+              slug: 'test-post',
+              title: 'Test',
+              excerpt: 'Excerpt',
+              coverImage: 'https://static.wixstatic.com/media/test.webp',
+              datePublished: '2026-11-01',
+              readingTimeMinutes: 4,
+              category: 'aviation_knowledge',
+              ctaTarget: 'general_booking',
+              contentNodes: [],
+            },
+          ]),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith('/data/blog-seo.json')) {
+        return new Response(
+          JSON.stringify({
+            'tid-1': { he: ['t', 'd'], en: ['t', 'd'], ru: ['t', 'd'], fr: ['t', 'd'], es: ['t', 'd'], ar: ['t', 'd'], de: ['t', 'd'] },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('not found', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const blogPosts = await import('@/lib/data/blog-posts');
+      const blogSeo = await import('@/lib/data/blog-seo');
+      blogPosts.resetBlogPostsCacheForTests();
+      blogSeo.resetBlogSeoCacheForTests();
+
+      const posts = await blogPosts.loadBlogPosts();
+      const seo = await blogSeo.loadBlogSeoData();
+
+      expect(posts).toHaveLength(1);
+      expect(seo).toHaveProperty('tid-1');
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://headless-staging.wix-site-host.com/data/blog-posts.json',
+        expect.any(Object)
+      );
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://headless-staging.wix-site-host.com/data/blog-seo.json',
+        expect.any(Object)
+      );
+    } finally {
+      vi.doUnmock('node:fs/promises');
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
 });

@@ -125,4 +125,75 @@ describe('Wix member browser session', () => {
     browser.sessionStorage.setItem('simdream_wix_member_tokens', '{not-json');
     await expect(memberClient.getWixMemberAccessToken()).resolves.toBeNull();
   });
+
+  it('hasStoredWixMemberSession accepts lowercase member role and rejects visitor/none', async () => {
+    const { browser, memberClient } = await loadMemberClient();
+    const { hasStoredWixMemberSession, WIX_MEMBER_TOKENS_KEY } = await import('@/lib/wix/member-client-config');
+
+    browser.sessionStorage.setItem(
+      WIX_MEMBER_TOKENS_KEY,
+      JSON.stringify({ accessToken: { value: 'tok', expiresAt: 9999999999 }, refreshToken: { value: 'ref', role: 'visitor' } })
+    );
+    expect(hasStoredWixMemberSession()).toBe(false);
+
+    browser.sessionStorage.setItem(
+      WIX_MEMBER_TOKENS_KEY,
+      JSON.stringify({ accessToken: { value: 'tok', expiresAt: 9999999999 }, refreshToken: { value: 'ref', role: 'member' } })
+    );
+    expect(hasStoredWixMemberSession()).toBe(true);
+    expect(memberClient.isWixBrowserClientConfigured()).toBe(true);
+  });
+
+  it('rejects non-member refresh tokens in getWixMemberAccessToken without calling renewToken', async () => {
+    const renewToken = vi.fn();
+    const { memberClient } = await loadMemberClient(renewToken);
+    const client = memberClient.getWixMemberClient();
+
+    client.auth.setTokens({
+      accessToken: { value: 'expired-visitor-token', expiresAt: 1 },
+      refreshToken: { value: 'visitor-refresh-token', role: 'visitor' },
+    } as never);
+    await expect(memberClient.getWixMemberAccessToken()).resolves.toBeNull();
+    expect(renewToken).not.toHaveBeenCalled();
+
+    client.auth.setTokens({
+      accessToken: { value: 'live-visitor-token', expiresAt: Math.floor(Date.now() / 1_000) + 600 },
+      refreshToken: { value: 'visitor-refresh-token', role: 'visitor' },
+    } as never);
+    await expect(memberClient.getWixMemberAccessToken()).resolves.toBeNull();
+    expect(renewToken).not.toHaveBeenCalled();
+  });
+
+  it('clearIfWixSessionRejected returns true only on 401/403 and false on 5xx or network errors', async () => {
+    const { browser, memberClient } = await loadMemberClient();
+    const client = memberClient.getWixMemberClient();
+    client.auth.setTokens(VALID_TOKENS as never);
+
+    expect(memberClient.clearIfWixSessionRejected({ details: { httpStatus: 500 } })).toBe(false);
+    expect(memberClient.clearIfWixSessionRejected(new Error('network'))).toBe(false);
+    expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).not.toBeNull();
+
+    expect(memberClient.clearIfWixSessionRejected({ details: { httpStatus: 401 } })).toBe(true);
+    expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).toBeNull();
+    expect(memberClient.clearIfWixSessionRejected({ details: { httpStatus: 403 } })).toBe(true);
+  });
+
+  it('member-client-config never leaks live staging appId in local or test sandbox builds', async () => {
+    vi.resetModules();
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
+    vi.stubEnv('ALLOW_IN_MEMORY_STORE', '');
+    vi.stubEnv('NEXT_DIST_DIR', '');
+    vi.stubEnv('NEXT_PUBLIC_SANDBOX_RUNTIME', 'local');
+
+    const localCfg = await import('@/lib/wix/member-client-config');
+    expect(localCfg.getWixBrowserClientId()).toBeUndefined();
+    expect(localCfg.isWixBrowserClientConfigured()).toBe(false);
+
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_SANDBOX_RUNTIME', 'test');
+    const testCfg = await import('@/lib/wix/member-client-config');
+    expect(testCfg.getWixBrowserClientId()).toBe('00000000-0000-4000-8000-000000000000');
+    expect(testCfg.isWixBrowserClientConfigured()).toBe(true);
+  });
 });

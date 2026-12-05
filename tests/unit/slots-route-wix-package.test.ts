@@ -167,4 +167,16 @@ describe('GET /api/slots package-specific Wix authority', () => {
     const throttled = await GET(request('packageId=pkg-captain-60&duration=60', { 'x-forwarded-for': '203.0.113.55' }));
     expect(throttled.status).toBe(429);
   });
+
+  it('rejects more than 2 mission add-ons and past dates with HTTP 400', async () => {
+    const tooManyAddons = await GET(
+      request('duration=60&addonIds=addon-extreme-airports,addon-cold-dark,addon-xwind-ifr')
+    );
+    expect(tooManyAddons.status).toBe(400);
+
+    const pastDate = await GET(
+      new Request('https://simdream.example.test/api/slots?date=1999-01-01&packageId=pkg-captain-60&duration=60')
+    );
+    expect(pastDate.status).toBe(400);
+  });
 });

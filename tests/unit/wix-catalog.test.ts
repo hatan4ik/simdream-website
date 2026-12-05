@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import {
   WIX_ADDON_PRODUCT_IDS,
@@ -9,8 +9,15 @@ import {
   wixAddonProductIdFor,
   wixServiceIdFor,
 } from '@/lib/wix/catalog';
-import { reconcileCatalog, sharedWixResourceTypeIds, type WixService } from '@/lib/wix/bookings';
+import {
+  listWixServices,
+  reconcileCatalog,
+  resetWixServicesCacheForTests,
+  sharedWixResourceTypeIds,
+  type WixService,
+} from '@/lib/wix/bookings';
 import { isWixAvailabilityAdapterEnabled, isWixConfigured } from '@/lib/wix/config';
+import * as wixClient from '@/lib/wix/client';
 import { getWixClient, resetWixClientForTests, WixNotConfiguredError } from '@/lib/wix/client';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -101,6 +108,32 @@ describe('reconcileCatalog', () => {
       ])
     );
     expect(fields).toHaveLength(5);
+  });
+
+  it('compares decimal Wix prices numerically without false mismatch', () => {
+    const services: WixService[] = Object.keys(WIX_SERVICE_IDS).map((packageId) => {
+      const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId)!;
+      return liveService(packageId, {
+        payment: { rateType: 'FIXED', fixed: { price: { value: `${pkg.priceIls}.00`, currency: 'ILS' } } },
+      });
+    });
+    expect(reconcileCatalog(services).filter((m) => m.field === 'price')).toEqual([]);
+  });
+
+  it('does not cache empty transient listWixServices responses', async () => {
+    resetWixServicesCacheForTests();
+    const postSpy = vi
+      .spyOn(wixClient, 'wixPost')
+      .mockResolvedValueOnce({ services: [] })
+      .mockResolvedValueOnce({ services: [{ id: 'svc-1', name: 'Captain 60', type: 'APPOINTMENT' }] });
+
+    expect(await listWixServices()).toEqual([]);
+    const second = await listWixServices();
+    expect(second).toHaveLength(1);
+    expect(await listWixServices()).toHaveLength(1);
+    expect(postSpy).toHaveBeenCalledTimes(2);
+    resetWixServicesCacheForTests();
+    vi.restoreAllMocks();
   });
 });
 

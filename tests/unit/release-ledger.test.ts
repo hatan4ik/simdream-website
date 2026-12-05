@@ -89,7 +89,7 @@ describe('release ledger', () => {
     expect(wixReleaseWorkflow).toContain('npx tsx scripts/record-wix-release.ts');
     expect(wixReleaseWorkflow).toContain('release-publication.md');
     expect(releasePleaseWorkflow).toContain('Generate the release ledger in the release candidate');
-    expect(releasePleaseWorkflow).toContain('npm run releases:generate');
+    expect(releasePleaseWorkflow).toContain('node scripts/release-ledger.ts');
     expect(releasePleaseWorkflow).toContain('PR mergeability preflight');
     expect(releasePleaseWorkflow).toContain('force-cancel');
     expect(releasePleaseWorkflow).toContain('gh api --method DELETE "repos/${GITHUB_REPOSITORY}/actions/runs/${stale_id}"');

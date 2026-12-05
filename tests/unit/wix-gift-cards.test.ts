@@ -1,10 +1,12 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { POST as checkoutPost } from '@/app/api/checkout/route';
+import { CheckoutError } from '@/lib/booking/checkout-error';
 import {
   WIX_GIFT_CARDS_APP_ID,
   WIX_GIFT_CARD_PRODUCT_ID,
   WIX_GIFT_CARD_VARIANT_IDS,
   createWixGiftCardCheckout,
+  listWixGiftCardProducts,
   resetWixGiftCardProductsCacheForTests,
   resolveWixGiftCardVariant,
 } from '@/lib/wix/gift-cards';
@@ -465,6 +467,78 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       })
     );
     expect(badPkgRes.status).toBe(400);
+  });
+
+  it('throws CheckoutError (400) for an invalid packageId in createWixGiftCardCheckout', async () => {
+    await expect(
+      createWixGiftCardCheckout({
+        amountIls: 690,
+        recipientName: 'Ada',
+        senderName: 'Grace Hopper',
+        senderEmail: 'grace@example.com',
+        senderPhone: '+972501234567',
+        packageId: 'pkg-not-a-gift-certificate',
+      })
+    ).rejects.toBeInstanceOf(CheckoutError);
+  });
+
+  it('caches non-empty listWixGiftCardProducts responses for 5 minutes', async () => {
+    const spy = vi.spyOn(clientModule, 'wixPost').mockResolvedValue({
+      giftCardProducts: [{ id: 'gc-1', name: 'SimDream Gift Card', presetVariants: [] }],
+    });
+
+    const first = await listWixGiftCardProducts();
+    const second = await listWixGiftCardProducts();
+    expect(first).toHaveLength(1);
+    expect(second).toHaveLength(1);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves live 850 ILS preset when present, falls back to customAmount when absent, and prefers WIX_GIFT_CARD_PRODUCT_ID', async () => {
+    const spy = vi
+      .spyOn(clientModule, 'wixPost')
+      .mockResolvedValueOnce({
+        giftCardProducts: [
+          {
+            id: WIX_GIFT_CARD_PRODUCT_ID,
+            name: 'SimDream Gift Card',
+            presetVariants: [{ id: 'live-850-uuid', price: { amount: '850' } }],
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ giftCardProducts: [] })
+      .mockResolvedValueOnce({
+        giftCardProducts: [
+          {
+            id: 'unrelated-card',
+            name: 'Other Card',
+            presetVariants: [{ id: 'wrong-v', price: { amount: '690', currency: 'ILS' } }],
+          },
+          {
+            id: WIX_GIFT_CARD_PRODUCT_ID,
+            name: 'SimDream Gift Card',
+            presetVariants: [{ id: 'right-v', price: { amount: '690', currency: 'ILS' } }],
+          },
+        ],
+      });
+
+    expect(await resolveWixGiftCardVariant({ amountIls: 850 })).toEqual({
+      productId: WIX_GIFT_CARD_PRODUCT_ID,
+      variantId: 'live-850-uuid',
+    });
+
+    resetWixGiftCardProductsCacheForTests();
+    expect(await resolveWixGiftCardVariant({ amountIls: 850 })).toEqual({
+      productId: WIX_GIFT_CARD_PRODUCT_ID,
+      variantId: null,
+    });
+
+    resetWixGiftCardProductsCacheForTests();
+    expect(await resolveWixGiftCardVariant({ amountIls: 690 })).toEqual({
+      productId: WIX_GIFT_CARD_PRODUCT_ID,
+      variantId: 'right-v',
+    });
+    expect(spy).toHaveBeenCalledTimes(3);
   });
 });
 

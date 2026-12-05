@@ -81,4 +81,19 @@ describe('Wix member profile projection', () => {
     expect(readWixMemberProfile({ loginEmail: 'captain@example.test' })).toBeNull();
     expect(readWixMemberProfile(null)).toBeNull();
   });
+
+  it('marks emailVerified true only when loginEmail itself is present and verified', () => {
+    expect(
+      readWixMemberProfile({
+        _id: 'wix-member-login-email',
+        loginEmail: 'login@example.test',
+        loginEmailVerified: true,
+        contact: { emails: ['contact-only@example.test'] },
+      })
+    ).toMatchObject({
+      id: 'wix-member-login-email',
+      email: 'login@example.test',
+      emailVerified: true,
+    });
+  });
 });

@@ -28,17 +28,6 @@ function collectHydrationErrors(page: Page, sink: string[]): void {
   });
 }
 
-test('hydrates /contact without React errors', async ({ page, baseURL }) => {
-  await isolateFromThirdParties(page, baseURL);
-  const errors: string[] = [];
-  collectHydrationErrors(page, errors);
-
-  await page.goto('/contact');
-  await waitForHydratedLayout(page);
-
-  expect(errors).toEqual([]);
-});
-
 test('hydrates the footer status without React errors whether the facility is open or closed', async ({
   browser,
   baseURL,

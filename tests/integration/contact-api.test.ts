@@ -139,6 +139,15 @@ describe('POST /api/contact', () => {
     );
     expect(unexpectedFailure.sendContactInquiryEmail).not.toHaveBeenCalled();
   });
+
+  it('rejects cross-origin POST requests with 403 before rate limiting or delivery', async () => {
+    const { response, consumeRateLimit, sendContactInquiryEmail } = await submitContact(contactInquiry, {
+      headers: { origin: 'https://evil.example' },
+    });
+    expect(response.status).toBe(403);
+    expect(consumeRateLimit).not.toHaveBeenCalled();
+    expect(sendContactInquiryEmail).not.toHaveBeenCalled();
+  });
 });
 
 describe('POST /api/contact with the real rate limiter', () => {

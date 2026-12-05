@@ -64,13 +64,26 @@ describe('day numbers', () => {
   it('agrees with UTC midnight arithmetic on every day from 1900 to 2100', () => {
     const start = Date.UTC(1900, 0, 1);
     const end = Date.UTC(2100, 11, 31);
+    let checked = 0;
     for (let ms = start; ms <= end; ms += 86_400_000) {
       const utc = new Date(ms);
-      const civil = { year: utc.getUTCFullYear(), month: utc.getUTCMonth() + 1, day: utc.getUTCDate() };
-      const dayNumber = toDayNumber(civil);
-      expect(dayNumber).toBe(ms / 86_400_000);
-      expect(fromDayNumber(dayNumber)).toEqual(civil);
+      const year = utc.getUTCFullYear();
+      const month = utc.getUTCMonth() + 1;
+      const day = utc.getUTCDate();
+      const expectedDayNumber = ms / 86_400_000;
+      const dayNumber = toDayNumber({ year, month, day });
+      if (dayNumber !== expectedDayNumber) {
+        throw new Error(`toDayNumber mismatch for ${year}-${month}-${day}: expected ${expectedDayNumber}, got ${dayNumber}`);
+      }
+      const roundTripped = fromDayNumber(dayNumber);
+      if (roundTripped.year !== year || roundTripped.month !== month || roundTripped.day !== day) {
+        throw new Error(
+          `fromDayNumber mismatch for ${dayNumber}: expected ${year}-${month}-${day}, got ${roundTripped.year}-${roundTripped.month}-${roundTripped.day}`
+        );
+      }
+      checked += 1;
     }
+    expect(checked).toBe(73_414);
   });
 
   it('adds days across month, year and leap boundaries', () => {

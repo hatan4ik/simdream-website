@@ -319,4 +319,59 @@ describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('skips inactive duplicate coupon codes, honors numeric-string timestamps, and accepts nullable spec fields', async () => {
+    stubManagedAppEnv();
+    const now = new Date('2026-12-01T12:00:00Z');
+    const expiredMs = String(now.getTime() - 60_000);
+    const futureSeconds = String(Math.floor((now.getTime() + 60_000) / 1000));
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === OAUTH_TOKEN_URL) return Response.json({ access_token: 'app-tok', expires_in: 3600 });
+        if (url === GIFT_CARDS_SEARCH_URL) return Response.json({ giftCards: [] });
+        return Response.json({
+          coupons: [
+            { specification: { code: 'REUSED', percentOffRate: 10, active: false }, expired: true },
+            { specification: { code: 'REUSED', percentOffRate: 25, active: true }, expired: false },
+            { specification: { code: 'EXPIRED-STR', active: true, expirationTime: expiredMs, percentOffRate: 15 } },
+            { specification: { code: 'FUTURE-SEC', active: true, startTime: futureSeconds, percentOffRate: 15 } },
+            {
+              code: 'SAVE15',
+              active: true,
+              expired: null,
+              numberOfUsages: null,
+              expirationTime: null,
+              specification: {
+                code: 'SAVE15',
+                active: null,
+                percentOffRate: 15,
+                moneyOffAmount: null,
+                startTime: null,
+                expirationTime: null,
+                usageLimit: null,
+              },
+            },
+          ],
+          totalResults: 5,
+        });
+      })
+    );
+
+    await expect(verifyWixVoucherOrCouponCode('REUSED', now)).resolves.toMatchObject({
+      kind: 'wix-coupon',
+      code: 'REUSED',
+      percentageOff: 25,
+      isActive: true,
+    });
+    await expect(verifyWixVoucherOrCouponCode('EXPIRED-STR', now)).resolves.toBeNull();
+    await expect(verifyWixVoucherOrCouponCode('FUTURE-SEC', now)).resolves.toBeNull();
+    await expect(verifyWixVoucherOrCouponCode('SAVE15', now)).resolves.toMatchObject({
+      kind: 'wix-coupon',
+      code: 'SAVE15',
+      percentageOff: 15,
+    });
+  });
 });

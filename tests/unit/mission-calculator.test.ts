@@ -392,4 +392,42 @@ describe('package price helpers', () => {
     expect(packageFromPriceIls(ultimate90, 850)).toBe(850);
     expect(packageFromPriceIls(ultimate90, 950)).toBe(950);
   });
+
+  it('deduplicates repeated add-on IDs in calculateMissionManifest and pruneAddonsExceedingSlot', () => {
+    const captain60 = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-captain-60')!;
+    const slot = {
+      id: 'slot-1000',
+      date: '2026-12-27',
+      startTime: '10:00',
+      endTime: '11:00',
+      reservedEndTime: '11:00',
+      durationMinutes: 60,
+      totalReservedMinutes: 60,
+      available: true,
+      blockPeriod: 'morning' as const,
+      blockLabel: 'Wix availability',
+      isPrimeTime: false,
+      dynamicPriceIls: 690,
+      basePriceIls: 690,
+      yieldPerMinIls: 11.5,
+      disabledReason: null,
+      maxAvailableMinutes: 180,
+    };
+    const manifest = calculateMissionManifest({
+      pkg: captain60,
+      slot,
+      selectedAddonIds: ['addon-cold-dark', 'addon-cold-dark'],
+      availableAddons: FLIGHT_ADDONS,
+    });
+    expect(manifest.selectedAddonItems).toHaveLength(1);
+    expect(manifest.totalDurationMinutes).toBe(90);
+    expect(manifest.subtotalIls).toBe(850);
+
+    expect(
+      pruneAddonsExceedingSlot(['addon-cold-dark', 'addon-cold-dark'], FLIGHT_ADDONS, 60, 180, 'recreational')
+    ).toEqual(['addon-cold-dark']);
+    expect(pruneAddonsExceedingSlot(['addon-cold-dark', 'addon-cold-dark'], FLIGHT_ADDONS, 60, 180)).toEqual([
+      'addon-cold-dark',
+    ]);
+  });
 });

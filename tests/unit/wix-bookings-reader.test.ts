@@ -263,4 +263,27 @@ describe('Wix Bookings Reader capacity projection', () => {
       },
     });
   });
+
+  it('throws WixBookingsReaderError(502) on non-JSON or malformed upstream payloads', async () => {
+    vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', 'test-key');
+    vi.stubEnv('WIX_SITE_ID', SITE_ID);
+    const {
+      WixBookingsReaderError,
+      listConfirmedWixBookingIntervals,
+      queryWixExtendedBookings,
+    } = await import('@/lib/wix/bookings-reader');
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('<html>Bad Gateway</html>', { status: 200 })));
+    let caught: unknown;
+    try {
+      await listConfirmedWixBookingIntervals('2026-12-27');
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(WixBookingsReaderError);
+    expect((caught as InstanceType<typeof WixBookingsReaderError>).status).toBe(502);
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('not-json', { status: 200 })));
+    await expect(queryWixExtendedBookings({})).rejects.toMatchObject({ status: 502 });
+  });
 });

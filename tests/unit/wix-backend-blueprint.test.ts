@@ -308,5 +308,23 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
       },
     });
   });
+
+  it('exposes partial shared capacity resource pool as unaligned when not all services are present', async () => {
+    const { SIMULATOR_PACKAGES } = await import('@/lib/catalog/flight-catalog');
+    const { WIX_SERVICE_IDS } = await import('@/lib/wix/catalog');
+    const services = SIMULATOR_PACKAGES.slice(0, 9).map((pkg) => ({
+      id: WIX_SERVICE_IDS[pkg.id]!,
+      name: pkg.title,
+      type: 'APPOINTMENT',
+      hidden: false,
+      schedule: { availabilityConstraints: { sessionDurations: [pkg.durationMinutes] } },
+      payment: { fixed: { price: { value: `${pkg.priceIls}.00`, currency: 'ILS' } } },
+      serviceResources: [{ resourceTypeId: 'sim-resource-type-1' }],
+    }));
+
+    const plan = planWixBackendProvisioning({ services, plans: [], giftCardProducts: [] });
+    expect(plan.sharedCapacityResourceTypeIds).toEqual(['sim-resource-type-1']);
+    expect(plan.sharedCapacityResourceAligned).toBe(false);
+  });
 });
 

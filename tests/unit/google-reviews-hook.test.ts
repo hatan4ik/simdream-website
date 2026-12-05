@@ -114,4 +114,39 @@ describe('Google reviews browser data', () => {
     await expect(loadGoogleReviews(true)).resolves.toMatchObject({ totalReviewsCount: 260, live: true });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('LiveMetarBar renders Western Latin digits (never Arabic-Indic ٠-٩) for Arabic review counts', async () => {
+    vi.resetModules();
+    vi.doMock('next/navigation', () => ({
+      useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+      usePathname: () => '/',
+      useSearchParams: () => new URLSearchParams(),
+    }));
+    try {
+      const React = (await import('react')).default;
+      const { renderToStaticMarkup } = await import('react-dom/server');
+      const { LiveMetarBar } = await import('@/components/layout/LiveMetarBar');
+      const { LanguageProvider } = await import('@/lib/i18n/language-context');
+      const { MISSION_ADDONS_TRANSLATIONS, PROMO_45_TRANSLATIONS, translations } = await import(
+        '@/lib/i18n/translations'
+      );
+
+      const html = renderToStaticMarkup(
+        React.createElement(LanguageProvider, {
+          initialLanguage: 'ar',
+          initialBundle: {
+            t: translations.ar,
+            promo45: PROMO_45_TRANSLATIONS.ar,
+            missionAddons: MISSION_ADDONS_TRANSLATIONS.ar,
+          },
+          children: React.createElement(LiveMetarBar),
+        })
+      );
+      expect(html).toContain('data-google-review-count');
+      expect(html).not.toMatch(/[٠-٩]/);
+    } finally {
+      vi.doUnmock('next/navigation');
+      vi.resetModules();
+    }
+  });
 });

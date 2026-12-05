@@ -74,4 +74,12 @@ describe('GET /api/blog (multilingual blog catalog feed)', () => {
     expect(body.error).not.toContain('Invalid URL');
     expect(body.posts).toEqual([]);
   });
+
+  it('answers Cache-Control: no-store for ?language=en when serving degraded Hebrew fallback', async () => {
+    const app = await loadApp();
+    const { GET } = await app.routes.blog();
+    const res = await GET(new Request('https://simdream.co.il/api/blog?language=en'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
 });

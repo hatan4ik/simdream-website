@@ -145,6 +145,12 @@ describe('describeClientAddressHeaders', () => {
     const serialized = JSON.stringify(report);
     for (const value of [VISITOR, PROXY, SPOOF, 'proxy.internal']) expect(serialized).not.toContain(value);
   });
+
+  it('reports 0 entries for blank forwarding headers', () => {
+    const report = describe_({ 'x-forwarded-for': '   ' });
+    expect(report.headers['x-forwarded-for'].entries).toBe(0);
+    expect(report.headers['x-forwarded-for'].validAddress).toBe(false);
+  });
 });
 
 describe('clientAddressDiagnosticIsOpen', () => {

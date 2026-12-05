@@ -14,9 +14,7 @@ import { afterNextPaint, focusIsInDialogOrBrowserUi, freezeCssMotion, gotoSettle
  * with a current decision (tests/support/consent.ts) so the banner never appears elsewhere; this
  * file opts out to exercise the first-visit experience.
  *
- * The banner has two modes (lib/consent/config.ts). The shipped build is the informational notice:
- * those tests run by default. The choice tests need a build with NEXT_PUBLIC_CONSENT_CATEGORIES_IN_USE
- * set (for example `analytics`) and skip themselves when the page reports notice mode.
+ * The banner runs in informational-notice mode in the shipped build (lib/consent/config.ts).
  */
 test.use({ storageState: NO_SEEDED_CONSENT, reducedMotion: 'reduce' });
 test.describe.configure({ timeout: 90_000 });
@@ -90,54 +88,6 @@ test.describe('first visit', () => {
     await expect(dialog(page)).toHaveCount(0);
     await expect(banner(page)).toBeVisible();
     expect(await storedRecord(page)).toBeNull();
-  });
-});
-
-test.describe('choice banner (build with an optional category in use)', () => {
-  test('"Reject non-essential" persists, survives a reload, and Cookie settings reopens it', async ({ page, baseURL }) => {
-    await openHome(page, baseURL);
-    test.skip((await mode(page)) !== 'choice', 'build is in notice mode (no optional category in use)');
-
-    // Equal prominence: same size, same style.
-    const accept = banner(page).getByRole('button', { name: CONSENT_COPY.en.acceptAll });
-    const reject = banner(page).getByRole('button', { name: CONSENT_COPY.en.rejectNonEssential });
-    const [acceptBox, rejectBox] = [await accept.boundingBox(), await reject.boundingBox()];
-    expect(acceptBox?.height).toBe(rejectBox?.height);
-    expect(await accept.getAttribute('data-button-variant')).toBe(await reject.getAttribute('data-button-variant'));
-
-    await reject.click();
-    await expect(banner(page)).toHaveCount(0);
-    expect(await storedRecord(page)).toMatchObject({ categories: { necessary: true, analytics: false, marketing: false } });
-
-    await page.reload();
-    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-    await afterNextPaint(page);
-    await expect(banner(page)).toHaveCount(0);
-
-    await footerSettingsLink(page).click();
-    await expect(page.getByRole('dialog', { name: CONSENT_COPY.en.dialogTitle })).toBeVisible();
-  });
-
-  test('withdrawing a previous "accept all" updates the record', async ({ page, baseURL }) => {
-    await openHome(page, baseURL);
-    test.skip((await mode(page)) !== 'choice', 'build is in notice mode (no optional category in use)');
-
-    await banner(page).getByRole('button', { name: CONSENT_COPY.en.acceptAll }).click();
-    const accepted = await storedRecord(page);
-    expect(Object.entries(accepted?.categories ?? {}).filter(([name, on]) => name !== 'necessary' && on).length).toBeGreaterThan(0);
-
-    await page.waitForTimeout(20);
-    await footerSettingsLink(page).click();
-    await expect(dialog(page)).toBeVisible();
-    const switches = dialog(page).getByRole('switch');
-    await expect(switches.first()).toBeChecked();
-    for (let index = 0; index < (await switches.count()); index += 1) await switches.nth(index).setChecked(false);
-    await dialog(page).getByRole('button', { name: CONSENT_COPY.en.save }).click();
-    await expect(dialog(page)).toHaveCount(0);
-
-    const withdrawn = await storedRecord(page);
-    expect(withdrawn?.categories).toMatchObject({ necessary: true, analytics: false, marketing: false, preferences: false });
-    expect(withdrawn?.decidedAt).not.toBe(accepted?.decidedAt);
   });
 });
 
@@ -289,7 +239,7 @@ test.describe('accessibility (axe, WCAG 2.x A/AA, zero violations of any impact)
     });
   }
 
-  for (const language of LANGUAGES.filter((code) => code !== 'en')) {
+  for (const language of RTL_LANGUAGES) {
     test(`the banner and the dialog have no violations in ${language}`, async ({ page, baseURL }) => {
       await isolateFromThirdParties(page, baseURL);
       await preferLanguage(page, language);

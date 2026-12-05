@@ -17,4 +17,13 @@ describe('Wix subscription redemption mapping', () => {
     expect(isWixSubscriptionBookingPackageId('pkg-captain-60')).toBe(true);
     expect(isWixSubscriptionBookingPackageId('pkg-discovery-30')).toBe(false);
   });
+
+  it('resolves staging PRO plan UUIDs and falls back to lane-aware plan name matching', () => {
+    expect(wixSubscriptionBookingPackageForPlan('ab72ed1e-afee-4c33-982a-e0a09aa9c98a')).toBe('pkg-pro-90');
+    expect(wixSubscriptionBookingPackageForPlan('db5603ee-daa2-40be-8e7f-a80ada04d55b')).toBe('pkg-pro-60');
+    expect(wixSubscriptionBookingPackageForPlan('unknown-id', 'Airline Interview Prep 3x90 PRO')).toBe('pkg-pro-90');
+    expect(wixSubscriptionBookingPackageForPlan('unknown-id', 'Airline Interview Prep 5x60 PRO')).toBe('pkg-pro-60');
+    expect(wixSubscriptionBookingPackageForPlan('unknown-id', 'Flight Foundations 5x60')).toBe('pkg-captain-60');
+    expect(wixSubscriptionBookingPackageForPlan('unknown-id', 'Advanced Captain 5x90')).toBe('pkg-ultimate-90');
+  });
 });
