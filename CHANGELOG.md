@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.1](https://github.com/hatan4ik/simdream-website/compare/v1.43.0...v1.43.1) (2026-12-05)
+
+
+### Performance Improvements
+
+* **ci:** slim private-repo CI/CD pipeline, optimize Vitest, and deduplicate Playwright suites ([#475](https://github.com/hatan4ik/simdream-website/issues/475)) ([e3bf3de](https://github.com/hatan4ik/simdream-website/commit/e3bf3de04819150399d3101a929c6d7f5fc48105))
+
 ## [1.43.0](https://github.com/hatan4ik/simdream-website/compare/v1.42.4...v1.43.0) (2026-12-05)
 
 
