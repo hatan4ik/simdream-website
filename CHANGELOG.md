@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.3](https://github.com/hatan4ik/simdream-website/compare/v1.42.2...v1.42.3) (2026-12-05)
+
+
+### Bug Fixes
+
+* **qa:** harden sweep.mjs CLI/JSON guards and deduplicate oracle date/time parsers ([#459](https://github.com/hatan4ik/simdream-website/issues/459)) ([7e72c70](https://github.com/hatan4ik/simdream-website/commit/7e72c7077df2efd25cdaf6718baa6b3310eab5c7))
+
 ## [1.42.2](https://github.com/hatan4ik/simdream-website/compare/v1.42.1...v1.42.2) (2026-12-04)
 
 
