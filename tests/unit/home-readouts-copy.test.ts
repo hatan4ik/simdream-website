@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { HOME_PRO_SESSION_MINUTES, HOME_READOUTS_COPY, HOME_TIMELINE_WAYPOINTS, type HomeReadout } from '@/components/home/home-readouts-copy';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { LANGUAGES } from '@/lib/i18n/translations';
+import { REPO_ROOT } from './_support/source';
 
 // The home page readouts were English literals in all seven languages, and two of them stated things
 // the business says nowhere else ("1:1 HARDWARE PEGASUS", "TYPE-RATING COCKPIT"). They are copy now:
@@ -83,5 +86,33 @@ describe('home readouts copy', () => {
       .map((pkg) => pkg.durationMinutes)
       .sort((a, b) => a - b);
     expect(HOME_PRO_SESSION_MINUTES).toBe(proMinutes.join(' · '));
+  });
+});
+
+describe('home marketing art-direction presentation contracts', () => {
+  const readHome = (name: string) => readFileSync(path.join(REPO_ROOT, 'components/home', name), 'utf8');
+
+  it('keeps HomeHero and HomeHowItWorks free of decorative pulsing dots and guards hover transforms with motion-safe', () => {
+    const hero = readHome('HomeHero.tsx');
+    const hiw = readHome('HomeHowItWorks.tsx');
+    expect(hero).not.toContain('animate-pulse');
+    expect(hiw).not.toContain('animate-pulse');
+    expect(hiw).toContain('motion-safe:group-hover:scale-105');
+    expect(hiw).toContain('inset-x-[10%]');
+  });
+
+  it('isolates USD prices in LTR and preserves RTL tracking on uppercase home labels', () => {
+    const packages = readHome('HomeFeaturedPackages.tsx');
+    const whyUs = readHome('HomeWhyUs.tsx');
+    expect(packages).toContain('<bdi dir="ltr">${pkg.priceUsd} USD</bdi>');
+    expect(packages).toContain('tracking-wider rtl:tracking-normal');
+    expect(whyUs).toContain('tracking-wider rtl:tracking-normal');
+    expect(whyUs).not.toMatch(/<ul[^>]*font-mono/);
+  });
+
+  it('keeps HomeCtaRibbon aligned to text-only Apple-style pills on mapped slate surfaces', () => {
+    const ribbon = readHome('HomeCtaRibbon.tsx');
+    expect(ribbon).not.toContain('<Plane');
+    expect(ribbon).toContain('border-slate-800 bg-slate-900/60');
   });
 });

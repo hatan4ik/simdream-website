@@ -111,7 +111,7 @@ export function HomeWhyUs() {
                       <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${pillar.colorClass}`}>
                         <Icon className="w-7 h-7" />
                       </div>
-                      <span className={`text-[11px] font-mono uppercase tracking-wider font-bold border px-3 py-1 rounded-full ${pillar.colorClass}`}>
+                      <span className={`text-[11px] font-mono uppercase tracking-wider rtl:tracking-normal font-bold border px-3 py-1 rounded-full ${pillar.colorClass}`}>
                         {pillar.badge}
                       </span>
                     </div>
@@ -122,10 +122,10 @@ export function HomeWhyUs() {
                       {pillar.desc}
                     </p>
                   </div>
-                  <ul className="text-xs sm:text-sm font-mono text-slate-300 space-y-2 pt-4 border-t border-slate-800">
+                  <ul className="text-sm text-slate-300 leading-relaxed space-y-2.5 pt-4 border-t border-slate-800">
                     {pillar.points.map((point, pIdx) => (
-                      <li key={pIdx} className="flex items-center gap-2.5">
-                        <span className={`w-2 h-2 rounded-full ${pillar.dotColor} shrink-0`} />
+                      <li key={pIdx} className="flex items-start gap-2.5">
+                        <span className={`w-2 h-2 rounded-full ${pillar.dotColor} shrink-0 mt-2`} aria-hidden="true" />
                         <span>{point}</span>
                       </li>
                     ))}
@@ -143,16 +143,16 @@ export function HomeWhyUs() {
                 <Card
                   key={idx}
                   data-why-card
-                  glow
+                  glow={false}
                   borderAccent={pillar.accent}
-                  className="p-6 space-y-4 flex flex-col justify-between"
+                  className="p-6 space-y-4 flex flex-col justify-between bg-slate-900/50"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div className={`w-12 h-12 rounded-xl border flex items-center justify-center ${pillar.colorClass}`}>
                         <Icon className="w-6 h-6" />
                       </div>
-                      <span className={`text-[10px] font-mono uppercase tracking-wider font-bold border px-2.5 py-1 rounded-full ${pillar.colorClass}`}>
+                      <span className={`text-[10px] font-mono uppercase tracking-wider rtl:tracking-normal font-bold border px-2.5 py-1 rounded-full ${pillar.colorClass}`}>
                         {pillar.badge}
                       </span>
                     </div>
@@ -161,10 +161,10 @@ export function HomeWhyUs() {
                       {pillar.desc}
                     </p>
                   </div>
-                  <ul className="text-xs font-mono text-slate-300 space-y-1.5 pt-3 border-t border-slate-800">
+                  <ul className="text-xs sm:text-sm text-slate-300 leading-relaxed space-y-2 pt-3.5 border-t border-slate-800">
                     {pillar.points.map((point, pIdx) => (
-                      <li key={pIdx} className="flex items-center gap-2">
-                        <span className={`w-1.5 h-1.5 rounded-full ${pillar.dotColor} shrink-0`} />
+                      <li key={pIdx} className="flex items-start gap-2">
+                        <span className={`w-1.5 h-1.5 rounded-full ${pillar.dotColor} shrink-0 mt-1.5`} aria-hidden="true" />
                         <span>{point}</span>
                       </li>
                     ))}

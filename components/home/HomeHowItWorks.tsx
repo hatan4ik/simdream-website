@@ -61,56 +61,57 @@ export function HomeHowItWorks() {
 
         {/* Connected Flight Plan Sequence */}
         <div className="relative">
-          {/* Desktop connecting airway flight track line with FMC cerulean/orange gradient */}
+          {/* Desktop connecting airway flight track line with cerulean/orange gradient */}
           <div
-            className="hidden md:block absolute top-[36px] left-[10%] right-[10%] h-[2px] bg-gradient-to-r from-sky-500/30 via-orange-500/40 to-sky-500/30 pointer-events-none"
+            className="hidden md:block absolute top-[30px] inset-x-[10%] h-[2px] bg-gradient-to-r from-sky-500/30 via-orange-500/40 to-sky-500/30 pointer-events-none"
             aria-hidden="true"
           />
 
           {/* Steps Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10 relative">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 relative">
             {steps.map((step) => {
               const Icon = step.icon;
               return (
                 <div
                   key={step.num}
-                  className="flex flex-col items-center md:items-start text-center md:text-start space-y-5 relative group"
+                  className="flex flex-col items-center md:items-start text-center md:text-start space-y-4 relative group"
                 >
-                  {/* Waypoint Indicator Node */}
-                  <div className="flex items-center gap-3 relative z-10">
-                    <div className="w-[72px] h-[72px] rounded-2xl bg-slate-900/90 border border-sky-500/30 group-hover:border-orange-500/70 flex items-center justify-center text-sky-400 group-hover:text-orange-400 shadow-glow transition-all duration-300 group-hover:scale-105">
-                      <Icon className="w-8 h-8" />
+                  {/* Calm Waypoint Node */}
+                  <div className="flex items-center gap-3.5 relative z-10">
+                    <div className="w-[60px] h-[60px] rounded-2xl bg-slate-900/90 border border-sky-500/30 group-hover:border-orange-500/70 flex items-center justify-center text-sky-400 group-hover:text-orange-400 transition-all duration-300 motion-safe:group-hover:scale-105">
+                      <Icon className="w-7 h-7" />
                     </div>
-                    <div className="flex flex-col items-start gap-1">
-                      <div className="flex items-center gap-1.5 border border-slate-800 bg-slate-950/70 px-2 py-0.5 rounded">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-                        <span data-step-waypoint className="text-[10px] font-mono font-bold text-slate-300 tracking-wider">
-                          <bdi dir="ltr">{step.wpt}</bdi>
-                        </span>
-                      </div>
-                      <div className="flex items-baseline gap-2">
-                        <span
-                          className="text-2xl font-black font-mono tabular-nums text-sky-400 group-hover:text-orange-400 tracking-tight transition-colors"
-                          aria-hidden="true"
-                        >
-                          {step.num}
-                        </span>
-                        <span
-                          data-step-tag
-                          className="text-[10px] font-mono tracking-widest rtl:tracking-normal text-slate-400 uppercase font-semibold"
-                          aria-hidden="true"
-                        >
-                          {step.tag}
-                        </span>
-                      </div>
+                    <div className="flex flex-col items-start gap-0.5">
+                      <span
+                        className="text-2xl font-black font-mono tabular-nums text-sky-400 group-hover:text-orange-400 tracking-tight leading-none transition-colors"
+                        aria-hidden="true"
+                      >
+                        {step.num}
+                      </span>
+                      <span
+                        data-step-tag
+                        className="text-[11px] font-mono tracking-wider rtl:tracking-normal text-slate-400 uppercase font-semibold"
+                        aria-hidden="true"
+                      >
+                        {step.tag}
+                      </span>
                     </div>
                   </div>
 
-                  {/* Waypoint Content Card with motion-safe hover elevation */}
-                  <div className="w-full bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 space-y-3 transition-all duration-300 group-hover:border-slate-700/80 motion-safe:group-hover:-translate-y-1">
-                    <div className="flex items-center justify-between gap-3 text-[10px] font-mono text-slate-400 uppercase tracking-wider rtl:tracking-normal">
-                      <span data-step-phase-label>{timeline.phaseLabel}</span>
-                      <span data-step-phase className="text-sky-400 font-bold">{step.phase}</span>
+                  {/* Waypoint Content Card with quiet metadata strip */}
+                  <div className="w-full flex-1 bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 space-y-3 transition-all duration-300 group-hover:border-slate-700/80 motion-safe:group-hover:-translate-y-1">
+                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/80 text-[10px] font-mono text-slate-400 uppercase tracking-wider rtl:tracking-normal">
+                      <div className="inline-flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-sky-400 group-hover:bg-orange-400 transition-colors shrink-0" aria-hidden="true" />
+                        <span data-step-waypoint className="font-bold text-slate-300 tracking-wider">
+                          <bdi dir="ltr">{step.wpt}</bdi>
+                        </span>
+                      </div>
+                      <div className="inline-flex items-center gap-1.5">
+                        <span data-step-phase-label>{timeline.phaseLabel}</span>
+                        <span aria-hidden="true">·</span>
+                        <span data-step-phase className="text-sky-400 font-bold">{step.phase}</span>
+                      </div>
                     </div>
                     <h3 className="text-xl font-bold text-white group-hover:text-sky-300 transition-colors">
                       {step.title}
