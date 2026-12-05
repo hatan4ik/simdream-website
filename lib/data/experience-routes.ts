@@ -263,7 +263,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Klassische Europa-Drehkreuze',
         tagline: 'Die drei Megahubs, die jeder Linienpilot im Schlaf kennt.',
         pilotNote:
-          'Das ist mein tägliches Büro. Heatrows 27L über der Themse, die Parallelbahnen von Charles de Gaulle und Schiphols Polderbaan vier Meter unter dem Meeresspiegel. Sie fliegen echte ILS-Anflüge genau wie die Airlines.',
+          'Das ist mein tägliches Büro. Heathrows 27L über der Themse, die Parallelbahnen von Charles de Gaulle und Schiphols Polderbaan vier Meter unter dem Meeresspiegel. Sie fliegen echte ILS-Anflüge genau wie die Airlines.',
         airports: [
           { name: 'London Heathrow', sight: 'ILS über der Themse mit Windsor Castle und Wembley unter der Tragfläche' },
           { name: 'Paris Charles de Gaulle', sight: 'Parallelbahnbetrieb mit dem Eiffelturm am Horizont' },
@@ -1992,7 +1992,7 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       'Every experience flight includes a takeoff and landing exercise and a World Trio: three real airports flown back to back. These are the routes I would put in front of a guest, chosen from thirty years on the flight deck.',
     captainIntro:
       'I have landed on most of these runways for real. Pick a trio by region or by nerve, read my note on what makes each approach special, and we will fly it together in the Boeing 737 with live or custom weather.',
-    statsRoutes: 'curated world trios',
+    statsRoutes: 'real-world trios',
     statsAirports: 'hand-picked airports',
     statsWorldwide: 'airports available on request',
     filterAll: 'All regions',
@@ -2042,7 +2042,7 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     howItWorksSubtitle: 'Fly iconic real-world routes. Choose an included route inside your 60-minute flight, or upgrade to an extended 90-minute World Trio mission.',
     includedPillarTitle: 'Included in 60m Flight (₪0 extra)',
     includedPillarDesc: (count) =>
-      `Choose any of our ${count} curated routes worldwide to fly inside your 60-minute Captain’s Command session at no extra cost. Your captain confirms the final mission plan before your visit.`,
+      `Choose any of our ${count} hand-picked routes worldwide to fly inside your 60-minute Captain’s Command session at no extra cost. Your captain confirms the final mission plan before your visit.`,
     extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
       `Extended ${minutes}-Min World Trio (+${upgradeDelta} · ${total} total)`,
     extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
@@ -2243,7 +2243,7 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     subtitle:
       'كل رحلة تجربة تتضمن تمرين إقلاع وهبوط وثلاثية عالمية: ثلاثة مطارات حقيقية تُطار على التوالي. هذه هي المسارات التي أقدمها لضيف، مختارة من ثلاثين عاماً في مقصورة القيادة.',
     captainIntro:
-      'هبطتُ فعلاً على معظم هذه المدارج. اختر ثلاثية بحسب المنطقة أو بحسب الجرأة، واقرأ ملاحظتي عمّا يميّز كل مقاربة، وسنطير بها معاً في بوينغ 737 مع طقس حي أو مخصص.',
+      'هبطتُ فعلاً على معظم هذه المدارج. اختاروا ثلاثية بحسب المنطقة أو بحسب الجرأة، واقرؤوا ملاحظتي عمّا يميّز كل مقاربة، وسنطير بها معاً في بوينغ 737 مع طقس حي أو مخصص.',
     statsRoutes: 'ثلاثيات عالمية منتقاة',
     statsAirports: 'مطارات مختارة بعناية',
     statsWorldwide: 'مطار متاح عند الطلب',
@@ -2259,7 +2259,7 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     bookableBadge: (minutes) => `مهمة موسّعة (${minutes} دقيقة)`,
     onRequestBadge: 'مشمول في رحلة 60 دقيقة',
     extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
-      `${totalMinutes} دقيقة إجمالاً · ترقية بـ +${upgradeDelta} عن 60 د (وفّر ${savings})`,
+      `${totalMinutes} دقيقة إجمالاً · ترقية بـ +${upgradeDelta} عن 60 د (توفير ${savings})`,
     difficultyLabel: 'تقييم القبطان لصعوبة القيادة',
     difficultyLevels: {
       1: 'جولة مريحة',
@@ -2270,25 +2270,25 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     },
     pilotNoteLabel: 'ملاحظة القبطان',
     bestForLabel: 'الأنسب لـ',
-    bookTrioCta: (minutes, total = '₪850') => `احجز المهمة الموسّعة (${minutes} دقيقة) — ${total}`,
+    bookTrioCta: (minutes, total = '₪850') => `احجزوا المهمة الموسّعة (${minutes} دقيقة) — ${total}`,
     requestRouteCta: 'اختيار هذا المسار (60 دقيقة)',
     bookingIntentEyebrow: 'تم تأمين مهمة الثلاثية العالمية الموسّعة',
     bookingIntentDescription: (minutes) =>
-      `تمت ترقية رحلتك إلى جلسة كاملة مدتها ${minutes} دقيقة مع تجهيز المطارات الثلاثة مسبقاً. اختر التاريخ ووقت الإقلاع أدناه للانتقال مباشرةً إلى الدفع.`,
+      `تمت ترقية رحلتكم إلى جلسة كاملة مدتها ${minutes} دقيقة مع تجهيز المطارات الثلاثة مسبقاً. اختاروا التاريخ ووقت الإقلاع أدناه للانتقال مباشرةً إلى الدفع.`,
     bookingIntentAddOn: 'إجمالي المهمة الموسّعة',
     routeRequestEyebrow: 'طلب مسار مخصص',
     routeRequestDescription:
-      'اختر تاريخاً ووقتاً لجلسة مدتها 60 دقيقة أو أكثر. نحفظ طلب المسار مع حجزك، ثم يؤكد القبطان خطة المهمة النهائية قبل زيارتك.',
+      'اختاروا تاريخاً ووقتاً لجلسة مدتها 60 دقيقة أو أكثر. نحفظ طلب المسار مع حجزكم، ثم يؤكد القبطان خطة المهمة النهائية قبل زيارتكم.',
     routeRequestPriceNote: 'لا رسوم إضافية للمسار اليوم',
     routeRequestSaved: 'تم حفظ طلب المسار مع الحجز',
     routeRequestConfirmation: 'يلزم تأكيد القبطان',
     adventuresBadge: 'مغامرات الطيران',
     adventuresTitle: 'ما بعد الثلاثيات: مهام يطير بها قبطان',
     adventuresSubtitle:
-      'رحلات سيناريو يتم التحضير لها مع قبطانك وتُنفَّذ ضمن الجلسة المحجوزة. أخبرنا بأيّها عند الحجز، أو اطلبها في الإحاطة.',
+      'رحلات سيناريو يتم التحضير لها مع قبطانكم وتُنفَّذ ضمن الجلسة المحجوزة. أخبرونا بأيّها عند الحجز، أو اطلبوها في الإحاطة.',
     fromSession: (minutes) => `من جلسة مدتها ${minutes} دقيقة`,
-    askCaptainCta: 'اسأل قبطانك',
-    bookableHint: 'تعمل الثلاثيات الموسّعة على ترقية رحلة 60 دقيقة إلى مهمة كاملة مدتها 90 دقيقة؛ اختر وقت الإقلاع وانتقل مباشرةً للدفع.',
+    askCaptainCta: 'اسألوا قبطانكم',
+    bookableHint: 'تعمل الثلاثيات الموسّعة على ترقية رحلة 60 دقيقة إلى مهمة كاملة مدتها 90 دقيقة؛ اختاروا وقت الإقلاع وانتقلوا مباشرةً للدفع.',
     onRequestHint: 'يفتح طلب المسار تقويم الحجز مع تحديد جلسة 60 دقيقة. نحفظ الطلب مع الحجز ويؤكد القبطان خطة المهمة.',
     howItWorksTitle: 'كيف تختارون مسار رحلتكم؟',
     howItWorksSubtitle: 'طيران إلى وجهات حقيقية شهيرة. اختاروا مساراً مشمولاً في رحلة 60 دقيقة أو ترقية إلى مهمة ثلاثية موسّعة مدتها 90 دقيقة.',
@@ -2333,7 +2333,7 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     },
     pilotNoteLabel: 'Nota del comandante',
     bestForLabel: 'Ideal para',
-    bookTrioCta: (minutes, total = '₪850') => `Reservar Misión Extendida de ${minutes} min — ${total}`,
+    bookTrioCta: (minutes, total = '₪850') => `Reservar misión de ${minutes} min — ${total}`,
     requestRouteCta: 'Volar esta ruta en vuelo de 60 min',
     bookingIntentEyebrow: 'MISIÓN EXTENDIDA TRÍO MUNDIAL SELECCIONADA',
     bookingIntentDescription: (minutes) =>
@@ -2351,17 +2351,17 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       'Vuelos por escenarios preparados con tu comandante y volados dentro de tu sesión reservada. Indícanos cuál prefieres al reservar o pídelo en el briefing.',
     fromSession: (minutes) => `Desde una sesión de ${minutes} minutos`,
     askCaptainCta: 'Pregunta a tu comandante',
-    bookableHint: 'Los tríos reservables amplían tu vuelo Captain’s Command de 60 minutos a una misión completa de 90 minutos con el trío precargado; elige tu horario y pasa directo al pago.',
+    bookableHint: 'Los tríos reservables amplían tu vuelo Mando de Comandante de 60 minutos a una misión completa de 90 minutos con el trío precargado; elige tu horario y pasa directo al pago.',
     onRequestHint: 'Las solicitudes de ruta abren el calendario con una sesión de 60 minutos seleccionada. Guardamos tu petición en la reserva y tu comandante confirma el plan de vuelo.',
     howItWorksTitle: 'Cómo Elegir tu Ruta de Vuelo',
     howItWorksSubtitle: 'Vuela rutas reales emblemáticas. Escoge una ruta incluida dentro de tu vuelo de 60 minutos o amplía a una misión Trío Mundial de 90 minutos.',
     includedPillarTitle: 'Incluida en el vuelo de 60 min (₪0 extra)',
     includedPillarDesc: (count) =>
-      `Elige cualquiera de nuestras ${count} rutas seleccionadas en todo el mundo para volarla dentro de tu sesión Captain’s Command de 60 minutos sin coste adicional. Tu comandante confirma el plan final antes de tu visita.`,
+      `Elige cualquiera de nuestras ${count} rutas seleccionadas en todo el mundo para volarla dentro de tu sesión Mando de Comandante de 60 minutos sin coste adicional. Tu comandante confirma el plan final antes de tu visita.`,
     extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
       `Trío Mundial Extendido de ${minutes} min (+${upgradeDelta} · ${total} en total)`,
     extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
-      `Amplía tu vuelo de 60 minutos a un Captains’ Challenge completo de ${minutes} minutos con los 3 aeropuertos precargados — ahorrando ${savings} respecto a la tarifa combinada de ${anchor}.`,
+      `Amplía tu vuelo de 60 minutos a un Desafío de Comandantes completo de ${minutes} minutos con los 3 aeropuertos precargados — ahorrando ${savings} respecto a la tarifa combinada de ${anchor}.`,
   },
   de: {
     badge: 'ERLEBNISFLÜGE • AUS DEM LOGBUCH DES KAPITÄNS',
@@ -2370,7 +2370,7 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
       'Jeder Erlebnisflug umfasst eine Start- und Landeübung sowie ein Welt-Trio: drei echte Flughäfen direkt hintereinander geflogen. Das sind die Routen, die ich einem Gast vorschlagen würde, ausgewählt aus dreißig Jahren im Cockpit.',
     captainIntro:
       'Auf den meisten dieser Pisten bin ich selbst im Linienbetrieb gelandet. Wählen Sie ein Trio nach Region oder Nervenkitzel, lesen Sie meine Notiz zu jedem Anflug und wir fliegen es gemeinsam in der Boeing 737 bei Live- oder Wunschwetter.',
-    statsRoutes: 'kuratierte Welt-Trios',
+    statsRoutes: 'handverlesene Welt-Trios',
     statsAirports: 'handverlesene Flughäfen',
     statsWorldwide: 'Flughäfen auf Anfrage verfügbar',
     filterAll: 'Alle Regionen',
@@ -2420,7 +2420,7 @@ export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
     howItWorksSubtitle: 'Fliegen Sie legendäre reale Routen. Wählen Sie eine im 60-Min.-Flug enthaltene Route oder erweitern Sie auf eine 90-Min.-Welt-Trio-Mission.',
     includedPillarTitle: 'Im 60-Min.-Flug enthalten (0 ₪ extra)',
     includedPillarDesc: (count) =>
-      `Wählen Sie eine unserer ${count} kuratierten Weltrouten ohne Aufpreis im 60-Min.-Flug. Ihr Kapitän bestätigt den Missionsplan vor Ihrem Besuch.`,
+      `Wählen Sie eine unserer ${count} handverlesenen Weltrouten ohne Aufpreis im 60-Min.-Flug. Ihr Kapitän bestätigt den Missionsplan vor Ihrem Besuch.`,
     extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
       `Erweitertes ${minutes}-Min.-Trio (+${upgradeDelta} · ${total} gesamt)`,
     extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
