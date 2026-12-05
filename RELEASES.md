@@ -10,6 +10,18 @@
 
 ## Product changes by version
 
+### [v1.43.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.43.0) — 2026-12-05
+
+#### Features
+
+- **i18n:** evolve simdream-copy-i18n skills hub, dual-agent sync, and CI linguistic guards (#472) (b8ed58e)
+
+#### Bug Fixes
+
+- **audit:** sync all docs to v1.42.4 and resolve Round-11 findings #1-#20 (#471) (d30c8f3)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.43.0).
+
 ### [v1.42.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.4) — 2026-12-05
 
 #### Bug Fixes

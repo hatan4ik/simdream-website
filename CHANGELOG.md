@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.43.0](https://github.com/hatan4ik/simdream-website/compare/v1.42.4...v1.43.0) (2026-12-05)
+
+
+### Features
+
+* **i18n:** evolve simdream-copy-i18n skills hub, dual-agent sync, and CI linguistic guards ([#472](https://github.com/hatan4ik/simdream-website/issues/472)) ([b8ed58e](https://github.com/hatan4ik/simdream-website/commit/b8ed58ef5a7e2731834d24038e851c29ba55b643))
+
+
+### Bug Fixes
+
+* **audit:** sync all docs to v1.42.4 and resolve Round-11 findings [#1](https://github.com/hatan4ik/simdream-website/issues/1)-[#20](https://github.com/hatan4ik/simdream-website/issues/20) ([#471](https://github.com/hatan4ik/simdream-website/issues/471)) ([d30c8f3](https://github.com/hatan4ik/simdream-website/commit/d30c8f334c8b52b50d9068d4e92ed256dda5d0f2))
+
 ## [1.42.4](https://github.com/hatan4ik/simdream-website/compare/v1.42.3...v1.42.4) (2026-12-05)
 
 
