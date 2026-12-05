@@ -8,7 +8,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { LanguageSelector } from './LanguageSelector';
 import { UiThemeSwitcher } from './UiThemeSwitcher';
 import { CockpitToneSwitcher } from './CockpitToneSwitcher';
-import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { FACILITY_INFO, formatFacilityStatusHeadline } from '@/lib/config/facility-info';
 import { useLiveFacilityStatus } from '@/lib/config/use-live-facility-status';
 import { useClientValue } from '@/lib/ui/use-client-value';
 import { SOCIAL_CHANNELS } from './social-channels';
@@ -50,17 +50,7 @@ export function Footer() {
                       liveStatus.isOpen ? 'bg-emerald-500 motion-safe:animate-pulse' : 'bg-amber-400'
                     }`}
                   />
-                  <span>
-                    {language === 'he'
-                      ? liveStatus.statusHeadlineHe
-                      : language === 'ru'
-                      ? (liveStatus.isOpen ? 'ОТКРЫТО • По предварительной записи' : 'ЗАКРЫТО • Бронирование 24/7')
-                      : language === 'fr'
-                      ? (liveStatus.isOpen ? 'OUVERT • Sur réservation préalable' : 'FERMÉ • Réservation en ligne 24/7')
-                      : language === 'ar'
-                      ? (liveStatus.isOpen ? 'مفتوح ويعمل • بالحجز المسبق' : 'مغلق حالياً • الحجز متاح 24/7')
-                      : liveStatus.statusHeadlineEn}
-                  </span>
+                  <span>{formatFacilityStatusHeadline(liveStatus, language)}</span>
                 </div>
               )}
             </div>

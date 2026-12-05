@@ -54,6 +54,8 @@ export interface StoredReviewsSnapshot {
   overallRating: number;
   totalReviewsCount: number;
   reviewsByLanguage: Record<ReviewLanguage, GoogleReview[]>;
+  /** False when Cloud Translation was configured but failed for one or more languages. */
+  translationsComplete?: boolean;
 }
 
 interface LegacyPlaceReview {
@@ -275,5 +277,6 @@ export async function fetchNewestGoogleReviews({ key, translationKey = key, fetc
     overallRating: typeof originals.rating === 'number' ? originals.rating : 0,
     totalReviewsCount: typeof originals.user_ratings_total === 'number' ? originals.user_ratings_total : 0,
     reviewsByLanguage,
+    translationsComplete: translationFailure === null,
   };
 }

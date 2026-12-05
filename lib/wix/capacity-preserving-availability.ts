@@ -189,7 +189,8 @@ function preservesAdjacentCapacity(
   after: WixCapacityInterval | undefined,
   availability: readonly WixNormalizedAvailability[]
 ): boolean {
-  if (before) {
+  // Shortest sellable session is 30m + 5m minimum clearance = 35m; smaller gaps cannot hold a filler.
+  if (before && candidate.startMinutes - before.endMinutes >= 35) {
     const potentialBefore = availability.some((filler) =>
       fillerFitsBetween(filler, before.endMinutes, candidate.startMinutes, before)
     );
@@ -198,7 +199,7 @@ function preservesAdjacentCapacity(
     );
     if (potentialBefore && !preservedBefore) return false;
   }
-  if (after) {
+  if (after && after.startMinutes - candidate.endMinutes >= 35) {
     const potentialAfter = availability.some((filler) =>
       fillerFitsBetween(filler, candidate.endMinutes, after.startMinutes, undefined, after)
     );
@@ -296,18 +297,36 @@ export function filterCapacityPreservingStarts({
 
   // Signed pricing-provider validation: evaluate each signed interval against the
   // exact same window cadence (projecting its effective duration across the base
-  // service's raw Wix starts when native duration add-ons extend the flight).
+  // service's raw Wix starts when native duration add-ons extend the flight, without
+  // projecting across non-booking Wix blocks or instructor breaks).
+  // Merge across all sellable simulator services so promo windows like pkg-promo-45
+  // (starts <= 18:00) can still extend into open evening simulator hours while any
+  // Wix Blocked Time (where no service has slots) still splits the open interval.
+  const openIntervals: Array<{ startMinutes: number; endMinutes: number }> = [];
+  const allSorted = [...sellableAvailability].sort(
+    (left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes
+  );
+  for (const slot of allSorted) {
+    const prev = openIntervals[openIntervals.length - 1];
+    if (prev && slot.startMinutes <= prev.endMinutes) {
+      prev.endMinutes = Math.max(prev.endMinutes, slot.endMinutes);
+    } else {
+      openIntervals.push({ startMinutes: slot.startMinutes, endMinutes: slot.endMinutes });
+    }
+  }
+  const fitsInOpenInterval = (startMinutes: number, endMinutes: number) =>
+    openIntervals.some((interval) => startMinutes >= interval.startMinutes && endMinutes <= interval.endMinutes);
+
   return selectedCandidates.filter((signed) => {
     if (!isAllowedByPackageWindow(selectedPackageId, date, signed)) return false;
     if (bookings.some((booking) => hasOverlap(signed, booking))) return false;
     if (baseSelected.length === 0) return false;
-    const dayClose = sellableAvailability.reduce((max, item) => Math.max(max, item.endMinutes), 0);
     const projected: WixNormalizedAvailability[] = [];
     const seenStarts = new Set<number>();
     for (const base of baseSelected) {
       if (seenStarts.has(base.startMinutes)) continue;
       const endMinutes = base.startMinutes + signed.durationMinutes;
-      if (endMinutes > dayClose) continue;
+      if (!fitsInOpenInterval(base.startMinutes, endMinutes)) continue;
       seenStarts.add(base.startMinutes);
       projected.push({
         ...base,

@@ -66,7 +66,6 @@
     "@wix/pricing-plans": "^1.0.455",
     "@wix/redirects": "^1.0.134",
     "@wix/sdk": "^1.21.19",
-    "canvas-confetti": "^1.9.4",
     "jose": "^6.2.18",
     "lucide-react": "^0.577.0",
     "next": "^16.4.6",
@@ -81,13 +80,13 @@
     "@opennextjs/cloudflare": "^1.20.19",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/canvas-confetti": "^1.9.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "autocannon": "^9.0.0",
     "fast-check": "^4.11.0",
+    "sharp": "^0.35.5",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
@@ -107,6 +106,6 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "fsevents": false,
-    "workerd@1.20261123.1": true
+    "workerd@1.20261127.1": true
   }
 }

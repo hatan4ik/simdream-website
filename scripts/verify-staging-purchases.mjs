@@ -15,12 +15,9 @@
  * and refuses any other host, so automated test carts only ever touch staging.
  */
 import { chromium } from 'playwright';
+import { addDaysYmd, israelTodayYmd, nextWeekdayYmd, resolveStagingBaseUrl } from './staging-suites/shared.mjs';
 
-const BASE_URL = process.env.STAGING_BASE_URL || 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
-if (new URL(BASE_URL).origin !== 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com') {
-  console.error(`Refusing to run the purchase suite against ${BASE_URL}: at this stage only the staging site is allowed.`);
-  process.exit(2);
-}
+const BASE_URL = resolveStagingBaseUrl();
 
 const COUPON_PRIMARY = '100-OFF';
 const COUPON_SECONDARY = '15-OFF';
@@ -30,32 +27,6 @@ const ADDON_COLD = 'Boeing 737 Cold & Dark Cockpit Startup';
 const ADDON_EU = 'Classical EU Hubs Trio — London Heathrow (EGLL), Paris CDG (LFPG) & Amsterdam (EHAM)';
 const ADDON_MED = 'Mediterranean Islands & Riviera Trio — Corfu (LGKR), Skiathos (LGSK) & Nice (LFMN)';
 const ADDON_OBS = 'Extra Cockpit Jumpseat Passenger';
-
-function israelTodayYmd() {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jerusalem',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-}
-
-function addDaysYmd(ymd, days) {
-  const [y, m, d] = ymd.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + days));
-  return dt.toISOString().slice(0, 10);
-}
-
-function nextWeekdayYmd(targetDow, minDaysAhead = 1) {
-  const today = israelTodayYmd();
-  for (let offset = minDaysAhead; offset <= minDaysAhead + 14; offset += 1) {
-    const candidate = addDaysYmd(today, offset);
-    const [y, m, d] = candidate.split('-').map(Number);
-    const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-    if (dow === targetDow) return candidate;
-  }
-  return addDaysYmd(today, minDaysAhead);
-}
 
 function birthdayMatchingMonthYmd(bookingDateYmd) {
   const month = bookingDateYmd.slice(5, 7);

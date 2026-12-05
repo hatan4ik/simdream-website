@@ -13,8 +13,8 @@ import {
   WIX_GIFT_CARDS_APP_ID,
   WIX_GIFT_CARD_PRODUCT_ID,
   WIX_GIFT_CARD_VARIANT_IDS,
-  WIX_PLAN_IDS,
   WIX_SERVICE_IDS,
+  wixPlanIdFor,
   wixServiceIdFor,
 } from './catalog';
 import { WIX_TIME_ZONE } from './config';
@@ -145,7 +145,7 @@ const SERVICE_BLUEPRINTS: readonly WixServiceBlueprintSpec[] = SIMULATOR_PACKAGE
 
 const PRICING_PLAN_BLUEPRINTS: readonly WixPricingPlanBlueprintSpec[] = SUBSCRIPTION_PASSES.map((pass) => ({
     passId: pass.id,
-    expectedPlanId: WIX_PLAN_IDS[pass.id] ?? null,
+    expectedPlanId: wixPlanIdFor(pass.id),
     name: pass.copy.en.title,
     summary: pass.copy.en.summary,
     priceIls: pass.priceIls,

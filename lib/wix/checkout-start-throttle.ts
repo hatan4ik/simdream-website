@@ -2,33 +2,25 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 import { shouldUseSharedRateLimit } from '@/lib/security/client-address';
-import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 import {
   consumeRateLimit,
   rateLimitClientAddress,
   rateLimitHeaders,
-  RateLimitUnavailableError,
   type RateLimitDecision,
   type RateLimitRule,
 } from '@/lib/security/rate-limit';
 
 /**
- * Bounds how fast one client can start a Wix checkout. Both starts are unauthenticated and each fans out
- * to Wix: `POST /api/wix/bookings/checkout` reads live availability, and `/api/subscriptions/checkout`
- * resolves a plan and creates a redirect session. Neither request carries an email, so the client address
- * is the only subject.
- *
- * Same exception to the fail-closed rule as the birthday claim (`birthday-claim-throttle.ts`), for the same
- * reason: these routes run on the Wix-hosted Worker, which has no durable limiter store, so when the store
- * is unavailable they count in a bounded in-process map and keep working. The address cannot be trusted
- * there (it may be spoofable, or every visitor may share one), so the fallback uses the loose shared limit
- * for every subject: it bounds a burst against one instance without shutting visitors out of checkout.
+ * Bounds how fast one client can start a Wix checkout or fan-out read. These routes are unauthenticated
+ * and each fans out to Wix, so the resolved client address (or 'unknown-client' when unconfigured in
+ * production) bounds bursts per Worker isolate.
  */
 
 const THROTTLED_MESSAGE = 'Too many checkout attempts. Please wait and try again.';
+const ONE_MINUTE = 60;
 const TEN_MINUTES = 10 * 60;
 
-/** `perAddress` for a resolved client address; `shared` for `unknown-client` and for the in-process fallback. */
+/** `perAddress` for a resolved client address; `shared` for `unknown-client`. */
 const LIMITS = {
   // A visitor re-resolves the departure whenever the slot or the add-ons change, so this one is roomy.
   'wix-booking-checkout-ip': { perAddress: 30, shared: 240 },
@@ -39,11 +31,12 @@ const LIMITS = {
   'wix-my-bookings-ip': { perAddress: 30, shared: 240 },
 } as const;
 
-export type WixCheckoutStartScope = keyof typeof LIMITS;
+/** Short-window burst ceiling on high-fanout read routes (each uncached /api/slots read fans out 6-7× to Wix). */
+const BURST_LIMITS: Partial<Record<WixCheckoutStartScope, { perAddress: number; shared: number; windowSeconds: number }>> = {
+  'wix-slots-read-ip': { perAddress: 25, shared: 120, windowSeconds: ONE_MINUTE },
+};
 
-/** At most this many subjects are counted in-process; a full map drops closed windows, then the oldest. */
-const FALLBACK_MAX_BUCKETS = 5_000;
-const fallbackLimiter = createFixedWindowLimiter({ maxBuckets: FALLBACK_MAX_BUCKETS });
+export type WixCheckoutStartScope = keyof typeof LIMITS;
 
 export function wixCheckoutStartRule(request: Request, scope: WixCheckoutStartScope): RateLimitRule {
   const client = rateLimitClientAddress(request);
@@ -51,15 +44,25 @@ export function wixCheckoutStartRule(request: Request, scope: WixCheckoutStartSc
   return { scope, subject: client, limit, windowSeconds: TEN_MINUTES };
 }
 
-/** Counts one checkout start. Never throws: without a durable store it counts in process instead. */
+/** Counts one checkout start (and any configured short-window burst cap). */
 export async function throttleWixCheckoutStart(request: Request, scope: WixCheckoutStartScope): Promise<RateLimitDecision> {
   const rule = wixCheckoutStartRule(request, scope);
-  try {
-    return await consumeRateLimit(rule);
-  } catch (error) {
-    if (!(error instanceof RateLimitUnavailableError)) console.error('Wix checkout rate limiter failed', error);
-    return fallbackLimiter.consume({ ...rule, limit: LIMITS[scope].shared });
+  const burst = BURST_LIMITS[scope];
+  if (!burst) return consumeRateLimit(rule);
+  const burstLimit = shouldUseSharedRateLimit(rule.subject) ? burst.shared : burst.perAddress;
+  const [windowDecision, burstDecision] = await Promise.all([
+    consumeRateLimit(rule),
+    consumeRateLimit({
+      scope: `${scope}-burst`,
+      subject: rule.subject,
+      limit: burstLimit,
+      windowSeconds: burst.windowSeconds,
+    }),
+  ]);
+  if (!burstDecision.allowed && !windowDecision.allowed) {
+    return { allowed: false, retryAfterSeconds: Math.max(windowDecision.retryAfterSeconds, burstDecision.retryAfterSeconds) };
   }
+  return !burstDecision.allowed ? burstDecision : windowDecision;
 }
 
 /** Counts one attempt against an arbitrary non-IP subject (e.g. a normalized voucher code). */
@@ -69,13 +72,7 @@ export async function throttleWixSubject(
   limit: number,
   windowSeconds = TEN_MINUTES
 ): Promise<RateLimitDecision> {
-  const rule: RateLimitRule = { scope, subject, limit, windowSeconds };
-  try {
-    return await consumeRateLimit(rule);
-  } catch (error) {
-    if (!(error instanceof RateLimitUnavailableError)) console.error('Wix subject rate limiter failed', error);
-    return fallbackLimiter.consume(rule);
-  }
+  return consumeRateLimit({ scope, subject, limit, windowSeconds });
 }
 
 /** The 429 a refused checkout start or code verification gets. */
@@ -84,9 +81,4 @@ export function wixCheckoutThrottledResponse(
   message = THROTTLED_MESSAGE
 ): NextResponse {
   return NextResponse.json({ error: message }, { status: 429, headers: rateLimitHeaders(decision) });
-}
-
-/** Test seam. Runtime code never clears the fallback counts. */
-export function resetWixCheckoutStartFallbackForTests(): void {
-  fallbackLimiter.clear();
 }

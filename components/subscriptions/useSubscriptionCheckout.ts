@@ -92,7 +92,21 @@ export function useSubscriptionCheckout() {
             return;
           }
         } catch (memberErr) {
+          // If the stored member session expired/revoked, clear it and fall back to hosted
+          // plan checkout once instead of dumping a ready-to-pay buyer onto /contact.
           clearRejected?.(memberErr);
+          const retryRes = await fetch('/api/subscriptions/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ planId: passId, wixMemberCheckout: false, language }),
+          });
+          if (retryRes.ok) {
+            const retryData = (await retryRes.json().catch(() => ({}))) as { checkoutUrl?: string };
+            if (isSafeHttpsUrl(retryData.checkoutUrl)) {
+              window.location.href = retryData.checkoutUrl;
+              return;
+            }
+          }
           throw memberErr;
         }
       }

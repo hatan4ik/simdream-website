@@ -6,7 +6,7 @@ import { computeRequiredMissionMinutes } from '@/lib/booking/client/slot-selecti
 import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
 import { isoDate } from '@/lib/validation';
-import { getWixCapacityPreservingSlots, listWixBookableSlotsForDuration } from './availability-adapter';
+import { getWixCapacityPreservingSlots } from './availability-adapter';
 import { listWixAvailability, listWixServices, wixResourceTypeIdsForService, type WixTimeSlot } from './bookings';
 import { wixServiceIdFor } from './catalog';
 import { isWixConfigured, WIX_TIME_ZONE } from './config';
@@ -37,11 +37,19 @@ export const wixBookingCheckoutSchema = z
   })
   .superRefine((data, ctx) => {
     const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === data.packageId);
-    if (pkg && (data.addonIds?.length ?? 0) > 0 && !packageAllowsAddons(pkg)) {
+    const uniqueAddons = [...new Set(data.addonIds ?? [])];
+    if (pkg && uniqueAddons.length > 0 && !packageAllowsAddons(pkg)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['addonIds'],
         message: 'Mission add-ons are not available for this package.',
+      });
+    }
+    if (countSelectedMissionAddons(uniqueAddons, FLIGHT_ADDONS) > MAX_MISSION_ADDONS) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['addonIds'],
+        message: `At most ${MAX_MISSION_ADDONS} mission upgrades may be selected.`,
       });
     }
   });
@@ -70,22 +78,7 @@ export interface WixBookingCheckoutSlot {
   nativeAddonIds: string[];
 }
 
-export interface ResolveWixBookingCheckoutOptions {
-  /**
-   * Book add-ons as native Wix Bookings add-ons (default). A subscription redemption opens Wix's
-   * hosted checkout with the base slot only, so it keeps the preflight check and passes `false`.
-   */
-  nativeAddOns?: boolean;
-}
-
 export class WixBookingUnavailableError extends Error {}
-
-const WIX_AVAILABILITY_TIERS = [30, 45, 60, 90, 120] as const;
-
-function extendedWixDurationTier(requiredMinutes: number, baseDurationMinutes: number): number | null {
-  if (requiredMinutes <= baseDurationMinutes) return null;
-  return WIX_AVAILABILITY_TIERS.find((tier) => tier >= requiredMinutes) ?? 120;
-}
 
 function packageDuration(packageId: string): number {
   const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId);
@@ -122,11 +115,9 @@ function wixLocationForCheckout(service: Awaited<ReturnType<typeof listWixServic
  * members, native coupons, and Wix order ownership all stay attached to one identity.
  */
 export async function resolveWixBookingCheckout(
-  input: WixBookingCheckoutInput,
-  options: ResolveWixBookingCheckoutOptions = {}
+  input: WixBookingCheckoutInput
 ): Promise<WixBookingCheckoutSlot> {
   if (!isWixConfigured()) throw new Error('Wix Bookings is not configured.');
-  const useNativeAddOns = options.nativeAddOns !== false;
 
   const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === input.packageId);
   if (!pkg || pkg.category === 'corporate') {
@@ -153,49 +144,30 @@ export async function resolveWixBookingCheckout(
   const location = wixLocationForCheckout(service);
   if (!location) throw new Error(`Wix service ${serviceId} has no supported bookable location.`);
 
-  const bookedAddOns = useNativeAddOns ? wixBookedAddOnsFor(input.packageId, addonIds) : [];
-  const availabilityAddOnIds = useNativeAddOns ? wixAvailabilityAddOnIds(input.packageId, addonIds) : [];
-  const nativeAddonIds = useNativeAddOns ? wixNativeAddonIdsFor(input.packageId, addonIds) : [];
+  const bookedAddOns = wixBookedAddOnsFor(input.packageId, addonIds);
+  const availabilityAddOnIds = wixAvailabilityAddOnIds(input.packageId, addonIds);
+  const nativeAddonIds = wixNativeAddonIdsFor(input.packageId, addonIds);
   const resourceTypeIds = wixResourceTypeIdsForService(service);
   const dayWindow = { serviceId, fromLocalDate: `${input.bookingDate}T00:00:00`, toLocalDate: `${input.bookingDate}T23:59:59` };
 
-  // With native duration add-ons Wix itself lengthens the slot, so that one query replaces the
-  // fixed-tier preflight probe, which is kept only for flows that book the base slot.
-  const extendedTier =
-    availabilityAddOnIds.length > 0 ? null : extendedWixDurationTier(requiredMissionMinutes, durationMinutes);
-  const [availability, extendedSlots, nativeExtended] = await Promise.all([
+  const [availability, nativeExtended] = await Promise.all([
     listWixAvailability({ ...dayWindow, includeResourceTypeIds: resourceTypeIds }),
-    extendedTier ? listWixBookableSlotsForDuration(input.bookingDate, extendedTier) : Promise.resolve(null),
     availabilityAddOnIds.length > 0
       ? listWixAvailability({ ...dayWindow, includeResourceTypeIds: resourceTypeIds, addOnIds: availabilityAddOnIds })
       : Promise.resolve(null),
   ]);
   // Reuse both the already-fetched base and extended target-service Time Slots so
   // capacity validation does not issue duplicate availability fetches for the same service.
-  const offeredSlots =
+  const resolvedOfferedSlots =
     availabilityAddOnIds.length > 0
       ? await getWixCapacityPreservingSlots(input.bookingDate, input.packageId, {
           selectedAvailabilityAddOnIds: availabilityAddOnIds,
           preloadedBaseSelectedTimeSlots: availability.timeSlots,
           preloadedSelectedTimeSlots: nativeExtended?.timeSlots,
         })
-      : (() => {
-          const selectedTimeSlot = extendedSlots?.find(
-            (slot) => slot.bookable !== false && matchesLocalStart(slot, input.bookingDate, input.startTime)
-          );
-          // A hosted subscription checkout still books the base service, but its
-          // preflight must protect the actual upgraded interval, not a 60-minute
-          // projection that would reject every time-extending add-on.
-          return selectedTimeSlot
-            ? getWixCapacityPreservingSlots(input.bookingDate, input.packageId, {
-                selectedTimeSlot,
-                preloadedSelectedTimeSlots: availability.timeSlots,
-              })
-            : getWixCapacityPreservingSlots(input.bookingDate, input.packageId, {
-                preloadedSelectedTimeSlots: availability.timeSlots,
-              });
-        })();
-  const resolvedOfferedSlots = await offeredSlots;
+      : await getWixCapacityPreservingSlots(input.bookingDate, input.packageId, {
+          preloadedSelectedTimeSlots: availability.timeSlots,
+        });
 
   // The very list the calendar shows, so the checkout accepts exactly the departures a customer could pick.
   const canonicalSlot = resolvedOfferedSlots.find((slot) => slot.startTime === input.startTime && slot.available);
@@ -206,17 +178,14 @@ export async function resolveWixBookingCheckout(
     throw new WixBookingUnavailableError('The requested Wix booking slot is no longer available.');
   }
 
-  if ((canonicalSlot.maxAvailableMinutes ?? durationMinutes) < requiredMissionMinutes) {
+  // With native duration add-ons Wix lengthens the slot additively (e.g. 30m + 25m = 55m),
+  // so compare slot room against the additive total rather than the recreational promo tier ladder.
+  const expectedNativeMinutes =
+    durationMinutes +
+    addonIds.reduce((sum, id) => sum + (FLIGHT_ADDONS.find((addon) => addon.id === id)?.durationMinutes ?? 0), 0);
+  const requiredSlotMinutes = nativeExtended ? expectedNativeMinutes : requiredMissionMinutes;
+  if ((canonicalSlot.maxAvailableMinutes ?? durationMinutes) < requiredSlotMinutes) {
     throw new WixBookingUnavailableError('The requested Wix booking slot cannot accommodate the selected add-on duration.');
-  }
-
-  if (extendedSlots) {
-    const fitsExtendedWixSlot = extendedSlots.some(
-      (slot) => slot.bookable !== false && matchesLocalStart(slot, input.bookingDate, input.startTime)
-    );
-    if (!fitsExtendedWixSlot) {
-      throw new WixBookingUnavailableError('The requested Wix booking slot cannot accommodate the selected add-on duration.');
-    }
   }
 
   let slotAvailability = wixSlot;
@@ -227,12 +196,6 @@ export async function resolveWixBookingCheckout(
     if (!extendedWixSlot) {
       throw new WixBookingUnavailableError('The requested Wix booking slot cannot accommodate the selected add-on duration.');
     }
-    // The registry and the Wix native add-ons both own minutes. Wix Time Slots V2 lengthens
-    // the base service additively by each selected native duration add-on, so compare against
-    // the additive total rather than the recreational promo tier ladder.
-    const expectedNativeMinutes =
-      durationMinutes +
-      addonIds.reduce((sum, id) => sum + (FLIGHT_ADDONS.find((addon) => addon.id === id)?.durationMinutes ?? 0), 0);
     const wixMinutes = slotMinutes(extendedWixSlot);
     if (wixMinutes !== expectedNativeMinutes) {
       throw new Error(

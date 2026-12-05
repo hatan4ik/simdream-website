@@ -27,6 +27,7 @@ interface MemberCopy {
   active: string;
   redeem: string;
   signInFailed: string;
+  loadFailed: string;
 }
 
 const COPY: Record<Language, MemberCopy> = {
@@ -42,6 +43,7 @@ const COPY: Record<Language, MemberCopy> = {
     active: 'Active',
     redeem: 'Book an included flight',
     signInFailed: 'We could not open Wix member sign-in. Please try again.',
+    loadFailed: 'Could not load your flight tracks right now. Please refresh or sign in again.',
   },
   he: {
     eyebrow: 'חברי WIX',
@@ -55,6 +57,7 @@ const COPY: Record<Language, MemberCopy> = {
     active: 'פעיל',
     redeem: 'תיאום טיסה הכלולה במסלול',
     signInFailed: 'לא ניתן היה לפתוח את התחברות חברי Wix. נסו שוב.',
+    loadFailed: 'לא ניתן לטעון כרגע את מסלולי הטיסה שלכם. רעננו את העמוד או התחברו מחדש.',
   },
   ru: {
     eyebrow: 'УЧАСТНИКИ WIX',
@@ -68,6 +71,7 @@ const COPY: Record<Language, MemberCopy> = {
     active: 'Активна',
     redeem: 'Забронировать включённый полёт',
     signInFailed: 'Не удалось открыть вход Wix. Попробуйте ещё раз.',
+    loadFailed: 'Не удалось загрузить ваши лётные программы. Обновите страницу или войдите снова.',
   },
   fr: {
     eyebrow: 'MEMBRES WIX',
@@ -81,6 +85,7 @@ const COPY: Record<Language, MemberCopy> = {
     active: 'Actif',
     redeem: 'Réserver un vol inclus',
     signInFailed: 'Impossible d’ouvrir la connexion Wix. Veuillez réessayer.',
+    loadFailed: 'Impossible de charger vos parcours de vol pour le moment. Actualisez ou reconnectez-vous.',
   },
   ar: {
     eyebrow: 'أعضاء WIX',
@@ -94,6 +99,7 @@ const COPY: Record<Language, MemberCopy> = {
     active: 'نشط',
     redeem: 'حجز رحلة مشمولة',
     signInFailed: 'تعذر فتح تسجيل دخول Wix. يرجى المحاولة مرة أخرى.',
+    loadFailed: 'تعذر تحميل مسارات الطيران الخاصة بكم الآن. حدّثوا الصفحة أو سجّلوا الدخول مجدداً.',
   },
   es: {
     eyebrow: 'MIEMBROS WIX',
@@ -107,6 +113,7 @@ const COPY: Record<Language, MemberCopy> = {
     active: 'Activo',
     redeem: 'Reservar un vuelo incluido',
     signInFailed: 'No pudimos abrir el inicio de sesión de Wix. Inténtalo de nuevo.',
+    loadFailed: 'No pudimos cargar tus programas de vuelo ahora mismo. Actualiza o vuelve a iniciar sesión.',
   },
   de: {
     eyebrow: 'WIX-MITGLIEDER',
@@ -120,6 +127,7 @@ const COPY: Record<Language, MemberCopy> = {
     active: 'Aktiv',
     redeem: 'Inklusivflug buchen',
     signInFailed: 'Wix-Mitgliederanmeldung konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.',
+    loadFailed: 'Ihre Flugprogramme konnten gerade nicht geladen werden. Bitte neu laden oder erneut anmelden.',
   },
 };
 
@@ -155,26 +163,33 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
     setLoadingOrders(true);
     setError(null);
     try {
-      const { getWixMemberClient } = await import('@/lib/wix/member-client');
+      const { getWixMemberClient, clearIfWixSessionRejected } = await import('@/lib/wix/member-client');
       const client = getWixMemberClient();
-      const ordersResult = await client.orders.memberListOrders({ limit: 50 });
-      setOrders(
-        (ordersResult.orders ?? [])
-          .filter((order) => isActiveOrder(order.status ?? ''))
-          .map((order) => ({
-            id: order._id ?? order.planId ?? order.planName ?? 'subscription',
-            name: order.planName ?? 'SimDream subscription',
-            bookingPackageId: order.planId
-              ? wixSubscriptionBookingPackageForPlan(order.planId, order.planName ?? undefined)
-              : null,
-          }))
-      );
+      try {
+        const ordersResult = await client.orders.memberListOrders({ limit: 50 });
+        setOrders(
+          (ordersResult.orders ?? [])
+            .filter((order) => isActiveOrder(order.status ?? ''))
+            .map((order) => ({
+              id: order._id ?? order.planId ?? order.planName ?? 'subscription',
+              name: order.planName ?? 'SimDream subscription',
+              bookingPackageId: order.planId
+                ? wixSubscriptionBookingPackageForPlan(order.planId, order.planName ?? undefined)
+                : null,
+            }))
+        );
+      } catch (err: unknown) {
+        clearIfWixSessionRejected(err);
+        setOrders([]);
+        setError(copy.loadFailed);
+      }
     } catch {
       setOrders([]);
+      setError(copy.loadFailed);
     } finally {
       setLoadingOrders(false);
     }
-  }, [signedIn]);
+  }, [signedIn, copy.loadFailed]);
 
   useEffect(() => {
     void loadOrders();
@@ -252,7 +267,7 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : error ? null : (
             <p className="text-sm text-slate-400">{copy.noActive}</p>
           )}
         </div>

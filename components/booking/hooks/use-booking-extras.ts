@@ -1,6 +1,6 @@
 'use client';
 
-import { buildCheckoutExtraPayload, buildWixConsentNote, resolveBirthdayDiscountBaseIls } from '@/lib/booking/client';
+import { buildWixConsentNote, resolveBirthdayDiscountBaseIls } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingBirthday } from './use-booking-birthday';
 import { useBookingConsent } from './use-booking-consent';
@@ -52,8 +52,6 @@ export function useBookingExtras(args: UseBookingExtrasArgs) {
     birthday,
     consent,
     validate,
-    /** Fields merged into the local `POST /api/checkout` body. */
-    payload: buildCheckoutExtraPayload({ choices: consent.choices, language, pilotBirthDate: birthday.value }),
     /** The Wix cart note for the hosted checkout (the booker has just confirmed, so "now" is the stamp). */
     wixCartNote: (): string =>
       buildWixConsentNote({

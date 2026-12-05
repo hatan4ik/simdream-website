@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { FlightAddon, FlightSlot, MissionUpgradePromo, PilotExperienceLevel, SimulatorPackage } from '@/types';
+import type { FlightAddon, FlightSlot, MissionUpgradePromo, SimulatorPackage } from '@/types';
 import type { Adventure, WorldRoute } from '@/lib/data/experience-routes';
 import type { translations } from '@/lib/i18n/translations';
 import type { Language } from '@/lib/i18n/translations';
@@ -27,7 +27,6 @@ interface UseBookingCheckoutArgs {
   selectedDate: string;
   selectedSlot: FlightSlot | null;
   pilot: PilotDetails;
-  experienceLevel: PilotExperienceLevel;
   selectedAddons: string[];
   addons?: readonly FlightAddon[];
   upgradePromo?: MissionUpgradePromo;
@@ -53,25 +52,18 @@ interface UseBookingCheckoutArgs {
    */
   extraValidation?: () => string | null;
   /**
-   * SEAM for feature modules: extra fields merged into the local `POST /api/checkout` body. Core
-   * fields always win. The server must validate them; the Wix-hosted checkout does not send them.
-   */
-  extraPayload?: Record<string, unknown>;
-  /**
-   * SEAM for feature modules on the Wix-hosted checkout, where no server of ours sees the booking: returns the
-   * note (consent stamp, birthday month and day) to record on the Wix cart right before the hosted payment page
+   * SEAM for feature modules on the Wix-hosted checkout: returns the note (consent stamp,
+   * birthday month and day) to record on the Wix cart right before the hosted payment page
    * opens, or null for none. A failure to record it stops the checkout.
    */
   wixCartNote?: () => string | null;
 }
 
 /**
- * Complete Booking & Payment. One submit handler, three destinations:
+ * Complete Booking & Payment. One submit handler, two Wix-hosted destinations:
  *  - Wix subscription redemption: Wix member sign-in, then the Wix-hosted Bookings checkout;
- *  - Wix native checkout: the prepared Wix cart's hosted payment page;
- *  - local checkout: `POST /api/checkout`, then Stripe (or a fully voucher-funded success page).
- * Only a signature-verified Stripe webhook confirms payment (AGENTS.md section 6); redirecting to
- * the success URL never does. On success the page navigates away, so `isSubmitting` stays set.
+ *  - Wix native checkout: the prepared Wix cart's hosted payment page.
+ * On success the page navigates away, so `isSubmitting` stays set.
  */
 export function useBookingCheckout(args: UseBookingCheckoutArgs) {
   const {
@@ -79,7 +71,6 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
     selectedDate,
     selectedSlot,
     pilot,
-    experienceLevel,
     selectedAddons,
     addons,
     upgradePromo,
@@ -96,7 +87,6 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
     copy,
     onSlotMissing,
     extraValidation,
-    extraPayload,
     wixCartNote,
   } = args;
   const { startWixMemberSignIn } = useAuth();

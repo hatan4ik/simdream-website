@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, Suspense } from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Calendar, Phone, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
@@ -116,20 +116,6 @@ function ThankYouContent() {
   const { language, isRTL } = useLanguage();
   const copy = THANK_YOU_COPY[language] || THANK_YOU_COPY.en;
   const planOrderId = searchParams.get('planOrderId') || searchParams.get('orderId');
-
-  useEffect(() => {
-    void import('canvas-confetti')
-      .then((mod) => {
-        mod.default({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 },
-        });
-      })
-      .catch(() => {
-        // Ignored if canvas unsupported
-      });
-  }, []);
 
   return (
     <div className="flex-1 w-full min-w-0 py-12 sm:py-20 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto space-y-8">

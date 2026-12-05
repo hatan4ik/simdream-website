@@ -8,10 +8,8 @@ export {
 export { getWixClient, WixApiError, WixNotConfiguredError } from './client';
 export {
   WIX_SERVICE_IDS,
-  PENDING_WIX_PACKAGE_IDS,
   wixServiceIdFor,
   packageIdForWixService,
-  pendingWixPackageIds,
   unmappedPackageIds,
   WIX_PLAN_IDS,
   wixPlanIdFor,
@@ -35,7 +33,6 @@ export {
 export {
   getWixCapacityPreservingSlots,
   getWixCapacityPreservingSlotsWithSummary,
-  listWixBookableSlotsForDuration,
 } from './availability-adapter';
 export {
   isWixSubscriptionBookingPackageId,

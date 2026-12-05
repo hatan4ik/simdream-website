@@ -85,7 +85,6 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
     isWixSubscriptionRedemption: args.isWixSubscriptionRedemption,
     canUseWixNativeCheckout: args.canUseWixNativeCheckout,
     birthdayDiscountApplied: birthday.discountIls > 0,
-    subtotalIls: subtotalIls - birthday.discountIls,
     pilotName: pilot.pilotName,
     pilotEmail: pilot.pilotEmail,
     pilotPhone: pilot.pilotPhone,

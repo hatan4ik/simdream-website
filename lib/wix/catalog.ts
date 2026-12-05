@@ -23,12 +23,6 @@ export const WIX_SERVICE_IDS: Readonly<Record<string, string>> = {
   'pkg-corporate-crm': '33a37201-2866-4bb3-9268-882d3b22ff8c',
 };
 
-/**
- * Packages in `SIMULATOR_PACKAGES` whose Wix Bookings service is pending creation
- * on `SimDream-Staging` via `npm run wix:provision` (or provided via env override).
- */
-export const PENDING_WIX_PACKAGE_IDS: readonly string[] = [];
-
 function envGrand120ServiceId(): string | null {
   const id = (process.env.WIX_SERVICE_ID_GRAND_120 ?? process.env.NEXT_PUBLIC_WIX_SERVICE_ID_GRAND_120 ?? '').trim();
   return id || null;
@@ -46,31 +40,38 @@ export function packageIdForWixService(serviceId: string): string | null {
   return match ? match[0] : null;
 }
 
-/** Pending catalog packages not yet provisioned with a Wix Bookings service UUID. */
-export function pendingWixPackageIds(): string[] {
-  return PENDING_WIX_PACKAGE_IDS.filter((id) => !wixServiceIdFor(id));
-}
-
-/** Package ids in the catalog that have no Wix service yet and are not explicitly pending provisioning. */
+/** Package ids in the catalog that have no Wix service mapped yet. */
 export function unmappedPackageIds(): string[] {
-  const pending = new Set(PENDING_WIX_PACKAGE_IDS);
-  return SIMULATOR_PACKAGES.map((pkg) => pkg.id).filter(
-    (id) => !wixServiceIdFor(id) && !pending.has(id)
-  );
+  return SIMULATOR_PACKAGES.map((pkg) => pkg.id).filter((id) => !wixServiceIdFor(id));
 }
 
-const WIX_PLAN_ENV_BY_PASS: Readonly<Record<SubscriptionPassId, string>> = {
-  'flight-foundations-5x60': 'WIX_PLAN_ID_FOUNDATIONS_5X60',
-  'advanced-captain-5x90': 'WIX_PLAN_ID_ADVANCED_5X90',
-  'atpl-concepts-10x60': 'WIX_PLAN_ID_ATPL_10X60',
-  'airline-readiness-10x90': 'WIX_PLAN_ID_AIRLINE_10X90',
-  'pro-interview-3x90': 'WIX_PLAN_ID_PRO_3X90',
-  'pro-interview-5x60': 'WIX_PLAN_ID_PRO_5X60',
+const WIX_PLAN_ENV_BY_PASS: Readonly<Record<SubscriptionPassId, { server: string; public: string }>> = {
+  'flight-foundations-5x60': { server: 'WIX_PLAN_ID_FOUNDATIONS_5X60', public: 'NEXT_PUBLIC_WIX_PLAN_ID_FOUNDATIONS_5X60' },
+  'advanced-captain-5x90': { server: 'WIX_PLAN_ID_ADVANCED_5X90', public: 'NEXT_PUBLIC_WIX_PLAN_ID_ADVANCED_5X90' },
+  'atpl-concepts-10x60': { server: 'WIX_PLAN_ID_ATPL_10X60', public: 'NEXT_PUBLIC_WIX_PLAN_ID_ATPL_10X60' },
+  'airline-readiness-10x90': { server: 'WIX_PLAN_ID_AIRLINE_10X90', public: 'NEXT_PUBLIC_WIX_PLAN_ID_AIRLINE_10X90' },
+  'pro-interview-3x90': { server: 'WIX_PLAN_ID_PRO_3X90', public: 'NEXT_PUBLIC_WIX_PLAN_ID_PRO_3X90' },
+  'pro-interview-5x60': { server: 'WIX_PLAN_ID_PRO_5X60', public: 'NEXT_PUBLIC_WIX_PLAN_ID_PRO_5X60' },
 };
 
-function readPlanIdEnv(passId: SubscriptionPassId): string | null {
-  const value = process.env[WIX_PLAN_ENV_BY_PASS[passId]]?.trim();
+function readPublicPlanIdEnv(passId: SubscriptionPassId): string | null {
+  // Static property reads so Next.js can inline NEXT_PUBLIC_* values into the browser bundle.
+  const value = (() => {
+    switch (passId) {
+      case 'flight-foundations-5x60': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_FOUNDATIONS_5X60;
+      case 'advanced-captain-5x90': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_ADVANCED_5X90;
+      case 'atpl-concepts-10x60': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_ATPL_10X60;
+      case 'airline-readiness-10x90': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_AIRLINE_10X90;
+      case 'pro-interview-3x90': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_PRO_3X90;
+      case 'pro-interview-5x60': return process.env.NEXT_PUBLIC_WIX_PLAN_ID_PRO_5X60;
+    }
+  })()?.trim();
   return value ? value : null;
+}
+
+function readPlanIdEnv(passId: SubscriptionPassId): string | null {
+  const serverValue = process.env[WIX_PLAN_ENV_BY_PASS[passId].server]?.trim();
+  return serverValue || readPublicPlanIdEnv(passId);
 }
 
 /**

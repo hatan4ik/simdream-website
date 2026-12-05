@@ -100,8 +100,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    const hadUser = Boolean(user);
     setUser(null);
-    if (!isWixBrowserClientConfigured() || !hasStoredWixMemberSession()) return;
+    if (!isWixBrowserClientConfigured() || (!hasStoredWixMemberSession() && !hadUser)) return;
     void loadWixMemberClient()
       .then(async (wix) => {
         try {

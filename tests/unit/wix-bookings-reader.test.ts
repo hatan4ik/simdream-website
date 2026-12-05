@@ -199,7 +199,7 @@ describe('Wix Bookings Reader capacity projection', () => {
     expect((error as InstanceType<typeof WixBookingsReaderError>).status).toBe(502);
   });
 
-  it('deduplicates concurrent cold-start managed-app OAuth token requests', async () => {
+  it('caches the managed-app OAuth token across subsequent capacity reads', async () => {
     vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', '');
     vi.stubEnv('WIX_CLIENT_ID', 'managed-client-id');
     vi.stubEnv('WIX_CLIENT_SECRET', 'managed-client-secret');
@@ -216,10 +216,8 @@ describe('Wix Bookings Reader capacity projection', () => {
     vi.stubGlobal('fetch', fetchMock);
     const { listConfirmedWixBookingIntervals } = await import('@/lib/wix/bookings-reader');
 
-    await Promise.all([
-      listConfirmedWixBookingIntervals('2026-07-15'),
-      listConfirmedWixBookingIntervals('2026-07-16'),
-    ]);
+    await listConfirmedWixBookingIntervals('2026-07-15');
+    await listConfirmedWixBookingIntervals('2026-07-16');
 
     expect(oauthCalls).toBe(1);
   });

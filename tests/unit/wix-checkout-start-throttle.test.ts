@@ -49,7 +49,6 @@ beforeEach(async () => {
   resolveWixPlanId.mockReset().mockResolvedValue('wix-plan-guid');
   createPlanCheckoutUrl.mockReset().mockResolvedValue('https://checkout.wix.com/plan');
   (await import('@/lib/security/rate-limit')).resetInMemoryRateLimitsForTests();
-  (await import('@/lib/wix/checkout-start-throttle')).resetWixCheckoutStartFallbackForTests();
 });
 
 afterEach(() => {
@@ -147,29 +146,32 @@ describe('/api/subscriptions/checkout', () => {
   });
 });
 
-describe('without a durable limiter store (the Wix-hosted Worker)', () => {
-  it('counts in process with the loose shared limit and never answers 503', async () => {
-    const rateLimit = await import('@/lib/security/rate-limit');
-    vi.spyOn(rateLimit, 'consumeRateLimit').mockRejectedValue(new rateLimit.RateLimitUnavailableError());
+describe('shared ceiling in production without a configured client-IP header', () => {
+  it('collapses spoofed x-forwarded-for values into one shared unknown-client bucket at the shared ceiling', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('RATE_LIMIT_CLIENT_IP_HEADER', '');
+    vi.stubEnv('VERCEL', '');
     const { throttleWixCheckoutStart } = await import('@/lib/wix/checkout-start-throttle');
 
     for (let attempt = 0; attempt < 240; attempt += 1) {
-      expect((await throttleWixCheckoutStart(bookingRequest(ADDRESS_A), 'wix-booking-checkout-ip')).allowed).toBe(true);
+      expect((await throttleWixCheckoutStart(bookingRequest({ 'x-forwarded-for': `198.51.100.${attempt % 250}` }), 'wix-booking-checkout-ip')).allowed).toBe(true);
     }
-    const refused = await throttleWixCheckoutStart(bookingRequest(ADDRESS_A), 'wix-booking-checkout-ip');
-
+    const refused = await throttleWixCheckoutStart(bookingRequest({ 'x-forwarded-for': '203.0.113.99' }), 'wix-booking-checkout-ip');
     expect(refused.allowed).toBe(false);
     expect(refused.retryAfterSeconds).toBeGreaterThan(0);
+    vi.unstubAllEnvs();
   });
 
-  it('keeps both routes answering through the in-process count, each at its own shared limit', async () => {
-    const rateLimit = await import('@/lib/security/rate-limit');
-    vi.spyOn(rateLimit, 'consumeRateLimit').mockRejectedValue(new rateLimit.RateLimitUnavailableError());
+  it('enforces independent shared limits per route scope', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('RATE_LIMIT_CLIENT_IP_HEADER', '');
+    vi.stubEnv('VERCEL', '');
     const booking = await import('@/app/api/wix/bookings/checkout/route');
     const subscription = await import('@/app/api/subscriptions/checkout/route');
 
     expect((await booking.POST(bookingRequest(ADDRESS_A))).status).toBe(200);
     for (let attempt = 0; attempt < 60; attempt += 1) expect((await subscription.POST(subscriptionJson(ADDRESS_A))).status).toBe(200);
     expect((await subscription.POST(subscriptionJson(ADDRESS_A))).status).toBe(429);
+    vi.unstubAllEnvs();
   });
 });

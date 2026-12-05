@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   const parsed = refundSubmissionSchema.safeParse(read.body);
   if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400, headers: NO_STORE });
 
-  const limited = await throttleRefundRequest(request, [
+  const limited = await throttleRefundRequest([
     { scope: 'refund-submit-ip', subject: refundClientAddress(request), limit: 8, windowSeconds: 60 * 60 },
     { scope: 'refund-submit-email', subject: parsed.data.email.toLowerCase(), limit: 4, windowSeconds: 60 * 60 },
   ]);

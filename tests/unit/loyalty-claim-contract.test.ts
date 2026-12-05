@@ -108,7 +108,7 @@ describe('unified promotion claim contract', () => {
     });
     await expect(verifyPromotionClaim(legacyToken, SECRET, NOW)).resolves.toMatchObject({
       promoKind: 'birthday',
-      discountPercent: 15,
+      discountPercent: 10,
       packageId: 'pkg-captain-60',
       birthdayMonthDay: '11-25',
     });

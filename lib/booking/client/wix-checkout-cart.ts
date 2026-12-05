@@ -99,6 +99,15 @@ export type CouponApplication =
   | { kind: 'not-eligible'; draft: WixCheckoutDraftState }
   | { kind: 'applied'; draft: WixCheckoutDraftState; discountIls: number; totalIls: number; percentageOff?: number };
 
+function nextGiftCardCredit(
+  draft: WixCheckoutDraftState,
+  price: { totalIls: number; giftCardAppliedIls?: number }
+): number | undefined {
+  if (!draft.giftCardId) return undefined;
+  if (price.giftCardAppliedIls !== undefined) return price.giftCardAppliedIls;
+  return price.totalIls === 0 ? 0 : draft.giftCardCreditIls;
+}
+
 /** Applies a native Wix coupon to the draft cart; Wix, not React, calculates the discount. */
 export async function applyCouponToDraft(draft: WixCheckoutDraftState, code: string): Promise<CouponApplication> {
   const { getWixMemberClient } = await loadWixMemberClient();
@@ -113,7 +122,7 @@ export async function applyCouponToDraft(draft: WixCheckoutDraftState, code: str
       draft: {
         ...draft,
         totalIls: originalPrice.totalIls,
-        giftCardCreditIls: originalPrice.giftCardAppliedIls ?? draft.giftCardCreditIls,
+        giftCardCreditIls: nextGiftCardCredit(draft, originalPrice),
       },
     };
   }
@@ -127,7 +136,7 @@ export async function applyCouponToDraft(draft: WixCheckoutDraftState, code: str
       couponCode: code,
       couponDiscountIls: applied.price.discountIls,
       couponPercentageOff: applied.percentageOff,
-      giftCardCreditIls: applied.price.giftCardAppliedIls ?? draft.giftCardCreditIls,
+      giftCardCreditIls: nextGiftCardCredit(draft, applied.price),
       totalIls: applied.price.totalIls,
     },
     discountIls: applied.price.discountIls,
@@ -188,7 +197,7 @@ export async function removeAppliedCodeFromDraft(
     couponCode: undefined,
     couponDiscountIls: undefined,
     couponPercentageOff: undefined,
-    giftCardCreditIls: price.giftCardAppliedIls ?? draft.giftCardCreditIls,
+    giftCardCreditIls: nextGiftCardCredit(draft, price),
   };
 }
 

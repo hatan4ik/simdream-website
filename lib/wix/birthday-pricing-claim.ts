@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getBirthdayDiscountPercent } from '@/lib/discounts/birthday';
 
 export type PromotionKind = 'birthday' | 'loyalty' | 'prepaid';
 export type PromotionDiscountPercent = 0 | 5 | 7 | 10 | 15;
@@ -267,10 +268,11 @@ export async function verifyPromotionClaim(
 
 /** Backwards-compatible birthday claim issuer. */
 export async function createWixBirthdayPricingClaim(input: CreateWixBirthdayPricingClaimInput): Promise<string> {
+  const defaultPercent = (getBirthdayDiscountPercent(input.packageId) || 15) as PromotionDiscountPercent;
   return issuePromotionClaim({
     ...input,
     promoKind: 'birthday',
-    discountPercent: input.discountPercent ?? 15,
+    discountPercent: input.discountPercent ?? defaultPercent,
   });
 }
 

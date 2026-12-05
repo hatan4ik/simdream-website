@@ -69,11 +69,19 @@ function offlineDurationAvailability(date: string) {
   return summary;
 }
 
+function parseStrictDuration(raw: string | null): number | null {
+  if (raw === null || raw === '') return 60;
+  if (!/^\d+$/.test(raw)) return null;
+  const parsed = Number(raw);
+  return VALID_DURATIONS.has(parsed) ? parsed : null;
+}
+
 async function getWixAdaptedResponse(
   date: string,
   packageId: string,
+  baseDurationMinutes: number,
   addonIds: readonly string[],
-  requestedDuration: number,
+  explicitDuration: number | null,
   includeEfficiency: boolean
 ) {
   const availabilityAddOnIds = wixAvailabilityAddOnIds(packageId, addonIds);
@@ -93,10 +101,13 @@ async function getWixAdaptedResponse(
     queryOptions
   );
 
+  // Only key add-on availability under an explicitly requested upgraded duration (never overwrite baseDurationMinutes).
   const summaryByDuration =
     availabilityAddOnIds.length > 0
-      ? { ...durationAvailability, [requestedDuration]: availabilitySummary(slots) }
-      : { ...durationAvailability, [requestedDuration]: durationAvailability[requestedDuration] ?? availabilitySummary(slots) };
+      ? explicitDuration !== null && explicitDuration !== baseDurationMinutes
+        ? { ...durationAvailability, [explicitDuration]: availabilitySummary(slots) }
+        : durationAvailability
+      : { ...durationAvailability, [baseDurationMinutes]: durationAvailability[baseDurationMinutes] ?? availabilitySummary(slots) };
 
   return NextResponse.json(
     {
@@ -113,10 +124,11 @@ export async function GET(request: Request) {
   const date = searchParams.get('date');
   const packageId = searchParams.get('packageId');
   const addonIds = selectedAddonIds(searchParams.get('addonIds'));
-  const duration = Number.parseInt(searchParams.get('duration') || '60', 10);
+  const rawDuration = searchParams.get('duration');
+  const duration = parseStrictDuration(rawDuration);
   const includeEfficiency = searchParams.get('includeEfficiency') === 'true';
 
-  if (!date || !isoDate.safeParse(date).success || !VALID_DURATIONS.has(duration) || addonIds === null) {
+  if (!date || !isoDate.safeParse(date).success || duration === null || addonIds === null) {
     return NextResponse.json({ error: 'Use a valid YYYY-MM-DD date and supported duration.' }, { status: 400 });
   }
   if (addonIds.length > 0 && countSelectedMissionAddons(addonIds, FLIGHT_ADDONS) > MAX_MISSION_ADDONS) {
@@ -143,11 +155,21 @@ export async function GET(request: Request) {
       if (addonIds.length > 0 && !packageAllowsAddons(selectedPkg)) {
         return NextResponse.json({ error: 'Add-ons are not available for this package.' }, { status: 400 });
       }
+      if (rawDuration !== null && addonIds.length === 0 && duration !== selectedPkg.durationMinutes) {
+        return NextResponse.json({ error: 'Duration must match the selected package.' }, { status: 400 });
+      }
       const decision = await throttleWixCheckoutStart(request, 'wix-slots-read-ip');
       if (!decision.allowed) {
         return wixCheckoutThrottledResponse(decision, 'Too many availability requests. Please wait and try again.');
       }
-      return await getWixAdaptedResponse(date, selectedPkg.id, addonIds, duration, includeEfficiency);
+      return await getWixAdaptedResponse(
+        date,
+        selectedPkg.id,
+        selectedPkg.durationMinutes,
+        addonIds,
+        rawDuration !== null ? duration : null,
+        includeEfficiency
+      );
     }
 
     // Fail closed in production when Wix availability is not enabled (no synthetic prod schedule).

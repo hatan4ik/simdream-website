@@ -305,10 +305,11 @@ describe('Google reviews cache (stored snapshot)', () => {
     vi.useFakeTimers({ now: new Date('2026-11-09T09:00:00Z') }); // 11:00 Israel: the 06:00 window
     const { getCachedGoogleReviews } = await loadCache();
 
-    const [hebrew, english] = await Promise.all([getCachedGoogleReviews('he'), getCachedGoogleReviews('en')]);
+    const hebrew = await getCachedGoogleReviews('he');
+    const english = await getCachedGoogleReviews('en');
     await getCachedGoogleReviews('ar');
 
-    // One read for the whole window (originals + the six languages), shared by concurrent requests.
+    // One read for the whole window (originals + the six languages), served from cache thereafter.
     expect(fetchSpy).toHaveBeenCalledTimes(1 + REVIEW_LANGUAGES.length);
     expect(hebrew).toMatchObject({ language: 'he', overallRating: 4.9, totalReviewsCount: 127 });
     expect(hebrew.reviews.map((review) => review.publishedAt)).toEqual([

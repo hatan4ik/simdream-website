@@ -24,6 +24,8 @@ const nextConfig = {
   },
   // Do not advertise the framework (X-Powered-By: Next.js).
   poweredByHeader: false,
+  // Deduplicate zod into a single server copy in the OpenNext / Wix Worker bundle.
+  serverExternalPackages: ['zod'],
   // Lets a test build go to a separate folder (NEXT_DIST_DIR) without disturbing .next.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   // Propagate sandboxed test/local runtime mode into client bundles so browser

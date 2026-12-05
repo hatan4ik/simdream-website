@@ -3,14 +3,11 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { readJsonBody } from '@/lib/http/read-json-body';
-import { shouldUseSharedRateLimit } from '@/lib/security/client-address';
-import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
+import { shouldUseSharedRateLimit, UNKNOWN_CLIENT } from '@/lib/security/client-address';
 import {
   consumeRateLimit,
   rateLimitClientAddress,
   rateLimitHeaders,
-  RateLimitUnavailableError,
-  type RateLimitDecision,
   type RateLimitRule,
 } from '@/lib/security/rate-limit';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
@@ -19,8 +16,8 @@ import { rejectCrossOrigin } from '@/lib/security/same-origin';
 export { rejectCrossOrigin };
 
 /**
- * Guards shared by the two refund API routes: same-origin, body size and type, and throttling.
- * Public routes that send email and read the order store need all four.
+ * Guards shared by the refund API route: same-origin, body size and type, and throttling.
+ * Public routes that send email need all three.
  */
 export const REFUND_MAX_BODY_BYTES = 16 * 1024;
 
@@ -36,36 +33,21 @@ export async function readRefundJson(request: Request): Promise<{ body: unknown 
   return read.ok ? { body: read.body } : { error: read.response };
 }
 
-// Best-effort limiter used ONLY while the durable one is unavailable (a Wix worker without
-// Supabase). It lives in one process, so another instance has its own counters: it slows a script
-// down, it does not stop a determined one. Keys are hashed; nothing personal is kept.
-const fallbackLimiter = createFixedWindowLimiter({ maxBuckets: 5_000 });
 /** Looser shared ceiling when client IP is unknown or unconfigured on shared Worker traffic. */
 const SHARED_IP_FALLBACK_LIMIT = 60;
 
 function effectiveRuleForAddress(rule: RateLimitRule): RateLimitRule {
-  const isIpRule = rule.scope.endsWith('-ip');
-  if (!isIpRule) return rule;
+  if (!rule.scope.endsWith('-ip')) return rule;
   if (shouldUseSharedRateLimit(rule.subject)) {
-    return { ...rule, limit: Math.max(rule.limit, SHARED_IP_FALLBACK_LIMIT) };
+    return { ...rule, subject: UNKNOWN_CLIENT, limit: Math.max(rule.limit, SHARED_IP_FALLBACK_LIMIT) };
   }
   return rule;
 }
 
 /** Consumes every rule; the first one over its limit answers 429 with Retry-After. */
-export async function throttleRefundRequest(request: Request, rules: RateLimitRule[]): Promise<NextResponse | null> {
+export async function throttleRefundRequest(rules: RateLimitRule[]): Promise<NextResponse | null> {
   for (const rule of rules) {
-    const effective = effectiveRuleForAddress(rule);
-    let decision: RateLimitDecision;
-    try {
-      decision = await consumeRateLimit(effective);
-    } catch (error) {
-      if (!(error instanceof RateLimitUnavailableError)) throw error;
-      const fallbackRule = effective.scope.endsWith('-ip')
-        ? { ...effective, limit: Math.max(effective.limit, SHARED_IP_FALLBACK_LIMIT) }
-        : effective;
-      decision = await fallbackLimiter.consume(fallbackRule);
-    }
+    const decision = await consumeRateLimit(effectiveRuleForAddress(rule));
     if (!decision.allowed) {
       return NextResponse.json({ error: 'Too many requests. Please wait and try again.' }, { status: 429, headers: rateLimitHeaders(decision) });
     }
