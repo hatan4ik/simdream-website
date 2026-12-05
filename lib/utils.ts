@@ -1,4 +1,17 @@
-import { twMerge, type ClassNameValue } from 'tailwind-merge';
+import { extendTailwindMerge, type ClassNameValue } from 'tailwind-merge';
+
+// Tailwind CSS v4 font-size utilities without a `/line-height` modifier do not
+// override an earlier `leading-*` utility (for example Button's `leading-[1.17648]`
+// paired with `text-[17px]` or `text-sm`). Opt into the v4 merge behavior explicitly
+// so tailwind-merge 3.7.2+ preserves preceding `leading-*` classes while still
+// letting `text-lg/7`-style modifiers override them.
+const twMerge = extendTailwindMerge({
+  override: {
+    conflictingClassGroups: {
+      'font-size': [],
+    },
+  },
+});
 
 export function cn(...inputs: ClassNameValue[]) {
   return twMerge(...inputs);
