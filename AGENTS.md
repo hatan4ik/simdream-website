@@ -44,6 +44,7 @@ Every task states these four things; when the request leaves one out, state your
 | Blog languages, routes and Wix blog queries | [`docs/modules/blog-language.md`](docs/modules/blog-language.md) |
 | CI, releases, PR automation | [`docs/GITHUB_PR_AUTOMATION.md`](docs/GITHUB_PR_AUTOMATION.md), [`docs/GITHUB_WIX_CICD.md`](docs/GITHUB_WIX_CICD.md), `.github/workflows/` |
 | Visual refinement & marketing art direction | [`.agents/skills/simdream-marketing-art-direction/SKILL.md`](.agents/skills/simdream-marketing-art-direction/SKILL.md) |
+| 7-language copy, brand fact-lock & dual-agent sync | [`.agents/skills/simdream-copy-i18n/SKILL.md`](.agents/skills/simdream-copy-i18n/SKILL.md), [`scripts/sync-agent-configs.ts`](scripts/sync-agent-configs.ts) (`npm run agents:sync` / `npm run agents:verify`) |
 | Environment variables | [`.env.example`](.env.example) |
 | Code | pages `app/(public)/`, APIs `app/api/`, UI `components/<feature>/`, logic `lib/<feature>/` (`scheduler`, `booking`, `wix`, `catalog`, `i18n`, `legal`, `seo`, `reviews`, `discounts/birthday`), copy `lib/i18n/translations.ts` |
 

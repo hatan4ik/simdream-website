@@ -206,6 +206,9 @@ npm run lint
 # Verify canonical GENESIS.md source coverage and reviewed source fingerprint
 npm run docs:verify
 
+# Verify Antigravity <-> Claude Code rules and SimDream-owned skills stay in sync (sync with `npm run agents:sync`)
+npm run agents:verify
+
 # Fast developer loop: typecheck, type hygiene, and Vitest (unit/integration/security/reliability)
 npm run test:quick
 
