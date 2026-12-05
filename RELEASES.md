@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.42.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.3) — 2026-12-05
+
+#### Bug Fixes
+
+- **qa:** harden sweep.mjs CLI/JSON guards and deduplicate oracle date/time parsers (#459) (7e72c70)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.3).
+
 ### [v1.42.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.2) — 2026-12-04
 
 #### Bug Fixes
