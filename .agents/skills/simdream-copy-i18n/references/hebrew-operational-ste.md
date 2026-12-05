@@ -1,0 +1,33 @@
+# Hebrew Operational & Technical Copy — Simplified Technical Hebrew (ASD-STE100)
+
+Distilled from `g4lb/asd-ste100-hebrew-skill` (aerospace ASD-STE100 adapted for Hebrew).
+
+> **Strict Scope:** Apply **ONLY** to `/pro`, `/ground-school`, `/book`, `/rules`, `/privacy-policy`, `/refund`, checkout disclosures, and UI error/status messages. **Never** apply to marketing/gift pages (`/`, `/experiences`, `/vouchers`, `/offers`, `/fear-of-flying`), where `hebrew-marketing.md` governs.
+
+---
+
+## 1. Core Operational Rules
+
+1. **One concept = one canonical term:** Use the exact SimDream Hebrew aviation glossary (`מושב הקברניט`, `קצין ראשון`, `התנעה קרה (Cold & Dark)`, `טיסה ידנית (Raw Data)`, `הזמנה`, `קוד קופון`, `כרטיס מתנה`). Never alternate synonyms for the same UI action or policy object.
+2. **Active voice & direct verbs:** Ban bureaucratic `לבצע + שם פעולה` padding:
+   - Write `הזמינו` / `בחרו` / `הזינו` / `אשרו` — never `בצעו הזמנה`, `בצעו בחירה`, `יש לבצע הזנה`.
+   - Write `המערכת בודקת זמינות` — not `בדיקת הזמינות מתבצעת על ידי המערכת`.
+3. **One instruction per sentence:**
+   - Target **≤ 16–20 words** per instructional sentence.
+   - Maximum **one** `ש-` relative clause per sentence. Split compound conditions into numbered steps or bullet points.
+4. **Gender-neutral operational instructions:** Use plural imperative/present (`בחרו תאריך`, `הגיעו 5 דקות לפני השעה`) or infinitive notices (`יש להגיע 5 דקות לפני המועד`) consistently across a form or section.
+5. **Preserve legal & safety hedges verbatim:** Never soften or drop conditions (`בכפוף לזמינות`, `לפחות 24 שעות מראש`, `ללא כפל מבצעים`, `הטיסה בסימולטור אינה נצברת כשעות טיסה רשמיות`). Never renumber `/rules` clauses (`1–15`).
+
+## 2. Mandatory Hebrew Technical Formatting
+
+- **Prefix hyphenation (CI-enforced):** Always hyphenate Hebrew prefixes (`ב`, `ל`, `מ`, `ה`, `כ`, `ו`, `ש`) attached to Latin characters, ICAO codes, or digits:
+  - Good: `ב-737 MAX`, `ב-ILS`, `מ-10:00`, `ל-60 דקות`, `ב-₪150`.
+  - Bad: `ב737`, `הILS`, `מ10:00`, `ל60`, `ב150`.
+- **Keep ICAO & Boeing codes uppercase Latin:** `V1 Cut`, `SE ILS`, `FD OFF`, `Raw Data`, `RNAV`, `RNP-AR`, `QRH`, `SOP`, `CRM`, `FMC/CDU`, `PF/PM`, `LLBG`. Wrap mixed expressions in `<bdi dir="ltr">` in JSX.
+- **Error messages:** State (1) exact cause, (2) immediate next step. Example: `המועד שנבחר נתפס. בחרו שעה פנויה אחרת ביומן.` — never `אירעה שגיאה בלתי צפויה` when a specific cause is known.
+
+## 3. PRO Training Register (`/pro`, `/ground-school`)
+
+- Speak pilot-to-pilot: crisp, factual, zero recreational hype or exclamation marks.
+- Focus on real airline assessment profiles (El Al, Arkia, Israir, Wizz Air, Ryanair): manual handling (`Raw Data`), `V1 Cut`, `SE ILS`, `RNAV`, `CRM/TEM`, `SOP/QRH` discipline.
+- Keep hardware specifications inside `/pro`'s disclosure drawer; never promise assessment pass rates or official license/type-rating hours.
