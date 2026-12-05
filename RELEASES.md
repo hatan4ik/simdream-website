@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.43.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.43.1) — 2026-12-05
+
+#### Performance Improvements
+
+- **ci:** slim private-repo CI/CD pipeline, optimize Vitest, and deduplicate Playwright suites (#475) (e3bf3de)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.43.1).
+
 ### [v1.43.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.43.0) — 2026-12-05
 
 #### Features
