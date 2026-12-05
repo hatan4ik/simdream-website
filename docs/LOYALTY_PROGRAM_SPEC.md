@@ -1,0 +1,162 @@
+# SimDream Loyalty & Referral Program Specification ("SimDream Crew Club")
+
+> **Status:** Approved Design Specification (2026-12-05) — **Docs-only; zero runtime loyalty code implemented yet.**
+> **Authoritative backend target:** Wix Loyalty V2 (SimDream-Staging first; never writes to the live Editor site).
+> **Supersedes:** Unimplemented passive 5%/7%/10% returning-customer discount draft in `docs/Checkout-Awareness.md`.
+
+---
+
+## 1. Locked Program Decisions (Owner-Approved)
+
+| Area | Locked Rule |
+| :--- | :--- |
+| **Discount Governance** | **Option A — Unified Loyalty + Strict Single-Winner ("No Double Discounts").** Replaces the passive 5%/7%/10% returning-customer draft. At checkout, only **one** promotion may apply per order: Birthday (10%/15%) **OR** Promo Coupon **OR** Loyalty Redemption **OR** `pkg-promo-45` **OR** Flight Track (enforces `/rules` Terms clause 8.1). |
+| **Currency & Labeling** | **Flight Credits (`1 Flight Minute = ₪1`)** — e.g., flying a 60-minute session earns **₪60 in Flight Credits**. Displayed unambiguously as `Flight Credits (1 Min Flown = ₪1)` across all 7 locales so no visitor mistakes a `60` balance for a free 60-minute (₪690) session. |
+| **Repeat Accelerator** | **90-Day "Stay Current" `2×` Accelerator** (replaces tier multiplier; hard ceiling `2.0×`). Standard repeat earn follows Crew Rank tiers (`1.0×` → `1.5×`), preventing perpetual `2×` from cannibalizing the 20.2% discount on prepaid 5-pack Flight Tracks. |
+| **Sign-Up vs. Referral** | **Verified Sign-Up:** Free Extra Jumpseat Guest (`₪90` retail value, `₪0` marginal cost) on 1st paid flight ≥₪690 (no bare-email cash credit). **Wingman Referral:** `₪60` off for the new friend + **`₪60` Flight Credit (60 Min)** for the referrer, unlocked **strictly after the referred friend completes a paid 60m+ flight** (10 referrals/yr cap). |
+| **Earn on Discounted Orders** | **0 new Flight Credits earned** on orders using Birthday (10%/15%), Promo Coupons, `pkg-promo-45`, Flight Tracks, Corporate Workshops, Gift Card purchases, or Loyalty Redemption (strictest "No Double Discounts"). |
+| **Historical Backfill** | **Phase 4 (LAST):** Populate/reconcile past customer flights in Wix backend, generate historical rewards after owner audit sign-off, and send the launch email campaign **only after** live earn/burn/refund flows are proven end-to-end. |
+
+---
+
+## 2. Currency, Earn Matrix & Single-Bay Unit Economics
+
+SimDream operates a single Boeing 737 MAX 8 simulator bay (`900 reserved min/day`, `15m` turnaround). Direct variable cost (active airline captain instructor + power + ~2.2% payment processing) is ~₪190/flight hour (~₪3.17/min); an extra observer jumpseat passenger costs **₪0** marginally.
+
+### Package Earn & Margin Table (`1 Flight Minute = ₪1 Flight Credit`)
+
+| Package / Product | Price | Flight / Res. Min | Est. Direct Cost | Gross Margin | Base 1× Earn | Eff. Rebate @ 1× | 90-Day 2× Earn | Eff. Rebate @ 2× | Notes |
+| :--- | ---: | :---: | ---: | :---: | ---: | :---: | ---: | :---: | :--- |
+| **Discovery 30m** (`pkg-discovery-30`) | ₪450 | 30m / 45m | ~₪105 | 76.7% | **₪30** (30m) | 6.7% | ₪60 | 13.3% | Eligible |
+| **Daytime Promo 45m** (`pkg-promo-45`) | ₪490 | 45m / 60m | ~₪153 | 68.8% | **₪0** | 0.0% | **₪0** | 0.0% | Already discounted (No double discounts) |
+| **Captain's Command 60m** (`pkg-captain-60`) | ₪690 | 60m / 75m | ~₪205 | 70.3% | **₪60** (60m) | 8.7% | ₪120 | 17.4% | Safe vs. 20.3% 5×60 Track |
+| **Ultimate Aviator 90m** (`pkg-ultimate-90`) | ₪850 | 90m / 105m | ~₪304 | 64.2% | **₪90** (90m) | 10.6% | ₪180* | 21.2%* | *Gated to 90-day currency window only |
+| **Grand Odyssey 120m** (`pkg-grand-120`) | ₪1,200 | 120m / 150m | ~₪406 | 66.2% | **₪120** (120m) | 10.0% | ₪240* | 20.0%* | *Gated to 90-day currency window only |
+| **Fear of Flying 60m** (`pkg-fear-of-flying-90`) | ₪690 | 60m / 75m | ~₪205 | 70.3% | **₪60** (60m) | 8.7% | ₪120 | 17.4% | Cash-offset burn only (keeps 2-step flow clean) |
+| **PRO 60m / 90m / 120m** (`pkg-pro-*`) | ₪950–₪1,590 | 60–120m | ~₪231–₪440 | 72%–76% | **₪60 / ₪90 / ₪120** | 6.3%–7.5% | ₪120–₪240 | 12.6%–15.1% | Cash-offset burn only (keeps 2-step flow clean) |
+| **Flight Tracks (5× / 10×)** | ₪2,750–₪5,950 | 300–900m | ~₪1,010–₪2,980 | 50%–63% | **₪0** | 0.0% | **₪0** | 0.0% | Already 20%–30% off; counts toward Crew Rank status |
+| **Gift Cards / Vouchers** | ₪50–₪1,590 | — | — | — | **₪0** | 0.0% | **₪0** | 0.0% | Prevents circular ₪50 card farming |
+| **Corporate Workshops** (`/workshops`) | B2B | 240m | — | — | **₪0** | 0.0% | **₪0** | 0.0% | B2B excluded |
+
+- **Upgraded missions:** When recreational add-ons bump a booking up the promotional tier ladder (`lib/scheduler/mission-upgrade-promo.ts`, e.g., `60m + 1 add-on → 90m / ₪850`), earn is based on the **paid upgraded flight duration** (`90m → ₪90`) only if no promo/birthday/loyalty discount was applied.
+- **Add-on exclusion:** Extra Jumpseat (`+0m / +₪90`) adds 0 flight minutes and earns ₪0.
+
+### Crew Rank Tiers (Rolling 24-Month Qualification Window)
+
+Leisure simulator pilots fly 1–4×/year; a 24-month rolling window avoids the 12-month churn cliff while keeping status aspirational. Both full-price single flights and prepaid Flight Tracks count toward **Qualifying Flights (QF)** and **Qualifying Spend (Q-ILS)**:
+
+| Crew Rank | Qualification (Rolling 24 Months) | Standard Earn Multiplier | Soft Perks (High Perceived Value, ~₪0 Cost) |
+| :--- | :--- | :---: | :--- |
+| **Cadet** | Free enrollment (0–1 flights) | **1.0×** (`1m = ₪1`) | Welcome Perk: 1× Free Extra Jumpseat Guest (`₪90` value, `₪0` cost) on 1st paid flight ≥₪690 |
+| **First Officer** | **2 flights** OR **₪1,500** | **1.25×** | 1× Free Extra Jumpseat Guest per flight (`₪0` cost) + Digital Flight Deck Logbook Summary |
+| **Captain** | **4 flights** OR **₪3,500** *(or any 5-Pack Track)* | **1.50×** | Above + **1 Annual Off-Peak Upgrade Credit** (60m→90m Sun–Tue 10:00–18:00) + Priority Captain Request |
+| **Fleet Captain** | **7 flights** OR **₪6,000** *(or any 10-Pack Track)* | **1.50×** *(2.0× on 90-day currency)* | Above + **2 Annual Off-Peak Upgrade Credits** + 48h Early Access to Fri/Sat Peak Slots |
+
+### The 90-Day "Stay Current" `2×` Accelerator
+- Completing another eligible full-price flight **within 90 days** of the previous completed flight earns **`2.0×` Flight Credits** (replaces the Crew Rank multiplier; **hard cap `2.0×`** — never stacked to `3×`).
+- Enables automated lifecycle reminders at Day 45 and Day 75: *"Your 737 Currency Window closes in 15 days — fly before [Date] to earn 2× Flight Credits."*
+
+---
+
+## 3. Wingman Referral & Sign-Up Rules (Anti-Abuse)
+
+1. **Verified Sign-Up Welcome Perk (Zero Cash Fraud Surface):**
+   - Creating a Wix Member account never grants instant cash credit (blocking throwaway-email Sybil theft and preventing an automatic 8.7%–13.3% margin cut on 100% of first-time buyers).
+   - Instead, verified new members receive **1× Free Extra Jumpseat Passenger (`₪90` retail, `₪0` marginal cost)** redeemable on their first paid 60m+ flight.
+2. **Wingman Referral Loop (`₪60` Friend / `₪60` Referrer):**
+   - **Unlocking a referral link:** Only members with **≥1 completed paid flight** receive a shareable referral code/link in `/dashboard`.
+   - **Referred Friend:** Must be strictly new across **normalized email HMAC**, **E.164 phone HMAC**, and **Wix `contactId`** (reusing `lib/wix/birthday-claim-identity.ts` normalization). Receives **₪60 off** their first paid 60m+ flight (cannot stack with Birthday/Coupons/`pkg-promo-45`).
+   - **Referrer Reward:** Receives **₪60 in Flight Credits (`60 Min`)** **only after the friend's flight is paid and completed** (never on booking creation or unpaid draft).
+   - **Unit Economics:** Total acquisition cost = **₪120** (`₪60` + `₪60`) on a ≥₪690 booking (**17.4% CAC**, at or below Tel Aviv paid Meta/Google ad CAC of ₪120–₪250).
+   - **Abuse Controls:** Hard cap of **10 rewarded referrals per calendar year** per referrer; self-referral blocked across email, phone, and contactId; cancelled/refunded friend bookings automatically revoke pending/credited referral points.
+
+---
+
+## 4. Redemption Mechanics, Caps & Expiration
+
+### Two Clean Burn Paths (No Gift Card Top-Up)
+
+1. **Amazon-Style 1-Click Checkout Offset (Any Eligible Slot):**
+   - Redeem in whole-shekel increments (minimum **₪25**).
+   - **Order-total cap (eliminates Zeno's Paradox):** Redeem up to **30% of order subtotal anytime**, or **up to 50% of order subtotal Off-Peak (Sun–Tue 10:00–18:00)**. Because the cap applies to the *order total* rather than the *remaining balance*, a pilot with ₪120 credit can spend **100% of their ₪120** on a single ₪690 flight!
+   - **Ineligible for redemption:** `pkg-promo-45`, Flight Tracks, Gift Card/Voucher purchases, Corporate Workshops, and any order already using Birthday 10%/15% or a Promo Coupon.
+2. **Off-Peak Cockpit Upgrades & Perks (Higher Value per ₪, Lower SimDream Cost):**
+   - Gated to **Off-Peak slots (Sun–Tue 10:00–18:00)** where bay opportunity cost is ₪0 and the selected slot passes Wix capacity checks (`getWixCapacityPreservingSlots()`):
+
+| Reward | Flight Credits Cost | Retail Value | Perceived Bonus | Est. SimDream Cost | Eligibility |
+| :--- | ---: | ---: | :---: | ---: | :--- |
+| **Extra Jumpseat Passenger** *(fast 1st win)* | **₪60** | ₪90 | +50% | **₪0** | Any recreational slot |
+| **Off-Peak +30m Upgrade (60m→90m)** | **₪110** | ₪160 | +45% | **~₪95** | Sun–Tue 10:00–18:00 (105m slot fit) |
+| **Off-Peak Cold & Dark OR X-Wind/IFR Module** | **₪140** | ₪200–₪250 | +43%–79% | **~₪95** | Sun–Tue 10:00–18:00 (slot fit) |
+
+### Expiration Policy
+- **Rolling 18-month inactivity expiration:** Any qualifying paid flight or Flight Credit redemption resets the 18-month clock for the entire balance.
+- Automated warning emails sent at **60 days** and **14 days** before expiration.
+
+---
+
+## 5. Real-World Benchmarks & Rejected Alternatives (Decision Record)
+
+### Real-World Case Studies Used to Shape This Spec
+- **United MileagePlus:** Dual-metric status (PQF + PQP, shifting to spend-focused PQP in 2027) and capacity-gated upgrades (PlusPoints) showed why upgrades must target empty off-peak inventory and why a **24-month rolling window** fits 1–4×/yr leisure flyers better than an annual reset.
+- **Topgolf:** Peer-to-peer referral (`$15/$15`, capped at 14/yr) proved group-activity referrals work well, while its manual bay-redemption friction proved checkout redemption must be **1-click digital**.
+- **Barry's ("The Academy"):** Proved **₪0-marginal-cost status perks** (early booking access, guest passes) drive retention without discounting headline prices — directly inspiring SimDream's **Free Extra Jumpseat** and **48h Fri/Sat priority access**.
+- **Amazon "Shop with Points":** Proved **1-click partial checkout offset** with transparent 1:1 cash value eliminates orphaned points and mental-math friction.
+- **Sephora Beauty Insider:** Proved emotional tiers + birthday moments build loyalty, while its balance-sheet liability underscored the need for **18-month inactivity expiry** and **zero discount stacking**.
+- **Airbnb, Dropbox & Wolt:** Proved double-sided referrals thrive **only when gated to completed paid orders** and capped against coupon-aggregator / multi-account farming.
+
+### Explicitly Rejected Alternatives (Do Not Reintroduce Without Owner Review)
+1. **Converting loyalty balance into Gift Cards / persistent top-up Gift Card:** Rejected because (a) **Wix Gift Cards V1 has no top-up API** (`initialValue` is immutable), (b) Wix treats Gift Cards as payment tender so they **stack over Birthday/Coupons** (breaking No Double Discounts & Terms 8.1), and (c) issued Gift Cards trigger **5-year statutory cash-voucher liability** under Israeli Consumer Protection Law.
+2. **Option B (Dual-Track: passive 5%/7%/10% returning `%` alongside Loyalty):** Rejected — splits customer engagement, duplicates `/offers` copy across 7 languages, and doubles backend maintenance.
+3. **Option C (Combined "Up to 20% All-Included" stacking cap):** Rejected — directly contradicts **No Double Discounts**, violates Terms 8.1, and cannibalizes 5-pack Flight Tracks (20.2%–20.3% off).
+4. **Capping redemption at "50% of the *balance*":** Rejected — triggers Zeno's Paradox (remaining balance halves infinitely and can never reach ₪0). Replaced with **30% peak / 50% off-peak of the *order subtotal***.
+5. **Literal 1-minute-of-flight per ₪1 spent:** Rejected — `pkg-captain-60` retails at ₪11.50/min, so literal flight-time redemption would be a **1,150% rebate**.
+6. **Cash credit on bare email sign-up:** Rejected — creates infinite fake-email farming and an automatic margin cut on every first-time buyer.
+
+---
+
+## 6. Wix Loyalty V2 Technical Architecture (Hybrid Ledger + Unified Pricing Provider)
+
+```mermaid
+flowchart LR
+    Pilot["Pilot on /book or /dashboard"] -->|Read balance & rank| WixLoyalty["Wix Loyalty V2 REST\n(Accounts + Transactions)"]
+    Pilot -->|1-click Redeem / Upgrade| ClaimAPI["POST /api/pricing/claim\n(Single-Winner + Atomic Point Hold)"]
+    ClaimAPI -->|adjustPoints -hold + idempotencyKey| WixLoyalty
+    ClaimAPI -->|Compact HMAC Claim| Cart["Wix Cart V2\n(lockCouponCode: true)"]
+    Cart -->|Signed JWT| Provider["SimDream Unified Pricing Provider\n(/calculate-price — 0ms I/O)"]
+    WixOrder["Wix Order PAID / REFUND / CANCEL Webhook"] -->|earnPoints / release hold / revoke\nwith idempotencyKey| WixLoyalty
+```
+
+### Architectural Invariants
+- **Authoritative Ledger in Wix Dashboard:** Wix Loyalty V2 stores every pilot's Flight Credit balance and transaction audit trail natively, so operations staff can inspect and adjust accounts directly in **Wix Dashboard** with zero external database.
+- **Worker Bundle Discipline (14 MiB Budget):** Call Wix Loyalty V2 over lightweight REST `fetch` (~3–5 KiB) via `lib/wix/managed-app-auth.ts` (plain-value per-isolate token cache, zero cross-request `inFlight*` Promise sharing for Cloudflare Workers `workerd` safety). Do **not** install heavy new Wix SDK packages unless required.
+- **Unified Pricing Provider (`lib/wix/birthday-pricing-*` → `promoKind: 'birthday' | 'loyalty'`):**
+  - Reuses our existing HMAC claim + RS256-verified Wix Bookings Pricing Provider callback (`/api/wix/birthday-pricing/v1/calculate-price`).
+  - Zero network I/O inside `calculate-price` (instant pricing + guaranteed grid enforcement via `offeredWixDepartureFor()`).
+  - Enforces single-winner **No Double Discounts**: a cart carries at most one claim (`birthday` OR `loyalty` OR `referral`), and `lockCouponCode: true` prevents coupon stacking where supported.
+  - Supports **Off-Peak 60m→90m Upgrades** cleanly by booking the real 90m (`105m` block) Wix slot at the 60m price (`₪690`) once the `₪110` Flight Credit hold is verified.
+- **Atomic Holds & Idempotent Settlement:**
+  - Applying Flight Credits at checkout issues a short-lived atomic hold (`adjustPoints` negative delta with `idempotencyKey: hold:<cartId>:<claimId>`).
+  - Abandoned carts release holds automatically after TTL expiry; Wix `ORDER_PAID` settles holds and posts `earnPoints` (`idempotencyKey: earn:<orderId>`); Wix `ORDER_CANCELED` / `REFUNDED` restores spent credits and revokes unearned/referral credits (`idempotencyKey: revoke:<orderId>`).
+- **Guest Checkout Continuity:** Guest checkout stays 100% frictionless. Guests still accumulate eligible Flight Credits on their Wix `contactId` and see a post-booking prompt on `/book/success` to activate their Wix Site Member account to view and redeem them in `/dashboard`.
+- **7-Language & RTL Discipline:** All UI labels, `/offers` documentation, `/dashboard` rank cards, and `/book` toggle copy must ship simultaneously in `he`, `en`, `ru`, `fr`, `ar`, `es`, `de` with numeric amounts (`₪60`, `90d`, `2×`) wrapped in `<bdi dir="ltr">` (`AGENTS.md` §5).
+
+---
+
+## 7. Phased Implementation Plan
+
+| Phase | Scope | Exit Gate |
+| :--- | :--- | :--- |
+| **Phase 1: Core Ledger & 1-Click Burn** | Enable Wix Loyalty V2 on `SimDream-Staging`; build lightweight REST adapter (`lib/wix/loyalty.ts`); generalize Pricing Provider claim to `promoKind: 'birthday' \| 'loyalty'` with strict **No Double Discounts** & 30%/50% order caps; add 1-click redeem toggle on `/book` and balance/rank panel on `/dashboard`; update `/offers` in 7 languages. | Full unit/integration/E2E tests + Staging QA round proving earn, 1-click burn, cancel/refund restore, and zero double-discount stacking. |
+| **Phase 2: Wingman Referrals & Off-Peak Upgrades** | Referral code generator & attribution (`contactId` + email/phone HMAC dedupe, 10/yr cap); webhook-triggered `₪60` reward strictly on completed paid 60m+ friend flight; Welcome Free Jumpseat perk; Off-Peak Sun–Tue 10:00–18:00 60m→90m upgrade & add-on burn chart; Day 45/75 currency reminders & 60d/14d expiry notices. | Anti-fraud test suite (self-referral, duplicate phone, cancelled friend order, peak-slot upgrade rejection) green on Staging. |
+| **Phase 3: Production Cutover Verification** | Configure Wix Loyalty V2 + webhooks + Pricing Provider on production; verify live zero-stacking, live balance sync in Wix Dashboard, and `npm run wix:build` within 14 MiB worker budget. | Verified live purchase + refund + earn/burn audit on production. |
+| **Phase 4 (LAST): Historical Customer Backfill & Launch Email** | **Only after Phases 1–3 are live & verified:** (1) Export & reconcile past completed/paid Wix Bookings & Orders (deduplicated by email + E.164 phone, excluding cancelled/refunded/test orders); (2) Generate read-only owner audit CSV outside repo showing total pilots, per-pilot Flight Credits, Crew Ranks, and total ILS liability for explicit sign-off; (3) Run idempotent Wix Loyalty V2 batch backfill script (`idempotencyKey: backfill:v1:<contactId>`) dry-run on Staging first, then live; (4) Launch segmented 7-language Wix Email Marketing campaign (*"Your past Boeing 737 flights earned ₪[X] in Flight Credits — ready in your Flight Deck"*). | Owner CSV sign-off + 100% reconciled Wix Dashboard balances + launch campaign delivered. |
+
+---
+
+## 8. Security, Legal & Quality Gates (Before Any Phase Ships)
+
+- **Zero Client Authority:** Browser never submits point earn amounts, multipliers, rank tiers, or discounted prices; all calculations run server-side and in Wix Loyalty V2.
+- **Rate Limiting & Privacy:** Loyalty balance/claim/referral endpoints enforce isolated per-scope rate limits (`lib/security/rate-limit.ts`), same-origin checks, `Cache-Control: private, no-store`, and never leak another member's balance or referral status.
+- **Terms Update Required Before Phase 1 Launch:** Add a dedicated Loyalty & Referral clause in `/rules` (preserving existing clause numbers `1–15` per `AGENTS.md` §10) covering non-cash nature of Flight Credits, 18-month inactivity expiry, No Double Discounts (cross-referencing clause 8.1), and referral anti-abuse revocation.
+- **CI Gates:** `npm run lint`, `npm run test:quick`, `npm run build`, `npm run docs:verify`, `npm run wix:build` (<14 MiB), and staging Booking QA verification.
