@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import {
   acceptAll,
   closeConsentSettings,
@@ -28,6 +29,7 @@ import { CONSENT_COPY } from './consent-copy';
  */
 export function ConsentDialog({ inUse: inUseOverride }: { /** Test seam; defaults to the categories the site uses. */ inUse?: readonly ConsentCategory[] }) {
   const { language } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const copy = CONSENT_COPY[language] || CONSENT_COPY.en;
   const mode = consentMode(inUseOverride);
   const inUse = optionalCategoriesInUse(inUseOverride);
@@ -127,7 +129,7 @@ export function ConsentDialog({ inUse: inUseOverride }: { /** Test seam; default
             </Button>
           )}
           <Link
-            href="/privacy-policy"
+            href={localHref('/privacy-policy')}
             onClick={requestClose}
             className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm text-sky-400 underline underline-offset-2 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
           >

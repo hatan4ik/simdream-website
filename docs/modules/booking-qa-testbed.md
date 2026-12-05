@@ -11,7 +11,7 @@ Code: [`scripts/booking-qa/`](../../scripts/booking-qa/). The hygiene and oracle
 - **Secrets stay out.** Gift card codes and the contact live only in `$QA_SECRETS` (default `~/simdream-qa-secrets`), mounted read-only. Codes are never printed, written to a report or committed; cards are named by their file (`giftcard-30k.txt`, `giftcard-35k.txt`, `giftcard-35k-b.txt`). The round folder `$QA_OUT` stays outside the repo, because screenshots show the contact. `run.sh` refuses a round folder inside the repo.
 - **Zero-total orders only.** The driver submits only when the hosted checkout total reads 0.00, after the test coupon or a gift card. It never enters card details.
 - **Round limits.** At most 20 bookings (the driver stops itself), 4 birthday orders (the claim limit is 5 per hour per e-mail) and 4 subscription purchases per round.
-- **Pacing.** Leave 25 seconds or more between orders and 6 seconds or more between `/api/slots` reads (120 per 10 minutes per address). Wait 60 seconds after a booking before re-reading that date, because slots are cached. Stop after two failures or 429s in a row.
+- **Pacing.** Leave 25 seconds or more between orders and 6 seconds or more between `/api/slots` reads. `/api/slots` enforces both a **25 per 1 minute** per-address burst cap (**120 per 1 minute** for the shared `unknown-client` bucket, added in Round 10) and a **120 per 10 minutes** per-address cap (**600 per 10 minutes** shared). Wait 60 seconds after a booking before re-reading that date, because slots are cached. Stop after two failures or 429s in a row.
 - **Human-check page.** Never interact with a "Just a moment" or "Verify you are human" page. Wait 3 minutes, retry once, then report it.
 - **No cleanup unless asked.** Cancel bookings only on the owner's request, with notifications off.
 
@@ -73,9 +73,10 @@ Probes that never submit: `addons.mjs <date> <Sun-Tue date>` (are time-adding ad
 | K | Subscriptions | Consumer pass and PRO track, bought with a gift card | Blocked: needs a Wix member sign-in for the test contact |
 | L | After the order | Wix order status and payment, order note, confirmation e-mail | E-mail arrives |
 
-## Findings still open (rounds of 2026-12-01 to 2026-12-03, staging v1.40.12 to v1.41.0)
+## Findings still open (rounds of 2026-12-01 to 2026-12-05, staging v1.40.12 to v1.42.2)
 
-- **Coupon on a birthday price.** On the Wix hosted checkout the 100% coupon takes the birthday prices 722 and 1,020 to 0, while rules clause 8.1 says offers do not stack. This needs an owner ruling.
+- **Case J stale-slot guard (fixed in `v1.42.2`, 2026-12-05):** Stale-slot checkout preflight guard verified fixed; concurrent two-session race and double-submit still to be covered in a dedicated round.
+- **Coupon on a birthday price (still open on Wix side as of `v1.42.2`, 2026-12-05).** On the Wix hosted checkout the 100% coupon takes the birthday prices 722 and 1,020 to 0, while rules clause 8.1 says offers do not stack. This needs an owner ruling / Wix-side coupon scope change.
 - **Add-on minutes differ from Wix.** The site sells Cold & Dark as +30 minutes and Wix has 20; Crosswind is +30 on the site and 15 in Wix.
 - **Coupon under its minimum shows the wrong message (N6).**
 - **Published hours (09:00–24:00) differ from the Wix service hours that are sold.**

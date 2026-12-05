@@ -5,6 +5,17 @@ import type { AddonUpgradePreview } from '@/lib/scheduler/mission-upgrade-promo'
 import { formatBookingTemplate, getUpgradePromoCopy } from '@/lib/booking/client';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/translations';
+
+const TIER_SOLD_OUT_COPY: Record<Language, (minutes?: number) => string> = {
+  en: (m) => (m ? `No open ${m}m slots today` : 'No open slots today'),
+  he: (m) => (m ? `אין משבצות פנויות ל-${m} דק׳ היום` : 'אין משבצות פנויות היום'),
+  ru: (m) => (m ? `Сегодня нет свободных слотов на ${m} мин` : 'Сегодня нет свободных слотов'),
+  fr: (m) => (m ? `Aucun créneau de ${m} min disponible aujourd’hui` : 'Aucun créneau libre aujourd’hui'),
+  ar: (m) => (m ? `لا توجد مواعيد متاحة لمدة ${m} دقيقة اليوم` : 'لا توجد مواعيد متاحة اليوم'),
+  es: (m) => (m ? `No hay horarios de ${m} min disponibles hoy` : 'No hay horarios disponibles hoy'),
+  de: (m) => (m ? `Heute keine freien ${m}-Min.-Slots` : 'Heute keine freien Slots'),
+};
 
 interface AddonCardProps {
   /** Unique prefix for the card's element ids (the page's `useId()`). */
@@ -13,6 +24,8 @@ interface AddonCardProps {
   isChecked: boolean;
   /** Adding it would overflow the selected departure's continuous window. */
   exceedsSlotWindow: boolean;
+  /** The slot window has room, but the upgraded duration tier has no open start times today. */
+  tierSoldOutToday?: boolean;
   /** True when 2 mission add-ons are already selected and this is an unselected 3rd mission add-on. */
   maxUpgradesReached?: boolean;
   /** Promotional tier upgrade preview computed by `previewAddonUpgrade`. */
@@ -31,6 +44,7 @@ export function AddonCard({
   addon,
   isChecked,
   exceedsSlotWindow,
+  tierSoldOutToday = false,
   maxUpgradesReached = false,
   upgradePreview,
   isBundledInActivePromo = false,
@@ -42,7 +56,10 @@ export function AddonCard({
   const promoCopy = getUpgradePromoCopy(language);
   const addonMin = addon.durationMinutes || 0;
   const isMissionModule = addonMin > 0;
-  const isDisabled = exceedsSlotWindow || maxUpgradesReached;
+  const isTierSoldOutToday =
+    tierSoldOutToday ||
+    (exceedsSlotWindow && Boolean(upgradePreview && upgradePreview.effectiveDurationAfterAdd <= maxSlotMinutes));
+  const isDisabled = exceedsSlotWindow || isTierSoldOutToday || maxUpgradesReached;
   const showPromoCallout =
     !isChecked &&
     !isDisabled &&
@@ -112,6 +129,10 @@ export function AddonCard({
         {maxUpgradesReached ? (
           <span className="text-amber-300 text-[11px] leading-snug">
             {promoCopy.maxUpgradesReached}
+          </span>
+        ) : isTierSoldOutToday ? (
+          <span className="text-amber-400 text-[11px]">
+            {(TIER_SOLD_OUT_COPY[language] || TIER_SOLD_OUT_COPY.en)(upgradePreview?.effectiveDurationAfterAdd)}
           </span>
         ) : exceedsSlotWindow ? (
           <span className="text-amber-400 text-[11px]">

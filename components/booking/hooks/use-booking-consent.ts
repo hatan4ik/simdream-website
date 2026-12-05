@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { getConsentCopy } from '@/lib/legal';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { buildConsentPayload, firstMissingConsent, type ConsentField } from '@/lib/booking/client';
+import { firstMissingConsent, type ConsentField } from '@/lib/booking/client';
 
 /**
  * The two mandatory checkout confirmations (rules, refund-by-form rule and privacy policy; media release
@@ -40,7 +40,6 @@ export function useBookingConsent() {
     setRules: (value: boolean) => setChoices((current) => ({ ...current, rules: value })),
     setMedia: (value: boolean) => setChoices((current) => ({ ...current, media: value })),
     validate,
-    payload: buildConsentPayload(choices, language),
   };
 }
 

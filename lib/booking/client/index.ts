@@ -94,12 +94,9 @@ export {
   type WixBirthdayClaimRequestInput,
 } from './wix-birthday-claim';
 export {
-  buildCheckoutExtraPayload,
-  buildConsentPayload,
   firstMissingConsent,
   type ConsentChoices,
   type ConsentField,
-  type ConsentPayload,
 } from './consent-state';
 export { buildWixConsentNote, WIX_CART_NOTE_MAX_LENGTH, type WixConsentNoteInput } from './wix-consent-note';
 export { CHECKOUT_EXTRAS_COPY, getCheckoutExtrasCopy, type CheckoutExtrasCopy } from './extras-copy';

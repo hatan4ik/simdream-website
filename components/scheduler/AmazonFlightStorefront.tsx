@@ -81,14 +81,6 @@ interface AmazonFlightStorefrontProps {
   onChangeNotes: (val: string) => void;
   // Voucher State
   voucher?: BookingVoucher;
-  voucherCode: string;
-  onChangeVoucherCode: (val: string) => void;
-  voucherDiscount: number;
-  voucherError: string;
-  voucherSuccess: string;
-  isVerifyingVoucher: boolean;
-  onVerifyVoucher: () => void;
-  onRemoveVoucher?: () => void;
   // Submit
   isSubmitting: boolean;
   checkoutError?: string;
@@ -186,14 +178,6 @@ export function AmazonFlightStorefront({
   notes,
   onChangeNotes,
   voucher,
-  voucherCode,
-  onChangeVoucherCode,
-  voucherDiscount,
-  voucherError,
-  voucherSuccess,
-  isVerifyingVoucher,
-  onVerifyVoucher,
-  onRemoveVoucher,
   isSubmitting,
   checkoutError,
   onSubmitBooking,
@@ -204,6 +188,9 @@ export function AmazonFlightStorefront({
   extraDiscountLines,
 }: AmazonFlightStorefrontProps) {
   const { t, language, isRTL } = useLanguage();
+  const voucherCode = voucher?.voucherCode ?? '';
+  const voucherDiscount = voucher?.voucherDiscount ?? 0;
+  const isVerifyingVoucher = voucher?.isVerifyingVoucher ?? false;
   const bpCopy = BOOKING_BLUEPRINT_COPY[language] || BOOKING_BLUEPRINT_COPY.en;
   const calendarCopy = STOREFRONT_CALENDAR_COPY[language] || STOREFRONT_CALENDAR_COPY.en;
   const addonCopy = STOREFRONT_ADDON_COPY[language] || STOREFRONT_ADDON_COPY.en;
@@ -850,6 +837,7 @@ export function AmazonFlightStorefront({
               const combinedPrice = comboPromo.promoSubtotalIls;
               const anchorPrice = comboPromo.strikeOutAnchorSubtotalIls;
               const fitsSlot = canUpgradedDurationFit(combinedDuration, maxAvailableMinutes, durationAvailability);
+              const tierSoldOutToday = !fitsSlot && combinedDuration <= maxAvailableMinutes;
               const isComboActive =
                 combo.addonIds.every((id) => selectedAddons.includes(id)) &&
                 selectedAddons.length === combo.addonIds.length;
@@ -907,7 +895,9 @@ export function AmazonFlightStorefront({
                           : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
                       }`}
                     >
-                      {!fitsSlot ? (
+                      {tierSoldOutToday ? (
+                        <span>No open {combinedDuration}m slots today</span>
+                      ) : !fitsSlot ? (
                         <span>Needs {combinedDuration}m (Max {maxAvailableMinutes}m at slot)</span>
                       ) : isComboActive ? (
                         <>
@@ -1375,17 +1365,7 @@ export function AmazonFlightStorefront({
 
             {extraFields}
 
-            <StorefrontVoucherBox
-              voucher={voucher}
-              voucherCode={voucherCode}
-              onChangeVoucherCode={onChangeVoucherCode}
-              voucherDiscount={voucherDiscount}
-              voucherError={voucherError}
-              voucherSuccess={voucherSuccess}
-              isVerifyingVoucher={isVerifyingVoucher}
-              onVerifyVoucher={onVerifyVoucher}
-              onRemoveVoucher={onRemoveVoucher}
-            />
+            <StorefrontVoucherBox voucher={voucher} />
 
             {/* Special Notes */}
             <div className="space-y-1 pt-1">

@@ -548,6 +548,14 @@ html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squ
   border-color: var(--color-orange-400) !important;
 }
 
+/* Squadron Mid-Navy lifts .text-sky-400 to sky-300, which otherwise outranks Button's
+   hover:text-slate-950 on the sky-400 hover fill (1.32:1). Keep the hovered outline
+   label in chrome navy (#0c1d38 on #56b9e9 = 7.7:1). */
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] [data-ui-control="button"][data-button-variant="outline"]:hover,
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] [data-ui-control="button"][data-button-variant="outline"]:hover * {
+  color: var(--cockpit-chrome) !important;
+}
+
 html[data-ui="brand"] body {
   background-color: #f8fafc !important;
   color: #0f172a !important;
@@ -719,6 +727,12 @@ html[data-ui="brand"] .from-amber-950\/40 {
 }
 html[data-ui="brand"] .to-amber-950\/40 {
   --tw-gradient-to: #fffbeb !important;
+}
+html[data-ui="brand"] .from-orange-950\/40 {
+  --tw-gradient-from: #fff5f1 !important;
+}
+html[data-ui="brand"] .from-emerald-950\/40 {
+  --tw-gradient-from: #ecfdf5 !important;
 }
 /* Hero headline gradient text (large text, >= 3:1 on the daylight hero) */
 html[data-ui="brand"] .from-sky-400 {

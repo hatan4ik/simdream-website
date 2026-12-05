@@ -98,15 +98,17 @@ export function clearWixMemberSession(): void {
   cachedClient?.auth.setTokens(EMPTY_TOKENS);
 }
 
-/** Clears the stored Wix session when Wix itself rejects it with 401 or 403. */
-export function clearIfWixSessionRejected(err: unknown): void {
+/** Clears the stored Wix session when Wix itself rejects it with 401 or 403. Returns true when cleared. */
+export function clearIfWixSessionRejected(err: unknown): boolean {
   const status =
     typeof err === 'object' && err !== null && 'details' in err
       ? (err as { details?: { httpStatus?: unknown } }).details?.httpStatus
       : undefined;
   if (status === 401 || status === 403) {
     clearWixMemberSession();
+    return true;
   }
+  return false;
 }
 
 /**
@@ -117,6 +119,9 @@ export function clearIfWixSessionRejected(err: unknown): void {
 export async function getWixMemberAccessToken(): Promise<string | null> {
   const client = getWixMemberClient();
   const tokens = client.auth.getTokens();
+  if (typeof tokens.refreshToken?.role !== 'string' || tokens.refreshToken.role.toLowerCase() !== 'member') {
+    return null;
+  }
   const token = tokens.accessToken;
   // The Wix SDK represents `expiresAt` as Unix seconds, not JavaScript milliseconds.
   if (token.value && token.expiresAt > Math.floor(Date.now() / 1_000) + TOKEN_EXPIRY_BUFFER_SECONDS) {

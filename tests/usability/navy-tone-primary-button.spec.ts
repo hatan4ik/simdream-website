@@ -14,6 +14,7 @@ import { freezeCssMotion, gotoSettled, isolateFromThirdParties } from './support
 test.use({ reducedMotion: 'reduce', video: 'off', viewport: { width: 1440, height: 900 } });
 
 const PRIMARY = '[data-ui-control="button"][data-button-variant="primary"]';
+const OUTLINE = '[data-ui-control="button"][data-button-variant="outline"]';
 const WCAG_AA_NORMAL_TEXT = 4.5;
 
 const SKY_400 = '#56b9e9';
@@ -185,3 +186,17 @@ for (const primaryCase of CASES) {
     });
   });
 }
+
+test.describe('outline action hover contrast, Cockpit Night, Squadron Mid-Navy', () => {
+  test('hovering an outline control flips its label to chrome navy (#0c1d38) on the cerulean fill', async ({ page, baseURL }) => {
+    await openHome(page, baseURL, { name: 'Cockpit Night, Squadron Mid-Navy', theme: 'cockpit', tone: 'squadron', fill: ORANGE_500, hoverFill: ORANGE_400, label: '#0c1d38' });
+
+    const outlineControl = page.locator(OUTLINE).filter({ visible: true }).first();
+    await expect(outlineControl).toBeVisible();
+    await outlineControl.hover();
+    await expect.poll(async () => (await paintOf(outlineControl)).fill).toBe(SKY_400);
+    const hovered = await paintOf(outlineControl);
+    expect(hovered).toMatchObject({ fill: SKY_400, border: SKY_400, label: '#0c1d38' });
+    expect(hovered.contrast).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT);
+  });
+});

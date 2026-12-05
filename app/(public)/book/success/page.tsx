@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, MapPin } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
@@ -25,6 +26,7 @@ const ARRIVAL_NOTICE: Record<Language, string> = {
 function BookingSuccessContent() {
   const searchParams = useSearchParams();
   const { t, language } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const bookingReference = searchParams.get('ref')?.trim() || '';
 
   return (
@@ -67,7 +69,7 @@ function BookingSuccessContent() {
 
       <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
         <Link
-          href="/dashboard"
+          href={localHref('/dashboard')}
           data-ui-control="button"
           data-button-variant="primary"
           className={buttonClassName('primary', 'lg', 'w-full sm:w-auto')}
@@ -75,7 +77,7 @@ function BookingSuccessContent() {
           {t.nav.logbook}
         </Link>
         <Link
-          href="/book"
+          href={localHref('/book')}
           data-ui-control="button"
           data-button-variant="outline"
           className={buttonClassName('outline', 'lg', 'w-full sm:w-auto')}

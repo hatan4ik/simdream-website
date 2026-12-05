@@ -22,172 +22,21 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useDispatchInquiryForm } from '@/components/contact/use-dispatch-inquiry';
-import { useLanguage, SupportedLanguage } from '@/lib/i18n/language-context';
+import { useLanguage } from '@/lib/i18n/language-context';
 import {
   FACILITY_INFO,
   formatFacilityStatusHeadline,
   formatFacilityStatusSubline,
   ROUTE_ORIGIN_PRESETS,
-  RouteOriginPreset,
 } from '@/lib/config/facility-info';
 import { useLiveFacilityStatus } from '@/lib/config/use-live-facility-status';
-
-type TravelMode = 'transit' | 'driving' | 'walking';
+import {
+  getPresetLabel,
+  getPresetSteps,
+  type ContactTravelMode as TravelMode,
+} from '@/lib/contact/preset-localizations';
 
 import { CONTACT_COPY } from '@/components/contact/contact-copy';
-
-const PRESET_LOCALIZATIONS: Record<
-  string,
-  {
-    ru: { label: string; transit: string; driving: string };
-    fr: { label: string; transit: string; driving: string };
-    ar: { label: string; transit: string; driving: string };
-  }
-> = {
-  'yehudit-lrt': {
-    ru: {
-      label: 'Трамвай — станция Йехудит (Красная линия)',
-      transit:
-        'Выйдите из подземной станции «Йехудит» (Красная ветка) в сторону ул. Ицхак Садэ / Ха-Масгер → 4 минуты пешком (350 м) по кварталу Монтефиори до ул. Гершон Шац 36.',
-      driving:
-        'С улицы Бегин поверните на ул. Ицхак Садэ → поворот на ул. Гершон Шац 36. Доступна городская разметка (сине-белая) и платные парковки рядом.',
-    },
-    fr: {
-      label: 'Tramway — Station Yehudit (Ligne Rouge)',
-      transit:
-        'Sortez de la station souterraine « Yehudit » (Ligne Rouge) vers HaMasger / Yitzhak Sadeh → 4 minutes à pied (350 m) dans le quartier Montefiore jusqu’au 36 rue Gershon Shatz.',
-      driving:
-        'Depuis Derech Menachem Begin, tournez rue Yitzhak Sadeh → entrez rue Gershon Shatz 36. Stationnement voirie (bleu-blanc) ou parkings privés disponibles.',
-    },
-    ar: {
-      label: 'القطار الخفيف — محطة يهوديت (الخط الأحمر)',
-      transit:
-        'اخرج من محطة القطار الخفيف تحت الأرض "يهوديت" (الخط الأحمر) باتجاه يتسحاق سديه / هماسغير ← سير لمدة 4 دقائق (350 متراً) عبر حي مونتيفيوري حتى شارع غيرشون شاتس 36.',
-      driving:
-        'من طريق بيغن انعطف إلى شارع يتسحاق سديه ← ادخل شارع غيرشون شاتس 36. تتوفر مواقف بلدية (أزرق وأبيض) أو مواقف خاصة مدفوعة.',
-    },
-  },
-  'hashalom-train': {
-    ru: {
-      label: 'Поезд — станция Тель-Авив Ха-Шалом',
-      transit:
-        'Выйдите из станции «Ха-Шалом» (Азриэли) на запад к ул. Бегин → 8–10 мин пешком на юг через ул. Ицхак Садэ (или 1 остановка на Красной линии до Йехудит) → ул. Гершон Шац 36.',
-      driving:
-        'От развязки Азриэли на юг по Дерех Менахем Бегин → налево на ул. Ицхак Садэ → на ул. Гершон Шац 36.',
-    },
-    fr: {
-      label: 'Train — Gare Tel Aviv HaShalom',
-      transit:
-        'Sortez de la gare HaShalom (Azrieli) vers Derech Begin → 8–10 min à pied vers le sud par Yitzhak Sadeh (ou 1 arrêt en Tramway Ligne Rouge jusqu’à Yehudit) → 36 rue Gershon Shatz.',
-      driving:
-        'Depuis Azrieli, prenez vers le sud sur Derech Menachem Begin → tournez à gauche rue Yitzhak Sadeh → entrez rue Gershon Shatz 36.',
-    },
-    ar: {
-      label: 'القطار — محطة تل أبيب هشالوم',
-      transit:
-        'اخرج من محطة قطار هشالوم (عزرائيلي) غرباً نحو طريق بيغن ← مشي 8–10 دقائق جنوباً عبر يتسحاق سديه (أو محطة واحدة بالقطار الخفيف إلى يهوديت) ← الوصول إلى شارع غيرشون شاتس 36.',
-      driving:
-        'من مفرق عزرائيلي اتجه جنوباً على طريق مناحيم بيغن ← انعطف يساراً إلى شارع يتسحاق سديه ← ادخل شارع غيرشون شاتس 36.',
-    },
-  },
-  'ben-gurion-llbg': {
-    ru: {
-      label: 'Аэропорт Бен-Гурион (TLV / LLBG)',
-      transit:
-        'Поезд Израильских железных дорог от станции Бен-Гурион до станции Тель-Авив Ха-Шалом (12 минут) → 9 минут пешком до ул. Гершон Шац 36.',
-      driving:
-        'Трасса 1 на запад к Аялон Север (шоссе 20) → съезд Ла-Гвардия / Ха-Шалом на ул. Ицхак Садэ → ул. Гершон Шац 36.',
-    },
-    fr: {
-      label: 'Aéroport Ben Gourion (TLV / LLBG)',
-      transit:
-        'Prenez le train depuis l’aéroport Ben Gourion jusqu’à la gare Tel Aviv HaShalom (12 min) → 9 min à pied via Yitzhak Sadeh jusqu’au 36 rue Gershon Shatz.',
-      driving:
-        'Prenez la Route 1 Ouest vers Ayalon Nord (Route 20) → Sortie La Guardia / HaShalom vers Yitzhak Sadeh → 36 rue Gershon Shatz.',
-    },
-    ar: {
-      label: 'مطار بن غوريون (TLV / LLBG)',
-      transit:
-        'استقل قطار إسرائيل من محطة مطار بن غوريون مباشرة إلى محطة تل أبيب هشالوم (12 دقيقة) ← 9 دقائق سيراً عبر شارع يتسحاق سديه إلى شارع غيرشون شاتس 36.',
-      driving:
-        'اسلك طريق 1 غرباً باتجاه أيالون شمالاً (طريق 20) ← اخرج عند مفرق لاغوارديا / هشالوم باتجاه شارع يتسحاق سديه ← انعطف إلى شارع غيرشون شاتس 36.',
-    },
-  },
-  'herzliya-north': {
-    ru: {
-      label: 'Герцлия / Северный Тель-Авив',
-      transit:
-        'Поезд на юг до станции Тель-Авив Ха-Шалом или Красная линия трамвая до ст. Йехудит → короткая прогулка до ул. Гершон Шац 36.',
-      driving:
-        'Аялон Юг (шоссе 20) → съезд Ха-Шалом → на ул. Ицхак Садэ и поворот на ул. Гершон Шац 36.',
-    },
-    fr: {
-      label: 'Herzliya / Nord de Tel-Aviv',
-      transit:
-        'Train vers le sud jusqu’à HaShalom ou Ligne Rouge du Tramway jusqu’à Yehudit → courte marche jusqu’au 36 rue Gershon Shatz.',
-      driving:
-        'Ayalon Sud (Route 20) → Sortie HaShalom → continuez sur Yitzhak Sadeh et tournez rue Gershon Shatz 36.',
-    },
-    ar: {
-      label: 'هرتسليا / شمال تل أبيب',
-      transit:
-        'قطار إسرائيل جنوباً إلى محطة تل أبيب هشالوم أو الخط الأحمر للقطار الخفيف إلى محطة يهوديت ← مشي قصير إلى شارع غيرشون شاتس 36.',
-      driving:
-        'اسلك أيالون جنوباً (طريق 20) ← اخرج عند مفرق هشالوم ← تابع إلى شارع يتسحاق سديه وانعطف إلى شارع غيرشون شاتس 36.',
-    },
-  },
-  'rishon-south': {
-    ru: {
-      label: 'Ришон-ле-Цион / Бат-Ям / Юг',
-      transit:
-        'Красная ветка трамвая на север прямо до станции Йехудит (без пересадок) → 4 минуты пешком до ул. Гершон Шац 36.',
-      driving:
-        'Аялон Север (шоссе 20) → съезд Ла-Гвардия на ул. Ицхак Садэ → поворот на ул. Гершон Шац 36.',
-    },
-    fr: {
-      label: 'Rishon LeZion / Bat Yam / Sud',
-      transit:
-        'Ligne Rouge du Tramway vers le nord directement jusqu’à Yehudit (direct) → 4 minutes à pied jusqu’au 36 rue Gershon Shatz.',
-      driving:
-        'Ayalon Nord (Route 20) → Sortie La Guardia vers Yitzhak Sadeh → tournez rue Gershon Shatz 36.',
-    },
-    ar: {
-      label: 'ريشون لتسيون / بات يام / الجنوب',
-      transit:
-        'الخط الأحمر للقطار الخفيف شمالاً مباشرة إلى محطة يهوديت (مباشر) ← 4 دقائق مشي إلى شارع غيرشون شاتس 36.',
-      driving:
-        'اسلك أيالون شمالاً (طريق 20) ← اخرج عند مفرق لاغوارديا باتجاه شارع يتسحاق سديه ← انعطف إلى شارع غيرشون شاتس 36.',
-    },
-  },
-};
-
-function getPresetLabel(preset: RouteOriginPreset, lang: SupportedLanguage): string {
-  if (lang === 'he') return preset.labelHe;
-  if (lang === 'ru' && PRESET_LOCALIZATIONS[preset.id]?.ru) return PRESET_LOCALIZATIONS[preset.id].ru.label;
-  if (lang === 'fr' && PRESET_LOCALIZATIONS[preset.id]?.fr) return PRESET_LOCALIZATIONS[preset.id].fr.label;
-  if (lang === 'ar' && PRESET_LOCALIZATIONS[preset.id]?.ar) return PRESET_LOCALIZATIONS[preset.id].ar.label;
-  return preset.labelEn;
-}
-
-function getPresetSteps(
-  preset: RouteOriginPreset,
-  lang: SupportedLanguage,
-  mode: TravelMode
-): string {
-  if (lang === 'he') {
-    return mode === 'driving' ? preset.drivingStepsHe : preset.transitStepsHe;
-  }
-  if (lang === 'ru' && PRESET_LOCALIZATIONS[preset.id]?.ru) {
-    return mode === 'driving' ? PRESET_LOCALIZATIONS[preset.id].ru.driving : PRESET_LOCALIZATIONS[preset.id].ru.transit;
-  }
-  if (lang === 'fr' && PRESET_LOCALIZATIONS[preset.id]?.fr) {
-    return mode === 'driving' ? PRESET_LOCALIZATIONS[preset.id].fr.driving : PRESET_LOCALIZATIONS[preset.id].fr.transit;
-  }
-  if (lang === 'ar' && PRESET_LOCALIZATIONS[preset.id]?.ar) {
-    return mode === 'driving' ? PRESET_LOCALIZATIONS[preset.id].ar.driving : PRESET_LOCALIZATIONS[preset.id].ar.transit;
-  }
-  return mode === 'driving' ? preset.drivingStepsEn : preset.transitStepsEn;
-}
 
 export default function ContactPage() {
   const { t, language } = useLanguage();

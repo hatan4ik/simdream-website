@@ -56,8 +56,9 @@ async function handleCheckout(req: NextRequest) {
     }
   };
 
+  const contentType = (req.headers.get('content-type') || '').toLowerCase();
+
   if (req.method === 'POST') {
-    const contentType = req.headers.get('content-type') || '';
     if (contentType.includes('application/json')) {
       const read = await readJsonBody(req, { maxBytes: SUBSCRIPTION_CHECKOUT_MAX_BODY_BYTES });
       // Only an oversized body is refused: malformed JSON still counts as empty, so the query
@@ -103,11 +104,11 @@ async function handleCheckout(req: NextRequest) {
   }
 
   const baseUrl = resolveSubscriptionBaseUrl(req);
-  const acceptsHtml = req.headers.get('accept')?.includes('text/html');
+  const acceptsHtml = (req.headers.get('accept') || '').toLowerCase().includes('text/html');
   const isDirectFormPost =
     req.method === 'POST' &&
     acceptsHtml &&
-    !req.headers.get('content-type')?.includes('application/json');
+    !contentType.includes('application/json');
 
   const wantsPage = isDirectFormPost || (req.method === 'GET' && acceptsHtml);
   // Counted only for a known plan, and before any Wix call. A throttled page navigation makes no Wix

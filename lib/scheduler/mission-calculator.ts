@@ -94,11 +94,12 @@ export function pruneAddonsExceedingSlot(
   category?: PackageCategory,
   durationAvailability?: DurationAvailabilitySummary
 ): string[] {
+  const uniqueAddonIds = Array.from(new Set(selectedAddonIds));
   if (category === 'recreational') {
     let keptMissionCount = 0;
     const validIds: string[] = [];
 
-    for (const id of selectedAddonIds) {
+    for (const id of uniqueAddonIds) {
       const addon = allAddons.find((a) => a.id === id);
       if (!addon || !isMissionAddon(addon)) {
         validIds.push(id);
@@ -118,7 +119,7 @@ export function pruneAddonsExceedingSlot(
   let runningDuration = baseDurationMinutes;
   const validIds: string[] = [];
 
-  for (const id of selectedAddonIds) {
+  for (const id of uniqueAddonIds) {
     const addon = allAddons.find((a) => a.id === id);
     const addonMinutes = addon?.durationMinutes || 0;
     if (runningDuration + addonMinutes <= maxSlotMinutes) {
@@ -163,11 +164,12 @@ export function calculateMissionManifest(
   const basePriceIls = packagePriceForSlot(pkg, isPrimeTime);
   const maxAvailableMinutes = slot?.maxAvailableMinutes ?? DEFAULT_MAX_SLOT_MINUTES;
 
+  const uniqueAddonIds = Array.from(new Set(selectedAddonIds));
   const selectedAddonItems: MissionManifestAddonItem[] = [];
   let rawAddonsDurationMinutes = 0;
   let rawAddonsPriceIls = 0;
 
-  for (const id of selectedAddonIds) {
+  for (const id of uniqueAddonIds) {
     const addon = availableAddons.find((a) => a.id === id);
     if (!addon) continue;
     const dur = addon.durationMinutes || 0;
@@ -183,7 +185,7 @@ export function calculateMissionManifest(
   const upgradePromo = resolveMissionUpgradePromo({
     pkg,
     isPrimeTime,
-    selectedAddonIds,
+    selectedAddonIds: uniqueAddonIds,
     availableAddons,
   });
 

@@ -1,46 +1,38 @@
-# SimDream Dashboard Reproduction Specification & AI Master Prompt
+# SimDream Member Flight Deck (`/dashboard`) Reproduction Specification
 
-This specification is a comprehensive blueprint designed to enable **any autonomous AI agent or AI coding system** (such as Google Antigravity, Claude Code, Cursor, Devin, or OpenAI GPT-4/o1) to reproduce the **SimDream Dashboards** identically, with 100% architectural fidelity, security boundaries, and multilingual precision.
+This specification is the architectural blueprint for reproducing the **SimDream Member Flight Deck (`/dashboard`)** with exact Pure Wix Headless fidelity, security boundaries, 3-theme support (including Cockpit Night tones), and 7-language internationalization.
+
+> **Back-office operations notice:** All custom `/admin` and `/api/admin/*` routes are **retired**. Staff booking operations, calendar management, Pricing Plans, coupons, gift cards, and CRM workflows run natively in the **Wix Dashboard**.
 
 ---
 
 ## Master AI Agent Prompt
 
 > **Instructions for AI Agent**:
-> You are tasked with implementing or reproducing the dual dashboard system for **Sim Dream LTD** (`simdream.co.il`), a Boeing 737 Flight Simulation Center in Tel Aviv.
-> The system consists of two distinct dashboards:
-> 1. **Member Flight Deck (`/dashboard`)**: Customer-facing portal for authenticated flight simulator pilots to track their upcoming missions, historical flight logs, total flight spend, boarding passes, and protected Stripe receipts.
-> 2. **Admin Dispatch Command Center (`/admin`)**: Operations portal for flight dispatchers and administrators to monitor daily tiled simulator efficiency (occupied vs wasted tail minutes), resolve orphan gap collisions via interactive 1-click Auto-Snap, manage reservations, track corporate CRM workshop leads, and redeem vouchers.
+> You are tasked with implementing or reproducing the **Member Flight Deck (`/dashboard`)** for **Sim Dream LTD** (`simdream.co.il`), a Boeing 737 Flight Simulation Center in Tel Aviv, running on **Pure Wix Headless**.
 >
-> Follow the exact architecture, data models, security invariants, dual-theme styling (Cockpit Night & Brand Daylight), and 5-language internationalization detailed below.
+> The Member Flight Deck is the customer-facing portal for authenticated Wix Site Members to view their upcoming flight missions, historical flight log, and active Wix Pricing Plan subscriptions (`WixMemberSubscriptionPanel`).
+>
+> Follow the exact Pure Wix Headless authentication flow (Wix Site Members OAuth PKCE), `GET /api/my-bookings` projection (Wix Bookings Reader V2 + Wix Calendar V3 `memberId/me`), stale-session `401` cleanup, 4 mapped localized error keys, 3 interface themes (Brand Daylight default, Cockpit Night with Classic/Cobalt/Squadron tones, Clean Studio), and 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) detailed below. Do **not** build `/admin` routes, `paidSpend` KPIs, or Stripe receipt controls.
 
 ---
 
-## 1. High-Level Dashboard Taxonomy & Topology
+## 1. High-Level Member Flight Deck Topology
 
 ```mermaid
 flowchart TD
-    User(["Authenticated User / Dispatcher"]) --> RoleCheck{"Authentication & Role Check"}
-
-    subgraph MemberSubsystem["1. Member Flight Deck (/dashboard)"]
-        RoleCheck -->|Customer / Member Session| MemberAuth["useAuth() / Supabase Auth Session"]
-        MemberAuth --> MemberBootstrap["GET /api/membership/bootstrap<br/>(Link eligible paid guest bookings)"]
-        MemberAuth --> MemberBookings["GET /api/my-bookings<br/>(Protected by verified email match)"]
-        MemberBookings --> MemberUI["Member Flight Deck View<br/>Upcoming Missions • Flight Log History • Spend Counter"]
-        MemberUI --> BoardingPass["Boarding Pass View<br/>(/book/success?ref=...)"]
-        MemberUI --> StripeReceipt["Protected Stripe Receipt<br/>GET /api/my-bookings/[ref]/receipt"]
-    end
-
-    subgraph AdminSubsystem["2. Admin Dispatch Command Center (/admin)"]
-        RoleCheck -->|Admin / Dispatcher Session| AdminGuard["adminGuard() / ADMIN_SECRET_KEY"]
-        AdminGuard --> DispatchBoard["/admin Overview<br/>Live Tiled Daily Efficiency Bar (Occupied vs Gap Minutes)"]
-        DispatchBoard --> RedGapAlert["Red Gap Collision Alert<br/>Auto-Snap Buttons (1-Click Realignment)"]
-        DispatchBoard --> BookingsManager["/admin/bookings<br/>Full CRUD & Schedule Adjustments"]
-        DispatchBoard --> WorkshopPipeline["/admin/workshops<br/>Corporate CRM Leads Tracker"]
-        DispatchBoard --> VoucherTerminal["/admin/vouchers<br/>Issue & Counter Redemption Terminal"]
-        DispatchBoard --> DraftOptimizer["POST /api/admin/schedule-optimization<br/>Exact Dry-Run Draft Allocator"]
-    end
+    Member(["Authenticated Wix Site Member"]) --> OAuth["Wix Site Members OAuth (PKCE)<br/>useAuth() • /wix/members/callback"]
+    OAuth -->|Bearer Member Access Token| API["GET /api/my-bookings<br/>(Verified Wix Member + confirmed email)"]
+    API --> Reader["Wix Bookings Reader V2<br/>(Member extended bookings)"]
+    API --> Calendar["Wix Calendar V3<br/>(/events/memberId/me)"]
+    Reader --> Merge["lib/wix/member-bookings.ts<br/>Deduplicated Mission Projection"]
+    Calendar --> Merge
+    Merge --> FlightDeck["Member Flight Deck (/dashboard)<br/>Upcoming Missions • Flight Log History"]
+    OAuth --> SubPanel["WixMemberSubscriptionPanel<br/>Active Wix Pricing Plan Orders & Covered-Session Links"]
+    API -.->|HTTP 401| ClearSession["clearWixMemberSession()<br/>notifyWixMemberSessionChanged()"]
 ```
+
+Back-office staff operations (bookings CRUD, vouchers/gift cards, Pricing Plans, corporate inquiries) are handled directly in the **Wix Dashboard** rather than in Next.js `/admin` routes.
 
 ---
 
@@ -48,159 +40,146 @@ flowchart TD
 
 ### A. Route & Component Architecture
 - **Layout**: [`app/dashboard/layout.tsx`](app/dashboard/layout.tsx)
-  - Renders authenticated navigation shell with official logo ([`components/brand/BrandLogo.tsx`](components/brand/BrandLogo.tsx)).
-  - Includes user greeting: `t.member.dashboard.welcomeBack`, user email pill, language switcher, theme toggle, and Sign Out button.
-  - Redirects unauthenticated visitors to `/login` if auth is resolved and `user === null`.
+  - Client component (`'use client'`) inside the shared site shell (`Navbar` + `Footer` carry the official logo, language switcher, theme switcher, and Cockpit tone switcher).
+  - Renders the left Pilot Sidebar with pilot display name, LTR-isolated truncated email, active-flyer status badge, navigation links (`Logbook`, `Book New Mission`, `Voucher Portal`), and `Sign Out` button.
 - **Page Component**: [`app/dashboard/page.tsx`](app/dashboard/page.tsx)
   - Client component (`'use client'`).
   - Consumes `useAuth()` and `useLanguage()`.
-  - Date filtering respects Israeli calendar time (`israelToday()` from `lib/scheduler/israel-clock.ts`, timezone: `Asia/Jerusalem`).
+  - Dynamically imports `lib/wix/member-client.ts` (`isWixBrowserClientConfigured`, `getWixMemberAccessToken`, `clearWixMemberSession`, `notifyWixMemberSessionChanged`) so anonymous visitors on other routes do not pay the Wix SDK bundle cost.
+  - Unauthenticated state renders an inline sign-in prompt card linking to `/login` (and a loading card while auth resolves).
+  - Date filtering uses Israeli calendar time (`israelToday()` from `lib/scheduler/israel-clock.ts`, timezone `Asia/Jerusalem`).
+  - Renders **two KPI summary cards** (`upcomingBookings.length` and total `bookings.length`) — **no `paidSpend` KPI** and **no Stripe receipt or boarding-pass buttons**.
+  - Renders [`components/wix/WixMemberSubscriptionPanel.tsx`](components/wix/WixMemberSubscriptionPanel.tsx) for the member's active Wix Pricing Plan orders and duration-matched covered-session booking links (`/book?subscription=wix&package=...`).
 
 ### B. Data Model & State Machine
 ```typescript
+type DashboardErrorKey =
+  | 'loadFailed'
+  | 'emailNotConfirmed'
+  | 'authRequired'
+  | 'bookingDataUnavailable';
+
+type BookingStatusKey =
+  | 'cancelled'
+  | 'refunded'
+  | 'paymentPending'
+  | 'completed'
+  | 'confirmed';
+
 interface DashboardState {
   bookings: Booking[];
   loading: boolean;
   loadError: DashboardErrorKey | null;
-  receiptError: DashboardErrorKey | null;
-  openingReceipt: string | null; // booking reference being loaded
 }
 
-// Derived states via useMemo:
-// 1. upcomingBookings: bookingDate >= israelToday() && status !== 'cancelled' && status !== 'completed'
-// 2. historyBookings: !upcoming && sorted descending by date/time
-// 3. paidSpend: sum of totalIls for bookings where paymentStatus === 'paid'
+// Derived states via useMemo (using israelToday() in Asia/Jerusalem):
+// 1. upcomingBookings: bookingDate >= today && status !== 'cancelled' && status !== 'completed' (sorted ascending)
+// 2. historyBookings: all remaining bookings (sorted descending by date/time)
 ```
 
-### C. Security Invariants (Fail-Closed & Verified Identity)
-1. **Verified Email Match Only**: A booking is returned from `GET /api/my-bookings` **only** if the booking's customer email matches the authenticated member's verified identity-provider email (`lib/auth/member-ownership.ts`).
-2. **Anonymous Lookup Isolation**: Public `/book/success` only returns a narrow projection (flight date, slot time, package name, pilot name). Anonymous lookups cannot query history or Stripe receipts.
-3. **Stripe Receipt Security**: `GET /api/my-bookings/[bookingReference]/receipt` requires a valid Supabase JWT Bearer token with a confirmed email matching the booking. If verified, it fetches `payment_intent` from Stripe and returns the hosted `receipt_url`.
+### C. Security Invariants (Fail-Closed & Verified Wix Member Identity)
+1. **Verified Wix Site Members OAuth Only**: `GET /api/my-bookings` (`app/api/my-bookings/route.ts`) enforces per-IP rate limiting (`wix-my-bookings-ip`), validates the Bearer token via `requireAuthenticatedUser()` (`lib/auth/request-auth.ts`) against Wix Members' current-member endpoint, and requires `emailVerified === true` (returning `401` if unauthenticated, `403` if email is unconfirmed, `503` if Wix upstream is unavailable, all with `Cache-Control: private, no-store`).
+2. **Stale Session Cleanup on `401`**: When `GET /api/my-bookings` returns HTTP `401` and Wix browser client is configured, `app/dashboard/page.tsx` immediately calls `clearWixMemberSession()` and `notifyWixMemberSessionChanged()` so expired or revoked member tokens are cleared from `sessionStorage`.
+3. **Combined Wix Bookings Reader V2 + Calendar V3 Projection**: `listWixMemberBookings()` in `lib/wix/member-bookings.ts` queries Wix Bookings Reader V2 (when reader credentials are configured) alongside Wix Calendar V3 (`https://www.wixapis.com/calendar/v3/events/memberId/me`), strictly scoped to the verified member's immutable ID / contact / confirmed email — never a browser-supplied email or member ID.
+4. **No Price/Receipt Fabrication on Wix Projections**: For `booking.source === 'wix'` records, the dashboard displays status, reference, localized package title (plus any saved on-request route title), Israel date/time, and duration — hiding total price and omitting any Stripe receipt or local boarding-pass action because Wix Calendar/Reader projections are not statutory tax invoices.
 
-### D. Localized Error Key Mapping
-Errors from `/api/my-bookings` must be mapped to localization keys in `t.member.dashboard.errors` so that server English text never leaks to Hebrew, Arabic, Russian, or French users:
+### D. Localized Error Key Mapping (4 Keys)
+Server errors from `GET /api/my-bookings` are mapped strictly to the 4 localization keys in `t.member.dashboard.errors` so raw English server text never leaks into other languages (any unknown or network failure falls back to `loadFailed`):
 
 | Server Error Message | Localized Error Key |
 | :--- | :--- |
 | `Confirm your email address to access member purchases.` | `emailNotConfirmed` |
 | `Authentication required.` | `authRequired` |
 | `Booking data is temporarily unavailable.` | `bookingDataUnavailable` |
-| `Authentication with a confirmed email is required.` | `receiptConfirmedEmailRequired` |
-| `Booking not found.` | `bookingNotFound` |
-| `A Stripe payment receipt is not available for this booking.` | `receiptNotAvailableForBooking` |
-| `Payment receipt is temporarily unavailable.` | `receiptTemporarilyUnavailable` |
-| `Stripe has not published a receipt for this payment yet.` | `receiptNotPublished` |
+| *(Any other HTTP error or network/JSON exception)* | `loadFailed` |
 
-### E. Date Formatting Across 5 Languages
-Use `DATE_LOCALES`:
-- `en`: `'en-GB'` (day month year)
-- `he`: `'he-IL'` (יום, תאריך עברי/לועזי)
+### E. Date Formatting Across 7 Languages
+Use `DATE_LOCALES` (`LocalizedRecord<string>`) with local-calendar date construction (never UTC midnight parsing) so mission dates never shift across timezones:
+- `he`: `'he-IL'` (RTL)
+- `en`: `'en-GB'`
 - `ru`: `'ru-RU'`
 - `fr`: `'fr-FR'`
-- `ar`: `'ar-u-nu-latn'` (Arabic text with Latin telemetry digits)
+- `ar`: `'ar-u-nu-latn'` (RTL text with Latin telemetry digits)
+- `es`: `'es-ES'`
+- `de`: `'de-DE'`
 
 ---
 
-## 3. Admin Dispatch Command Center (`/admin`) Implementation Specification
+## 3. Design System & 3-Theme Styling Tokens
 
-### A. Route Structure
-- [`app/admin/layout.tsx`](app/admin/layout.tsx): Admin shell with dispatch header, live Israel clock, and tab links (`Overview`, `Bookings`, `Vouchers`, `Corporate Workshops`).
-- [`app/admin/page.tsx`](app/admin/page.tsx): Main operational monitor and schedule efficiency hub.
-- [`app/admin/bookings/page.tsx`](app/admin/bookings/page.tsx): Booking record table with search, status filters (`confirmed`, `pending`, `cancelled`), and rescheduling modal.
-- [`app/admin/vouchers/page.tsx`](app/admin/vouchers/page.tsx): Counter voucher redemption terminal and gift code generator.
-- [`app/admin/workshops/page.tsx`](app/admin/workshops/page.tsx): Corporate CRM leadership lead pipeline (status: `new`, `contacted`, `proposal_sent`, `booked`, `archived`).
+The Member Flight Deck inherits the site's three interface themes (`lib/theme/ui-theme-context.tsx`, `app/globals.css`) and Cockpit Night's three palette tones (`data-cockpit-tone`):
 
-### B. Daily Tiled Efficiency Bar & Metrics
-The dispatcher selects an operational date (defaulting to tomorrow in Israel time). The view queries `GET /api/admin/schedule-efficiency?date=YYYY-MM-DD` and renders:
-1. **Total Daily Capacity**:
-   - Sun–Sat: `900 min` (`09:00–24:00`; Saturday retains Prime-Time pricing)
-2. **Occupied Flight & Buffer Minutes**: Sum of `reservedMinutes` for confirmed flights.
-3. **Orphan Gap Minutes ("Хвосты" / Wasted Runway Tail)**: Unusable gaps (< 45 min) between bookings or operating boundaries.
-4. **Efficiency Percentage**: `(occupiedMinutes / totalCapacityMinutes) * 100`.
-5. **Daily Revenue Metric**: Total revenue booked for that calendar date.
+| Theme / Tone | `<html>` attributes | Canvas / Surfaces | Primary & Accent Tokens |
+| :--- | :--- | :--- | :--- |
+| **SimDream Day (Brand Daylight — default)** | `data-ui="brand"` | Canvas `#f8fafc`, cards `#ffffff`, wells `#f1f5f9`, ink `#0f172a` | Cerulean `sky-700` (`#136c91`) for text, `sky-400` (`#56B9E9`) primary button; orange `orange-700` (`#cb3200`) for small text |
+| **Clean Studio** | `data-ui="brand" data-look="studio"` | Canvas `#ffffff`, wells `#f5f5f7`, hairlines `rgba(0,0,0,0.08)`, ink `#1d1d1f` | Layered on Brand Daylight tokens with Apple-style pill buttons & typography |
+| **Cockpit Night — Classic Night** | `data-ui="cockpit" data-cockpit-tone="classic"` | Chrome `#020617`, canvas `#070b14`, card `#0f172a`, well `#1e293b` | `sky-400` primary button & HUD digits, `orange-500` highlights |
+| **Cockpit Night — Cobalt Navy** | `data-ui="cockpit" data-cockpit-tone="cobalt"` | Chrome `#091428`, canvas `#0C1A33`, card `#13264A`, well `#1B335E` | Brand orange `#FF5500` primary button with `#091428` dark navy label (5.74:1 AA) |
+| **Cockpit Night — Squadron Mid-Navy** | `data-ui="cockpit" data-cockpit-tone="squadron"` | Chrome `#0C1D38`, canvas `#102547`, card `#17325E`, well `#21437A` | Brand orange `#FF5500` primary button with `#0C1D38` dark navy label (5.25:1 AA) |
 
-### C. Red Gap Collision Detection & Interactive Auto-Snap
-When an admin shifts a booking or candidate to an unaligned start time (e.g. `19:00` on a 75-minute grid), the scheduler engine calculates if the surrounding space leaves an untileable gap:
-- If `canTileIntervalZeroWaste()` returns `false`, the UI triggers a **Red Gap Collision Alert** (`bg-rose-500/10 border-rose-500`).
-- The alert displays **Auto-Snap buttons** calculating the nearest valid 15-minute slot boundary (e.g., `[Auto-Snap to 18:00]` or `[Auto-Snap to 19:15]`).
-- Clicking the Auto-Snap button calls `PATCH /api/bookings` with the snapped start time and refreshes the efficiency report with 0 wasted tail minutes.
-
-### D. Exact Dry-Run Draft Allocator (`/api/admin/schedule-optimization`)
-- **Boundary**: Protected, non-mutating preview (`POST /api/admin/schedule-optimization`).
-- **Constraint**: Evaluates at most 8 draft requests against immutable existing bookings.
-- **Rule**: Accepts a combination only if it maximizes declared value **without increasing baseline orphan capacity**.
-- **Safety**: Never writes to the database; returns recommendations and audit metadata for dispatcher review.
+All aviation references, booking codes, email addresses, and `HH:MM–HH:MM IST` time spans stay isolated left-to-right (`dir="ltr"`) in RTL locales (`he`, `ar`).
 
 ---
 
-## 4. Design System & Theme Styling Tokens
+## 4. 7-Language Translation Schema (`lib/i18n/`)
 
-Both dashboards strictly implement the Sim Dream brand tokens and dual-theme engine:
-
-| Element | Cockpit Night (`data-ui="cockpit"`) | Brand Daylight (`data-ui="brand"`) |
-| :--- | :--- | :--- |
-| **Page Surface** | Dark slate / titanium (`bg-slate-950`) | Crisp cloud white (`bg-slate-50`) |
-| **Cards & Drawers** | Translucent slate glass (`bg-slate-900/80 border-slate-800`) | Clean white card (`bg-white border-slate-200 shadow-sm`) |
-| **Primary Cerulean** | `#2096C7` (Tailwind `sky-500` accents) | `#2096C7` (Large text/accents; small text uses `sky-700` for 4.5:1 AA) |
-| **Brand Orange** | `#FF5500` (Tailwind `orange-500`) | `#FF5500` (Logo & icons; small text uses `orange-700` for 5.3:1 AA) |
-| **Telemetry Numbers** | Jet-black background with cyan HUD digits | Crisp dark slate monospace font |
-| **Status Badges** | `sky`, `emerald`, `amber`, `slate` border pills | Matching high-contrast light theme pills |
-
----
-
-## 5. 5-Language Translation Schema (`translations.ts`)
-
-Every customer-facing string on the Member Flight Deck must be resolved via `useLanguage().t.member.dashboard`:
+Every customer-facing string on the Member Flight Deck resolves via `useLanguage().t.member.dashboard` and `t.member.dashboardNav` across all 7 languages (`'he' | 'en' | 'ru' | 'fr' | 'ar' | 'es' | 'de'`):
 
 ```typescript
-// Required Keys for Member Dashboard across 'he' | 'en' | 'ru' | 'fr' | 'ar':
 t.member.dashboard: {
-  title: string;              // "Member Flight Deck" / "יומן טיסות חבר"
-  welcomeBack: (name: string) => string;
-  tabs: {
-    upcoming: string;         // "Upcoming Missions"
-    history: string;          // "Flight Log History"
-  };
+  secureBadge: string;
+  welcomeBack: string;              // uses {name} placeholder
+  defaultPilotName: string;
+  verifiedEmailScope: string;
+  bookNextMission: string;
+  signInTitle: string;
+  signInSubtitle: string;
+  signInCta: string;
+  loadingFlightDeck: string;
+  loadingReservations: string;
+  loadingHistory: string;
+  upcomingHeading: string;
+  historyHeading: string;
+  scheduledCount: string;           // uses {count} placeholder
+  verifiedHistoryBadge: string;
+  receiptNotice: string;
+  guestBookingsNotice: string;
+  durationMinutes: string;          // uses {minutes} placeholder
+  noUpcoming: string;
+  bookCockpitSlot: string;
+  noHistory: string;
   stats: {
-    totalFlights: string;     // "Missions Flown"
-    totalSpend: string;       // "Total Flight Investment"
-    nextMission: string;      // "Next Cleared Departure"
+    upcomingLabel: string;
+    upcomingHint: string;
+    recordsLabel: string;
+    recordsHint: string;
   };
-  card: {
-    boardingPassBtn: string;  // "View Boarding Pass ↗"
-    stripeReceiptBtn: string; // "Stripe Receipt ↗"
-    status: {
-      confirmed: string;
-      completed: string;
-      paymentPending: string;
-      cancelled: string;
-      refunded: string;
-    };
+  status: {
+    confirmed: string;
+    completed: string;
+    paymentPending: string;
+    cancelled: string;
+    refunded: string;
   };
-  empty: {
-    noUpcoming: string;       // "No upcoming missions scheduled."
-    bookNextBtn: string;      // "Book Your Next Flight ✈"
-    noHistory: string;        // "Your pilot logbook is currently empty."
-  };
-  errors: Record<DashboardErrorKey, string>;
+  errors: Record<DashboardErrorKey, string>; // loadFailed, emailNotConfirmed, authRequired, bookingDataUnavailable
 }
 ```
 
 ---
 
-## 6. Acceptance & Automated Verification Suite
+## 5. Acceptance & Automated Verification Suite
 
-To verify that an AI-generated dashboard matches the production standard, run:
+To verify that the Member Flight Deck matches the production standard, run:
 
 ```bash
-# 1. Typecheck & Unit verification
+# 1. Typecheck & Unit/Integration verification
 npm run typecheck
 npm run test:quick
 
-# 2. Member Dashboard i18n & Usability audit across 5 languages
+# 2. Member Dashboard i18n & Usability audit across all 7 languages
 npx playwright test tests/usability/member-i18n.spec.ts
 
-# 3. Accessibility audit (0 axe color-contrast violations baseline)
+# 3. Accessibility audit (0 axe color-contrast violations baseline across all themes/tones)
 npx playwright test tests/a11y/a11y.spec.ts
 
 # 4. Header & Navigation fit from 320px to 1920px

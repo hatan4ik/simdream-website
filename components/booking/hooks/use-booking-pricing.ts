@@ -24,8 +24,6 @@ interface UseBookingPricingArgs {
   initialVoucherCode: string;
   isWixSubscriptionRedemption: boolean;
   canUseWixNativeCheckout: boolean;
-  /** Registry subtotal before any voucher or discount (`useBookingManifest(input, 0).subtotalIls`). */
-  subtotalIls: number;
   /** Active promotional tier bump-up from the manifest, when 1–2 mission add-ons upgrade the tier. */
   upgradePromo?: MissionUpgradePromo;
   /** The birthday discount in whole shekels (0 on every path that cannot apply it). */
@@ -45,7 +43,7 @@ interface UseBookingPricingArgs {
  * `displayTotalAmount` is the Wix cart's own calculated total while a Wix draft is active.
  */
 export function useBookingPricing(args: UseBookingPricingArgs) {
-  const { manifestInput, selectedDate, pilot, activeRequestedRoute, activeAdventure, subtotalIls, upgradePromo, birthday, copy } = args;
+  const { manifestInput, selectedDate, pilot, activeRequestedRoute, activeAdventure, upgradePromo, birthday, copy } = args;
   const { activePackage, selectedSlot, selectedAddons, scopedAddons } = manifestInput;
   const { packageId: wixPackageId, addonIds: wixPaidAddonIds } = resolveWixBookingTarget(
     activePackage.id,

@@ -512,6 +512,106 @@ describe('Wix pricing-provider request authentication', () => {
       .sign(privateKey);
     await expect(verifiedWixBirthdayPricingBooking(wrongAudience, config, now)).resolves.toBeNull();
   });
+
+  it('POST /api/wix/birthday-pricing/v1/calculate-price rejects expired exp, future iat, wrong iss, non-RS256 algs (HS256/none) with 401 and >64KiB bodies with 413', async () => {
+    const { POST } = await import('@/app/api/wix/birthday-pricing/v1/calculate-price/route');
+    const { privateKey, publicKey } = await generateKeyPair('RS256');
+    const spkiPublicKey = await exportSPKI(publicKey);
+
+    const claimFieldId = '11111111-2222-4333-8444-555555555555';
+    const providerAppId = '66666666-7777-4888-9999-aaaaaaaaaaaa';
+
+    vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED', 'true');
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', claimFieldId);
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', SECRET);
+    vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID', providerAppId);
+    vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY', spkiPublicKey);
+
+    const nowSec = Math.floor(Date.now() / 1_000);
+    const booking = {
+      bookedEntity: {
+        slot: {
+          serviceId: wixServiceIdFor('pkg-captain-60')!,
+          startDate: '2026-11-13T08:15:00.000Z',
+          timezone: 'Asia/Jerusalem',
+        },
+      },
+    };
+    const postJwt = (body: string) =>
+      POST(
+        new Request('https://simdream.co.il/api/wix/birthday-pricing/v1/calculate-price', {
+          method: 'POST',
+          headers: { 'content-type': 'text/plain' },
+          body,
+        })
+      );
+
+    // Baseline valid RS256 request succeeds
+    const validJwt = await new SignJWT({ data: { request: { booking } } })
+      .setProtectedHeader({ alg: 'RS256' })
+      .setIssuer('wix.com')
+      .setAudience(providerAppId)
+      .setIssuedAt(nowSec - 10)
+      .setExpirationTime(nowSec + 60)
+      .sign(privateKey);
+    expect((await postJwt(validJwt)).status).toBe(200);
+
+    // 1. Expired exp JWT (past 30s clock skew tolerance) → 401
+    const expiredJwt = await new SignJWT({ data: { request: { booking } } })
+      .setProtectedHeader({ alg: 'RS256' })
+      .setIssuer('wix.com')
+      .setAudience(providerAppId)
+      .setIssuedAt(nowSec - 120)
+      .setExpirationTime(nowSec - 60)
+      .sign(privateKey);
+    expect((await postJwt(expiredJwt)).status).toBe(401);
+
+    // 2. Future iat JWT (beyond 30s clock skew tolerance) → 401
+    const futureIatJwt = await new SignJWT({ data: { request: { booking } } })
+      .setProtectedHeader({ alg: 'RS256' })
+      .setIssuer('wix.com')
+      .setAudience(providerAppId)
+      .setIssuedAt(nowSec + 120)
+      .setExpirationTime(nowSec + 300)
+      .sign(privateKey);
+    expect((await postJwt(futureIatJwt)).status).toBe(401);
+
+    // 3. Wrong iss JWT → 401
+    const wrongIssJwt = await new SignJWT({ data: { request: { booking } } })
+      .setProtectedHeader({ alg: 'RS256' })
+      .setIssuer('not-wix.example')
+      .setAudience(providerAppId)
+      .setIssuedAt(nowSec - 10)
+      .setExpirationTime(nowSec + 60)
+      .sign(privateKey);
+    expect((await postJwt(wrongIssJwt)).status).toBe(401);
+
+    // 4a. Non-RS256 algorithm: HS256 (alg-confusion with PEM public key as HMAC secret) → 401
+    const hs256Jwt = await new SignJWT({ data: { request: { booking } } })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuer('wix.com')
+      .setAudience(providerAppId)
+      .setIssuedAt(nowSec - 10)
+      .setExpirationTime(nowSec + 60)
+      .sign(new TextEncoder().encode(spkiPublicKey));
+    expect((await postJwt(hs256Jwt)).status).toBe(401);
+
+    // 4b. Non-RS256 algorithm: alg=none unsigned JWT → 401
+    const b64url = (value: unknown) =>
+      Buffer.from(JSON.stringify(value), 'utf8').toString('base64url');
+    const noneJwt = `${b64url({ alg: 'none', typ: 'JWT' })}.${b64url({
+      iss: 'wix.com',
+      aud: providerAppId,
+      iat: nowSec - 10,
+      exp: nowSec + 60,
+      data: { request: { booking } },
+    })}.`;
+    expect((await postJwt(noneJwt)).status).toBe(401);
+
+    // 5. Request body > 64 KiB → 413
+    const oversizedBody = 'a'.repeat(64 * 1024 + 1);
+    expect((await postJwt(oversizedBody)).status).toBe(413);
+  });
 });
 
 describe('Scheduling grid enforcement state', () => {

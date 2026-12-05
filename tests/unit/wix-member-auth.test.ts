@@ -53,7 +53,7 @@ describe('Wix member identity verification', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('accepts the verified contact email that Wix returns for a Google-linked member', async () => {
+  it('keeps a Google-linked contact fallback email unverified when loginEmail is absent', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       Response.json({
         member: {
@@ -70,7 +70,7 @@ describe('Wix member identity verification', () => {
     await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).resolves.toEqual({
       id: 'wix-google-123',
       email: 'captain@gmail.example',
-      emailVerified: true,
+      emailVerified: false,
       fullName: 'Google Captain',
       provider: 'wix',
     });

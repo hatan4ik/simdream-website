@@ -1,5 +1,7 @@
 # Wix worker bundle diet (workstream A9)
 
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; subsequent PRs removed Supabase/Stripe (#437), split client i18n per language (#409), lazy-loaded `@wix/sdk` (#404/#438) and `AmazonFlightStorefront` (#427), and deduplicated `zod` via `serverExternalPackages` (#461), keeping the Worker well under 14 MiB.
+
 Hard rule: the Wix Headless worker (`npm run wix:build`, checked by `scripts/prepare-wix-worker.mjs`) stays under
 **14 MiB**. Wix refused a 16.0 MiB worker with HTTP 413 and accepted 12.5 MiB; the budget is the safety margin and is
 never raised or overridden (`WIX_WORKER_BUDGET_BYTES`) to ship.

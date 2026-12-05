@@ -8,6 +8,7 @@ import {
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
@@ -33,6 +34,7 @@ import { PRO_COPY } from './pro-copy';
 
 export function ProSessionsView() {
   const { language, isRTL } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const copy = PRO_COPY[language] || PRO_COPY.en;
   const { pendingPassId, buySubscription } = useSubscriptionCheckout();
 
@@ -70,7 +72,7 @@ export function ProSessionsView() {
         {/* Primary Booking & Information Actions */}
         <div className="flex flex-row flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2">
           <Link
-            href="/book?package=airline-prep-90-pro"
+            href={localHref('/book?package=airline-prep-90-pro')}
             data-ui-control="button"
             data-button-variant="primary"
             className={buttonClassName('primary', 'lg')}
@@ -183,7 +185,7 @@ export function ProSessionsView() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
             <Link
-              href="/book?package=airline-prep-90-pro"
+              href={localHref('/book?package=airline-prep-90-pro')}
               data-ui-control="button"
               data-button-variant="primary"
               className={buttonClassName('primary', 'lg', 'w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300')}
@@ -195,7 +197,7 @@ export function ProSessionsView() {
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <Link
-              href="/book?package=airline-prep-60-pro"
+              href={localHref('/book?package=airline-prep-60-pro')}
               data-ui-control="button"
               data-button-variant="secondary"
               className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
@@ -203,7 +205,7 @@ export function ProSessionsView() {
               <span>{copy.bookDirect60(priceForSlug('airline-prep-60-pro'))}</span>
             </Link>
             <Link
-              href="/book?package=airline-assessment-prep"
+              href={localHref('/book?package=airline-assessment-prep')}
               data-ui-control="button"
               data-button-variant="secondary"
               className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
@@ -214,7 +216,7 @@ export function ProSessionsView() {
 
           <div className="pt-2">
             <Link
-              href="/experiences"
+              href={localHref('/experiences')}
               className="text-xs font-mono text-sky-400 hover:underline"
             >
               {copy.recreationalLink}
@@ -287,7 +289,7 @@ export function ProSessionsView() {
 
                 <div className="pt-4 space-y-2.5">
                   <Link
-                    href={`/book?package=${pkg.slug}`}
+                    href={localHref(`/book?package=${pkg.slug}`)}
                     data-ui-control="button"
                     data-button-variant={isRecommended ? 'primary' : 'secondary'}
                     className={buttonClassName(
@@ -439,7 +441,7 @@ export function ProSessionsView() {
                   )}
                 </Button>
                 <Link
-                  href={`/contact?subject=subscription&plan=${track.id}`}
+                  href={localHref(`/contact?subject=subscription&plan=${track.id}`)}
                   className="text-[11px] text-slate-400 hover:text-amber-300 text-center block pt-1 underline"
                 >
                   <span>{copy.proTracksDispatch}</span>
@@ -462,10 +464,10 @@ export function ProSessionsView() {
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <Link href="/experiences" data-ui-control="button" data-button-variant="secondary" className={buttonClassName('secondary', 'sm')}>
+          <Link href={localHref('/experiences')} data-ui-control="button" data-button-variant="secondary" className={buttonClassName('secondary', 'sm')}>
             <span>{copy.b2cBtn}</span>
           </Link>
-          <Link href="/workshops" data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'sm')}>
+          <Link href={localHref('/workshops')} data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'sm')}>
             <span>{copy.b2bBtn}</span>
           </Link>
         </div>

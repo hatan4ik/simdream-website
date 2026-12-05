@@ -173,6 +173,11 @@ const listTimeSlotsResponse = z
 const WIX_SERVICES_CACHE_TTL_MS = 5 * 60 * 1_000;
 let cachedWixServices: { expiresAtMs: number; services: WixService[] } | null = null;
 
+/** Test seam: clears the per-isolate Wix services cache. */
+export function resetWixServicesCacheForTests(): void {
+  cachedWixServices = null;
+}
+
 /** Every Bookings service on the headless site (one page; plain-value 5-minute TTL cache per isolate). */
 export async function listWixServices(): Promise<WixService[]> {
   if (cachedWixServices && Date.now() < cachedWixServices.expiresAtMs) {
@@ -180,7 +185,9 @@ export async function listWixServices(): Promise<WixService[]> {
   }
   const data = await wixPost(QUERY_SERVICES_URL, { query: { paging: { limit: 100 } } }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
   const services = queryServicesResponse.parse(data).services;
-  cachedWixServices = { expiresAtMs: Date.now() + WIX_SERVICES_CACHE_TTL_MS, services };
+  if (services.length > 0) {
+    cachedWixServices = { expiresAtMs: Date.now() + WIX_SERVICES_CACHE_TTL_MS, services };
+  }
   return services;
 }
 

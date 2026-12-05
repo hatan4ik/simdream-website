@@ -113,5 +113,13 @@ describe('Cockpit Night palette tones', () => {
       expect(contrastRatio(COCKPIT_TONE_COLORS[tone].chrome, orange500)).toBeGreaterThanOrEqual(4.5);
       expect(contrastRatio(COCKPIT_TONE_COLORS[tone].chrome, orange400)).toBeGreaterThanOrEqual(4.5);
     }
+
+    // Squadron Mid-Navy lifts .text-sky-400 to sky-300, so hovered outline buttons need an explicit
+    // chrome-navy label override on the sky-400 fill (7.7:1).
+    const sky400 = token('sky-400');
+    expect(css).toContain(
+      'html[data-ui="cockpit"][data-cockpit-tone="squadron"] [data-ui-control="button"][data-button-variant="outline"]:hover'
+    );
+    expect(contrastRatio(COCKPIT_TONE_COLORS.squadron.chrome, sky400)).toBeGreaterThanOrEqual(7);
   });
 });

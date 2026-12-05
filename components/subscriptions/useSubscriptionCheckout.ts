@@ -46,7 +46,8 @@ export function useSubscriptionCheckout() {
     inFlightRef.current = true;
     const passId = pass.id;
     setPendingPassId(passId);
-    let clearRejected: ((err: unknown) => void) | null = null;
+    let clearRejected: ((err: unknown) => boolean) | null = null;
+    let notifySessionChanged: (() => void) | null = null;
     try {
       let wixClient: Awaited<ReturnType<typeof import('@/lib/wix/member-client')['getWixMemberClient']>> | null = null;
       let isMember = false;
@@ -54,6 +55,7 @@ export function useSubscriptionCheckout() {
         try {
           const memberModule = await import('@/lib/wix/member-client');
           clearRejected = memberModule.clearIfWixSessionRejected;
+          notifySessionChanged = memberModule.notifyWixMemberSessionChanged;
           wixClient = memberModule.getWixMemberClient();
           isMember = wixClient.auth.loggedIn();
         } catch {
@@ -92,19 +94,21 @@ export function useSubscriptionCheckout() {
             return;
           }
         } catch (memberErr) {
-          // If the stored member session expired/revoked, clear it and fall back to hosted
-          // plan checkout once instead of dumping a ready-to-pay buyer onto /contact.
-          clearRejected?.(memberErr);
-          const retryRes = await fetch('/api/subscriptions/checkout', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ planId: passId, wixMemberCheckout: false, language }),
-          });
-          if (retryRes.ok) {
-            const retryData = (await retryRes.json().catch(() => ({}))) as { checkoutUrl?: string };
-            if (isSafeHttpsUrl(retryData.checkoutUrl)) {
-              window.location.href = retryData.checkoutUrl;
-              return;
+          // Only fall back to anonymous hosted checkout when Wix explicitly rejected the member
+          // session (401/403). Never silently downgrade a signed-in member on transient 5xx errors.
+          if (clearRejected?.(memberErr)) {
+            notifySessionChanged?.();
+            const retryRes = await fetch('/api/subscriptions/checkout', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ planId: passId, wixMemberCheckout: false, language }),
+            });
+            if (retryRes.ok) {
+              const retryData = (await retryRes.json().catch(() => ({}))) as { checkoutUrl?: string };
+              if (isSafeHttpsUrl(retryData.checkoutUrl)) {
+                window.location.href = retryData.checkoutUrl;
+                return;
+              }
             }
           }
           throw memberErr;

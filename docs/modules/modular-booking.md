@@ -1,5 +1,7 @@
 # Module handoff: modular-booking
 
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; local Stripe checkout paths were retired (PR #437), `AmazonFlightStorefront` is lazy-loaded via `next/dynamic` (PR #427), and `/book` runs pure Wix Headless checkout with tiered birthday pricing.
+
 Branch `feat/modular-booking` (from `origin/main` 65fc3a5). Workstream A1.
 
 ## Purpose

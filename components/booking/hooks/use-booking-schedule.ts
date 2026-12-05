@@ -230,6 +230,7 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
         if (controller.signal.aborted) return;
         console.error('Failed to load slots', err);
         setLoadedGrid({ date: selectedDate, duration: scheduleDurationMinutes, slots: [] });
+        setDurationAvailability({});
         selectedSlotRef.current = null;
         setSelectedSlotState(null);
         setWixBookingsAuthoritative(false);

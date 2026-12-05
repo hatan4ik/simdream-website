@@ -1,5 +1,7 @@
 # Birthday offers module (workstream A5)
 
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; Option A tiered birthday discounts (10% on 60m, 15% on 90m/120m; bare 30m/45m excluded) are now live on `SimDream-Staging` via the Wix Bookings Pricing Provider (v3.2.0 CLI app) including `pkg-grand-120` and German (`de`) copy.
+
 Pure birthday-discount engine, the public Offers page (`/offers`), the navigation entry, and the Wix
 feasibility finding. The original A5 scope stopped at the engine and explanation page; the current
 implementation also documents the active-but-default-off Wix Bookings Pricing-provider handoff.

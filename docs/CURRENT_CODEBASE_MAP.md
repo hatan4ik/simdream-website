@@ -2,7 +2,7 @@
 
 **Start here when you need to understand the website.** This is a plain-English ownership map, not a second Genesis document. [`GENESIS.md`](../GENESIS.md) remains the canonical reconstruction blueprint; this page tells a human where a feature lives and which system is responsible for it.
 
-**Source reviewed:** `origin/main` at `bc7579b` (`v1.42.3`) + `devel/ponytail-audit-fixes` Round-10 fixes (2026-12-05), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or SendGrid credential is enabled in a deployed environment.
+**Source reviewed:** `origin/main` at `ba77568` (`v1.42.4` + PRs #464–#470, 2026-12-05), reconciled against the live codebase. It describes code in this repository. It does **not** prove that a Wix setting, payment provider, or SendGrid credential is enabled in a deployed environment.
 
 ## The 30-second answer
 
@@ -35,7 +35,7 @@ NEXT.JS FRONTEND ── displays pages, calendar, package choices and forms
 | Booking checkout | “Secure checkout” handoff (with bfcache `pageshow` reset) | Starts Wix visitor session/cart (`lib/booking/client/`) | Revalidates exact Wix slot (`POST /api/wix/bookings/checkout`), rejects `kind: 'booking'` on `/api/checkout` (`409`) | Creates native Booking, Cart V2 and hosted checkout | Built; Wix owns payment & booking authority |
 | Gift cards & coupons | Gift card purchase (`/vouchers`) and read-only balance/coupon check | Gift selection UI & `VoucherBalanceCheckDrawer` | `POST /api/checkout` (`kind: 'voucher'`, 5m `listWixGiftCardProducts` cache) & `POST /api/wix/vouchers/verify` | Native Wix Gift Cards & Wix Coupons | Built |
 | Birthday discount | Birthday entry and congratulation copy | Yes (invalidates cart draft & blocks coupon stacking) | Signs opaque Wix pricing claim (`POST /api/wix/birthday/claim`, 9-digit landline + mobile matching) & verifies signed Wix pricing callback (`calculate-price`, enforcing eligibility and 10%/15% policy caps) | Wix `SimDream Birthday Pricing` CLI app enforces 10% (60m) and 15% (90m/120m) | Built & verified live on `SimDream-Staging` (60m, 90m, 120m) |
-| Returning-customer discount | Intended 5/7/10% reward | Copy/claim types only | No purchase-union lookup or tier issuer yet | No completed Wix order/contact lookup implementation | **Not delivered** |
+| Loyalty & referral program ("SimDream Crew Club") | Approved spec ([`docs/LOYALTY_PROGRAM_SPEC.md`](LOYALTY_PROGRAM_SPEC.md), Rev 2) — `1 Min = ₪1` Flight Credits, Crew Ranks, 1:1 PromoCode conversion & automated `₪100` referral Gift Card | Not built yet | Not built yet | Target: Wix Loyalty V2 + Coupons V2 + Gift Cards V1 | **Approved docs-only spec; Phase 1 not yet implemented** (supersedes 5/7/10% draft) |
 | Login and member area | `/login`, `/wix/members/callback`, `/dashboard` | Lazy `@wix/sdk` (`hasStoredWixMemberSession` checks case-insensitive `'member'` role; `/dashboard` clears stale session on 401; `WixMemberSubscriptionPanel` shows localized load errors) | Verifies Bearer token via Wix (`GET /api/my-bookings`, throttled 30/10m, `private, no-store`) | Native Wix Site Members OAuth, **Bookings Reader V2** (verified `contactId`/email/`createdBy.memberId`, excluding `CREATED` drafts) + Calendar V3 (`memberId/me`, 370-day window), and Pricing Plan orders | Built (no Wix order/invoice history UI yet) |
 | Subscriptions / flight tracks | Pass cards and plan checkout CTA | Yes (`useSubscriptionCheckout`, retries once after clearing rejected member session, HTTPS URL validation) | `POST/GET /api/subscriptions/checkout` (5m `listWixPlans()` cache; `WIX_PLAN_ID_*` + `NEXT_PUBLIC_WIX_PLAN_ID_*` fallbacks) | Wix Pricing Plans and benefits | Built; staging plans configured |
 | Operations & admin | Back-office bookings, vouchers, orders, CRM | None (`/admin` retired) | None | Wix Dashboard | Managed natively in Wix Dashboard |
@@ -109,7 +109,7 @@ The customer never needs to know that Wix is behind the screen; it is the busine
 
 ## Straight answer: what is not yet complete
 
-1. **Returning-customer loyalty discount:** the 5%/7%/10% UI vocabulary and Wix claim structure exist, but there is no authoritative paid-order lookup by email-or-phone or tier issuer yet.
+1. **Loyalty & referral program ("SimDream Crew Club"):** owner-approved design specification lives in [`docs/LOYALTY_PROGRAM_SPEC.md`](LOYALTY_PROGRAM_SPEC.md) (Rev 2, PRs #462 & #470; supersedes the passive 5%/7%/10% returning-customer draft). Docs-only so far — Phase 1 is not yet implemented.
 2. **Wix order/invoice history:** Wix Member Bookings Reader V2 + Calendar V3 appointments and active Pricing Plan orders are displayed on `/dashboard`, without full Wix eCommerce invoice history yet.
 3. **Production proof:** source verifies staging mappings (`SimDream-Staging`); production Wix dashboard services, plans, payment settings, and birthday extension must be verified separately before cutover.
 4. **Editorial completeness:** the platform supports seven selectable languages and three UI themes (`WixMemberSubscriptionPanel` now includes native Spanish copy); specialist World Route records still use controlled English fallback for Spanish until Spanish copy is authored.
@@ -126,4 +126,4 @@ The customer never needs to know that Wix is behind the screen; it is the busine
 ## Review evidence
 
 - `npm run docs:verify` passes: `579/579` source-derived items, zero known-false claims, and a current Genesis fingerprint.
-- `npm run lint` and `npm run test:quick` pass on `v1.42.3` + Round-10 fixes (`177` Vitest files, `2,849` tests; `68` Playwright `*.spec.ts` files across 10 projects); Wix Worker measures `7.68 MiB` UTF-8 (`6.32 MiB` under the `14.00 MiB` budget, CI run `47258501144`).
+- `npm run lint`, `npm run build`, and `npm run test:quick` pass on `devel/round11-docs-and-fixes` (`180` Vitest files, `2,843` tests; `68` Playwright `*.spec.ts` files across 10 projects); Wix Worker measures `7.68 MiB` UTF-8 (`6.32 MiB` under the `14.00 MiB` budget, CI run `47258501144`).

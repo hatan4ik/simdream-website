@@ -19,6 +19,7 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import {
   GROUND_SCHOOL_TUITION_ILS,
   groundSchoolCopy,
@@ -76,6 +77,7 @@ function publicTuition(language: Language): string {
  */
 export function GroundSchoolView() {
   const { language, isRTL, t } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const c = groundSchoolCopy(language);
   const fieldId = useId();
   const [form, setForm] = useState<FormState>(initialFormState);
@@ -281,7 +283,7 @@ export function GroundSchoolView() {
               <label htmlFor={`${fieldId}-consent`} className="text-sm leading-6 text-slate-300">{c.formConsent}</label>
             </div>
             <p id={`${fieldId}-privacy`} className="text-sm text-slate-400">
-              <Link href="/privacy-policy" className="text-sky-400 underline underline-offset-4 hover:text-sky-300">{t.footer.privacyPolicy}</Link>
+              <Link href={localHref('/privacy-policy')} className="text-sky-400 underline underline-offset-4 hover:text-sky-300">{t.footer.privacyPolicy}</Link>
             </p>
             {errorMessage && <p role="alert" className="flex gap-2 rounded-xl border border-red-500/30 bg-red-950/20 p-3 text-sm text-red-100"><CircleAlert className="h-5 w-5 shrink-0" aria-hidden="true" />{errorMessage}</p>}
             <Button type="submit" isLoading={isSubmitting} className="w-full" disabled={!form.consent}>

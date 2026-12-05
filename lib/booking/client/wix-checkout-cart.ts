@@ -74,15 +74,25 @@ export async function prepareWixCheckoutDraft(input: PrepareWixDraftInput): Prom
     birthdayPricingClaim: input.birthdayPricingClaim ?? undefined,
   };
   const memberClient = await loadWixMemberClient();
+  const runPrepare = async () => {
+    try {
+      return await prepareWixBookingCheckout(memberClient.getWixMemberClient(), checkoutInput);
+    } catch (err) {
+      if (err instanceof WixBookingCheckoutClientError) {
+        throw new WixDraftPrepareError(err.message, err.status);
+      }
+      throw err;
+    }
+  };
   let prepared;
   try {
-    prepared = await prepareWixBookingCheckout(memberClient.getWixMemberClient(), checkoutInput);
+    prepared = await runPrepare();
   } catch (err) {
     // Recover once when stale/revoked tab-scoped Wix tokens trigger 401/403 before checkout.
-    if (err instanceof WixBookingCheckoutClientError && (err.status === 401 || err.status === 403)) {
+    if (err instanceof WixDraftPrepareError && (err.status === 401 || err.status === 403)) {
       memberClient.clearWixMemberSession();
       memberClient.notifyWixMemberSessionChanged();
-      prepared = await prepareWixBookingCheckout(memberClient.getWixMemberClient(), checkoutInput);
+      prepared = await runPrepare();
     } else {
       throw err;
     }

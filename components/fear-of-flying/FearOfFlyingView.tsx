@@ -4,7 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clock, HeartHandshake, MessageCircle, ShieldCheck, Users } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { Button } from '@/components/ui/Button';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { CockpitMediaFrame } from '@/components/ui/CockpitMediaFrame';
 import { FEAR_OF_FLYING_MEDIA, pickLocalizedMediaText } from '@/lib/media/cockpit-media';
@@ -18,9 +19,10 @@ const STEP_ICONS = [MessageCircle, HeartHandshake, ShieldCheck] as const;
 
 export function FearOfFlyingView() {
   const { language, isRTL, localizedPackages } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const copy = FEAR_COPY[language] || FEAR_COPY.en;
   const pkg = localizedPackages.find((candidate) => candidate.id === FEAR_OF_FLYING_PACKAGE_ID);
-  const bookHref = `/book?package=${pkg?.slug ?? 'fear-of-flying-course'}`;
+  const bookHref = localHref(`/book?package=${pkg?.slug ?? 'fear-of-flying-course'}`);
 
   return (
     <div className="flex-1 w-full min-w-0 py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-16 sm:space-y-20">
@@ -36,13 +38,21 @@ export function FearOfFlyingView() {
         <p className="text-slate-300 text-base sm:text-lg leading-relaxed">{copy.subtitle}</p>
 
         <div className="flex flex-row flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2">
-          <Link href={bookHref}>
-            <Button size="lg">{copy.ctaBook}</Button>
+          <Link
+            href={bookHref}
+            data-ui-control="button"
+            data-button-variant="primary"
+            className={buttonClassName('primary', 'lg')}
+          >
+            {copy.ctaBook}
           </Link>
-          <a href="#how-it-works">
-            <Button variant="outline" size="lg">
-              {copy.ctaHow}
-            </Button>
+          <a
+            href="#how-it-works"
+            data-ui-control="button"
+            data-button-variant="outline"
+            className={buttonClassName('outline', 'lg')}
+          >
+            {copy.ctaHow}
           </a>
         </div>
 
@@ -135,10 +145,13 @@ export function FearOfFlyingView() {
                 <span>{copy.companion}</span>
               </li>
             </ul>
-            <Link href={bookHref} className="block">
-              <Button size="lg" className="w-full">
-                {copy.ctaBook}
-              </Button>
+            <Link
+              href={bookHref}
+              data-ui-control="button"
+              data-button-variant="primary"
+              className={buttonClassName('primary', 'lg', 'w-full')}
+            >
+              {copy.ctaBook}
             </Link>
           </Card>
         </section>
@@ -162,11 +175,14 @@ export function FearOfFlyingView() {
           <h2 className="text-xl sm:text-2xl font-bold text-white">{copy.finalTitle}</h2>
           <p className="text-slate-400 text-sm">{copy.finalDesc}</p>
         </div>
-        <Link href={bookHref} className="w-full md:w-auto">
-          <Button size="lg" className="w-full md:w-auto">
-            {copy.ctaBook}
-            <ArrowRight className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
-          </Button>
+        <Link
+          href={bookHref}
+          data-ui-control="button"
+          data-button-variant="primary"
+          className={buttonClassName('primary', 'lg', 'w-full md:w-auto')}
+        >
+          {copy.ctaBook}
+          <ArrowRight className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
         </Link>
       </section>
     </div>

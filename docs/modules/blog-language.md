@@ -29,6 +29,8 @@ Code: `lib/wix/blog.ts` (the Wix reads and the local fallback), `lib/wix/blog-sc
 | #306 | Locale-constrained queries and the mismatched-language guard (also introduced the `$hasSome` regression, fixed in #324) |
 | #322 | The language-sync navigation loop (`lib/blog/language-sync.ts`) |
 | #324 | `slug $eq` in the post query |
+| #441, #442 | Localized related-articles aside canonical paths and heading |
+| Round 10 (`v1.42.x`) | Bounded per-isolate `wixBlogPostCache` (5m hit / 2m miss, max 200 entries) and 404 scanner-probe short-circuit in `lib/wix/blog.ts` |
 
 ## Wix queries (verified on the live API, 2026-11-24)
 
@@ -43,6 +45,13 @@ Endpoint used by the code: `https://www.wixapis.com/blog/v3/posts/query` (the re
 | `slug $in`, `language $in` | accepted |
 
 The Wix reference lists `$hasSome` for `slug`, but the live API rejects it. Never change an operator from the reference alone: run the exact body first as an anonymous visitor (read-only). The OAuth client id is the public `appId` in `wix.config.json`: `POST https://www.wixapis.com/oauth2/token` with `{ "clientId": "<appId>", "grantType": "anonymous" }`, then `POST` the query with the returned `access_token` in the `Authorization` header. Keep requests few and slow.
+
+### Per-isolate post cache & scanner-probe short-circuit (`lib/wix/blog.ts`, Round 10)
+
+To avoid redundant upstream Wix Blog v3 calls and protect the Worker against 404 scanner traffic, `resolveBlogPost()` applies two lightweight guards before hitting Wix:
+
+- **Scanner-probe short-circuit:** Unknown slugs (not present in `blog-slug-map.json` or short/legacy slug maps) that are empty, exceed 180 characters, or end with a file-extension pattern (`/\.[a-z0-9]{1,8}$/i`, e.g. `.php`, `.env`, `.xml`) return `undefined` (404) immediately without calling Wix Blog v3.
+- **Bounded `wixBlogPostCache`:** Per-isolate map capped at **200 entries** (`WIX_BLOG_POST_CACHE_MAX = 200`; expired entries are purged first, then the oldest entry on overflow). Successful Wix post lookups are cached for **5 minutes** (`WIX_BLOG_LIST_CACHE_TTL_MS = 300_000` ms) and confirmed `NO_SLUG` 404 misses are negative-cached for **2 minutes** (`WIX_BLOG_POST_MISS_TTL_MS = 120_000` ms). `resetWixBlogListCacheForTests()` clears both `wixBlogListCache` and `wixBlogPostCache`.
 
 ## Fallbacks, and why they must be loud
 
@@ -83,5 +92,5 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 - A rejected Wix operator is caught by the nightly job and the post-publish smoke check, not before merge: no pull-request check talks to Wix.
 - The sandbox browser tests cannot see translated articles (the test sandbox blanks the Wix ids, `SANDBOX_ENV`). A real browser sees them only on the deployed site: `npm run test:staging:content:docker` does that after a publish, on demand, not in CI. The render itself is covered by `tests/unit/blog-translated-article.test.ts` (mocked English post) and the live data by the nightly check.
 - The proxy locale header (#187) is covered only by e2e.
-- An English article still shows Hebrew in two places by design of the registries: the JSON-LD author name, and the related-articles aside lists Hebrew titles.
+- An English article still shows the Hebrew JSON-LD author name by design of the author registry; the related-articles aside heading and canonical links are now localized (shipped in PR #441/#442).
 - The server HTML of the index and of non-article pages always carries the Hebrew title; only the article route resolves the language on the server. The article markup carries no `lang` attribute; the document language is set client-side by `LanguageProvider`.

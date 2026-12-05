@@ -3,17 +3,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { Clock, Gift, GraduationCap, Layers } from 'lucide-react';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
-import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { formatIls } from '@/lib/offers/format';
 import { fillOffersTemplate, type OffersCopy } from '@/lib/offers/offers-copy';
-import {
-  getConsumerTrackSavingPercent,
-  getDaytimePromotion,
-  getGiftCardRange,
-  getProTrackSavingRange,
-} from '@/lib/offers/offers-data';
+import type { DaytimePromotion } from '@/lib/offers/offers-data';
 
 interface OfferCardProps {
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
@@ -47,13 +42,27 @@ function OfferCard({ icon: Icon, title, badge, body, href, cta, id }: OfferCardP
   );
 }
 
-/** `#more-offers`: the other offers that exist today, every figure read from the registries. */
-export function MoreOffersSection({ copy, language }: { copy: OffersCopy; language: SupportedLanguage }) {
+export interface MoreOffersSectionProps {
+  copy: OffersCopy;
+  daytimePromo: DaytimePromotion;
+  giftCardRange: { minIls: number; maxIls: number };
+  consumerTrackSavingPercent: number;
+  proTrackSavingMinPercent: number;
+  proTrackSavingMaxPercent: number;
+}
+
+/** `#more-offers`: the other offers that exist today, every figure passed from the Server Component. */
+export function MoreOffersSection({
+  copy,
+  daytimePromo,
+  giftCardRange,
+  consumerTrackSavingPercent,
+  proTrackSavingMinPercent,
+  proTrackSavingMaxPercent,
+}: MoreOffersSectionProps) {
   const { localizedPackages } = useLanguage();
-  const promo = getDaytimePromotion();
-  const localizedPromo = localizedPackages.find((pkg) => pkg.id === promo.id);
-  const proRange = getProTrackSavingRange();
-  const giftCards = getGiftCardRange();
+  const localHref = useLocalizedInternalHref();
+  const localizedPromo = localizedPackages.find((pkg) => pkg.id === daytimePromo.id);
 
   return (
     <section id="more-offers" aria-labelledby="more-offers-title" className="scroll-mt-28 space-y-6" data-offers-more>
@@ -69,32 +78,32 @@ export function MoreOffersSection({ copy, language }: { copy: OffersCopy; langua
           icon={Clock}
           title={localizedPromo?.title ?? ''}
           badge={localizedPromo?.badge}
-          body={fillOffersTemplate(copy.daytimeBody, { minutes: promo.durationMinutes, price: formatIls(promo.priceIls) })}
-          href={`/book?package=${promo.slug}`}
+          body={fillOffersTemplate(copy.daytimeBody, { minutes: daytimePromo.durationMinutes, price: formatIls(daytimePromo.priceIls) })}
+          href={localHref(`/book?package=${daytimePromo.slug}`)}
           cta={copy.daytimeCta}
         />
         <OfferCard
           id="tracks"
           icon={Layers}
           title={copy.tracksTitle}
-          body={fillOffersTemplate(copy.tracksBody, { percent: getConsumerTrackSavingPercent() })}
-          href="/subscriptions"
+          body={fillOffersTemplate(copy.tracksBody, { percent: consumerTrackSavingPercent })}
+          href={localHref('/subscriptions')}
           cta={copy.tracksCta}
         />
         <OfferCard
           id="pro-tracks"
           icon={GraduationCap}
           title={copy.proTracksTitle}
-          body={fillOffersTemplate(copy.proTracksBody, { min: proRange.minPercent, max: proRange.maxPercent })}
-          href="/pro#pro-tracks"
+          body={fillOffersTemplate(copy.proTracksBody, { min: proTrackSavingMinPercent, max: proTrackSavingMaxPercent })}
+          href={localHref('/pro#pro-tracks')}
           cta={copy.proTracksCta}
         />
         <OfferCard
           id="vouchers"
           icon={Gift}
           title={copy.vouchersTitle}
-          body={fillOffersTemplate(copy.vouchersBody, { min: formatIls(giftCards.minIls), max: formatIls(giftCards.maxIls) })}
-          href="/vouchers"
+          body={fillOffersTemplate(copy.vouchersBody, { min: formatIls(giftCardRange.minIls), max: formatIls(giftCardRange.maxIls) })}
+          href={localHref('/vouchers')}
           cta={copy.vouchersCta}
         />
       </div>

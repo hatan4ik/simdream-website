@@ -1,4 +1,4 @@
-import type { Language, LocalizedRecord } from './translations';
+import type { LocalizedRecord } from './translations';
 
 interface WixSubscriptionBookingCopy {
   eyebrow: string;
@@ -61,6 +61,18 @@ export const WIX_SUBSCRIPTION_BOOKING_COPY: LocalizedRecord<WixSubscriptionBooki
     noEligiblePlan: 'لا يوجد اشتراك Wix نشط يغطي مدة هذه الرحلة. عودوا إلى منصة الاشتراك واختاروا جلسة مشمولة.',
     unavailable: 'هذا الموعد لم يعد متاحًا. اختاروا موعدًا متاحًا آخر.',
     checkoutFailed: 'تعذر فتح Wix Bookings. يرجى المحاولة مرة أخرى.',
+  },
+  es: {
+    eyebrow: 'CANJE DE SUSCRIPCIÓN WIX',
+    title: 'Este vuelo está cubierto por tu suscripción activa.',
+    description:
+      'Elige un horario disponible y continúa a Wix Bookings. Wix verifica tu cuenta de miembro y descuenta una sesión incluida; los extras y los bonos no forman parte de este canje.',
+    checkoutLabel: 'Canjear suscripción en Wix Bookings',
+    memberRequired: 'Inicia sesión en la cuenta de miembro Wix propietaria de esta suscripción antes de canjear un vuelo.',
+    noEligiblePlan:
+      'Ninguna suscripción Wix activa cubre esta duración de vuelo. Vuelve a tu panel de suscripción y elige una sesión incluida.',
+    unavailable: 'Ese horario de salida ya no está disponible. Elige otro horario libre.',
+    checkoutFailed: 'No pudimos abrir Wix Bookings. Inténtalo de nuevo.',
   },
   de: {
     eyebrow: 'WIX-ABO EINLÖSEN',

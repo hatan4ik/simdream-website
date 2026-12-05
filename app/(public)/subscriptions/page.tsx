@@ -21,9 +21,10 @@ import {
   HelpCircle,
   Loader2,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
@@ -40,6 +41,7 @@ import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscript
 
 export default function SubscriptionsPage() {
   const { language, isRTL, localizedAddons } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const [selectedFilter, setSelectedFilter] = useState<'all' | '5' | '10'>('all');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const { pendingPassId, buySubscription } = useSubscriptionCheckout();
@@ -322,7 +324,7 @@ export default function SubscriptionsPage() {
                     )}
                   </Button>
                   <Link
-                    href={`/contact?subject=subscription&plan=${pass.id}`}
+                    href={localHref(`/contact?subject=subscription&plan=${pass.id}`)}
                     className="text-[11px] text-slate-400 hover:text-sky-400 text-center block pt-1 underline"
                   >
                     <span>{sectionCopy.consultDispatch}</span>
@@ -461,12 +463,10 @@ export default function SubscriptionsPage() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-          <Link href="#plans">
-            <Button variant="primary">
-              <span>{pageCopy.bottomCtaButton}</span>
-              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-            </Button>
-          </Link>
+          <a href="#plans" data-ui-control="button" data-button-variant="primary" className={buttonClassName('primary', 'md')}>
+            <span>{pageCopy.bottomCtaButton}</span>
+            <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+          </a>
           <a
             href={FACILITY_INFO.contact.whatsappHref}
             target="_blank"

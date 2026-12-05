@@ -1,5 +1,7 @@
 # Cookie consent module (workstream A4)
 
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; German (`de`) copy was added and legacy Supabase/Stripe storage notes no longer apply.
+
 Research answer plus a consent-management module that is useful whichever way the owner decides. The module adds no tracker
 and sets no cookie. Everything below was checked against the code in this branch (base `origin/main` 65fc3a5) and, for Wix,
 against the Wix documentation tools on 2026-11-11. Legal conclusions are marked **NEEDS LEGAL REVIEW**: this is engineering

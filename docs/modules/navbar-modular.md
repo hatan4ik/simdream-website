@@ -1,5 +1,7 @@
 # Module handoff: navbar-modular
 
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; legacy Supabase demo-mode and `/admin` role switchers were removed (PR #437), leaving Wix Site Members OAuth and 7-language navigation.
+
 Branch `feat/navbar-modular` (workstream A8). Base: `feat/navbar-modular` at `5986c36` (offers nav item, Russian short Book
 label, 360px header fix and the cookie-consent module already merged).
 

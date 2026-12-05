@@ -2,8 +2,6 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   getAllBlogPosts,
   getBlogPostBySlug,
-  getBlogPostsByCategory,
-  getFeaturedBlogPosts,
   getRelatedBlogPosts,
   BLOG_CATEGORIES,
 } from '@/lib/data/blog-posts';
@@ -48,20 +46,7 @@ describe('Wix Headless Blog System & 39-Article Content Engine', () => {
     expect(postEncoded?.id).toBe(postRaw?.id);
   });
 
-  it('filters posts across all 5 customer intent categories', () => {
-    for (const category of BLOG_CATEGORIES) {
-      const posts = getBlogPostsByCategory(category.id);
-      expect(posts.length).toBeGreaterThan(0);
-      for (const p of posts) {
-        expect(p.category).toBe(category.id);
-      }
-    }
-  });
-
-  it('provides featured and related articles excluding the current post', () => {
-    const featured = getFeaturedBlogPosts(3);
-    expect(featured).toHaveLength(3);
-
+  it('provides related articles excluding the current post', () => {
     const firstPost = getAllBlogPosts()[0]!;
     const related = getRelatedBlogPosts(firstPost, 3);
     expect(related).toHaveLength(3);

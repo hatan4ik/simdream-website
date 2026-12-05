@@ -1,12 +1,10 @@
-# Wix Bookings birthday pricing provider: staging activation
+# Wix Bookings birthday pricing provider: live staging configuration
 
-**Status: implementation ready, not active.** This guide enables the tiered Option A birthday price (up to 15%) on the dedicated
-**SimDream-Staging** Headless site only. It must not be applied to the live Editor site or used as a payment-provider
-substitute.
+**Status: live & verified on `SimDream-Staging` (v3.2.0 Wix CLI app).** This Bookings Pricing Integration service-plugin extension enforces the tiered Option A birthday discount (**10% on 60m**, **15% on 90m/120m**; bare **30m/45m** and PRO/Fear-of-Flying/subscription redemptions excluded) and server-side slot grid compliance on **SimDream-Staging**. It must not be applied to the live Editor site (`simdream.co.il`).
 
 ## What this changes
 
-The customer keeps booking the original 30/60/90-minute Wix service. The Next.js frontend previews eligibility, but it
+The customer keeps booking the original mapped Wix service (`pkg-captain-60`, `pkg-ultimate-90`, `pkg-grand-120`, etc.). The Next.js frontend previews eligibility, but it
 does not send a price to Wix. For an eligible customer it submits an opaque, short-lived claim, bound to the pilot's
 email and phone, in a configured booking form field. Wix verifies a signed request to the provider endpoint, and the
 provider returns the final ILS price.
@@ -62,23 +60,18 @@ shared capacity-preserving list, not a fixed local timetable.
 
 ## Identity binding and issuance limits
 
-**What is still self-attested.** The birth date is whatever the visitor types, exactly as on the local Stripe checkout:
+**What is still self-attested.** The birth date is whatever the visitor types:
 the server checks that it is a real date and that it qualifies for the flight date, not that it is true. The contact
 email and phone are not verified either. Binding and limits make a claim non-transferable and bound how fast claims are
 issued; they do not prove a birthday.
 
-**A claim is bound to the pilot's contact.** `POST /api/wix/birthday/claim` requires the pilot's email (a request
+**A claim is bound to the pilot's contact, with server-side policy enforcement.** `POST /api/wix/birthday/claim` requires the pilot's email (a request
 without a valid email is `invalid-request`, 400) and takes the phone when the form has one; the browser
 (`lib/booking/client/wix-birthday-claim.ts`) sends the same email and phone that it then puts in the Wix booking's
 `contactDetails`. The issued claim embeds keyed digests of them, never the contact itself: HMAC-SHA-256 with
 `WIX_BIRTHDAY_CLAIM_SECRET`, base64url, of `email:<trimmed, lower-cased email>` and `phone:<digits>`
-(`lib/wix/birthday-claim-identity.ts`). The provider recomputes every form of the booking's `contactDetails` (an Israeli
-phone in its `972…` and its `0…` form) and applies the claim only when the email or the phone matches. When the booking
-has no `contactDetails`, or they match neither, the booking is priced at the standard price with no discount: never
-refused, never discounted. A claim issued before this change carries no identity keys and keeps working until it
-expires (10 minutes). The issuer can no longer mint such a claim (`identityKeys` is required for a birthday claim, in
-the types and at run time), so the provider's acceptance of key-less claims can be removed one release after this
-change ships.
+(`lib/wix/birthday-claim-identity.ts`). `lib/wix/birthday-pricing-server.ts` recomputes every form of the booking's `contactDetails` (an Israeli
+phone in its `972…` and its `0…` form) and applies the claim only when the email or the phone matches. Key-less legacy birthday claims are **no longer discounted**: when a birthday claim lacks `identityKeys`, or the booking has no matching `contactDetails`, the provider returns the standard registry price (never refused, never discounted). The server also re-enforces package eligibility (`isBirthdayDiscountApplicablePackage()`) and the `10%` (60m) / `15%` (90m, 120m) policy caps (`getBirthdayDiscountPercent()`), so a stale or mis-minted claim can never discount an ineligible package (such as bare 30m/45m, PRO, or Fear of Flying) or exceed the policy cap.
 
 **Every claim carries an expiry and a purpose.** The signed payload always holds its expiry (`e`, 10 minutes after
 issue) and its promotion kind (`k`; a birthday claim omits it and the absence means `birthday`, so the kind is covered
@@ -98,19 +91,12 @@ inputs changes or the claim is 5 minutes old on the browser's clock, which leave
 whatever the clock skew. An email the route would refuse is caught before any request and shown as the page's existing
 contact-details message.
 
-| Rule | Durable limiter (`consumeRateLimit()`) | In-process fallback |
-| --- | --- | --- |
-| `birthday-claim-ip`, the client address from `rateLimitClientAddress()` | 10 per 10 minutes (60 for the shared `unknown-client` bucket) | 60 per 10 minutes |
-| `birthday-claim-identity`, the normalized email | 5 per hour | 5 per hour |
+| Rule | Limit (`consumeRateLimit()` in isolated per-scope maps) |
+| --- | --- |
+| `birthday-claim-ip`, the client address from `rateLimitClientAddress()` | 10 per 10 minutes per resolved IP (60 per 10 minutes for the shared `unknown-client` bucket) |
+| `birthday-claim-identity`, the normalized email | 5 per hour |
 
-The fallback is an exception to the fail-closed rule, on purpose. The Wix deployment has no durable limiter store, so
-when `consumeRateLimit()` throws `RateLimitUnavailableError` the route counts in a bounded in-process fixed-window map
-(`lib/wix/birthday-claim-fallback-limiter.ts`, at most 5,000 subjects, hashed; a full map drops closed windows first,
-then the oldest bucket) instead of answering 503, so the discount keeps working there. The fallback's address rule is
-the loose one because the Worker cannot trust the client address yet (SECURITY.md, "Client address for rate
-limiting"): the address may be spoofable, or every visitor may share one, and a tight shared bucket would deny the
-discount site-wide. The per-email rule carries the bound. The fallback counts per process: every Worker instance keeps
-its own counts, so it bounds a burst against one instance, not the whole site. Any other limiter failure answers 503.
+`lib/wix/birthday-claim-throttle.ts` calls `consumeRateLimit()` (`lib/security/rate-limit.ts`) directly in isolated, bounded per-scope fixed-window maps per Worker isolate (`64` scopes max × `2,000` buckets per scope) so high-cardinality public reads such as `/api/slots` can never evict birthday-claim counters. On any unexpected limiter error, `throttleBirthdayClaim()` fails closed with HTTP `503` (`Cache-Control: no-store`).
 
 **Known limits, by decision:**
 
@@ -121,11 +107,11 @@ its own counts, so it bounds a burst against one instance, not the whole site. A
 - **No "one promotion claim per identity per year".** That needs a durable store and an owner decision on the rule
   itself; it is not implemented. Until the owner decides, the same email can earn a birthday price on more than one
   booking, bounded only by the issuance limits above.
-- **Rotating contacts.** Someone willing to type a different email for every request is bounded only by the address
-  rule, and on the fallback that rule is loose and per instance.
+- **Rotating contacts.** Someone willing to type a different email for every request is bounded by the address
+  rule (per Worker isolate).
 - **Someone else can use up a customer's claims.** Issuance is unauthenticated, so anyone who knows a person's email can
-  spend that email's 5 claims per hour and block that person's Wix birthday checkout for up to an hour: per Worker
-  instance on the in-process fallback, everywhere on the durable limiter. Today a 429 fails the Wix checkout with the
+  spend that email's 5 claims per hour and block that person's Wix birthday checkout for up to an hour (per Worker
+  instance). Today a 429 fails the Wix checkout with the
   "could not be verified" message. The owner may decide instead that a refused claim books at the standard price; that
   is a product decision, not made here.
 
@@ -201,7 +187,7 @@ Before advertising this offer or connecting live payments, execute and record ea
 | Altered/expired claim | booking cannot be priced; it must not receive a discount |
 | Claim issued for one email and phone, booking created with another email and phone | standard price; no birthday reduction |
 | Claim issued for the pilot, booking created with the same email (any letter case) | registry price minus tiered birthday discount (10% on 60m, 15% on 90m/120m; confirms Wix passes `contactDetails` to the provider) |
-| Sixth claim request for one email within an hour (on the Wix Worker the fallback counts per instance) | the claim request answers 429; the booking page shows the "could not be verified" message |
+| Sixth claim request for one email within an hour (per Worker isolate) | the claim request answers 429; the booking page shows the "could not be verified" message |
 | Day with a 09:00-10:00 booking: book 90 minutes at 10:15 from the site, with and without a claim | the calendar offers 10:15, the booking is priced and checkout completes |
 | Off-grid start (on a day with no booking, 5 minutes after a grid departure, booked straight through Wix Create Booking), with and without a claim | booking cannot be priced (`off-grid-departure`); it never reaches payment; afterwards the refused booking no longer holds the Wix slot: Wix availability offers the off-grid start and the grid departure it overlaps again, without a staff action. If the slot stays held, record for how long, because an unpriceable booking then blocks real customers |
 | Birthday price with a native Gift Card | gift-card credit applies to the reduced balance |

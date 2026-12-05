@@ -7,6 +7,7 @@ import type { translations } from '@/lib/i18n/translations';
 import type { Language } from '@/lib/i18n/translations';
 import { extractErrorMessage } from '@/lib/utils';
 import { useAuth } from '@/lib/auth/auth-context';
+import { WixBookingCheckoutClientError } from '@/lib/wix/booking-checkout-client';
 import {
   appendWixMissionSummaryToNote,
   findBookingBlocker,
@@ -138,6 +139,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
     inFlightRef.current = true;
     setIsSubmitting(true);
     setBookingError('');
+    let resolvedDraft = false;
 
     try {
       if (isWixSubscriptionRedemption) {
@@ -176,6 +178,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           return;
         }
         const draft = await wixDraft.ensureDraft();
+        resolvedDraft = true;
         const adventureSummary = activeAdventure
           ? { id: activeAdventure.id, title: activeAdventure.copy.en.title }
           : undefined;
@@ -195,7 +198,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
         return;
       }
 
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         setBookingError(copy.offlineError);
         inFlightRef.current = false;
         setIsSubmitting(false);
@@ -206,7 +209,25 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
       setIsSubmitting(false);
     } catch (err: unknown) {
       // fetch rejects with a TypeError on network loss; never show the raw "Failed to fetch".
-      const offline = err instanceof TypeError || (typeof navigator !== 'undefined' && !navigator.onLine);
+      const offline = err instanceof TypeError || (typeof navigator !== 'undefined' && navigator.onLine === false);
+      if (resolvedDraft && !offline) {
+        // Invalidate the cached draft so the next retry builds a fresh Wix cart instead of
+        // deadlocking on an expired, consumed, or rejected cart.
+        wixDraft.setDraft(null);
+      }
+      if (
+        !offline &&
+        err instanceof WixBookingCheckoutClientError &&
+        (err.status === 401 || err.status === 403)
+      ) {
+        try {
+          const memberClient = await import('@/lib/wix/member-client');
+          memberClient.clearWixMemberSession();
+          memberClient.notifyWixMemberSessionChanged();
+        } catch {
+          // Ignore storage/session clear failures so the checkout error is still displayed.
+        }
+      }
       setBookingError(
         offline
           ? copy.offlineError

@@ -35,6 +35,7 @@ export function StorefrontAddonCard({
 }: StorefrontAddonCardProps) {
   const { isChecked, fitsSlot, wouldExceedCap, previewPromo } = preview;
   const addonMin = addon.durationMinutes;
+  const tierSoldOutToday = !isChecked && !fitsSlot && preview.effectiveDurationAfterAdd <= maxAvailableMinutes;
   const isDisabled = !fitsSlot || wouldExceedCap;
   const showPromoCallout =
     !isChecked &&
@@ -121,6 +122,10 @@ export function StorefrontAddonCard({
         {wouldExceedCap ? (
           <span className="text-[11px] font-mono text-amber-300 leading-snug">
             {promoCopy.maxUpgradesReached}
+          </span>
+        ) : tierSoldOutToday ? (
+          <span className="text-[11px] font-mono text-amber-400">
+            No open {preview.effectiveDurationAfterAdd}m slots today
           </span>
         ) : !fitsSlot ? (
           <span className="text-[11px] font-mono text-amber-400">

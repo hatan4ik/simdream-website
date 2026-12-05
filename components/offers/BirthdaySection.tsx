@@ -7,7 +7,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { formatIls } from '@/lib/offers/format';
 import { fillOffersTemplate, type OffersCopy } from '@/lib/offers/offers-copy';
-import { getBirthdayExample } from '@/lib/offers/offers-data';
+import type { BirthdayExample } from '@/lib/offers/offers-data';
 import { BirthdayCalculator } from './BirthdayCalculator';
 import { BirthdaySteps } from './BirthdaySteps';
 
@@ -16,13 +16,13 @@ interface BirthdaySectionProps {
   language: SupportedLanguage;
   /** False only when the live checkout definitely cannot apply the discount. */
   enforceable: boolean | null;
+  example: BirthdayExample;
 }
 
 /** `#birthday`: the headline offer, its steps, a worked example from the registry and the calculator. */
-export function BirthdaySection({ copy, language, enforceable }: BirthdaySectionProps) {
+export function BirthdaySection({ copy, language, enforceable, example }: BirthdaySectionProps) {
   const { localizedPackages } = useLanguage();
   const values = { percent: BIRTHDAY_DISCOUNT_PERCENT, days: BIRTHDAY_LOOKBACK_DAYS };
-  const example = getBirthdayExample();
   const flightTitle = localizedPackages.find((pkg) => pkg.id === example.packageId)?.title ?? '';
 
   return (

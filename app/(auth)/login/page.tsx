@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -16,6 +17,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
  */
 export default function LoginPage() {
   const { t, isRTL } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const { startWixMemberSignIn } = useAuth();
   const copy = t.member.login;
   const [isLoading, setIsLoading] = useState(false);
@@ -66,7 +68,7 @@ export default function LoginPage() {
         </div>
 
         <p className="text-center text-xs text-slate-400">
-          <Link href="/book" className="font-semibold text-sky-400 hover:text-sky-300 hover:underline">
+          <Link href={localHref('/book')} className="font-semibold text-sky-400 hover:text-sky-300 hover:underline">
             {copy.guestLink}
           </Link>
         </p>
