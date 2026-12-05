@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Plane } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -13,32 +12,31 @@ export function HomeCtaRibbon() {
   const localHref = useLocalizedInternalHref();
 
   return (
-    <section className="py-14 sm:py-20 px-4 sm:px-6 lg:px-8 bg-sky-950/40 border-t border-sky-900/60 relative overflow-hidden">
-      <div className="max-w-4xl mx-auto text-center space-y-6">
+    <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-950 border-t border-slate-900 relative overflow-hidden">
+      <div className="max-w-5xl mx-auto rounded-2xl border border-slate-800 bg-slate-900/60 px-6 py-12 sm:px-12 sm:py-16 text-center space-y-6">
         <Badge variant="sky">{t.cta.badge}</Badge>
-        <h2 className="text-3xl sm:text-5xl font-black text-white">
+        <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
           {t.cta.title}
         </h2>
-        <p className="text-slate-300 text-base max-w-2xl mx-auto">
+        <p className="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
           {t.cta.subtitle}
         </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-2 sm:pt-4">
+        <div className="flex flex-row flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2 sm:pt-4">
           <Link
             href={localHref('/book')}
-            className={buttonClassName('primary', 'lg', 'w-full sm:w-auto')}
+            className={buttonClassName('primary', 'lg')}
             data-ui-control="button"
             data-button-variant="primary"
           >
-            <Plane className="w-5 h-5 -rotate-45" />
-            <span>{t.cta.bookFlight}</span>
+            {t.cta.bookFlight}
           </Link>
           <Link
             href={localHref('/vouchers')}
-            className={buttonClassName('outline', 'lg', 'w-full sm:w-auto')}
+            className={buttonClassName('outline', 'lg')}
             data-ui-control="button"
             data-button-variant="outline"
           >
-            <span>{t.cta.buyVoucher}</span>
+            {t.cta.buyVoucher}
           </Link>
         </div>
       </div>

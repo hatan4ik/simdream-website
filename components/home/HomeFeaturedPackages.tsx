@@ -67,7 +67,7 @@ export function HomeFeaturedPackages() {
                   </div>
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span data-package-eyebrow className={`text-xs font-mono font-bold uppercase tracking-wider ${
+                      <span data-package-eyebrow className={`text-xs font-mono font-bold uppercase tracking-wider rtl:tracking-normal ${
                         isFlagship ? 'text-orange-400' : 'text-sky-400'
                       }`}>
                         {pkg.durationMinutes} {t.experiences.minutesTime}
@@ -79,8 +79,8 @@ export function HomeFeaturedPackages() {
                   <p className="text-slate-400 text-sm leading-relaxed">{pkg.shortDesc}</p>
 
                   {/* Scannable Pricing & Duration Hero Focal Point */}
-                  <div className="py-3 px-3.5 rounded-xl border border-slate-800 bg-slate-950/70 space-y-1.5">
-                    <div className="flex items-baseline justify-between gap-2">
+                  <div className="py-3 px-3.5 rounded-xl border border-slate-800 bg-slate-950/70">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                       <div className="flex items-baseline gap-1.5">
                         <span className={`text-3xl sm:text-4xl font-black font-mono tabular-nums tracking-tight ${
                           isFlagship ? 'text-white' : 'text-slate-100'
@@ -89,9 +89,9 @@ export function HomeFeaturedPackages() {
                         </span>
                         <span className="text-xs text-slate-400 font-mono">{t.experiences.perFlight}</span>
                       </div>
-                    </div>
-                    <div className="text-xs text-slate-400 font-mono">
-                      {t.experiences.approxUsd} ${pkg.priceUsd} USD
+                      <span className="text-xs text-slate-400 font-mono tabular-nums">
+                        {t.experiences.approxUsd} <bdi dir="ltr">${pkg.priceUsd} USD</bdi>
+                      </span>
                     </div>
                   </div>
 
