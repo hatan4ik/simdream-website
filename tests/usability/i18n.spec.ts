@@ -25,25 +25,41 @@ const NATIVE_NAMES: Record<Language, string> = {
 };
 
 /**
+ * Representative locales for the full public-route DOM sweep (Hebrew default RTL, Arabic RTL,
+ * German longest LTR). All seven dictionaries are audited exhaustively in tests/unit/i18n-audit.test.ts.
+ */
+const SWEEP_LANGUAGES: readonly Language[] = ['he', 'ar', 'de'];
+
+/**
  * Hebrew legal marks that legitimately appear in every language: the registered company
  * name and the "ח.פ." registration designation printed next to its localized label.
  */
 const HEBREW_LEGAL_MARKS = [FACILITY_INFO.legalNameHe, 'ח.פ.'];
 
+const CROSS_SCRIPT_GUARD: Partial<Record<Language, { foreign: string; letters: RegExp; allowed: readonly string[] }>> = {
+  he: { foreign: 'Arabic', letters: ARABIC_LETTERS, allowed: [] },
+  ar: { foreign: 'Hebrew', letters: HEBREW_LETTERS, allowed: HEBREW_LEGAL_MARKS },
+};
+
 function directionOf(language: Language): 'rtl' | 'ltr' {
   return RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
 }
 
-test.describe('document language and direction', () => {
+test.describe('document language, direction and /book controls', () => {
   for (const language of LANGUAGES) {
-    test(`marks the document as lang="${language}" dir="${directionOf(language)}" when ${language} is active`, async ({
-      page,
-    }) => {
+    test(`sets lang="${language}" dir="${directionOf(language)}" and localized /book controls`, async ({ page }) => {
       await preferLanguage(page, language);
       await gotoSettled(page, '/book');
 
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await expect(page.locator('html')).toHaveAttribute('dir', directionOf(language));
+
+      const copy = translations[language].booking;
+      await expect(page.getByText(copy.storefrontTitle, { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: copy.storefrontView, exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: copy.wizardView, exact: true })).toBeVisible();
+      await expect(page.getByText(copy.guestCheckoutNotice, { exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: copy.signInToSaveBookings, exact: true })).toBeVisible();
     });
   }
 
@@ -60,14 +76,14 @@ test.describe('document language and direction', () => {
   });
 });
 
-for (const language of LANGUAGES) {
-  test.describe(`${language} visible text`, () => {
+for (const language of SWEEP_LANGUAGES) {
+  test.describe(`${language} visible text and script purity`, () => {
     test.beforeEach(async ({ page }) => {
       await preferLanguage(page, language);
     });
 
     for (const route of PUBLIC_ROUTES) {
-      test(`${route} shows no raw keys, undefined, NaN, [object Object] or template braces`, async ({ page }) => {
+      test(`${route} has no broken text artifacts or foreign-script contamination`, async ({ page }) => {
         await gotoSettled(page, route);
         await expectLanguageRendered(page, language);
         const text = await page.locator('body').innerText();
@@ -77,48 +93,18 @@ for (const language of LANGUAGES) {
         );
         expect(text.length).toBeGreaterThan(200);
         expect(artifacts).toEqual([]);
+
+        const guard = CROSS_SCRIPT_GUARD[language];
+        if (guard) {
+          let filtered = text;
+          for (const mark of guard.allowed) filtered = filtered.split(mark).join(' ');
+          const contaminated = filtered.split('\n').filter((line) => guard.letters.test(line));
+          expect(contaminated, `${route} in ${language} must contain no ${guard.foreign} letters outside legal marks`).toEqual([]);
+        }
       });
     }
   });
 }
-
-test.describe('/book page-level controls', () => {
-  for (const language of LANGUAGES) {
-    test(`uses localized controls and guest guidance in ${language}`, async ({ page }) => {
-      await preferLanguage(page, language);
-      await gotoSettled(page, '/book');
-
-      const copy = translations[language].booking;
-      await expect(page.getByText(copy.storefrontTitle, { exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: copy.storefrontView, exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: copy.wizardView, exact: true })).toBeVisible();
-      await expect(page.getByText(copy.guestCheckoutNotice, { exact: true })).toBeVisible();
-      await expect(page.getByRole('link', { name: copy.signInToSaveBookings, exact: true })).toBeVisible();
-    });
-  }
-});
-
-test.describe('no cross-script contamination', () => {
-  const CASES = [
-    { language: 'he', foreign: 'Arabic', letters: ARABIC_LETTERS, allowed: [] as string[] },
-    { language: 'ar', foreign: 'Hebrew', letters: HEBREW_LETTERS, allowed: HEBREW_LEGAL_MARKS },
-  ] as const;
-
-  for (const { language, foreign, letters, allowed } of CASES) {
-    for (const route of PUBLIC_ROUTES) {
-      test(`${route} in ${language} contains no ${foreign} letters outside legal marks`, async ({ page }) => {
-        await preferLanguage(page, language);
-        await gotoSettled(page, route);
-        await expectLanguageRendered(page, language);
-        let text = await page.locator('body').innerText();
-        for (const mark of allowed) text = text.split(mark).join(' ');
-
-        const contaminated = text.split('\n').filter((line) => letters.test(line));
-        expect(contaminated).toEqual([]);
-      });
-    }
-  }
-});
 
 test.describe('LTR isolation of aviation telemetry on RTL pages', () => {
   for (const language of RTL_LANGUAGES) {
@@ -139,28 +125,23 @@ test.describe('LTR isolation of aviation telemetry on RTL pages', () => {
         expect(report.notIsolated).toEqual([]);
       });
 
-      test('keeps slot time ranges left-to-right in the one-page storefront', async ({ page, request }) => {
-        const { date } = await findBookableDate(request);
-        await openStorefrontOn(page, date, language);
-        await expectLanguageRendered(page, language);
-        const report = await inspectTelemetryDirection(page);
-
-        expect(report.found.filter((text) => text.includes(' IST')).length).toBeGreaterThan(0);
-        expect(report.notIsolated).toEqual([]);
-      });
-
-      test('keeps slot time ranges left-to-right in the guided wizard', async ({ page, request }) => {
+      test('keeps slot time ranges left-to-right in the storefront and guided wizard', async ({ page, request }) => {
         // The shared ISO selector keeps the chosen date stable across localized storefront and wizard calendars.
         const { date } = await findBookableDate(request);
         await openStorefrontOn(page, date, language);
         await expectLanguageRendered(page, language);
+
+        const storefrontReport = await inspectTelemetryDirection(page);
+        expect(storefrontReport.found.filter((text) => text.includes(' IST')).length).toBeGreaterThan(0);
+        expect(storefrontReport.notIsolated).toEqual([]);
+
         await page.getByRole('button', { name: translations[language].booking.wizardView, exact: true }).click();
         const wizardSlotRange = page.getByText(/^\d{2}:\d{2} – \d{2}:\d{2} \(60m\)$/).first();
         await expect(wizardSlotRange).toBeVisible();
-        const report = await inspectTelemetryDirection(page);
+        const wizardReport = await inspectTelemetryDirection(page);
 
-        expect(report.found.filter((text) => /\(60m\)$/.test(text)).length).toBeGreaterThan(0);
-        expect(report.notIsolated).toEqual([]);
+        expect(wizardReport.found.filter((text) => /\(60m\)$/.test(text)).length).toBeGreaterThan(0);
+        expect(wizardReport.notIsolated).toEqual([]);
       });
 
       test('keeps the booking reference left-to-right on the boarding pass', async ({ page }) => {

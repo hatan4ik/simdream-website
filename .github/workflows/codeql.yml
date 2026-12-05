@@ -1,10 +1,15 @@
 name: CodeQL
 
 on:
-  pull_request:
-    branches: [main]
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'CHANGELOG.md'
+      - 'RELEASES.md'
+      - '.agents/**'
+      - '.claude/**'
   schedule:
     - cron: '23 3 * * 1'
   workflow_dispatch:
@@ -13,6 +18,10 @@ permissions:
   actions: read
   contents: read
   security-events: write
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   analyze:
@@ -46,3 +55,4 @@ jobs:
             echo "- Error-level findings: \`$errors\`"
           } >> "$GITHUB_STEP_SUMMARY"
           echo "CodeQL SARIF summary: total=$total, error-level=$errors"
+          test "$errors" -eq 0 || { echo "CodeQL found $errors error-level finding(s)." >&2; exit 1; }

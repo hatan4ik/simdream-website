@@ -281,4 +281,92 @@ describe('Wix capacity-preserving availability', () => {
 
     expect(accepted.map((c) => c.startTime)).toEqual(['18:00']);
   });
+
+  it('does not let unsellable Wednesday pkg-promo-45 slots falsely reject adjacent 60m departures', () => {
+    // 2026-12-30 is a Wednesday (pkg-promo-45 cannot be sold).
+    const offered = filterCapacityPreservingStarts({
+      selectedPackageId: 'pkg-captain-60',
+      date: '2026-12-30',
+      confirmedBookings: [{ startMinutes: 11 * 60, endMinutes: 12 * 60 }],
+      availability: [
+        {
+          packageId: 'pkg-promo-45',
+          startTime: '12:05',
+          endTime: '12:50',
+          startMinutes: 725,
+          endMinutes: 770,
+          durationMinutes: 45,
+          timeSlot: { localStartDate: '2026-12-30T12:05:00', localEndDate: '2026-12-30T12:50:00', bookable: true },
+        },
+        {
+          packageId: 'pkg-captain-60',
+          startTime: '12:50',
+          endTime: '13:50',
+          startMinutes: 770,
+          endMinutes: 830,
+          durationMinutes: 60,
+          timeSlot: { localStartDate: '2026-12-30T12:50:00', localEndDate: '2026-12-30T13:50:00', bookable: true },
+        },
+      ],
+    });
+    expect(offered.map((s) => s.startTime)).toContain('12:50');
+  });
+
+  it('keeps plain 60m neighbor-gap availability intact when extendedSelectedAvailability is supplied', () => {
+    const base60 = normalizeWixAvailability('pkg-captain-60', [
+      { localStartDate: '2026-12-27T09:00:00', localEndDate: '2026-12-27T10:00:00', bookable: true },
+      { localStartDate: '2026-12-27T10:15:00', localEndDate: '2026-12-27T11:15:00', bookable: true },
+    ]);
+    const extended90 = normalizeWixAvailability('pkg-captain-60', [
+      { localStartDate: '2026-12-27T09:00:00', localEndDate: '2026-12-27T10:30:00', bookable: true },
+    ]);
+    const extendedSlots = filterCapacityPreservingStarts({
+      selectedPackageId: 'pkg-captain-60',
+      date: '2026-12-27',
+      availability: base60,
+      extendedSelectedAvailability: extended90,
+      confirmedBookings: [{ startMinutes: 11 * 60 + 30, endMinutes: 12 * 60 + 30 }],
+    });
+    expect(extendedSlots.map((s) => `${s.startTime}-${s.endTime}`)).toEqual(['09:00-10:30']);
+
+    const baseSlots = filterCapacityPreservingStarts({
+      selectedPackageId: 'pkg-captain-60',
+      date: '2026-12-27',
+      availability: base60,
+      confirmedBookings: [{ startMinutes: 11 * 60 + 30, endMinutes: 12 * 60 + 30 }],
+    });
+    expect(baseSlots.map((s) => `${s.startTime}-${s.endTime}`)).toEqual(['09:00-10:00', '10:15-11:15']);
+  });
+
+  it('does not cross Wix non-booking blocks when projecting pricing-provider add-on intervals', () => {
+    const date = '2027-01-18';
+    const mk = (s: string, e: string) => ({
+      localStartDate: `${date}T${s}:00`,
+      localEndDate: `${date}T${e}:00`,
+      bookable: true,
+    });
+    const baseRaw = [
+      mk('09:00', '10:00'),
+      mk('09:05', '10:05'),
+      mk('09:10', '10:10'),
+      mk('09:15', '10:15'),
+      mk('10:45', '11:45'),
+      mk('11:00', '12:00'),
+      mk('11:30', '12:30'),
+      mk('12:00', '13:00'),
+      mk('12:45', '13:45'),
+    ];
+    const availability = normalizeWixAvailability('pkg-captain-60', baseRaw);
+    const signed = normalizeWixAvailability('pkg-captain-60', [mk('10:45', '12:25')]);
+
+    const accepted = filterCapacityPreservingStarts({
+      selectedPackageId: 'pkg-captain-60',
+      date,
+      availability,
+      selectedCandidates: signed,
+      confirmedBookings: [],
+    });
+    expect(accepted).toHaveLength(1);
+    expect(accepted[0].startTime).toBe('10:45');
+  });
 });

@@ -174,4 +174,16 @@ describe('shared ceiling in production without a configured client-IP header', (
     expect((await subscription.POST(subscriptionJson(ADDRESS_A))).status).toBe(429);
     vi.unstubAllEnvs();
   });
+
+  it('enforces a 60-second per-IP burst cap for wix-slots-read-ip', async () => {
+    const { throttleWixCheckoutStart } = await import('@/lib/wix/checkout-start-throttle');
+    const req = () =>
+      new Request('https://simdream.co.il/api/slots?date=2027-01-18&packageId=pkg-captain-60', {
+        headers: { 'x-forwarded-for': '198.51.100.77' },
+      });
+    for (let i = 0; i < 25; i += 1) {
+      expect((await throttleWixCheckoutStart(req(), 'wix-slots-read-ip')).allowed).toBe(true);
+    }
+    expect((await throttleWixCheckoutStart(req(), 'wix-slots-read-ip')).allowed).toBe(false);
+  });
 });

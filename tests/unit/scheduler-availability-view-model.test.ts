@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import {
   countOpenSlots,
   groupOpenSlotsByPeriod,
@@ -262,5 +262,72 @@ describe('zero-slot recovery (AGENTS.md section 4 rule 3)', () => {
 
   it('never blocks "Check Next Day" before the Israel date is known', () => {
     expect(nextDayRecovery('2027-11-15', '')).toEqual({ date: '2027-11-16', beyondHorizon: false });
+  });
+
+  it('computes effective upgraded duration/price with duration add-ons and recovers cleanly via direct or clear-addons fallback', () => {
+    const recPackages = SIMULATOR_PACKAGES.filter((p) => p.category === 'recreational');
+    const options = listPackageOptions({
+      packages: recPackages,
+      selectedPackage: CAPTAIN_60,
+      durationAvailability: {
+        30: { availableCount: 5, minPriceIls: 350 },
+        45: { availableCount: 4, minPriceIls: 499 },
+        60: { availableCount: 4, minPriceIls: 690 },
+        90: { availableCount: 0, minPriceIls: 0 },
+        120: { availableCount: 0, minPriceIls: 0 },
+      },
+      selectedOpenSlotCount: 0,
+      layout: 'per-duration',
+      selectedAddonIds: ['addon-extreme-airports'],
+      addons: FLIGHT_ADDONS,
+    });
+
+    const opt60 = options.find((o) => o.pkg.id === 'pkg-captain-60')!;
+    expect(opt60.effectiveDurationMinutes).toBe(90);
+    expect(opt60.fromPriceIls).toBe(850);
+    expect(opt60.isSoldOut).toBe(true);
+
+    const opt30 = options.find((o) => o.pkg.id === 'pkg-discovery-30')!;
+    expect(opt30.effectiveDurationMinutes).toBe(60);
+    expect(opt30.isSoldOut).toBe(false);
+
+    const directAlts = zeroSlotAlternatives(options);
+    expect(directAlts.some((a) => a.pkg.id === 'pkg-discovery-30' && !a.requiresClearingDurationAddons)).toBe(true);
+
+    const allUpgradedSoldOut = listPackageOptions({
+      packages: recPackages,
+      selectedPackage: CAPTAIN_60,
+      durationAvailability: {
+        30: { availableCount: 2, minPriceIls: 350 },
+        45: { availableCount: 3, minPriceIls: 499 },
+        60: { availableCount: 0, minPriceIls: 0 },
+        90: { availableCount: 0, minPriceIls: 0 },
+        120: { availableCount: 0, minPriceIls: 0 },
+      },
+      selectedOpenSlotCount: 0,
+      layout: 'per-duration',
+      selectedAddonIds: ['addon-extreme-airports'],
+      addons: FLIGHT_ADDONS,
+    });
+    const fallbackAlts = zeroSlotAlternatives(allUpgradedSoldOut);
+    expect(fallbackAlts.length).toBeGreaterThan(0);
+    expect(fallbackAlts.every((a) => a.requiresClearingDurationAddons === true)).toBe(true);
+    expect(fallbackAlts.map((a) => a.effectiveDurationMinutes)).toEqual([30, 45]);
+
+    const extraSeatOnly = listPackageOptions({
+      packages: recPackages,
+      selectedPackage: CAPTAIN_60,
+      durationAvailability: undefined,
+      selectedOpenSlotCount: 3,
+      layout: 'per-package',
+      selectedAddonIds: ['addon-extra-seat'],
+      addons: FLIGHT_ADDONS,
+    });
+    expect(extraSeatOnly.find((o) => o.pkg.id === 'pkg-captain-60')).toMatchObject({
+      effectiveDurationMinutes: 60,
+      fromPriceIls: 690 + 90,
+      openSlotCount: 3,
+      isSoldOut: false,
+    });
   });
 });

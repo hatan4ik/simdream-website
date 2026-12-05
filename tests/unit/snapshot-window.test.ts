@@ -14,6 +14,7 @@ describe('Google reviews snapshot window (Israel wall clock)', () => {
     ['2026-07-01T03:00:00Z', '2026-07-01T06', 'summer, 06:00 Israel opens the morning window'],
     ['2026-07-01T14:00:00Z', '2026-07-01T17', 'summer, 17:00 Israel opens the evening window'],
     ['2026-03-27T03:30:00Z', '2026-03-27T06', 'the day daylight time starts: 06:30 Israel is the morning window'],
+    ['2026-03-27T21:30:00Z', '2026-03-27T17', 'spring-forward DST night: 00:30 IDT stays on previous civil day'],
     ['2026-10-25T04:30:00Z', '2026-10-25T06', 'the day daylight time ends: 06:30 Israel is the morning window'],
   ])('%s → %s (%s)', (iso, expected) => {
     expect(snapshotWindowId(new Date(iso))).toBe(expected);

@@ -8,10 +8,12 @@ import {
 } from '@/lib/wix/catalog';
 import {
   listWixPlans,
+  matchLiveWixPlan,
   resetWixPlansCacheForTests,
   resolveWixPlanId,
   createPlanCheckoutUrl,
   wixPlanSchema,
+  type WixPlan,
 } from '@/lib/wix/plans';
 import * as clientModule from '@/lib/wix/client';
 
@@ -24,10 +26,14 @@ describe('Wix Pricing Plans catalog mapping', () => {
     }
   });
 
-  it('resolves static IDs or returns null when unset', () => {
+  it('resolves static IDs lazily from runtime env or returns null when unset', () => {
     expect(wixPlanIdFor('flight-foundations-5x60')).toBeNull();
     expect(subscriptionPassIdForWixPlan('non-existent-guid')).toBeNull();
     expect(unmappedSubscriptionPassIds()).toHaveLength(6);
+
+    vi.stubEnv('WIX_PLAN_ID_FOUNDATIONS_5X60', 'runtime-plan-id-5x60');
+    expect(wixPlanIdFor('flight-foundations-5x60')).toBe('runtime-plan-id-5x60');
+    vi.unstubAllEnvs();
   });
 });
 
@@ -138,5 +144,89 @@ describe('Wix Pricing Plans schema & resolution', () => {
         additionalQueryParameters: { lang: 'fr' },
       },
     });
+  });
+
+  it('rejects non-HTTPS redirect URLs from Wix', async () => {
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
+      redirects: {
+        createRedirectSession: vi.fn().mockResolvedValue({
+          redirectSession: { fullUrl: 'javascript:alert(1)' },
+        }),
+      },
+    } as unknown as ReturnType<typeof clientModule.createWixClient>);
+
+    await expect(
+      createPlanCheckoutUrl({ planId: 'plan-1', baseUrl: 'https://simdream.co.il', passId: 'flight-foundations-5x60' })
+    ).rejects.toThrow('secure checkout URL');
+  });
+
+  it('matches decimal Wix amounts, skips archived/non-buyable plans, isolates consumer vs PRO lanes, and normalizes ×', async () => {
+    vi.stubEnv('WIX_PLAN_ID_PRO_5X60', '');
+    vi.stubEnv('WIX_PLAN_ID_FOUNDATIONS_5X60', '');
+    vi.spyOn(clientModule, 'wixPost').mockResolvedValueOnce({
+      plans: [
+        {
+          _id: 'archived-pro-5x60',
+          name: 'Airline Interview Prep PRO 5x60',
+          status: 'ARCHIVED',
+          buyable: true,
+          pricingVariants: [{ pricingStrategies: [{ flatRate: { amount: '4165.00' } }] }],
+        },
+        {
+          _id: 'consumer-5x60-id',
+          name: 'Flight Foundations 5x60',
+          status: 'ACTIVE',
+          buyable: true,
+          pricingVariants: [{ pricingStrategies: [{ flatRate: { amount: '2750.00' } }] }],
+        },
+        {
+          _id: 'pro-5x60-id',
+          name: 'Airline Interview Prep PRO 5x60',
+          status: 'ACTIVE',
+          buyable: true,
+          pricingVariants: [{ pricingStrategies: [{ flatRate: { amount: '4165.00' } }] }],
+        },
+      ],
+    });
+
+    expect(await resolveWixPlanId('flight-foundations-5x60')).toBe('consumer-5x60-id');
+    expect(await resolveWixPlanId('pro-interview-5x60')).toBe('pro-5x60-id');
+
+    const plans: WixPlan[] = [
+      { id: 'archived-pro', name: 'Airline Interview Prep 5x60 PRO', status: 'ARCHIVED', buyable: false },
+      { id: 'consumer-5x60', name: 'Flight Foundations 5x60', status: 'ACTIVE', buyable: true },
+      { id: 'pro-5x60', name: 'Airline Interview Prep 5x60 PRO', status: 'ACTIVE', buyable: true },
+    ];
+    expect(matchLiveWixPlan({ priceIls: 4165, sessions: 5, sessionMinutes: 60, audience: 'pro' }, plans)?.id).toBe('pro-5x60');
+
+    const unicodeMatched = matchLiveWixPlan(
+      { priceIls: 9999, sessions: 5, sessionMinutes: 60, audience: 'pro' },
+      [{ id: 'plan-pro-5x60', name: 'PRO Interview Track 5 × 60 min', status: 'ACTIVE', buyable: true }]
+    );
+    expect(unicodeMatched?.id).toBe('plan-pro-5x60');
+    vi.unstubAllEnvs();
+  });
+
+  it('keys listWixPlans cache by getWixClientId() rather than raw process.env', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('ALLOW_IN_MEMORY_STORE', 'false');
+    vi.stubEnv('NEXT_DIST_DIR', '.next');
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
+    const postSpy = vi
+      .spyOn(clientModule, 'wixPost')
+      .mockResolvedValueOnce({ plans: [{ id: 'p1', name: '5x60' }] })
+      .mockResolvedValueOnce({ plans: [{ id: 'p2', name: '3x60' }] });
+
+    const plans = await listWixPlans();
+    expect(plans).toHaveLength(1);
+    expect(plans[0]?.id).toBe('p1');
+    expect((await listWixPlans())[0]?.id).toBe('p1');
+    expect(postSpy).toHaveBeenCalledTimes(1);
+
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'other-client-id');
+    const plans2 = await listWixPlans();
+    expect(plans2[0]?.id).toBe('p2');
+    expect(postSpy).toHaveBeenCalledTimes(2);
+    vi.unstubAllEnvs();
   });
 });

@@ -126,4 +126,4 @@ The customer never needs to know that Wix is behind the screen; it is the busine
 ## Review evidence
 
 - `npm run docs:verify` passes: `579/579` source-derived items, zero known-false claims, and a current Genesis fingerprint.
-- `npm run lint`, `npm run build`, and `npm run test:quick` pass on `main` `3b45f30` (`v1.43.0`, `181` Vitest files, `2,863` tests; `68` Playwright `*.spec.ts` files across 10 projects); Wix Worker measures `7.68 MiB` UTF-8 (`6.32 MiB` under the `14.00 MiB` budget, CI run `47258501144`).
+- `npm run lint`, `npm run build`, and `npm run test:quick` pass (`175` Vitest files, `2,851` tests in `~29s`; `65` Playwright `*.spec.ts` files across 10 projects); Wix Worker measures `7.68 MiB` UTF-8 (`6.32 MiB` under the `14.00 MiB` budget, CI run `47258501144`).

@@ -1,8 +1,8 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 // Two gates refuse to continue unless a successful `Verify` run exists for an exact `main` commit:
 // the publish gate in `wix-release.yml` and the release-lineage gate in `ci.yml`. Both read GitHub's
@@ -49,70 +49,117 @@ const verifyRun = (overrides: Partial<Run> = {}): Run => ({
 
 const codeqlRun: Run = { ...verifyRun(), name: 'CodeQL', html_url: 'https://github.com/example/repo/actions/runs/2' };
 
-const workspaces: string[] = [];
+// Lightweight POSIX sh stand-in for `gh api` (avoids per-test cold Node.js startups).
+// Deliberately returns runs of other commits and events: the gate must refuse them itself.
+const FAKE_GH_SCRIPT = [
+  '#!/bin/sh',
+  'set -euf',
+  '[ "${1:-}" = "api" ] || exit 64',
+  'target="$2"',
+  'printf \'%s\\n\' "$target" >> "$FAKE_GH_REQUESTS_LOG"',
+  'status=""',
+  'case "$target" in',
+  '  *\\?*)',
+  '    query="${target#*\\?}"',
+  '    old_ifs="$IFS"',
+  "    IFS='&'",
+  '    for pair in $query; do',
+  '      case "$pair" in',
+  '        status=*) status="${pair#status=}" ;;',
+  '      esac',
+  '    done',
+  '    IFS="$old_ifs"',
+  '    ;;',
+  'esac',
+  'if [ -z "$status" ]; then',
+  '  cat "$FAKE_GH_RUNS_FILE"',
+  'else',
+  '  jq -c --arg status "$status" \'',
+  '    { workflow_runs: [ .workflow_runs[] | select((.missingFromStatusFilteredList | not) and (.status == $status or .conclusion == $status)) ] }',
+  '    | .total_count = (.workflow_runs | length)',
+  '  \' "$FAKE_GH_RUNS_FILE"',
+  'fi',
+  '',
+].join('\n');
+
+let sharedRoot: string;
+let runCounter = 0;
+
+function execAsync(
+  command: string,
+  args: string[],
+  options: { env?: NodeJS.ProcessEnv; input?: string } = {}
+): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(command, args, {
+      env: options.env,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr.on('data', (chunk: string) => {
+      stderr += chunk;
+    });
+    child.on('error', reject);
+    child.on('close', (status) => {
+      resolvePromise({ status, stdout, stderr });
+    });
+    if (options.input !== undefined) child.stdin.end(options.input);
+    else child.stdin.end();
+  });
+}
 
 /** Runs the gate's own script against a stand-in `gh` and `git`, so no network or repository is needed. */
-function runGate(runs: Run[]) {
+async function runGate(runs: Run[]) {
   if (!gateScript) throw new Error('Cannot find the Verify attestation step in wix-release.yml');
-  const root = mkdtempSync(join(tmpdir(), 'release-gate-'));
-  workspaces.push(root);
-  writeFileSync(join(root, 'runs.json'), JSON.stringify(runs));
-  writeFileSync(join(root, 'requests.log'), '');
-  writeFileSync(
-    join(root, 'gh'),
-    [
-      '#!/usr/bin/env node',
-      "const { appendFileSync, readFileSync } = require('node:fs');",
-      "const { join } = require('node:path');",
-      'const [command, target] = process.argv.slice(2);',
-      "if (command !== 'api') process.exit(64);",
-      "appendFileSync(join(__dirname, 'requests.log'), `${target}\\n`);",
-      "const query = new URL(`https://api.github.test/${target}`).searchParams;",
-      "const all = JSON.parse(readFileSync(join(__dirname, 'runs.json'), 'utf8'));",
-      '// Deliberately returns runs of other commits and events: the gate must refuse them itself.',
-      'const listed = all.filter((run) => {',
-      "  const status = query.get('status');",
-      '  if (!status) return true;',
-      '  if (run.missingFromStatusFilteredList) return false;',
-      '  return run.status === status || run.conclusion === status;',
-      '});',
-      'process.stdout.write(JSON.stringify({ total_count: listed.length, workflow_runs: listed }));',
-      '',
-    ].join('\n')
-  );
-  writeFileSync(join(root, 'git'), `#!/bin/sh\ntest "$1" = rev-list || exit 64\necho ${RELEASE_SHA}\n`);
-  chmodSync(join(root, 'gh'), 0o755);
-  chmodSync(join(root, 'git'), 0o755);
-  const result = spawnSync('bash', ['-e', '-c', gateScript], {
-    encoding: 'utf8',
+  const id = ++runCounter;
+  const runsFile = join(sharedRoot, `runs-${id}.json`);
+  const requestsFile = join(sharedRoot, `requests-${id}.log`);
+  const summaryFile = join(sharedRoot, `summary-${id}.md`);
+  writeFileSync(runsFile, JSON.stringify({ total_count: runs.length, workflow_runs: runs }));
+  writeFileSync(requestsFile, '');
+
+  const result = await execAsync('bash', ['-e', '-c', gateScript], {
     env: {
       ...process.env,
-      PATH: `${root}:${process.env.PATH ?? ''}`,
+      PATH: `${sharedRoot}:${process.env.PATH ?? ''}`,
+      FAKE_GH_RUNS_FILE: runsFile,
+      FAKE_GH_REQUESTS_LOG: requestsFile,
       GITHUB_REPOSITORY: REPOSITORY,
-      GITHUB_STEP_SUMMARY: join(root, 'summary.md'),
+      GITHUB_STEP_SUMMARY: summaryFile,
       RELEASE_TAG: 'v9.9.9',
     },
   });
   return {
     status: result.status,
     stderr: result.stderr,
-    requests: readFileSync(join(root, 'requests.log'), 'utf8').trim().split('\n').filter(Boolean),
-    summary: result.status === 0 ? readFileSync(join(root, 'summary.md'), 'utf8') : '',
+    requests: readFileSync(requestsFile, 'utf8').trim().split('\n').filter(Boolean),
+    summary: result.status === 0 ? readFileSync(summaryFile, 'utf8') : '',
   };
 }
 
 beforeAll(() => {
   const jq = spawnSync('jq', ['--version'], { encoding: 'utf8' });
   if (jq.status !== 0) throw new Error('These tests run the workflow gates with jq, as GitHub runners do; install jq.');
+  sharedRoot = mkdtempSync(join(tmpdir(), 'release-gate-'));
+  writeFileSync(join(sharedRoot, 'gh'), FAKE_GH_SCRIPT);
+  writeFileSync(join(sharedRoot, 'git'), `#!/bin/sh\ntest "$1" = rev-list || exit 64\necho ${RELEASE_SHA}\n`);
+  chmodSync(join(sharedRoot, 'gh'), 0o755);
+  chmodSync(join(sharedRoot, 'git'), 0o755);
 });
 
-afterEach(() => {
-  for (const root of workspaces.splice(0)) rmSync(root, { recursive: true, force: true });
+afterAll(() => {
+  if (sharedRoot) rmSync(sharedRoot, { recursive: true, force: true });
 });
 
-describe('publish gate: a successful Verify run for the exact release commit', () => {
-  it('accepts the release when the run succeeded', () => {
-    const gate = runGate([codeqlRun, verifyRun()]);
+describe.concurrent('publish gate: a successful Verify run for the exact release commit', () => {
+  it('accepts the release when the run succeeded', async () => {
+    const gate = await runGate([codeqlRun, verifyRun()]);
     expect(gate.status, gate.stderr).toBe(0);
     expect(gate.summary).toContain('- Verify run: https://github.com/example/repo/actions/runs/1');
     expect(gate.summary).toContain(`- Release commit: \`${RELEASE_SHA}\``);
@@ -122,8 +169,8 @@ describe('publish gate: a successful Verify run for the exact release commit', (
     expect(gate.requests[0]).toContain('event=push');
   });
 
-  it('accepts the release when the status-filtered list leaves the successful run out', () => {
-    const gate = runGate([codeqlRun, verifyRun({ missingFromStatusFilteredList: true })]);
+  it('accepts the release when the status-filtered list leaves the successful run out', async () => {
+    const gate = await runGate([codeqlRun, verifyRun({ missingFromStatusFilteredList: true })]);
     expect(gate.status, gate.stderr).toBe(0);
     expect(gate.summary).toContain('- Verify run: https://github.com/example/repo/actions/runs/1');
   });
@@ -141,14 +188,14 @@ describe('publish gate: a successful Verify run for the exact release commit', (
     ['ran on another branch', verifyRun({ head_branch: 'devel/topic' })],
     ['ran for another commit', verifyRun({ head_sha: 'b'.repeat(40) })],
     ['belongs to another workflow', verifyRun({ name: 'CodeQL' })],
-  ])('refuses the release when the only Verify run %s', (_case, run) => {
-    const gate = runGate([run]);
+  ])('refuses the release when the only Verify run %s', async (_case, run) => {
+    const gate = await runGate([run]);
     expect(gate.status).not.toBe(0);
     expect(gate.stderr).toContain('No successful Verify workflow run exists for this exact main commit.');
   });
 
-  it('refuses the release when there is no run at all', () => {
-    expect(runGate([]).status).not.toBe(0);
+  it('refuses the release when there is no run at all', async () => {
+    expect((await runGate([])).status).not.toBe(0);
   });
 });
 
@@ -172,21 +219,21 @@ describe('Verify attestation queries', () => {
   });
 });
 
-describe('release-lineage gate: a successful Verify run for the verified parent', () => {
+describe.concurrent('release-lineage gate: a successful Verify run for the verified parent', () => {
   // The lineage gate hands its selection to `gh api --jq`. Its expression is run here with `jq` on
   // the same run records. It does not compare the commit itself: it relies on the `head_sha` the
   // request carries, which the test above pins.
   const expression = ciWorkflow.match(/actions\/runs\?event=push&head_sha=\$\{base_sha\}&per_page=100" \\\n\s+--jq '([^']+)'/)?.[1];
 
-  function select(runs: Run[]) {
+  async function select(runs: Run[]) {
     if (!expression) throw new Error('Cannot find the lineage gate selection in ci.yml');
-    const result = spawnSync('jq', ['-r', expression], { encoding: 'utf8', input: JSON.stringify({ workflow_runs: runs }) });
+    const result = await execAsync('jq', ['-r', expression], { input: JSON.stringify({ workflow_runs: runs }) });
     if (result.status !== 0) throw new Error(`jq failed: ${result.stderr}`);
     return result.stdout.trim();
   }
 
-  it('selects the successful run', () => {
-    expect(select([codeqlRun, verifyRun()])).toBe('https://github.com/example/repo/actions/runs/1');
+  it('selects the successful run', async () => {
+    expect(await select([codeqlRun, verifyRun()])).toBe('https://github.com/example/repo/actions/runs/1');
   });
 
   it.each([
@@ -198,7 +245,7 @@ describe('release-lineage gate: a successful Verify run for the verified parent'
     ['ran for a pull request', verifyRun({ event: 'pull_request' })],
     ['ran on another branch', verifyRun({ head_branch: 'devel/topic' })],
     ['belongs to another workflow', verifyRun({ name: 'CodeQL' })],
-  ])('selects nothing when the only Verify run %s', (_case, run) => {
-    expect(select([run])).toBe('');
+  ])('selects nothing when the only Verify run %s', async (_case, run) => {
+    expect(await select([run])).toBe('');
   });
 });

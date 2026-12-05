@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import type React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_LANGUAGE, selectPreferredLanguage } from '@/lib/i18n/language-preference';
-import type { Language } from '@/lib/i18n/translations';
+import type { LocaleBundle } from '@/lib/i18n/locale-bundle';
+import { MISSION_ADDONS_TRANSLATIONS, PROMO_45_TRANSLATIONS, translations, type Language } from '@/lib/i18n/translations';
 
 interface Case {
   name: string;
@@ -47,6 +49,158 @@ describe('selectPreferredLanguage (path locale priority)', () => {
           selectPreferredLanguage({ pathname: `/${path}/blog`, saved, initialLanguage: saved })
         ).toBe(path);
       }
+    }
+  });
+});
+
+function bundleFor(lang: Language): LocaleBundle {
+  return {
+    t: translations[lang],
+    promo45: PROMO_45_TRANSLATIONS[lang],
+    missionAddons: MISSION_ADDONS_TRANSLATIONS[lang],
+  };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
+describe('LanguageProvider switch persistence and out-of-order fetch race', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('persists language synchronously before awaiting fetch and ignores stale mount/switch fetches', async () => {
+    vi.resetModules();
+
+    const store = new Map<string, string>();
+    const storageStub = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value);
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+    };
+    const attrs = new Map<string, string>();
+    const docStub = {
+      documentElement: {
+        dir: 'rtl',
+        lang: 'he',
+        removeAttribute: (name: string) => {
+          attrs.delete(name);
+        },
+      },
+    };
+    vi.stubGlobal('localStorage', storageStub);
+    vi.stubGlobal('window', { location: { pathname: '/en' } });
+    vi.stubGlobal('document', docStub);
+
+    const enFetch = deferred<Response>();
+    const frFetch = deferred<Response>();
+    const deFetch = deferred<Response>();
+    const fetchMock = vi.fn((input: string) => {
+      if (input.endsWith('/en.json')) return enFetch.promise;
+      if (input.endsWith('/fr.json')) return frFetch.promise;
+      if (input.endsWith('/de.json')) return deFetch.promise;
+      throw new Error(`Unexpected fetch: ${input}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const states: unknown[] = [];
+    const refs: Array<{ current: unknown }> = [];
+    let stateIndex = 0;
+    let refIndex = 0;
+    const effects: Array<() => void | (() => void)> = [];
+    let latestContext: { language: Language; setLanguage: (lang: Language) => void; languageResolved: boolean } | null = null;
+
+    vi.doMock('react', async () => {
+      const actual = await vi.importActual<typeof import('react')>('react');
+      return {
+        ...actual,
+        default: actual,
+        useState: (initial: unknown) => {
+          const idx = stateIndex++;
+          if (!(idx in states)) states[idx] = typeof initial === 'function' ? (initial as () => unknown)() : initial;
+          const setter = (next: unknown) => {
+            states[idx] = typeof next === 'function' ? (next as (prev: unknown) => unknown)(states[idx]) : next;
+          };
+          return [states[idx], setter];
+        },
+        useRef: (initial: unknown) => {
+          const idx = refIndex++;
+          if (!(idx in refs)) refs[idx] = { current: initial };
+          return refs[idx];
+        },
+        useMemo: (factory: () => unknown) => factory(),
+        useEffect: (fn: () => void | (() => void)) => {
+          effects.push(fn);
+        },
+      };
+    });
+
+    try {
+      const mod = await import('@/lib/i18n/language-context');
+      mod.resetClientLocaleCacheForTests();
+      mod.setLocaleBundleFallbackForTests(null);
+
+      const render = () => {
+        stateIndex = 0;
+        refIndex = 0;
+        effects.length = 0;
+        const element = mod.LanguageProvider({
+          initialLanguage: 'he',
+          routedLanguage: 'en',
+          initialBundle: bundleFor('he'),
+          children: null,
+        }) as React.ReactElement<{ value: typeof latestContext }>;
+        latestContext = element.props.value;
+      };
+
+      render();
+      const mountEffect = effects[0]!;
+      mountEffect();
+      expect(fetchMock).toHaveBeenCalledWith('/data/i18n/en.json', { cache: 'force-cache' });
+      expect(store.get('simdream_lang')).toBe('en');
+
+      latestContext!.setLanguage('he');
+      expect(store.get('simdream_lang')).toBe('he');
+      render();
+      expect(latestContext!.language).toBe('he');
+      expect(latestContext!.languageResolved).toBe(true);
+
+      enFetch.resolve(new Response(JSON.stringify(bundleFor('en')), { status: 200 }));
+      await Promise.resolve();
+      await Promise.resolve();
+      render();
+      expect(latestContext!.language).toBe('he');
+      expect(store.get('simdream_lang')).toBe('he');
+
+      latestContext!.setLanguage('fr');
+      expect(store.get('simdream_lang')).toBe('fr');
+
+      latestContext!.setLanguage('de');
+      expect(store.get('simdream_lang')).toBe('de');
+
+      deFetch.resolve(new Response(JSON.stringify(bundleFor('de')), { status: 200 }));
+      await new Promise((r) => setTimeout(r, 0));
+      render();
+      expect(latestContext!.language).toBe('de');
+
+      frFetch.resolve(new Response(JSON.stringify(bundleFor('fr')), { status: 200 }));
+      await new Promise((r) => setTimeout(r, 0));
+      render();
+      expect(latestContext!.language).toBe('de');
+      expect(store.get('simdream_lang')).toBe('de');
+    } finally {
+      vi.doUnmock('react');
+      vi.resetModules();
     }
   });
 });

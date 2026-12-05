@@ -8,7 +8,7 @@ import {
   type CreateWixBirthdayPricingClaimInput,
   type IssuePromotionClaimInput,
 } from '@/lib/wix/birthday-pricing-claim';
-import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
+import { birthdayClaimIdentityKeys, contactMatchesIdentityKeys } from '@/lib/wix/birthday-claim-identity';
 import { verifiedWixBirthdayPricingBooking } from '@/lib/wix/birthday-pricing-provider-auth';
 import {
   calculateWixBirthdayBookingPrice,
@@ -611,6 +611,109 @@ describe('Wix pricing-provider request authentication', () => {
     // 5. Request body > 64 KiB → 413
     const oversizedBody = 'a'.repeat(64 * 1024 + 1);
     expect((await postJwt(oversizedBody)).status).toBe(413);
+  });
+
+  it('tolerates up to 30s clock skew on iat and rejects >30s', async () => {
+    const { publicKey, privateKey } = await generateKeyPair('RS256');
+    const spki = await exportSPKI(publicKey);
+    const now = new Date('2026-12-01T12:00:00Z');
+    const nowSec = Math.floor(now.getTime() / 1_000);
+    const skewConfig = {
+      enabled: true,
+      claimFieldId: '11111111-2222-4333-8444-555555555555',
+      claimSecret: 's'.repeat(32),
+      providerAppId: 'app-id-123',
+      providerPublicKey: spki,
+    };
+    const booking = { id: 'b-1' };
+
+    const skewedOk = await new SignJWT({ data: { request: { booking } } })
+      .setProtectedHeader({ alg: 'RS256' })
+      .setIssuer('wix.com')
+      .setAudience(skewConfig.providerAppId)
+      .setIssuedAt(nowSec + 15)
+      .setExpirationTime(nowSec + 120)
+      .sign(privateKey);
+    await expect(verifiedWixBirthdayPricingBooking(skewedOk, skewConfig, now)).resolves.toEqual(booking);
+
+    const skewedTooFar = await new SignJWT({ data: { request: { booking } } })
+      .setProtectedHeader({ alg: 'RS256' })
+      .setIssuer('wix.com')
+      .setAudience(skewConfig.providerAppId)
+      .setIssuedAt(nowSec + 60)
+      .setExpirationTime(nowSec + 120)
+      .sign(privateKey);
+    await expect(verifiedWixBirthdayPricingBooking(skewedTooFar, skewConfig, now)).resolves.toBeNull();
+  });
+
+  it('enforces package eligibility, caps 60m flights at 10% (₪621), and matches 9-digit Israeli landlines to +972', async () => {
+    policy.offeredWixDepartureFor.mockResolvedValue({
+      flightDate: '2027-01-18',
+      startTime: '10:00',
+      isPrimeTime: false,
+    });
+    const claimFieldId = 'a4722fd-b7a0-4df0-b01d-b9b81f01bd11';
+    const identityKeys = await birthdayClaimIdentityKeys({ email: 'pilot@example.com' }, SECRET);
+    const default60Claim = await createWixBirthdayPricingClaim({
+      packageId: 'pkg-captain-60',
+      serviceId: '4d52163a-1985-48cb-bf8c-92535e56e76a',
+      flightDate: '2027-01-18',
+      birthdayMonth: 1,
+      birthdayDay: 5,
+      identityKeys,
+      secret: SECRET,
+    });
+    const overClaim60 = await issuePromotionClaim({
+      packageId: 'pkg-captain-60',
+      serviceId: '4d52163a-1985-48cb-bf8c-92535e56e76a',
+      flightDate: '2027-01-18',
+      birthdayMonth: 1,
+      birthdayDay: 5,
+      promoKind: 'birthday',
+      discountPercent: 15,
+      identityKeys,
+      secret: SECRET,
+    });
+    const ineligible30Claim = await issuePromotionClaim({
+      packageId: 'pkg-discovery-30',
+      serviceId: '8a4722fd-b7a0-4df0-b01d-b9b81f01bd11',
+      flightDate: '2027-01-18',
+      birthdayMonth: 1,
+      birthdayDay: 5,
+      promoKind: 'birthday',
+      discountPercent: 15,
+      identityKeys,
+      secret: SECRET,
+    });
+
+    const mkBooking = (serviceId: string, token: string) => ({
+      bookedEntity: { slot: { serviceId, startDate: '2027-01-18T08:00:00Z', endDate: '2027-01-18T09:00:00Z' } },
+      contactDetails: { email: 'pilot@example.com' },
+      additionalFields: [{ id: claimFieldId, value: token }],
+    });
+
+    const opts = {
+      config: {
+        claimFieldId,
+        claimSecret: SECRET,
+        providerAppId: 'b4722fd-b7a0-4df0-b01d-b9b81f01bd11',
+        providerPublicKey: '-----BEGIN PUBLIC KEY-----\nkey\n-----END PUBLIC KEY-----',
+      },
+    };
+    const rDefault = await calculateWixBookingPrice(mkBooking('4d52163a-1985-48cb-bf8c-92535e56e76a', default60Claim), opts);
+    expect(rDefault.ok && rDefault.calculatedPrice).toBe(621);
+    expect(rDefault.ok && rDefault.discountPercent).toBe(10);
+
+    const rOver = await calculateWixBookingPrice(mkBooking('4d52163a-1985-48cb-bf8c-92535e56e76a', overClaim60), opts);
+    expect(rOver.ok && rOver.calculatedPrice).toBe(621);
+    expect(rOver.ok && rOver.discountPercent).toBe(10);
+
+    const rIneligible = await calculateWixBookingPrice(mkBooking('8a4722fd-b7a0-4df0-b01d-b9b81f01bd11', ineligible30Claim), opts);
+    expect(rIneligible.ok && rIneligible.calculatedPrice).toBe(450);
+    expect(rIneligible.ok && rIneligible.birthdayApplied).toBe(false);
+
+    const landlineKeys = await birthdayClaimIdentityKeys({ email: 'different@example.com', phone: '+972-3-555-1234' }, SECRET);
+    expect(await contactMatchesIdentityKeys({ phone: '03-555-1234' }, landlineKeys, SECRET)).toBe(true);
   });
 });
 

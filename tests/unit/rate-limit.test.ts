@@ -168,4 +168,84 @@ describe('clientAddressIsConfigured', () => {
     const { clientAddressIsConfigured } = await import('@/lib/security/client-address');
     expect(clientAddressIsConfigured(env)).toBe(expected);
   });
+
+  it('widens rate limits to shared ceiling in production when client-IP header is unconfigured', async () => {
+    const { shouldUseSharedRateLimit } = await import('@/lib/security/client-address');
+    expect(shouldUseSharedRateLimit('203.0.113.10', { NODE_ENV: 'production' })).toBe(true);
+    expect(
+      shouldUseSharedRateLimit('203.0.113.10', {
+        NODE_ENV: 'production',
+        RATE_LIMIT_CLIENT_IP_HEADER: 'cf-connecting-ip',
+      })
+    ).toBe(false);
+    expect(shouldUseSharedRateLimit('unknown-client', { NODE_ENV: 'test' })).toBe(true);
+    expect(shouldUseSharedRateLimit('203.0.113.10', { NODE_ENV: 'test' })).toBe(false);
+  });
+
+  it('collapses spoofed x-forwarded-for to unknown-client in unconfigured production', async () => {
+    const { rateLimitClientAddress } = await loadRateLimit({ NODE_ENV: 'production' });
+    const reqA = new Request('https://simdream.co.il/api/contact', {
+      headers: { 'x-forwarded-for': '203.0.113.1' },
+    });
+    const reqB = new Request('https://simdream.co.il/api/contact', {
+      headers: { 'x-forwarded-for': '203.0.113.2' },
+    });
+    expect(rateLimitClientAddress(reqA)).toBe('unknown-client');
+    expect(rateLimitClientAddress(reqB)).toBe('unknown-client');
+  });
+});
+
+describe('fixed-window limiter, per-scope isolation, and public inquiry fallback', () => {
+  it('enforces fixed-window limits and evicts expired buckets', async () => {
+    let nowMs = 1_700_000_000_000;
+    const { createFixedWindowLimiter } = await import('@/lib/security/fixed-window-limiter');
+    const limiter = createFixedWindowLimiter({ maxBuckets: 2, now: () => nowMs });
+    const rule = { scope: 'test-scope', subject: 'a', limit: 2, windowSeconds: 60 };
+
+    expect(limiter.size()).toBe(0);
+    expect((await limiter.consume(rule)).allowed).toBe(true);
+    expect((await limiter.consume(rule)).allowed).toBe(true);
+    expect((await limiter.consume(rule)).allowed).toBe(false);
+
+    nowMs += 120_000;
+    await limiter.consume({ ...rule, subject: 'b' });
+    await limiter.consume({ ...rule, subject: 'c' });
+    expect(limiter.size()).toBe(2);
+  });
+
+  it('isolates per-scope maps so high-cardinality slot reads cannot evict voucher limits', async () => {
+    const { consumeRateLimit, resetInMemoryRateLimitsForTests } = await loadRateLimit();
+    resetInMemoryRateLimitsForTests();
+    const voucherRule = { scope: 'wix-voucher-verify-code', subject: 'CODE123', limit: 1, windowSeconds: 600 };
+    expect((await consumeRateLimit(voucherRule)).allowed).toBe(true);
+    expect((await consumeRateLimit(voucherRule)).allowed).toBe(false);
+
+    for (let i = 0; i < 2_050; i += 1) {
+      await consumeRateLimit({ scope: 'wix-slots-read-ip', subject: `198.51.100.${i}`, limit: 100, windowSeconds: 600 });
+    }
+
+    expect((await consumeRateLimit(voucherRule)).allowed).toBe(false);
+  });
+
+  it('applies sharedFallbackLimit instead of single-IP limit for unknown-client on public-inquiry-throttle', async () => {
+    const { resetInMemoryRateLimitsForTests } = await loadRateLimit();
+    resetInMemoryRateLimitsForTests();
+    const { throttlePublicInquiry } = await import('@/lib/security/public-inquiry-throttle');
+    const config = {
+      scope: 'test-public-inquiry',
+      limit: 2,
+      sharedFallbackLimit: 6,
+      windowSeconds: 3600,
+      tooManyMessage: 'Too many',
+      unavailableMessage: 'Unavailable',
+      errorLogLabel: 'test',
+    };
+
+    for (let i = 0; i < 6; i += 1) {
+      const blocked = await throttlePublicInquiry(new Request('https://simdream.co.il/api/contact', { method: 'POST' }), config);
+      expect(blocked).toBeNull();
+    }
+    const seventh = await throttlePublicInquiry(new Request('https://simdream.co.il/api/contact', { method: 'POST' }), config);
+    expect(seventh?.status).toBe(429);
+  });
 });

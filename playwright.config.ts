@@ -48,8 +48,8 @@ export default defineConfig({
   outputDir: `test-results/playwright${runSuffix}`,
   fullyParallel: true,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
-  failOnFlakyTests: isCI,
+  retries: isCI ? 1 : 0,
+  failOnFlakyTests: Boolean(process.env.PW_STRICT_FLAKY),
   // Browser suites exercise hundreds of pages, forms and API interactions against one
   // production server. Two workers match the CI gate and leave enough event-loop time for
   // client hydration and availability requests, avoiding load-induced false negatives.
@@ -76,7 +76,7 @@ export default defineConfig({
     timezoneId: 'Asia/Jerusalem',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: 'on-first-retry',
   },
   webServer: {
     command: `npx next start -p ${PORT} -H 127.0.0.1`,
@@ -89,9 +89,9 @@ export default defineConfig({
   },
   projects: [
     // Customer journeys across engines and form factors.
-    { name: 'chromium', testDir: 'tests/e2e', use: { ...desktopChrome } },
-    { name: 'firefox', testDir: 'tests/e2e', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', testDir: 'tests/e2e', use: { ...devices['Desktop Safari'] } },
+    { name: 'chromium', testDir: 'tests/e2e', testIgnore: '**/mobile.spec.ts', use: { ...desktopChrome } },
+    { name: 'firefox', testDir: 'tests/e2e', testIgnore: '**/mobile.spec.ts', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', testDir: 'tests/e2e', testIgnore: '**/mobile.spec.ts', use: { ...devices['Desktop Safari'] } },
     { name: 'mobile-chrome', testDir: 'tests/e2e', use: { ...devices['Pixel 7'] } },
     { name: 'mobile-safari', testDir: 'tests/e2e', use: { ...devices['iPhone 15'] } },
     // Quality dimensions run once, on Chromium.

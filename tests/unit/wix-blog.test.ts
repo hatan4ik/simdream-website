@@ -337,5 +337,55 @@ describe('blog fallbacks to the local articles are logged', () => {
     expect(list[0]?.language).toBe('en');
     expect(warn).not.toHaveBeenCalled();
   });
+
+  it('resolveBlogPost handles malformed percent-encoding without throwing URIError', async () => {
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    await expect(resolveBlogPost('%E0%A4%A', 'en')).resolves.toBeUndefined();
+    vi.unstubAllEnvs();
+  });
+
+  it('strips contentNodes from listWixBlogPosts local fallback and caches live Wix blog queries', async () => {
+    vi.stubEnv('WIX_API_KEY', '');
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
+    const fallbackPosts = await listWixBlogPosts({ language: 'he' });
+    expect(fallbackPosts.length).toBeGreaterThan(0);
+    for (const post of fallbackPosts) {
+      expect(post.contentNodes).toEqual([]);
+      expect(post.canonicalPath).toMatch(/^\/post\//);
+    }
+
+    resetWixBlogListCacheForTests();
+    vi.spyOn(wixConfig, 'isWixConfigured').mockReturnValue(true);
+    const postSpy = vi.spyOn(wixClient, 'wixPost').mockResolvedValue({
+      posts: [
+        {
+          id: 'p1',
+          slug: 'cached-post',
+          title: 'Cached Post',
+          language: 'en',
+          firstPublishedDate: '2026-12-01T00:00:00.000Z',
+        },
+      ],
+    });
+    const first = await listWixBlogPosts({ language: 'en' });
+    const second = await listWixBlogPosts({ language: 'en' });
+    expect(first).toHaveLength(1);
+    expect(second).toHaveLength(1);
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    vi.unstubAllEnvs();
+  });
+
+  it('provides localized BlogConversionCta copy across all 7 languages and 5 targets', async () => {
+    const { BLOG_CTA_COPY, BLOG_CTA_WHATSAPP_LABELS } = await import('@/components/blog/blog-cta-copy');
+    const allLanguages = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const;
+    for (const lang of allLanguages) {
+      expect(BLOG_CTA_WHATSAPP_LABELS[lang].length).toBeGreaterThan(5);
+      for (const target of ['pro', 'experiences', 'vouchers', 'fear_of_flying', 'general_booking'] as const) {
+        expect(BLOG_CTA_COPY[lang][target].title.length).toBeGreaterThan(5);
+        expect(BLOG_CTA_COPY[lang][target].buttonLabel.length).toBeGreaterThan(3);
+      }
+    }
+  });
 });
 

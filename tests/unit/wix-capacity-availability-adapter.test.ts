@@ -9,7 +9,12 @@ vi.mock('@/lib/wix/bookings', async (importOriginal) => {
 });
 vi.mock('@/lib/wix/bookings-reader', () => ({ listConfirmedWixBookingIntervals }));
 
-import { getWixCapacityPreservingSlots, resetWixAvailabilityCacheForTests } from '@/lib/wix/availability-adapter';
+import {
+  computeWixMaxAvailableMinutes,
+  getWixCapacityPreservingSlots,
+  mergeOpenIntervals,
+  resetWixAvailabilityCacheForTests,
+} from '@/lib/wix/availability-adapter';
 import { WIX_SERVICE_IDS } from '@/lib/wix/catalog';
 
 const DATE = '2026-12-27';
@@ -169,5 +174,71 @@ describe('Wix capacity-preserving adapter', () => {
     expect(c).toEqual(a);
     expect(listWixAvailability).toHaveBeenCalledTimes(5);
     expect(listConfirmedWixBookingIntervals).toHaveBeenCalledTimes(1);
+  });
+
+  it('reuses preloadedBaseSelectedTimeSlots without re-fetching base service when add-ons are selected', async () => {
+    listWixAvailability.mockResolvedValue({
+      timeZone: 'Asia/Jerusalem',
+      timeSlots: [{ localStartDate: '2026-12-06T09:00:00', localEndDate: '2026-12-06T10:00:00', bookable: true }],
+    });
+    listConfirmedWixBookingIntervals.mockResolvedValue([]);
+
+    await getWixCapacityPreservingSlots('2026-12-06', 'pkg-captain-60', {
+      selectedAvailabilityAddOnIds: ['3f25e6d1-1c6b-4f6a-825e-10daf5603a02'],
+      preloadedBaseSelectedTimeSlots: [
+        { localStartDate: '2026-12-06T09:00:00', localEndDate: '2026-12-06T10:00:00', bookable: true },
+      ],
+      preloadedSelectedTimeSlots: [
+        { localStartDate: '2026-12-06T09:00:00', localEndDate: '2026-12-06T10:30:00', bookable: true },
+      ],
+    });
+
+    const calledServiceIds = listWixAvailability.mock.calls.map(([arg]) => arg.serviceId);
+    expect(calledServiceIds).not.toContain(WIX_SERVICE_IDS['pkg-captain-60']);
+  });
+
+  it('computes exact Wix clearance without 15m close-of-day undercount and clamps to dayClose and open intervals', () => {
+    // 2099-05-10 is Sunday (open 09:00-24:00, closeMinutes = 1440).
+    expect(
+      computeWixMaxAvailableMinutes('2099-05-10', { startMinutes: 22 * 60, endMinutes: 23 * 60, durationMinutes: 60 }, [])
+    ).toBe(120);
+    // Slot 10:00-11:00 with next booking at 12:15 (735m) -> 735 - 15 - 600 = 120m clearance.
+    expect(
+      computeWixMaxAvailableMinutes(
+        '2099-05-10',
+        { startMinutes: 10 * 60, endMinutes: 11 * 60, durationMinutes: 60 },
+        [{ startMinutes: 12 * 60 + 15, endMinutes: 13 * 60 + 15 }]
+      )
+    ).toBe(120);
+
+    // Explicit dayClose clamp
+    expect(
+      computeWixMaxAvailableMinutes(
+        '2027-01-15',
+        { startMinutes: 15 * 60, endMinutes: 16 * 60, durationMinutes: 60 },
+        [],
+        16 * 60 + 30
+      )
+    ).toBe(90);
+
+    // Mid-day Wix Blocked Time splits contiguous open intervals and clamps clearance to 13:00
+    const intervals = mergeOpenIntervals([
+      { startMinutes: 10 * 60, endMinutes: 11 * 60 },
+      { startMinutes: 11 * 60, endMinutes: 13 * 60 },
+      { startMinutes: 15 * 60, endMinutes: 22 * 60 },
+    ]);
+    expect(intervals).toEqual([
+      { startMinutes: 600, endMinutes: 780 },
+      { startMinutes: 900, endMinutes: 1320 },
+    ]);
+    expect(
+      computeWixMaxAvailableMinutes(
+        '2026-12-27',
+        { startMinutes: 11 * 60, endMinutes: 12 * 60, durationMinutes: 60 },
+        [],
+        22 * 60,
+        intervals
+      )
+    ).toBe(120);
   });
 });

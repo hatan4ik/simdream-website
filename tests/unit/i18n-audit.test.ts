@@ -1,8 +1,24 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
-import { FACILITY_INFO } from '@/lib/config/facility-info';
+import {
+  FACILITY_INFO,
+  ROUTE_ORIGIN_PRESETS,
+  formatFacilityStatusHeadline,
+  formatFacilityStatusSubline,
+  type LiveFacilityStatus,
+} from '@/lib/config/facility-info';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { ABOUT_COPY } from '@/components/about/about-copy';
+import { PRO_COPY } from '@/components/pro/pro-copy';
+import { STOREFRONT_ADDON_COPY, STOREFRONT_CALENDAR_COPY } from '@/components/scheduler/storefront-copy';
+import { PRESET_LOCALIZATIONS, getPresetLabel, getPresetSteps } from '@/lib/contact/preset-localizations';
+import { ADVENTURES, EXPERIENCE_ROUTES_COPY, WORLD_ROUTES } from '@/lib/data/experience-routes';
+import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
+import { SUBSCRIPTION_PASSES, SUBSCRIPTION_SECTION_COPY } from '@/lib/data/subscription-passes';
+import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
+import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import { LANGUAGES, getLocalizedAddons, getLocalizedPackages, translations, type Language } from '@/lib/i18n/translations';
 import { REPO_ROOT, literalTexts, location, parseSource, readConstLiteral, sourceFiles, walk } from './_support/source';
 
@@ -534,5 +550,62 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       .filter(([, text]) => EASTERN_ARABIC_DIGITS.test(text))
       .map(([keyPath, text]) => `${keyPath}: Eastern Arabic-Indic digit in ${JSON.stringify(text)}`);
     expect(violations).toEqual([]);
+  });
+
+  it('keeps public/data/i18n/<lang>.json in exact parity with getServerLocaleBundle for all 7 languages', () => {
+    for (const { code } of LANGUAGES) {
+      const fileJson = JSON.parse(
+        readFileSync(path.join(REPO_ROOT, 'public/data/i18n', `${code}.json`), 'utf8')
+      );
+      expect(fileJson).toEqual(getServerLocaleBundle(code));
+    }
+  });
+
+  it('localizes facility status headline/subline and contact route presets for Spanish (es) and German (de)', () => {
+    const sample: LiveFacilityStatus = {
+      isOpen: true,
+      israelTimeFormatted: '14:00',
+      currentDayRange: '09:00 – 24:00',
+      statusHeadlineEn: 'OPEN NOW',
+      statusSublineEn: 'Tel Aviv Time: 14:00 IST',
+      statusHeadlineHe: 'פתוח כעת',
+      statusSublineHe: 'שעון תל אביב: 14:00',
+    };
+    expect(formatFacilityStatusHeadline(sample, 'es')).toContain('ABIERTO');
+    expect(formatFacilityStatusHeadline(sample, 'de')).toContain('GEÖFFNET');
+    expect(formatFacilityStatusSubline(sample, 'es')).toContain('Hora de Tel Aviv');
+    expect(formatFacilityStatusSubline(sample, 'de')).toContain('Ortszeit Tel Aviv');
+
+    for (const preset of ROUTE_ORIGIN_PRESETS) {
+      expect(PRESET_LOCALIZATIONS[preset.id]?.es).toBeDefined();
+      expect(PRESET_LOCALIZATIONS[preset.id]?.de).toBeDefined();
+      for (const lang of ['es', 'de'] as const) {
+        expect(getPresetLabel(preset, lang)).not.toBe(preset.labelEn);
+        expect(getPresetSteps(preset, lang, 'transit')).not.toBe(preset.transitStepsEn);
+        expect(getPresetSteps(preset, lang, 'driving')).not.toBe(preset.drivingStepsEn);
+      }
+    }
+  });
+
+  it('ships idiomatic Spanish (es) across all localized copy tables without falling back to English', () => {
+    expect(PRO_COPY.es.heroTitle).not.toBe(PRO_COPY.en.heroTitle);
+    expect(ABOUT_COPY.es.heroTitle).not.toBe(ABOUT_COPY.en.heroTitle);
+    expect(STOREFRONT_CALENDAR_COPY.es.departureTitle).not.toBe(STOREFRONT_CALENDAR_COPY.en.departureTitle);
+    expect(STOREFRONT_ADDON_COPY.es.selectedPlanTitle).not.toBe(STOREFRONT_ADDON_COPY.en.selectedPlanTitle);
+    expect(SUBSCRIPTION_SECTION_COPY.es.title).not.toBe(SUBSCRIPTION_SECTION_COPY.en.title);
+    for (const pass of SUBSCRIPTION_PASSES) {
+      expect(pass.copy.es.title).not.toBe(pass.copy.en.title);
+      expect(pass.copy.es.curriculum).toHaveLength(pass.copy.en.curriculum.length);
+    }
+    expect(SUBSCRIPTION_PAGE_COPY.es.heroTitle).not.toBe(SUBSCRIPTION_PAGE_COPY.en.heroTitle);
+    expect(EXPERIENCE_ROUTES_COPY.es.title).not.toBe(EXPERIENCE_ROUTES_COPY.en.title);
+    for (const route of WORLD_ROUTES) {
+      expect(route.copy.es.title).not.toBe(route.copy.en.title);
+      expect(route.copy.es.airports).toHaveLength(route.airports.length);
+    }
+    for (const adventure of ADVENTURES) {
+      expect(adventure.copy.es.title).not.toBe(adventure.copy.en.title);
+    }
+    expect(WIX_SUBSCRIPTION_BOOKING_COPY.es.title).not.toBe(WIX_SUBSCRIPTION_BOOKING_COPY.en.title);
   });
 });

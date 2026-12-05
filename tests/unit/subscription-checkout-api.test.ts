@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { POST, GET } from '@/app/api/subscriptions/checkout/route';
 import * as wixModule from '@/lib/wix';
@@ -329,5 +329,171 @@ describe('/api/subscriptions/checkout input channels and failure paths', () => {
 
     const res = await POST(req);
     expect(res.status).toBe(403);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('rejects cross-site subresource GET probes and uses NEXT_PUBLIC_APP_URL instead of request Host', async () => {
+    const crossSiteSubImgGet = await GET(
+      new NextRequest('https://simdream.co.il/api/subscriptions/checkout?planId=flight-foundations-5x60', {
+        method: 'GET',
+        headers: { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'no-cors' },
+      })
+    );
+    expect(crossSiteSubImgGet.status).toBe(403);
+
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://simdream.co.il');
+    vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValueOnce(null);
+    const res = await GET(
+      new NextRequest('https://evil.example/api/subscriptions/checkout?planId=flight-foundations-5x60', {
+        headers: { accept: 'text/html' },
+      })
+    );
+    expect(res.status).toBe(303);
+    expect(res.headers.get('location')).toMatch(/^https:\/\/simdream\.co\.il\//);
+  });
+
+  it('handles JSON null safely, caps form bodies, preserves language on GET/form POST, and accepts mixed-case Content-Type', async () => {
+    vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValue(null);
+
+    const nullRes = await POST(
+      new NextRequest('https://simdream.co.il/api/subscriptions/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'https://simdream.co.il' },
+        body: 'null',
+      })
+    );
+    expect(nullRes.status).toBe(400);
+
+    const hugeForm = await POST(
+      new NextRequest('https://simdream.co.il/api/subscriptions/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://simdream.co.il' },
+        body: `planId=flight-foundations-5x60&pad=${'a'.repeat(20 * 1024)}`,
+      })
+    );
+    expect(hugeForm.status).toBe(413);
+
+    const getEn = await GET(
+      new NextRequest('https://simdream.co.il/api/subscriptions/checkout?planId=flight-foundations-5x60&language=en', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      })
+    );
+    expect(getEn.status).toBe(200);
+    expect((await getEn.json()).checkoutUrl).toContain('/en/contact?');
+
+    const formRu = await POST(
+      new NextRequest('https://simdream.co.il/api/subscriptions/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+          Origin: 'https://simdream.co.il',
+        },
+        body: new URLSearchParams({ planId: 'flight-foundations-5x60', language: 'ru' }).toString(),
+      })
+    );
+    expect(formRu.status).toBe(200);
+    expect((await formRu.json()).checkoutUrl).toContain('/ru/contact?');
+
+    const mixedJson = await POST(
+      new NextRequest('https://simdream.co.il/api/subscriptions/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'Application/JSON; Charset=UTF-8',
+          Accept: 'text/html, application/json',
+          Origin: 'https://simdream.co.il',
+        },
+        body: JSON.stringify({ planId: 'flight-foundations-5x60', language: 'en' }),
+      })
+    );
+    expect(mixedJson.status).toBe(200);
+    expect(await mixedJson.json()).toMatchObject({
+      planId: 'flight-foundations-5x60',
+      checkoutUrl: expect.stringContaining('/en/contact?'),
+    });
+
+    const upperForm = await POST(
+      new NextRequest('https://simdream.co.il/api/subscriptions/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'APPLICATION/X-WWW-FORM-URLENCODED; CHARSET=UTF-8',
+          Accept: 'application/json',
+          Origin: 'https://simdream.co.il',
+        },
+        body: new URLSearchParams({ planId: 'flight-foundations-5x60', language: 'fr' }).toString(),
+      })
+    );
+    expect(upperForm.status).toBe(200);
+    expect(await upperForm.json()).toMatchObject({
+      planId: 'flight-foundations-5x60',
+      checkoutUrl: expect.stringContaining('/fr/contact?'),
+    });
+  });
+
+  it('derives https Wix host in production when NEXT_PUBLIC_APP_URL is unset, rejects spoofed hosts, and ignores x-forwarded-host', async () => {
+    vi.resetModules();
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('ALLOW_IN_MEMORY_STORE', 'true');
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', '');
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', '');
+    const { POST: prodPost } = await import('@/app/api/subscriptions/checkout/route');
+
+    const wixReq = new NextRequest('http://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/api/subscriptions/checkout', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        host: 'headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com',
+        origin: 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com',
+      },
+      body: JSON.stringify({ planId: 'pro-interview-3x90', language: 'en' }),
+    });
+    const wixRes = await prodPost(wixReq);
+    expect(wixRes.status).toBe(200);
+    expect(((await wixRes.json()) as { checkoutUrl: string }).checkoutUrl).toMatch(
+      /^https:\/\/headless-ciwstxzqhgf-hatan4ik-1408\.wix-site-host\.com\/en\/contact\?/
+    );
+
+    const evilReq = new NextRequest('https://evil.example/api/subscriptions/checkout', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        host: 'evil.example',
+        origin: 'https://evil.example',
+      },
+      body: JSON.stringify({ planId: 'pro-interview-3x90', language: 'en' }),
+    });
+    const evilRes = await prodPost(evilReq);
+    expect(((await evilRes.json()) as { checkoutUrl: string }).checkoutUrl).toMatch(
+      /^https:\/\/simdream\.co\.il\/en\/contact\?/
+    );
+
+    const xfhReq = new NextRequest('https://simdream.co.il/api/subscriptions/checkout', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-forwarded-host': 'evil.attacker.wix-site-host.com',
+      },
+      body: JSON.stringify({ planId: 'pro-interview-3x90', language: 'en' }),
+    });
+    const xfhRes = await prodPost(xfhReq);
+    expect(xfhRes.status).toBe(200);
+    const xfhBody = (await xfhRes.json()) as { checkoutUrl: string };
+    expect(xfhBody.checkoutUrl).toMatch(/^https:\/\/simdream\.co\.il\//);
+    expect(xfhBody.checkoutUrl).not.toContain('evil.attacker');
+  });
+
+  it('sets Cache-Control: private, no-store on GET JSON and error responses', async () => {
+    vi.spyOn(wixModule, 'resolveWixPlanId').mockResolvedValue(null);
+
+    const jsonRes = await GET(new NextRequest('https://simdream.co.il/api/subscriptions/checkout?plan=pack-5-60'));
+    expect(jsonRes.headers.get('cache-control')).toBe('private, no-store');
+
+    const badRes = await GET(new NextRequest('https://simdream.co.il/api/subscriptions/checkout?plan=invalid'));
+    expect(badRes.status).toBe(400);
+    expect(badRes.headers.get('cache-control')).toBe('private, no-store');
   });
 });

@@ -1,4 +1,4 @@
-name: Nightly security scan
+name: Nightly quality and security
 
 on:
   schedule:
@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 env:
@@ -13,8 +14,155 @@ env:
   TZ: Asia/Jerusalem
 
 jobs:
+  check-changes:
+    name: Check recent main activity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_heavy: ${{ steps.check.outputs.run_heavy }}
+      run_zap: ${{ steps.check.outputs.run_zap }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+      - id: check
+        name: Decide whether heavy nightly suites and weekly ZAP should run
+        run: |
+          set -euo pipefail
+          now_ts="$(date -u +%s)"
+          commit_ts="$(git log -1 --format=%ct)"
+          age_sec=$((now_ts - commit_ts))
+          day_of_week="$(date -u +%u)" # 1 = Monday .. 7 = Sunday
+
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$age_sec" -le 90000 ]; then
+            run_heavy=true
+          else
+            run_heavy=false
+          fi
+
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$day_of_week" -eq 1 ]; then
+            run_zap=true
+          else
+            run_zap=false
+          fi
+
+          echo "run_heavy=$run_heavy" >> "$GITHUB_OUTPUT"
+          echo "run_zap=$run_zap" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Nightly schedule gate"
+            echo
+            echo "- Event: \`$GITHUB_EVENT_NAME\`"
+            echo "- Latest \`main\` commit age: \`${age_sec}s\` (threshold: \`90000s\` / 25h)"
+            echo "- UTC day of week: \`$day_of_week\` (1 = Monday)"
+            echo "- Cross-browser E2E + Lighthouse: \`$run_heavy\`"
+            echo "- Weekly OWASP ZAP baseline: \`$run_zap\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Sandboxed production build
+    needs: [check-changes]
+    if: needs.check-changes.outputs.run_heavy == 'true' || needs.check-changes.outputs.run_zap == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run test:build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-next-build
+          path: |
+            .next-test
+            !.next-test/cache
+          include-hidden-files: true
+          retention-days: 1
+
+  e2e-cross-browser:
+    name: Cross-browser E2E (${{ matrix.name }})
+    needs: [check-changes, build]
+    if: needs.check-changes.outputs.run_heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: firefox, project: firefox, browser: firefox, test_path: tests/e2e, port: 3811, shard: '1/1' }
+          - { name: webkit-1, project: webkit, browser: webkit, test_path: tests/e2e, port: 3812, shard: '1/2' }
+          - { name: webkit-2, project: webkit, browser: webkit, test_path: tests/e2e, port: 3815, shard: '2/2' }
+          - { name: mobile-safari, project: mobile-safari, browser: webkit, test_path: tests/e2e/mobile.spec.ts, port: 3814, shard: '1/1' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-next-build
+          path: .next-test
+      - uses: ./.github/actions/install-playwright
+        with:
+          browser: ${{ matrix.browser }}
+      - run: npx playwright test ${{ matrix.test_path }} --project=${{ matrix.project }} --shard=${{ matrix.shard }}
+        env:
+          PW_PORT: ${{ matrix.port }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: nightly-results-e2e-${{ matrix.name }}
+          path: test-results/playwright-junit-${{ matrix.port }}.xml
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: nightly-debug-e2e-${{ matrix.name }}
+          path: |
+            playwright-report-${{ matrix.port }}/
+            test-results/playwright-${{ matrix.port }}/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  lighthouse:
+    name: Lighthouse budgets
+    needs: [check-changes, build]
+    if: needs.check-changes.outputs.run_heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-next-build
+          path: .next-test
+      - uses: ./.github/actions/install-playwright
+        with:
+          browser: chromium
+      # @lhci/cli runs through a pinned npx so its dependency tree stays out of the lockfile.
+      - run: npm run test:lighthouse
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: nightly-debug-lighthouse
+          path: tests/perf/reports/
+          retention-days: 7
+          if-no-files-found: ignore
+
   zap-baseline:
-    name: OWASP ZAP baseline (passive scan)
+    name: OWASP ZAP baseline (weekly passive scan)
+    needs: [check-changes, build]
+    if: needs.check-changes.outputs.run_zap == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -24,7 +172,10 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
-      - run: npm run test:build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly-next-build
+          path: .next-test
       - name: Start the sandboxed production server
         run: |
           npx tsx scripts/run-sandboxed.ts npx next start -p 3900 -H 0.0.0.0 &
@@ -45,6 +196,7 @@ jobs:
         with:
           name: zap-baseline-report
           path: report_*.*
+          retention-days: 7
           if-no-files-found: ignore
 
   # Live contract check of the Wix blog: every translation group must hold exactly one post per language.

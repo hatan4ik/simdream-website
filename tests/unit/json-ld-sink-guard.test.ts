@@ -21,6 +21,7 @@ function isJsonStringifyCall(node: ts.Node): boolean {
  * through `serializeJsonLd()`, which escapes `<`.
  */
 function stringifySinks(file: string, text = readFileSync(file, 'utf8')): string[] {
+  if (!text.includes('dangerouslySetInnerHTML')) return [];
   const sinks: string[] = [];
   walk(parseSource(file, text), (node) => {
     if (!ts.isJsxAttribute(node) || node.name.getText() !== 'dangerouslySetInnerHTML') return;

@@ -13,7 +13,9 @@ import {
 import {
   MINIMUM_ROUTE_REQUEST_MINUTES as INDEX_MIN_MINUTES,
   ON_REQUEST_ROUTE_INDEX,
+  ON_REQUEST_ROUTE_STATUS_COPY,
   findOnRequestRouteSummary,
+  getOnRequestRouteTitle,
 } from '@/lib/data/on-request-route-index';
 
 const CODES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
@@ -198,5 +200,22 @@ describe('experience routes catalog: five-language discipline (AGENTS.md section
       expect(findOnRequestRouteSummary(route.id)).toBeUndefined();
     }
     expect(findOnRequestRouteSummary(undefined)).toBeUndefined();
+  });
+
+  it('keeps slim on-request-route-index titles and status copy in exact parity with full experience-routes across all 7 languages', () => {
+    for (const code of CODES) {
+      const fullCopy = EXPERIENCE_ROUTES_COPY[code] ?? EXPERIENCE_ROUTES_COPY.en;
+      expect(ON_REQUEST_ROUTE_STATUS_COPY[code]).toEqual({
+        routeRequestSaved: fullCopy.routeRequestSaved,
+        routeRequestConfirmation: fullCopy.routeRequestConfirmation,
+      });
+      for (const summary of ON_REQUEST_ROUTE_INDEX) {
+        const fullRoute = WORLD_ROUTES.find((r) => r.id === summary.id)!;
+        const expectedTitle = (fullRoute.copy[code] ?? fullRoute.copy.en).title;
+        expect(getOnRequestRouteTitle(summary.id, code)).toBe(expectedTitle);
+      }
+    }
+    expect(getOnRequestRouteTitle(undefined, 'he')).toBeUndefined();
+    expect(getOnRequestRouteTitle('unknown-route', 'en')).toBeUndefined();
   });
 });

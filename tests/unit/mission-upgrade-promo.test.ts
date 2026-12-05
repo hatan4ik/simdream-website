@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { getLocalizedAddons, getLocalizedPackages, type Language } from '@/lib/i18n/translations';
-import { getUpgradePromoCopy, resolveAddonToggle } from '@/lib/booking/client';
+import { getUpgradePromoCopy, resolveAddonToggle, resolveWixBookingTarget } from '@/lib/booking/client';
 import { getKantorovichPricing, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { calculateMissionManifest, pruneAddonsExceedingSlot } from '@/lib/scheduler/mission-calculator';
 import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
@@ -16,6 +16,7 @@ import {
   previewAddonUpgrade,
   resolveMissionUpgradePromo,
   resolveUpgradedDurationMinutes,
+  resolveWorldTrioOffer,
 } from '@/lib/scheduler/mission-upgrade-promo';
 
 const ALL_LANGUAGES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
@@ -365,5 +366,60 @@ describe('7-language copy friction removal & promo copy completeness', () => {
         maxSlotMinutes: 90,
       })
     ).toEqual({ kind: 'set', ids: [] });
+  });
+
+  it('allows recreational 60m -> 90m add-on toggle in Wix mode using durationAvailability summary', () => {
+    const toggle = resolveAddonToggle({
+      addonId: 'addon-cold-dark',
+      selectedAddonIds: [],
+      addons: FLIGHT_ADDONS,
+      baseDurationMinutes: 60,
+      packageCategory: 'recreational',
+      totalDurationMinutes: 60,
+      maxSlotMinutes: 60,
+      durationAvailability: {
+        30: { availableCount: 4 },
+        45: { availableCount: 0 },
+        60: { availableCount: 3 },
+        90: { availableCount: 2 },
+        120: { availableCount: 1 },
+      },
+    });
+    expect(toggle).toEqual({ kind: 'set', ids: ['addon-cold-dark'] });
+  });
+
+  it('keeps resolveWorldTrioOffer and resolveWixBookingTarget consistent', () => {
+    expect(resolveWorldTrioOffer('addon-extreme-airports')).toMatchObject({
+      totalMinutes: 90,
+      totalIls: 850,
+      upgradeDeltaIls: 160,
+      savingsIls: 290,
+    });
+    expect(resolveWorldTrioOffer('addon-extra-seat')).toMatchObject({
+      totalMinutes: 60,
+      totalIls: 690,
+      upgradeDeltaIls: 0,
+      savingsIls: 0,
+    });
+
+    const captain60 = pkgById('pkg-captain-60');
+    const promo = resolveMissionUpgradePromo({
+      pkg: captain60,
+      selectedAddonIds: ['addon-extreme-airports', 'addon-extra-seat'],
+      availableAddons: FLIGHT_ADDONS,
+    });
+    expect(
+      resolveWixBookingTarget(captain60.id, ['addon-extreme-airports', 'addon-extra-seat'], promo, () => true)
+    ).toEqual({
+      packageId: 'pkg-ultimate-90',
+      addonIds: ['addon-extra-seat'],
+      usesUpgradedWixPackage: true,
+    });
+
+    expect(resolveWixBookingTarget(captain60.id, ['addon-extreme-airports'], promo, () => false)).toEqual({
+      packageId: captain60.id,
+      addonIds: ['addon-extreme-airports'],
+      usesUpgradedWixPackage: false,
+    });
   });
 });

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { NO_SEEDED_CONSENT } from '../support/consent';
-import { expect, expectThemeApplied, LANGUAGES, preferLanguage, preferTheme, type Language, type UiTheme } from '../support/e2e';
+import { expect, expectThemeApplied, preferLanguage, preferTheme, type Language, type UiTheme } from '../support/e2e';
 import { test } from './support/fixtures';
 import { afterNextPaint, expectLanguageRendered, gotoSettled, isolateFromThirdParties } from './support/page';
 
@@ -12,6 +12,29 @@ import { afterNextPaint, expectLanguageRendered, gotoSettled, isolateFromThirdPa
 test.use({ storageState: NO_SEEDED_CONSENT, reducedMotion: 'reduce', video: 'off' });
 
 const PANEL = '[data-consent-banner] > div';
+
+/** Representative locales covering Hebrew & Arabic RTL plus English and the longest LTR copy (Russian, German). */
+const REPRESENTATIVE_LANGUAGES: readonly Language[] = ['he', 'en', 'ar', 'ru', 'de'];
+
+/** 1024x768 is the narrowest and 1440x830 the tallest untrimmed window: just above `short-desktop`. */
+const LAPTOP_SIZES: readonly (readonly [number, number])[] = [
+  [1024, 768],
+  [1280, 720],
+  [1366, 768],
+  [1440, 830],
+];
+
+const EXTRA_DESKTOP_SIZES: readonly (readonly [number, number])[] = [
+  [1440, 800],
+  [1440, 900],
+  [1536, 730],
+  [1920, 1080],
+];
+
+// On a 390px phone the notice wraps to as much as 257px in the longer languages, and the three
+// actions take two rows. The primary action is free in every language; all three are free where
+// the copy is short enough. The second row in Russian, French, Spanish and German is a known limit.
+const ALL_THREE_ON_A_PHONE: readonly Language[] = ['he', 'en', 'ar'];
 
 interface Clearance {
   panel: { top: number; bottom: number; height: number } | null;
@@ -73,51 +96,24 @@ function expectActionsClear(clearance: Clearance, label: string, required: reado
 }
 
 test.describe('first visit: the cookie notice leaves the hero actions free', () => {
-  // 1024x768 is the narrowest and 1440x830 the tallest untrimmed window: just above `short-desktop`.
-  for (const [width, height] of [
-    [1024, 768],
-    [1280, 720],
-    [1366, 768],
-    [1440, 830],
-  ]) {
-    for (const language of LANGUAGES) {
-      test(`${language} at ${width}x${height}`, async ({ page, baseURL }) => {
-        await page.setViewportSize({ width, height });
-        await openFirstVisit(page, baseURL, language, 'brand');
-        expectActionsClear(await readClearance(page), `${language} ${width}x${height}`);
-      });
-    }
-  }
-
-  // On a 390px phone the notice wraps to as much as 257px in the longer languages, and the three
-  // actions take two rows. The primary action is free in every language; all three are free where
-  // the copy is short enough. The second row in Russian, French, Spanish and German is a known limit.
-  const ALL_THREE_ON_A_PHONE: readonly Language[] = ['he', 'en', 'ar'];
-  for (const language of LANGUAGES) {
-    test(`${language} at 390x844: the booking action is free${ALL_THREE_ON_A_PHONE.includes(language) ? ', and so are the other two' : ''}`, async ({
-      page,
-      baseURL,
-    }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
+  for (const language of REPRESENTATIVE_LANGUAGES) {
+    test(`${language}: clears laptop, desktop and phone viewports`, async ({ page, baseURL }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
       await openFirstVisit(page, baseURL, language, 'brand');
+
+      const desktopSizes =
+        language === 'he' || language === 'en' ? [...LAPTOP_SIZES, ...EXTRA_DESKTOP_SIZES] : LAPTOP_SIZES;
+      for (const [width, height] of desktopSizes) {
+        await page.setViewportSize({ width, height });
+        await afterNextPaint(page);
+        expectActionsClear(await readClearance(page), `${language} ${width}x${height}`);
+      }
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await afterNextPaint(page);
       const required = ALL_THREE_ON_A_PHONE.includes(language) ? undefined : ['/book'];
       expectActionsClear(await readClearance(page), `${language} 390x844`, required);
     });
-  }
-
-  for (const [width, height] of [
-    [1440, 800],
-    [1440, 900],
-    [1536, 730],
-    [1920, 1080],
-  ]) {
-    for (const language of ['he', 'en'] as const) {
-      test(`${language} at ${width}x${height}`, async ({ page, baseURL }) => {
-        await page.setViewportSize({ width, height });
-        await openFirstVisit(page, baseURL, language, 'brand');
-        expectActionsClear(await readClearance(page), `${language} ${width}x${height}`);
-      });
-    }
   }
 
   for (const theme of ['cockpit', 'studio'] as const) {

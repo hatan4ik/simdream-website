@@ -135,4 +135,9 @@ describe('Brand Daylight covers every slate fill the application uses', () => {
       expect(uncovered.has(className), `${className} now has a daylight override: remove it from ALLOWED_UNCOVERED`).toBe(true);
     }
   });
+
+  it('maps orange-950/40 and emerald-950/40 gradient stops in Brand Daylight', () => {
+    expect(GLOBALS_CSS).toMatch(/html\[data-ui="brand"\]\s+\.from-orange-950\\\/40\s*\{\s*--tw-gradient-from:\s*#fff5f1\s*!important;/);
+    expect(GLOBALS_CSS).toMatch(/html\[data-ui="brand"\]\s+\.from-emerald-950\\\/40\s*\{\s*--tw-gradient-from:\s*#ecfdf5\s*!important;/);
+  });
 });

@@ -110,13 +110,11 @@ jobs:
             echo "- Release commit: \`$release_sha\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - run: npm ci
-      # Recheck the deterministic source and production-build guards on the
-      # checked-out tag. This is deliberately fast: the full browser, visual,
-      # load and Lighthouse matrix already passed in the exact Verify run above.
-      - name: Re-run deterministic source and build guards for the exact tag
-        run: |
-          npm run test:quick
-          npm run test:build
+      # Recheck the deterministic source guards on the checked-out tag. This is
+      # deliberately fast: the production build and load smoke already passed in
+      # the exact main Verify run above, and `publish` runs `npm run wix:build` next.
+      - name: Re-run deterministic source guards for the exact tag
+        run: npm run test:quick
 
   publish:
     name: Publish approved Wix release

@@ -416,6 +416,30 @@ describe('POST /api/wix/birthday-pricing/v1/calculate-price', () => {
       body: { error: 'Pricing provider is not configured.' },
     });
   });
+
+  it('returns 413 with Cache-Control: no-store on oversized raw body before JWT verification', async () => {
+    const res = await calculatePrice(
+      new Request('https://simdream.co.il/api/wix/birthday-pricing/v1/calculate-price', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: 'x'.repeat(70 * 1024),
+      })
+    );
+    expect(res.status).toBe(413);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(pricing.verifyBooking).not.toHaveBeenCalled();
+  });
+
+  it('rejects cross-origin POST on /api/wix/birthday/claim with 403', async () => {
+    const res = await issueClaim(
+      new Request('https://simdream.co.il/api/wix/birthday/claim', {
+        method: 'POST',
+        headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' },
+        body: '{}',
+      })
+    );
+    expect(res.status).toBe(403);
+  });
 });
 
 describe('GET /api/offers/capabilities', () => {

@@ -881,4 +881,36 @@ describe('Wix native booking checkout with native add-ons', () => {
     expect(calls.find((call) => call.url.endsWith('/time-slots/get'))?.body.customerChoices).toBeUndefined();
     expect(calls.find((call) => call.url.endsWith('/bookings'))?.body.booking.bookedAddOns).toBeUndefined();
   });
+
+  it('drops ghost Gift Card credit to 0 when a full-value coupon covers the cart after a Gift Card', async () => {
+    const fetchWithAuth = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            cart: {
+              coupons: [{ id: 'cpn-100', code: '100-OFF' }],
+            },
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            summary: {
+              priceSummary: { discount: { amount: '690' }, total: { amount: '0' } },
+              paymentSummary: {
+                giftCards: [{ redeemAmount: { amount: '0' } }],
+                totalAfterGiftCards: { amount: '0' },
+              },
+            },
+          }),
+          { status: 200 }
+        )
+      );
+
+    const result = await applyWixCoupon({ fetchWithAuth }, 'cart-1', '100-OFF', 690);
+    expect(result.price).toEqual({ discountIls: 690, totalIls: 0, giftCardAppliedIls: 0 });
+  });
 });
