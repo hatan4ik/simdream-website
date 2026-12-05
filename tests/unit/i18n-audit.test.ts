@@ -480,6 +480,8 @@ const BANNED_COPY_PHRASES: Readonly<Partial<Record<Language, readonly RegExp[]>>
   ar: [
     /مقعد السائق/,
     /انطلق في رحلة لا تُنسى/,
+    /علاج الخوف من الطيران/,
+    /مقابض الوقود/,
   ],
   es: [
     /asiento del conductor/i,
@@ -559,6 +561,19 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       );
       expect(fileJson).toEqual(getServerLocaleBundle(code));
     }
+  });
+
+  it.each(CODES)('keeps %s voucher & experiences copy free of retired Stripe claims, unimplemented hide-price promises, sample names, and duplicate UI arrows', (code) => {
+    const dict = translations[code];
+    const voucherStrings = stringLeaves(dict.vouchers, 'vouchers');
+    expect(voucherStrings.filter(([, text]) => /\bstripe\b/i.test(text))).toEqual([]);
+    expect(dict.vouchers.defaultMessage).not.toMatch(/aviad|אביעד|авиад|أفياد/i);
+    for (const field of [dict.vouchers.certOptionDesc, dict.vouchers.certOptionPerk2]) {
+      expect(field).not.toMatch(/hide\s+(?:the\s+)?price|להסתיר את המחיר|להסתרת המחיר|preis ausblenden|masquer le prix|скрыть цену|إخفاء السعر|ocultar el precio/i);
+    }
+    expect(dict.vouchers.balanceBookNow).not.toMatch(/[→←]\s*$/);
+    expect(dict.experiences.proBridgeButton).not.toMatch(/[→←]\s*$/);
+    expect(dict.experiences.proBridgeButton).not.toContain('(/pro)');
   });
 
   it('localizes facility status headline/subline and contact route presets for Spanish (es) and German (de)', () => {

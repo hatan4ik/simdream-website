@@ -1,29 +1,29 @@
 import type { OffersCopy } from './types';
 
 export const OFFERS_COPY_FR: OffersCopy = {
-  heroEyebrow: 'Offres et avantages',
+  heroEyebrow: 'Sim Dream Tel Aviv • Privilèges du cockpit',
   heroTitle: 'Offres et avantages',
-  heroLead: 'Toutes nos offres en termes simples : ce que vous obtenez, quand elles s’appliquent et avec quoi elles ne se cumulent pas.',
+  heroLead: 'Tous les avantages Sim Dream en clair : combien vous économisez, quand chaque offre s’applique et comment elle fonctionne.',
   jumpBirthday: 'Offre anniversaire',
   jumpMore: 'Autres offres',
   jumpTerms: 'Conditions',
 
   birthdayEyebrow: 'Offre anniversaire',
-  birthdayTitle: 'Volez le mois de votre anniversaire et bénéficiez de jusqu’à {percent} % de remise',
+  birthdayTitle: 'Volez le mois de votre anniversaire et économisez jusqu’à {percent} %',
   birthdayLead:
-    'Un anniversaire est une belle occasion de prendre place côté commandant. Les vols du mois de votre anniversaire bénéficient de jusqu’à {percent} % de remise, tout comme un vol dans les {days} jours qui suivent.',
+    'Fêtez votre anniversaire au siège du commandant. Économisez jusqu’à {percent} % sur les vols de loisir complets effectués le mois de votre anniversaire ou dans les {days} jours suivants.',
   birthdayUnavailable: 'La remise anniversaire n’est pas encore appliquée au paiement. Vous pouvez déjà vérifier ci-dessous si vous y avez droit.',
   stepsTitle: 'Comment ça marche',
   steps: [
     { title: 'Indiquez la date de naissance', body: 'Dans « Coordonnées du Commandant de Bord », au paiement, saisissez la date de naissance de la personne qui pilotera.' },
-    { title: 'Choisissez la date du vol', body: 'Tout vol du mois de votre anniversaire est éligible, ainsi qu’un vol jusqu’à {days} jours après votre anniversaire.' },
-    { title: 'Voyez-la avant de payer', body: 'Jusqu’à {percent} % sont déduits du total du vol, options comprises, et apparaissent sur une ligne distincte du récapitulatif.' },
+    { title: 'Choisissez la date du vol', body: 'Réservez un vol dans le mois de votre anniversaire ou pendant le délai de {days} jours qui suit, quelle que soit la date de réservation.' },
+    { title: 'Voyez la remise avant de payer', body: 'Jusqu’à {percent} % sont déduits du total du vol, options comprises, et apparaissent sur une ligne distincte du récapitulatif.' },
   ],
   exampleTitle: 'Un exemple',
   exampleBody: '{flight} coûte {regular}. Le mois de votre anniversaire, vous payez {total}, soit {saving} de moins.',
   whenTitle: 'Quels vols sont concernés ?',
   whenBody:
-    'C’est la date du vol qui décide, pas le jour de la réservation. Les missions complètes du mois de votre anniversaire bénéficient de jusqu’à {percent} % de remise, tout comme un vol jusqu’à {days} jours après, afin qu’un anniversaire en fin de mois ne soit jamais manqué.',
+    'C’est la date du vol qui compte, pas celle de la réservation. Les vols de loisir complets ouvrent droit à une remise pouvant atteindre {percent} % (hors vol découverte et vol promotionnel de jour). Pour les anniversaires de fin de mois, la fenêtre se prolonge de {days} jours sur le mois suivant.',
 
   calcTitle: 'Vérifiez votre anniversaire',
   calcIntro: 'Saisissez une date de naissance et une date de vol pour savoir si l’offre s’applique et ce que vous économisez.',
@@ -42,22 +42,24 @@ export const OFFERS_COPY_FR: OffersCopy = {
 
   moreTitle: 'Autres offres',
   moreLead: 'Chaque offre est indépendante. Elles ne se cumulent pas entre elles.',
-  daytimeBody: 'Un vol de {minutes} minutes à un tarif spécial de {price}.',
+  daytimeBody:
+    'Un vol de {minutes} minutes au tarif spécial de {price} sur les créneaux de journée du dimanche au mardi — avec un commandant de ligne en activité à vos côtés et jusqu’à deux sièges observateurs (jumpseats) gratuits dans le cockpit.',
   daytimeCta: 'Réserver ce vol',
   tracksTitle: 'Parcours de vols',
-  tracksBody: 'Payez une seule fois un parcours de vols avec un commandant et économisez jusqu’à {percent} % par rapport aux vols à l’unité.',
+  tracksBody: 'Gagnez en aisance aux commandes grâce à une série de vols guidés par un commandant et économisez jusqu’à {percent} % par rapport aux vols à l’unité.',
   tracksCta: 'Voir les parcours de vols',
   proTracksTitle: 'Parcours professionnels',
-  proTracksBody: 'Les parcours multi-séances de préparation aux entretiens en compagnie aérienne font économiser de {min} % à {max} % par rapport aux séances à l’unité.',
+  proTracksBody: 'Les parcours multi-séances de préparation aux sélections en compagnie aérienne permettent d’économiser de {min} % à {max} % par rapport aux séances à l’unité.',
   proTracksCta: 'Voir les parcours professionnels',
   vouchersTitle: 'Bons et cartes cadeaux',
-  vouchersBody: 'Offrez un vol sous forme de bon numérique, ou une carte cadeau de {min} à {max}.',
+  vouchersBody:
+    'Offrez un bon de vol ou une carte cadeau de {min} à {max}, livrés immédiatement par voie numérique. Le bénéficiaire choisit sa date, aucune expérience de vol n’est requise.',
   vouchersCta: 'Voir les idées cadeaux',
 
   termsTitle: 'Conditions',
   terms: [
-    'Une offre à la fois : les offres ne se cumulent pas. La remise anniversaire ne s’applique ni aux vols de découverte, ni au vol en tarif promotionnel, ni aux vols payés avec un parcours, ni à l’achat d’un bon cadeau.',
-    'Payer avec un bon ou une carte cadeau est un moyen de paiement, pas une offre. La remise anniversaire est déduite d’abord, puis le bon couvre le solde.',
+    'Une offre à la fois : les offres et codes promo ne se cumulent pas. La remise anniversaire n’est pas cumulable avec un coupon de réduction et ne s’applique ni aux vols découverte, ni au vol promotionnel de jour, ni aux vols payés via un parcours, ni à l’achat d’un bon cadeau.',
+    'Les bons et cartes cadeaux représentent un crédit prépayé — un moyen de paiement, et non une remise promotionnelle. La remise anniversaire est déduite en premier, puis votre crédit cadeau couvre le solde.',
     'La date de naissance est celle du commandant de bord, la personne qui pilotera. L’accès au simulateur est possible dès {minAge} ans, âge à atteindre au plus tard à la date du vol.',
     'L’offre dépend de la date du vol, pas de la date de réservation. Seuls les vols situés dans votre fenêtre d’anniversaire sont éligibles, quel que soit le moment de la réservation.',
     'La remise s’applique au total de la réservation, vol et options compris. Une offre ne bloque pas de date : réservez tôt pour choisir votre créneau.',

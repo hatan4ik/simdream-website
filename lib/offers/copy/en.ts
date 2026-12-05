@@ -1,9 +1,9 @@
 import type { OffersCopy } from './types';
 
 export const OFFERS_COPY_EN: OffersCopy = {
-  heroEyebrow: 'Offers & Benefits',
+  heroEyebrow: 'Sim Dream Tel Aviv • Flight Deck Privileges',
   heroTitle: 'Offers & Benefits',
-  heroLead: 'Every offer we run, in plain words: what you get, when it applies and what it can not be combined with.',
+  heroLead: 'Every current Sim Dream benefit, in plain words: what you save, when it applies, and how each offer works.',
   jumpBirthday: 'Birthday offer',
   jumpMore: 'More offers',
   jumpTerms: 'Fine print',
@@ -11,19 +11,19 @@ export const OFFERS_COPY_EN: OffersCopy = {
   birthdayEyebrow: 'Birthday offer',
   birthdayTitle: 'Fly in your birthday month and save up to {percent}%',
   birthdayLead:
-    'A birthday is a good reason to take the Captain’s seat. Flights of full command in your birthday month save up to {percent}% off, and so does a flight in the {days} days after your birthday.',
+    'Celebrate in the Captain’s seat. Qualifying full-length recreational flights in your birthday month—or within {days} days after your birthday—save up to {percent}%.',
   birthdayUnavailable: 'The birthday discount is not applied at checkout yet. You can already check below whether you qualify.',
   stepsTitle: 'How it works',
   steps: [
     { title: 'Enter the date of birth', body: 'In “Pilot in Command Details” at checkout, enter the date of birth of the person who will fly.' },
-    { title: 'Choose your flight date', body: 'Any flight in your birthday month qualifies, and so does a flight up to {days} days after your birthday.' },
-    { title: 'See it before you pay', body: 'Up to {percent}% comes off the flight total, including add-ons, and shows as its own line in your summary.' },
+    { title: 'Choose your flight date', body: 'Pick a flight date in your birthday month—or inside the {days}-day grace window after it—regardless of when you book.' },
+    { title: 'See it before you pay', body: 'Up to {percent}% comes off the flight total, including add-ons, and appears as its own line in your summary.' },
   ],
   exampleTitle: 'A worked example',
   exampleBody: 'The {flight} costs {regular}. In your birthday month you pay {total}: {saving} less.',
   whenTitle: 'Which flights qualify?',
   whenBody:
-    'The date of your flight decides, not the day you book. Full missions in your birthday month qualify for up to {percent}% off, and so does a flight up to {days} days after your birthday, so a birthday at the end of a month is never missed.',
+    'The flight date decides, not the booking date. Full-length recreational flights save up to {percent}% (bare discovery and daytime promotion flights are excluded). Late-month birthdays also carry {days} extra days into the following month so nobody misses out.',
 
   calcTitle: 'Check my birthday',
   calcIntro: 'Enter a date of birth and a flight date to see whether the offer applies and what you would save.',
@@ -42,22 +42,24 @@ export const OFFERS_COPY_EN: OffersCopy = {
 
   moreTitle: 'More offers',
   moreLead: 'Each offer stands on its own. They do not combine with one another.',
-  daytimeBody: 'A {minutes}-minute flight at a special price of {price}.',
+  daytimeBody:
+    'A {minutes}-minute flight at {price} on Sunday to Tuesday daytime slots—with an active airline captain beside you and up to two free cockpit jumpseats.',
   daytimeCta: 'Book this flight',
   tracksTitle: 'Flight tracks',
-  tracksBody: 'Pay once for a track of captain-led flights and save up to {percent}% against single flights.',
+  tracksBody: 'Build real cockpit confidence across a multi-flight, captain-led series—and save up to {percent}% compared with booking single flights.',
   tracksCta: 'See flight tracks',
   proTracksTitle: 'Professional tracks',
-  proTracksBody: 'Multi-session Airline Interview Prep tracks save from {min}% to {max}% against single sessions.',
+  proTracksBody: 'Multi-session airline assessment prep tracks save from {min}% to {max}% against single sessions.',
   proTracksCta: 'See professional tracks',
   vouchersTitle: 'Gift vouchers and cards',
-  vouchersBody: 'Give a flight as a digital voucher, or a gift card from {min} to {max}.',
+  vouchersBody:
+    'Send a flight voucher or a gift card from {min} to {max} with instant digital delivery. The recipient chooses their date, and zero flight experience is needed.',
   vouchersCta: 'See gift options',
 
   termsTitle: 'The fine print',
   terms: [
-    'One offer at a time: offers do not combine. The birthday discount does not apply to discovery flights, to the discounted promotion flight, to flights paid with a flight track, or to the purchase of a gift voucher.',
-    'Paying with a gift voucher or gift card is a way to pay, not an offer. The birthday discount comes off first, and the voucher covers what remains.',
+    'One offer at a time: offers and promo codes do not combine. The birthday discount cannot be stacked with discount coupons, and does not apply to discovery flights, the daytime promotion flight, flights paid with a flight track, or gift voucher purchases.',
+    'Gift vouchers and gift cards are prepaid credit—a payment method, not a promotional discount. The birthday discount comes off first, and your gift credit covers the remaining balance.',
     'The date of birth is the Pilot in Command’s, the person who will fly. Entry to the simulator is from age {minAge}, and the pilot must have reached it by the flight date.',
     'The offer follows the flight date, not the booking date. Only flights inside your birthday window qualify, whenever you book them.',
     'The discount applies to the booking total, the flight and its add-ons. An offer does not hold a date: book early to choose your slot.',

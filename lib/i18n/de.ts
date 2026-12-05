@@ -38,15 +38,15 @@ export const germanTranslations = {
     titleHighlight: 'Boeing 737 MAX',
     titlePart2: 'in Tel Aviv',
     subtitle:
-      'Nehmen Sie auf dem Kapitänssitz Platz, schieben Sie die Schubhebel nach vorn und spüren Sie, wie ein 70 Tonnen schweres Verkehrsflugzeug auf Ihre Hände reagiert. Das Flugdeck ist eine 1:1-Boeing 737 MAX mit mechanisch gekoppelten Steuersäulen, motorisierter Steuerkraftsimulation und motorisiertem Schubhebelquadranten. Keine Flugerfahrung erforderlich.',
-    bookFlight: 'Flugsession buchen',
+      'Im 1:1-Boeing 737 MAX Cockpit in Tel Aviv fliegen Sie 1-zu-1 neben einem aktiven Verkehrspiloten — mit bis zu 2 kostenlosen Cockpit-Gästen. Keine Vorkenntnisse nötig.',
+    bookFlight: 'Flug buchen',
     cockpitSpecs: 'Über uns & Ablauf',
   },
   whyUs: {
     badge: 'WARUM MIT SIM DREAM FLIEGEN',
     title: 'Treten Sie durch die Cockpittür. Sie haben das Kommando.',
     subtitle:
-      'Dies ist kein Fahrgeschäft und kein Computerspiel. Es ist das seltene, mitreißende Privileg, eine 70 Tonnen schwere Boeing 737 im Linienbetrieb zu steuern – Schritt für Schritt begleitet von aktiven Verkehrspiloten.',
+      'Echtes 1:1-Boeing 737 MAX Flugdeck mit gekoppelten Steuersäulen, motorisierten Schubhebeln und 70 Tonnen Flugdynamik — Schritt für Schritt begleitet von aktiven Verkehrspiloten.',
     pillar1Badge: 'VOLLES KOMMANDO',
     pillar1Title: '70 Tonnen echte Verkehrsflugzeug-Kraft',
     pillar1Desc:
@@ -65,8 +65,8 @@ export const germanTranslations = {
     pillar4Badge: 'BESONDERE ERLEBNISSE',
     pillar4Title: 'Meilensteine & Überwindung von Flugangst',
     pillar4Desc:
-      'Erfüllen Sie sich einen Lebenstraum, verschenken Sie ein unvergessliches Erlebnis oder begegnen Sie Flugangst mit einem Flugkapitän an Ihrer Seite – in einem ruhigen, vollkommen sicheren Simulator.',
-    pillar4Points: ['Sofortige offizielle Geschenk-Bordkarten', 'Flugangst-Coaching durch Flugkapitäne'],
+      'Verschenken Sie einen echten 737 MAX Flug als sofortigen digitalen Gutschein, bringen Sie bis zu 2 Gäste kostenlos ins Cockpit mit oder begegnen Sie Flugangst in ruhiger 1-zu-1-Begleitung mit einem Flugkapitän.',
+    pillar4Points: ['Sofortige digitale Fluggutscheine & Geschenkkarten', 'Flugangst-Coaching durch Flugkapitäne'],
     proTrainingSpecs: 'Profi-Pilotentraining & 1:1 Cockpit-Spezifikationen',
     pillar5Badge: 'ECHTE FLUGINTEGRITÄT',
     pillar5Title: 'Strikte Treue zu Boeing- und ICAO-Verfahren',
@@ -77,22 +77,22 @@ export const germanTranslations = {
   routeGate: {
     badge: 'FLUGWEGE',
     title: 'Wählen Sie Ihren Flugweg',
-    subtitle: 'Vom ersten Kennenlernerlebnis und Airline-Assessment-Coaching bis zur Überwindung von Flugangst – wählen Sie das für Sie passende Programm.',
+    subtitle: 'Wählen Sie Ihr Programm im 1:1-Boeing 737 MAX Cockpit: Erlebnisflüge, Geschenkgutscheine, PRO-Assessment-Training oder ruhiges Flugangst-Coaching.',
     experiencesBadge: 'ERLEBNIS & PANORAMA',
     experiencesTitle: 'Flugerlebnisse',
     experiencesDesc: 'Nehmen Sie auf dem Kapitänssitz Platz für geführte Sichtflüge und Landungen auf legendären Airports der Welt mit einem aktiven Verkehrspiloten.',
-    experiencesCta: 'Alle Flugerlebnisse ansehen',
+    experiencesCta: 'Flugerlebnisse ansehen',
     proBadge: 'AIRLINE-ASSESSMENT',
     proTitle: 'Airline-Assessment-Vorbereitung PRO',
     proDesc: 'Gezieltes Cockpit-Training für Berufspiloten vor Airline-Screenings: Raw Data, Handfliegen ohne Autopilot und QRH-Verfahren.',
     proCta: 'PRO-Programme ansehen',
     fearOfFlyingBadge: 'FLUGANGST',
     fearOfFlyingTitle: 'Flugangst-Coaching',
-    fearOfFlyingDesc: 'Beruhigende Desensibilisierung im Cockpit an der Seite eines Kapitäns. Verstehen Sie Fluggeräusche, Wetter und Turbulenzen (keine medizinische Behandlung).',
+    fearOfFlyingDesc: 'Ruhiges Kennenlernen des Cockpits an der Seite eines Flugkapitäns. Verstehen Sie Fluggeräusche, Wetter und Turbulenzen in Ihrem Tempo (keine medizinische Behandlung).',
     fearOfFlyingCta: 'Flugangst überwinden',
     subscriptionsBadge: 'AUSBILDUNGSREIHEN',
     subscriptionsTitle: 'Flugprogramme (Flight Tracks)',
-    subscriptionsDesc: 'Strukturierte Reihen mit 5 und 10 Sitzungen über 12 Monate mit einem Kapitäns-Mentor. Vertiefen Sie Systemkenntnisse und Steuergefühl.',
+    subscriptionsDesc: '5 oder 10 kapitänsgeführte Flüge mit 20–30 % Ersparnis. Fliegen Sie in Ihrem eigenen Tempo und bauen Sie Sicherheit am Steuer Schritt für Schritt aus.',
     subscriptionsCta: 'Flugprogramme ansehen',
     workshopsBadge: 'TEAM & FÜHRUNG',
     workshopsTitle: 'Corporate CRM-Workshops',
@@ -100,7 +100,7 @@ export const germanTranslations = {
     workshopsCta: 'Corporate Workshops ansehen',
     vouchersBadge: 'GUTSCHEINE',
     vouchersTitle: 'Geschenkgutscheine',
-    vouchersDesc: 'Verschenken Sie das seltene Erlebnis, eine Boeing 737 selbst zu fliegen. Sofortige digitale Gutscheine von ₪50 bis ₪1.000 mit 12 Monaten Gültigkeit.',
+    vouchersDesc: 'Benannte Fluggutscheine (₪450–₪1.590) oder flexible digitale Geschenkkarten (₪50–₪1.000) — sofort per E-Mail zugestellt.',
     vouchersCta: 'Gutschein kaufen',
   },
   howItWorks: {
@@ -114,14 +114,14 @@ export const germanTranslations = {
     step2Title: 'Volle Kontrolle im Cockpit',
     step2Desc: 'Schubhebel nach vorn, Startlauf, manuelles Steuern durch die Wolken und präzises Aufsetzen auf der Landebahn.',
     step3Number: '03',
-    step3Title: 'Persönliches Missions-Debriefing',
-    step3Desc: 'Besprechen Sie Ihre Anflüge und Flugleistung gemeinsam mit Ihrem Kapitäns-Instruktor und reflektieren Sie Ihre Zeit am Steuer.',
+    step3Title: 'Kapitäns-Debriefing nach dem Flug',
+    step3Desc: 'Gehen Sie Anflüge, Landungen und Ihr Steuergefühl im Cockpit Punkt für Punkt mit Ihrem Kapitän durch und erhalten Sie klares Feedback für Ihren nächsten Flug.',
   },
   experiences: {
     badge: 'WÄHLEN SIE IHREN FLUG',
     title: 'Beliebte Simulator-Pakete',
     subtitle:
-      'Ob Sie zum ersten Mal fliegen möchten oder anspruchsvolle Airline-Anflüge trainieren – wir haben das passende Flugprofil für Sie.',
+      'Jeder Flug startet 1-zu-1 neben einem aktiven Verkehrspiloten — ohne Vorkenntnisse, mit einheitlichen Tagespreisen und bis zu 2 kostenlosen Cockpit-Gästen.',
     viewAll: 'Alle Pakete ansehen',
     all: 'Alle Pakete',
     recreational: 'Erlebnisflüge',
@@ -135,8 +135,8 @@ export const germanTranslations = {
     proBridgeBadge: 'BERUFSPILOTEN & AIRLINE-BEWERBER',
     proBridgeTitle: 'Suchen Sie eine Vorbereitung auf Airline-Assessments & Screenings?',
     proBridgeDesc:
-      'Professionelle Trainingspakete (60 PRO, 90 PRO, 120 PRO) mit aktiven Verkehrspiloten, Raw-Data-Checkride-Profilen und V1-Cut-Verfahren finden Sie ausschließlich in unserem ablenkungsfreien Assessment-Bereich.',
-    proBridgeButton: 'Zum Airline Assessment Center (/pro) →',
+      'Professionelle Trainingspakete (60 PRO, 90 PRO, 120 PRO) mit aktiven Verkehrspiloten, Raw-Data-Checkride-Profilen und V1-Cut-Verfahren finden Sie ausschließlich in unserem eigenen PRO-Assessment-Bereich.',
+    proBridgeButton: 'Zum PRO-Assessment-Center',
     minutesTime: 'MINUTEN COCKPIT-ZEIT',
     perFlight: '/ Flug',
     approxUsd: 'Ca.',
@@ -149,11 +149,11 @@ export const germanTranslations = {
     b2bTitle: 'Suchen Sie ein Leadership- & CRM-Teamevent?',
     b2bDesc:
       'Crew-Resource-Management-(CRM)-Workshops, Entscheidungen unter Zeitdruck und Teamsynchronisation in einem 1:1-Boeing-737-Cockpit.',
-    b2bButton: 'Business-Workshops entdecken',
-    giftTeaserBadge: 'AUF DER SUCHE NACH EINEM UNVERGESSLICHEN GESCHENK?',
-    giftTeaserTitle: 'Verschenken Sie das ultimative Flugerlebnis',
+    b2bButton: 'CRM-Workshops ansehen',
+    giftTeaserBadge: 'BOEING 737 MAX GESCHENK • TEL AVIV',
+    giftTeaserTitle: 'Schenken Sie den Kapitänssitz der Boeing 737 MAX',
     giftTeaserDesc:
-      'Sim Dream Geschenkgutscheine werden sofort per E-Mail mit personalisiertem Namen, Grußbotschaft und 12 Monaten Gültigkeit zugestellt.',
+      'Fluggutscheine und flexible Wertkarten für Tel Aviv — keine Vorkenntnisse nötig, freie Terminwahl für die beschenkte Person und sofortiger Versand per E-Mail.',
     customizeVoucher: 'Geschenkgutschein gestalten',
   },
   packages: {
@@ -161,15 +161,15 @@ export const germanTranslations = {
       title: 'Entdeckerflug — 30 Minuten Boeing 737 Erlebnis',
       badge: 'Discovery 30 Min. • ₪450',
       shortDesc:
-        'Eine geführte 30-Minuten-Mission in der Boeing 737 mit Start, manuellem Flug und Landung. Cockpit-, Wetter- oder Weltflughafen-Upgrades in Schritt 2.',
+        'Eine geführte 30-Minuten-Mission in der Boeing 737 mit Start, manuellem Flug und Landung. Cockpit-, Wetter- oder Weltflughafen-Upgrades bei der Buchung wählbar.',
       description:
-        'Nehmen Sie auf dem Kapitänssitz unserer Boeing 737 MAX im Maßstab 1:1 für eine komplette 30-minütige Entdeckermission Platz. Nach einer kompakten Einweisung starten Sie, fliegen eine Sichtflugroute von Hand und landen mit einem aktiven Verkehrspiloten an Ihrer Seite. In Schritt 2 können Sie Ihre Mission mit optionalen Upgrades erweitern.',
+        'Nehmen Sie auf dem Kapitänssitz unserer Boeing 737 MAX im Maßstab 1:1 für eine komplette 30-minütige Entdeckermission Platz. Nach einer kompakten Einweisung starten Sie, fliegen eine Sichtflugroute von Hand und landen mit einem aktiven Verkehrspiloten an Ihrer Seite. Bei der Buchung können Sie Ihre Mission mit optionalen Upgrades erweitern.',
       features: [
         '30 Minuten aktive Flugzeit als Pilot-in-Command',
         'Authentisches Boeing 737 MAX Cockpit-Erlebnis im Maßstab 1:1',
         'Geführter Start, Sichtnavigation und manuelle Landung',
         'Einweisung in die wichtigsten Steuerflächen und Sicherheit inklusive',
-        'Erweitern Sie Ihre Mission in Schritt 2 mit Cockpit- & Routen-Upgrades',
+        'Erweitern Sie Ihre Mission bei der Buchung mit Cockpit- & Routen-Upgrades',
         '1 Gast/Beobachter auf dem Cockpit-Jumpseat',
         '1-zu-1-Begleitung durch einen Verkehrspiloten als Instruktor',
       ],
@@ -208,7 +208,7 @@ export const germanTranslations = {
     },
     'pkg-grand-120': {
       title: 'Große Kapitäns-Odyssee (120 Min.)',
-      badge: 'Grand 120 Min. • 15% Preisvorteil',
+      badge: '2 Stunden Flaggschiff • 1–2 Piloten',
       shortDesc:
         'Volle 2-Stunden-Mission in der Boeing 737 mit bis zu 2 Weltflughafen-Trios oder Cockpit-Modulen, Live-Wetter & bis zu 2 kostenlosen Gästen.',
       description:
@@ -273,7 +273,7 @@ export const germanTranslations = {
     },
     'pkg-fear-of-flying-90': {
       title: 'Kurs zur Überwindung von Flugangst',
-      badge: 'Lebensverändernd',
+      badge: 'Ruhiges 1-zu-1 · 60 Min.',
       shortDesc:
         'Eine ruhige, stärkende Session mit einem erfahrenen Flugkapitän, um Geräusche, Turbulenzen und Flugsicherheit verständlich zu machen.',
       description:
@@ -484,14 +484,14 @@ export const germanTranslations = {
     honeypotLabel: 'Dieses Feld leer lassen',
   },
   vouchers: {
-    giftTeaserBadge: 'AUF DER SUCHE NACH EINEM UNVERGESSLICHEN GESCHENK?',
+    giftTeaserBadge: 'BOEING 737 MAX GESCHENK • TEL AVIV',
     giftTeaserTitle: 'Verschenken Sie das ultimative Flugerlebnis',
     giftTeaserDesc:
-      'Sim Dream Geschenkgutscheine werden sofort per E-Mail mit personalisiertem Namen, Grußbotschaft und 12 Monaten Gültigkeit zugestellt.',
+      '1:1-Boeing 737 MAX in Tel Aviv mit aktivem Verkehrspiloten an der Seite — keine Vorkenntnisse nötig, freie Terminwahl für die beschenkte Person und sofortiger E-Mail-Versand.',
     customizeVoucher: 'Geschenkgutschein gestalten',
     tier1Label: '30-Min.-Entdeckerflug',
     tier2Label: '60-Min.-Captain’s Command (Beliebt)',
-    tier3Label: '90-Min.-Ultimate Aviator (Prime-Time inklusive)',
+    tier3Label: '90 Min. — Kapitäns-Challenge',
     tier4Label: '120-Min.-Profi-Pilotenvorbereitung',
     selectTierTitle: '1. Gutscheinwert wählen',
     selectTierSubtitle: 'Wählen Sie ein Standard-Flugpaket',
@@ -513,7 +513,7 @@ export const germanTranslations = {
     senderPhonePlaceholder: '+972-54-123-4567',
     greetingLabel: 'Persönliche Grußbotschaft (max. 200 Zeichen)',
     defaultMessage:
-      'Alles Gute zum Geburtstag, Aviad! Viel Freude beim Steuern der Boeing 737 MAX in Tel Aviv!',
+      'Viel Freude am Kapitänssitz der Boeing 737 MAX in Tel Aviv — guten Flug!',
     livePreviewTitle: 'LIVE-VORSCHAU DER GESCHENK-BORDKARTE',
     officialVoucher: 'OFFIZIELLER SIM DREAM GESCHENKGUTSCHEIN',
     passenger: 'PASSAGIER',
@@ -526,17 +526,17 @@ export const germanTranslations = {
     proceedToPayment: 'Weiter zur sicheren Zahlung',
     processing: 'Gutschein wird erstellt...',
     securePaymentNotice:
-      'Sichere 256-Bit-SSL-Zahlung über Stripe. Der digitale Gutschein wird sofort nach Abschluss per E-Mail versendet.',
+      'SSL-verschlüsselter Checkout. Ihr digitaler Gutschein wird sofort nach Zahlungsbestätigung per E-Mail versendet.',
     formatSectionTitle: 'Wählen Sie Ihr Geschenkformat',
     formatSectionSubtitle:
       'Wählen Sie ein Flugerlebnis-Zertifikat (Bordkarte für eine bestimmte Mission) oder eine flexible Wert-Geschenkkarte (offenes ₪-Guthaben)',
     certOptionBadge: 'AM BELIEBTESTEN FÜR ÜBERRASCHUNGEN',
     certOptionTitle: 'Flugerlebnis-Geschenkzertifikat',
     certOptionDesc:
-      'Verschenken Sie ein benanntes Boeing 737 MAX Flugpaket als offizielles Bordkarten-Zertifikat – wahlweise ohne Preisangabe.',
+      'Verschenken Sie ein konkretes Boeing 737 MAX Flugpaket als personalisierte digitale Bordkarte — die beschenkte Person wählt ihr Wunschdatum selbst.',
     certOptionPerk1: 'Konkrete Flugmission & Dauer',
-    certOptionPerk2: 'Preis auf dem Zertifikat ausblendbar',
-    certOptionPerk3: 'Bis zu 2 kostenlose Cockpit-Gäste inklusive',
+    certOptionPerk2: 'Freie Terminwahl — keine Vorkenntnisse nötig',
+    certOptionPerk3: 'Bis zu 2 kostenlose Cockpit-Jumpseats (60 & 90 Min.)',
     cardOptionBadge: 'MAXIMALE FLEXIBILITÄT',
     cardOptionTitle: 'Flexible Wert-Geschenkkarte',
     cardOptionDesc:
@@ -545,7 +545,7 @@ export const germanTranslations = {
     cardOptionPerk2: 'Gültig für alle Pakete & Extras',
     cardOptionPerk3: 'Restguthaben über mehrere Sessions nutzbar',
     missionPackageLabel: 'FLUGMISSION',
-    observersIncluded: 'Bis zu 2 Cockpit-Gäste inklusive',
+    observersIncluded: 'Bis zu 2 Gäste inklusive',
     cardPresetsLabel: 'Geschenkkarten-Guthaben schnell wählen',
     cardPresetsSubtitle: 'Wählen Sie ein Guthaben (₪50–₪1.000); jeder Betrag hat eine eigene Kartenfarbe',
     popularBadge: 'Beliebt',
@@ -553,13 +553,13 @@ export const germanTranslations = {
     cardDetailsSubtitle: 'Empfänger- und Absenderdaten für die digitale Geschenkkarte',
     cardPreviewTitle: 'LIVE-VORSCHAU DER DIGITALEN GESCHENKKARTE',
     cardDesignLabel: 'Kartenfarbe wählen',
-    cardDesignSkyline: 'Skyline Blue',
-    cardDesignIvory: 'Ivory',
-    cardDesignMoonlight: 'Moonlight',
-    cardDesignAurora: 'Aurora',
-    cardDesignSunset: 'Sunset Copper',
-    cardDesignDusk: 'Dusk Gold',
-    cardDesignPearl: 'Pearl',
+    cardDesignSkyline: 'Skyline-Blau',
+    cardDesignIvory: 'Elfenbein',
+    cardDesignMoonlight: 'Mondlicht',
+    cardDesignAurora: 'Polarlicht',
+    cardDesignSunset: 'Kupfer-Abendrot',
+    cardDesignDusk: 'Abendgold',
+    cardDesignPearl: 'Perlmutt',
     officialGiftCard: 'SIM DREAM FLUGDECK GESCHENKKARTE',
     creditBalanceLabel: 'VERFÜGBARES FLUGGUTHABEN',
     cardRedeemableNote:
@@ -572,7 +572,7 @@ export const germanTranslations = {
     msgBirthday:
       'Alles Gute zum Geburtstag! Nimm auf dem Kapitänssitz der Boeing 737 MAX in Tel Aviv Platz – Startfreigabe erteilt!',
     msgAnniversary:
-      'Auf ein unvergessliches gemeinsames Abenteuer im Cockpit der Boeing 737 MAX! Bereit für unseren gemeinsamen Flug?',
+      'Auf unseren gemeinsamen Flug im Cockpit der Boeing 737 MAX in Tel Aviv — bereit für den Start?',
     msgGraduation:
       'Herzlichen Glückwunsch zu diesem Meilenstein! Zeit, 70 Tonnen Boeing 737 MAX vom Kapitänssitz aus zu kommandieren!',
     msgVip:
@@ -584,12 +584,12 @@ export const germanTranslations = {
     deliveryPrintDesc: 'Ideal, um die Überraschung bis zum großen Moment geheim zu halten',
     purchaseSuccessTitle: 'Geschenkbestellung eingegangen — Aktivierung läuft',
     purchaseSuccessDesc:
-      'Vielen Dank! Sobald Stripe die Zahlung bestätigt, werden Ihr offizieller Gutscheincode und Ihre Bordkarte sofort per E-Mail versendet.',
+      'Vielen Dank! Sobald die Zahlung bestätigt ist, werden Ihr Gutscheincode und Ihre digitale Bordkarte sofort per E-Mail versendet.',
     purchaseCancelledTitle: 'Checkout abgebrochen — Keine Belastung erfolgt',
     purchaseCancelledDesc:
       'Ihre Geschenkgestaltung bleibt unten bereit, falls Sie die Zahlung später abschließen möchten.',
     balanceCheckBadge: 'BEREITS EINEN GUTSCHEIN ERHALTEN?',
-    balanceCheckTitle: 'Guthaben von Zertifikat oder Geschenkkarte prüfen & einlösen',
+    balanceCheckTitle: 'Guthaben prüfen',
     balanceCheckDesc:
       'Geben Sie unten Ihren SD-VOUCH-Code ein, um Restguthaben und Gültigkeitsdatum zu prüfen und direkt zur Flugbuchung zu springen.',
     balanceInputLabel: 'Gutschein- oder Geschenkkartencode',
@@ -599,7 +599,7 @@ export const germanTranslations = {
     balanceAvailable: 'Verfügbares Guthaben',
     balanceInitial: 'Ursprünglicher Wert',
     balanceExpires: 'Gültig bis',
-    balanceBookNow: 'Flug mit diesem Code buchen →',
+    balanceBookNow: 'Flug mit diesem Code buchen',
   },
   contact: {
     badge: 'FLUGDISPOSITION & STANDORT • GERSHON SHATZ 36',
@@ -656,9 +656,9 @@ export const germanTranslations = {
     badge: 'FLUGDECK-FREIGABE',
     title: 'Bereit für das Kommando?',
     subtitle:
-      'Buchen Sie noch heute Ihre Boeing 737 MAX Cockpit-Session oder sichern Sie sich einen personalisierten Geschenkgutschein mit sofortigem digitalem Versand.',
-    bookFlight: 'Flugzeit reservieren',
-    buyVoucher: 'Geschenkgutschein kaufen',
+      'Buchen Sie Ihre Boeing 737 MAX Session in Tel Aviv ohne Vorkenntnisse — oder wählen Sie einen digitalen Gutschein mit sofortigem E-Mail-Versand.',
+    bookFlight: 'Flug buchen',
+    buyVoucher: 'Gutschein kaufen',
   },
   footer: {
     missionDesc:
