@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.45.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.45.0) — 2026-12-05
+
+#### Features
+
+- **home:** refine home art direction with split-stage hero and cleaner visual hierarchy (#479) (1f1c4d2)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.45.0).
+
 ### [v1.44.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.44.0) — 2026-12-05
 
 #### Features
