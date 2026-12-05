@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.0](https://github.com/hatan4ik/simdream-website/compare/v1.44.0...v1.45.0) (2026-12-05)
+
+
+### Features
+
+* **home:** refine home art direction with split-stage hero and cleaner visual hierarchy ([#479](https://github.com/hatan4ik/simdream-website/issues/479)) ([1f1c4d2](https://github.com/hatan4ik/simdream-website/commit/1f1c4d2c70f0310d58c5659f833a111cffdffe6d))
+
 ## [1.44.0](https://github.com/hatan4ik/simdream-website/compare/v1.43.1...v1.44.0) (2026-12-05)
 
 
