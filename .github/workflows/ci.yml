@@ -180,6 +180,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      pull-requests: read
     steps:
       # Fetch the complete graph so Gitleaks can inspect the exact event range
       # reliably. The separate historical audit owns all-history remediation.

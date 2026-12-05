@@ -1,7 +1,7 @@
 import { NOT_FOUND_COPY } from '@/components/not-found/not-found-copy';
 import { translations } from '@/lib/i18n/translations';
 import { expect, test } from './fixtures';
-import { activate, follow } from './pages/hydration';
+import { activate, follow, waitUntilPageHydrated } from './pages/hydration';
 
 const PRIMARY_NAV = [
   { link: 'Flight Experiences', path: '/experiences', heading: 'Popular Simulator Packages' },
@@ -157,6 +157,7 @@ test.describe('primary navigation', () => {
     // iPad Air portrait: wider than the drawer breakpoint, narrower than the inline links.
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.goto('/');
+    await waitUntilPageHydrated(page);
 
     const contactLink = chrome.navbar.getByRole('link', { name: 'Location & Contact' });
     const menuButton = chrome.navbar.getByRole('button', { name: /menu/i });
