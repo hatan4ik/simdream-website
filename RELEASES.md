@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.42.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.4) — 2026-12-05
+
+#### Bug Fixes
+
+- apply Round-10 ponytail-audit fixes (#1-#20), sync lockfile and docs (#461) (0011716)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.4).
+
 ### [v1.42.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.42.3) — 2026-12-05
 
 #### Bug Fixes
