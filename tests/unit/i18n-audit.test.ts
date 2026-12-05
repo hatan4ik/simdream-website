@@ -428,3 +428,111 @@ describe('member area localization ratchet', () => {
     expect(memberSources.flatMap(hardCodedDisplayText)).toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Linguistic quality, Hebrew prefix-hyphen & truthfulness guards
+// (distilled from .agents/skills/simdream-copy-i18n)
+// ---------------------------------------------------------------------------
+
+/**
+ * Matches an unhyphenated single-letter Hebrew prefix (ב/ל/מ/ה/כ/ו/ש) stuck directly onto
+ * an ASCII uppercase acronym or digit (e.g. `ב737`, `הILS`, `ל90` instead of `ב-737`, `ה-ILS`, `ל-90`).
+ */
+const UNHYPHENATED_HEBREW_PREFIX = /(?:^|[\s(«"׳״])([בלמהוכש])(?=[A-Z0-9₪])/g;
+
+/** High-confidence AI-slop clichés and machine-translated aviation errors banned per locale. */
+const BANNED_COPY_PHRASES: Readonly<Partial<Record<Language, readonly RegExp[]>>> = {
+  he: [
+    /לפרוש כנפיים אל עבר האופק/,
+    /בעידן של היום/,
+    /מושב הנהג/,
+  ],
+  en: [
+    /\bunleash your dreams\b/i,
+    /\bembark on an unforgettable journey\b/i,
+    /\bgame-changer\b/i,
+    /\bdriver['’]s seat\b/i,
+  ],
+  ru: [
+    /погрузитесь в незабываемую атмосферу/i,
+    /водительское кресло/i,
+  ],
+  fr: [
+    /siège (?:du )?conducteur/i,
+    /embarquez pour un voyage inoubliable/i,
+  ],
+  ar: [
+    /مقعد السائق/,
+    /انطلق في رحلة لا تُنسى/,
+  ],
+  es: [
+    /asiento del conductor/i,
+    /embárcate en un viaje inolvidable/i,
+  ],
+  de: [
+    /\bfahrersitz\b/i,
+    /tauchen sie ein in ein unvergessliches erlebnis/i,
+  ],
+};
+
+/** Affirmative false promises banned in customer-facing copy (AGENTS.md §2 & brand-context.md). */
+const FORBIDDEN_AFFIRMATIVE_CLAIMS: readonly RegExp[] = [
+  /\bcounts? toward(?:s)? (?:your )?pilot licen[cs]e\b/i,
+  /\bofficial logbook stamp\b/i,
+  /\bguaranteed (?:cure|airline job|pass)\b/i,
+  /ריפוי מובטח/,
+  /חותמת לוגבוק/,
+  /רשיון טיס מובטח/,
+];
+
+/** Eastern Arabic-Indic digits (٠-٩) banned in Arabic UI copy (must use Western Latin 0-9 / ar-u-nu-latn). */
+const EASTERN_ARABIC_DIGITS = /[٠-٩]/;
+
+function findUnhyphenatedHebrewPrefixes(text: string): string[] {
+  const matches: string[] = [];
+  for (const match of text.matchAll(UNHYPHENATED_HEBREW_PREFIX)) {
+    matches.push(match[0].trim());
+  }
+  return matches;
+}
+
+describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', () => {
+  it('detects unhyphenated Hebrew prefixes before Latin codes/digits while allowing hyphenated forms', () => {
+    expect(findUnhyphenatedHebrewPrefixes('טיסה ב737 MAX או בILS ל90 דקות מ₪450')).toEqual(['ב', 'ב', 'ל', 'מ']);
+    expect(findUnhyphenatedHebrewPrefixes('טיסה ב-737 MAX או ב-ILS ל-90 דקות מ-₪450')).toEqual([]);
+  });
+
+  it('keeps Hebrew dictionary and catalog copy free of unhyphenated prefixes before Latin codes or digits', () => {
+    const violations = allCopy('he')
+      .map(([keyPath, text]) => ({ keyPath, hits: findUnhyphenatedHebrewPrefixes(text), text }))
+      .filter(({ hits }) => hits.length > 0)
+      .map(({ keyPath, hits, text }) => `${keyPath}: unhyphenated prefix [${hits.join(', ')}] in ${JSON.stringify(text)}`);
+    expect(violations).toEqual([]);
+  });
+
+  it.each(CODES)('keeps %s dictionary and catalog copy free of banned AI-slop and mistranslated aviation terms', (code) => {
+    const patterns = BANNED_COPY_PHRASES[code] ?? [];
+    const violations = allCopy(code).flatMap(([keyPath, text]) =>
+      patterns
+        .filter((pattern) => pattern.test(text))
+        .map((pattern) => `${keyPath}: matched ${pattern} in ${JSON.stringify(text)}`)
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it.each(CODES)('keeps %s dictionary and catalog copy free of forbidden affirmative claims', (code) => {
+    const violations = allCopy(code).flatMap(([keyPath, text]) =>
+      FORBIDDEN_AFFIRMATIVE_CLAIMS
+        .filter((pattern) => pattern.test(text))
+        .map((pattern) => `${keyPath}: matched ${pattern} in ${JSON.stringify(text)}`)
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it('uses Western Latin digits (0-9) instead of Eastern Arabic-Indic digits in Arabic copy', () => {
+    const violations = allCopy('ar')
+      .filter(([, text]) => EASTERN_ARABIC_DIGITS.test(text))
+      .map(([keyPath, text]) => `${keyPath}: Eastern Arabic-Indic digit in ${JSON.stringify(text)}`);
+    expect(violations).toEqual([]);
+  });
+});

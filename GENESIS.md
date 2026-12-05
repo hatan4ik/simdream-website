@@ -5,7 +5,7 @@ The **single canonical architecture and reconstruction document** for this repos
 - **Phase 1, codebase analysis**: what the system is, how it is built, and why.
 - **Phase 2, the Genesis Prompt**: a self-contained prompt that instructs an AI coding agent to rebuild this exact system from scratch.
 
-<!-- GENESIS-SOURCE-FINGERPRINT: sha256:6abb425482dc69c03a1fc026c34a4cca1bb86a472044249f4a01819239a47e08 -->
+<!-- GENESIS-SOURCE-FINGERPRINT: sha256:46319a7ea825d7c3cc3afdf43d9ef930abe6628de5f61051c5affda7e81c2912 -->
 
 ## Verification contract
 
@@ -476,7 +476,7 @@ types/index.ts
 proxy.ts                          # CSP nonce, /api & /<lang>/api exclusions, secondary locale-prefix rewrites, preview headers
 public/brand/                     # official logo assets; theme-bootstrap.js; llms.txt (generated, see scripts/generate-llms-txt.ts); data/i18n/*.json; data/blog-posts.json
 tests/  unit/ integration/ security/ reliability/ e2e/ a11y/ usability/ security-web/ resilience/ visual/ load/ perf/ support/
-scripts/ test-all.ts run-sandboxed.ts with-server.ts update-visual-baselines.sh check-genesis-coverage.ts generate-i18n-bundles.ts generate-llms-txt.ts refresh-google-rating.mjs setup-google-places-key.sh verify-staging-purchases.mjs verify-staging-content.mjs staging-suites/ (shared.mjs live-api-and-routes.mjs baseline-purchases.mjs expanded-matrix.mjs multilang-addons-times.mjs) booking-qa/ prepare-opennext-for-wix.mjs prepare-wix-worker.mjs wix-worker-guards.mjs check-wix-benefit-pools.ts check-wix-blog-languages.ts release-ledger.ts session-status.mjs wix-provision.ts wix-readiness.ts wix-smoke.ts migrate-wix-blog.ts
+scripts/ test-all.ts run-sandboxed.ts with-server.ts update-visual-baselines.sh check-genesis-coverage.ts generate-i18n-bundles.ts generate-llms-txt.ts sync-agent-configs.ts refresh-google-rating.mjs setup-google-places-key.sh verify-staging-purchases.mjs verify-staging-content.mjs staging-suites/ (shared.mjs live-api-and-routes.mjs baseline-purchases.mjs expanded-matrix.mjs multilang-addons-times.mjs) booking-qa/ prepare-opennext-for-wix.mjs prepare-wix-worker.mjs wix-worker-guards.mjs check-wix-benefit-pools.ts check-wix-blog-languages.ts release-ledger.ts session-status.mjs wix-provision.ts wix-readiness.ts wix-smoke.ts migrate-wix-blog.ts
 .github/workflows/ ci.yml codeql.yml pr-mergeability.yml enable-trusted-automerge.yml security-history-audit.yml release-please.yml wix-release.yml wix-rollback.yml nightly.yml (OWASP ZAP baseline) google-rating-refresh.yml (weekly Places API (New) rating PR)
 AGENTS.md  ARCHITECTURE.md  README.md  TESTING.md  KANTOROVICH_SCHEDULER_SPEC.md
 ```

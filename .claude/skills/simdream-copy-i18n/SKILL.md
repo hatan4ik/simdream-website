@@ -1,0 +1,67 @@
+---
+name: simdream-copy-i18n
+description: >-
+  Write, edit, or humanize SimDream customer-facing copy across all 7 locales
+  (he, en, ru, fr, ar, es, de) with Boeing 737 MAX domain accuracy, route-gated
+  voice registers, RTL/Bidi isolation, fact-locking, anti-AI-slop guardrails,
+  and SimDream's true TS-to-JSON i18n build pipeline. Use whenever updating
+  translations, marketing copy, booking instructions, legal text, or localized
+  components.
+---
+
+# SimDream 7-Language Copy, Semantics & Humanization Hub
+
+`AGENTS.md` is the master contract. Load **only** the reference sheet(s) matching the route and locale you are editing so context stays lean.
+
+## 1. Progressive-Disclosure Router (Load Only What Fits Your Task)
+
+| Task / Route / Locale | Load Reference |
+| :--- | :--- |
+| Facts, prices, durations, policies, personas, forbidden claims | `references/brand-context.md` |
+| Multi-pass polish & conversion editing (headlines, cards, CTAs) | `references/editing-sweeps.md` |
+| **Hebrew (`he`)** marketing, gift, home, Fear of Flying, offers, loyalty | `references/hebrew-marketing.md` |
+| **Hebrew (`he`)** operational: `/pro`, `/book`, `/ground-school`, `/rules`, `/privacy-policy`, UI errors | `references/hebrew-operational-ste.md` |
+| **English (`en`)** humanization & register | `references/locales/en.md` |
+| **Russian (`ru`)** humanization, register & aviation terms | `references/locales/ru.md` |
+| **French (`fr`)** humanization & register | `references/locales/fr.md` |
+| **Arabic (`ar`)** humanization, RTL/Bidi & Latin digits (`ar-u-nu-latn`) | `references/locales/ar.md` |
+| **Spanish (`es`)** humanization & register | `references/locales/es.md` |
+| **German (`de`)** humanization & register | `references/locales/de.md` |
+
+> **Hard separation:** Never apply `hebrew-operational-ste.md` to marketing/gift pages, and never let marketing hype bleed into `/pro`, `/book`, `/rules`, or error copy.
+
+## 2. True Source-of-Truth Pipeline (Never Hand-Edit Generated JSON)
+
+- **Main dictionary**: edit `lib/i18n/translations.ts` (`en`, `he`, `ru`, `fr`, `ar`, `es`) and `lib/i18n/de.ts` (`de`), then regenerate static bundles:
+  ```bash
+  npx tsx scripts/generate-i18n-bundles.ts
+  ```
+- **NEVER hand-edit `public/data/i18n/*.json`** — SSR reads TypeScript directly while client locale switches fetch generated JSON. Hand-editing JSON causes SSR/client drift and fails `tests/unit/audit-fixes-1-to-20.test.ts` (#17).
+- **Scoped 7-locale modules**: check whether copy lives in a feature module rather than `translations.ts` (`lib/data/subscription-passes.ts`, `lib/data/subscription-page-copy.ts`, `lib/data/experience-routes.ts`, `lib/data/on-request-route-index.ts`, `lib/offers/copy/*`, `lib/discounts/birthday/copy.ts`, `lib/legal/content/*`, `lib/refund/copy/*`, `lib/contact/preset-localizations.ts`, `lib/i18n/{booking-blueprint-copy,calendar-presentation,wix-subscription-booking-copy}.ts`, `lib/scheduler/package-selector-copy.ts`, `components/**/*copy*.ts`).
+- **Fact-Lock Gate**: never invent or retype prices, durations, percentages, operating hours, or phone numbers from memory. Read `references/brand-context.md` and verify live values in `lib/catalog/flight-catalog.ts`, `lib/data/subscription-passes.ts`, `lib/catalog/gift-card-designs.ts`, `lib/config/facility-info.ts`, `lib/discounts/birthday/constants.ts`, and `lib/legal/policy-constants.ts`.
+- **Parity & placeholder guard**: preserve every `{placeholder}` token verbatim and keep all 7 locales (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) in lockstep (`LocalizedRecord<T>`). Never renumber `/rules` clauses (`1–15`).
+
+## 3. Canonical 7-Locale Boeing 737 MAX Glossary
+
+Keep international ICAO/Boeing abbreviations in uppercase Latin (`737 MAX`, `LEAP-1B`, `LLBG`, `VHHX`, `VQPR`, `LOWI`, `ILS`, `RNAV`, `METAR`, `VFR`, `IFR`, `QRH`, `CRM`, `SOP`, `FMC`, `CDU`) in every locale. Never machine-translate "Captain's seat" as "driver's seat".
+
+| Concept | `he` | `en` | `ru` | `fr` | `ar` | `es` | `de` |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Left / Captain's seat | `מושב הקברניט` | `Captain's seat` | `кресло командира (КВС)` | `siège du commandant` | `مقعد القبطان` | `asiento del comandante` | `Kapitänssitz` |
+| Instructor / FO | `מדריך טיסה / קצין ראשון` | `airline captain / First Officer` | `инструктор / второй пилот` | `commandant instructeur` | `قبطان مدرب / ضابط أول` | `comandante instructor` | `Flugkapitän / Erster Offizier` |
+| Cockpit jumpseat | `מושב משקיף בתא הטייס` | `cockpit jumpseat` | `откидное кресло в кабине` | `siège observateur (jumpseat)` | `مقعد المراقب في القمرة` | `asiento de observador (jumpseat)` | `Cockpit-Jumpseat` |
+| Cold & Dark startup | `התנעה קרה (Cold & Dark)` | `Cold & Dark startup` | `запуск из Cold & Dark` | `démarrage Cold & Dark` | `تشغيل Cold & Dark` | `arranque Cold & Dark` | `Cold & Dark-Start` |
+| Raw Data flight | `טיסה ידנית (Raw Data)` | `Raw Data manual flight` | `ручное пилотирование (Raw Data)` | `vol manuel (Raw Data)` | `طيران يدوي (Raw Data)` | `vuelo manual (Raw Data)` | `Manueller Flug (Raw Data)` |
+
+## 4. Bidirectional (RTL / LTR) & Numerals (`he`, `ar`)
+
+- Wrap mixed Latin/numeric aviation designations, times, prices, and phone numbers in `<bdi dir="ltr">` (`737 MAX`, `LLBG`, `ILS`, `10:00–18:00`, `₪690`, `055-507-1307`).
+- In Hebrew, always hyphenate prefixes attached to Latin words or digits (`ב-737 MAX`, `ב-ILS`, `ל-90 דקות` — never `ב737` or `הILS`).
+- In Arabic, always use Western Latin digits (`0–9`, `ar-u-nu-latn`), never Eastern Arabic-Indic digits (`٠–٩`), for aviation telemetry, times, prices, and review counts.
+- Keep directional arrows logical (mirrored per `isRTL`); never flip the brand logo.
+
+## 5. Verification Gate (Run Before Calling Any Copy Edit Done)
+
+1. `npx tsx scripts/generate-i18n-bundles.ts` (whenever `translations.ts` or `de.ts` changed).
+2. `npx vitest run tests/unit/i18n-audit.test.ts tests/unit/home-readouts-copy.test.ts`
+3. `npm run test:quick` (and `npm run docs:verify` if any file in `app/`, `components/`, `lib/`, `scripts/` changed).

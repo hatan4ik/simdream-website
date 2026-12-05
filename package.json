@@ -16,6 +16,8 @@
     "docs:verify": "tsx scripts/check-genesis-coverage.ts --require GENESIS.md",
     "docs:genesis": "npm run docs:verify",
     "docs:genesis:stamp": "tsx scripts/check-genesis-coverage.ts --stamp GENESIS.md",
+    "agents:sync": "tsx scripts/sync-agent-configs.ts",
+    "agents:verify": "tsx scripts/sync-agent-configs.ts --check",
     "releases:generate": "tsx scripts/release-ledger.ts",
     "releases:verify": "tsx scripts/release-ledger.ts --check",
     "llms:generate": "tsx scripts/generate-llms-txt.ts",
