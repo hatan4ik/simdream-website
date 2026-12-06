@@ -84,6 +84,50 @@ test('llms.txt is served from the generated file', async ({ request }) => {
   const body = await response.text();
   expect(body).toContain('- **Sunday – Saturday (every day)**: 09:00 – 24:00');
   expect(body).toContain('Google Rating (last known)');
+  expect(body).toContain('## Multilingual Website Structure (7 Languages)');
+  expect(body).toContain('## Direct-Answer FAQ & Disambiguation for AI Assistants');
   expect(body).toContain('https://www.simdream.co.il/fear-of-flying');
   expect(body).toContain(blogPostPath(post.slug));
+});
+
+test.describe('7-language core page SSR metadata, hreflang, OG images & sitemap', () => {
+  const cases = [
+    { path: '/', canonical: 'https://www.simdream.co.il', titlePattern: /[\u0590-\u05FF]/, ogLocale: 'he_IL' },
+    { path: '/en/experiences', canonical: 'https://www.simdream.co.il/en/experiences', titlePattern: /Flight Simulator Packages/i, ogLocale: 'en_US' },
+    { path: '/ru/vouchers', canonical: 'https://www.simdream.co.il/ru/vouchers', titlePattern: /[\u0400-\u04FF]/, ogLocale: 'ru_RU' },
+    { path: '/ar/about', canonical: 'https://www.simdream.co.il/ar/about', titlePattern: /[\u0600-\u06FF]/, ogLocale: 'ar_IL' },
+  ] as const;
+
+  for (const c of cases) {
+    test(`${c.path} serves localized title, self-referencing canonical, 7 hreflang alternates and og:image`, async ({ request }) => {
+      const response = await request.get(c.path);
+      expect(response.status(), c.path).toBe(200);
+      const html = await response.text();
+      const title = /<title>([^<]+)<\/title>/.exec(html)?.[1] ?? '';
+      expect(title, c.path).toMatch(c.titlePattern);
+      expect(html).toContain(`<link rel="canonical" href="${c.canonical}"/>`);
+      for (const hreflang of ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de', 'x-default']) {
+        expect(html, `${c.path} hreflang=${hreflang}`).toContain(`hrefLang="${hreflang}"`);
+      }
+      expect(html).toContain(`property="og:locale" content="${c.ogLocale}"`);
+      expect(html).toContain('property="og:image" content="https://www.simdream.co.il/media/cockpit/');
+    });
+  }
+
+  test('sitemap.xml publishes localized core pages across all 7 languages', async ({ request }) => {
+    const response = await request.get('/sitemap.xml');
+    expect(response.status()).toBe(200);
+    const xml = await response.text();
+    for (const url of [
+      'https://www.simdream.co.il',
+      'https://www.simdream.co.il/en',
+      'https://www.simdream.co.il/ru/experiences',
+      'https://www.simdream.co.il/fr/vouchers',
+      'https://www.simdream.co.il/ar/about',
+      'https://www.simdream.co.il/es/book',
+      'https://www.simdream.co.il/de/offers',
+    ]) {
+      expect(xml, url).toContain(`<loc>${url}</loc>`);
+    }
+  });
 });

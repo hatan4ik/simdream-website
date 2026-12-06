@@ -1,17 +1,21 @@
 import { FACILITY_INFO, ROUTE_ORIGIN_PRESETS } from '@/lib/config/facility-info';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import type { Language } from '@/lib/i18n/languages';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
-import type { Language } from '@/lib/i18n/translations';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { SimulatorPackage } from '@/types';
+import { siteUrl } from './site-routes';
+import { MULTILINGUAL_ALTERNATE_NAMES, STRUCTURED_DATA_COPY } from './structured-data-copy';
 
 /**
  * Schema.org JSON-LD builders (AGENTS.md §8).
  *
  * Every fact a search engine or an AI assistant can quote from here is derived from an
  * authoritative registry: prices from `SIMULATOR_PACKAGES`, hours, address, contact and
- * social profiles from `FACILITY_INFO`, languages from `LANGUAGE_CODES` (pinned to `LANGUAGES`; see `lib/i18n/language-preference.ts`). Nothing in this file
- * repeats a price, an hour or a rating by hand, and `tests/unit/seo-integrity.test.ts`
- * compares the emitted graph with those registries.
+ * social profiles from `FACILITY_INFO`, languages from `LANGUAGE_CODES` (pinned to `LANGUAGES`;
+ * see `lib/i18n/language-preference.ts`). Nothing in this file repeats a price, an hour or a
+ * rating by hand, and `tests/unit/seo-integrity.test.ts` compares the emitted graph with those
+ * registries.
  */
 
 export const SITE_NAME = 'Sim Dream Israel | Boeing 737 Flight Simulator Tel Aviv';
@@ -44,7 +48,7 @@ export function schemaClosingTime(close: string): string {
   return close === '24:00' ? '23:59' : close;
 }
 
-/** BCP-47 tags for the six interface languages as spoken in Israel (`he-IL`, `en-IL`, …). */
+/** BCP-47 tags for all seven interface languages as spoken in Israel (`he-IL`, `en-IL`, …). */
 export function siteLanguageTags(): string[] {
   return LANGUAGE_CODES.map((code) => `${code}-IL`);
 }
@@ -71,7 +75,11 @@ export interface OfferSchema {
   url: string;
 }
 
-export function packageOffer(pkg: SimulatorPackage, baseUrl: string = FACILITY_INFO.primaryDomain): OfferSchema {
+export function packageOffer(
+  pkg: SimulatorPackage,
+  baseUrl: string = FACILITY_INFO.primaryDomain,
+  language: Language = 'he'
+): OfferSchema {
   return {
     '@type': 'Offer',
     name: pkg.title,
@@ -79,7 +87,7 @@ export function packageOffer(pkg: SimulatorPackage, baseUrl: string = FACILITY_I
     price: String(pkg.priceIls),
     priceCurrency: 'ILS',
     availability: 'https://schema.org/InStock',
-    url: `${baseUrl}/book?package=${pkg.slug}`,
+    url: siteUrl(baseUrl, localizeInternalHref(`/book?package=${pkg.slug}`, language)),
   };
 }
 
@@ -98,11 +106,17 @@ function walkingMinutesFrom(presetId: string): number {
 
 /**
  * The site-wide knowledge graph rendered in the root layout: the local business, its
- * offer catalogues and the WebSite node. It deliberately carries no FAQPage: FAQ markup
- * belongs next to a visible FAQ (`buildFaqPageStructuredData`), never on every route.
+ * offer catalogues and the WebSite node, localized to the active request language.
+ * It deliberately carries no FAQPage (FAQ markup belongs next to a visible FAQ via
+ * `buildFaqPageStructuredData`) and no self-serving `aggregateRating` (AGENTS.md §8).
  */
-export function buildSiteStructuredData(baseUrl: string = FACILITY_INFO.primaryDomain) {
+export function buildSiteStructuredData(
+  baseUrl: string = FACILITY_INFO.primaryDomain,
+  language: Language = 'en'
+) {
   const { requirements, hours } = FACILITY_INFO;
+  const copy = STRUCTURED_DATA_COPY[language] ?? STRUCTURED_DATA_COPY.en;
+  const languageTags = siteLanguageTags();
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -110,25 +124,29 @@ export function buildSiteStructuredData(baseUrl: string = FACILITY_INFO.primaryD
         '@type': ['LocalBusiness', 'SportsActivityLocation', 'EntertainmentBusiness', 'TouristAttraction'],
         '@id': `${baseUrl}/#localbusiness`,
         name: LOCAL_BUSINESS_NAME,
-        alternateName: [
-          'Sim Dream LTD',
-          FACILITY_INFO.legalNameEn,
-          'סימדרים ישראל - סימולטור טיסה בואינג 737',
-          FACILITY_INFO.legalNameHe,
-        ],
+        alternateName: [...MULTILINGUAL_ALTERNATE_NAMES],
         legalName: FACILITY_INFO.legalNameEn,
         taxID: FACILITY_INFO.companyRegistrationNumber,
         identifier: FACILITY_INFO.companyRegistrationNumber,
         url: baseUrl,
+        logo: `${baseUrl}/brand/simdream-logo.png`,
+        image: [
+          `${baseUrl}/media/cockpit/alpine-approach.webp`,
+          `${baseUrl}/media/cockpit/captain-mentorship.webp`,
+          `${baseUrl}/media/cockpit/captain-seat-daylight.webp`,
+        ],
         sameAs: sameAsProfiles(),
         telephone: FACILITY_INFO.contact.phoneInternational,
         email: FACILITY_INFO.contact.email,
         priceRange: packagePriceRange(),
         currenciesAccepted: 'ILS, USD, EUR',
         paymentAccepted: 'Credit Card, Apple Pay, Google Pay, Bit, Gift Voucher',
-        description:
-          `Experience flying a 1:1 scale Boeing 737 cockpit in central Tel Aviv (${FACILITY_INFO.address.streetEn}) alongside certified commercial pilot instructors. ` +
-          `Suitable for ages ${requirements.minimumAgeYears}+, first-time flyers, families, aviation enthusiasts, unforgettable gifts, and fear-of-flying support.`,
+        knowsLanguage: languageTags,
+        areaServed: [
+          { '@type': 'City', name: 'Tel Aviv-Yafo' },
+          { '@type': 'Country', name: 'Israel' },
+        ],
+        description: copy.businessDescription,
         address: POSTAL_ADDRESS,
         geo: {
           '@type': 'GeoCoordinates',
@@ -169,14 +187,15 @@ export function buildSiteStructuredData(baseUrl: string = FACILITY_INFO.primaryD
         hasOfferCatalog: [
           {
             '@type': 'OfferCatalog',
-            name: 'Boeing 737 Flight Simulator Packages',
-            itemListElement: CONSUMER_OFFER_PACKAGES.map((pkg) => packageOffer(pkg, baseUrl)),
+            name: copy.consumerCatalogName,
+            url: siteUrl(baseUrl, localizeInternalHref('/experiences', language)),
+            itemListElement: CONSUMER_OFFER_PACKAGES.map((pkg) => packageOffer(pkg, baseUrl, language)),
           },
           {
             '@type': 'OfferCatalog',
-            name: 'Airline Interview & Assessment Preparation (PRO)',
-            url: `${baseUrl}/pro`,
-            itemListElement: PROFESSIONAL_OFFER_PACKAGES.map((pkg) => packageOffer(pkg, baseUrl)),
+            name: copy.proCatalogName,
+            url: siteUrl(baseUrl, localizeInternalHref('/pro', language)),
+            itemListElement: PROFESSIONAL_OFFER_PACKAGES.map((pkg) => packageOffer(pkg, baseUrl, language)),
           },
         ],
       },
@@ -184,8 +203,8 @@ export function buildSiteStructuredData(baseUrl: string = FACILITY_INFO.primaryD
         '@type': 'WebSite',
         '@id': `${baseUrl}/#website`,
         url: baseUrl,
-        name: SITE_NAME,
-        inLanguage: siteLanguageTags(),
+        name: copy.websiteName,
+        inLanguage: languageTags,
         publisher: {
           '@id': `${baseUrl}/#localbusiness`,
         },

@@ -13,19 +13,25 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { SkipLink } from '@/components/layout/SkipLink';
 import { ConsentManager } from '@/components/consent';
-import { buildPageMetadata } from '@/lib/seo/seo-config';
+import { buildLocalizedPageMetadata } from '@/lib/seo/request-locale';
 import { StructuredDataJsonLd } from '@/components/seo/StructuredDataJsonLd';
 
-export const metadata: Metadata = {
-  ...buildPageMetadata('home'),
-  // iOS Home Screen: opens as a web app with the name below. The opaque 180px tile is
-  // app/apple-icon.png; the status bar stays the system one (no top inset to manage).
-  appleWebApp: { capable: true, title: 'Sim Dream', statusBarStyle: 'default' },
-  // Next renders `capable` as the standard mobile-web-app-capable tag only; Safari also reads the
-  // apple- prefixed one (and needs it before any startup image is ever added).
-  other: { 'apple-mobile-web-app-capable': 'yes' },
-  formatDetection: { telephone: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const base = await buildLocalizedPageMetadata('home');
+  return {
+    ...base,
+    // iOS Home Screen: opens as a web app with the name below. The opaque 180px tile is
+    // app/apple-icon.png; the status bar stays the system one (no top inset to manage).
+    appleWebApp: { capable: true, title: 'Sim Dream', statusBarStyle: 'default' },
+    // Next renders `capable` as the standard mobile-web-app-capable tag only; Safari also reads the
+    // apple- prefixed one (and needs it before any startup image is ever added).
+    other: {
+      ...(base.other as Record<string, string | number | (string | number)[]>),
+      'apple-mobile-web-app-capable': 'yes',
+    },
+    formatDetection: { telephone: false },
+  };
+}
 
 // viewport-fit=cover lets the page reach the notch edges; globals.css pads the safe areas.
 // No maximum-scale or user-scalable=no: pinch zoom must keep working (WCAG 1.4.4).
@@ -66,7 +72,7 @@ export default async function RootLayout({
   return (
     <html lang={initialLanguage} dir={languageDirection(initialLanguage)} data-ui="brand" className="scroll-smooth" suppressHydrationWarning>
       <head>
-        <StructuredDataJsonLd nonce={nonce} />
+        <StructuredDataJsonLd nonce={nonce} language={initialLanguage} />
         {noIndexPreview && (
           <>
             <meta name="robots" content="noindex, nofollow, noarchive" />

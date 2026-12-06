@@ -1,9 +1,11 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { buildPageMetadata } from '@/lib/seo/seo-config';
+import { buildLocalizedPageMetadata } from '@/lib/seo/request-locale';
 import { ProSessionsView } from '@/components/pro/ProSessionsView';
 
-export const metadata: Metadata = buildPageMetadata('pro');
+export async function generateMetadata(): Promise<Metadata> {
+  return buildLocalizedPageMetadata('pro');
+}
 
 export default function ProPage() {
   return <ProSessionsView />;

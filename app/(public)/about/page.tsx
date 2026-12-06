@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { AboutExperienceView } from '@/components/about/AboutExperienceView';
-import { buildPageMetadata } from '@/lib/seo/seo-config';
+import { buildLocalizedPageMetadata } from '@/lib/seo/request-locale';
 
-export const metadata: Metadata = buildPageMetadata('about');
+export async function generateMetadata(): Promise<Metadata> {
+  return buildLocalizedPageMetadata('about');
+}
 
 export default function AboutPage() {
   return <AboutExperienceView />;

@@ -5,13 +5,15 @@ import sitemap from '@/app/sitemap';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import { BLOG_SEO_LANGS } from '@/lib/data/blog-seo';
-import { PUBLIC_SITE_ROUTES, blogPostPath } from '@/lib/seo/site-routes';
+import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
 import { REPO_ROOT } from './_support/source';
 
 /**
- * Every public page is either in the sitemap or deliberately kept out of the index, and the
- * sitemap never advertises a page that is noindex, a redirect, or missing. The 39 blog
- * articles are expanded from the corpus, so the dynamic `/post/[slug]` route is covered too.
+ * Every public page is either in the sitemap (in all 7 languages) or deliberately kept out
+ * of the index, and the sitemap never advertises a page that is noindex, a redirect, or
+ * missing. The 39 blog articles are expanded across all 7 languages from the corpus.
  */
 
 const APP = path.join(REPO_ROOT, 'app');
@@ -60,7 +62,7 @@ function describePage(file: string): PageFile {
 const publicPages = [path.join(APP, 'page.tsx'), ...pageFiles(PUBLIC_GROUP)].map(describePage);
 const posts = getAllBlogPosts();
 
-/** Static pages plus the dynamic article route expanded to all 6-language short canonical URLs. */
+/** Static pages and the dynamic article route expanded across all 7 canonical URLs. */
 function expand(page: PageFile): PageFile[] {
   if (page.route === '/post/[...segments]') {
     return BLOG_SEO_LANGS.flatMap((lang) =>
@@ -68,11 +70,16 @@ function expand(page: PageFile): PageFile[] {
     );
   }
   if (page.route.includes('[')) throw new Error(`Teach route-coverage.test.ts how to expand ${page.route}`);
-  return [page];
+  if (page.noindex || page.redirect) return [page];
+  return LANGUAGE_CODES.map((lang) => ({
+    ...page,
+    route: localizeInternalHref(page.route, lang),
+  }));
 }
 
+const sitemapEntries = sitemap();
 const indexablePages = publicPages.flatMap(expand);
-const sitemapPaths = sitemap().map((entry) => {
+const sitemapPaths = sitemapEntries.map((entry) => {
   expect(entry.url.startsWith(BASE_URL)).toBe(true);
   return entry.url.slice(BASE_URL.length) || '/';
 });
@@ -85,7 +92,7 @@ describe('public route coverage: sitemap vs app/(public)', () => {
     expect(posts).toHaveLength(39);
   });
 
-  it('lists every public page in the sitemap unless it is explicitly noindex or a redirect', () => {
+  it('lists every public page in all 7 languages unless it is explicitly noindex or a redirect', () => {
     const set = new Set(sitemapPaths);
     const uncovered = indexablePages.filter((page) => !page.noindex && !page.redirect && !set.has(page.route));
     expect(uncovered.map((page) => `${page.route} (${page.file})`)).toEqual([]);
@@ -103,12 +110,24 @@ describe('public route coverage: sitemap vs app/(public)', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('contains every static route of the shared registry exactly once, and no duplicates', () => {
-    for (const route of PUBLIC_SITE_ROUTES) expect(sitemapPaths.filter((p) => p === route.path)).toHaveLength(1);
+  it('contains every static route of the shared registry across all 7 languages with complete hreflang alternates', () => {
+    const entryByUrl = new Map(sitemapEntries.map((entry) => [entry.url, entry]));
+    for (const route of PUBLIC_SITE_ROUTES) {
+      const expectedAlternates: Record<string, string> = { 'x-default': siteUrl(BASE_URL, route.path) };
+      for (const lang of LANGUAGE_CODES) {
+        expectedAlternates[lang] = siteUrl(BASE_URL, localizeInternalHref(route.path, lang));
+      }
+      for (const lang of LANGUAGE_CODES) {
+        const localizedPath = localizeInternalHref(route.path, lang);
+        expect(sitemapPaths.filter((p) => p === localizedPath), localizedPath).toHaveLength(1);
+        const entry = entryByUrl.get(siteUrl(BASE_URL, localizedPath));
+        expect(entry?.alternates?.languages, localizedPath).toEqual(expectedAlternates);
+      }
+    }
     expect(new Set(sitemapPaths).size).toBe(sitemapPaths.length);
   });
 
-  it('includes all 39 blog articles across all 6 languages as clean ASCII short URLs', () => {
+  it('includes all 39 blog articles across all 7 languages as clean ASCII short URLs', () => {
     const articleEntries = sitemapPaths.filter((p) => p.startsWith('/post/'));
     expect(articleEntries).toHaveLength(39 * BLOG_SEO_LANGS.length);
     const expected = BLOG_SEO_LANGS.flatMap((lang) =>
