@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.46.2](https://github.com/hatan4ik/simdream-website/compare/v1.46.1...v1.46.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **security:** resolve Round-12 audit bugs, auth/refund hardening, Wix resilience, and regression tests ([#488](https://github.com/hatan4ik/simdream-website/issues/488)) ([7428ca5](https://github.com/hatan4ik/simdream-website/commit/7428ca52132211484bdb7ccae7a660beffa788e0))
+
 ## [1.46.1](https://github.com/hatan4ik/simdream-website/compare/v1.46.0...v1.46.1) (2026-12-06)
 
 
