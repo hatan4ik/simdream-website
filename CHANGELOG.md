@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.46.1](https://github.com/hatan4ik/simdream-website/compare/v1.46.0...v1.46.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **i18n:** apply 7-locale copy audit, hardware/deliverables fact-locks, SEO & footer hygiene ([#486](https://github.com/hatan4ik/simdream-website/issues/486)) ([2b52d69](https://github.com/hatan4ik/simdream-website/commit/2b52d696a7721d519ee33e84fb03c0a5df18fef8))
+
 ## [1.46.0](https://github.com/hatan4ik/simdream-website/compare/v1.45.1...v1.46.0) (2026-12-06)
 
 
