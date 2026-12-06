@@ -33,12 +33,12 @@ export const germanTranslations = {
     switchToneLabel: 'Cockpit-Nachtpalette wechseln',
   },
   hero: {
-    badge: 'FLUGDECK TEL AVIV • 1:1 BOEING 737 MAX 8',
+    badge: 'FLUGSIMULATOR TEL AVIV • 1:1 BOEING 737 MAX 8',
     titlePart1: 'Steuern Sie die',
     titleHighlight: 'Boeing 737 MAX',
     titlePart2: 'in Tel Aviv',
     subtitle:
-      'Im 1:1-Boeing 737 MAX Cockpit in Tel Aviv fliegen Sie 1-zu-1 neben einem aktiven Verkehrspiloten — mit bis zu 2 kostenlosen Cockpit-Gästen. Keine Vorkenntnisse nötig.',
+      'Im 1:1-Flugsimulator der Boeing 737 MAX in Tel Aviv fliegen Sie 1-zu-1 neben einem Verkehrspiloten — mit bis zu 2 kostenlosen Cockpit-Gästen. Keine Vorkenntnisse.',
     bookFlight: 'Flug buchen',
     cockpitSpecs: 'Über uns & Ablauf',
   },
@@ -46,7 +46,7 @@ export const germanTranslations = {
     badge: 'WARUM MIT SIM DREAM FLIEGEN',
     title: 'Treten Sie durch die Cockpittür. Sie haben das Kommando.',
     subtitle:
-      'Echtes 1:1-Boeing 737 MAX Flugdeck mit gekoppelten Steuersäulen, motorisierten Schubhebeln und 70 Tonnen Flugdynamik — Schritt für Schritt begleitet von aktiven Verkehrspiloten.',
+      'Echter 1:1-Flugsimulator der Boeing 737 MAX mit gekoppelten Steuersäulen, motorisierten Schubhebeln und 70 Tonnen Flugdynamik — begleitet von aktiven Verkehrspiloten.',
     pillar1Badge: 'VOLLES KOMMANDO',
     pillar1Title: '70 Tonnen echte Verkehrsflugzeug-Kraft',
     pillar1Desc:

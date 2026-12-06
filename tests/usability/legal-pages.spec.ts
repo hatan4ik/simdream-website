@@ -71,18 +71,16 @@ for (const language of LANGUAGES) {
       await expect(page.locator('#consent')).toBeInViewport();
     });
 
-    test('shows the official English text for clauses 1 to 12 only where no full translation exists', async ({ page }) => {
+    test('renders clauses 1 to 12 (including #definitions) in the page language without English fallback', async ({ page }) => {
       await gotoSettled(page, '/rules');
       await expect(page.locator('#definitions')).toBeVisible();
-      const foreign = page.locator('#definitions [lang="en"][dir="ltr"]');
+      // Every language now carries its own full translation of clauses 1-12 and the appendix.
+      await expect(page.locator('#definitions [lang="en"][dir="ltr"]')).toHaveCount(0);
+      await expect(page.locator('#refunds [lang="en"]')).toHaveCount(0);
       if (language === 'he' || language === 'en') {
-        await expect(foreign).toHaveCount(0);
         await expect(page.locator('[role="note"]')).toHaveCount(0);
       } else {
-        await expect(foreign).toHaveCount(1);
         await expect(page.locator('[role="note"]')).toBeVisible();
-        // The new clauses are in the page language, not the English fallback.
-        await expect(page.locator('#refunds [lang="en"]')).toHaveCount(0);
       }
     });
   });

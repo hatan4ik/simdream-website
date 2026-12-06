@@ -16,7 +16,7 @@ import {
 import type { LegalIntlLanguage } from '@/lib/legal/types';
 import { PRIVACY, RULES_CORE, RULES_EXTRA } from './_support/legal-fixtures';
 
-const INTL: readonly LegalIntlLanguage[] = ['en', 'ru', 'fr', 'ar', 'es'];
+const INTL: readonly LegalIntlLanguage[] = ['en', 'ru', 'fr', 'ar', 'es', 'de'];
 
 describe('Hebrew loaders (server-reachable)', () => {
   it('resolve to the Hebrew bodies', async () => {
@@ -38,10 +38,10 @@ describe('Hebrew loaders (server-reachable)', () => {
   });
 });
 
-describe('client-only loaders (English, Russian, French, Arabic, Spanish)', () => {
-  it('serve the English original of rules clauses 1 to 12 for every non-Hebrew language', async () => {
-    expect(await loadRulesCoreIntl()).toBe(RULES_CORE.en);
-    expect(loadRulesCoreIntl()).toBe(loadRulesCoreIntl());
+describe('client-only loaders (English, Russian, French, Arabic, Spanish, German)', () => {
+  it.each(INTL)('resolve rules clauses 1 to 12 and appendix in %s', async (language) => {
+    expect(await loadRulesCoreIntl(language)).toBe(RULES_CORE[language]);
+    expect(loadRulesCoreIntl(language)).toBe(loadRulesCoreIntl(language));
   });
 
   it.each(INTL)('resolve the rules extras and the privacy policy in %s', async (language) => {

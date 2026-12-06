@@ -12,13 +12,13 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = '2b328a615e289aef';
+const LEGAL_DOCUMENT_DIGEST = '6e6246e33864bf91';
 const CONSENT_DIGEST = 'd5d381519c9e14cd';
 
 describe('legal versions', () => {
   it('pins the current version constants', () => {
-    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-11-13');
-    expect(CONSENT_VERSION).toBe('2026-11-13.1');
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-06');
+    expect(CONSENT_VERSION).toBe('2026-12-06.1');
   });
 
   it('uses a calendar date for the document version and date.revision for the consent version', () => {
@@ -34,7 +34,7 @@ describe('legal versions', () => {
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
     const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
-    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-11-13', digest: LEGAL_DOCUMENT_DIGEST });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-06', digest: LEGAL_DOCUMENT_DIGEST });
   });
 
   it('fails when the checkout consent wording changes without a new CONSENT_VERSION', () => {
@@ -42,6 +42,6 @@ describe('legal versions', () => {
       Object.entries(RULES_EXTRA).map(([language, body]) => [language, body.sections.filter((section) => section.id !== 'refunds')])
     );
     const current = digest({ copy: CONSENT_COPY, mediaRelease });
-    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-11-13.1', digest: CONSENT_DIGEST });
+    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-06.1', digest: CONSENT_DIGEST });
   });
 });

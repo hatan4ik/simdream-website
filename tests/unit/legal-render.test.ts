@@ -46,16 +46,14 @@ describe('rules page rendering', () => {
     expect(html).toContain(grant.slice(0, 40).replace(/&/g, '&amp;'));
   });
 
-  it('shows Hebrew text only for Hebrew, and the English body (marked lang=en dir=ltr) for ru, fr, ar and es', () => {
-    expect(rulesHtml('he')).not.toContain('lang="en"');
-    for (const language of ['ru', 'fr', 'ar', 'es'] as const) {
+  it('renders clauses 1 to 12 (#definitions onward) in the page language for all seven languages without English fallback', () => {
+    for (const language of LANGUAGES) {
       const html = rulesHtml(language);
-      // Core sections (1 to 12 and the appendix) carry the English language and direction.
-      expect(html).toContain('lang="en" dir="ltr"');
-      // 1.1 of the English body is present.
-      expect(html).toContain('Simulation Systems (Israel) Sim Dream LTD');
+      expect(html, language).not.toContain('lang="en" dir="ltr"');
+      const defTerm = RULES_CORE[language].sections[0].clauses[0].term!;
+      expect(html, language).toContain(defTerm);
+      if (language !== 'he') expect(html, language).toContain('Simulation Systems (Israel) Sim Dream LTD');
     }
-    expect(rulesHtml('en')).not.toContain('lang="en"');
   });
 
   it.each(LANGUAGES)('keeps %s pages free of foreign-script letters in the rendered text', (language) => {
@@ -103,12 +101,12 @@ describe('rules page rendering', () => {
     expect(PRIVACY_PAGE_COPY.en.title).toMatch(/^Privacy & Cookie Policy/);
   });
 
-  it('shows the translation notice only for the four languages without a full rules translation', () => {
+  it('shows the translation notice for all five translated non-Hebrew/non-English languages', () => {
     expect(RULES_PAGE_COPY.he.translationNotice).toBeNull();
     expect(RULES_PAGE_COPY.en.translationNotice).toBeNull();
-    for (const language of ['ru', 'fr', 'ar', 'es'] as const) {
+    for (const language of ['ru', 'fr', 'ar', 'es', 'de'] as const) {
       const notice = RULES_PAGE_COPY[language].translationNotice;
-      expect(notice).toBeTruthy();
+      expect(notice, language).toBeTruthy();
       expect(renderToStaticMarkup(React.createElement(RulesNotice, { text: notice! }))).toContain('role="note"');
     }
   });
