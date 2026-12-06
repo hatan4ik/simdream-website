@@ -11,8 +11,7 @@ const { requirements, contact, address } = FACILITY_INFO;
 
 /**
  * English rendering of rules clauses 1 to 12 and the privacy appendix. The Hebrew original
- * (`rules-core.he.ts`) prevails; this is a faithful translation with identical numbering, and it
- * is also what visitors in Russian, French, Arabic and Spanish read (with a notice on the page).
+ * (`rules-core.he.ts`) prevails; this is a faithful translation with identical numbering.
  * NEEDS LEGAL REVIEW: the translation has not been checked by counsel.
  */
 const RULES_CORE_EN: LegalBody = {

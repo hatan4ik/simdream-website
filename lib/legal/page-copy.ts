@@ -16,7 +16,7 @@ export interface RulesPageCopy {
   versionLabel: string;
   tocLabel: string;
   loading: string;
-  /** Shown to ru, fr, ar and es visitors, whose long rules body is the official English version. */
+  /** Shown to translated non-Hebrew/non-English visitors noting that the Hebrew original prevails legally. */
   translationNotice: string | null;
   ageBadge: string;
   ageTitle: string;
@@ -112,7 +112,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     tocLabel: 'Содержание',
     loading: 'Загрузка полного текста…',
     translationNotice:
-      'Официальный регламент и правила центра SimDream (Израиль) юридически зафиксированы на иврите и английском языках в соответствии с законодательством Государства Израиль. Пункты 1–12 и приложение ниже приведены в официальной английской версии; пункты 13–15 — на вашем языке.',
+      'Настоящие правила переведены на русский язык для вашего удобства. Официальной и юридически превалирующей версией в соответствии с законодательством Государства Израиль является оригинал на иврите.',
     ageBadge: 'Возрастные ограничения',
     ageTitle: 'Вход в симулятор: от 10 лет и старше',
     ageDesc: 'Посетители от 10 до 15 лет допускаются в сопровождении взрослого. Онлайн-бронирование — с 18 лет.',
@@ -136,7 +136,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     tocLabel: 'Sommaire',
     loading: 'Chargement du texte complet…',
     translationNotice:
-      'Le règlement officiel et les conditions d’utilisation de SimDream Israël sont juridiquement établis en hébreu et en anglais conformément à la législation israélienne. Les articles 1 à 12 et l’annexe sont présentés ci-dessous dans la version officielle en anglais ; les articles 13 à 15 sont dans votre langue.',
+      'Ce règlement est traduit en français pour votre commodité. Conformément à la législation israélienne, la version originale en hébreu fait juridiquement foi en cas de divergence.',
     ageBadge: 'Conditions d’âge',
     ageTitle: 'Accès au simulateur : dès 10 ans et plus',
     ageDesc: 'Les participants de 10 à 15 ans doivent être accompagnés d’un adulte. Réservation dès 18 ans.',
@@ -160,7 +160,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     tocLabel: 'المحتويات',
     loading: 'جارٍ تحميل النص الكامل…',
     translationNotice:
-      'تخضع اللائحة الرسمية وشروط الاستخدام لمركز سيم دريم للقانون الإسرائيلي باللغتين العبرية والإنجليزية. وتُعرض البنود من 1 إلى 12 والملحق أدناه بالنسخة الرسمية باللغة الإنجليزية، أما البنود من 13 إلى 15 فهي بلغتك.',
+      'تُعرض هذه اللائحة الكاملة مترجمة إلى اللغة العربية لتسهيل القراءة. وبموجب القانون الإسرائيلي، تسري النسخة الأصلية باللغة العبرية وتكون هي المعتمدة قانونياً عند أي تعارض.',
     ageBadge: 'شروط العمر والمرافقة',
     ageTitle: 'دخول قمرة المحاكاة: من عمر 10 سنوات فما فوق',
     ageDesc: 'المشاركون بين 10 و15 عاماً يشترط مرافقة شخص بالغ. الحجز والدفع متاحان لمن هم في سن 18 فما فوق.',
@@ -184,7 +184,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     tocLabel: 'Contenido',
     loading: 'Cargando el texto completo…',
     translationNotice:
-      'Las normas y condiciones de Sim Dream se rigen legalmente por las versiones en hebreo e inglés conforme a la legislación israelí. Las cláusulas 1 a 12 y el anexo se muestran a continuación en la versión oficial en inglés; las cláusulas 13 a 15 están en tu idioma.',
+      'Estas normas completas se ofrecen traducidas al español para tu comodidad. Conforme a la legislación israelí, la versión original en hebreo prevalece a efectos legales en caso de discrepancia.',
     ageBadge: 'Requisitos de edad',
     ageTitle: 'Acceso al simulador a partir de 10 años',
     ageDesc: 'Las personas de 10 a 15 años deben estar acompañadas por un adulto. La reserva y el pago online requieren ser mayor de 18 años.',
@@ -206,7 +206,7 @@ export const RULES_PAGE_COPY: Record<LegalLanguage, RulesPageCopy> = {
     tocLabel: 'Inhalt',
     loading: 'Vollständiger Text wird geladen…',
     translationNotice:
-      'Die offiziellen Regeln und Nutzungsbedingungen von SimDream Israel sind rechtlich auf Hebräisch und Englisch gemäß israelischem Recht verbindlich. Die Ziffern 1 bis 12 und der Anhang werden unten in der offiziellen englischen Fassung angezeigt; die Ziffern 13 bis 15 stehen in Ihrer Sprache.',
+      'Diese vollständige Hausordnung wird zu Ihrer Information auf Deutsch bereitgestellt. Gemäß israelischem Recht ist im Zweifelsfall die hebräische Originalfassung rechtlich maßgeblich.',
     ageBadge: 'Altersvorgaben',
     ageTitle: 'Simulator-Zutritt: Ab 10 Jahren',
     ageDesc: 'Teilnehmer von 10–15 Jahren benötigen die Begleitung eines Erwachsenen. Online-Buchung & Zahlung ab 18 Jahren.',

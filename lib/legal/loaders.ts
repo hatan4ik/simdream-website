@@ -32,9 +32,9 @@ export function memoLoad<T>(key: string, loader: ModuleLoader<T>): Promise<T> {
   return promise;
 }
 
-/** The language of the long rules body shown for a page language: Hebrew for Hebrew, English for all others. */
+/** The language of the long rules body shown for a page language: every language has a full translation. */
 export function rulesCoreLanguageFor(language: LegalLanguage): RulesCoreLanguage {
-  return language === 'he' ? 'he' : 'en';
+  return language;
 }
 
 /** Clause 14 (media release and waiver) out of a language's rules extras. */

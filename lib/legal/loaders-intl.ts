@@ -11,6 +11,15 @@ import type { LegalBody, LegalIntlLanguage, LegalSectionBody, PrivacyBody } from
  * Per-language modules and memoisation behave exactly as in `./loaders`.
  */
 
+const RULES_CORE_LOADERS: Record<LegalIntlLanguage, ModuleLoader<LegalBody>> = {
+  en: () => import('./content/rules-core.en'),
+  ru: () => import('./content/rules-core.ru'),
+  fr: () => import('./content/rules-core.fr'),
+  ar: () => import('./content/rules-core.ar'),
+  es: () => import('./content/rules-core.es'),
+  de: () => import('./content/rules-core.de'),
+};
+
 const RULES_EXTRA_LOADERS: Record<LegalIntlLanguage, ModuleLoader<LegalBody>> = {
   en: () => import('./content/rules-extra.en'),
   ru: () => import('./content/rules-extra.ru'),
@@ -29,9 +38,9 @@ const PRIVACY_LOADERS: Record<LegalIntlLanguage, ModuleLoader<PrivacyBody>> = {
   de: () => import('./content/privacy.de'),
 };
 
-/** Rules clauses 1 to 12 and the privacy appendix: the one long body every non-Hebrew page shows is the English original. */
-export function loadRulesCoreIntl(): Promise<LegalBody> {
-  return memoLoad('rules-core:en', () => import('./content/rules-core.en'));
+/** Rules clauses 1 to 12 and the privacy appendix in the page language. */
+export function loadRulesCoreIntl(language: LegalIntlLanguage): Promise<LegalBody> {
+  return memoLoad(`rules-core:${language}`, RULES_CORE_LOADERS[language]);
 }
 
 /** Rules clauses 13 to 15 in the page language. */

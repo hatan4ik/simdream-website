@@ -46,12 +46,12 @@ const baseTranslations = {
       switchToneLabel: 'Switch cockpit night palette',
     },
     hero: {
-      badge: 'TEL AVIV FLIGHT DECK • 1:1 BOEING 737 MAX 8',
+      badge: 'TEL AVIV FLIGHT SIMULATOR • 1:1 BOEING 737 MAX 8',
       titlePart1: 'Command the',
       titleHighlight: 'Boeing 737 MAX',
       titlePart2: 'In Tel Aviv',
       subtitle:
-        'Fly a 1:1 Boeing 737 MAX cockpit in Tel Aviv, 1-on-1 with an active airline captain. Bring up to 2 guests free in the cockpit jumpseats — zero experience needed.',
+        'Fly our 1:1 Boeing 737 MAX flight simulator in Tel Aviv, 1-on-1 with an airline captain. Bring up to 2 guests free in the jumpseats — zero experience needed.',
       bookFlight: 'Book a Flight',
       cockpitSpecs: 'About & How It Works',
     },
@@ -59,7 +59,7 @@ const baseTranslations = {
       badge: 'WHY FLY WITH SIM DREAM',
       title: 'Step Beyond the Cabin Door. You Are in Command.',
       subtitle:
-        'Take the Captain’s seat of a 70-ton Boeing 737 MAX flight deck in Tel Aviv, mentored 1-on-1 by an active commercial airline captain.',
+        'Take the Captain’s seat in our 1:1 Boeing 737 MAX flight simulator in Tel Aviv, mentored 1-on-1 by an active commercial airline captain.',
       pillar1Badge: 'FULL COMMAND',
       pillar1Title: '70 Tons of Real Airliner Power',
       pillar1Desc:
@@ -751,12 +751,12 @@ const baseTranslations = {
       switchToneLabel: 'החלף גוון כחול בתצוגת הלילה',
     },
     hero: {
-      badge: 'תא הטייס של תל אביב • בואינג 737 MAX 8 ביחס 1:1',
+      badge: 'סימולטור טיסה בתל אביב • בואינג 737 MAX 8 ביחס 1:1',
       titlePart1: 'קחו פיקוד על',
       titleHighlight: 'הבואינג 737 MAX',
       titlePart2: 'בלב תל אביב',
       subtitle:
-        'שבו במושב הקברניט בקוקפיט בואינג 737 MAX 1:1 בתל אביב, 1-על-1 עם קברניט פעיל. הביאו עד 2 אורחים בחינם למושבי המשקיפים — ללא צורך בניסיון קודם.',
+        'הטיסו סימולטור בואינג 737 MAX 1:1 בתל אביב, 1-על-1 עם קברניט פעיל. הביאו עד 2 אורחים חינם למושבי המשקיפים בקוקפיט — ללא צורך בניסיון קודם.',
       bookFlight: 'להזמנת טיסה',
       cockpitSpecs: 'אודות ומהלך הטיסה',
     },
@@ -764,7 +764,7 @@ const baseTranslations = {
       badge: 'למה לטוס ב-SIM DREAM?',
       title: 'הפעם אתם לא יושבים במחלקה האחורית. אתם הקברניט.',
       subtitle:
-        'שבו במושב הקברניט של בואינג 737 MAX במשקל 70 טון בתל אביב, בהדרכה אישית 1-על-1 של קברניט חברת תעופה פעיל.',
+        'שבו במושב הקברניט בסימולטור בואינג 737 MAX 1:1 בתל אביב, בהדרכה אישית 1-על-1 של קברניט חברת תעופה פעיל.',
       pillar1Badge: 'שליטה מלאה',
       pillar1Title: 'פיקוד על מטוס נוסעים של 70 טון',
       pillar1Desc:
@@ -1456,12 +1456,12 @@ const baseTranslations = {
       switchToneLabel: 'Переключить оттенок ночного режима',
     },
     hero: {
-      badge: 'КАБИНА ТЕЛЬ-АВИВА • 1:1 BOEING 737 MAX 8',
+      badge: 'АВИАТРЕНАЖЁР В ТЕЛЬ-АВИВЕ • 1:1 BOEING 737 MAX 8',
       titlePart1: 'Возьмите управление',
       titleHighlight: 'Boeing 737 MAX',
       titlePart2: 'В Тель-Авиве',
       subtitle:
-        'Управляйте кабиной Boeing 737 MAX в масштабе 1:1 в Тель-Авиве 1-на-1 с действующим командиром авиалиний. До 2 гостей в кабине бесплатно — опыт полётов не нужен.',
+        'Управляйте авиатренажёром Boeing 737 MAX 1:1 в Тель-Авиве 1-на-1 с действующим командиром авиалиний. До 2 гостей в кабине бесплатно — опыт полётов не нужен.',
       bookFlight: 'Забронировать полёт',
       cockpitSpecs: 'О центре и ходе полёта',
     },
@@ -1469,7 +1469,7 @@ const baseTranslations = {
       badge: 'ПОЧЕМУ SIM DREAM?',
       title: 'В этот раз вы не пассажир в салоне. Вы — Командир.',
       subtitle:
-        'Займите кресло командира 70-тонного авиалайнера Boeing 737 MAX в Тель-Авиве — 1-на-1 с действующим пилотом гражданской авиации.',
+        'Займите кресло командира в авиатренажёре Boeing 737 MAX 1:1 в Тель-Авиве — 1-на-1 с действующим пилотом гражданской авиации.',
       pillar1Badge: 'ПОЛНОЕ УПРАВЛЕНИЕ',
       pillar1Title: 'Мощь 70-тонного реактивного лайнера',
       pillar1Desc:
@@ -2162,12 +2162,12 @@ const baseTranslations = {
       switchToneLabel: 'Changer la nuance du mode nuit',
     },
     hero: {
-      badge: 'COCKPIT DE TEL AVIV • BOEING 737 MAX 8 ÉCHELLE 1:1',
+      badge: 'SIMULATEUR DE VOL TEL AVIV • BOEING 737 MAX 8 1:1',
       titlePart1: 'Prenez les commandes du',
       titleHighlight: 'Boeing 737 MAX',
       titlePart2: 'À Tel Aviv',
       subtitle:
-        'Pilotez un cockpit Boeing 737 MAX à l’échelle 1:1 à Tel Aviv, en tête-à-tête avec un commandant de ligne. Jusqu’à 2 invités gratuits en cockpit — aucune expérience requise.',
+        'Pilotez notre simulateur Boeing 737 MAX 1:1 à Tel Aviv, en tête-à-tête avec un commandant de ligne. Jusqu’à 2 invités gratuits en cockpit — aucune expérience requise.',
       bookFlight: 'Réserver un vol',
       cockpitSpecs: 'À propos et déroulement',
     },
@@ -2175,7 +2175,7 @@ const baseTranslations = {
       badge: 'POURQUOI CHOISIR SIM DREAM ?',
       title: 'Ne soyez plus simple passager. Prenez les commandes.',
       subtitle:
-        'Prenez place au siège du commandant d’un Boeing 737 MAX de 70 tonnes à Tel Aviv, guidé en tête-à-tête par un pilote de ligne en activité.',
+        'Prenez place au siège du commandant dans notre simulateur de vol Boeing 737 MAX 1:1 à Tel Aviv, guidé en tête-à-tête par un pilote de ligne en activité.',
       pillar1Badge: 'COMMANDEMENT TOTAL',
       pillar1Title: 'La puissance brute d’un avion de 70 tonnes',
       pillar1Desc:
@@ -2867,12 +2867,12 @@ const baseTranslations = {
       switchToneLabel: 'تبديل درجة اللون الليلي',
     },
     hero: {
-      badge: 'قمرة قيادة تل أبيب • بوينغ 737 MAX 8 بمقياس 1:1',
+      badge: 'محاكي طيران تل أبيب • بوينغ 737 MAX 8 بمقياس 1:1',
       titlePart1: 'تول قيادة طائرة',
-      titleHighlight: 'بوينغ 737 ماكس',
+      titleHighlight: 'بوينغ 737 MAX',
       titlePart2: 'في قلب تل أبيب',
       subtitle:
-        'قُد قمرة بوينغ 737 MAX بمقياس 1:1 في تل أبيب برفقة قبطان خطوط جوية فعلي. اصطحب ضيفين مجاناً في مقاعد المراقب — دون الحاجة لأي خبرة سابقة.',
+        'قُد محاكي بوينغ 737 MAX بمقياس 1:1 في تل أبيب برفقة قبطان خطوط جوية فعلي. اصطحب ضيفين مجاناً في مقاعد المراقب — دون الحاجة لأي خبرة سابقة.',
       bookFlight: 'احجز رحلة',
       cockpitSpecs: 'عن المركز وكيف تطير',
     },
@@ -2880,7 +2880,7 @@ const baseTranslations = {
       badge: 'لماذا سيم دريم؟',
       title: 'هذه المرة لست راكباً في المقصورة. أنت القبطان.',
       subtitle:
-        'اجلس في مقعد القبطان داخل قمرة بوينغ 737 MAX بوزن 70 طناً في تل أبيب، بتوجيه فردي 1-على-1 من قبطان خطوط جوية فعلي.',
+        'اجلس في مقعد القبطان داخل محاكي طيران بوينغ 737 MAX بمقياس 1:1 في تل أبيب، بتوجيه فردي 1-على-1 من قبطان خطوط جوية فعلي.',
       pillar1Badge: 'قيادة حقيقية',
       pillar1Title: 'قوة وتحكم بطائرة نفاثة تزن 70 طناً',
       pillar1Desc:
@@ -3577,11 +3577,11 @@ const spanishTranslations = {
   },
   hero: {
     ...baseTranslations.en.hero,
-    badge: 'CABINA EN TEL AVIV • BOEING 737 MAX 8 1:1',
+    badge: 'SIMULADOR DE VUELO TEL AVIV • BOEING 737 MAX 8 1:1',
     titlePart1: 'Toma el mando de un',
     titleHighlight: 'Boeing 737 MAX',
     titlePart2: 'en Tel Aviv',
-    subtitle: 'Pilota un Boeing 737 MAX 1:1 en Tel Aviv, 1 a 1 con un comandante en activo. Trae hasta 2 invitados gratis en los asientos de observador — sin experiencia previa.',
+    subtitle: 'Pilota nuestro simulador Boeing 737 MAX 1:1 en Tel Aviv, 1 a 1 con un comandante. Trae hasta 2 invitados gratis en los asientos de observador — sin experiencia.',
     bookFlight: 'Reservar un vuelo',
     cockpitSpecs: 'Cómo funciona',
   },
@@ -3589,7 +3589,7 @@ const spanishTranslations = {
     ...baseTranslations.en.whyUs,
     badge: 'POR QUÉ VOLAR CON SIM DREAM',
     title: 'Pasa al otro lado de la puerta de cabina. Tú tienes el mando.',
-    subtitle: 'Toma el asiento del comandante de un Boeing 737 MAX de 70 toneladas en Tel Aviv, guiado 1 a 1 por un piloto de aerolínea en activo.',
+    subtitle: 'Toma el asiento del comandante en nuestro simulador de vuelo Boeing 737 MAX 1:1 en Tel Aviv, guiado 1 a 1 por un piloto de aerolínea en activo.',
     pillar1Badge: 'CONTROL TOTAL',
     pillar1Title: '70 toneladas de potencia real de avión de línea',
     pillar1Desc: 'Siente la aceleración de los motores LEAP-1B al despegar. Pilota a mano a través de las nubes con fuerzas de control reales, vibración de pista y sonido auténtico de cabina.',

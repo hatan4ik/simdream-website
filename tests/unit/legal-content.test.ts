@@ -46,43 +46,43 @@ const clauseText = (body: Parameters<typeof allClauses>[0], number: string) => {
   return [clause.term, clause.text, ...(clause.items ?? [])].filter(Boolean).join(' ');
 };
 
-describe('rules: faithful port of the original numbering (clauses 1 to 12)', () => {
-  it.each(['he', 'en'] as const)('keeps every original clause number, in order, in %s', (language) => {
+describe('rules: faithful port of the original numbering (clauses 1 to 12) in all seven languages', () => {
+  it.each(LANGUAGES)('keeps every original clause number, in order, in %s', (language) => {
     expect(numbersOf(RULES_CORE[language])).toEqual(ORIGINAL_CLAUSE_NUMBERS);
   });
 
-  it('keeps the privacy appendix as three unnumbered paragraphs in both core languages', () => {
-    for (const language of ['he', 'en'] as const) {
+  it('keeps the privacy appendix as three unnumbered paragraphs in all seven languages', () => {
+    for (const language of LANGUAGES) {
       const appendix = RULES_CORE[language].sections.find((section) => section.id === 'privacy-appendix');
       expect(appendix?.clauses).toHaveLength(3);
       expect(appendix?.clauses.every((clause) => clause.number === undefined)).toBe(true);
     }
   });
 
-  it('gives Hebrew and English the same section ids, clause counts and list sizes', () => {
+  it.each(LANGUAGES)('gives %s the same section ids, clause counts and list sizes as Hebrew', (language) => {
     const shape = (body: (typeof RULES_CORE)['he']) =>
       body.sections.map((section) => [section.id, section.clauses.map((clause) => clause.items?.length ?? 0)]);
-    expect(shape(RULES_CORE.en)).toEqual(shape(RULES_CORE.he));
+    expect(shape(RULES_CORE[language])).toEqual(shape(RULES_CORE.he));
   });
 
-  it('keeps the contractual figures of clauses 3 to 4 exactly as the owner wrote them', () => {
+  it('keeps the contractual figures of clauses 3 to 4 exactly as the owner wrote them in all seven languages', () => {
     expect(REFUND_WINDOW_DAYS).toBe(14);
     expect(REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION).toBe(2);
     expect(FREE_RESCHEDULE_NOTICE_HOURS).toBe(24);
     expect(RESCHEDULE_FEE_ILS).toBe(150);
     expect(SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS).toEqual({ 30: 450, 60: 650, 90: 850 });
 
-    for (const language of ['he', 'en'] as const) {
+    for (const language of LANGUAGES) {
       const core = RULES_CORE[language];
-      expect(clauseText(core, '4.2')).toContain('150');
-      expect(clauseText(core, '4.3')).toContain('14');
-      expect(clauseText(core, '4.3')).toMatch(/\b2\b/);
-      expect(clauseText(core, '4.3')).toContain('100%');
+      expect(clauseText(core, '4.2'), language).toContain('150');
+      expect(clauseText(core, '4.3'), language).toContain('14');
+      expect(clauseText(core, '4.3'), language).toMatch(/\b2\b/);
+      expect(clauseText(core, '4.3'), language).toContain('100%');
       const rates = allClauses(core).find((clause) => clause.number === '4.6')?.items ?? [];
-      expect(rates).toHaveLength(3);
-      expect(rates.join('|')).toContain('450');
-      expect(rates.join('|')).toContain('650');
-      expect(rates.join('|')).toContain('850');
+      expect(rates, language).toHaveLength(3);
+      expect(rates.join('|'), language).toContain('450');
+      expect(rates.join('|'), language).toContain('650');
+      expect(rates.join('|'), language).toContain('850');
     }
   });
 
@@ -98,17 +98,21 @@ describe('rules: faithful port of the original numbering (clauses 1 to 12)', () 
     expect(clauseText(en, '6.4')).toContain('Opt-out');
     expect(clauseText(en, '7.8')).toContain('commercial, advertising and image-promotion use');
     expect(clauseText(en, '9.3')).toContain('Cookies');
+    for (const language of LANGUAGES) {
+      expect(clauseText(RULES_CORE[language], '6.4'), language).toContain('Opt-out');
+      expect(clauseText(RULES_CORE[language], '9.3'), language).toMatch(/cookies/i);
+    }
   });
 
-  it('takes company number, address, e-mail and the age and timing rules from the facility registry', () => {
-    for (const language of ['he', 'en'] as const) {
+  it('takes company number, address, e-mail and the age and timing rules from the facility registry in all seven languages', () => {
+    for (const language of LANGUAGES) {
       const core = RULES_CORE[language];
-      expect(clauseText(core, '1.1')).toContain(FACILITY_INFO.companyRegistrationNumber);
-      expect(clauseText(core, '10.1')).toContain(FACILITY_INFO.contact.email);
-      expect(clauseText(core, '3.5')).toContain(String(FACILITY_INFO.requirements.arriveEarlyMinutes));
-      expect(clauseText(core, '3.5')).toContain(String(FACILITY_INFO.requirements.lateThresholdMinutes));
-      expect(clauseText(core, '3.6')).toContain(String(FACILITY_INFO.requirements.minimumAgeYears));
-      expect(clauseText(core, '3.1')).toContain(String(FACILITY_INFO.requirements.minBookingCustomerAgeYears));
+      expect(clauseText(core, '1.1'), language).toContain(FACILITY_INFO.companyRegistrationNumber);
+      expect(clauseText(core, '10.1'), language).toContain(FACILITY_INFO.contact.email);
+      expect(clauseText(core, '3.5'), language).toContain(String(FACILITY_INFO.requirements.arriveEarlyMinutes));
+      expect(clauseText(core, '3.5'), language).toContain(String(FACILITY_INFO.requirements.lateThresholdMinutes));
+      expect(clauseText(core, '3.6'), language).toContain(String(FACILITY_INFO.requirements.minimumAgeYears));
+      expect(clauseText(core, '3.1'), language).toContain(String(FACILITY_INFO.requirements.minBookingCustomerAgeYears));
     }
   });
 });
@@ -264,10 +268,9 @@ describe('privacy policy', () => {
 describe('no cross-script contamination in any legal text (AGENTS.md section 5)', () => {
   type Document = [name: string, body: unknown, language: (typeof LANGUAGES)[number]];
   const documents: Document[] = [
+    ...LANGUAGES.map((language): Document => [`rules-core.${language}`, RULES_CORE[language], language]),
     ...LANGUAGES.map((language): Document => [`rules-extra.${language}`, RULES_EXTRA[language], language]),
     ...LANGUAGES.map((language): Document => [`privacy.${language}`, PRIVACY[language], language]),
-    ['rules-core.he', RULES_CORE.he, 'he'],
-    ['rules-core.en', RULES_CORE.en, 'en'],
   ];
 
   it.each(documents)('%s uses only its own script', (_name, body, language) => {
@@ -279,6 +282,8 @@ describe('no cross-script contamination in any legal text (AGENTS.md section 5)'
 
   it('keeps each document in the script of its language', () => {
     expect(stringLeaves(RULES_CORE.he).some(([, text]) => HEBREW.test(text))).toBe(true);
+    expect(stringLeaves(RULES_CORE.ar).some(([, text]) => ARABIC.test(text))).toBe(true);
+    expect(stringLeaves(RULES_CORE.ru).some(([, text]) => /[А-Яа-яЁё]/.test(text))).toBe(true);
     expect(stringLeaves(PRIVACY.ar).some(([, text]) => ARABIC.test(text))).toBe(true);
     expect(stringLeaves(RULES_EXTRA.ar).some(([, text]) => ARABIC.test(text))).toBe(true);
   });

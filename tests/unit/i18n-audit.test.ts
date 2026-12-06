@@ -623,4 +623,27 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     }
     expect(WIX_SUBSCRIPTION_BOOKING_COPY.es.title).not.toBe(WIX_SUBSCRIPTION_BOOKING_COPY.en.title);
   });
+
+  it('explicitly identifies the 1:1 Boeing 737 MAX flight simulator on Home and About across all 7 locales', () => {
+    const simWord: Record<keyof typeof ABOUT_COPY, RegExp> = {
+      en: /simulator/i,
+      he: /סימולטור/,
+      ru: /тренажёр|симулятор/i,
+      fr: /simulateur/i,
+      ar: /محاكي/,
+      es: /simulador/i,
+      de: /simulator/i,
+    };
+    for (const lang of ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const) {
+      expect(ABOUT_COPY[lang].heroSubtitle, `ABOUT_COPY.${lang}.heroSubtitle`).toMatch(simWord[lang]);
+      expect(ABOUT_COPY[lang].heroBadge, `ABOUT_COPY.${lang}.heroBadge`).toMatch(simWord[lang]);
+      expect(translations[lang].hero.badge, `translations.${lang}.hero.badge`).toMatch(simWord[lang]);
+      expect(translations[lang].hero.subtitle, `translations.${lang}.hero.subtitle`).toMatch(simWord[lang]);
+      expect(translations[lang].whyUs.subtitle, `translations.${lang}.whyUs.subtitle`).toMatch(simWord[lang]);
+    }
+    expect(ABOUT_COPY.ru.heroSubtitle).toContain('открывает двери тренажёра');
+    // Non-clinical wording guard in About fear-of-flying profile
+    expect(ABOUT_COPY.ru.audienceProfiles[2].desc).not.toMatch(/терапевтич/i);
+    expect(ABOUT_COPY.ar.audienceProfiles[2].desc).not.toContain('علاجية');
+  });
 });
