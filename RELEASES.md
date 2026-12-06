@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.45.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.45.1) — 2026-12-06
+
+#### Bug Fixes
+
+- **i18n:** polish 7-locale booking blueprint copy and fact-lock modal inclusions (#481) (02b3cbc)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.45.1).
+
 ### [v1.45.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.45.0) — 2026-12-05
 
 #### Features
