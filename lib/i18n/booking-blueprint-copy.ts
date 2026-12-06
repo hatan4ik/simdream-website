@@ -10,13 +10,15 @@ export interface BookingBlueprintCopy {
   takeoffTitle: string;
   takeoffDesc: string;
   worldTitle: string;
+  world45: string;
   world60: string;
   world90: string;
   world120: string;
   worldPro: string;
+  worldFearOfFlying: string;
   worldBasic: string;
   observersTitle: string;
-  observersDesc: string;
+  observersDesc: (maxGuests: number) => string;
   guidanceTitle: string;
   guidanceDesc: string;
   highlightsTitle: string;
@@ -29,176 +31,251 @@ export interface BookingBlueprintCopy {
 export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
   en: {
     whatIncludedBtn: "See what's included",
-    badge: 'OFFICIAL FLIGHT BLUEPRINT • SESSION INCLUSIONS',
-    missionArch: 'Your cockpit mission, step by step',
-    duration: (minutes) => `${minutes}-minute flight session`,
-    handsOnPic: 'Hands-on pilot-in-command:',
-    handsOnDesc: (minutes) => `${minutes} minutes in the Captain or First Officer seat with active controls feedback in an authentic flight-deck environment.`,
-    takeoffTitle: 'Takeoff and landing foundation:',
-    takeoffDesc: 'Guided takeoff roll, climb-out navigation, visual pattern circuit, and manual touchdown.',
-    worldTitle: 'World routes and scenarios:',
-    world60: 'Includes a Takeoff & Landing exercise and one World Trio theme of your choice: three iconic airports, Mediterranean islands, or the Innsbruck Alps.',
-    world90: 'Includes a Takeoff & Landing exercise, up to two World Trio themes (4–6 international landings), and a Cold & Dark start or V1 engine-out scenario. Two pilots can take turns.',
-    world120: 'Full 2-hour flagship odyssey combining Takeoff & Landing with up to two World Trio themes or Cold & Dark startup and IFR storm approaches. Ideal for one Captain or two pilots sharing controls.',
-    worldPro: 'Raw-data manual flying (FD OFF), steep 45° turns, V1-cut engine failure, single-engine ILS, and QRH checklist drills.',
-    worldBasic: 'A focused takeoff-and-landing session at one international airport, such as Ben Gurion (LLBG).',
-    observersTitle: 'Cockpit observers:',
-    observersDesc: 'Up to 2 observers can join you in the cockpit jumpseats at no extra charge. Photos and video are welcome.',
-    guidanceTitle: 'Airline-pilot guidance:',
-    guidanceDesc: 'A 1-on-1 pre-flight briefing and active cockpit coaching from a commercial pilot.',
+    badge: "FLIGHT PLAN • WHAT'S INCLUDED",
+    missionArch: 'Your flight, step by step',
+    duration: (minutes) => `${minutes}-minute flight`,
+    handsOnPic: "In the Captain's seat:",
+    handsOnDesc: (minutes) =>
+      `${minutes} minutes flying our 1:1 Boeing 737 MAX from the Captain's seat with motorized control loading.`,
+    takeoffTitle: 'Takeoff and landing:',
+    takeoffDesc: 'Guided takeoff roll, climb-out, visual circuit, and manual landing.',
+    worldTitle: 'Airports and flight scenarios:',
+    world45: 'Sun–Tue daytime special (10:00–18:00): two takeoffs and landings at airports of your choice, with custom weather.',
+    world60:
+      'Takeoff & Landing plus one World Trio route of your choice: three iconic airports, Mediterranean islands, or the Innsbruck Alps.',
+    world90:
+      'Takeoff & Landing, up to two World Trio routes (4–6 international landings), plus Cold & Dark startup or a V1 engine-out scenario. Two pilots can take turns.',
+    world120:
+      'Full 2-hour cockpit session: Takeoff & Landing with up to two World Trio routes, or Cold & Dark startup and IFR storm approaches. Ideal for one pilot or two sharing the Captain’s seat.',
+    worldPro:
+      'Raw Data manual flight (FD OFF), 45° steep turns, V1 Cut engine failure, single-engine ILS, and QRH checklist drills.',
+    worldFearOfFlying:
+      'Calm, unhurried 60-minute cockpit familiarization at your own pace: demystifying aircraft sounds, turbulence, and redundant systems with an active airline captain (non-clinical coaching).',
+    worldBasic: 'Focused takeoff, circuit, and landing at one international airport, such as Ben Gurion (LLBG).',
+    observersTitle: 'Cockpit guests:',
+    observersDesc: (maxGuests) =>
+      maxGuests <= 1
+        ? '1 guest may join you in the cockpit jumpseat at no extra charge. You are welcome to take your own photos and video.'
+        : `Up to ${maxGuests} guests may join you in the cockpit jumpseats at no extra charge. You are welcome to take your own photos and video.`,
+    guidanceTitle: 'Active airline captain:',
+    guidanceDesc: '1-on-1 pre-flight briefing and cockpit coaching beside an active commercial airline pilot.',
     highlightsTitle: 'Package highlights',
-    closeBtn: 'Close details',
+    closeBtn: 'Close',
     closeDialogLabel: 'Close package inclusions',
     selectBtn: (price) => `Choose this package (${price})`,
   },
   he: {
-    whatIncludedBtn: 'לכלול בחבילה ולתוכנית המשימה',
-    badge: 'תוכנית טיסה רשמית • מה כלול בסשן',
-    missionArch: 'כך נראית משימת הטיסה שלכם, שלב אחר שלב',
-    duration: (minutes) => `סשן טיסה של ${minutes} דקות`,
-    handsOnPic: 'הטסה מעשית כטייס מפקד:',
-    handsOnDesc: (minutes) => `${minutes} דקות מלאות בכיסא הקברניט או הקצין הראשון, עם משוב אמיתי מההגאים וסביבת תא טייס אותנטית.`,
-    takeoffTitle: 'בסיס להמראה ולנחיתה:',
-    takeoffDesc: 'ריצת המראה מודרכת, ניווט בטיפוס, הקפה חזותית ונחיתה ידנית.',
-    worldTitle: 'מסלולים ותרחישים בעולם:',
-    world60: 'כולל תרגול המראה ונחיתה ושלישיית שדות תעופה עולמית אחת לבחירתכם: שלושה שדות איקוניים, איי הים התיכון או האלפים באינסברוק.',
-    world90: 'כולל תרגול המראה ונחיתה, עד שתי שלישיות עולמיות (4–6 נחיתות בינלאומיות) ובחירה בין התנעת Cold & Dark לתרחיש כשל מנוע V1. שני טייסים יכולים לחלוק את ההגאים.',
-    world120: 'משימת דגל של שעתיים המשלבת המראה ונחיתה עם עד שתי שלישיות עולמיות או התנעת Cold & Dark וגישות מכשירים בסערה. אידאלי לקברניט יחיד או לשני טייסים מתחלפים.',
-    worldPro: 'הטסה ידנית ללא Flight Director (Raw Data), פניות 45°, תרגול כשל מנוע V1 Cut, גישת ILS במנוע בודד ונוהלי QRH.',
-    worldBasic: 'סשן ממוקד של המראה ונחיתה בשדה תעופה בינלאומי אחד, כגון נתב״ג (LLBG).',
-    observersTitle: 'מלווים בקוקפיט:',
-    observersDesc: 'עד שני מלווים יכולים להצטרף בכיסאות הצופה בקוקפיט ללא עלות. צילום ותיעוד וידאו מוזמנים.',
-    guidanceTitle: 'ליווי של טייס מסחרי:',
-    guidanceDesc: 'תדריך אישי לפני הטיסה והדרכה פעילה בקוקפיט, אחד על אחד, מטייס מסחרי.',
-    highlightsTitle: 'מה כלול בחבילה',
-    closeBtn: 'סגירת הפרטים',
+    whatIncludedBtn: 'מה כלול בחבילה',
+    badge: 'תוכנית הטיסה • מה כלול בחבילה',
+    missionArch: 'מהלך הטיסה שלכם, שלב אחר שלב',
+    duration: (minutes) => `טיסה של ${minutes} דקות`,
+    handsOnPic: 'במושב הקברניט:',
+    handsOnDesc: (minutes) =>
+      `${minutes} דקות הטסה מלאות במושב הקברניט ב-737 MAX עם הגאים ממונעים ותגובת כוח אמיתית.`,
+    takeoffTitle: 'המראה ונחיתה:',
+    takeoffDesc: 'ריצת המראה מודרכת, טיפוס, הקפה חזותית ונחיתה ידנית.',
+    worldTitle: 'שדות תעופה ותרחישי טיסה:',
+    world45: 'מבצע צהריים בימים א׳–ג׳ (10:00–18:00): שתי המראות ונחיתות בשדות תעופה לבחירתכם עם מזג אוויר מותאם.',
+    world60:
+      'תרגול המראה ונחיתה ועוד מסלול World Trio אחד לבחירתכם: שלושה שדות תעופה איקוניים, איי הים התיכון או האלפים באינסברוק.',
+    world90:
+      'המראה ונחיתה, עד שני מסלולי World Trio (4–6 נחיתות בינלאומיות) והתנעה קרה (Cold & Dark) או תרחיש כשל מנוע ב-V1. שני טייסים יכולים להתחלף במושב הקברניט.',
+    world120:
+      'שעתיים מלאות בתא הטייס: המראה ונחיתה עם עד שני מסלולי World Trio, או התנעה קרה (Cold & Dark) וגישות מכשירים ב-IFR בסערה. מתאים לטייס אחד או לשניים מתחלפים.',
+    worldPro:
+      'טיסה ידנית ללא Flight Director (Raw Data), פניות 45°, כשל מנוע ב-V1 Cut, גישת ILS במנוע בודד ונוהלי QRH.',
+    worldFearOfFlying:
+      'היכרות רגועה של 60 דקות בקצב שלכם: הסבר ברור על צלילי המטוס, כיסי אוויר ומערכות הגיבוי לצד קברניט פעיל (ליווי אישי, אינו טיפול רפואי).',
+    worldBasic: 'טיסה ממוקדת של המראה, הקפה ונחיתה בשדה תעופה בינלאומי אחד, כמו נתב״ג (LLBG).',
+    observersTitle: 'אורחים בתא הטייס:',
+    observersDesc: (maxGuests) =>
+      maxGuests <= 1
+        ? 'אורח אחד יכול להצטרף במושב המשקיף בתא הטייס ללא עלות נוספת. ניתן לצלם תמונות ווידאו בחופשיות.'
+        : `עד ${maxGuests} אורחים יכולים להצטרף במושבי המשקיפים בתא הטייס ללא עלות נוספת. ניתן לצלם תמונות ווידאו בחופשיות.`,
+    guidanceTitle: 'קברניט חברת תעופה:',
+    guidanceDesc: 'תדריך אישי לפני הטיסה והדרכה 1-על-1 בתא הטייס לצד טייס חברת תעופה פעיל.',
+    highlightsTitle: 'עיקרי החבילה',
+    closeBtn: 'סגירה',
     closeDialogLabel: 'סגירת פירוט החבילה',
-    selectBtn: (price) => `בחירת חבילה זו (${price})`,
+    selectBtn: (price) => `לבחירת החבילה (${price})`,
   },
   ru: {
-    whatIncludedBtn: 'Посмотреть, что включено',
-    badge: 'ОФИЦИАЛЬНЫЙ ПЛАН ПОЛЁТА • ЧТО ВКЛЮЧЕНО В СЕССИЮ',
-    missionArch: 'Ваша миссия в кабине — шаг за шагом',
-    duration: (minutes) => `Полётная сессия ${minutes} минут`,
-    handsOnPic: 'За штурвалом как командир:',
-    handsOnDesc: (minutes) => `${minutes} минут в кресле командира или второго пилота с реальной обратной связью органов управления в аутентичной среде кабины.`,
-    takeoffTitle: 'Основа взлёта и посадки:',
-    takeoffDesc: 'Управляемый разбег, навигация на наборе, визуальный круг и ручная посадка.',
-    worldTitle: 'Мировые маршруты и сценарии:',
-    world60: 'Включает упражнение «Взлёт и посадка» и одну тему World Trio на выбор: три знаковых аэропорта, средиземноморские острова или Альпы Инсбрука.',
-    world90: 'Включает «Взлёт и посадка», до двух тем World Trio (4–6 международных посадок) и запуск Cold & Dark или отказ двигателя на V1. Два пилота могут меняться у штурвала.',
-    world120: 'Флагманская 2-часовая одиссея: взлёт и посадка, до двух тем World Trio или запуск Cold & Dark и штормовые заходы IFR. Идеально для одного пилота или двоих участников.',
-    worldPro: 'Ручное пилотирование Raw Data (FD OFF), виражи 45°, отказ двигателя V1 Cut, заход ILS на одном двигателе и работа по QRH.',
-    worldBasic: 'Сфокусированная сессия взлёта и посадки в одном международном аэропорту, например Бен-Гурион (LLBG).',
-    observersTitle: 'Наблюдатели в кабине:',
-    observersDesc: 'До 2 наблюдателей могут находиться в кабине на откидных креслах без доплаты. Фото и видео приветствуются.',
-    guidanceTitle: 'Сопровождение пилота авиалинии:',
-    guidanceDesc: 'Индивидуальный предполётный брифинг и активное сопровождение в кабине от коммерческого пилота.',
+    whatIncludedBtn: 'Что входит в пакет',
+    badge: 'ПЛАН ПОЛЁТА • ЧТО ВХОДИТ В ПАКЕТ',
+    missionArch: 'Как проходит полёт — шаг за шагом',
+    duration: (minutes) => `Полёт ${minutes} минут`,
+    handsOnPic: 'В кресле командира (КВС):',
+    handsOnDesc: (minutes) =>
+      `${minutes} минут пилотирования Boeing 737 MAX из кресла командира (КВС) с моторизованными органами управления.`,
+    takeoffTitle: 'Взлёт, полёт и посадка:',
+    takeoffDesc: 'Разбег и взлёт с инструктором, набор высоты, полёт по кругу и ручная посадка.',
+    worldTitle: 'Аэропорты и сценарии полёта:',
+    world45:
+      'Дневная акция (Вс–Вт, 10:00–18:00): два взлёта и две посадки в выбранных аэропортах с настройкой погоды.',
+    world60:
+      'Взлёт и посадка плюс один маршрут World Trio на выбор: три знаковых аэропорта, острова Средиземноморья или Альпы Инсбрука.',
+    world90:
+      'Взлёт и посадка, до двух маршрутов World Trio (4–6 международных посадок), а также запуск из Cold & Dark или отказ двигателя на V1. Два участника могут меняться в кресле командира.',
+    world120:
+      'Полные 2 часа в кабине: взлёт и посадка, до двух маршрутов World Trio или запуск из Cold & Dark и заходы по приборам (IFR) в сложной погоде. Подходит для одного пилота или двоих по очереди.',
+    worldPro:
+      'Ручное пилотирование Raw Data (FD OFF), виражи 45°, отказ двигателя V1 Cut, заход ILS на одном двигателе и работа по QRH.',
+    worldFearOfFlying:
+      'Спокойное 60-минутное знакомство с кабиной в вашем темпе: разбор звуков самолёта, турбулентности и резервных систем вместе с действующим пилотом авиакомпании (не является медицинским лечением).',
+    worldBasic: 'Взлёт, полёт по кругу и посадка в одном международном аэропорту — например, Бен-Гурион (LLBG).',
+    observersTitle: 'Гости в кабине:',
+    observersDesc: (maxGuests) =>
+      maxGuests <= 1
+        ? 'С собой в кабину можно взять 1 гостя на откидное кресло без доплаты. Свободная фото- и видеосъёмка.'
+        : `С собой в кабину можно взять до ${maxGuests} гостей на откидные кресла без доплаты. Свободная фото- и видеосъёмка.`,
+    guidanceTitle: 'Действующий пилот авиакомпании:',
+    guidanceDesc: 'Личный предполётный брифинг и инструктаж 1-на-1 рядом с действующим пилотом авиакомпании.',
     highlightsTitle: 'Что включено в пакет',
-    closeBtn: 'Закрыть детали',
+    closeBtn: 'Закрыть',
     closeDialogLabel: 'Закрыть состав пакета',
-    selectBtn: (price) => `Выбрать этот пакет (${price})`,
+    selectBtn: (price) => `Выбрать пакет (${price})`,
   },
   fr: {
     whatIncludedBtn: 'Voir ce qui est inclus',
-    badge: 'PLAN DE VOL OFFICIEL • CONTENU DE LA SESSION',
-    missionArch: 'Votre mission cockpit, étape par étape',
-    duration: (minutes) => `Session de vol de ${minutes} minutes`,
-    handsOnPic: 'Aux commandes comme pilote commandant :',
-    handsOnDesc: (minutes) => `${minutes} minutes au siège commandant ou copilote, avec retour d’effort actif dans un environnement de cockpit authentique.`,
-    takeoffTitle: 'Les bases du décollage et de l’atterrissage :',
-    takeoffDesc: 'Roulage et décollage guidés, navigation en montée, tour de piste visuel et atterrissage manuel.',
-    worldTitle: 'Routes et scénarios du monde :',
-    world60: 'Comprend un exercice décollage et atterrissage et un thème World Trio au choix : trois aéroports emblématiques, les îles méditerranéennes ou les Alpes d’Innsbruck.',
-    world90: 'Comprend un exercice décollage et atterrissage, jusqu’à deux thèmes World Trio (4 à 6 atterrissages internationaux), et un démarrage Cold & Dark ou une panne moteur à V1. Deux pilotes peuvent alterner.',
-    world120: 'Odyssée phare de 2 heures combinant décollage et atterrissage avec jusqu’à deux thèmes World Trio ou démarrage Cold & Dark et approches IFR en tempête. Idéal pour un ou deux pilotes.',
-    worldPro: 'Pilotage manuel Raw Data (FD OFF), virages à 45°, panne moteur V1 Cut, ILS monomoteur et exercices de checklist QRH.',
-    worldBasic: 'Une session ciblée de décollage et atterrissage sur un seul aéroport international, tel que Ben Gourion (LLBG).',
-    observersTitle: 'Accompagnateurs dans le cockpit :',
-    observersDesc: 'Jusqu’à 2 accompagnateurs peuvent rejoindre les jumpseats du cockpit sans supplément. Photos et vidéos bienvenues.',
-    guidanceTitle: 'Encadrement par un pilote de ligne :',
-    guidanceDesc: 'Briefing pré-vol individuel et accompagnement actif dans le cockpit par un pilote commercial.',
-    highlightsTitle: 'Ce qui est inclus dans le pack',
-    closeBtn: 'Fermer les détails',
-    closeDialogLabel: 'Fermer le détail du pack',
+    badge: 'PLAN DE VOL • CONTENU DE LA SÉANCE',
+    missionArch: 'Votre vol, étape par étape',
+    duration: (minutes) => `Vol de ${minutes} minutes`,
+    handsOnPic: 'Au siège du commandant :',
+    handsOnDesc: (minutes) =>
+      `${minutes} minutes aux commandes de notre Boeing 737 MAX 1:1 depuis le siège du commandant, avec commandes motorisées.`,
+    takeoffTitle: 'Décollage et atterrissage :',
+    takeoffDesc: 'Décollage guidé, montée, tour de piste visuel et atterrissage manuel.',
+    worldTitle: 'Aéroports et scénarios :',
+    world45:
+      'Tarif en journée (dim.–mar., 10:00–18:00) : deux décollages et atterrissages sur les aéroports de votre choix, météo personnalisable.',
+    world60:
+      'Décollage et atterrissage plus un parcours World Trio au choix : trois aéroports emblématiques, îles méditerranéennes ou Alpes d’Innsbruck.',
+    world90:
+      'Décollage et atterrissage, jusqu’à deux parcours World Trio (4 à 6 atterrissages internationaux) et démarrage Cold & Dark ou panne moteur à V1. Deux pilotes peuvent alterner.',
+    world120:
+      'Deux heures complètes dans le cockpit : décollage et atterrissage avec jusqu’à deux parcours World Trio, ou démarrage Cold & Dark et approches IFR par mauvais temps. Idéal pour un ou deux pilotes.',
+    worldPro:
+      'Vol manuel Raw Data (FD OFF), virages à 45°, panne moteur V1 Cut, ILS monomoteur et procédures checklist QRH.',
+    worldFearOfFlying:
+      'Découverte calme de 60 minutes à votre rythme : comprendre les bruits de l’avion, les turbulences et les systèmes redondants avec un commandant instructeur (hors cadre médical).',
+    worldBasic: 'Séance dédiée au décollage, tour de piste et atterrissage sur un aéroport international comme Ben Gourion (LLBG).',
+    observersTitle: 'Invités dans le cockpit :',
+    observersDesc: (maxGuests) =>
+      maxGuests <= 1
+        ? '1 invité peut prendre place sur le siège observateur (jumpseat) sans supplément. Photos et vidéos personnelles bienvenues.'
+        : `Jusqu’à ${maxGuests} invités peuvent prendre place sur les sièges observateurs (jumpseats) sans supplément. Photos et vidéos personnelles bienvenues.`,
+    guidanceTitle: 'Pilote de ligne en activité :',
+    guidanceDesc: 'Briefing pré-vol individuel et accompagnement 1-à-1 aux côtés d’un commandant instructeur.',
+    highlightsTitle: 'Ce qui est inclus dans la formule',
+    closeBtn: 'Fermer',
+    closeDialogLabel: 'Fermer le détail de la formule',
     selectBtn: (price) => `Choisir cette formule (${price})`,
   },
   ar: {
     whatIncludedBtn: 'عرض ما تتضمنه الجلسة',
-    badge: 'مخطط الرحلة الرسمي • ما تتضمنه الجلسة',
-    missionArch: 'مهمتك في قمرة القيادة، خطوة بخطوة',
-    duration: (minutes) => `جلسة طيران لمدة ${minutes} دقيقة`,
-    handsOnPic: 'التحكم الفعلي كقائد للطائرة:',
-    handsOnDesc: (minutes) => `${minutes} دقيقة في مقعد القائد أو المساعد مع استجابة فعلية لأدوات التحكم داخل بيئة قمرة قيادة أصيلة.`,
-    takeoffTitle: 'أساسيات الإقلاع والهبوط:',
-    takeoffDesc: 'إقلاع موجه، وملاحة أثناء الصعود، ودورة مرئية، وهبوط يدوي.',
-    worldTitle: 'المسارات والسيناريوهات العالمية:',
-    world60: 'يتضمن تمرين الإقلاع والهبوط وموضوع World Trio واحداً من اختيارك: ثلاثة مطارات بارزة أو جزر المتوسط أو جبال الألب في إنسبروك.',
-    world90: 'يتضمن تمرين الإقلاع والهبوط وما يصل إلى موضوعين من World Trio (4–6 عمليات هبوط دولية) وتشغيل Cold & Dark أو سيناريو عطل محرك عند V1. يمكن لطيارين تبادل التحكم.',
-    world120: 'ملحمة رائدة لمدة ساعتين تجمع بين الإقلاع والهبوط وما يصل إلى باقتين من World Trio أو تشغيل Cold & Dark واقترابات العواصف الآلية. مثالية لقبطان واحد أو طيارين.',
-    worldPro: 'طيران يدوي كامل Raw Data (FD OFF)، وانعطافات حادة 45°، وعطل محرك V1 Cut، واقتراب ILS بمحرك واحد، وتدريبات قائمة QRH.',
-    worldBasic: 'جلسة مركزة للإقلاع والهبوط في مطار دولي واحد، مثل بن غوريون (LLBG).',
-    observersTitle: 'مرافقون في قمرة القيادة:',
-    observersDesc: 'يمكن لمرافقين اثنين كحد أقصى الانضمام إلى مقاعد المراقبة في قمرة القيادة من دون تكلفة إضافية. التصوير الفوتوغرافي والفيديو مرحب بهما.',
-    guidanceTitle: 'إرشاد من طيار تجاري:',
-    guidanceDesc: 'إحاطة فردية قبل الطيران وإرشاد نشط داخل قمرة القيادة من طيار تجاري.',
-    highlightsTitle: 'ما تتضمنه الباقة',
-    closeBtn: 'إغلاق التفاصيل',
+    badge: 'خطة الرحلة • ما تتضمنه الجلسة',
+    missionArch: 'مراحل الرحلة في القمرة، خطوة بخطوة',
+    duration: (minutes) => `رحلة لمدة ${minutes} دقيقة`,
+    handsOnPic: 'في مقعد القبطان:',
+    handsOnDesc: (minutes) =>
+      `${minutes} دقيقة من القيادة الفعلية في مقعد القبطان داخل قمرة Boeing 737 MAX بمقياس 1:1 مع أدوات تحكم آلية.`,
+    takeoffTitle: 'الإقلاع والهبوط:',
+    takeoffDesc: 'إقلاع موجه، صعود، دورة بصرية حول المطار، وهبوط يدوي.',
+    worldTitle: 'المطارات وسيناريوهات الطيران:',
+    world45:
+      'عرض نهاري (الأحد–الثلاثاء، 10:00–18:00): إقلاعان وهبوطان في مطارات من اختياركم مع طقس مخصص.',
+    world60:
+      'تمرين الإقلاع والهبوط إضافة إلى مسار World Trio واحد من اختياركم: ثلاثة مطارات شهيرة أو جزر المتوسط أو جبال الألب في إنسبروك.',
+    world90:
+      'الإقلاع والهبوط مع ما يصل إلى مسارين من World Trio (4–6 هبوطات دولية) وتشغيل Cold & Dark أو سيناريو عطل محرك عند V1. يمكن لطيارين تبادل مقعد القبطان.',
+    world120:
+      'ساعتان كاملتان في القمرة: الإقلاع والهبوط مع ما يصل إلى مسارين من World Trio، أو تشغيل Cold & Dark ومقاربات IFR في الطقس العاصف. مناسبة لطيار واحد أو لطيارين بالتناوب.',
+    worldPro:
+      'طيران يدوي Raw Data (FD OFF)، انعطافات 45°، عطل محرك V1 Cut، اقتراب ILS بمحرك واحد، وتدريبات قائمة QRH.',
+    worldFearOfFlying:
+      'تعرف هادئ لمدة 60 دقيقة بالوتيرة التي تناسبكم: شرح واضح لأصوات الطائرة والمطبات الهوائية وأنظمة الأمان الاحتياطية مع قبطان طيران تجاري (إرشاد غير طبي).',
+    worldBasic: 'جلسة مركزة للإقلاع والدورة والهبوط في مطار دولي واحد مثل بن غوريون (LLBG).',
+    observersTitle: 'الضيوف في قمرة القيادة:',
+    observersDesc: (maxGuests) =>
+      maxGuests <= 1
+        ? 'يمكن لمرافق واحد الانضمام في مقعد المراقب في القمرة (Jumpseat) مجاناً. يمكنكم التقاط الصور ومقاطع الفيديو بحرية.'
+        : `يمكن لما يصل إلى ${maxGuests} مرافقين الانضمام في مقاعد المراقب في القمرة (Jumpseats) مجاناً. يمكنكم التقاط الصور ومقاطع الفيديو بحرية.`,
+    guidanceTitle: 'قبطان طيران تجاري:',
+    guidanceDesc: 'توجيه فردي قبل الرحلة ومرافقة شخصية 1-على-1 في قمرة القيادة مع قبطان طيران تجاري مدرب.',
+    highlightsTitle: 'أبرز ما تشمله الباقة',
+    closeBtn: 'إغلاق',
     closeDialogLabel: 'إغلاق تفاصيل الباقة',
     selectBtn: (price) => `اختيار هذه الباقة (${price})`,
   },
   de: {
     whatIncludedBtn: 'Leistungsumfang ansehen',
-    badge: 'OFFIZIELLER FLUGPLAN • LEISTUNGSUMFANG',
-    missionArch: 'Ihre Cockpit-Mission, Schritt für Schritt',
-    duration: (minutes) => `${minutes}-Minuten-Flugsession`,
-    handsOnPic: 'Aktive Steuerung als Pilot-in-Command:',
+    badge: 'FLUGPLAN • LEISTUNGSUMFANG',
+    missionArch: 'Ihr Flug, Schritt für Schritt',
+    duration: (minutes) => `${minutes}-Minuten-Flug`,
+    handsOnPic: 'Selbst am Steuer im Kapitänssitz:',
     handsOnDesc: (minutes) =>
-      `${minutes} Minuten auf dem Kapitäns- oder First-Officer-Sitz mit aktivem Steuergefühl in einem authentischen Cockpit.`,
-    takeoffTitle: 'Start- & Lande-Grundlagen:',
-    takeoffDesc: 'Geführter Start, Steigflugnavigation, Platzrunde und manuelle Landung.',
-    worldTitle: 'Weltrouten & Szenarien:',
+      `${minutes} Minuten im Kapitänssitz unserer 1:1 Boeing 737 MAX mit motorisierter Steuerung.`,
+    takeoffTitle: 'Start und Landung:',
+    takeoffDesc: 'Geführter Start, Steigflug, Platzrunde und manuelle Landung.',
+    worldTitle: 'Flughäfen und Flugszenarien:',
+    world45:
+      'Tagesangebot (So–Di, 10:00–18:00): zwei Starts und Landungen an Flughäfen Ihrer Wahl mit individuellem Wetter.',
     world60:
-      'Enthält das Start- & Landetraining sowie 1 World-Trio-Thema Ihrer Wahl: drei legendäre Flughäfen, Mittelmeerinseln oder die Alpen in Innsbruck.',
+      'Start & Landung plus eine World-Trio-Route Ihrer Wahl: drei bekannte Flughäfen, Mittelmeerinseln oder die Alpen in Innsbruck.',
     world90:
-      'Enthält das Start- & Landetraining sowie bis zu 2 World-Trio-Themen (4–6 internationale Landungen) plus Cold & Dark Startup oder V1-Triebwerksausfall. Zwei Piloten können sich am Steuer abwechseln.',
+      'Start & Landung, bis zu zwei World-Trio-Routen (4–6 internationale Landungen) plus Cold & Dark-Start oder V1-Triebwerksausfall. Zwei Piloten können sich am Steuer abwechseln.',
     world120:
-      'Unsere 2-Stunden-Flaggschiff-Odyssee: Start & Landung kombiniert mit bis zu 2 World-Trio-Themen oder Cold-&-Dark-Start und IFR-Sturmanflügen. Ideal für einen oder zwei Piloten.',
+      'Volle 2 Stunden im Cockpit: Start & Landung mit bis zu zwei World-Trio-Routen oder Cold & Dark-Start und IFR-Anflügen bei starkem Wetter. Ideal für einen oder zwei Piloten im Wechsel.',
     worldPro:
-      'Komplettes manuelles Fliegen nach Raw Data (FD OFF), 45°-Steilkurven, V1-Cut-Triebwerksausfall, Einmotoren-ILS-Anflug und QRH-Checklistenarbeit.',
-    worldBasic: 'Fokussierte Start- und Landesession an einem internationalen Flughafen wie Ben Gurion (LLBG).',
-    observersTitle: 'Beobachter im Cockpit:',
-    observersDesc:
-      'Bis zu zwei Gäste können kostenlos auf den Cockpit-Jumpseats Platz nehmen. Fotos und Videos sind willkommen.',
-    guidanceTitle: 'Begleitung durch einen Verkehrspiloten:',
-    guidanceDesc:
-      'Persönliches Pre-Flight-Briefing und aktive Begleitung im Cockpit durch einen Verkehrspiloten.',
+      'Manueller Flug nach Raw Data (FD OFF), 45°-Steilkurven, V1-Cut-Triebwerksausfall, Einmotoren-ILS und QRH-Checklistenarbeit.',
+    worldFearOfFlying:
+      'Ruhige 60-minütige Cockpit-Einführung in Ihrem Tempo: Fluggeräusche, Turbulenzen und Sicherheitssysteme sachlich erklärt von einem aktiven Verkehrspiloten (keine medizinische Behandlung).',
+    worldBasic: 'Fokussiertes Start-, Platzrunden- und Landetraining an einem internationalen Flughafen wie Ben Gurion (LLBG).',
+    observersTitle: 'Gäste im Cockpit:',
+    observersDesc: (maxGuests) =>
+      maxGuests <= 1
+        ? '1 Gast kann kostenlos auf dem Cockpit-Jumpseat mitfliegen. Eigene Fotos und Videos sind willkommen.'
+        : `Bis zu ${maxGuests} Gäste können kostenlos auf den Cockpit-Jumpseats mitfliegen. Eigene Fotos und Videos sind willkommen.`,
+    guidanceTitle: 'Aktiver Verkehrspilot:',
+    guidanceDesc: 'Persönliches Briefing vor dem Flug und 1-zu-1-Begleitung im Cockpit durch einen aktiven Verkehrspiloten.',
     highlightsTitle: 'Das ist im Paket enthalten',
-    closeBtn: 'Details schließen',
+    closeBtn: 'Schließen',
     closeDialogLabel: 'Paketdetails schließen',
     selectBtn: (price) => `Dieses Paket wählen (${price})`,
   },
   es: {
     whatIncludedBtn: 'Ver qué incluye',
-    badge: 'PLAN DE VUELO OFICIAL • CONTENIDO DE LA SESIÓN',
-    missionArch: 'Tu misión en cabina, paso a paso',
-    duration: (minutes) => `Sesión de vuelo de ${minutes} minutos`,
-    handsOnPic: 'Al mando como piloto comandante:',
-    handsOnDesc: (minutes) => `${minutes} minutos en el asiento del capitán o copiloto con respuesta real de los mandos en una cabina auténtica.`,
-    takeoffTitle: 'Bases de despegue y aterrizaje:',
-    takeoffDesc: 'Despegue guiado, navegación en ascenso, circuito visual y aterrizaje manual.',
-    worldTitle: 'Rutas mundiales y escenarios:',
-    world60: 'Incluye ejercicio de despegue y aterrizaje y un tema World Trio a tu elección: tres aeropuertos emblemáticos, islas del Mediterráneo o los Alpes de Innsbruck.',
-    world90: 'Incluye ejercicio de despegue y aterrizaje, hasta dos temas World Trio (4–6 aterrizajes internacionales) y arranque Cold & Dark o fallo de motor en V1. Dos pilotos pueden alternarse.',
-    world120: 'Nuestra odisea insignia de 2 horas: despegue y aterrizaje con hasta dos temas World Trio o arranque Cold & Dark y aproximaciones IFR en tormenta. Ideal para uno o dos pilotos.',
-    worldPro: 'Vuelo manual Raw Data (FD OFF), virajes de 45°, fallo de motor V1 Cut, ILS monomotor y listas de comprobación QRH.',
-    worldBasic: 'Una sesión enfocada en despegue y aterrizaje en un aeropuerto internacional como Ben Gurión (LLBG).',
+    badge: 'PLAN DE VUELO • QUÉ INCLUYE',
+    missionArch: 'Tu vuelo, paso a paso',
+    duration: (minutes) => `Vuelo de ${minutes} minutos`,
+    handsOnPic: 'En el asiento del comandante:',
+    handsOnDesc: (minutes) =>
+      `${minutes} minutos pilotando nuestro Boeing 737 MAX 1:1 desde el asiento del comandante con mandos motorizados.`,
+    takeoffTitle: 'Despegue y aterrizaje:',
+    takeoffDesc: 'Despegue guiado, ascenso, circuito visual y aterrizaje manual.',
+    worldTitle: 'Aeropuertos y escenarios:',
+    world45:
+      'Tarifa diurna (dom.–mar., 10:00–18:00): dos despegues y aterrizajes en los aeropuertos que elijas con clima personalizado.',
+    world60:
+      'Despegue y aterrizaje más una ruta World Trio a elegir: tres aeropuertos emblemáticos, islas del Mediterráneo o los Alpes de Innsbruck.',
+    world90:
+      'Despegue y aterrizaje, hasta dos rutas World Trio (4–6 aterrizajes internacionales) y arranque Cold & Dark o fallo de motor en V1. Dos pilotos pueden turnarse al mando.',
+    world120:
+      '2 horas completas en cabina: despegue y aterrizaje con hasta dos rutas World Trio, o arranque Cold & Dark y aproximaciones IFR con tormenta. Ideal para uno o dos pilotos turnándose.',
+    worldPro:
+      'Vuelo manual Raw Data (FD OFF), virajes de 45°, fallo de motor V1 Cut, ILS monomotor y listas de comprobación QRH.',
+    worldFearOfFlying:
+      'Sesión tranquila de 60 minutos a tu ritmo: explicación clara de los sonidos del avión, la turbulencia y los sistemas redundantes junto a un comandante de aerolínea (sin carácter médico).',
+    worldBasic: 'Sesión enfocada en despegue, circuito y aterrizaje en un aeropuerto internacional como Ben Gurión (LLBG).',
     observersTitle: 'Acompañantes en cabina:',
-    observersDesc: 'Hasta 2 acompañantes pueden sentarse en los asientos de cabina sin coste adicional. Fotos y vídeo bienvenidos.',
-    guidanceTitle: 'Guía de un piloto de aerolínea:',
-    guidanceDesc: 'Briefing individual previo y acompañamiento activo en cabina por un piloto comercial.',
+    observersDesc: (maxGuests) =>
+      maxGuests <= 1
+        ? '1 acompañante puede sentarse en el asiento de observador (jumpseat) sin coste adicional. Puedes hacer fotos y vídeo.'
+        : `Hasta ${maxGuests} acompañantes pueden sentarse en los asientos de observador (jumpseats) sin coste adicional. Puedes hacer fotos y vídeo.`,
+    guidanceTitle: 'Comandante de aerolínea:',
+    guidanceDesc: 'Briefing individual previo al vuelo y acompañamiento 1-a-1 en cabina junto a un comandante instructor en activo.',
     highlightsTitle: 'Lo que incluye el paquete',
-    closeBtn: 'Cerrar detalles',
+    closeBtn: 'Cerrar',
     closeDialogLabel: 'Cerrar detalles del paquete',
     selectBtn: (price) => `Elegir este paquete (${price})`,
   },

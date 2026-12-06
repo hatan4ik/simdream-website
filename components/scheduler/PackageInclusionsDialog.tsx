@@ -96,6 +96,10 @@ export function PackageInclusionsDialog({
                   <strong className="text-white">{copy.worldTitle}</strong>{' '}
                   {pkg.category === 'training'
                     ? copy.worldPro
+                    : pkg.category === 'fear_of_flying'
+                    ? copy.worldFearOfFlying
+                    : pkg.id === 'pkg-promo-45'
+                    ? copy.world45
                     : pkg.durationMinutes === 120
                     ? copy.world120
                     : pkg.durationMinutes === 90
@@ -109,7 +113,7 @@ export function PackageInclusionsDialog({
                 <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span>
                   <strong className="text-white">{copy.observersTitle}</strong>{' '}
-                  {copy.observersDesc}
+                  {copy.observersDesc(pkg.guestSeats)}
                 </span>
               </li>
               <li className="flex items-start gap-2">

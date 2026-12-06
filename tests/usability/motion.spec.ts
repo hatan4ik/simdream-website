@@ -7,7 +7,12 @@ import { afterNextPaint, gotoSettled, isolateFromThirdParties } from './support/
 test.use({ video: 'off' });
 test.describe.configure({ timeout: 90_000 });
 
+// Pin wall clock during Tel Aviv open hours (09:00–24:00) so the footer live-status pulse
+// (`motion-safe:animate-pulse`) is deterministic 24/7 for both reduced-motion and positive controls.
+const OPEN_HOURS_NOW = new Date('2026-11-15T12:00:00+02:00');
+
 test.beforeEach(async ({ page, baseURL }) => {
+  await page.clock.setFixedTime(OPEN_HOURS_NOW);
   await isolateFromThirdParties(page, baseURL);
 });
 

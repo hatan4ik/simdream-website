@@ -5,7 +5,7 @@ The **single canonical architecture and reconstruction document** for this repos
 - **Phase 1, codebase analysis**: what the system is, how it is built, and why.
 - **Phase 2, the Genesis Prompt**: a self-contained prompt that instructs an AI coding agent to rebuild this exact system from scratch.
 
-<!-- GENESIS-SOURCE-FINGERPRINT: sha256:47e955ea460258d9a05fcdc54335210c696d4fd1bf380cc9441deaa178a9ef84 -->
+<!-- GENESIS-SOURCE-FINGERPRINT: sha256:5c3167cf66d149fb5622727b35619420fcc4cb6673a2b2f341b73af192926cca -->
 
 ## Verification contract
 
