@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.46.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.46.1) — 2026-12-06
+
+#### Bug Fixes
+
+- **i18n:** apply 7-locale copy audit, hardware/deliverables fact-locks, SEO & footer hygiene (#486) (2b52d69)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.46.1).
+
 ### [v1.46.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.46.0) — 2026-12-06
 
 #### Features
