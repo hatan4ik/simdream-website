@@ -8,7 +8,6 @@ import {
   BIRTHDAY_MIN_PILOT_AGE_YEARS,
   DEFAULT_BIRTHDAY_POLICY,
   evaluateBirthdayDiscount,
-  isBirthdayDiscountEarned,
   type BirthdayPolicy,
 } from '@/lib/discounts/birthday';
 
@@ -292,14 +291,6 @@ describe('invalid and future input', () => {
 
   it('reports the validation error before anything about eligibility', () => {
     expect(evaluate('not-a-date', 'also-not')).toMatchObject({ error: 'invalid_birth_date' });
-  });
-});
-
-describe('isBirthdayDiscountEarned', () => {
-  it('is true only for a valid and eligible evaluation', () => {
-    expect(isBirthdayDiscountEarned({ birthDate: '1990-11-15', flightDate: '2026-11-20', today: TODAY })).toBe(true);
-    expect(isBirthdayDiscountEarned({ birthDate: '1990-06-15', flightDate: '2026-11-20', today: TODAY })).toBe(false);
-    expect(isBirthdayDiscountEarned({ birthDate: 'nope', flightDate: '2026-11-20', today: TODAY })).toBe(false);
   });
 });
 

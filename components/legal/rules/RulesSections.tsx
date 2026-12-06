@@ -1,7 +1,7 @@
 import React from 'react';
 import { RULES_EXTRA_SECTION_IDS, RULES_SECTIONS } from '@/lib/legal/anchors';
 import { RULES_HEADINGS } from '@/lib/legal/rules-headings';
-import type { LegalBody, LegalLanguage, LegalSectionBody, RulesCoreLanguage } from '@/lib/legal/types';
+import type { LegalBody, LegalLanguage, LegalSectionBody } from '@/lib/legal/types';
 import { LegalSectionCard } from '../shared/LegalSectionCard';
 import { RULES_SECTION_ICONS } from './rules-section-icons';
 
@@ -9,7 +9,7 @@ interface RulesSectionsProps {
   language: LegalLanguage;
   /** Clauses 1 to 12 and the appendix, in `coreLanguage`. */
   core: LegalBody;
-  coreLanguage: RulesCoreLanguage;
+  coreLanguage: LegalLanguage;
   /** Clauses 13 to 15, in the page language. */
   extra: LegalBody;
 }

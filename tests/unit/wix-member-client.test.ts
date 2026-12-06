@@ -103,14 +103,14 @@ describe('Wix member browser session', () => {
     browser.addEventListener(memberClient.WIX_MEMBER_SESSION_CHANGED_EVENT, listener);
     const client = memberClient.getWixMemberClient();
     client.auth.setTokens(VALID_TOKENS as never);
-    browser.sessionStorage.setItem(memberClient.wixMemberOAuthStorageKey(), 'pending-pkce-state');
+    browser.sessionStorage.setItem(memberClient.WIX_MEMBER_OAUTH_DATA_KEY, 'pending-pkce-state');
 
     memberClient.notifyWixMemberSessionChanged();
     memberClient.clearWixMemberSession();
 
     expect(listener).toHaveBeenCalledTimes(1);
     expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).toBeNull();
-    expect(browser.sessionStorage.getItem(memberClient.wixMemberOAuthStorageKey())).toBeNull();
+    expect(browser.sessionStorage.getItem(memberClient.WIX_MEMBER_OAUTH_DATA_KEY)).toBeNull();
   });
 
   it('fails safely for incomplete or corrupt session storage', async () => {

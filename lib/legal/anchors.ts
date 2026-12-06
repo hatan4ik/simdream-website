@@ -38,9 +38,3 @@ export const LEGAL_PATHS = {
   /** The online refund request form. Deliberately unlisted: it is linked from clause 13 and checkout only. */
   refundForm: '/refund',
 } as const;
-
-/** The hash part of a legal path, or null when it has none. */
-export function legalPathAnchor(path: string): string | null {
-  const index = path.indexOf('#');
-  return index === -1 ? null : path.slice(index + 1);
-}

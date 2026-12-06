@@ -3,6 +3,7 @@ import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import { getLocalizedBlogSeoSync, resolveShortSlug } from '@/lib/data/blog-seo';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import lastKnownRating from '@/lib/reviews/last-known-rating.json';
+import { formatWholeIls } from '@/lib/utils';
 import type { PackageCategory } from '@/types';
 import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from './site-routes';
 
@@ -24,8 +25,6 @@ import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from './site-routes';
 export const LLMS_TXT_PUBLIC_PATH = 'public/llms.txt';
 export const LLMS_TXT_GENERATE_COMMAND = 'npm run llms:generate';
 
-const ils = (amount: number) => `₪${amount.toLocaleString('en-US')}`;
-
 const PACKAGE_SECTIONS: ReadonlyArray<{ category: PackageCategory; heading: string }> = [
   { category: 'recreational', heading: 'Experience Flights (consumer, no flight experience required)' },
   { category: 'fear_of_flying', heading: 'Fear of Flying' },
@@ -35,15 +34,15 @@ const PACKAGE_SECTIONS: ReadonlyArray<{ category: PackageCategory; heading: stri
 
 function packageLine(pkg: (typeof SIMULATOR_PACKAGES)[number]): string {
   const price = pkg.primeTimePriceIls
-    ? `${ils(pkg.priceIls)} daytime / ${ils(pkg.primeTimePriceIls)} prime-time`
-    : ils(pkg.priceIls);
+    ? `${formatWholeIls(pkg.priceIls)} daytime / ${formatWholeIls(pkg.primeTimePriceIls)} prime-time`
+    : formatWholeIls(pkg.priceIls);
   const participants = pkg.category === 'corporate' ? ` Up to ${pkg.guestSeats} participants.` : '';
   return `- **${pkg.title}** (${pkg.durationMinutes} min): ${price}. ${pkg.shortDesc}${participants}`;
 }
 
 function addonLine(addon: (typeof FLIGHT_ADDONS)[number]): string {
   const minutes = addon.durationMinutes > 0 ? ` (+${addon.durationMinutes} min)` : '';
-  return `- **${addon.name}**${minutes}: ${ils(addon.priceIls)}`;
+  return `- **${addon.name}**${minutes}: ${formatWholeIls(addon.priceIls)}`;
 }
 
 export function buildLlmsTxt(): string {

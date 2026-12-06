@@ -5,8 +5,8 @@ import type { UserProfile } from '@/types';
 import {
   hasStoredWixMemberSession,
   isWixBrowserClientConfigured,
+  WIX_MEMBER_OAUTH_DATA_KEY,
   WIX_MEMBER_SESSION_CHANGED_EVENT,
-  wixMemberOAuthStorageKey,
 } from '@/lib/wix/member-client-config';
 import { userProfileFromWixMember } from '@/lib/wix/member-profile';
 
@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const client = wix.getWixMemberClient();
     const redirectUri = `${window.location.origin}/wix/members/callback`;
     const oAuthData = client.auth.generateOAuthData(redirectUri, target.href);
-    window.sessionStorage.setItem(wixMemberOAuthStorageKey(), JSON.stringify(oAuthData));
+    window.sessionStorage.setItem(WIX_MEMBER_OAUTH_DATA_KEY, JSON.stringify(oAuthData));
     const { authUrl } = await client.auth.getAuthUrl(oAuthData);
     window.location.assign(authUrl);
   };

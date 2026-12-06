@@ -44,9 +44,3 @@ export const CONSENT_CATEGORIES_IN_USE: readonly ConsentCategory[] = parseCatego
 
 /** Dispatched on `window` to ask the mounted manager to open the settings dialog. */
 export const CONSENT_OPEN_EVENT = 'simdream:consent-open';
-
-/**
- * Feature flag for the Wix consent-policy adapter (lib/consent/wix-sync.ts). Off: this app does not
- * load Wix's site script, so there is no `window.consentPolicyManager` to inform. Inlined at build.
- */
-export const CONSENT_WIX_SYNC_ENABLED = process.env.NEXT_PUBLIC_CONSENT_WIX_SYNC === 'true';

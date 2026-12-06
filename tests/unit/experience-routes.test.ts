@@ -14,7 +14,6 @@ import {
   MINIMUM_ROUTE_REQUEST_MINUTES as INDEX_MIN_MINUTES,
   ON_REQUEST_ROUTE_INDEX,
   ON_REQUEST_ROUTE_STATUS_COPY,
-  findOnRequestRouteSummary,
   getOnRequestRouteTitle,
 } from '@/lib/data/on-request-route-index';
 
@@ -193,13 +192,10 @@ describe('experience routes catalog: five-language discipline (AGENTS.md section
     );
     for (const route of requestable) {
       expect(findOnRequestWorldRoute(route.id)).toBe(route);
-      expect(findOnRequestRouteSummary(route.id)).toEqual({ id: route.id, enTitle: route.copy.en.title });
     }
     for (const route of WORLD_ROUTES.filter((route) => route.addonId)) {
       expect(findOnRequestWorldRoute(route.id)).toBeUndefined();
-      expect(findOnRequestRouteSummary(route.id)).toBeUndefined();
     }
-    expect(findOnRequestRouteSummary(undefined)).toBeUndefined();
   });
 
   it('keeps slim on-request-route-index titles and status copy in exact parity with full experience-routes across all 7 languages', () => {

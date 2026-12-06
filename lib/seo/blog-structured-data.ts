@@ -30,9 +30,6 @@ export const BLOG_BREADCRUMB_LABELS: Record<BlogSeoLang, { home: string; blog: s
   de: { home: 'Startseite', blog: 'Cockpit-Journal' },
 };
 
-/** Backwards-compatible Hebrew breadcrumb labels alias. */
-export const BLOG_BREADCRUMB_LABELS_HE = BLOG_BREADCRUMB_LABELS.he;
-
 const BASE_URL = FACILITY_INFO.primaryDomain;
 
 function resolveLang(lang?: string): BlogSeoLang {

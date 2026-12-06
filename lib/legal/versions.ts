@@ -15,13 +15,3 @@
 export const LEGAL_DOCUMENT_VERSION = '2026-12-06';
 
 export const CONSENT_VERSION = '2026-12-06.1';
-
-/** Shape of the version stamp stored with an order's consent record. */
-export interface LegalVersionStamp {
-  legalDocumentVersion: string;
-  consentVersion: string;
-}
-
-export function currentLegalVersionStamp(): LegalVersionStamp {
-  return { legalDocumentVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION };
-}

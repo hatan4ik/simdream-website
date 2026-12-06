@@ -19,11 +19,11 @@ import PRIVACY_ES from '@/lib/legal/content/privacy.es';
 import PRIVACY_FR from '@/lib/legal/content/privacy.fr';
 import PRIVACY_HE from '@/lib/legal/content/privacy.he';
 import PRIVACY_RU from '@/lib/legal/content/privacy.ru';
-import type { LegalBody, LegalClause, LegalLanguage, PrivacyBody, RulesCoreLanguage } from '@/lib/legal/types';
+import type { LegalBody, LegalClause, LegalLanguage, PrivacyBody } from '@/lib/legal/types';
 
 export const LANGUAGES: readonly LegalLanguage[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 
-export const RULES_CORE: Record<RulesCoreLanguage, LegalBody> = {
+export const RULES_CORE: Record<LegalLanguage, LegalBody> = {
   he: RULES_CORE_HE,
   en: RULES_CORE_EN,
   ru: RULES_CORE_RU,

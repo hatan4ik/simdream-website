@@ -2,14 +2,7 @@
 
 import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import {
-  CONSENT_OPEN_EVENT,
-  CONSENT_WIX_SYNC_ENABLED,
-  getConsent,
-  openConsentSettings,
-  subscribe,
-  syncConsentToWix,
-} from '@/lib/consent';
+import { CONSENT_OPEN_EVENT, openConsentSettings } from '@/lib/consent';
 import { useConsentRecord, useConsentSettingsOpen } from './use-consent-state';
 
 // The banner and dialog (with all six languages of copy) load only when they are needed: a returning
@@ -31,14 +24,6 @@ export function ConsentManager() {
   useEffect(() => {
     window.addEventListener(CONSENT_OPEN_EVENT, openConsentSettings);
     return () => window.removeEventListener(CONSENT_OPEN_EVENT, openConsentSettings);
-  }, []);
-
-  // Wix consent policy: inert unless NEXT_PUBLIC_CONSENT_WIX_SYNC=true (lib/consent/wix-sync.ts).
-  useEffect(() => {
-    if (!CONSENT_WIX_SYNC_ENABLED) return undefined;
-    const sync = () => syncConsentToWix(getConsent);
-    sync();
-    return subscribe(sync);
   }, []);
 
   return (

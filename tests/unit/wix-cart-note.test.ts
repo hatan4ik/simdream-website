@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 const wix = vi.hoisted(() => ({ fetchWithAuth: vi.fn() }));
 vi.mock('@/lib/wix/member-client', () => ({
   getWixMemberClient: () => ({ fetchWithAuth: wix.fetchWithAuth }),
-  wixMemberOAuthStorageKey: () => 'oauth-key',
 }));
 
 import {

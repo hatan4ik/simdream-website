@@ -149,9 +149,3 @@ export function evaluateBirthdayDiscount(
     daysFromBirthday: toDayNumber(flight) - toDayNumber(occurrence),
   };
 }
-
-/** Convenience for the server: true only for a valid, eligible evaluation. */
-export function isBirthdayDiscountEarned(input: BirthdayEvaluationInput, policy?: BirthdayPolicy): boolean {
-  const result = evaluateBirthdayDiscount(input, policy);
-  return result.valid && result.eligible;
-}

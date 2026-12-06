@@ -11,17 +11,14 @@ import { RulesSections } from '@/components/legal/rules/RulesSections';
 import { RulesToc } from '@/components/legal/rules/RulesToc';
 import { RULES_SECTIONS } from '@/lib/legal/anchors';
 import { PRIVACY_PAGE_COPY, RULES_PAGE_COPY } from '@/lib/legal/page-copy';
-import { rulesCoreLanguageFor } from '@/lib/legal/loaders';
 import { LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import type { LegalLanguage } from '@/lib/legal/types';
 import { ARABIC, FORBIDDEN_SCRIPTS, HEBREW, LANGUAGES, PRIVACY, RULES_CORE, RULES_EXTRA } from './_support/legal-fixtures';
 
-const rulesHtml = (language: LegalLanguage) => {
-  const coreLanguage = rulesCoreLanguageFor(language);
-  return renderToStaticMarkup(
-    React.createElement(RulesSections, { language, core: RULES_CORE[coreLanguage], coreLanguage, extra: RULES_EXTRA[language] })
+const rulesHtml = (language: LegalLanguage) =>
+  renderToStaticMarkup(
+    React.createElement(RulesSections, { language, core: RULES_CORE[language], coreLanguage: language, extra: RULES_EXTRA[language] })
   );
-};
 const privacyHtml = (language: LegalLanguage) =>
   renderToStaticMarkup(React.createElement(PrivacySections, { language, body: PRIVACY[language], tocLabel: PRIVACY_PAGE_COPY[language].tocLabel }));
 const textOf = (html: string) => html.replace(/<[^>]+>/g, ' ');

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { completeWixMemberCallback } from '@/lib/wix/member-callback-return';
-import { wixMemberOAuthStorageKey } from '@/lib/wix/member-client-config';
+import { WIX_MEMBER_OAUTH_DATA_KEY } from '@/lib/wix/member-client-config';
 import { useAuth } from '@/lib/auth/auth-context';
 
 export default function WixMemberCallbackPage() {
@@ -18,7 +18,7 @@ export default function WixMemberCallbackPage() {
     completeWixMemberCallback({
       getClient: async () => (await import('@/lib/wix/member-client')).getWixMemberClient(),
       storage: window.sessionStorage,
-      storageKey: wixMemberOAuthStorageKey(),
+      storageKey: WIX_MEMBER_OAUTH_DATA_KEY,
       origin: window.location.origin,
       refreshWixMemberSession,
     })

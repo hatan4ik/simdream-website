@@ -6,8 +6,6 @@
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const LENGTH = 6;
 
-export const REFUND_REFERENCE_PATTERN = /^RF-[A-HJ-NP-Z2-9]{6}$/;
-
 export function generateRefundReference(): string {
   if (!globalThis.crypto?.getRandomValues) throw new Error('Secure random number generation is unavailable.');
   const values = new Uint32Array(LENGTH);

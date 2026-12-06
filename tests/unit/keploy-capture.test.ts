@@ -35,7 +35,7 @@ describe('Keploy UI capture configuration', () => {
     expect(config.privacyMode).toBe('balanced');
     expect(config.honorPrivacySignals).toBe(true);
     expect(config.privacy?.blockSelectors).toContain('[data-keploy-block]');
-    expect(config.privacy?.sensitiveHeaders).toContain('x-admin-token');
+    expect(config.privacy?.sensitiveHeaders).toContain('x-wix-client-id');
 
     const patterns = config.privacy?.piiPatterns ?? [];
     const voucher = patterns.find((p) => p.name === 'simdream-voucher-code');

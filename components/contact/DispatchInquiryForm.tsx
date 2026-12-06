@@ -1,0 +1,158 @@
+'use client';
+
+import React from 'react';
+import { CheckCircle2, Send } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { useLanguage } from '@/lib/i18n/language-context';
+import { useDispatchInquiryForm } from '@/components/contact/use-dispatch-inquiry';
+import { useContactUrlPrefill } from '@/components/contact/use-contact-url-prefill';
+
+/** Direct Dispatch Contact Form card rendered on `/contact`. */
+export function DispatchInquiryForm() {
+  const { t } = useLanguage();
+  const { formData, setFormData, updateFormData, isSubmitting, isSuccess, formError, handleSubmit } =
+    useDispatchInquiryForm(t.contact.formDeliveryError);
+
+  useContactUrlPrefill(setFormData);
+
+  return (
+    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 shadow-2xl space-y-6">
+      <div className="space-y-1">
+        <h2 className="text-xl font-bold text-white">{t.contact.messageTitle}</h2>
+        <p className="text-xs text-slate-400">{t.contact.messageSubtitle}</p>
+      </div>
+
+      {isSuccess ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="p-8 rounded-xl border border-emerald-500/40 bg-emerald-950/20 text-center space-y-3"
+        >
+          <CheckCircle2 aria-hidden="true" className="w-10 h-10 text-emerald-400 mx-auto" />
+          <h3 className="text-lg font-bold text-white">{t.contact.formSuccessTitle}</h3>
+          <p className="text-xs text-slate-300">{t.contact.formSuccessDesc}</p>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="contact-name"
+              className="block font-mono uppercase text-slate-300 font-semibold"
+            >
+              {t.contact.formName}
+            </label>
+            <input
+              id="contact-name"
+              name="name"
+              type="text"
+              required
+              autoComplete="name"
+              value={formData.name}
+              onChange={(e) => updateFormData('name', e.target.value)}
+              placeholder="e.g. Ronen Katz"
+              className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="contact-email"
+                className="block font-mono uppercase text-slate-300 font-semibold"
+              >
+                {t.contact.formEmail}
+              </label>
+              <input
+                id="contact-email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                value={formData.email}
+                onChange={(e) => updateFormData('email', e.target.value)}
+                placeholder="ronen@example.com"
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="contact-phone"
+                className="block font-mono uppercase text-slate-300 font-semibold"
+              >
+                {t.contact.formPhone}
+              </label>
+              <input
+                id="contact-phone"
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                value={formData.phone}
+                onChange={(e) => updateFormData('phone', e.target.value)}
+                placeholder="055-507-1307"
+                dir="ltr"
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-left rtl:text-right"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="contact-subject"
+              className="block font-mono uppercase text-slate-300 font-semibold"
+            >
+              {t.contact.formSubject}
+            </label>
+            <select
+              id="contact-subject"
+              name="subject"
+              value={formData.subject}
+              onChange={(e) => updateFormData('subject', e.target.value)}
+              className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
+            >
+              <option value="General Question">{t.contact.subjectGeneral}</option>
+              <option value="Pilot Assessment Screening">{t.contact.subjectTraining}</option>
+              <option value="Corporate Offsite">{t.contact.subjectCorporate}</option>
+              <option value="Gift Voucher Support">{t.contact.subjectVoucher}</option>
+              <option value="Flight Subscription Enrolment">{t.contact.subjectSubscription}</option>
+              <option value="World Route or Adventure Request">{t.contact.subjectRoute}</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="contact-message"
+              className="block font-mono uppercase text-slate-300 font-semibold"
+            >
+              {t.contact.formMessage}
+            </label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows={4}
+              required
+              value={formData.message}
+              onChange={(e) => updateFormData('message', e.target.value)}
+              placeholder={t.contact.formMessagePlaceholder}
+              className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
+            />
+          </div>
+
+          {formError ? (
+            <p role="alert" className="rounded-lg border border-red-500/50 bg-red-950/30 p-3 text-sm text-red-100">
+              {formError}
+            </p>
+          ) : null}
+
+          <Button type="submit" size="md" isLoading={isSubmitting} className="w-full">
+            <Send aria-hidden="true" className="w-4 h-4" />
+            <span>{isSubmitting ? t.contact.formSending : t.contact.formSubmit}</span>
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

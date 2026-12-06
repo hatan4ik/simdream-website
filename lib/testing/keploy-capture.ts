@@ -37,8 +37,8 @@ export function buildKeployCaptureConfig(apiKey: string): CaptureConfig {
     privacyMode: 'balanced',
     honorPrivacySignals: true,
     privacy: {
-      blockSelectors: ['[data-keploy-block]', '[data-admin-credentials]'],
-      sensitiveHeaders: ['x-admin-token', 'x-wix-client-id'],
+      blockSelectors: ['[data-keploy-block]'],
+      sensitiveHeaders: ['x-wix-client-id'],
       piiPatterns: [
         { name: 'simdream-voucher-code', pattern: /SD-VOUCH-[A-Z0-9-]+/i },
         { name: 'email-address', pattern: /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i },

@@ -100,10 +100,6 @@ export function getGiftCardDesign(id: string | undefined) {
   );
 }
 
-export function isGiftCardDesignId(id: string): id is GiftCardDesignId {
-  return GIFT_CARD_DESIGNS.some((design) => design.id === id);
-}
-
 /** The card sold at exactly this balance, or undefined for a custom amount. */
 export function giftCardDesignForAmount(amountIls: number) {
   return GIFT_CARD_DESIGNS.find((design) => design.amountIls === amountIls);

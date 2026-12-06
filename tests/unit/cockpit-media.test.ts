@@ -8,9 +8,23 @@ import {
   FEAR_OF_FLYING_MEDIA,
   HOME_HERO_MEDIA,
   MEDIA_CONTROL_COPY,
-  assertApprovedMediaAsset,
   isApprovedMediaUrl,
+  type ApprovedCockpitMedia,
 } from '@/lib/media/cockpit-media';
+
+function assertApprovedMediaAsset(
+  media: Pick<ApprovedCockpitMedia, 'posterSrc' | 'videoSrc' | 'webmSrc'>
+): void {
+  if (!isApprovedMediaUrl(media.posterSrc)) {
+    throw new Error(`Unapproved, voucher-artwork, or GIF poster media URL: ${media.posterSrc}`);
+  }
+  if (media.videoSrc !== undefined && !isApprovedMediaUrl(media.videoSrc)) {
+    throw new Error(`Unapproved or GIF video media URL: ${media.videoSrc}`);
+  }
+  if (media.webmSrc !== undefined && !isApprovedMediaUrl(media.webmSrc)) {
+    throw new Error(`Unapproved or GIF webm media URL: ${media.webmSrc}`);
+  }
+}
 import { WORLD_ROUTES } from '@/lib/data/experience-routes';
 import type { Language } from '@/lib/i18n/translations';
 

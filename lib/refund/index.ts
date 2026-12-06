@@ -29,7 +29,7 @@ export {
   reasonFitsProduct,
   type FieldErrorCode,
 } from './refund-fields';
-export { REFUND_REFERENCE_PATTERN, generateRefundReference } from './refund-reference';
+export { generateRefundReference } from './refund-reference';
 export {
   REFUND_OUTCOMES,
   REFUND_PRODUCT_KINDS,

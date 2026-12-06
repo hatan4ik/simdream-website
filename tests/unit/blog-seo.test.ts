@@ -3,13 +3,14 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
+import { getShortSlugMatch } from '@/lib/data/blog-legacy-slugs';
 import blogSlugMapData from '@/lib/data/blog-slug-map.json';
+import { SHORT_SLUG_BY_TID } from '@/lib/data/blog-short-slugs';
 import {
   BLOG_SEO_LANGS,
-  getAllBlogSeoRecords,
-  getBlogSeoBySlugOrId,
   getLocalizedBlogSeo,
   getLocalizedBlogSeoSync,
+  resolveShortSlug,
 } from '@/lib/data/blog-seo';
 import { buildBlogPostMetadata } from '@/lib/seo/blog-post-metadata';
 import { blogPostPath } from '@/lib/seo/site-routes';
@@ -40,46 +41,46 @@ describe('blog-seo.json registry & short canonical URLs', () => {
     }
   });
 
-  it('covers all 39 posts across all 6 languages with unique ASCII shortSlugs', async () => {
+  it('covers all 39 posts across all 7 languages with unique ASCII shortSlugs', async () => {
     const posts = getAllBlogPosts();
-    const records = await getAllBlogSeoRecords();
-    expect(records).toHaveLength(posts.length);
-    expect(records).toHaveLength(39);
+    const entries = Object.entries(SHORT_SLUG_BY_TID);
+    expect(entries).toHaveLength(posts.length);
+    expect(entries).toHaveLength(39);
 
     const seenSlugs = new Set<string>();
 
-    for (const record of records) {
-      expect(record.shortSlug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
-      expect(record.shortSlug.length).toBeLessThanOrEqual(55);
-      const words = record.shortSlug.split('-');
+    for (const [tid, shortSlug] of entries) {
+      expect(shortSlug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+      expect(shortSlug.length).toBeLessThanOrEqual(55);
+      const words = shortSlug.split('-');
       expect(words.length).toBeGreaterThanOrEqual(3);
       expect(words.length).toBeLessThanOrEqual(6);
-      expect(seenSlugs.has(record.shortSlug)).toBe(false);
-      seenSlugs.add(record.shortSlug);
+      expect(seenSlugs.has(shortSlug)).toBe(false);
+      seenSlugs.add(shortSlug);
 
       for (const lang of BLOG_SEO_LANGS) {
-        const loc = record.locales[lang];
+        const loc = await getLocalizedBlogSeo(tid, lang);
         expect(loc).toBeDefined();
-        expect(loc.shortSlug).toBe(record.shortSlug);
-        expect(loc.metaTitle.length).toBeGreaterThanOrEqual(48);
-        expect(loc.metaTitle.length).toBeLessThanOrEqual(60);
-        expect(loc.metaTitle.endsWith('| SimDream')).toBe(true);
-        expect(loc.metaDescription.length).toBeGreaterThanOrEqual(135);
-        expect(loc.metaDescription.length).toBeLessThanOrEqual(160);
-        expect(loc.keywords.length).toBeGreaterThanOrEqual(3);
-        expect(loc.keywords.length).toBeLessThanOrEqual(5);
+        expect(loc!.shortSlug).toBe(shortSlug);
+        expect(loc!.metaTitle.length).toBeGreaterThanOrEqual(48);
+        expect(loc!.metaTitle.length).toBeLessThanOrEqual(60);
+        expect(loc!.metaTitle.endsWith('| SimDream')).toBe(true);
+        expect(loc!.metaDescription.length).toBeGreaterThanOrEqual(135);
+        expect(loc!.metaDescription.length).toBeLessThanOrEqual(160);
+        expect(loc!.keywords.length).toBeGreaterThanOrEqual(3);
+        expect(loc!.keywords.length).toBeLessThanOrEqual(5);
 
         if (lang !== 'he') {
-          expect(loc.metaTitle).not.toMatch(HEBREW_RE);
-          expect(loc.metaDescription).not.toMatch(HEBREW_RE);
+          expect(loc!.metaTitle).not.toMatch(HEBREW_RE);
+          expect(loc!.metaDescription).not.toMatch(HEBREW_RE);
         }
         if (lang !== 'ar') {
-          expect(loc.metaTitle).not.toMatch(ARABIC_RE);
-          expect(loc.metaDescription).not.toMatch(ARABIC_RE);
+          expect(loc!.metaTitle).not.toMatch(ARABIC_RE);
+          expect(loc!.metaDescription).not.toMatch(ARABIC_RE);
         }
         if (lang !== 'ru') {
-          expect(loc.metaTitle).not.toMatch(CYRILLIC_RE);
-          expect(loc.metaDescription).not.toMatch(CYRILLIC_RE);
+          expect(loc!.metaTitle).not.toMatch(CYRILLIC_RE);
+          expect(loc!.metaDescription).not.toMatch(CYRILLIC_RE);
         }
       }
     }
@@ -87,18 +88,22 @@ describe('blog-seo.json registry & short canonical URLs', () => {
 
   it('resolves every legacy slug from blog-posts.json and blog-slug-map.json to its shortSlug', async () => {
     for (const post of getAllBlogPosts()) {
-      const match = await getBlogSeoBySlugOrId(post.slug);
+      const match = getShortSlugMatch(post.slug);
       expect(match, post.slug).toBeDefined();
       expect(match?.isLegacy).toBe(true);
-      expect(blogPostPath(post.slug, 'he')).toBe(`/post/${match?.record.shortSlug}`);
+      expect(resolveShortSlug(post.slug)).toBe(match?.shortSlug);
+      expect(blogPostPath(post.slug, 'he')).toBe(`/post/${match?.shortSlug}`);
+      const loc = await getLocalizedBlogSeo(post.slug, 'he');
+      expect(loc?.shortSlug).toBe(match?.shortSlug);
     }
 
     const bySlug = (blogSlugMapData as { bySlug: Record<string, { translationId: string; language: string }> }).bySlug;
     for (const [legacySlug, info] of Object.entries(bySlug)) {
-      const match = await getBlogSeoBySlugOrId(legacySlug);
+      const match = getShortSlugMatch(legacySlug);
       expect(match, legacySlug).toBeDefined();
-      expect(match?.record.translationId).toBe(info.translationId);
+      expect(match?.translationId).toBe(info.translationId);
       expect(match?.isLegacy).toBe(true);
+      expect((await getLocalizedBlogSeo(legacySlug, info.language))?.shortSlug).toBe(match?.shortSlug);
     }
   });
 

@@ -2,7 +2,7 @@
  * Public API of the legal module (rules, privacy policy, checkout consent).
  *
  * - Versions: `LEGAL_DOCUMENT_VERSION`, `CONSENT_VERSION`
- * - Checkout consent copy (six languages), link helpers and the server-side consent record
+ * - Checkout consent copy (seven languages) and link helpers
  * - Anchors and paths of the legal pages, and the refund terms as numbers
  * - Dynamic loaders for the long Hebrew clause text (one module per document)
  *
@@ -13,8 +13,7 @@
  * `./rules-headings`) is deliberately not exported here: it belongs to the `/rules` and
  * `/privacy-policy` pages and would only add weight to the checkout bundle.
  */
-export { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION, currentLegalVersionStamp } from './versions';
-export type { LegalVersionStamp } from './versions';
+export { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from './versions';
 export {
   CONSENT_COPY,
   CONSENT_LINKS,
@@ -23,9 +22,7 @@ export {
   splitConsentLabel,
 } from './consent-copy';
 export type { ConsentCopy, ConsentLabelPart, ConsentLinkKey } from './consent-copy';
-export { buildConsentRecord } from './consent-record';
-export type { ConsentInput, ConsentMissing, ConsentRecord, ConsentResult } from './consent-record';
-export { LEGAL_PATHS, RULES_EXTRA_SECTION_IDS, RULES_SECTIONS, legalPathAnchor } from './anchors';
+export { LEGAL_PATHS, RULES_EXTRA_SECTION_IDS, RULES_SECTIONS } from './anchors';
 export type { RulesSectionId } from './anchors';
 export {
   FREE_RESCHEDULE_NOTICE_HOURS,
@@ -39,7 +36,6 @@ export {
   loadPrivacyHe,
   loadRulesCoreHe,
   loadRulesExtraHe,
-  rulesCoreLanguageFor,
 } from './loaders';
 export type {
   LegalBody,
@@ -50,5 +46,4 @@ export type {
   LegalSectionBody,
   PrivacyBody,
   PrivacySectionBody,
-  RulesCoreLanguage,
 } from './types';

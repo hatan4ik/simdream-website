@@ -1,47 +1,20 @@
 'use client';
 
-import React, { useState, useMemo, useRef } from 'react';
-import {
-  Calendar as CalendarIcon,
-  Clock,
-  Sparkles,
-  ChevronRight,
-  Check,
-  Users,
-  Award,
-  ShoppingCart,
-  Plus,
-  X,
-  Tag,
-  CreditCard,
-  ShieldCheck,
-  Plane,
-  CloudLightning,
-  Mountain,
-  Zap,
-  Globe,
-  Layers,
-} from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
-import { StorefrontVoucherBox } from '@/components/booking/StorefrontVoucherBox';
-import { PromoBanner } from '@/components/booking/PromoBanner';
-import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
-import { BookingMonthPager } from '@/components/scheduler/BookingMonthPager';
-import { BookingWeekPager } from '@/components/scheduler/BookingWeekPager';
+import React, { useRef, useState } from 'react';
+import { Zap } from 'lucide-react';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
-import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
+import { StorefrontAddonsSection, type QuickComboPreset } from '@/components/scheduler/StorefrontAddonsSection';
+import { StorefrontBuyBox } from '@/components/scheduler/StorefrontBuyBox';
+import { StorefrontDepartureSection } from '@/components/scheduler/StorefrontDepartureSection';
+import { StorefrontPackagesSection } from '@/components/scheduler/StorefrontPackagesSection';
 import { useSchedulerViewModel } from '@/components/scheduler/hooks';
+import { STOREFRONT_ADDON_COPY, STOREFRONT_CALENDAR_COPY } from './storefront-copy';
 import type { BookingVoucher } from '@/components/booking/hooks';
-import { FlightSlot, SimulatorPackage, FlightAddon, MissionManifestCalculation } from '@/types';
+import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
-import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
-import { formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
-import { SLOT_PERIODS, type DurationAvailability } from '@/lib/scheduler/availability-view-model';
-import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
-import { canUpgradedDurationFit, previewAddonUpgrade, resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
-import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
+import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
+import type { DurationAvailability } from '@/lib/scheduler/availability-view-model';
 import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { getUpgradePromoCopy, type SlotAdjustment } from '@/lib/booking/client';
 import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
@@ -98,16 +71,6 @@ interface AmazonFlightStorefrontProps {
   extraDiscountLines?: React.ReactNode;
 }
 
-type AddonFilterTab = 'all' | 'world_bundles' | 'cockpit_ops' | 'guest_extras';
-
-interface QuickComboPreset {
-  id: string;
-  badge: string;
-  title: string;
-  subtitle: string;
-  addonIds: string[];
-}
-
 const QUICK_COMBOS: QuickComboPreset[] = [
   {
     id: 'combo-eu-captain',
@@ -131,21 +94,6 @@ const QUICK_COMBOS: QuickComboPreset[] = [
     addonIds: ['addon-med-islands', 'addon-extra-seat'],
   },
 ];
-
-const WORLD_BUNDLE_IDS = new Set([
-  'addon-classical-eu',
-  'addon-med-islands',
-  'addon-us-megacities',
-  'addon-night-neon',
-  'addon-alpine-mountains',
-  'addon-tropical-ocean',
-  'addon-middle-east-legends',
-  'addon-extreme-airports',
-]);
-
-const COCKPIT_OPS_IDS = new Set(['addon-cold-dark', 'addon-xwind-ifr']);
-
-import { STOREFRONT_CALENDAR_COPY, STOREFRONT_ADDON_COPY } from './storefront-copy';
 
 export function AmazonFlightStorefront({
   selectedDate,
@@ -187,10 +135,7 @@ export function AmazonFlightStorefront({
   agreements,
   extraDiscountLines,
 }: AmazonFlightStorefrontProps) {
-  const { t, language, isRTL } = useLanguage();
-  const voucherCode = voucher?.voucherCode ?? '';
-  const voucherDiscount = voucher?.voucherDiscount ?? 0;
-  const isVerifyingVoucher = voucher?.isVerifyingVoucher ?? false;
+  const { language, isRTL } = useLanguage();
   const bpCopy = BOOKING_BLUEPRINT_COPY[language] || BOOKING_BLUEPRINT_COPY.en;
   const calendarCopy = STOREFRONT_CALENDAR_COPY[language] || STOREFRONT_CALENDAR_COPY.en;
   const addonCopy = STOREFRONT_ADDON_COPY[language] || STOREFRONT_ADDON_COPY.en;
@@ -203,7 +148,6 @@ export function AmazonFlightStorefront({
       : selectedPackage.category === 'fear_of_flying'
         ? calendarCopy.reviewFlightDetails
         : calendarCopy.customizeFlight;
-  const [addonFilter, setAddonFilter] = useState<AddonFilterTab>('all');
   const [blueprintPackage, setBlueprintPackage] = useState<SimulatorPackage | null>(null);
   const slotsContainerRef = useRef<HTMLDivElement>(null);
   const packagesSectionRef = useRef<HTMLElement>(null);
@@ -212,22 +156,7 @@ export function AmazonFlightStorefront({
   // Availability, calendar and zero-slot recovery are shared with the guided wizard (AGENTS.md §4.4).
   // One card per package: a sold-out package stays listed (rule 1), the selection stays the visitor's
   // (rule 2), and the departure grid lists open slots only, grouped Morning, Afternoon, Evening (rule 3).
-  const {
-    calendarMode,
-    setCalendarMode,
-    viewMonthDate,
-    browseMonth,
-    weekDays,
-    maxDate,
-    weekdayNames,
-    monthGridDays,
-    selectDate: selectCalendarDate,
-    openSlotCount: availableSlotCount,
-    slotsByPeriod: groupedSlots,
-    packageOptions: visiblePackages,
-    zeroSlotAlternatives,
-    nextDay,
-  } = useSchedulerViewModel({
+  const viewModel = useSchedulerViewModel({
     selectedDate,
     calendarTodayYmd,
     language,
@@ -253,59 +182,19 @@ export function AmazonFlightStorefront({
     buyBoxFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // Categorized Add-ons
-  const filteredAddons = useMemo(() => {
-    if (addonFilter === 'world_bundles') {
-      return addons.filter((a) => WORLD_BUNDLE_IDS.has(a.id));
-    }
-    if (addonFilter === 'cockpit_ops') {
-      return addons.filter((a) => COCKPIT_OPS_IDS.has(a.id));
-    }
-    if (addonFilter === 'guest_extras') {
-      return addons.filter((a) => a.id === 'addon-extra-seat');
-    }
-    return addons;
-  }, [addons, addonFilter]);
-
-  const selectedAddonItems = useMemo(
-    () => addons.filter((addon) => selectedAddons.includes(addon.id)),
-    [addons, selectedAddons]
-  );
-  const hasSelectedAddons = selectedAddonItems.length > 0;
-
   const {
     cleanPackageTitle,
     baseDurationMinutes,
-    addonsDurationMinutes,
     totalDurationMinutes,
     effectiveEndTime,
     maxAvailableMinutes,
     basePriceIls,
-    subtotalIls,
     totalIls,
   } = manifest;
 
-  const slotCapacityPercent = Math.min(
-    100,
-    Math.round((totalDurationMinutes / Math.max(maxAvailableMinutes, totalDurationMinutes, 60)) * 100)
-  );
-
-  const getAddonIcon = (addon: FlightAddon) => {
-    if (WORLD_BUNDLE_IDS.has(addon.id) || addon.icon === 'Globe') {
-      return <Globe className="w-4 h-4 text-sky-400" />;
-    }
-    if (addon.icon === 'CloudLightning') return <CloudLightning className="w-4 h-4 text-amber-400" />;
-    if (addon.icon === 'Compass') return <Mountain className="w-4 h-4 text-rose-400" />;
-    if (addon.icon === 'Zap') return <Plane className="w-4 h-4 text-emerald-400" />;
-    if (addon.icon === 'Users') return <Users className="w-4 h-4 text-sky-400" />;
-    return <Sparkles className="w-4 h-4 text-amber-400" />;
-  };
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-      {/* =====================================================================
-          LEFT 8 COLUMNS: AMAZON-STYLE PRODUCT CONFIGURATOR & FLIGHT CATALOG
-         ===================================================================== */}
+      {/* LEFT 8 COLUMNS: AMAZON-STYLE PRODUCT CONFIGURATOR & FLIGHT CATALOG */}
       <div className="lg:col-span-8 min-w-0 space-y-4 sm:space-y-5">
         {/* PRODUCT HERO BAR (Amazon Product Header + Aviation Telemetry).
             Compact on purpose: the title, a one-line summary and the base price, so the departure
@@ -347,740 +236,63 @@ export function AmazonFlightStorefront({
           </div>
         </div>
 
-        {/* ===================================================================
-            SECTION 1: DEPARTURE DATE & RUNWAY TIME SLOT (1-CLICK SELECTION)
-           =================================================================== */}
-        <section className="p-4 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-4 sm:space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3.5">
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                <CalendarIcon className="w-4 h-4 text-sky-400 shrink-0" />
-                <span>{calendarCopy.departureTitle}</span>
-              </h2>
-              <p className="text-xs text-slate-400">
-                {calendarCopy.departureSubtitle}
-              </p>
-            </div>
+        {/* SECTION 1: DEPARTURE DATE & RUNWAY TIME SLOT */}
+        <StorefrontDepartureSection
+          selectedDate={selectedDate}
+          calendarTodayYmd={calendarTodayYmd}
+          viewModel={viewModel}
+          selectedSlot={selectedSlot}
+          onSelectSlot={onSelectSlot}
+          onSelectPackage={onSelectPackage}
+          onClearDurationAddons={onClearDurationAddons}
+          loadingSlots={loadingSlots}
+          slotsLoadFailed={slotsLoadFailed}
+          onRetrySlots={onRetrySlots}
+          cleanPackageTitle={cleanPackageTitle}
+          effectiveEndTime={effectiveEndTime}
+          maxAvailableMinutes={maxAvailableMinutes}
+          totalDurationMinutes={totalDurationMinutes}
+          totalIls={totalIls}
+          packagesActionLabel={packagesActionLabel}
+          calendarCopy={calendarCopy}
+          slotsContainerRef={slotsContainerRef}
+          onScrollToSlots={scrollToSlotsPanel}
+          onScrollToPackages={scrollToPackagesSection}
+          onScrollToBuyBox={scrollToBuyBox}
+        />
 
-            <div className="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
-              <button
-                type="button"
-                aria-pressed={calendarMode === 'week'}
-                onClick={() => setCalendarMode('week')}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all touch-manipulation cursor-pointer ${
-                  calendarMode === 'week'
-                    ? 'bg-sky-500 text-slate-950 font-bold'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {calendarCopy.viewWeek}
-              </button>
-              <button
-                type="button"
-                aria-pressed={calendarMode === 'month'}
-                onClick={() => setCalendarMode('month')}
-                className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all touch-manipulation cursor-pointer ${
-                  calendarMode === 'month'
-                    ? 'bg-sky-500 text-slate-950 font-bold'
-                    : 'text-slate-400 hover:text-white'
-                }`}
-              >
-                {calendarCopy.viewMonth}
-              </button>
-            </div>
-          </div>
+        {/* SECTION 2: BASE FLIGHT PACKAGE */}
+        <StorefrontPackagesSection
+          packagesSectionRef={packagesSectionRef}
+          selectedDate={selectedDate}
+          selectedIdentityName={selectedIdentity.name}
+          totalDurationMinutes={totalDurationMinutes}
+          visiblePackages={viewModel.packageOptions}
+          onSelectPackage={onSelectPackage}
+          onOpenBlueprint={setBlueprintPackage}
+          calendarCopy={calendarCopy}
+          whatIncludedBtn={bpCopy.whatIncludedBtn}
+          language={language}
+          isRTL={isRTL}
+        />
 
-          {/* The seven-day view is primary; the month remains one tap away for longer-range planning. */}
-          {calendarMode === 'week' ? (
-            <div className="space-y-2.5">
-              <BookingWeekPager
-                selectedDate={selectedDate}
-                calendarTodayYmd={calendarTodayYmd}
-                weekStartDate={weekDays[0].dateStr}
-                weekEndDate={weekDays[6].dateStr}
-                language={language}
-                isRTL={isRTL}
-                onSelectDate={selectCalendarDate}
-              />
-              <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
-                {weekDays.map((day) => {
-                  const isSelected = day.dateStr === selectedDate;
-                  return (
-                    <button
-                      key={day.dateStr}
-                      type="button"
-                      data-calendar-date={day.dateStr}
-                      aria-pressed={isSelected}
-                      disabled={
-                        (calendarTodayYmd !== '' && day.dateStr < calendarTodayYmd) ||
-                        (maxDate !== '' && day.dateStr > maxDate)
-                      }
-                      onClick={() => selectCalendarDate(day.dateStr)}
-                      className={`min-h-[64px] py-2 px-1 sm:p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center touch-manipulation select-none cursor-pointer active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 ${
-                        isSelected
-                          ? 'border-amber-400 bg-amber-500/15 text-white shadow-md ring-1 ring-amber-400/50'
-                          : 'border-slate-800/90 bg-slate-950/70 hover:border-slate-700 text-slate-300'
-                      }`}
-                    >
-                      <span className="text-[9px] font-mono text-slate-400">{day.weekdayLabel}</span>
-                      <span className="text-sm sm:text-base font-black font-mono text-white my-0.5">{formatCalendarDayNumber(day.dayNumber, language)}</span>
-                      <span className="text-[9px] font-mono text-slate-400">{day.monthShortLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div className="p-3 sm:p-4 rounded-xl border border-slate-800 bg-slate-950/80 space-y-3">
-              <BookingMonthPager
-                viewMonthDate={viewMonthDate}
-                selectedDate={selectedDate}
-                calendarTodayYmd={calendarTodayYmd}
-                language={language}
-                isRTL={isRTL}
-                previousLabel={calendarCopy.previousMonth}
-                nextLabel={calendarCopy.nextMonth}
-                onChangeMonth={browseMonth}
-                onToday={() => selectCalendarDate(calendarTodayYmd)}
-              />
-              <div className="overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
-                <div className="grid min-w-[384px] grid-cols-7 gap-2 text-center">
-                  {weekdayNames.map((d) => (
-                    <div key={d} className="text-[10px] sm:text-[11px] font-mono font-semibold text-slate-400 py-1">
-                      {d}
-                    </div>
-                  ))}
-                  {monthGridDays.map((cell) => {
-                    const isSelected = cell.dateStr === selectedDate;
-                    return (
-                      <button
-                        key={cell.dateStr}
-                        type="button"
-                        data-calendar-date={cell.dateStr}
-                        aria-label={cell.dayLabel}
-                        aria-pressed={isSelected}
-                        disabled={cell.isPast || cell.isBeyondHorizon}
-                        onClick={() => selectCalendarDate(cell.dateStr)}
-                        className={`min-h-[48px] min-w-[48px] h-12 w-12 rounded-xl border font-mono text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center touch-manipulation select-none ${
-                          cell.isPast || cell.isBeyondHorizon
-                            ? 'border-transparent text-slate-700 opacity-35 cursor-not-allowed'
-                          : isSelected
-                          ? 'border-amber-300 bg-amber-400 text-slate-950 font-black shadow-md ring-2 ring-amber-400/40 cursor-pointer'
-                          : cell.isCurrentMonth
-                          ? 'border-slate-800/80 bg-slate-900/80 text-slate-200 hover:bg-slate-800 hover:border-slate-700 cursor-pointer'
-                          : 'border-slate-800/40 bg-slate-950/60 text-slate-400 hover:bg-slate-800 cursor-pointer'
-                        }`}
-                      >
-                        {formatCalendarDayNumber(cell.dayNumber, language)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Mobile Active Date Status & Quick-Jump Strip inside Calendar Box */}
-              <div className="lg:hidden pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
-                <div className="text-xs font-mono text-slate-300 flex items-center gap-1.5 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                  <span className="font-bold text-white truncate">{formatCalendarDate(selectedDate, language)}</span>
-                  <span className="text-emerald-400 shrink-0">• {calendarCopy.openSlotsCount(availableSlotCount)}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={scrollToSlotsPanel}
-                  className="shrink-0 px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-mono font-bold hover:bg-sky-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 touch-manipulation cursor-pointer"
-                >
-                  {calendarCopy.jumpToTimes}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Departure Time Slots */}
-          <div ref={slotsContainerRef} className="pt-2 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-mono uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-sky-400" />
-                <span>{calendarCopy.departureSlots(formatCalendarDate(selectedDate, language))}</span>
-              </span>
-              {selectedSlot && (
-                <span className="text-xs font-mono text-emerald-400 font-semibold">
-                  {calendarCopy.selectedWindow}{' '}
-                  <bdi dir="ltr">
-                    {selectedSlot.startTime}–{effectiveEndTime || selectedSlot.endTime}
-                  </bdi>{' '}
-                  ({calendarCopy.maxAvailable(maxAvailableMinutes)})
-                </span>
-              )}
-            </div>
-
-            {loadingSlots ? (
-              <div aria-busy="true" className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                <span role="status" className="sr-only">
-                  {t.booking.loadingDepartures}
-                </span>
-                {[1, 2, 3, 4, 5, 6].map((n) => (
-                  <div
-                    key={n}
-                    aria-hidden="true"
-                    className="h-14 rounded-xl bg-slate-950/60 border border-slate-800/60 animate-pulse"
-                  />
-                ))}
-              </div>
-            ) : slotsLoadFailed ? (
-              <div className="p-6 rounded-2xl bg-slate-950/90 border border-red-500/30 text-center space-y-4">
-                <div role="alert" className="space-y-1">
-                  <h3 className="text-sm sm:text-base font-bold text-white">{t.booking.slotsLoadError}</h3>
-                  <p className="text-xs text-slate-400 max-w-md mx-auto">{t.booking.slotsLoadErrorHint}</p>
-                </div>
-                <div className="flex flex-wrap justify-center gap-2 pt-1">
-                  {onRetrySlots && (
-                    <Button type="button" variant="secondary" size="sm" onClick={onRetrySlots} className="font-mono text-xs">
-                      {t.booking.retryLoad}
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={nextDay.beyondHorizon}
-                    onClick={() => selectCalendarDate(nextDay.date)}
-                    className="font-mono text-xs text-sky-400 border-sky-500/40 hover:bg-sky-500/10"
-                  >
-                    {calendarCopy.checkNextDay}
-                  </Button>
-                </div>
-              </div>
-            ) : availableSlotCount === 0 ? (
-              <div className="p-6 rounded-2xl bg-slate-950/90 border border-amber-500/30 text-center space-y-4">
-                <div className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-amber-500/10 text-amber-400 mx-auto">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-sm sm:text-base font-bold text-white">
-                    {calendarCopy.noSlots(cleanPackageTitle, formatCalendarDate(selectedDate, language))}
-                  </h3>
-                  <p className="text-xs text-slate-400 max-w-md mx-auto">
-                    {calendarCopy.noSlotsHint}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap justify-center gap-2 pt-1">
-                  {zeroSlotAlternatives.map(({ pkg: altPkg, fromPriceIls, effectiveDurationMinutes, requiresClearingDurationAddons }) => (
-                    <Button
-                      key={altPkg.id}
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => {
-                        if (requiresClearingDurationAddons) onClearDurationAddons?.();
-                        onSelectPackage(altPkg);
-                      }}
-                      className="font-mono text-xs"
-                    >
-                      {calendarCopy.tryFlight(effectiveDurationMinutes, formatCurrency(fromPriceIls))}
-                    </Button>
-                  ))}
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={nextDay.beyondHorizon}
-                    onClick={() => selectCalendarDate(nextDay.date)}
-                    className="font-mono text-xs text-sky-400 border-sky-500/40 hover:bg-sky-500/10"
-                  >
-                    {calendarCopy.checkNextDay}
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {SLOT_PERIODS.map((period) => {
-                  const periodSlots = groupedSlots[period];
-                  if (periodSlots.length === 0) return null;
-                  const periodLabel = calendarCopy[period];
-
-                  return (
-                    <div key={period} className="space-y-1.5">
-                      <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                        {periodLabel}
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2">
-                        {periodSlots.map((slot) => {
-                          const isSelected = selectedSlot?.id === slot.id;
-                          const isOptimal = slot.smartRecommendation === 'optimal_150_pair';
-                          const maxWin = slot.maxAvailableMinutes ?? slot.durationMinutes;
-
-                          return (
-                            <button
-                              key={slot.id}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() => onSelectSlot(slot)}
-                              className={`relative min-h-[54px] px-3 py-2.5 rounded-xl border text-left rtl:text-right transition-all flex flex-col justify-between touch-manipulation select-none ${
-                                isSelected
-                                  ? 'border-amber-400 bg-amber-500/15 text-white shadow-md ring-1 ring-amber-400/50 cursor-pointer active:scale-95'
-                                  : isOptimal
-                                  ? 'border-emerald-500/40 bg-emerald-950/20 hover:border-emerald-400 text-white cursor-pointer active:scale-95'
-                                  : 'border-slate-800 bg-slate-950/80 hover:border-sky-500/50 text-slate-200 cursor-pointer active:scale-95'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="font-mono text-sm font-black" dir="ltr">
-                                  {slot.startTime}
-                                </span>
-                                {isSelected ? (
-                                  <Check className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                                ) : isOptimal ? (
-                                  <Sparkles className="w-3 h-3 text-emerald-400 shrink-0" />
-                                ) : null}
-                              </div>
-                              <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                                {calendarCopy.upToFit(maxWin)}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* Mobile Quick-Action Confirmation Bar Immediately Below Departure Slots */}
-                {selectedSlot?.available && (
-                  <div className="lg:hidden mt-3 p-3.5 rounded-xl border border-amber-500/40 bg-slate-950/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="text-xs font-mono space-y-0.5">
-                      <div className="text-emerald-400 font-bold flex items-center gap-1.5">
-                        <Check className="w-3.5 h-3.5 shrink-0" />
-                        <span>{formatCalendarDate(selectedDate, language)}</span>
-                        <bdi dir="ltr" className="text-amber-400">
-                          • {selectedSlot.startTime}–{effectiveEndTime || selectedSlot.endTime}
-                        </bdi>
-                      </div>
-                      <div className="text-[11px] text-slate-300">
-                        {cleanPackageTitle} ({totalDurationMinutes}m • {formatCurrency(totalIls)})
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={scrollToPackagesSection}
-                        className="flex-1 sm:flex-initial px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 text-slate-200 text-xs font-mono font-semibold hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 touch-manipulation cursor-pointer"
-                      >
-                        {packagesActionLabel}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={scrollToBuyBox}
-                        className="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-mono font-black shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 touch-manipulation cursor-pointer"
-                      >
-                        {calendarCopy.jumpToCheckout}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* ===================================================================
-            SECTION 2: AMAZON VARIATION SWATCHES — BASE FLIGHT PACKAGE
-           =================================================================== */}
-        <section ref={packagesSectionRef} className="p-4 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3.5">
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                <Layers className="w-4 h-4 text-sky-400" />
-                <span>{calendarCopy.selectPackageTitle}</span>
-              </h2>
-              <p className="text-xs text-slate-400">
-                {calendarCopy.packagesAvailable(formatCalendarDate(selectedDate, language))}
-              </p>
-            </div>
-            <span className="text-xs font-mono text-slate-400">
-              {calendarCopy.edition}:{' '}
-              <strong className="text-amber-400">
-                {selectedIdentity.name} · <bdi dir="ltr">{calendarCopy.minutes(totalDurationMinutes)}</bdi>
-              </strong>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {visiblePackages.map(({ pkg, isSelected, isSoldOut, openSlotCount: slotCount, fromPriceIls: displayPrice, effectiveDurationMinutes }) => {
-              const isAvailable = !isSoldOut;
-              const identity = getPackageIdentity(pkg.id, language, sanitizePackageTitle(pkg.title));
-              const formulaBadge = getPackageFormulaBadge(pkg.durationMinutes, pkg.category, language);
-
-              return (
-                // The card is a real button; the blueprint trigger sits beside it, never inside it,
-                // so neither control is nested in the other (keyboard and screen readers work).
-                <div key={pkg.id} className="flex flex-col gap-1.5">
-                <button
-                  type="button"
-                  data-booking-package-card={pkg.durationMinutes}
-                  aria-pressed={isSelected}
-                  onClick={() => onSelectPackage(pkg)}
-                  className={`flex-1 min-h-72 p-4 rounded-2xl border text-left rtl:text-right transition-all flex flex-col justify-between relative cursor-pointer ${
-                    isSelected
-                      ? 'border-amber-400 bg-amber-500/10 shadow-lg ring-1 ring-amber-400/50'
-                      : !isAvailable
-                      ? 'border-slate-800/60 bg-slate-950/40 hover:border-slate-700'
-                      : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="font-black text-base text-white leading-snug">{identity.name}</div>
-                      {!isAvailable ? (
-                        <span className="shrink-0 text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded">
-                          {calendarCopy.noSlotsToday}
-                        </span>
-                      ) : identity.flag ? (
-                        <span
-                          className={`shrink-0 text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
-                            isSelected
-                              ? 'bg-amber-400 text-slate-950'
-                              : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
-                          }`}
-                        >
-                          {identity.flag}
-                        </span>
-                      ) : null}
-                    </div>
-
-                    <p className="text-xs text-slate-300 leading-relaxed">{identity.hook}</p>
-
-                    {/* Formula Pill (What is included at a glance) */}
-                    <div
-                      className={`inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded border leading-tight ${formulaBadge.cls}`}
-                    >
-                      <span>{formulaBadge.text}</span>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 mt-3 border-t border-slate-800/80 flex items-baseline justify-between gap-2">
-                    <div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-lg font-black font-mono text-white">
-                          {formatCurrency(displayPrice)}
-                        </span>
-                        <span className="text-xs font-mono text-sky-300">
-                          <bdi dir="ltr">{calendarCopy.minutes(effectiveDurationMinutes ?? pkg.durationMinutes)}</bdi>
-                        </span>
-                      </div>
-                      <div className="text-[10px] font-mono">
-                        {!isAvailable ? (
-                          <span className="text-amber-400">● {calendarCopy.noSlotsToday}</span>
-                        ) : (
-                          <span className="text-emerald-400">● {calendarCopy.slotsOpenToday(slotCount)}</span>
-                        )}
-                      </div>
-                    </div>
-                    <span
-                      className={`text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg shrink-0 ${
-                        isSelected
-                          ? 'bg-amber-400 text-slate-950'
-                          : 'bg-slate-800 text-slate-300'
-                      }`}
-                    >
-                      {isSelected ? `✓ ${calendarCopy.selected}` : calendarCopy.select}
-                    </span>
-                  </div>
-                </button>
-                {/* A visible, touch-friendly package-inclusions control separate from the card button. */}
-                <button
-                  type="button"
-                  data-package-details-trigger
-                  onClick={() => setBlueprintPackage(pkg)}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-bold text-sky-200 hover:border-sky-400/60 hover:bg-sky-500/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>{bpCopy.whatIncludedBtn}</span>
-                  <ChevronRight className={`w-4 h-4 shrink-0 ${isRTL ? 'rotate-180' : ''}`} />
-                </button>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* SECTION 3 & 4: RENDERED ONLY WHEN ADDONS EXIST.
-            FOR NOISE-FREE PROFESSIONAL TRAINING & FEAR OF FLYING, ADDONS ARE EMPTY. */}
-        {addons.length > 0 ? (
-          <>
-            <section className="p-5 sm:p-6 rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-950/15 via-slate-900/80 to-slate-950 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
-            <div>
-              <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-400">
-                ⚡ AMAZON-STYLE 1-CLICK BUNDLES
-              </span>
-              <h2 className="text-base sm:text-lg font-bold text-white">
-                Frequently Flown Together — Curated Mission Combos
-              </h2>
-            </div>
-            <span className="text-xs font-mono text-slate-400">
-              1-click adds modules & auto-calculates runway time
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            {QUICK_COMBOS.map((combo) => {
-              const comboPromo = resolveMissionUpgradePromo({
-                pkg: selectedPackage,
-                isPrimeTime: selectedSlot?.isPrimeTime,
-                selectedAddonIds: combo.addonIds,
-                availableAddons: addons,
-              });
-              const combinedDuration = comboPromo.effectiveDurationMinutes;
-              const combinedPrice = comboPromo.promoSubtotalIls;
-              const anchorPrice = comboPromo.strikeOutAnchorSubtotalIls;
-              const fitsSlot = canUpgradedDurationFit(combinedDuration, maxAvailableMinutes, durationAvailability);
-              const tierSoldOutToday = !fitsSlot && combinedDuration <= maxAvailableMinutes;
-              const isComboActive =
-                combo.addonIds.every((id) => selectedAddons.includes(id)) &&
-                selectedAddons.length === combo.addonIds.length;
-
-              return (
-                <div
-                  key={combo.id}
-                  className={`p-4 rounded-xl border flex flex-col justify-between transition-all ${
-                    isComboActive
-                      ? 'border-amber-400 bg-amber-500/15 shadow-lg'
-                      : fitsSlot
-                      ? 'border-slate-800 bg-slate-950/85 hover:border-amber-500/50'
-                      : 'border-slate-800/50 bg-slate-950/40'
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                        {`${combo.badge} • ${combinedDuration}M PROMO`}
-                      </span>
-                      <span className="text-xs font-mono font-bold text-emerald-400">
-                        {comboPromo.discountPercent >= 15
-                          ? `${comboPromo.discountPercent}% OFF`
-                          : `${combinedDuration}m`}
-                      </span>
-                    </div>
-                    <h3 className="text-sm font-bold text-white leading-snug">{combo.title}</h3>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">{combo.subtitle}</p>
-                  </div>
-
-                  <div className="pt-3 mt-3 border-t border-slate-800/80 space-y-2">
-                    <div className="flex items-baseline justify-between text-xs font-mono">
-                      <span className="text-slate-400">Combo Total ({combinedDuration}m):</span>
-                      <span className="flex items-baseline gap-1.5">
-                        {comboPromo.savingsIls > 0 && (
-                          <span className="text-xs line-through text-slate-400">
-                            {formatCurrency(anchorPrice)}
-                          </span>
-                        )}
-                        <span className="text-base font-black text-emerald-400">
-                          {formatCurrency(combinedPrice)}
-                        </span>
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={!fitsSlot}
-                      onClick={() => onSetAddons(isComboActive ? [] : combo.addonIds)}
-                      className={`w-full py-2 px-3 rounded-lg font-mono text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
-                        !fitsSlot
-                          ? 'bg-slate-900 text-amber-400/80 cursor-not-allowed'
-                          : isComboActive
-                          ? 'bg-emerald-500 text-slate-950'
-                          : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
-                      }`}
-                    >
-                      {tierSoldOutToday ? (
-                        <span>No open {combinedDuration}m slots today</span>
-                      ) : !fitsSlot ? (
-                        <span>Needs {combinedDuration}m (Max {maxAvailableMinutes}m at slot)</span>
-                      ) : isComboActive ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Combo Active (Click to Reset)</span>
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>Apply Combo ({formatCurrency(combinedPrice)})</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* ===================================================================
-            SECTION 4: CATEGORIZED ADD-ON MARKETPLACE ("ADD TO FLIGHT CART")
-           =================================================================== */}
-        <section
-          id="flight-customization"
-          className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-5"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-white">
-                Customize Flight Plan — World Airport Trios & Cockpit Modules
-              </h2>
-              <p className="text-xs text-slate-400">
-                {promoCopy.storefrontAddonsSubtitle}
-              </p>
-            </div>
-
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                { id: 'all', label: `All (${addons.length})` },
-                { id: 'world_bundles', label: `🌍 3-Airport Trios (${addons.filter((a) => WORLD_BUNDLE_IDS.has(a.id)).length})` },
-                { id: 'cockpit_ops', label: `✈️ Cockpit & Weather (${addons.filter((a) => COCKPIT_OPS_IDS.has(a.id)).length})` },
-                { id: 'guest_extras', label: `👥 Guest Extras (${addons.filter((a) => a.id === 'addon-extra-seat').length})` },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setAddonFilter(tab.id as AddonFilterTab)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
-                    addonFilter === tab.id
-                      ? 'bg-sky-500 text-slate-950 font-bold'
-                      : 'bg-slate-950 text-slate-300 border border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {hasSelectedAddons && (
-            <div
-              data-selected-addons
-              aria-live="polite"
-              className="rounded-xl border border-amber-400/45 bg-amber-500/10 p-4 sm:p-5 space-y-3"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-1">
-                  <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">
-                    {addonCopy.selectedPlanEyebrow}
-                  </div>
-                  <h3 className="text-sm sm:text-base font-bold text-white">{addonCopy.selectedPlanTitle}</h3>
-                  <p className="text-xs text-slate-300 leading-relaxed">{addonCopy.selectedPlanSubtitle}</p>
-                </div>
-                <Badge variant="amber" className="shrink-0">
-                  {selectedAddonItems.length} {addonCopy.selected}
-                </Badge>
-              </div>
-
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 list-none p-0 m-0">
-                {selectedAddonItems.map((addon) => {
-                  const isBundled = Boolean(
-                    manifest.upgradePromo?.isPromoActive &&
-                      manifest.upgradePromo.bundledMissionAddonIds.includes(addon.id)
-                  );
-                  return (
-                    <li
-                      key={addon.id}
-                      data-selected-addon={addon.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/35 bg-slate-950/70 px-3 py-3"
-                    >
-                      <div className="min-w-0 flex items-start gap-2">
-                        <span className="mt-0.5 shrink-0">{getAddonIcon(addon)}</span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-white leading-snug">{addon.name}</p>
-                          {isBundled ? (
-                            <p className="text-[11px] font-mono text-emerald-400">
-                              {stepCopy.includedInTier(totalDurationMinutes)} · {promoCopy.includedInPromo}
-                            </p>
-                          ) : (
-                            <p className="text-[11px] font-mono text-sky-300" dir="ltr">
-                              {addon.durationMinutes > 0 ? `+${addon.durationMinutes} min` : ''}
-                              {addon.durationMinutes > 0 ? ' • ' : ''}
-                              +{formatCurrency(addon.priceIls)}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onToggleAddon(addon.id)}
-                        aria-label={addonCopy.removeFromSelectedPlan(addon.name)}
-                        className="min-h-11 shrink-0 rounded-lg border border-slate-700 px-3 text-xs font-mono font-bold text-slate-200 transition-colors hover:border-red-400/70 hover:bg-red-500/10 hover:text-red-200"
-                      >
-                        {addonCopy.remove}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          <SlotAdjustmentBanner adjustment={slotAdjustment} onChangeTime={scrollToSlotsPanel} />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {filteredAddons.map((addon) => {
-              const preview = previewAddonUpgrade({
-                pkg: selectedPackage,
-                isPrimeTime: selectedSlot?.isPrimeTime,
-                selectedAddonIds: selectedAddons,
-                candidateAddon: addon,
-                availableAddons: addons,
-                maxSlotMinutes: maxAvailableMinutes,
-                durationAvailability,
-              });
-              const isBundledInActivePromo = Boolean(
-                manifest.upgradePromo?.isPromoActive &&
-                  manifest.upgradePromo.bundledMissionAddonIds.includes(addon.id)
-              );
-
-              return (
-                <StorefrontAddonCard
-                  key={addon.id}
-                  addon={addon}
-                  icon={getAddonIcon(addon)}
-                  isWorldBundle={WORLD_BUNDLE_IDS.has(addon.id)}
-                  hasSelectedAddons={hasSelectedAddons}
-                  preview={preview}
-                  isBundledInActivePromo={isBundledInActivePromo}
-                  maxAvailableMinutes={maxAvailableMinutes}
-                  selectedStartTime={selectedSlot?.startTime}
-                  promoCopy={promoCopy}
-                  onToggle={() => onToggleAddon(addon.id)}
-                />
-              );
-            })}
-          </div>
-        </section>
-      </>
-    ) : (
-      /* NOISE-FREE REASSURANCE BANNER FOR SPECIALIZED SESSIONS (PRO TRAINING & FEAR OF FLYING) */
-      <div className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-2.5">
-        <div className="flex items-center gap-2 text-xs font-mono font-bold text-sky-400">
-          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>
-            {selectedPackage.category === 'training'
-              ? '🎯 NOISE-FREE AIRLINE ASSESSMENT SCHEDULING'
-              : selectedPackage.category === 'fear_of_flying'
-              ? '🕊️ CALM & REASSURING FEAR OF FLYING SCHEDULING'
-              : 'DIRECT FLIGHT SCHEDULING'}
-          </span>
-        </div>
-        <p className="text-sm font-semibold text-white leading-relaxed">
-          {selectedPackage.category === 'training'
-            ? 'Your slot is dedicated strictly to professional airline assessment preparation (Raw Data, V1 Engine Cut, Single-Engine ILS & QRH flows). Recreational tourism add-ons are suppressed.'
-            : selectedPackage.category === 'fear_of_flying'
-            ? 'Your slot is dedicated to a calm, empowering experience overcoming flight anxiety with an airline captain at your own comfortable pace. Stunt weather and turbulence add-ons are completely suppressed.'
-            : 'Direct flight reservation with dedicated cockpit time.'}
-        </p>
-      </div>
-    )}
+        {/* SECTION 3 & 4: QUICK COMBOS & CATEGORIZED ADD-ON MARKETPLACE */}
+        <StorefrontAddonsSection
+          quickCombos={QUICK_COMBOS}
+          selectedPackage={selectedPackage}
+          selectedSlot={selectedSlot}
+          slotAdjustment={slotAdjustment}
+          durationAvailability={durationAvailability}
+          addons={addons}
+          selectedAddons={selectedAddons}
+          onToggleAddon={onToggleAddon}
+          onSetAddons={onSetAddons}
+          manifest={manifest}
+          addonCopy={addonCopy}
+          stepCopy={stepCopy}
+          promoCopy={promoCopy}
+          onScrollToSlots={scrollToSlotsPanel}
+        />
 
         {/* STICKY MOBILE FLIGHT SUMMARY & QUICK-JUMP BAR (Parks above the Buy Box on scroll) */}
         <div className="lg:hidden sticky bottom-safe-area-3 z-30 p-3.5 rounded-2xl border border-amber-500/40 bg-slate-950/95 backdrop-blur-md shadow-2xl flex items-center justify-between gap-3">
@@ -1107,337 +319,39 @@ export function AmazonFlightStorefront({
             {selectedSlot?.available ? calendarCopy.jumpToCheckout : calendarCopy.jumpToTimes}
           </button>
         </div>
-  </div>
-
-      {/* =====================================================================
-          RIGHT 4 COLUMNS: STICKY AMAZON "BUY BOX" & EXPRESS PILOT CHECKOUT
-         ===================================================================== */}
-      <div className="lg:col-span-4 min-w-0 lg:sticky lg:top-[var(--site-chrome-offset)] lg:max-h-[calc(100dvh-var(--site-chrome-offset)-var(--consent-banner-offset,0px)-1rem)] lg:overflow-y-auto lg:overscroll-contain lg:scroll-pt-4 space-y-5">
-        <form
-          ref={buyBoxFormRef}
-          id="storefront-buy-box"
-          onSubmit={onSubmitBooking}
-          className="rounded-2xl border-2 border-amber-500/40 bg-slate-900/95 p-4 sm:p-6 space-y-5 shadow-2xl"
-        >
-          {/* BUY BOX HEADER: LIVE TOTAL PRICE & DURATION */}
-          <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
-            <div>
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase text-amber-400">
-                <ShoppingCart className="w-3.5 h-3.5" />
-                <span>FLIGHT DISPATCH BUY BOX</span>
-              </div>
-              <div className="flex items-baseline gap-2 mt-1 font-mono">
-                {manifest.upgradePromo?.isPromoActive && manifest.upgradePromo.savingsIls > 0 && (
-                  <span className="text-base line-through text-slate-400">
-                    {formatCurrency(manifest.upgradePromo.strikeOutAnchorSubtotalIls)}
-                  </span>
-                )}
-                <span className="text-3xl font-black text-emerald-400">
-                  {formatCurrency(totalIls)}
-                </span>
-              </div>
-              <div className="text-[11px] font-mono text-slate-400">
-                Includes VAT • Certified Instructor Included
-              </div>
-            </div>
-
-            <div className="text-right rtl:text-left bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
-              <div className="text-[10px] font-mono uppercase text-slate-400">Total Flight</div>
-              <div className="text-lg font-black font-mono text-sky-400">
-                {totalDurationMinutes} MIN
-              </div>
-              {!manifest.upgradePromo?.isPromoActive && addonsDurationMinutes > 0 && (
-                <div className="text-[10px] font-mono text-slate-400">
-                  {baseDurationMinutes}m + {addonsDurationMinutes}m
-                </div>
-              )}
-            </div>
-          </div>
-
-          {manifest.upgradePromo?.isPromoActive && <PromoBanner promo={manifest.upgradePromo} compact />}
-
-          {/* LIVE TELEMETRY & RUNWAY WINDOW */}
-          <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2.5 text-xs font-mono">
-            <div className="flex justify-between items-center">
-              <span className="text-slate-400">STATUS:</span>
-              {selectedSlot?.available ? (
-                <span className="text-emerald-400 font-bold">● In Stock — Cockpit Ready</span>
-              ) : (
-                <span className="text-amber-400 font-bold">Select a Departure Slot</span>
-              )}
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-slate-400">DATE:</span>
-              <span className="text-white font-bold">{formatCalendarDate(selectedDate, language)}</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-slate-400">RUNWAY WINDOW:</span>
-              <span className="text-sky-400 font-bold" dir="ltr">
-                {selectedSlot
-                  ? `${selectedSlot.startTime} – ${effectiveEndTime || selectedSlot.endTime} IST`
-                  : '—'}
-              </span>
-            </div>
-
-            {/* Visual Slot Capacity Meter */}
-            {selectedSlot && (
-              <div className="pt-2 border-t border-slate-800/80 space-y-1">
-                <div className="flex justify-between text-[10px] text-slate-400">
-                  <span>Slot Time Used: {totalDurationMinutes}m</span>
-                  <span>Max Window: {maxAvailableMinutes}m</span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-300"
-                    style={{ width: `${slotCapacityPercent}%` }}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* INTERACTIVE ITEMIZED CART BREAKDOWN */}
-          <div className="space-y-2 pt-1 border-t border-slate-800 text-xs">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400 font-bold">
-              Selected Flight Manifest ({1 + manifest.selectedAddonItems.length}{' '}
-              {manifest.selectedAddonItems.length === 0 ? 'item' : 'items'})
-            </div>
-
-            {/* Base Package Line */}
-            {(() => {
-              const effectivePackageId = manifest.upgradePromo?.isPromoActive
-                ? manifest.upgradePromo.effectivePackageId
-                : selectedPackage.id;
-              const effectiveMinutes = manifest.upgradePromo?.isPromoActive
-                ? manifest.upgradePromo.effectiveDurationMinutes
-                : baseDurationMinutes;
-              const effectiveIdentity = getPackageIdentity(effectivePackageId, language, cleanPackageTitle);
-              return (
-                <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
-                  <div className="min-w-0">
-                    <div className="font-bold text-white truncate">{effectiveIdentity.name}</div>
-                    <div className="text-[10px] font-mono text-sky-400">
-                      <bdi dir="ltr">{stepCopy.minutesShort(effectiveMinutes)}</bdi>
-                    </div>
-                  </div>
-                  <span className="font-mono font-bold text-white shrink-0">
-                    {formatCurrency(
-                      manifest.upgradePromo?.isPromoActive
-                        ? manifest.upgradePromo.effectiveTierPriceIls
-                        : basePriceIls
-                    )}
-                  </span>
-                </div>
-              );
-            })()}
-
-            {/* Selected Add-On Lines with 1-Click Remove */}
-            {manifest.selectedAddonItems.map((item) => {
-              const isBundled = Boolean(
-                manifest.upgradePromo?.isPromoActive &&
-                  manifest.upgradePromo.bundledMissionAddonIds.includes(item.addon.id)
-              );
-              const bundledMinutes = manifest.upgradePromo?.effectiveDurationMinutes ?? totalDurationMinutes;
-              return (
-              <div
-                key={item.addon.id}
-                className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-sky-950/20 border border-sky-500/30"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold text-slate-200 truncate">+ {item.addon.name}</div>
-                  <div className="text-[10px] font-mono text-sky-300">
-                    {isBundled
-                      ? stepCopy.includedInTier(bundledMinutes)
-                      : item.durationMinutes > 0
-                        ? `+${item.durationMinutes} min flight time`
-                        : 'Session upgrade'}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  {isBundled ? (
-                    <span className="flex items-center gap-1.5 font-mono">
-                      <span className="line-through text-slate-400 text-[11px]">
-                        {formatCurrency(item.priceIls)}
-                      </span>
-                      <span className="font-bold text-emerald-400">{promoCopy.includedInPromo}</span>
-                    </span>
-                  ) : (
-                    <span className="font-mono font-bold text-emerald-400">
-                      {formatCurrency(item.priceIls)}
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onToggleAddon(item.addon.id)}
-                    aria-label={`Remove ${item.addon.name}`}
-                    className="p-1 rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 transition-colors"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-              );
-            })}
-
-            {voucherDiscount > 0 && (
-              <div className="flex justify-between text-emerald-400 font-semibold px-1 pt-1">
-                <span>
-                  {voucher?.appliedCodeLabel ?? t.booking.voucherDiscount} (
-                  {voucher?.appliedCodeDisplay || voucherCode})
-                </span>
-                <span className="font-mono">-{formatCurrency(voucherDiscount)}</span>
-              </div>
-            )}
-            {extraDiscountLines}
-          </div>
-
-          {/* EXPRESS PILOT DETAILS FORM (INLINE IN BUY BOX) */}
-          <fieldset className="space-y-3 pt-3 border-t border-slate-800">
-            <legend className="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold mb-1">
-              4. Express Captain Manifest
-            </legend>
-
-            <div className="space-y-1">
-              <label
-                htmlFor="storefront-pilot-name"
-                className="block text-[11px] font-mono uppercase text-slate-300 font-semibold"
-              >
-                {t.booking.pilotName} *
-              </label>
-              <input
-                id="storefront-pilot-name"
-                name="pilotName"
-                type="text"
-                required={!subscriptionCheckout}
-                autoComplete="name"
-                value={pilotName}
-                onChange={(e) => onChangePilotName(e.target.value)}
-                placeholder={t.booking.pilotNamePlaceholder}
-                className="max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] min-h-12 w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-base text-white focus:outline-none focus:border-amber-400"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-              <div className="space-y-1">
-                <label
-                  htmlFor="storefront-pilot-email"
-                  className="block text-[11px] font-mono uppercase text-slate-300 font-semibold"
-                >
-                  {t.booking.pilotEmail} *
-                </label>
-                <input
-                  id="storefront-pilot-email"
-                  name="pilotEmail"
-                  type="email"
-                  required={!subscriptionCheckout}
-                  autoComplete="email"
-                  autoCorrect="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                value={pilotEmail}
-                onChange={(e) => onChangePilotEmail(e.target.value)}
-                placeholder="captain@example.com"
-                className="max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] min-h-12 w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-base text-white focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label
-                  htmlFor="storefront-pilot-phone"
-                  className="block text-[11px] font-mono uppercase text-slate-300 font-semibold"
-                >
-                  {t.booking.pilotPhone} *
-                </label>
-                <input
-                  id="storefront-pilot-phone"
-                  name="pilotPhone"
-                  type="tel"
-                  required={!subscriptionCheckout}
-                  autoComplete="tel"
-                  value={pilotPhone}
-                  onChange={(e) => onChangePilotPhone(e.target.value)}
-                placeholder="055-507-1307"
-                dir="ltr"
-                className="max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] min-h-12 w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-base text-white focus:outline-none focus:border-amber-400 text-left rtl:text-right"
-                />
-              </div>
-            </div>
-
-            {extraFields}
-
-            <StorefrontVoucherBox voucher={voucher} />
-
-            {/* Special Notes */}
-            <div className="space-y-1 pt-1">
-              <label htmlFor="storefront-notes" className="block text-[11px] font-mono uppercase text-slate-400">
-                {t.booking.specialRequests}
-              </label>
-              <textarea
-                id="storefront-notes"
-                name="notes"
-                rows={2}
-                maxLength={500}
-                value={notes}
-                onChange={(e) => onChangeNotes(e.target.value)}
-                placeholder={t.booking.specialRequestsPlaceholder}
-                className="max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-amber-400"
-              />
-            </div>
-          </fieldset>
-
-          {agreements}
-
-          {/* AMAZON-STYLE PRIMARY BUY BUTTON */}
-          {checkoutError && (
-            <div
-              id="storefront-checkout-feedback"
-              role="alert"
-              aria-live="assertive"
-              className="rounded-xl border border-red-500/40 bg-red-950/50 px-3 py-2.5 text-xs leading-relaxed text-red-200"
-            >
-              {checkoutError}
-            </div>
-          )}
-          {subscriptionCheckout && (
-            <div
-              data-wix-subscription-redemption="true"
-              className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2.5 text-xs leading-relaxed text-sky-100"
-            >
-              {subscriptionCheckout.notice}
-            </div>
-          )}
-          <Button
-            type="submit"
-            size="lg"
-            isLoading={isSubmitting}
-            disabled={isSwitchingGrid || isSubmitting || isVerifyingVoucher}
-            className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300"
-          >
-            <CreditCard className="w-5 h-5" />
-            <span>
-              {isSubmitting
-                ? t.booking.processing
-                : subscriptionCheckout?.cta ?? `${t.booking.proceedToPayment} (${formatCurrency(totalIls)})`}
-            </span>
-          </Button>
-
-          <div className="flex items-center justify-center gap-2 text-[10px] text-slate-400 font-mono">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            <span className="text-center">
-              {voucher?.canUseWixNativeCheckout ? t.booking.wixCheckoutNotice : t.booking.secureNotice}
-            </span>
-          </div>
-          {accountNotice && (
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5 text-xs text-slate-300 flex flex-col gap-1.5">
-              {accountNotice}
-            </div>
-          )}
-        </form>
       </div>
 
-      {/* =====================================================================
-          MISSION BLUEPRINT / WHAT'S INCLUDED INTERACTIVE MODAL DIALOG
-         ===================================================================== */}
+      {/* RIGHT 4 COLUMNS: STICKY AMAZON "BUY BOX" & EXPRESS PILOT CHECKOUT */}
+      <StorefrontBuyBox
+        buyBoxFormRef={buyBoxFormRef}
+        selectedDate={selectedDate}
+        selectedPackage={selectedPackage}
+        selectedSlot={selectedSlot}
+        manifest={manifest}
+        stepCopy={stepCopy}
+        promoCopy={promoCopy}
+        onToggleAddon={onToggleAddon}
+        pilotName={pilotName}
+        onChangePilotName={onChangePilotName}
+        pilotEmail={pilotEmail}
+        onChangePilotEmail={onChangePilotEmail}
+        pilotPhone={pilotPhone}
+        onChangePilotPhone={onChangePilotPhone}
+        notes={notes}
+        onChangeNotes={onChangeNotes}
+        voucher={voucher}
+        isSwitchingGrid={isSwitchingGrid}
+        isSubmitting={isSubmitting}
+        checkoutError={checkoutError}
+        onSubmitBooking={onSubmitBooking}
+        accountNotice={accountNotice}
+        subscriptionCheckout={subscriptionCheckout}
+        extraFields={extraFields}
+        agreements={agreements}
+        extraDiscountLines={extraDiscountLines}
+      />
+
+      {/* MISSION BLUEPRINT / WHAT'S INCLUDED INTERACTIVE MODAL DIALOG */}
       {blueprintPackage && (
         <PackageInclusionsDialog
           pkg={blueprintPackage}

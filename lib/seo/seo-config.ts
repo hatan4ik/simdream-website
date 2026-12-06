@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { BIRTHDAY_DISCOUNT_PERCENT } from '@/lib/discounts/birthday/constants';
+import { formatWholeIls } from '@/lib/utils';
 
 export type SeoPageKey =
   | 'home'
@@ -10,7 +11,6 @@ export type SeoPageKey =
   | 'subscriptions'
   | 'offers'
   | 'about'
-  | 'simulator'
   | 'pro'
   | 'groundSchool'
   | 'fearOfFlying'
@@ -33,7 +33,6 @@ const BASE_URL = FACILITY_INFO.primaryDomain;
  * Prices and hours quoted in metadata come from the registries (AGENTS.md §8): a
  * description never repeats a number that `SIMULATOR_PACKAGES` or `FACILITY_INFO` owns.
  */
-const ils = (amount: number) => `₪${amount.toLocaleString('en-US')}`;
 const packageById = (id: string) => {
   const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === id);
   if (!pkg) throw new Error(`Unknown package ${id} in SEO copy`);
@@ -106,9 +105,9 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
     path: '/experiences',
     title: 'Flight Simulator Packages, World Airport Bundles & Pricing | Sim Dream Tel Aviv',
     description:
-      `Compare Boeing 737 flight simulator packages in Tel Aviv: ${DISCOVERY_30.durationMinutes}-min Discovery Flight (${ils(DISCOVERY_30.priceIls)}), ` +
-      `${PROMO_45.durationMinutes}-min Daytime Flight (${ils(PROMO_45.priceIls)}), ${CAPTAIN_60.durationMinutes}-min Captain’s Command (${ils(CAPTAIN_60.priceIls)}), ` +
-      `${ULTIMATE_90.durationMinutes}-min Captains’ Challenge (${ils(ULTIMATE_90.priceIls)}), ${GRAND_120.durationMinutes}-min Grand Captain’s Odyssey (${ils(GRAND_120.priceIls)}), ` +
+      `Compare Boeing 737 flight simulator packages in Tel Aviv: ${DISCOVERY_30.durationMinutes}-min Discovery Flight (${formatWholeIls(DISCOVERY_30.priceIls)}), ` +
+      `${PROMO_45.durationMinutes}-min Daytime Flight (${formatWholeIls(PROMO_45.priceIls)}), ${CAPTAIN_60.durationMinutes}-min Captain’s Command (${formatWholeIls(CAPTAIN_60.priceIls)}), ` +
+      `${ULTIMATE_90.durationMinutes}-min Captains’ Challenge (${formatWholeIls(ULTIMATE_90.priceIls)}), ${GRAND_120.durationMinutes}-min Grand Captain’s Odyssey (${formatWholeIls(GRAND_120.priceIls)}), ` +
       'calm fear-of-flying coaching, and global airport bundles.',
     keywords: [
       ...COMMON_KEYWORDS,
@@ -138,7 +137,7 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
     title: 'Offers & Benefits | Birthday Discount, Flight Tracks & Gift Vouchers | Sim Dream Tel Aviv',
     description:
       `Sim Dream Tel Aviv offers in plain words: ${BIRTHDAY_DISCOUNT_PERCENT}% off a Boeing 737 flight in your birthday month, ` +
-      `the ${PROMO_45.durationMinutes}-minute Daytime Special flight (${ils(PROMO_45.priceIls)}), flight track savings and gift vouchers. ` +
+      `the ${PROMO_45.durationMinutes}-minute Daytime Special flight (${formatWholeIls(PROMO_45.priceIls)}), flight track savings and gift vouchers. ` +
       'What applies, when, and what cannot be combined.',
     keywords: [
       ...COMMON_KEYWORDS,
@@ -161,20 +160,6 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
       'Boeing 737 cockpit experience Tel Aviv',
       'simulator experience for families Tel Aviv',
       'חוויה בסימולטור בואינג 737 תל אביב',
-    ],
-  },
-  simulator: {
-    path: '/simulator',
-    title: 'PRO Flight Sessions & Airline Assessment Preparation | Sim Dream Tel Aviv',
-    description:
-      'Professional Boeing 737 flight training for commercial pilots and airline cadets in Tel Aviv (Gershon Shatz 36). Airline interview prep, raw data manual flight, V1 engine failures, single-engine ILS, and QRH procedures across 60, 90, and 120 PRO sessions.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'Boeing 737 airline interview prep',
-      'airline assessment simulator Israel',
-      'הכנה למיוני חברות תעופה',
-      'אימון טייסים מקצועי סימולטור',
-      'raw data manual flying Boeing 737',
     ],
   },
   pro: {

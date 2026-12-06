@@ -1,31 +1,24 @@
-import { israelOffsetMs, israelWallClock } from '@/lib/scheduler/israel-clock';
+import { israelOffsetMs, israelToday, israelWallClock } from '@/lib/scheduler/israel-clock';
+import { addDaysToYmd, isCalendarDate } from '@/lib/utils';
 
 /**
  * Israel wall-clock helpers for the refund rules. Pure and dependency-free: they delegate to the
- * cached Asia/Jerusalem clock in `lib/scheduler/israel-clock.ts`.
+ * cached Asia/Jerusalem clock in `lib/scheduler/israel-clock.ts` and shared date helpers in `lib/utils.ts`.
  */
 const DAY_MS = 86_400_000;
 const pad = (value: number) => String(value).padStart(2, '0');
 
+export { isCalendarDate };
+
 /** Israel calendar date of an instant, `YYYY-MM-DD`. */
 export function israelDateOf(instant: Date): string {
-  const { year, month, day } = israelWallClock(instant);
-  return `${year}-${pad(month)}-${pad(day)}`;
+  return israelToday(instant);
 }
 
 /** Israel wall-clock time of an instant, `HH:mm`. */
 export function israelTimeOf(instant: Date): string {
   const { hour, minute } = israelWallClock(instant);
   return `${pad(hour)}:${pad(minute)}`;
-}
-
-/** True for a real `YYYY-MM-DD` calendar date. */
-export function isCalendarDate(value: string): boolean {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return false;
-  const [year, month, day] = match.slice(1).map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 /** The instant at which the Israel wall clock reads `date` `time` (`YYYY-MM-DD`, `HH:mm`). */
@@ -46,10 +39,7 @@ export function calendarDaysBetween(from: string, to: string): number {
 }
 
 /** `date` shifted by whole calendar days. */
-export function shiftCalendarDate(date: string, days: number): string {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
-}
+export const shiftCalendarDate = addDaysToYmd;
 
 /** Day of the week of a calendar date: 0 = Sunday ... 6 = Saturday. */
 export function weekdayOf(date: string): number {

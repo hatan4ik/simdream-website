@@ -1,42 +1,30 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React from 'react';
 import {
   MapPin,
   Phone,
   Mail,
   Clock,
   Navigation,
-  Train,
-  Car,
-  Send,
-  CheckCircle2,
   MessageCircle,
   ExternalLink,
   UserCheck,
   ShieldCheck,
   Compass,
-  Footprints,
 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
-import { useDispatchInquiryForm } from '@/components/contact/use-dispatch-inquiry';
+import { ArrivalRoutePlanner } from '@/components/contact/ArrivalRoutePlanner';
+import { DispatchInquiryForm } from '@/components/contact/DispatchInquiryForm';
+import { CONTACT_COPY } from '@/components/contact/contact-copy';
 import { useLanguage } from '@/lib/i18n/language-context';
 import {
   FACILITY_INFO,
   formatFacilityStatusHeadline,
   formatFacilityStatusSubline,
-  ROUTE_ORIGIN_PRESETS,
 } from '@/lib/config/facility-info';
 import { useLiveFacilityStatus } from '@/lib/config/use-live-facility-status';
-import {
-  getPresetLabel,
-  getPresetSteps,
-  type ContactTravelMode as TravelMode,
-} from '@/lib/contact/preset-localizations';
-
-import { CONTACT_COPY } from '@/components/contact/contact-copy';
 
 export default function ContactPage() {
   const { t, language } = useLanguage();
@@ -47,101 +35,6 @@ export default function ContactPage() {
 
   const liveStatusHeadline = liveStatus ? formatFacilityStatusHeadline(liveStatus, language) : '';
   const liveStatusSubline = liveStatus ? formatFacilityStatusSubline(liveStatus, language) : '';
-
-  // Dynamic Arrival & Route Calculator State
-  const [selectedPresetId, setSelectedPresetId] = useState<string>('yehudit-lrt');
-  const [customOrigin, setCustomOrigin] = useState<string>('');
-  const [travelMode, setTravelMode] = useState<TravelMode>('transit');
-
-  const activePreset = useMemo(
-    () => ROUTE_ORIGIN_PRESETS.find((p) => p.id === selectedPresetId) || ROUTE_ORIGIN_PRESETS[0],
-    [selectedPresetId]
-  );
-
-  // Build dynamic Google Maps Directions URL with origin, destination Place ID, and travelmode
-  const dynamicGoogleMapsDirectionsUrl = useMemo(() => {
-    const params = new URLSearchParams({
-      api: '1',
-      destination: 'Gershon Shatz St 36, Tel Aviv-Yafo, Israel',
-      destination_place_id: FACILITY_INFO.placeId,
-      travelmode: travelMode,
-    });
-
-    if (customOrigin.trim()) {
-      params.set('origin', customOrigin.trim());
-    } else if (activePreset) {
-      params.set('origin', activePreset.query);
-    }
-
-    return `https://www.google.com/maps/dir/?${params.toString()}`;
-  }, [customOrigin, activePreset, travelMode]);
-
-  // Contact Form State
-  const { formData, setFormData, updateFormData, isSubmitting, isSuccess, formError, handleSubmit } =
-    useDispatchInquiryForm(t.contact.formDeliveryError);
-  /** The last message this page prefilled itself, so a language change can replace it safely. */
-  const autoPrefillRef = useRef('');
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const subject = params.get('subject');
-    if (subject !== 'subscription' && subject !== 'route') return;
-
-    let cancelled = false;
-    void (async () => {
-      let prefill: { subject: string; message: string } | undefined;
-      if (subject === 'subscription') {
-        const { findSubscriptionPass } = await import('@/lib/data/subscription-passes');
-        const subscription = findSubscriptionPass(params.get('plan'));
-        const subscriptionTitle = (subscription?.copy[language] ?? subscription?.copy.en)?.title;
-        prefill = {
-          subject: 'Flight Subscription Enrolment',
-          message: subscriptionTitle
-            ? t.contact.subscriptionPlanInquiryPrefill.replace('{{plan}}', subscriptionTitle)
-            : t.contact.subscriptionInquiryPrefill,
-        };
-      } else if (subject === 'route') {
-        // /experiences#world-routes links here with the id of an on-request World Trio or adventure.
-        const { ADVENTURES, WORLD_ROUTES } = await import('@/lib/data/experience-routes');
-        const requested = params.get('route') ?? '';
-        const route = WORLD_ROUTES.find((entry) => entry.id === requested);
-        const adventure = ADVENTURES.find((entry) => entry.id === requested);
-        const title = (route?.copy[language] ?? route?.copy.en)?.title ?? (adventure?.copy[language] ?? adventure?.copy.en)?.title;
-        if (title) {
-          prefill = {
-            subject: 'World Route or Adventure Request',
-            message: t.contact.routeInquiryPrefill.replace('{{route}}', title),
-          };
-        }
-      }
-      if (cancelled || !prefill) return;
-      const next = prefill;
-      // The saved language is adopted after hydration, so this runs again; replace our own earlier
-      // prefill (never text the visitor typed) with the one in the final language.
-      setFormData((current) => {
-        const untouched = current.message === '' || current.message === autoPrefillRef.current;
-        return { ...current, subject: next.subject, message: untouched ? next.message : current.message };
-      });
-      autoPrefillRef.current = next.message;
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    language,
-    t.contact.subscriptionInquiryPrefill,
-    t.contact.subscriptionPlanInquiryPrefill,
-    t.contact.routeInquiryPrefill,
-  ]);
-
-  const activeDistanceKm = activePreset.distanceKm;
-  const activeEtaMinutes =
-    travelMode === 'walking'
-      ? activePreset.walkingMinutes ?? Math.round(activePreset.distanceKm * 12)
-      : travelMode === 'driving'
-      ? activePreset.drivingMinutes
-      : activePreset.transitMinutes;
 
   return (
     <div className="flex-1 w-full min-w-0 py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-14">
@@ -348,183 +241,7 @@ export default function ContactPage() {
 
       {/* 4. DYNAMIC GOOGLE MAPS ARRIVAL ROUTE PLANNER & TRANSIT CARDS */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-        {/* Left 7 Columns: Dynamic Route Calculator + Transit Modes */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="space-y-1">
-            <h2 className="text-2xl font-black text-white">{t.contact.directionsTitle}</h2>
-            <p className="text-xs sm:text-sm text-slate-400">
-              {c.calcSubtitle}
-            </p>
-          </div>
-
-          {/* Interactive Dynamic Route Engine Box */}
-          <div className="p-5 sm:p-6 rounded-2xl border border-sky-500/30 bg-slate-900/90 space-y-5 shadow-xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3.5">
-              <div className="flex items-center gap-2">
-                <Compass aria-hidden="true" className="w-5 h-5 text-sky-400" />
-                <span className="text-sm font-bold text-white font-mono uppercase">
-                  {c.calcTitle}
-                </span>
-              </div>
-            </div>
-
-            {/* Quick Starting Point Pills */}
-            <div className="space-y-2">
-              <span className="block text-[11px] font-mono uppercase text-slate-400">
-                {c.choosePreset}
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {ROUTE_ORIGIN_PRESETS.map((preset) => {
-                  const isSelected = selectedPresetId === preset.id && !customOrigin;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedPresetId(preset.id);
-                        setCustomOrigin('');
-                      }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
-                        isSelected
-                          ? 'bg-amber-400 text-slate-950 font-bold shadow-sm'
-                          : 'bg-slate-950 border border-slate-800 text-slate-300 hover:border-slate-700'
-                      }`}
-                    >
-                      {getPresetLabel(preset, language)}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="pt-1">
-                <label htmlFor="custom-origin-input" className="sr-only">
-                  {c.customSrOnly}
-                </label>
-                <input
-                  id="custom-origin-input"
-                  name="customOrigin"
-                  type="text"
-                  value={customOrigin}
-                  onChange={(e) => setCustomOrigin(e.target.value)}
-                  placeholder={c.customPlaceholder}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500"
-                />
-              </div>
-            </div>
-
-            {/* Travel Mode Switcher */}
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  {
-                    id: 'transit',
-                    label: c.modes.transit,
-                    icon: Train,
-                  },
-                  {
-                    id: 'driving',
-                    label: c.modes.driving,
-                    icon: Car,
-                  },
-                  {
-                    id: 'walking',
-                    label: c.modes.walking,
-                    icon: Footprints,
-                  },
-                ] as const
-              ).map((mode) => {
-                const Icon = mode.icon;
-                const active = travelMode === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() => setTravelMode(mode.id)}
-                    className={`p-2.5 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all ${
-                      active
-                        ? 'border-sky-400 bg-sky-500/15 text-white'
-                        : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Icon aria-hidden="true" className="w-4 h-4 text-sky-400 shrink-0" />
-                    <span className="truncate">{mode.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Computed ETA, Distance & Step-by-Step Instructions */}
-            <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5 font-mono text-xs">
-                <span className="text-slate-400">
-                  {c.destinationLabel}{' '}
-                  <strong className="text-white">Gershon Shatz 36, Tel Aviv</strong>
-                </span>
-                <div className="flex items-center gap-3">
-                  <span className="text-sky-400 font-bold">~{activeDistanceKm} km</span>
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
-                    ~{activeEtaMinutes} min
-                  </span>
-                </div>
-              </div>
-
-              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                {getPresetSteps(activePreset, language, travelMode)}
-              </p>
-
-              <div className="pt-1 flex flex-wrap gap-2">
-                <a
-                  href={dynamicGoogleMapsDirectionsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono text-xs font-black transition-all shadow-md"
-                >
-                  <Navigation aria-hidden="true" className="w-3.5 h-3.5" />
-                  <span>{c.launchMaps}</span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* Static Reference Cards for Light Rail (Yehudit), Israel Railways (HaShalom), and Street/Private Parking */}
-          <div className="space-y-3">
-            <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-start gap-4">
-              <div className="w-9 h-9 rounded-lg bg-purple-500/10 border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0 mt-1">
-                <Navigation aria-hidden="true" className="w-5 h-5" />
-              </div>
-              <div className="space-y-1 text-sm">
-                <h3 className="font-bold text-white">{t.contact.lightRailTitle}</h3>
-                <p className="text-slate-300 text-xs leading-relaxed">
-                  {t.contact.lightRailDesc}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-start gap-4">
-              <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 mt-1">
-                <Train aria-hidden="true" className="w-5 h-5" />
-              </div>
-              <div className="space-y-1 text-sm">
-                <h3 className="font-bold text-white">{t.contact.trainTitle}</h3>
-                <p className="text-slate-300 text-xs leading-relaxed">
-                  {t.contact.trainDesc}
-                </p>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-start gap-4">
-              <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 mt-1">
-                <Car aria-hidden="true" className="w-5 h-5" />
-              </div>
-              <div className="space-y-1 text-sm">
-                <h3 className="font-bold text-white">{t.contact.carTitle}</h3>
-                <p className="text-slate-300 text-xs leading-relaxed">
-                  {t.contact.carDesc}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ArrivalRoutePlanner />
 
         {/* Right 5 Columns: Live Google Map Embed + Direct Inquiry Form */}
         <div className="lg:col-span-5 space-y-6">
@@ -551,144 +268,7 @@ export default function ContactPage() {
           </div>
 
           {/* Direct Dispatch Contact Form */}
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 shadow-2xl space-y-6">
-            <div className="space-y-1">
-              <h2 className="text-xl font-bold text-white">{t.contact.messageTitle}</h2>
-              <p className="text-xs text-slate-400">{t.contact.messageSubtitle}</p>
-            </div>
-
-            {isSuccess ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="p-8 rounded-xl border border-emerald-500/40 bg-emerald-950/20 text-center space-y-3"
-              >
-                <CheckCircle2 aria-hidden="true" className="w-10 h-10 text-emerald-400 mx-auto" />
-                <h3 className="text-lg font-bold text-white">{t.contact.formSuccessTitle}</h3>
-                <p className="text-xs text-slate-300">{t.contact.formSuccessDesc}</p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="contact-name"
-                    className="block font-mono uppercase text-slate-300 font-semibold"
-                  >
-                    {t.contact.formName}
-                  </label>
-                  <input
-                    id="contact-name"
-                    name="name"
-                    type="text"
-                    required
-                    autoComplete="name"
-                    value={formData.name}
-                    onChange={(e) => updateFormData('name', e.target.value)}
-                    placeholder="e.g. Ronen Katz"
-                    className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="contact-email"
-                      className="block font-mono uppercase text-slate-300 font-semibold"
-                    >
-                      {t.contact.formEmail}
-                    </label>
-                    <input
-                      id="contact-email"
-                      name="email"
-                      type="email"
-                      required
-                      autoComplete="email"
-                      autoCorrect="off"
-                      autoCapitalize="off"
-                      spellCheck={false}
-                      value={formData.email}
-                      onChange={(e) => updateFormData('email', e.target.value)}
-                      placeholder="ronen@example.com"
-                      className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="contact-phone"
-                      className="block font-mono uppercase text-slate-300 font-semibold"
-                    >
-                      {t.contact.formPhone}
-                    </label>
-                    <input
-                      id="contact-phone"
-                      name="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      value={formData.phone}
-                      onChange={(e) => updateFormData('phone', e.target.value)}
-                      placeholder="055-507-1307"
-                      dir="ltr"
-                      className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-left rtl:text-right"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="contact-subject"
-                    className="block font-mono uppercase text-slate-300 font-semibold"
-                  >
-                    {t.contact.formSubject}
-                  </label>
-                  <select
-                    id="contact-subject"
-                    name="subject"
-                    value={formData.subject}
-                    onChange={(e) => updateFormData('subject', e.target.value)}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
-                  >
-                    <option value="General Question">{t.contact.subjectGeneral}</option>
-                    <option value="Pilot Assessment Screening">{t.contact.subjectTraining}</option>
-                    <option value="Corporate Offsite">{t.contact.subjectCorporate}</option>
-                    <option value="Gift Voucher Support">{t.contact.subjectVoucher}</option>
-                    <option value="Flight Subscription Enrolment">{t.contact.subjectSubscription}</option>
-                    <option value="World Route or Adventure Request">{t.contact.subjectRoute}</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="contact-message"
-                    className="block font-mono uppercase text-slate-300 font-semibold"
-                  >
-                    {t.contact.formMessage}
-                  </label>
-                  <textarea
-                    id="contact-message"
-                    name="message"
-                    rows={4}
-                    required
-                    value={formData.message}
-                    onChange={(e) => updateFormData('message', e.target.value)}
-                    placeholder={t.contact.formMessagePlaceholder}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
-                  />
-                </div>
-
-                {formError ? (
-                  <p role="alert" className="rounded-lg border border-red-500/50 bg-red-950/30 p-3 text-sm text-red-100">
-                    {formError}
-                  </p>
-                ) : null}
-
-                <Button type="submit" size="md" isLoading={isSubmitting} className="w-full">
-                  <Send aria-hidden="true" className="w-4 h-4" />
-                  <span>{isSubmitting ? t.contact.formSending : t.contact.formSubmit}</span>
-                </Button>
-              </form>
-            )}
-          </div>
+          <DispatchInquiryForm />
         </div>
       </div>
     </div>

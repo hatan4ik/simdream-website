@@ -48,6 +48,27 @@ export function addDaysToYmd(ymd: string, days: number): string {
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
+/** True only for real `YYYY-MM-DD` calendar dates (rejects 2027-02-30, 2026-13-01, 12/31/2026). */
+export function isCalendarDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+/** Fills `{name}` placeholders; unknown placeholders remain visible so gaps show up in tests. */
+export function fillTemplate(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match
+  );
+}
+
+/** Whole shekels formatted as printed across offers and SEO copy (e.g. `₪1,290`). */
+export function formatWholeIls(amount: number): string {
+  return `₪${amount.toLocaleString('en-US')}`;
+}
+
 export function formatDate(dateString: string): string {
   try {
     // Parse YYYY-MM-DD in local time rather than UTC midnight to prevent timezone day-shift bugs

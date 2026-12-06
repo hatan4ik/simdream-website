@@ -1,4 +1,4 @@
-import type { LegalBody, LegalLanguage, LegalSectionBody, PrivacyBody, RulesCoreLanguage } from './types';
+import type { LegalBody, LegalLanguage, LegalSectionBody, PrivacyBody } from './types';
 
 /**
  * Loaders for the long legal text, Hebrew only. The server renders the Hebrew default page and
@@ -30,11 +30,6 @@ export function memoLoad<T>(key: string, loader: ModuleLoader<T>): Promise<T> {
   );
   memo.set(key, promise);
   return promise;
-}
-
-/** The language of the long rules body shown for a page language: every language has a full translation. */
-export function rulesCoreLanguageFor(language: LegalLanguage): RulesCoreLanguage {
-  return language;
 }
 
 /** Clause 14 (media release and waiver) out of a language's rules extras. */

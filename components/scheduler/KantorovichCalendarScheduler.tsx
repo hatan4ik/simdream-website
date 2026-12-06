@@ -1,18 +1,17 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Calendar as CalendarIcon, Sparkles, Check } from 'lucide-react';
+import { Sparkles, Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { IntlText } from '@/components/ui/IntlText';
-import { BookingMonthPager } from '@/components/scheduler/BookingMonthPager';
-import { BookingWeekPager } from '@/components/scheduler/BookingWeekPager';
+import { BookingCalendarPicker } from '@/components/scheduler/BookingCalendarPicker';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
 import { PackageSelectorStrip, type MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { useSchedulerViewModel } from '@/components/scheduler/hooks';
 import { FlightAddon, FlightSlot, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
+import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { SLOT_PERIODS, type DurationAvailability } from '@/lib/scheduler/availability-view-model';
 import { addMinutesToTime, packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
 import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
@@ -116,156 +115,30 @@ export function KantorovichCalendarScheduler({
   return (
     <div className="space-y-6 select-none" style={{ touchAction: 'manipulation' }}>
       {/* SECTION 1: MOBILE-OPTIMIZED CALENDAR PICKER */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-4 shadow-lg">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-            <CalendarIcon className="w-4 h-4 text-sky-400 shrink-0" />
-            <span>{copy.selectDate}</span>
-          </h2>
-
-          {/* Week is the default; the full month remains one tap away for longer-range planning. */}
-          <div className="inline-flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
-            <button
-              type="button"
-              aria-pressed={calendarMode === 'week'}
-              onClick={() => setCalendarMode('week')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                calendarMode === 'week'
-                  ? 'bg-sky-500 text-slate-950'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {copy.viewWeek}
-            </button>
-            <button
-              type="button"
-              aria-pressed={calendarMode === 'month'}
-              onClick={() => setCalendarMode('month')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
-                calendarMode === 'month'
-                  ? 'bg-sky-500 text-slate-950'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {copy.viewMonth}
-            </button>
-          </div>
-        </div>
-
-        {/* LOCAL WEEK: seven consecutive days, ordered for the active locale. */}
-        {calendarMode === 'week' && (
-          <div className="space-y-2.5">
-            <BookingWeekPager
-              selectedDate={selectedDate}
-              calendarTodayYmd={calendarTodayYmd}
-              weekStartDate={weekDays[0].dateStr}
-              weekEndDate={weekDays[6].dateStr}
-              language={language}
-              isRTL={isRTL}
-              onSelectDate={handleSelectDate}
-            />
-            <div className="flex md:grid md:grid-cols-7 gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x snap-mandatory">
-              {weekDays.map((day) => {
-                const isSelected = day.dateStr === selectedDate;
-                return (
-                  <button
-                    key={day.dateStr}
-                    type="button"
-                    data-calendar-date={day.dateStr}
-                    aria-pressed={isSelected}
-                    disabled={(calendarTodayYmd !== '' && day.dateStr < calendarTodayYmd) || (maxDate !== '' && day.dateStr > maxDate)}
-                    onClick={() => handleSelectDate(day.dateStr)}
-                    className={`scroll-mb-56 snap-start shrink-0 min-w-[68px] sm:min-w-0 min-h-[72px] p-2.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center disabled:cursor-not-allowed disabled:opacity-35 ${
-                      isSelected
-                        ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400 shadow-glow'
-                        : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700'
-                    }`}
-                  >
-                    <IntlText className={`text-[11px] font-medium ${isSelected ? 'text-sky-300 font-bold' : 'text-slate-400'}`}>
-                      {day.weekdayLabel}
-                    </IntlText>
-                    <IntlText className="text-lg sm:text-xl font-black text-white leading-tight my-0.5">
-                      {formatCalendarDayNumber(day.dayNumber, language)}
-                    </IntlText>
-                    <IntlText className="text-[10px] text-slate-400">{day.monthShortLabel}</IntlText>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* FULL MONTH CALENDAR GRID: Clean mobile-friendly cells */}
-        {calendarMode === 'month' && (
-          <div className="space-y-3">
-            <BookingMonthPager
-              viewMonthDate={viewMonthDate}
-              selectedDate={selectedDate}
-              calendarTodayYmd={calendarTodayYmd}
-              language={language}
-              isRTL={isRTL}
-              previousLabel={copy.previousMonth}
-              nextLabel={copy.nextMonth}
-              onChangeMonth={browseMonth}
-              onToday={() => handleSelectDate(calendarTodayYmd)}
-            />
-
-            <div className="overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
-              <div className="grid min-w-[384px] grid-cols-7 gap-2 text-center text-[11px] font-medium text-slate-400">
-                {weekdayNames.map((dName, idx) => (
-                  <div key={idx} className="py-1">
-                    {dName}
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid min-w-[384px] grid-cols-7 gap-2">
-                {monthGridDays.map((cell) => {
-                  const isSelected = cell.dateStr === selectedDate;
-                  return (
-                    <button
-                      key={cell.dateStr}
-                      type="button"
-                      data-calendar-date={cell.dateStr}
-                      aria-label={cell.dayLabel}
-                      aria-pressed={isSelected}
-                      disabled={cell.isPast || cell.isBeyondHorizon}
-                      onClick={() => handleSelectDate(cell.dateStr)}
-                      className={`scroll-mb-56 min-h-[48px] min-w-[48px] h-12 w-12 rounded-xl border text-center font-semibold text-sm transition-colors flex items-center justify-center touch-manipulation select-none ${
-                        cell.isPast || cell.isBeyondHorizon
-                          ? 'opacity-25 border-transparent text-slate-600 cursor-not-allowed'
-                          : isSelected
-                          ? 'border-sky-400 bg-sky-500 text-slate-950 font-black shadow-glow cursor-pointer'
-                          : cell.isCurrentMonth
-                          ? 'border-slate-800/80 bg-slate-950/70 text-white hover:border-slate-700 cursor-pointer'
-                          : 'border-slate-800/50 bg-slate-950/60 text-slate-400 hover:border-slate-700 cursor-pointer'
-                      }`}
-                    >
-                      {formatCalendarDayNumber(cell.dayNumber, language)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Mobile Active Date Status & Quick-Jump Strip inside Wizard Calendar */}
-            <div className="lg:hidden pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
-              <div className="text-xs font-mono text-slate-300 flex items-center gap-1.5 min-w-0">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-                <IntlText className="font-bold text-white truncate">{formatCalendarDate(selectedDate, language)}</IntlText>
-                {!(loading && openSlotCount === 0) && <span className="text-emerald-400 shrink-0">• {copy.formatAvailableCount(openSlotCount)}</span>}
-              </div>
-              <button
-                type="button"
-                onClick={() => slotsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                className="shrink-0 px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-mono font-bold hover:bg-sky-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 touch-manipulation cursor-pointer"
-              >
-                {copy.selectTime} ↓
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      <BookingCalendarPicker
+        variant="wizard"
+        title={copy.selectDate}
+        calendarMode={calendarMode}
+        onCalendarModeChange={setCalendarMode}
+        selectedDate={selectedDate}
+        calendarTodayYmd={calendarTodayYmd}
+        viewMonthDate={viewMonthDate}
+        onBrowseMonth={browseMonth}
+        weekDays={weekDays}
+        maxDate={maxDate}
+        weekdayNames={weekdayNames}
+        monthGridDays={monthGridDays}
+        onSelectDate={handleSelectDate}
+        language={language}
+        isRTL={isRTL}
+        viewWeekLabel={copy.viewWeek}
+        viewMonthLabel={copy.viewMonth}
+        previousMonthLabel={copy.previousMonth}
+        nextMonthLabel={copy.nextMonth}
+        mobileStatusCountLabel={!(loading && openSlotCount === 0) ? copy.formatAvailableCount(openSlotCount) : undefined}
+        mobileJumpLabel={`${copy.selectTime} ↓`}
+        onJumpToSlots={() => slotsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      />
 
       {/* SECTION 2: IDENTITY-FIRST FLIGHT MISSION SELECTOR */}
       <PackageSelectorStrip

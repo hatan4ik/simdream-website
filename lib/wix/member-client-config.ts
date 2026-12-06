@@ -6,10 +6,6 @@ export const WIX_MEMBER_TOKENS_KEY = 'simdream_wix_member_tokens';
 export const WIX_MEMBER_OAUTH_DATA_KEY = 'simdream_wix_member_oauth_data';
 export const WIX_MEMBER_SESSION_CHANGED_EVENT = 'simdream:wix-member-session-changed';
 
-export function wixMemberOAuthStorageKey(): string {
-  return WIX_MEMBER_OAUTH_DATA_KEY;
-}
-
 const TEST_SANDBOX_WIX_CLIENT_ID = '00000000-0000-4000-8000-000000000000';
 
 const sandboxMode =
