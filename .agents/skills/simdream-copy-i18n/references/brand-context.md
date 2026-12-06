@@ -6,7 +6,7 @@
 
 ## 1. The 5 Customer Value Pillars (`AGENTS.md §1`)
 
-1. **Full Captain's Command:** 70 tons of Boeing 737 MAX (LEAP-1B) airliner power, authentic motorized control loading, and sensory cockpit immersion — never framed as an arcade game, amusement ride, or plastic toy.
+1. **Full Captain's Command:** 70 tons of Boeing 737 MAX (LEAP-1B) airliner power and authentic full-scale cockpit immersion — never framed as an arcade game, amusement ride, or plastic toy. *(Hardware truth: the physical 3DoF motion platform exists, and is disclosed **ONLY** inside the `/pro` and `/about` technical specs drawers — **NEVER** on the `/` Home page. Never claim "motorized control loading".)*
 2. **Active Airline Captain Mentorship:** 1-on-1 personal coaching beside an active commercial airline captain; zero prior flight experience required for recreational flyers.
 3. **Unrestricted Global Freedom:** 24,000+ real-world airports (Ben Gurion `LLBG`, Kai Tak `VHHX`, Paro `VQPR`, Innsbruck `LOWI`) with live or custom extreme weather.
 4. **Transformative Milestones & Fear of Flying:** Bucket-list birthday/anniversary gifts, executive CRM workshops, and calm, non-clinical flight-anxiety coaching.
@@ -53,7 +53,9 @@
 - **SimDream Crew Club (Approved Docs-Only Spec — `docs/LOYALTY_PROGRAM_SPEC.md`, not yet live in runtime):** `1 Flight Minute = ₪1` Flight Credits that **never expire**; 1:1 transferable single-use Wix Coupon conversion; automated 24h post-flight `₪100` Referral Wix Gift Card + `₪50` Friend PromoCode. Do not claim Crew Club is live on the website until Phase 1 ships.
 
 ### Facility & Policies (`lib/config/facility-info.ts`, `lib/legal/policy-constants.ts`)
-- **Entity:** Simulation Systems (Israel) Sim Dream LTD · Reg. No. `516651031`.
+- **Brand vs Legal Entity Rule:**
+  - **Customer-facing copy (all marketing, booking & UX surfaces):** **Sim Dream** (or **Sim Dream Israel**).
+  - **Legal footer & `/rules` ONLY:** **`Simulation Systems (Israel) Sim Dream LTD`** (`מערכות הדמיה סימולטורים (ישראל) סיםדרים בע״מ`) · Reg. `516651031` — with a localized registration label (`en`: `Reg. No.`, `ru`: `Рег. №`, `fr`: `N° d’enregistrement`, `ar`: `رقم التسجيل`, `es`: `Reg. N.º`, `de`: `Reg.-Nr.`) and **ZERO Hebrew `ח.פ.` on non-Hebrew pages**.
 - **Address:** Gershon Shatz St 36, Tel Aviv-Yafo, 6701772 (Montefiore Quarter; ~4 min walk from Yehudit Light Rail, ~9 min from HaShalom Train).
 - **Phone / Email:** `055-507-1307` (`+972-55-507-1307`), `desk@simdream.co.il`.
 - **Hours:** Sun–Sat `09:00–24:00` (advance booking required).
@@ -66,11 +68,15 @@
 
 NEVER write, imply, or translate any of the following:
 - Official flight hours, pilot license credit, type rating, CAAI/EASA/FAA certification, or airline employment/interview pass guarantees.
-- Free certificates, logbook stamps, or guaranteed photos/videos.
-- Medical, psychiatric, or clinical therapy claims or guaranteed "cures" for Fear of Flying.
+- Free or **"signed flight certificates"**, logbook stamps, or guaranteed photos/videos.
+- **"Take-home workbook"** or **"relaxation audio"** (or any unverified take-home kit on `/fear-of-flying` or elsewhere).
+- **"Pure / net / נטו / чистого flight time"** claims that contradict `/rules` Clause 1.4 (the reserved session includes the pre-flight briefing inside the cockpit).
+- Retired **"Stripe"** mentions (payments run exclusively via Wix Headless checkout).
+- **"Ben Gurion (LLBG)"** as the facility address (the simulator is at **Gershon Shatz St 36, Tel Aviv-Yafo**; `LLBG` is only a virtual flight destination).
+- Clinical **"therapy" / `טיפול`** wording, psychiatric/medical claims, or guaranteed "cures" for Fear of Flying (always frame as calm, non-clinical aviation coaching).
+- **"Motorized control loading"** claims anywhere, or disclosing the **3DoF motion platform** / hardware vendor attribution on `/` Home page cards (the 3DoF motion platform and hardware specs live strictly inside `/pro` and `/about` technical specs drawers).
 - Arcade/game/amusement-ride framing.
 - Unverified star ratings, hardcoded Google review counts, fake testimonials, or artificial countdown scarcity ("Only 2 slots left!").
-- Hardware vendor attribution on homepage cards (hardware specs live strictly inside `/pro`'s disclosure drawer).
 
 ---
 

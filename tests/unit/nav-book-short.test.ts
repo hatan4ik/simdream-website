@@ -15,10 +15,11 @@ describe('nav.bookFlightShort', () => {
     for (const code of codes) expect(translations[code].nav.bookFlightShort.trim(), code).not.toBe('');
   });
 
-  it('is the first word of the full label in every language but Russian and German', () => {
-    for (const code of codes.filter((candidate) => candidate !== 'ru' && candidate !== 'de')) {
+  it('is the first word of the full label in every language but Hebrew, Russian and German', () => {
+    for (const code of codes.filter((candidate) => candidate !== 'he' && candidate !== 'ru' && candidate !== 'de')) {
       expect(translations[code].nav.bookFlightShort, code).toBe(translations[code].nav.bookFlight.split(' ')[0]);
     }
+    expect(translations.he.nav.bookFlightShort).toBe('הזמנה');
     expect(translations.de.nav.bookFlightShort).toBe('Buchen');
   });
 
@@ -28,7 +29,7 @@ describe('nav.bookFlightShort', () => {
   });
 
   it('keeps the desktop label untouched', () => {
-    expect(translations.ru.nav.bookFlight).toBe('Забронировать полет');
+    expect(translations.ru.nav.bookFlight).toBe('Забронировать полёт');
     expect(translations.en.nav.bookFlight).toBe('Book a Flight');
   });
 });

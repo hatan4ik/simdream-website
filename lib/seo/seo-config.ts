@@ -78,7 +78,7 @@ const COMMON_KEYWORDS = [
 export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
   home: {
     path: '/',
-    title: 'Sim Dream Israel | Boeing 737 Flight Simulator Experience in Tel Aviv (סימולטור טיסה)',
+    title: 'Sim Dream Israel | Boeing 737 Flight Simulator Experience in Tel Aviv',
     description:
       'Take the Captain’s seat in a 1:1 scale Boeing 737 cockpit at Gershon Shatz 36, Tel Aviv (near Yehudit Light Rail & HaShalom Train). Guided by commercial pilots for ages 10+, first-time flyers, families, aviation lovers, unforgettable gifts, and fear-of-flying support.',
     keywords: [
@@ -91,7 +91,7 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
   },
   book: {
     path: '/book',
-    title: 'Book Your Flight Simulator Session Online | Sim Dream Tel Aviv (הזמנת טיסה)',
+    title: 'Book Your Flight Simulator Session Online | Sim Dream Tel Aviv',
     description:
       'Instant online booking for the Sim Dream Boeing 737 flight simulator in Tel Aviv (Gershon Shatz 36). Choose 30, 45, 60, 90, or 120-minute flights, add iconic world airport bundles, and get instant flight dispatch confirmation.',
     keywords: [
@@ -107,9 +107,9 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
     title: 'Flight Simulator Packages, World Airport Bundles & Pricing | Sim Dream Tel Aviv',
     description:
       `Compare Boeing 737 flight simulator packages in Tel Aviv: ${DISCOVERY_30.durationMinutes}-min Discovery Flight (${ils(DISCOVERY_30.priceIls)}), ` +
-      `${PROMO_45.durationMinutes}-min Daytime Flight (${ils(PROMO_45.priceIls)}), ${CAPTAIN_60.durationMinutes}-min Captain’s Experience (${ils(CAPTAIN_60.priceIls)}), ` +
-      `${ULTIMATE_90.durationMinutes}-min Ultimate Aviator (${ils(ULTIMATE_90.priceIls)}), ${GRAND_120.durationMinutes}-min Grand Captain’s Odyssey (${ils(GRAND_120.priceIls)}), ` +
-      'Fearless Flying therapy, and global airport bundles.',
+      `${PROMO_45.durationMinutes}-min Daytime Flight (${ils(PROMO_45.priceIls)}), ${CAPTAIN_60.durationMinutes}-min Captain’s Command (${ils(CAPTAIN_60.priceIls)}), ` +
+      `${ULTIMATE_90.durationMinutes}-min Captains’ Challenge (${ils(ULTIMATE_90.priceIls)}), ${GRAND_120.durationMinutes}-min Grand Captain’s Odyssey (${ils(GRAND_120.priceIls)}), ` +
+      'calm fear-of-flying coaching, and global airport bundles.',
     keywords: [
       ...COMMON_KEYWORDS,
       'flight simulator packages Israel',
@@ -121,7 +121,7 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
   },
   subscriptions: {
     path: '/subscriptions',
-    title: 'Boeing 737 Flight Subscriptions | Sim Dream Tel Aviv (מנויי טיסה)',
+    title: 'Boeing 737 Flight Subscriptions | Sim Dream Tel Aviv',
     description:
       'Build Boeing 737 confidence across 5 or 10 captain-led flights at Sim Dream Tel Aviv. Pay once, book each flight at your own pace, and save up to 30% against single flights.',
     keywords: [
@@ -135,10 +135,10 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
   },
   offers: {
     path: '/offers',
-    title: 'Offers & Benefits | Birthday Discount, Flight Tracks & Gift Vouchers | Sim Dream Tel Aviv (הטבות ומבצעים)',
+    title: 'Offers & Benefits | Birthday Discount, Flight Tracks & Gift Vouchers | Sim Dream Tel Aviv',
     description:
       `Sim Dream Tel Aviv offers in plain words: ${BIRTHDAY_DISCOUNT_PERCENT}% off a Boeing 737 flight in your birthday month, ` +
-      `the ${PROMO_45.durationMinutes}-minute Discounted Promotion flight (${ils(PROMO_45.priceIls)}), flight track savings and gift vouchers. ` +
+      `the ${PROMO_45.durationMinutes}-minute Daytime Special flight (${ils(PROMO_45.priceIls)}), flight track savings and gift vouchers. ` +
       'What applies, when, and what cannot be combined.',
     keywords: [
       ...COMMON_KEYWORDS,
@@ -165,7 +165,7 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
   },
   simulator: {
     path: '/simulator',
-    title: 'PRO Flight Sessions & Airline Assessment Preparation | Sim Dream Tel Aviv (אימון טיסה מקצועי)',
+    title: 'PRO Flight Sessions & Airline Assessment Preparation | Sim Dream Tel Aviv',
     description:
       'Professional Boeing 737 flight training for commercial pilots and airline cadets in Tel Aviv (Gershon Shatz 36). Airline interview prep, raw data manual flight, V1 engine failures, single-engine ILS, and QRH procedures across 60, 90, and 120 PRO sessions.',
     keywords: [
@@ -179,7 +179,7 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
   },
   pro: {
     path: '/pro',
-    title: 'Professional Training & Airline Assessment Preparation | Sim Dream Tel Aviv (הדרכה מקצועית לטייסים)',
+    title: 'Professional Training & Airline Assessment Preparation | Sim Dream Tel Aviv',
     description:
       'Professional Boeing 737 MAX flight training for commercial pilots and airline applicants in Tel Aviv (Gershon Shatz 36). Airline Interview Prep 60, 90, and 120 PRO packages covering Raw Data manual flying, V1 Cut, Single-Engine ILS, and QRH procedures.',
     keywords: [
@@ -208,7 +208,7 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
   },
   fearOfFlying: {
     path: '/fear-of-flying',
-    title: 'Fear of Flying Session with an Airline Captain | Sim Dream Tel Aviv (סדנת חרדת טיסה)',
+    title: 'Fear of Flying Session with an Airline Captain | Sim Dream Tel Aviv',
     description:
       'A private, unhurried fear-of-flying session in a real Boeing 737 MAX cockpit at Gershon Shatz 36, Tel Aviv: a 15-minute conversation with an airline captain, then hands-on time at your own pace. One single package, a companion welcome. Aviation coaching, not medical treatment.',
     keywords: [
@@ -237,7 +237,7 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
   },
   vouchers: {
     path: '/vouchers',
-    title: 'Flight Simulator Gift Vouchers & Present Packages | Sim Dream Tel Aviv (שובר מתנה)',
+    title: 'Flight Simulator Gift Vouchers & Present Packages | Sim Dream Tel Aviv',
     description:
       'Give the unforgettable gift of flying a Boeing 737 in Tel Aviv. Instant digital PDF gift vouchers for birthdays, bar/bat mitzvahs (ages 10+), anniversaries, and aviation enthusiasts.',
     keywords: [
@@ -266,9 +266,9 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
   },
   rules: {
     path: '/rules',
-    title: 'Facility Rules, Terms & Conditions (תקנון ותנאי שימוש) | Sim Dream LTD',
+    title: 'Facility Rules, Terms & Conditions | Sim Dream LTD',
     description:
-      'Official terms and conditions (תקנון) for Simulation Systems (Israel) Sim Dream LTD (C.N. 516651031) at Gershon Shatz 36, Tel Aviv. Booking age (18+), participant minimum age (10+, ages 10-15 with adult), 5-minute early arrival rule, voucher validity, and cancellation policy.',
+      'Official terms and conditions for Simulation Systems (Israel) Sim Dream LTD (C.N. 516651031) at Gershon Shatz 36, Tel Aviv. Booking age (18+), participant minimum age (10+, ages 10-15 with adult), 5-minute early arrival rule, voucher validity, and cancellation policy.',
     keywords: [
       ...COMMON_KEYWORDS,
       'Sim Dream rules',
@@ -279,7 +279,7 @@ export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
   },
   privacy: {
     path: '/privacy-policy',
-    title: 'Privacy & Cookie Policy (מדיניות פרטיות) | Sim Dream LTD',
+    title: 'Privacy & Cookie Policy | Sim Dream LTD',
     description:
       'Official Privacy Policy and Cookie Disclosure for Simulation Systems (Israel) Sim Dream LTD (C.N. 516651031). Learn how we protect your booking data, PCI-DSS payment security, cookie preferences, and your privacy rights under Israeli law.',
     keywords: [

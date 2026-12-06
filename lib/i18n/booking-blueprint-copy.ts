@@ -36,7 +36,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     duration: (minutes) => `${minutes}-minute flight`,
     handsOnPic: "In the Captain's seat:",
     handsOnDesc: (minutes) =>
-      `${minutes} minutes flying our 1:1 Boeing 737 MAX from the Captain's seat with motorized control loading.`,
+      `${minutes} minutes flying our 1:1 Boeing 737 MAX from the Captain’s seat with authentic cockpit controls and flight instruments.`,
     takeoffTitle: 'Takeoff and landing:',
     takeoffDesc: 'Guided takeoff roll, climb-out, visual circuit, and manual landing.',
     worldTitle: 'Airports and flight scenarios:',
@@ -50,7 +50,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     worldPro:
       'Raw Data manual flight (FD OFF), 45° steep turns, V1 Cut engine failure, single-engine ILS, and QRH checklist drills.',
     worldFearOfFlying:
-      'Calm, unhurried 60-minute cockpit familiarization at your own pace: demystifying aircraft sounds, turbulence, and redundant systems with an active airline captain (non-clinical coaching).',
+      'Calm, unhurried 60-minute cockpit familiarization at your own pace: understanding aircraft sounds, turbulence, and redundant systems with an active airline captain (non-clinical coaching).',
     worldBasic: 'Focused takeoff, circuit, and landing at one international airport, such as Ben Gurion (LLBG).',
     observersTitle: 'Cockpit guests:',
     observersDesc: (maxGuests) =>
@@ -71,7 +71,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     duration: (minutes) => `טיסה של ${minutes} דקות`,
     handsOnPic: 'במושב הקברניט:',
     handsOnDesc: (minutes) =>
-      `${minutes} דקות הטסה מלאות במושב הקברניט ב-737 MAX עם הגאים ממונעים ותגובת כוח אמיתית.`,
+      `${minutes} דקות הטסה מלאות במושב הקברניט של ה-Boeing 737 MAX בקנה מידה 1:1 עם הגאי טיסה ומכשור תא טייס אותנטיים.`,
     takeoffTitle: 'המראה ונחיתה:',
     takeoffDesc: 'ריצת המראה מודרכת, טיפוס, הקפה חזותית ונחיתה ידנית.',
     worldTitle: 'שדות תעופה ותרחישי טיסה:',
@@ -106,7 +106,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     duration: (minutes) => `Полёт ${minutes} минут`,
     handsOnPic: 'В кресле командира (КВС):',
     handsOnDesc: (minutes) =>
-      `${minutes} минут пилотирования Boeing 737 MAX из кресла командира (КВС) с моторизованными органами управления.`,
+      `${minutes} минут пилотирования Boeing 737 MAX масштаба 1:1 из кресла командира (КВС) с подлинными органами управления и приборами кабины.`,
     takeoffTitle: 'Взлёт, полёт и посадка:',
     takeoffDesc: 'Разбег и взлёт с инструктором, набор высоты, полёт по кругу и ручная посадка.',
     worldTitle: 'Аэропорты и сценарии полёта:',
@@ -142,7 +142,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     duration: (minutes) => `Vol de ${minutes} minutes`,
     handsOnPic: 'Au siège du commandant :',
     handsOnDesc: (minutes) =>
-      `${minutes} minutes aux commandes de notre Boeing 737 MAX 1:1 depuis le siège du commandant, avec commandes motorisées.`,
+      `${minutes} minutes aux commandes de notre Boeing 737 MAX 1:1 depuis le siège du commandant, avec commandes de vol et instruments de cockpit authentiques.`,
     takeoffTitle: 'Décollage et atterrissage :',
     takeoffDesc: 'Décollage guidé, montée, tour de piste visuel et atterrissage manuel.',
     worldTitle: 'Aéroports et scénarios :',
@@ -178,7 +178,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     duration: (minutes) => `رحلة لمدة ${minutes} دقيقة`,
     handsOnPic: 'في مقعد القبطان:',
     handsOnDesc: (minutes) =>
-      `${minutes} دقيقة من القيادة الفعلية في مقعد القبطان داخل قمرة Boeing 737 MAX بمقياس 1:1 مع أدوات تحكم آلية.`,
+      `${minutes} دقيقة من القيادة الفعلية في مقعد القبطان داخل قمرة Boeing 737 MAX بمقياس 1:1 مع أدوات تحكم وأجهزة طيران أصلية.`,
     takeoffTitle: 'الإقلاع والهبوط:',
     takeoffDesc: 'إقلاع موجه، صعود، دورة بصرية حول المطار، وهبوط يدوي.',
     worldTitle: 'المطارات وسيناريوهات الطيران:',
@@ -214,7 +214,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     duration: (minutes) => `${minutes}-Minuten-Flug`,
     handsOnPic: 'Selbst am Steuer im Kapitänssitz:',
     handsOnDesc: (minutes) =>
-      `${minutes} Minuten im Kapitänssitz unserer 1:1 Boeing 737 MAX mit motorisierter Steuerung.`,
+      `${minutes} Minuten im Kapitänssitz unserer 1:1 Boeing 737 MAX mit authentischen Cockpit-Steuerorganen und Fluginstrumenten.`,
     takeoffTitle: 'Start und Landung:',
     takeoffDesc: 'Geführter Start, Steigflug, Platzrunde und manuelle Landung.',
     worldTitle: 'Flughäfen und Flugszenarien:',
@@ -250,7 +250,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     duration: (minutes) => `Vuelo de ${minutes} minutos`,
     handsOnPic: 'En el asiento del comandante:',
     handsOnDesc: (minutes) =>
-      `${minutes} minutos pilotando nuestro Boeing 737 MAX 1:1 desde el asiento del comandante con mandos motorizados.`,
+      `${minutes} minutos pilotando nuestro Boeing 737 MAX 1:1 desde el asiento del comandante con mandos e instrumentos de cabina auténticos.`,
     takeoffTitle: 'Despegue y aterrizaje:',
     takeoffDesc: 'Despegue guiado, ascenso, circuito visual y aterrizaje manual.',
     worldTitle: 'Aeropuertos y escenarios:',

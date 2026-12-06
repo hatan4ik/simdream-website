@@ -96,7 +96,7 @@ test.describe('keyboard-only booking journey', () => {
     await tabTo(page, continueToAddons);
     await page.keyboard.press('Enter');
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Cockpit Upgrades & Commemoratives' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Cockpit Upgrades & Route Add-Ons' })).toBeVisible();
     const firstAddon = page.getByRole('checkbox', { disabled: false }).first();
     await tabTo(page, firstAddon);
     await page.keyboard.press('Space');

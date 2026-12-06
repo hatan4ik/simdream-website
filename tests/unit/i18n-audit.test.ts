@@ -11,7 +11,10 @@ import {
 } from '@/lib/config/facility-info';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { ABOUT_COPY } from '@/components/about/about-copy';
+import { FEAR_COPY } from '@/components/fear-of-flying/fear-copy';
 import { PRO_COPY } from '@/components/pro/pro-copy';
+import { PAGE_SEO_DEFINITIONS } from '@/lib/seo/seo-config';
+import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
 import { STOREFRONT_ADDON_COPY, STOREFRONT_CALENDAR_COPY } from '@/components/scheduler/storefront-copy';
 import { PRESET_LOCALIZATIONS, getPresetLabel, getPresetSteps } from '@/lib/contact/preset-localizations';
 import { ADVENTURES, EXPERIENCE_ROUTES_COPY, WORLD_ROUTES } from '@/lib/data/experience-routes';
@@ -645,5 +648,40 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     // Non-clinical wording guard in About fear-of-flying profile
     expect(ABOUT_COPY.ru.audienceProfiles[2].desc).not.toMatch(/терапевтич/i);
     expect(ABOUT_COPY.ar.audienceProfiles[2].desc).not.toContain('علاجية');
+  });
+
+  it('enforces owner hardware, deliverable, clinical, Stripe, briefing, and SEO fact-locks across all 7 locales', () => {
+    for (const lang of CODES) {
+      const t = translations[lang];
+      // Retired Stripe provider never appears in booking checkout security notices
+      expect(t.booking.secureNotice, `${lang}.booking.secureNotice`).not.toMatch(/\bstripe\b/i);
+      // Physical deliverables removed (no signed flight certificates, no take-home workbook/audio)
+      expect(t.workshops.mod1Points.join(' '), `${lang}.workshops.mod1Points`).not.toMatch(/certificate|תעוד|сертификат|certificat|شهادة|certificado|zertifikat/i);
+      expect(t.packages['pkg-fear-of-flying-90'].features.join(' '), `${lang}.fof.features`).not.toMatch(/workbook|audio|חוברת|אודיו|рабоч.*тетрад|аудио|cahier|كراس|cuaderno|arbeitsbuch/i);
+      expect(FEAR_COPY[lang].steps.map((s) => s.desc).join(' '), `FEAR_COPY.${lang}`).not.toMatch(/workbook|relaxation audio|חוברת|אודיו|тетрад|аудио|cahier|كراس|cuaderno|arbeitsbuch/i);
+      // Motorized control loading removed everywhere; 3DoF motion platform disclosed strictly in /about & /pro specs drawers, NEVER on Home
+      expect(BOOKING_BLUEPRINT_COPY[lang].handsOnDesc(60), `blueprint.${lang}`).not.toMatch(/control[- ]loading|הגאים ממונעים|моторизованн.*управлен/i);
+      expect(ABOUT_COPY[lang].specsControlsDesc, `about.specsControlsDesc.${lang}`).not.toMatch(/control[- ]loading|משוב עומס|загрузк.*усили|retour d['’]effort|محاكاة الأحمال|carga dinámica|Steuerkraft/i);
+      expect(PRO_COPY[lang].techSpecsControlsDesc, `pro.techSpecsControlsDesc.${lang}`).not.toMatch(/control[- ]loading|משוב עומס|загрузк.*усили|retour d['’]effort|محاكاة الأحمال|carga dinámica|Steuerkraft/i);
+      expect(ABOUT_COPY[lang].specsVisualsDesc, `about.specsVisualsDesc.${lang}`).toContain('3DoF');
+      expect(PRO_COPY[lang].techSpecsVisualsDesc, `pro.techSpecsVisualsDesc.${lang}`).toContain('3DoF');
+      const homeText = JSON.stringify([t.hero, t.whyUs, t.routeGate, t.howItWorks, t.experiences]);
+      expect(homeText, `Home ${lang} must not mention 3DoF`).not.toMatch(/3dof/i);
+      expect(homeText, `Home ${lang} must not mention control loading`).not.toMatch(/control[- ]loading|עומס בקרה|загрузк.*орган/i);
+      // Misleading Ben Gurion (LLBG) facility address removed from booking step 2 & confirmation badge
+      expect(t.booking.step2Subtitle, `${lang}.booking.step2Subtitle`).not.toContain('LLBG');
+      expect(t.bookingSuccess.manifestBadge, `${lang}.bookingSuccess.manifestBadge`).not.toContain('LLBG');
+    }
+    // Non-clinical & pure-English SEO metadata guards
+    expect(translations.he.contact.subtitle).not.toContain('טיפול');
+    expect(translations.he.experiences.minutesTime).not.toContain('נטו');
+    expect(PAGE_SEO_DEFINITIONS.experiences.description).not.toMatch(/therapy/i);
+    for (const [key, def] of Object.entries(PAGE_SEO_DEFINITIONS)) {
+      expect(def.title, `SEO title ${key} must not leak Hebrew script`).not.toMatch(HEBREW);
+    }
+    expect(PAGE_SEO_DEFINITIONS.rules.description).not.toMatch(HEBREW);
+    // Catalog workbook/audio guard
+    const fofPkg = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-fear-of-flying-90');
+    expect(fofPkg?.features.join(' ')).not.toMatch(/workbook|relaxation audio/i);
   });
 });

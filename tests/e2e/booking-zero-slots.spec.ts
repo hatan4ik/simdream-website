@@ -26,7 +26,7 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
     await expect(
       page.getByRole('heading', {
         level: 3,
-        name: new RegExp(`^No open runway slots for Discounted Promotion Flight on ${displayDatePattern(saturday).source}$`),
+        name: new RegExp(`^No open runway slots for Daytime Special Flight on ${displayDatePattern(saturday).source}$`),
       })
     ).toBeVisible();
     await expect(store.packageCard(45)).toContainText('No open slots today');

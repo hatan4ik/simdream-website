@@ -18,7 +18,7 @@ description: >-
 | Task / Route / Locale | Load Reference |
 | :--- | :--- |
 | Facts, prices, durations, policies, personas, forbidden claims | `references/brand-context.md` |
-| Multi-pass polish & conversion editing (headlines, cards, CTAs) | `references/editing-sweeps.md` |
+| Multi-pass polish, Cross-Locale Parity Matrix & Anti-Bargain-Bin Prestige check | `references/editing-sweeps.md` |
 | **Hebrew (`he`)** marketing, gift, home, Fear of Flying, offers, loyalty | `references/hebrew-marketing.md` |
 | **Hebrew (`he`)** operational: `/pro`, `/book`, `/ground-school`, `/rules`, `/privacy-policy`, UI errors | `references/hebrew-operational-ste.md` |
 | **English (`en`)** humanization & register | `references/locales/en.md` |
@@ -40,6 +40,7 @@ description: >-
 - **Scoped 7-locale modules**: check whether copy lives in a feature module rather than `translations.ts` (`lib/data/subscription-passes.ts`, `lib/data/subscription-page-copy.ts`, `lib/data/experience-routes.ts`, `lib/data/on-request-route-index.ts`, `lib/offers/copy/*`, `lib/discounts/birthday/copy.ts`, `lib/legal/content/*`, `lib/refund/copy/*`, `lib/contact/preset-localizations.ts`, `lib/i18n/{booking-blueprint-copy,calendar-presentation,wix-subscription-booking-copy}.ts`, `lib/scheduler/package-selector-copy.ts`, `components/**/*copy*.ts`).
 - **Fact-Lock Gate**: never invent or retype prices, durations, percentages, operating hours, or phone numbers from memory. Read `references/brand-context.md` and verify live values in `lib/catalog/flight-catalog.ts`, `lib/data/subscription-passes.ts`, `lib/catalog/gift-card-designs.ts`, `lib/config/facility-info.ts`, `lib/discounts/birthday/constants.ts`, and `lib/legal/policy-constants.ts`.
 - **Parity & placeholder guard**: preserve every `{placeholder}` token verbatim and keep all 7 locales (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) in lockstep (`LocalizedRecord<T>`). Never renumber `/rules` clauses (`1–15`).
+- **Cross-Locale Parity Matrix & Anti-Bargain-Bin Prestige (`references/editing-sweeps.md` Passes 6–7)**: verify across all 7 locales: Prices, Guest Seats, Briefing inclusion under `/rules` Cl. 1.4 (never "pure / net / נטו / чистого flight time"), Min Age `10+`, Arrival `5` min under Cl. 3.5, Hours (`Sun–Sat 09:00–24:00`), Entity Name (zero Hebrew `ח.פ.` on non-`he` pages), Singular/Plural grammar, and pure-script SEO `<title>` tags. Never use `"Discounted Promotion"`, `"tariff"`, `"Named flight vouchers"` calques, or raw `+` signs in prose/bullets.
 
 ## 3. Canonical 7-Locale Boeing 737 MAX Glossary
 

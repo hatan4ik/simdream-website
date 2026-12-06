@@ -2,9 +2,9 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { MapPin, Phone, Mail, Clock, UserCheck, ChevronDown, FileText, ShieldCheck } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, UserCheck, ChevronDown, FileText, ShieldCheck, ArrowRight } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
-import { useLanguage } from '@/lib/i18n/language-context';
+import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import { LanguageSelector } from './LanguageSelector';
 import { UiThemeSwitcher } from './UiThemeSwitcher';
 import { CockpitToneSwitcher } from './CockpitToneSwitcher';
@@ -16,12 +16,25 @@ import { getOffersNavLabel } from '@/lib/offers/nav-label';
 import { ConsentSettingsLink } from '@/components/consent';
 import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
 
+const COMPANY_REG_LABELS: Record<Language, string> = {
+  he: 'ח.פ.',
+  en: 'Reg. No.',
+  ru: 'Рег. №',
+  fr: 'N° d’enregistrement',
+  ar: 'رقم التسجيل',
+  es: 'Reg. N.º',
+  de: 'Reg.-Nr.',
+};
+
 export function Footer() {
-  const { t, language } = useLanguage();
+  const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const liveStatus = useLiveFacilityStatus();
   // Read in the browser: a render-time read froze the build year into prerendered pages (E2E-12).
   const year = useClientValue(() => new Date().getFullYear());
+  const legalEntityName =
+    language === 'he' ? FACILITY_INFO.legalNameHe : FACILITY_INFO.legalNameEn;
+  const regLabel = COMPANY_REG_LABELS[language] ?? COMPANY_REG_LABELS.en;
 
   return (
     // pb-safe-area-0: the last line clears the iPhone home indicator when installed.
@@ -121,8 +134,9 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/vouchers')} className="hover:text-sky-400 transition-colors text-sky-400 font-semibold">
-                  {t.nav.vouchers} &rarr;
+                <Link href={localHref('/vouchers')} className="inline-flex items-center gap-1 hover:text-sky-400 transition-colors text-sky-400 font-semibold">
+                  <span>{t.nav.vouchers}</span>
+                  <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </Link>
               </li>
             </ul>
@@ -219,13 +233,9 @@ export function Footer() {
                   {t.footer.minAgeLabel}
                 </span>
               </li>
-              <li className="flex items-start gap-2.5">
-                <Clock className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                <div className="space-y-0.5 font-mono">
-                  <p>{t.footer.hoursWeek}</p>
-                  <p>{t.footer.hoursFri}</p>
-                  <p>{t.footer.hoursSat}</p>
-                </div>
+              <li className="flex items-center gap-2.5">
+                <Clock className="w-4 h-4 text-sky-400 shrink-0" />
+                <p className="font-mono">{t.footer.hoursWeek}</p>
               </li>
             </ul>
           </div>
@@ -291,7 +301,7 @@ export function Footer() {
         <div className="border-t border-slate-900 mt-6 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-2">
             <p>
-              &copy; {year} {FACILITY_INFO.legalNameEn} (ח.פ. / Reg.{' '}
+              &copy; {year} {legalEntityName} ({regLabel}{' '}
               {FACILITY_INFO.companyRegistrationNumber}). {t.footer.rightsReserved}
             </p>
             <Link href={localHref('/rules')} className="text-slate-400 hover:text-sky-400 underline underline-offset-2">

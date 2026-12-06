@@ -32,7 +32,7 @@ async function expectTwoStepWizard(booking: BookingPage, schedule: ScheduleApi, 
   await wizard.continueToPilot().click();
 
   await expect(booking.page.getByRole('heading', { level: 1, name: 'Pilot in Command Details' })).toBeVisible();
-  await expect(booking.page.getByRole('heading', { name: 'Cockpit Upgrades & Commemoratives' })).toHaveCount(0);
+  await expect(booking.page.getByRole('heading', { name: 'Cockpit Upgrades & Route Add-Ons' })).toHaveCount(0);
 }
 
 test.describe('recreational storefront upsells', () => {
@@ -141,7 +141,7 @@ test.describe('45m daytime promo booking', () => {
     booking,
   }) => {
     await booking.goto('?package=daytime-promo-45');
-    await expect(page.getByRole('heading', { level: 1, name: 'Discounted Promotion Flight' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Daytime Special Flight' })).toBeVisible();
 
     await expect(page.getByRole('heading', { name: ADDON_SECTIONS[1] })).toBeVisible();
     const wizard = await booking.openWizard();

@@ -155,10 +155,10 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       'About Sim Dream & Boeing 737 MAX Simulator Technical Specifications (Click to Expand)',
     techSpecsVisualsTitle: 'Visual & Cockpit Shell',
     techSpecsVisualsDesc:
-      '1:1 scale enclosed Boeing 737 MAX flight deck with dynamic day/dusk/night conditions and authentic spatial sounds.',
+      '1:1 scale enclosed Boeing 737 MAX flight deck mounted on a 3DoF motion platform, with dynamic day/dusk/night conditions and authentic spatial sounds.',
     techSpecsControlsTitle: 'Flight Controls & Avionics',
     techSpecsControlsDesc:
-      'Dual mechanically linked control columns with dynamic loading, linked rudder pedals, motorized autothrottle quadrant, dual Sismo FMS/CDUs, and CPflight MCP.',
+      'Dual mechanically linked control columns, linked rudder pedals, motorized autothrottle quadrant, dual Sismo FMS/CDUs, and CPflight MCP.',
     techSpecsLocationTitle: 'Location & Scheduling',
     techSpecsLocationDesc: `Located at ${FACILITY_INFO.address.streetEn} (near Yehudit Light Rail & HaShalom Train Station). Direct contact: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'LOOKING FOR EXPERIENCES OR B2B WORKSHOPS?',
@@ -265,10 +265,10 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       'אודות מרכז הסימולטור ומפרט טכני של תא הטייס בואינג 737 MAX (לחצו לצפייה)',
     techSpecsVisualsTitle: 'תצוגה פנורמית ומבנה',
     techSpecsVisualsDesc:
-      'תא טייס סגור בקנה מידה 1:1 של בואינג 737 MAX עם תנאי יום/לילה דינמיים ומערכת שמע היקפית מתקדמת.',
+      'תא טייס סגור בקנה מידה 1:1 של בואינג 737 MAX על פלטפורמת תנועה 3DoF, עם תנאי יום/לילה דינמיים ומערכת שמע היקפית מתקדמת.',
     techSpecsControlsTitle: 'הגאים, מצערות ואוויוניקה',
     techSpecsControlsDesc:
-      'שני הגאים מקושרים מכנית עם משוב עומס (Control Loading), דוושות כיוון מקושרות, מצערות ממונעות אוטומטית (Motorized Autothrottle), מחשב FMS/CDU כפול ופאנל טייס אוטומטי MCP.',
+      'שני הגאים מקושרים מכנית, דוושות כיוון מקושרות, מצערות ממונעות אוטומטית (Motorized Autothrottle), מחשב FMS/CDU כפול ופאנל טייס אוטומטי MCP.',
     techSpecsLocationTitle: 'מיקום ותיאום הגעה',
     techSpecsLocationDesc: `מרכז Sim Dream ממוקם ברחוב ${FACILITY_INFO.address.streetHe} (סמוך לתחנת הרכבת הקלה יהודית ותחנת רכבת השלום). טלפון לתיאום: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'מחפשים חבילות טיסה חווייתיות או סדנאות לחברות?',
@@ -375,10 +375,10 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       'О центре Sim Dream и технические характеристики симулятора Boeing 737 MAX (нажмите для просмотра)',
     techSpecsVisualsTitle: 'Визуальная система и кабина',
     techSpecsVisualsDesc:
-      'Закрытая кабина Boeing 737 MAX масштаба 1:1 с реалистичной сменой времени суток и пространственным звуком.',
+      'Закрытая кабина Boeing 737 MAX масштаба 1:1, платформа подвижности 3DoF, реалистичная смена времени суток и пространственный звук.',
     techSpecsControlsTitle: 'Органы управления и авионика',
     techSpecsControlsDesc:
-      'Сдвоенные штурвальные колонки с динамической загрузкой усилий, связанные педали руля направления, моторизованный блок РУД, два FMC/CDU Sismo и панель автопилота CPflight MCP.',
+      'Сдвоенные механически связанные штурвальные колонки, связанные педали руля направления, моторизованный блок РУД, два FMC/CDU Sismo и панель автопилота CPflight MCP.',
     techSpecsLocationTitle: 'Локация и запись',
     techSpecsLocationDesc: `Центр расположен по адресу: ул. Гершон Шац 36, Тель-Авив (рядом со станциями Йегудит и Ха-Шалом). Телефон: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'ИНТЕРЕСУЮТ ПОДАРОЧНЫЕ ПОЛЕТЫ ИЛИ B2B-СЕМИНАРЫ?',
@@ -485,10 +485,10 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       'À propos de Sim Dream et spécifications techniques du simulateur Boeing 737 MAX (cliquer pour ouvrir)',
     techSpecsVisualsTitle: 'Système visuel et structure cockpit',
     techSpecsVisualsDesc:
-      'Cockpit fermé échelle 1:1 de Boeing 737 MAX avec conditions dynamiques jour/nuit et acoustique spatiale immersive.',
+      'Cockpit fermé échelle 1:1 de Boeing 737 MAX monté sur une plateforme de mouvement 3DoF, avec conditions dynamiques jour/nuit et acoustique spatiale immersive.',
     techSpecsControlsTitle: 'Commandes de vol et avionique',
     techSpecsControlsDesc:
-      'Colonnes de commandes interconnectées avec retour d’effort dynamique, palonniers couplés, manette des gaz motorisée, double FMC/CDU Sismo et panneau MCP CPflight.',
+      'Colonnes de commandes couplées mécaniquement, palonniers couplés, manette des gaz motorisée, double FMC/CDU Sismo et panneau MCP CPflight.',
     techSpecsLocationTitle: 'Emplacement et réservation',
     techSpecsLocationDesc: `Situé au ${FACILITY_INFO.address.streetEn} (proche tramway Yehudit et gare HaShalom). Contact direct : ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'VOUS CHERCHEZ DES VOLS DÉCOUVERTE OU DES WORKSHOPS B2B ?',
@@ -595,10 +595,10 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       'حول مركز سيم دريم والمواصفات الفنية لقمرة بوينغ 737 ماكس (انقر للتوسيع)',
     techSpecsVisualsTitle: 'نظام العرض البانورامي وهيكل القمرة',
     techSpecsVisualsDesc:
-      'قمرة قيادة مغلقة بمقياس 1:1 لطائرة بوينغ 737 ماكس مع ظروف إضاءة ديناميكية وتأثيرات صوتية واقعية.',
+      'قمرة قيادة مغلقة بمقياس 1:1 لطائرة بوينغ 737 ماكس مثبتة على منصة حركة 3DoF، مع ظروف إضاءة ديناميكية وتأثيرات صوتية واقعية.',
     techSpecsControlsTitle: 'أدوات التحكم وإلكترونيات الطيران',
     techSpecsControlsDesc:
-      'مقاود تحكم مزدوجة ومقترنة مع محاكاة الأحمال الهوائية الديناميكية، دواسات توجيه مقترنة، أذرع دفع آلية، جهازا FMS/CDU ولوحة الطيار الآلي MCP.',
+      'مقاود تحكم مزدوجة ومقترنة ميكانيكياً، دواسات توجيه مقترنة، أذرع دفع آلية، جهازا FMS/CDU ولوحة الطيار الآلي MCP.',
     techSpecsLocationTitle: 'الموقع والتنسيق',
     techSpecsLocationDesc: `يقع مركز Sim Dream في شارع ${FACILITY_INFO.address.streetEn} (بالقرب من محطة القطار الخفيف يهوديت ومحطة قطار ههشالوم). هاتف: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'هل تبحث عن رحلات تجريبية أو ورش عمل للشركات؟',
@@ -705,10 +705,10 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       'Acerca de Sim Dream y especificaciones técnicas del simulador Boeing 737 MAX (Haz clic para desplegar)',
     techSpecsVisualsTitle: 'Sistema visual y estructura de cabina',
     techSpecsVisualsDesc:
-      'Cabina cerrada de Boeing 737 MAX a escala 1:1 con condiciones dinámicas de día, atardecer y noche y sonido espacial auténtico.',
+      'Cabina cerrada de Boeing 737 MAX a escala 1:1 montada sobre una plataforma de movimiento 3DoF, con condiciones dinámicas de día, atardecer y noche y sonido espacial auténtico.',
     techSpecsControlsTitle: 'Mandos de vuelo y aviónica',
     techSpecsControlsDesc:
-      'Dobles columnas de control enlazadas mecánicamente con carga dinámica, pedales de timón sincronizados, cuadrante de gases motorizado, dobles FMS/CDU Sismo y panel MCP CPflight.',
+      'Dobles columnas de control enlazadas mecánicamente, pedales de timón sincronizados, cuadrante de gases motorizado, dobles FMS/CDU Sismo y panel MCP CPflight.',
     techSpecsLocationTitle: 'Ubicación y programación',
     techSpecsLocationDesc: `Ubicado en ${FACILITY_INFO.address.streetEn} (cerca del tren ligero Yehudit y la estación de tren HaShalom). Contacto directo: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: '¿BUSCAS EXPERIENCIAS O TALLERES CORPORATIVOS?',
@@ -815,10 +815,10 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
       'Über Sim Dream & technische Spezifikationen des Boeing 737 MAX Simulators (zum Aufklappen klicken)',
     techSpecsVisualsTitle: 'Sichtsystem & Cockpit-Struktur',
     techSpecsVisualsDesc:
-      'Geschlossenes Boeing 737 MAX Flugdeck im Maßstab 1:1 mit dynamischen Tag-/Dämmerungs-/Nachtbedingungen und authentischem Raumklang.',
+      'Geschlossenes Boeing 737 MAX Flugdeck im Maßstab 1:1 auf einer 3DoF-Bewegungsplattform, mit dynamischen Tag-/Dämmerungs-/Nachtbedingungen und authentischem Raumklang.',
     techSpecsControlsTitle: 'Steuerung & Avionik',
     techSpecsControlsDesc:
-      'Mechanisch gekoppelte Steuersäulen mit dynamischer Steuerkraftsimulation, gekoppelte Seitenruderpedale, motorisierter Schubhebelquadrant, duale Sismo-FMS/CDUs und CPflight MCP.',
+      'Mechanisch gekoppelte Steuersäulen, gekoppelte Seitenruderpedale, motorisierter Schubhebelquadrant, duale Sismo-FMS/CDUs und CPflight MCP.',
     techSpecsLocationTitle: 'Standort & Terminplanung',
     techSpecsLocationDesc: `Standort: ${FACILITY_INFO.address.streetEn} (nahe Stadtbahn Yehudit & Bahnhof HaShalom). Direktkontakt: ${FACILITY_INFO.contact.phoneDisplay}.`,
     b2cBridgeBadge: 'ERLEBNISFLÜGE ODER BUSINESS-WORKSHOPS GESUCHT?',

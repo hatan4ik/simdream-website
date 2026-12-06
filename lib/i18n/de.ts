@@ -50,8 +50,8 @@ export const germanTranslations = {
     pillar1Badge: 'VOLLES KOMMANDO',
     pillar1Title: '70 Tonnen echte Verkehrsflugzeug-Kraft',
     pillar1Desc:
-      'Spüren Sie den Schub der hochfahrenden LEAP-1B-Triebwerke. Fliegen Sie ein Verkehrsflugzeug von Hand durch die Wolken – mit authentischen Steuerkräften, echter Bahn-Vibration und originaler Cockpit-Akustik.',
-    pillar1Points: ['Manuelles Fliegen ohne Autopilot-Hilfe', 'Echtes aerodynamisches Steuergefühl'],
+      'Spüren Sie den Schub der hochfahrenden LEAP-1B-Triebwerke. Fliegen Sie ein Verkehrsflugzeug von Hand durch die Wolken – mit authentischem Steuergefühl, echter Bahn-Vibration und originaler Cockpit-Akustik.',
+    pillar1Points: ['Manuelles Fliegen ohne Autopilot-Hilfe', 'Authentisches Steuergefühl und realistische Triebwerksreaktion'],
     pillar2Badge: '1-ZU-1-COACHING',
     pillar2Title: 'Begleitung durch aktive Verkehrspiloten',
     pillar2Desc:
@@ -185,8 +185,8 @@ export const germanTranslations = {
         'Enthält: Start- & Landetraining + 1 Welt-Trio (3 legendäre Flughäfen)',
         'Volle 60 Minuten Cockpit-Mission als Pilot-in-Command',
         'Wählen Sie ein beliebiges 3-Flughafen-Trio (Europa, Extrem-Anflüge, Karibik, Alpen u. v. m.)',
+        'Vorflug-Briefing zu Steuerung, Autopilot, Flight Director & FMC-Navigation inklusive',
         'Individuelles Echtzeit-Wetter, Sonnenuntergang & Seitenwind-Herausforderungen',
-        'Einweisung in Autopilot, Flight Director & FMC-Navigation inklusive',
         'Bis zu 2 Beobachter auf den Cockpit-Jumpseats KOSTENLOS inklusive',
       ],
     },
@@ -284,7 +284,7 @@ export const germanTranslations = {
         'Demonstration dreifach redundanter Sicherheitssysteme',
         'Sanftes Selberfliegen in Ihrem eigenen, angenehmen Tempo',
         'Begleitung durch Partner, Familie oder Freunde willkommen',
-        'Arbeitsbuch gegen Flugangst & Entspannungs-Audio für zu Hause',
+        'Praxisnahe mentale Techniken und ruhige Sicherheit für Ihren nächsten echten Flug',
       ],
     },
     'pkg-corporate-crm': {
@@ -331,10 +331,10 @@ export const germanTranslations = {
     step1Title: 'Wählen Sie Ihre Flugmission',
     select: 'Auswählen',
     step2Title: 'Flugdatum & Zeitfenster wählen',
-    step2Subtitle: 'Simulator-Betriebszeiten: 09:00 - 24:00 • Zentrum Tel Aviv (LLBG)',
+    step2Subtitle: 'Simulator-Betriebszeiten: 09:00 - 24:00 • Gershon Shatz St 36, Tel Aviv',
     back: 'Zurück',
     continueToAddons: 'Weiter zu den Extras',
-    step3Title: 'Cockpit-Upgrades & Erinnerungen',
+    step3Title: 'Cockpit-Upgrades & Routen-Extras',
     step3Subtitle:
       'Ergänzen Sie Ihre Boeing 737 MAX Flugsession um Routen-Herausforderungen, Cockpit-Verfahren und optionale Gäste.',
     addedToFlight: '✓ Zum Flug hinzugefügt',
@@ -359,7 +359,7 @@ export const germanTranslations = {
     proceedToPayment: 'Weiter zur sicheren Zahlung',
     processing: 'Wird verarbeitet...',
     secureNotice:
-      '256-Bit-SSL-verschlüsselte Zahlung über Stripe. Sofortige Bestätigung & Kalendereinladung per E-Mail.',
+      '256-Bit-SSL-verschlüsselter Checkout. Sofortige Buchungsbestätigung & Kalendereinladung per E-Mail.',
     wixCheckoutNotice:
       'Der sichere Checkout akzeptiert Aktionscodes und Geschenkkarten; Gast-Checkout ist verfügbar.',
     wixCouponApplied: 'Wix-Coupon angewendet: {amount} Rabatt. Neuer Gesamtbetrag: {total}.',
@@ -415,7 +415,7 @@ export const germanTranslations = {
     title: 'Ihr Flug ist bestätigt!',
     subtitle:
       'Wir haben Ihren Sitz im Boeing 737 MAX Flugdeck reserviert. Eine Bestätigung mit Bordkarte wurde an Ihre E-Mail-Adresse gesendet.',
-    manifestBadge: 'FLUG-MANIFEST • TEL AVIV BEN GURION (LLBG)',
+    manifestBadge: 'FLUG-MANIFEST • SIM DREAM TEL AVIV',
     clearanceRef: 'FREIGABE-REFERENZ',
     date: 'DATUM',
     time: 'GEPLANTE ZEIT',
@@ -445,7 +445,7 @@ export const germanTranslations = {
       'Interaktives Briefing zu CRM- & Cockpit-Kommunikationsmodellen',
       'Simulierter Linienflug mit unerwartetem Triebwerksausfall und Ausweichlandung',
       'Wertfreies Debriefing, moderiert von einem aktiven Flugkapitän',
-      'Erfrischungen, Kaffeespezialitäten und signierte Flugzertifikate inklusive',
+      'Erfrischungen, Kaffeespezialitäten und praxisnahe Erkenntnisse aus dem Team-Debriefing inklusive',
     ],
     mod2Badge: 'GANZTAGS-IMMERSIV',
     mod2Title: 'Executive Command Mastery',
@@ -491,7 +491,7 @@ export const germanTranslations = {
     customizeVoucher: 'Geschenkgutschein gestalten',
     tier1Label: '30-Min.-Entdeckerflug',
     tier2Label: '60-Min.-Captain’s Command (Beliebt)',
-    tier3Label: '90 Min. — Kapitäns-Challenge',
+    tier3Label: '90 Min. — Kapitäns-Challenge (Einheitspreis ganztägig)',
     tier4Label: '120-Min.-Profi-Pilotenvorbereitung',
     selectTierTitle: '1. Gutscheinwert wählen',
     selectTierSubtitle: 'Wählen Sie ein Standard-Flugpaket',
@@ -666,7 +666,7 @@ export const germanTranslations = {
     flightExperiences: 'Flugerlebnisse',
     aviationCorporate: 'Luftfahrt & Business',
     locationHours: 'Standort & Öffnungszeiten',
-    hoursWeek: 'So - Do: 09:00 - 24:00',
+    hoursWeek: 'So–Sa: 09:00–24:00',
     hoursFri: 'Fr: 09:00 - 24:00',
     hoursSat: 'Sa: 09:00 - 24:00',
     rightsReserved: 'Alle Rechte vorbehalten.',
@@ -676,7 +676,7 @@ export const germanTranslations = {
     rulesDrawerTitle: 'Kurzübersicht Nutzungsbedingungen & Regeln (simdream.co.il/rules)',
     privacyDrawerTitle: 'Kurzübersicht Datenschutz & Cookies (simdream.co.il/privacy-policy)',
     rulesPoint1:
-      '1. Das Zentrum: SimDream Simulators (Israel) Ltd. (Reg.-Nr. 516651031), Gershon Shatz St 36, Tel Aviv-Yafo. Der Simulator ist eine Erlebnis- und Flugtrainingsanlage unter Begleitung eines Instruktors.',
+      '1. Das Zentrum: Simulation Systems (Israel) Sim Dream LTD (Reg.-Nr. 516651031), Gershon Shatz St 36, Tel Aviv-Yafo. Der Simulator ist eine Erlebnis- und Flugtrainingsanlage unter Begleitung eines Instruktors.',
     rulesPoint2:
       '2. Altersregelung: Zutritt zum Simulator ab 10 Jahren. Teilnehmer von 10–15 Jahren benötigen die Begleitung eines Erwachsenen (18+). Online-Buchung und Zahlung ab 18 Jahren.',
     rulesPoint3:
@@ -689,7 +689,7 @@ export const germanTranslations = {
     readFullPrivacy: 'Vollständige Datenschutzerklärung lesen →',
     proTraining: 'Profi-Training',
     disclaimer:
-      'Hinweis: SimDream Simulators (Israel) Ltd. bietet professionelle Flugsimulationserlebnisse und Trainings an. Boeing® ist eine eingetragene Marke der Boeing Company. SimDream ist eine unabhängige Flugsimulationsanlage.',
+      'Hinweis: Simulation Systems (Israel) Sim Dream LTD bietet professionelle Flugsimulationserlebnisse und Trainings an. Boeing® ist eine eingetragene Marke der Boeing Company. SimDream ist eine unabhängige Flugsimulationsanlage.',
   },
   member: {
     login: {

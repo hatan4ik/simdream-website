@@ -59,7 +59,10 @@ describe('package-selector-copy: 7-language mission identities & step 1 copy', (
       copy.afternoon,
       copy.evening,
       copy.recommended,
-      copy.availableCount,
+      copy.formatAvailableCount(1),
+      copy.formatAvailableCount(2),
+      copy.formatAvailableCount(5),
+      copy.formatAvailableCount(11),
       copy.noSlotsForDuration,
       copy.zeroSlotsToday,
       copy.tryMission("Captain's Command", 60),
@@ -83,6 +86,30 @@ describe('package-selector-copy: 7-language mission identities & step 1 copy', (
     expect(copy.guestsIncluded(1).trim()).not.toBe('');
     expect(copy.guestsIncluded(2)).toContain('2');
     expect(copy.guestsIncluded(1)).not.toEqual(copy.guestsIncluded(2));
+    expect(copy.addMoreUpgradesCta).not.toMatch(/^\s*\+/);
+    expect(copy.addMoreUpgradesCta).not.toMatch(/120|promo|מבצע|акци|عرض|aktion/i);
+  });
+
+  it('formats singular, dual, and plural slot counts cleanly across all 7 languages', () => {
+    expect(SCHEDULER_STEP1_COPY.en.formatAvailableCount(1)).toBe('1 slot available');
+    expect(SCHEDULER_STEP1_COPY.en.formatAvailableCount(4)).toBe('4 slots available');
+    expect(SCHEDULER_STEP1_COPY.he.formatAvailableCount(1)).toBe('שעה פנויה אחת');
+    expect(SCHEDULER_STEP1_COPY.he.formatAvailableCount(4)).toBe('4 שעות פנויות');
+    expect(SCHEDULER_STEP1_COPY.ru.formatAvailableCount(1)).toBe('1 свободный слот');
+    expect(SCHEDULER_STEP1_COPY.ru.formatAvailableCount(2)).toBe('2 свободных слота');
+    expect(SCHEDULER_STEP1_COPY.ru.formatAvailableCount(5)).toBe('5 свободных слотов');
+    expect(SCHEDULER_STEP1_COPY.ru.formatAvailableCount(11)).toBe('11 свободных слотов');
+    expect(SCHEDULER_STEP1_COPY.ru.formatAvailableCount(21)).toBe('21 свободный слот');
+    expect(SCHEDULER_STEP1_COPY.fr.formatAvailableCount(1)).toBe('1 créneau disponible');
+    expect(SCHEDULER_STEP1_COPY.fr.formatAvailableCount(3)).toBe('3 créneaux disponibles');
+    expect(SCHEDULER_STEP1_COPY.ar.formatAvailableCount(1)).toBe('موعد واحد متاح');
+    expect(SCHEDULER_STEP1_COPY.ar.formatAvailableCount(2)).toBe('موعدان متاحان');
+    expect(SCHEDULER_STEP1_COPY.ar.formatAvailableCount(5)).toBe('5 مواعيد متاحة');
+    expect(SCHEDULER_STEP1_COPY.ar.formatAvailableCount(12)).toBe('12 موعداً متاحاً');
+    expect(SCHEDULER_STEP1_COPY.es.formatAvailableCount(1)).toBe('1 horario disponible');
+    expect(SCHEDULER_STEP1_COPY.es.formatAvailableCount(3)).toBe('3 horarios disponibles');
+    expect(SCHEDULER_STEP1_COPY.de.formatAvailableCount(1)).toBe('1 freier Termin');
+    expect(SCHEDULER_STEP1_COPY.de.formatAvailableCount(3)).toBe('3 freie Termine');
   });
 
   it('falls back gracefully for unknown package IDs', () => {

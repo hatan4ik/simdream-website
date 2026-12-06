@@ -151,7 +151,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
         stage: 'Stage 01',
         title: 'Primary Flight Controls & Cockpit Flows',
         description:
-          'Master control loading, electric trim, flight director cues, takeoff rotation, and manual visual pattern flying.',
+          'Master manual pitch-and-power handling, electric trim, flight director cues, takeoff rotation, and manual visual pattern flying.',
       },
       {
         stage: 'Stage 02',
@@ -312,7 +312,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
         stage: 'שלב 01',
         title: 'הגאי טיסה ראשיים וזרימות תא טייס',
         description:
-          'שליטה בהתנגדות הגאים, קיזוז חשמלי, מחווני Flight Director, רוטציית המראה והטסה ידנית בהקפות ראייה.',
+          'שליטה בהטסה ידנית של אף ומנוע (Pitch & Power), קיזוז חשמלי, מחווני Flight Director, רוטציית המראה והטסה ידנית בהקפות ראייה.',
       },
       {
         stage: 'שלב 02',
@@ -472,7 +472,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
         stage: 'Этап 01',
         title: 'Органы управления и ручной полёт',
         description:
-          'Загрузка штурвала, триммирование, планки Flight Director, взлётная ротация и визуальные круги над аэродромом.',
+          'Ручное управление тангажом и тягой, триммирование, планки Flight Director, взлётная ротация и визуальные круги над аэродромом.',
       },
       {
         stage: 'Этап 02',
@@ -632,7 +632,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
         stage: 'Étape 01',
         title: 'Commandes de vol et flux du cockpit',
         description:
-          'Effort aux commandes, compensation électrique, barres du Flight Director, rotation et tours de piste en manuel.',
+          'Pilotage manuel assiette-puissance, compensation électrique, barres du Flight Director, rotation et tours de piste en manuel.',
       },
       {
         stage: 'Étape 02',
@@ -792,7 +792,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
         stage: 'المرحلة 01',
         title: 'أدوات التحكم وتدفق العمل في القمرة',
         description:
-          'إتقان موازنة الضغط على المقود، والتوجيه الكهربائي، وتوجيهات موجه الطيران، ومناورة الإقلاع والدوران البصري.',
+          'إتقان التحكم اليدوي بالميل والدفع، والضبط الكهربائي للتوازن، وتوجيهات موجه الطيران، ومناورة الإقلاع والدوران البصري.',
       },
       {
         stage: 'المرحلة 02',
@@ -950,7 +950,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
         stage: 'Etapa 01',
         title: 'Mandos primarios y flujos de cabina',
         description:
-          'Domina la carga de los mandos, el compensador eléctrico, las indicaciones del flight director, la rotación en despegue y el circuito visual manual.',
+          'Domina el control manual de actitud y potencia, el compensador eléctrico, las indicaciones del flight director, la rotación en despegue y el circuito visual manual.',
       },
       {
         stage: 'Etapa 02',
@@ -1110,7 +1110,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
         stage: 'Stufe 01',
         title: 'Primäre Steuerung & Cockpit-Abläufe',
         description:
-          'Steuerkräfte, elektrische Trimmung, Flight-Director-Anzeigen, Startrotation und manuelle Sichtplatzrunden sicher beherrschen.',
+          'Manuelle Fluglage- und Schubsteuerung, elektrische Trimmung, Flight-Director-Anzeigen, Startrotation und manuelle Sichtplatzrunden sicher beherrschen.',
       },
       {
         stage: 'Stufe 02',

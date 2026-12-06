@@ -21,7 +21,7 @@ export interface SchedulerStep1Copy {
   afternoon: string;
   evening: string;
   recommended: string;
-  availableCount: string;
+  formatAvailableCount: (count: number) => string;
   noSlotsForDuration: string;
   zeroSlotsToday: string;
   tryMission: (name: string, minutes: number) => string;
@@ -146,6 +146,23 @@ export function getPackageIdentity(
   return { name: fallbackTitle ? sanitizePackageTitle(fallbackTitle) : packageId, hook: '' };
 }
 
+function formatRuSlots(n: number): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${n} свободный слот`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} свободных слота`;
+  return `${n} свободных слотов`;
+}
+
+function formatArSlots(n: number): string {
+  if (n === 1) return 'موعد واحد متاح';
+  if (n === 2) return 'موعدان متاحان';
+  const mod100 = n % 100;
+  if (n === 0 || (mod100 >= 3 && mod100 <= 10)) return `${n} مواعيد متاحة`;
+  if (mod100 >= 11 && mod100 <= 99) return `${n} موعداً متاحاً`;
+  return `${n} موعد متاح`;
+}
+
 export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
   en: {
     selectDate: '1. Select Date',
@@ -161,7 +178,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     afternoon: 'Afternoon',
     evening: 'Evening',
     recommended: 'Best Match',
-    availableCount: 'slots available',
+    formatAvailableCount: (n) => (n === 1 ? '1 slot available' : `${n} slots available`),
     noSlotsForDuration: 'No open times for this mission on the selected date.',
     zeroSlotsToday: '0 slots today',
     tryMission: (name, minutes) => `Switch to ${name} (${minutes}m)`,
@@ -170,7 +187,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     missionLockedLabel: 'Locked mission',
     changeFlightLength: 'Change flight length',
     hideFlightLengths: 'Hide flight lengths',
-    addMoreUpgradesCta: '+ Add Cold & Dark, IFR Weather, or Extra Guest (120m Promo)',
+    addMoreUpgradesCta: 'Add Cold & Dark, IFR Weather, or Extra Guest',
     includedInTier: (minutes) => `Included in ${minutes}m`,
     saveBadge: (s) => `Save ${s}`,
     minutesShort: (minutes) => `${minutes} min`,
@@ -189,7 +206,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     afternoon: 'צהריים',
     evening: 'ערב',
     recommended: 'מומלץ',
-    availableCount: 'שעות פנויות',
+    formatAvailableCount: (n) => (n === 1 ? 'שעה פנויה אחת' : `${n} שעות פנויות`),
     noSlotsForDuration: 'אין שעות פנויות למשך טיסה זה בתאריך שנבחר.',
     zeroSlotsToday: '0 מקומות היום',
     tryMission: (name, minutes) => `מעבר אל ${name} (${minutes} דק׳)`,
@@ -198,7 +215,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     missionLockedLabel: 'משימה נעולה',
     changeFlightLength: 'שינוי אורך טיסה',
     hideFlightLengths: 'הסתרת אורכי טיסה',
-    addMoreUpgradesCta: '+ הוספת Cold & Dark, מזג אוויר IFR או מלווה נוסף (מבצע 120 דק׳)',
+    addMoreUpgradesCta: 'הוספת Cold & Dark, מזג אוויר IFR או מלווה נוסף',
     includedInTier: (minutes) => `כלול ב-${minutes} דק׳`,
     saveBadge: (s) => `חיסכון ${s}`,
     minutesShort: (minutes) => `${minutes} דק׳`,
@@ -217,7 +234,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     afternoon: 'День',
     evening: 'Вечер',
     recommended: 'Рекомендуем',
-    availableCount: 'свободных слотов',
+    formatAvailableCount: formatRuSlots,
     noSlotsForDuration: 'На выбранную дату нет свободных окон для этой миссии.',
     zeroSlotsToday: '0 мест сегодня',
     tryMission: (name, minutes) => `Перейти на «${name}» (${minutes} мин)`,
@@ -226,7 +243,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     missionLockedLabel: 'Выбранная миссия',
     changeFlightLength: 'Изменить длительность',
     hideFlightLengths: 'Скрыть варианты',
-    addMoreUpgradesCta: '+ Добавить Cold & Dark, погоду IFR или доп. гостя (акция 120 мин)',
+    addMoreUpgradesCta: 'Добавить Cold & Dark, погоду IFR или доп. гостя',
     includedInTier: (minutes) => `Включено в ${minutes} мин`,
     saveBadge: (s) => `Выгода ${s}`,
     minutesShort: (minutes) => `${minutes} мин`,
@@ -245,7 +262,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     afternoon: 'Après-midi',
     evening: 'Soirée',
     recommended: 'Recommandé',
-    availableCount: 'créneaux disponibles',
+    formatAvailableCount: (n) => (n === 1 ? '1 créneau disponible' : `${n} créneaux disponibles`),
     noSlotsForDuration: 'Aucun créneau disponible pour cette mission à cette date.',
     zeroSlotsToday: '0 place ajd',
     tryMission: (name, minutes) => `Passer à ${name} (${minutes} min)`,
@@ -254,7 +271,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     missionLockedLabel: 'Mission sélectionnée',
     changeFlightLength: 'Modifier la durée',
     hideFlightLengths: 'Masquer les durées',
-    addMoreUpgradesCta: '+ Ajouter Cold & Dark, météo IFR ou invité supplémentaire (Promo 120 min)',
+    addMoreUpgradesCta: 'Ajouter Cold & Dark, météo IFR ou invité supplémentaire',
     includedInTier: (minutes) => `Inclus en ${minutes} min`,
     saveBadge: (s) => `Économisez ${s}`,
     minutesShort: (minutes) => `${minutes} min`,
@@ -273,7 +290,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     afternoon: 'الظهيرة',
     evening: 'المساء',
     recommended: 'موصى به',
-    availableCount: 'مواعيد متاحة',
+    formatAvailableCount: formatArSlots,
     noSlotsForDuration: 'لا توجد مواعيد متاحة لهذه المهمة في التاريخ المختار.',
     zeroSlotsToday: '0 مواعيد اليوم',
     tryMission: (name, minutes) => `التبديل إلى ${name} (${minutes} د)`,
@@ -282,7 +299,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     missionLockedLabel: 'المهمة المحددة',
     changeFlightLength: 'تغيير مدة الرحلة',
     hideFlightLengths: 'إخفاء المدد',
-    addMoreUpgradesCta: '+ إضافة Cold & Dark أو طقس IFR أو ضيف إضافي (عرض 120 دقيقة)',
+    addMoreUpgradesCta: 'إضافة Cold & Dark أو طقس IFR أو ضيف إضافي',
     includedInTier: (minutes) => `مشمول في ${minutes} د`,
     saveBadge: (s) => `وفّر ${s}`,
     minutesShort: (minutes) => `${minutes} دقيقة`,
@@ -301,7 +318,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     afternoon: 'Tarde',
     evening: 'Noche',
     recommended: 'Mejor opción',
-    availableCount: 'horarios disponibles',
+    formatAvailableCount: (n) => (n === 1 ? '1 horario disponible' : `${n} horarios disponibles`),
     noSlotsForDuration: 'No hay horarios libres para esta misión en la fecha elegida.',
     zeroSlotsToday: '0 plazas hoy',
     tryMission: (name, minutes) => `Cambiar a ${name} (${minutes} min)`,
@@ -310,7 +327,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     missionLockedLabel: 'Misión seleccionada',
     changeFlightLength: 'Cambiar duración',
     hideFlightLengths: 'Ocultar duraciones',
-    addMoreUpgradesCta: '+ Añadir Cold & Dark, clima IFR o invitado extra (Promo 120 min)',
+    addMoreUpgradesCta: 'Añadir Cold & Dark, clima IFR o invitado extra',
     includedInTier: (minutes) => `Incluido en ${minutes} min`,
     saveBadge: (s) => `Ahorra ${s}`,
     minutesShort: (minutes) => `${minutes} min`,
@@ -329,7 +346,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     afternoon: 'Nachmittag',
     evening: 'Abend',
     recommended: 'Empfohlen',
-    availableCount: 'freie Termine',
+    formatAvailableCount: (n) => (n === 1 ? '1 freier Termin' : `${n} freie Termine`),
     noSlotsForDuration: 'Für diese Mission gibt es am gewählten Datum keine freien Zeiten.',
     zeroSlotsToday: '0 Plätze heute',
     tryMission: (name, minutes) => `Zu ${name} wechseln (${minutes} Min.)`,
@@ -338,7 +355,7 @@ export const SCHEDULER_STEP1_COPY: Record<Language, SchedulerStep1Copy> = {
     missionLockedLabel: 'Ausgewählte Mission',
     changeFlightLength: 'Flugdauer ändern',
     hideFlightLengths: 'Flugzeiten ausblenden',
-    addMoreUpgradesCta: '+ Cold & Dark, IFR-Wetter oder Gast hinzufügen (120-Min.-Aktion)',
+    addMoreUpgradesCta: 'Cold & Dark, IFR-Wetter oder Gast hinzufügen',
     includedInTier: (minutes) => `In ${minutes} Min. enthalten`,
     saveBadge: (s) => `${s} sparen`,
     minutesShort: (minutes) => `${minutes} Min.`,

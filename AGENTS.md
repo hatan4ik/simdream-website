@@ -57,7 +57,7 @@ Every task states these four things; when the request leaves one out, state your
 ## 1. Core Brand Architecture & Customer Value Pillars
 
 Any customer-facing copy, landing page, or layout must reinforce the **5 Customer Value Pillars**:
-1. **Full Captain's Command**: 70 tons of Boeing 737 LEAP-1B airliner power with authentic motorized control loading and sensory cockpit immersion — not an arcade game, amusement ride, or plastic toy.
+1. **Full Captain's Command**: 70 tons of Boeing 737 MAX LEAP-1B airliner power and authentic full-scale cockpit immersion — not an arcade game, amusement ride, or plastic toy. (The physical 3DoF motion platform is disclosed inside the `/pro` and `/about` technical specs drawers only, never on the `/` Home page.)
 2. **Active Airline Captain Mentorship**: 1-on-1 personal coaching with real commercial airline pilots; zero flight experience required for consumers.
 3. **Unrestricted Global Freedom**: 24,000+ real-world airports (Ben Gurion LLBG, Hong Kong Kai Tak VHHX, Paro VQPR, Innsbruck LOWI) with live or custom extreme weather.
 4. **Transformative Milestones & Fear of Flying**: Bucket-list birthday/anniversary gifts, corporate CRM leadership offsites, and therapeutic flight anxiety coaching.

@@ -141,7 +141,7 @@ export async function openWizardStep(page: Page, step: 1 | 2 | 3): Promise<void>
   const continueToAddons = page.getByRole('button', { name: 'Continue to Add-ons' });
   await expect(continueToAddons).toBeEnabled({ timeout: 20_000 });
   await continueToAddons.click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Cockpit Upgrades & Commemoratives' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Cockpit Upgrades & Route Add-Ons' })).toBeVisible();
   if (step === 2) return;
   await page.getByRole('button', { name: 'Continue to Pilot Details' }).click();
   await expect(page.getByRole('heading', { name: 'Pilot in Command Details' })).toBeVisible();
