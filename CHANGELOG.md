@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.46.0](https://github.com/hatan4ik/simdream-website/compare/v1.45.1...v1.46.0) (2026-12-06)
+
+
+### Features
+
+* **i18n:** clarify 1:1 simulator copy and translate /rules clauses 1-12 into all 7 locales ([#483](https://github.com/hatan4ik/simdream-website/issues/483)) ([ea04230](https://github.com/hatan4ik/simdream-website/commit/ea04230641c16bf6ed097007ef6365ac203ef9d0))
+
 ## [1.45.1](https://github.com/hatan4ik/simdream-website/compare/v1.45.0...v1.45.1) (2026-12-06)
 
 
