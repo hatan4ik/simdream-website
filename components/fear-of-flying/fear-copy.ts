@@ -45,7 +45,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'A calm debrief',
-        desc: 'What you felt, what you now know, and simple techniques to carry onto your next real flight. You leave with a workbook and relaxation audio.',
+        desc: 'What you felt, what you now know, and practical mental tools to carry onto your next real flight — leaving with calmer confidence and the unforgettable feeling of being in control.',
       },
     ],
     includedTitle: 'What is included',
@@ -77,11 +77,11 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'אל תא הטייס, בקצב שלכם',
-        desc: 'אתם מתיישבים בכיסא הקברניט. שום דבר לא זז עד שתהיו מוכנים. אפשר להתבונן, לשאול, לגעת בהגאים או לטוס גישה קצרה בעצמכם.',
+        desc: 'אתם מתיישבים במושב הקברניט. שום דבר לא זז עד שתהיו מוכנים. אפשר להתבונן, לשאול, לגעת בהגאים או לטוס גישה קצרה בעצמכם.',
       },
       {
         title: 'סיכום רגוע',
-        desc: 'מה הרגשתם, מה אתם יודעים עכשיו, וטכניקות פשוטות לטיסה האמיתית הבאה. יוצאים עם חוברת עבודה והקלטת הרפיה.',
+        desc: 'מה הרגשתם, מה אתם יודעים עכשיו, וכלים מנטליים פרקטיים לטיסה האמיתית הבאה — יוצאים עם ביטחון רגוע יותר ותחושה בלתי נשכחת של שליטה.',
       },
     ],
     includedTitle: 'מה כלול',
@@ -117,7 +117,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'Спокойный разбор',
-        desc: 'Что вы почувствовали, что теперь знаете, и простые техники для следующего настоящего полёта. Вы уходите с рабочей тетрадью и аудиозаписью для расслабления.',
+        desc: 'Что вы почувствовали, что теперь знаете, и практические приёмы для следующего настоящего полёта — вы уходите со спокойной уверенностью и незабываемым чувством контроля.',
       },
     ],
     includedTitle: 'Что входит',
@@ -153,7 +153,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'Un débriefing posé',
-        desc: 'Ce que vous avez ressenti, ce que vous savez désormais, et des techniques simples pour votre prochain vol réel. Vous repartez avec un cahier d’exercices et un audio de relaxation.',
+        desc: 'Ce que vous avez ressenti, ce que vous savez désormais, et des repères mentaux concrets pour votre prochain vol réel — vous repartez avec une confiance plus sereine et la sensation inoubliable de garder le contrôle.',
       },
     ],
     includedTitle: 'Ce qui est inclus',
@@ -189,7 +189,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'مراجعة هادئة',
-        desc: 'ما شعرت به، وما تعرفه الآن، وتقنيات بسيطة لرحلتك الحقيقية التالية. تغادر ومعك كتيب تمارين وتسجيل صوتي للاسترخاء.',
+        desc: 'ما شعرت به، وما تعرفه الآن، وأدوات ذهنية عملية لرحلتك الحقيقية التالية — تغادر بثقة أكثر هدوءًا وإحساس لا يُنسى بأنك ممسك بزمام السيطرة.',
       },
     ],
     includedTitle: 'ما الذي تتضمنه الجلسة',
@@ -225,7 +225,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'Un repaso sereno',
-        desc: 'Qué sentiste, qué sabes ahora y técnicas sencillas para tu próximo vuelo real. Te llevas un cuaderno de trabajo y un audio de relajación.',
+        desc: 'Qué sentiste, qué sabes ahora y herramientas mentales prácticas para tu próximo vuelo real: te marchas con una confianza más serena y la sensación inolvidable de tener el control.',
       },
     ],
     includedTitle: 'Qué incluye',
@@ -265,7 +265,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'Ein ruhiger Abschluss',
-        desc: 'Was sich verändert hat, was Sie jetzt wissen und einfache Techniken für Ihren nächsten echten Flug. Ein Arbeitsbuch und ein Entspannungs-Audio nehmen Sie mit nach Hause.',
+        desc: 'Was sich verändert hat, was Sie jetzt wissen und praktische mentale Werkzeuge für Ihren nächsten echten Flug – Sie gehen mit ruhigerer Zuversicht und dem unvergesslichen Gefühl, die Kontrolle in den Händen zu halten.',
       },
     ],
     includedTitle: 'Das ist enthalten',

@@ -2,7 +2,7 @@
 
 Distilled from `coreyhaines31/marketingskills` (Seven Sweeps) and `gencharitaci/humanize-skills` (`structural-pass` + `fact-lock`), adapted for SimDream's 7-language website.
 
-Run these **5 focused passes** before committing any new headline, hero block, package description, email, or landing-page section:
+Run these **7 focused passes** before committing any new headline, hero block, package description, email, or landing-page section:
 
 ## Pass 1 — Fact-Lock & Registry Verification
 - Check every price, duration, jumpseat count, age rule, discount percentage, and window (`Sun–Tue 10:00–18:00`) against `references/brand-context.md` and the live TS registries.
@@ -28,3 +28,22 @@ Run these **5 focused passes** before committing any new headline, hero block, p
 ## Pass 5 — Action & Microcopy Precision
 - CTAs describe the exact action ("Book a 60-minute flight", "Choose a gift voucher"), not vague slogans ("Begin your journey").
 - Error states tell the visitor **what happened** and **what to do next** in plain words — never leak raw stack traces or generic blame.
+
+## Pass 6 — Cross-Locale Parity Matrix
+Audit every edited section side-by-side across all 7 locales (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) for exact factual and structural parity:
+- **Prices & Discounts:** every `₪` amount and `%` matches the live registries identically in every locale.
+- **Guest Seats:** jumpseat counts match `SIMULATOR_PACKAGES` (`1` on 30m/PRO, `2` free on 45m/60m/90m/120m/Fear of Flying).
+- **Briefing Inclusion (`/rules` Clause 1.4):** never claim "pure / net / נטו / чистого flight time"; session duration includes the pre-flight cockpit briefing.
+- **Minimum Age & Supervision:** `10+` pilots (`10–15` with accompanying adult; `18+` booking/cardholder).
+- **Arrival Window (`/rules` Clause 3.5):** arrive `5` minutes before the scheduled session (`>10` minutes late shortens the flight or incurs reschedule fee).
+- **Opening Hours:** one crisp daily schedule (`Sun–Sat 09:00–24:00`), never 3 repeated identical lines.
+- **Entity Name & Registration:** customer-facing copy uses **Sim Dream** (or **Sim Dream Israel**); legal footer & `/rules` use `Simulation Systems (Israel) Sim Dream LTD` (`מערכות הדמיה סימולטורים (ישראל) סיםדרים בע״מ`) · `516651031` with a localized registration label and **zero Hebrew `ח.פ.` on non-Hebrew pages**.
+- **Singular / Plural Grammar:** verify natural plural forms in every locale (especially Russian 1/2–4/5+ declensions, Arabic dual/plural, Hebrew gender/number agreement, and German/French/Spanish agreement).
+- **SEO `<title>` & `<meta description>` Script Purity:** keep English `<title>` and `<meta description>` tags 100% pure English with zero mixed-script Hebrew parentheticals (e.g. no `(סימולטור טיסה)` or `(תקנון)`).
+
+## Pass 7 — Anti-Bargain-Bin Prestige Check
+SimDream is a full-scale Boeing 737 MAX flight deck beside an active airline captain — never cheapen the experience with discount-warehouse or awkward calque phrasing:
+- Never write **"Discounted Promotion"** — use **"Daytime Special"** (and natural high-trust equivalents per locale).
+- Never use bureaucratic **"tariff"** in consumer copy — use "price", "rate", or "package".
+- Never use translation calques like **"Named flight vouchers"** — write natural gift-voucher phrasing ("Personal gift vouchers", "Gift vouchers for a specific flight").
+- Never drop raw **`+` signs** into customer prose or bullet copy (e.g., avoid `Briefing + flight + debrief` — write natural conjunctions). Reserve `+` strictly for age floors (`10+`, `18+`), airport counts (`24,000+`), and additive add-on durations (`+30 min`).

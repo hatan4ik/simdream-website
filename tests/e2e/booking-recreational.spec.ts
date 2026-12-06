@@ -45,7 +45,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await wizard.continueToAddons().click();
 
     // Step 2: adding X-Wind/IFR bumps the 60m flight to the 90m promotional tier (₪850).
-    await expect(page.getByRole('heading', { level: 1, name: 'Cockpit Upgrades & Commemoratives' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Cockpit Upgrades & Route Add-Ons' })).toBeVisible();
     await expect(wizard.actionBar()).toContainText(`60 min • ${slot.startTime}–${endWithoutAddon}`);
     await wizard.addonCard(XWIND.name).click();
     await expect(page.getByText('✓ Added to Flight (+30 min)')).toBeVisible();

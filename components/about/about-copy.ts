@@ -121,10 +121,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
       'Fine-Print Simulator Specifications & Environment Summary (Optional Technical Note)',
     specsVisualsTitle: 'Visual & Cabin Environment',
     specsVisualsDesc:
-      '1:1 scale enclosed Boeing 737 flight deck shell with dynamic day/dusk/night conditions and spatial cockpit audio.',
+      '1:1 scale enclosed Boeing 737 flight deck shell mounted on a 3DoF motion platform, with dynamic day/dusk/night conditions and spatial cockpit audio.',
     specsControlsTitle: 'Flight Controls & Avionics',
     specsControlsDesc:
-      'Dual mechanically linked control columns and rudder pedals with control-loading feedback, motorized autothrottle levers, mode control panel, dual flight management computers, and digital flight displays.',
+      'Dual mechanically linked control columns and rudder pedals, motorized autothrottle levers, mode control panel, dual flight management computers, and digital flight displays.',
     specsNoticeTitle: 'Global Scenery & Facility Notice',
     specsNoticeDesc: `Over 24,000 global airports with real-time weather synthesis. Operated by ${FACILITY_INFO.legalNameEn} (C.N. ${FACILITY_INFO.companyRegistrationNumber}) strictly as an experiential and entertainment facility.`,
   },
@@ -200,10 +200,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsSummary: 'מפרט טכני כללי של תא הטייס (באותיות קטנות לחובבי תעופה)',
     specsVisualsTitle: 'תצוגה פנורמית ומבנה',
     specsVisualsDesc:
-      'תא טייס סגור בקנה מידה 1:1 של בואינג 737 עם תנאי יום/לילה דינמיים ומערכת שמע היקפית.',
+      'תא טייס סגור בקנה מידה 1:1 של בואינג 737 על פלטפורמת תנועה 3DoF, עם תנאי יום/לילה דינמיים ומערכת שמע היקפית.',
     specsControlsTitle: 'הגאים, מצערות ומכשור',
     specsControlsDesc:
-      'הגאים ודוושות כיוון מקושרים מכנית בעלי משוב עומס, מצערות ממונעות אוטומטית, פאנל טייס אוטומטי, מחשב ניווט וצגי טיסה דיגיטליים.',
+      'הגאים ודוושות כיוון מקושרים מכנית, מצערות ממונעות אוטומטית, פאנל טייס אוטומטי, מחשב ניווט וצגי טיסה דיגיטליים.',
     specsNoticeTitle: 'מאגר שדות תעופה והבהרה רגולטורית',
     specsNoticeDesc: `מעל 24,000 שדות תעופה בעולם וסימולציית מזג אוויר בזמן אמת. מופעל על ידי ${FACILITY_INFO.legalNameHe} (ח.פ. ${FACILITY_INFO.companyRegistrationNumber}) כמתקן חוויה ובידור.`,
   },
@@ -279,10 +279,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsSummary: 'Технические характеристики симулятора (краткая справка)',
     specsVisualsTitle: 'Визуализация и кабина',
     specsVisualsDesc:
-      'Кабина Boeing 737 масштаба 1:1 с динамической сменой освещения и реалистичной акустикой.',
+      'Кабина Boeing 737 масштаба 1:1, платформа подвижности 3DoF, динамическая смена освещения и реалистичная акустика.',
     specsControlsTitle: 'Штурвалы, РУД и авионика',
     specsControlsDesc:
-      'Связанные штурвалы и педали с загрузкой усилий, моторизованный автомат тяги, панель автопилота MCP, два компьютера FMS/CDU и дисплеи Glass Cockpit.',
+      'Связанные штурвалы и педали, моторизованный автомат тяги, панель автопилота MCP, два компьютера FMS/CDU и дисплеи Glass Cockpit.',
     specsNoticeTitle: 'Аэропорты и регламент',
     specsNoticeDesc: `Свыше 24 000 аэропортов и реальная погода. SimDream Simulators (Israel) Ltd. действует как развлекательно-тренажёрный центр.`,
   },
@@ -362,10 +362,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsSummary: 'Spécifications techniques du simulateur (note informative)',
     specsVisualsTitle: 'Système visuel & Cabine',
     specsVisualsDesc:
-      'Cabine fermée échelle 1:1 de Boeing 737 avec conditions jour/nuit dynamiques et environnement sonore réaliste.',
+      'Cabine fermée échelle 1:1 de Boeing 737 montée sur une plateforme de mouvement 3DoF, avec conditions jour/nuit dynamiques et environnement sonore réaliste.',
     specsControlsTitle: 'Commandes de vol & Avionique',
     specsControlsDesc:
-      'Colonnes de commandes et palonniers couplés à retour d’effort, manettes motorisées, MCP, deux ordinateurs de vol FMS et instruments digitaux.',
+      'Colonnes de commandes et palonniers couplés mécaniquement, manettes motorisées, MCP, deux ordinateurs de vol FMS et instruments digitaux.',
     specsNoticeTitle: 'Base mondiale & Mention légale',
     specsNoticeDesc: `Plus de 24 000 aéroports avec météo temps réel. Exploité par ${FACILITY_INFO.legalNameEn} à titre de loisir et d’entraînement.`,
   },
@@ -441,10 +441,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsSummary: 'المواصفات الفنية لجهاز المحاكاة (ملاحظة فنية)',
     specsVisualsTitle: 'نظام العرض البانورامي والقمرة',
     specsVisualsDesc:
-      'قمرة قيادة بوينغ 737 مغلقة بمقياس 1:1 مع ظروف إضاءة ديناميكية وتأثيرات صوتية واقعية.',
+      'قمرة قيادة بوينغ 737 مغلقة بمقياس 1:1 مثبتة على منصة حركة 3DoF، مع ظروف إضاءة ديناميكية وتأثيرات صوتية واقعية.',
     specsControlsTitle: 'أدوات التحكم وإلكترونيات الطيران',
     specsControlsDesc:
-      'مقاود تحكم ودواسات توجيه مقترنة ميكانيكياً مع محاكاة الأحمال، أذرع دفع آلية، لوحة تحكم بالطيار الآلي MCP، وشاشات عرض رقمية.',
+      'مقاود تحكم ودواسات توجيه مقترنة ميكانيكياً، أذرع دفع آلية، لوحة تحكم بالطيار الآلي MCP، جهازا FMS/CDU، وشاشات عرض رقمية.',
     specsNoticeTitle: 'قاعدة المطارات والإشعار التنظيمي',
     specsNoticeDesc: `أكثر من 24,000 مطار حول العالم مع محاكاة الطقس الحية. يُدار المركز كمنشأة ترفيهية وتدريبية متطورة.`,
   },
@@ -525,10 +525,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
       'Especificaciones técnicas y entorno del simulador (Nota técnica opcional)',
     specsVisualsTitle: 'Entorno visual y de cabina',
     specsVisualsDesc:
-      'Estructura cerrada de cabina Boeing 737 a escala 1:1 con condiciones dinámicas de día, atardecer y noche y audio espacial de cabina.',
+      'Estructura cerrada de cabina Boeing 737 a escala 1:1 montada sobre una plataforma de movimiento 3DoF, con condiciones dinámicas de día, atardecer y noche y audio espacial de cabina.',
     specsControlsTitle: 'Mandos de vuelo y aviónica',
     specsControlsDesc:
-      'Dobles columnas de control y pedales de timón enlazados mecánicamente con carga dinámica, palancas de empuje motorizadas, panel de control de modo (MCP), dobles computadoras de gestión de vuelo y pantallas digitales.',
+      'Dobles columnas de control y pedales de timón enlazados mecánicamente, palancas de empuje motorizadas, panel de control de modo (MCP), dobles computadoras de gestión de vuelo y pantallas digitales.',
     specsNoticeTitle: 'Escenarios globales y aviso del centro',
     specsNoticeDesc: `Más de 24.000 aeropuertos mundiales con síntesis meteorológica en tiempo real. Operado por ${FACILITY_INFO.legalNameEn} (C.N. ${FACILITY_INFO.companyRegistrationNumber}) estrictamente como centro experiencial y de entretenimiento.`,
   },
@@ -609,10 +609,10 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
       'Detaillierte Simulator-Spezifikationen & Umgebungsübersicht (Optionaler technischer Hinweis)',
     specsVisualsTitle: 'Sichtsystem & Kabinenumgebung',
     specsVisualsDesc:
-      'Geschlossenes Boeing 737 Flugdeck im Maßstab 1:1 mit dynamischen Tag-, Dämmerungs- und Nachtbedingungen sowie räumlichem Cockpit-Audio.',
+      'Geschlossenes Boeing 737 Flugdeck im Maßstab 1:1 auf einer 3DoF-Bewegungsplattform, mit dynamischen Tag-, Dämmerungs- und Nachtbedingungen sowie räumlichem Cockpit-Audio.',
     specsControlsTitle: 'Steuerung & Avionik',
     specsControlsDesc:
-      'Mechanisch gekoppelte Steuersäulen und Seitenruderpedale mit Steuerkraftsimulation, motorisierte Schubhebel, Mode Control Panel, duale Flight Management Computer und digitale Flugdisplays.',
+      'Mechanisch gekoppelte Steuersäulen und Seitenruderpedale, motorisierte Schubhebel, Mode Control Panel, duale Flight Management Computer und digitale Flugdisplays.',
     specsNoticeTitle: 'Weltweite Szenerie & Betriebshinweis',
     specsNoticeDesc: `Über 24.000 Flughäfen weltweit mit Echtzeit-Wettersynthese. Betrieben von ${FACILITY_INFO.legalNameEn} (Reg.-Nr. ${FACILITY_INFO.companyRegistrationNumber}) ausschließlich als Erlebnis- und Trainingsanlage.`,
   },

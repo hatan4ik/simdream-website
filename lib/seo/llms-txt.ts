@@ -94,7 +94,7 @@ export function buildLlmsTxt(): string {
     `- **Cockpit Observers (Jumpseat Guests)**: Up to ${requirements.maxJumpseatGuests} companions may watch inside the cockpit free of charge; an extra seat is a paid add-on.`,
     `- **Arrival Time**: Arrive ${requirements.arriveEarlyMinutes} minutes before the scheduled session.`,
     `- **Late Arrival Policy**: Session time includes the pre-flight briefing inside the cockpit. Delays over ${requirements.lateThresholdMinutes} minutes may shorten the session (no refund for lost time) or require rescheduling subject to a change fee.`,
-    '- **Nature of Facility**: A 1:1 scale experiential Boeing 737 flight deck with motorized control loading, flown with an instructor. It is an entertainment and training-preparation facility, not a licensed pilot-certification institution.',
+    '- **Nature of Facility**: A 1:1 full-scale Boeing 737 MAX experiential flight simulator on a 3DoF motion platform, flown with an active airline pilot instructor. It is an entertainment and training-preparation facility, not a licensed pilot-certification institution.',
     '',
     '## Flight Packages & Pricing (ILS, server-authoritative)',
     'Prices and durations below are the live registry values the booking engine charges (`/book`). Daytime prices apply unless a prime-time price is listed.',

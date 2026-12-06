@@ -34,7 +34,7 @@ test.describe('gift vouchers', () => {
   test('updates the live boarding-pass preview as the buyer personalises the voucher', async ({ page, vouchers }) => {
     await vouchers.goto();
 
-    await vouchers.tier(/90-Min Ultimate Aviator/).click();
+    await vouchers.tier(/90-Min Captains’ Challenge/).click();
     await vouchers.recipientName().fill(ORDER.recipientName);
     await vouchers.senderName().fill(ORDER.senderName);
 
@@ -97,7 +97,7 @@ test.describe('gift vouchers', () => {
     for (const { service, amount } of [
       { service: /30-Min Discovery Flight/, amount: 450 },
       { service: /60-Min Captain's Command/, amount: 690 },
-      { service: /90-Min Ultimate Aviator/, amount: 850 },
+      { service: /90-Min Captains’ Challenge/, amount: 850 },
       { service: /120-Min Pro Pilot Prep/, amount: 1590 },
     ]) {
       await expect(vouchers.tier(service)).toContainText(ilsPattern(amount));
@@ -194,7 +194,7 @@ test.describe('gift vouchers', () => {
     await page.getByRole('button', { name: /Flexible Monetary Gift Card/ }).click();
     await expect(valueTitle).toHaveCount(0);
     await expect(certificateDetails).toHaveCount(0);
-    await expect(vouchers.tier(/90-Min Ultimate Aviator/)).toHaveCount(0);
+    await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 2, name: 'Quick-Select Gift Card Credit Balance' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Personalized Gift Card Details' })).toBeVisible();
 
@@ -202,7 +202,7 @@ test.describe('gift vouchers', () => {
     await page.getByRole('button', { name: /Flight Experience Gift Certificate/ }).click();
     await expect(valueTitle).toBeVisible();
     await expect(certificateDetails).toBeVisible();
-    await expect(vouchers.tier(/90-Min Ultimate Aviator/)).toBeVisible();
+    await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Personalized Gift Card Details' })).toHaveCount(0);
   });
 
