@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.46.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.46.0) — 2026-12-06
+
+#### Features
+
+- **i18n:** clarify 1:1 simulator copy and translate /rules clauses 1-12 into all 7 locales (#483) (ea04230)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.46.0).
+
 ### [v1.45.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.45.1) — 2026-12-06
 
 #### Bug Fixes
