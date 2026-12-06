@@ -1,6 +1,6 @@
 # Module handoff: legal content (rules, privacy policy, checkout consent)
 
-> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; German (`de`) legal copy was added alongside the original 6 languages while preserving clause numbering and client-only non-Hebrew loading.
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes. PR #483 (`v1.46.0`) added full client-only `/rules` clauses 1–12 & privacy appendix translations across all remaining locales (`lib/legal/content/rules-core.{ar,de,es,fr,ru}.ts`, Hebrew original prevailing, 0 Wix Worker bytes) and bumped `LEGAL_DOCUMENT_VERSION = '2026-12-06'` and `CONSENT_VERSION = '2026-12-06.1'`.
 
 Workstream A2 "legal-content". Branch `feat/legal-content` (from `origin/main` 65fc3a5).
 
@@ -9,8 +9,8 @@ Workstream A2 "legal-content". Branch `feat/legal-content` (from `origin/main` 6
 1. `/rules` and `/privacy-policy` are now a complete, faithful port of the owner's Wix texts
    (`simdream.co.il/rules`, `simdream.co.il/privacy-policy`), with the original clause numbering.
 2. The Wix "consent, release and waiver of rights" form (photo/video use) became rules clause 14,
-   in all six languages. New clauses 13 (refund requests by form) and 15 (checkout consent record).
-3. `lib/legal/` exports what the checkout needs: the six-language consent copy, the version
+   in all seven languages. New clauses 13 (refund requests by form) and 15 (checkout consent record).
+3. `lib/legal/` exports what the checkout needs: the seven-language consent copy, the version
    stamps, link helpers, a loader for the full clause 14 text, and a server-side consent record builder.
 4. Everything is split into small modules; the two page views are thin compositions.
 
@@ -21,36 +21,32 @@ No route was added or renamed (`app/(public)/rules/page.tsx` and `privacy-policy
 ```
 lib/legal/
   index.ts              public API (import from '@/lib/legal')
-  versions.ts           LEGAL_DOCUMENT_VERSION = '2026-11-11', CONSENT_VERSION = '2026-11-11.1', currentLegalVersionStamp()
+  versions.ts           LEGAL_DOCUMENT_VERSION = '2026-12-06', CONSENT_VERSION = '2026-12-06.1', currentLegalVersionStamp()
   policy-constants.ts   14 days, 2 business days, 24 h, 150 ILS, subscription refund rates 450/650/850 (rules 4.x as numbers)
   anchors.ts            RULES_SECTIONS (16 ids + numbers), LEGAL_PATHS (/rules, /rules#refunds, ..., /refund), legalPathAnchor()
   types.ts              LegalClause / LegalBody / PrivacyBody
-  rules-headings.ts     section headings in 6 languages (always loaded, small)
-  page-copy.ts          header/highlight/notice/contact copy of both pages in 6 languages
-  consent-copy.ts       CONSENT_COPY (6 languages), splitConsentLabel(), CONSENT_LINKS, MEDIA_RELEASE_PATH, getConsentCopy()
+  rules-headings.ts     section headings in 7 languages (always loaded, small)
+  page-copy.ts          header/highlight/notice/contact copy of both pages in 7 languages
+  consent-copy.ts       CONSENT_COPY (7 languages), splitConsentLabel(), CONSENT_LINKS, MEDIA_RELEASE_PATH, getConsentCopy()
   consent-record.ts     buildConsentRecord() (pure; the server stamps the time and versions)
   loaders.ts            memoised dynamic import() loaders for the HEBREW bodies (the only ones the server bundles)
-  loaders-intl.ts       the same for en/ru/fr/ar/es: CLIENT-ONLY (docs/modules/wix-bundle-diet.md)
+  loaders-intl.ts       the same for en/ru/fr/ar/es/de: CLIENT-ONLY (docs/modules/wix-bundle-diet.md)
   content/
-    rules-core.{he,en}.ts          clauses 1-12 + privacy appendix (original Hebrew; faithful English)
-    rules-extra.{he,en,ru,fr,ar,es}.ts   clauses 13-15 (refunds, media release and waiver, consent record)
-    privacy.{he,en,ru,fr,ar,es}.ts       privacy policy, sections 1-6 original, 7-10 added
+    rules-core.{he,en,ru,fr,ar,es,de}.ts   clauses 1-12 + privacy appendix (original Hebrew; full 7-locale translations, Hebrew original prevailing)
+    rules-extra.{he,en,ru,fr,ar,es,de}.ts  clauses 13-15 (refunds, media release and waiver, consent record)
+    privacy.{he,en,ru,fr,ar,es,de}.ts      privacy policy, sections 1-6 original, 7-10 added
 components/legal/
   RulesContentView.tsx, PrivacyPolicyContentView.tsx    thin compositions
-  rules/    RulesHeader, RulesHighlights, RulesNotice, RulesToc, RulesSections, RulesBody, RulesBodyIntl (client-only), rules-section-icons
-  privacy/  PrivacyHeader, PrivacySections, PrivacyBody, PrivacyBodyIntl (client-only), privacy-section-icons
+  rules/    RulesHeader, RulesHighlights, RulesNotice, RulesToc, RulesSections, RulesBody, RulesBodyHebrew (async Server Component), RulesBodyIntl (client-only), rules-section-icons
+  privacy/  PrivacyHeader, PrivacySections, PrivacyBody, PrivacyBodyHebrew (async Server Component), PrivacyBodyIntl (client-only), privacy-section-icons
   shared/   LegalDocumentHeader, LegalToc, LegalSectionCard, LegalClauseList, LegalContactBox,
             LegalLoadingFallback, LegalHashScroll
 tests/unit/  legal-content, legal-consent-copy, legal-render, legal-versions, _support/legal-fixtures
 tests/usability/legal-pages.spec.ts
 ```
 
-The long clause text is read only through `loaders.ts` (Hebrew) and `loaders-intl.ts` (the other five languages, `import()` per
-language). `RulesBody` / `PrivacyBody` read the promises with React `use()` inside one `<Suspense>`; the server renders the
-Hebrew default into the HTML (Hebrew loaders, in the worker). Every other language goes through `RulesBodyIntl` /
-`PrivacyBodyIntl`, which `next/dynamic` loads with `ssr: false`, so none of that text is in the Wix worker; its chunk arrives after the
-saved language resolves (the same small "Loading the full text" card for a moment). The boundary element is memoised in the two views so the
-language provider's post-mount context update does not discard the server-rendered text (found and fixed during the browser check).
+The long clause text is read only through `loaders.ts` (Hebrew) and `loaders-intl.ts` (the other six languages, `import()` per
+language). To avoid React's progressive `<Suspense>` outlining duplicating DOM IDs on large Hebrew trees (`tests/usability/legal-duplicate-ids.spec.ts`), `RulesBodyHebrew` and `PrivacyBodyHebrew` are async Server Components rendered directly into the first HTML with **no `<Suspense>` boundary** and passed down to the views as a `hebrewBody` slot. Every other language goes through `RulesBodyIntl` / `PrivacyBodyIntl`, which `next/dynamic` loads with `ssr: false`, so none of that text enters the Wix worker (0 Worker bytes); its chunk arrives after the saved language resolves (showing `LegalLoadingFallback` briefly).
 
 ### Design note: one section component, not sixteen
 
@@ -65,7 +61,7 @@ only duplicate markup.
 ```ts
 import {
   LEGAL_DOCUMENT_VERSION, CONSENT_VERSION,            // stored with every consent record
-  getConsentCopy, CONSENT_COPY, splitConsentLabel,    // checkout text (6 languages)
+  getConsentCopy, CONSENT_COPY, splitConsentLabel,    // checkout text (7 languages)
   CONSENT_LINKS,            // { rules: '/rules', refunds: '/rules#refunds', privacy: '/privacy-policy' }
   MEDIA_RELEASE_PATH,       // '/rules#media-release'
   loadMediaReleaseSectionHe, // Promise<LegalSectionBody>: full clause 14 in Hebrew (other languages: client-only loaders-intl.ts)
@@ -85,10 +81,8 @@ import {
      `optOutNote`, an expander (`expand`/`collapse`) that renders the clause loaded by `loadMediaReleaseSectionHe()` or, for the other languages, by `MediaReleaseLoaderIntl` (sections carry
      `intro` and `clauses[].number/term/text/items`), `loadError` fallback with `openOnPage` linking `MEDIA_RELEASE_PATH`.
   3. `copy.recordNote` under both; `copy.heading`/`copy.intro` above.
-- The server (`POST /api/checkout`) must call `buildConsentRecord({ language, rulesRefundsAndPrivacy, mediaReleaseAndWaiver })`
-  with the two booleans from the client, reject the order with 400 when `ok` is false, and store `record` with the order
-  (suggested: a `consent_record jsonb` column on orders, plus the same on subscription/voucher orders). Never accept versions or
-  a timestamp from the client.
+- The server (`POST /api/wix/bookings/checkout` and `POST /api/checkout`) calls `buildConsentRecord({ language, rulesRefundsAndPrivacy, mediaReleaseAndWaiver })`
+  with the two booleans from the client, rejects the request with 400 when `ok` is false, and attaches the stamped version/time record to the Wix checkout notes (`lib/booking/client/wix-consent-note.ts`). Never accept versions or a timestamp from the client. (Legacy Postgres `consent_record jsonb` storage notes were retired with Supabase/Stripe in PR #437.)
 - Telemetry rule: `legalDocumentVersion`, `consentVersion` and timestamps render with `dir="ltr"` if shown.
 
 ## 4. Diff result: previous repo text vs. the owner's originals
@@ -146,7 +140,7 @@ Rules: clauses 1-12 and the appendix are original. **Added**: clauses 13 (all), 
 "the Company" and "the person filmed" at the start of clause 14, and the edits that make clause 14 acceptable by checkbox instead of by signature
 (14.5 says "agree to the above" instead of "sign this document"; the ID number and signature lines are gone). Clauses 14.1 to 14.6 are otherwise the
 Wix form, in its first person ("I hereby grant...").
-Privacy: sections 1-6 are original, in all six languages (translations of the Hebrew). **Added**: section 7 (checkout data: booking details,
+Privacy: sections 1-6 are original, in all seven languages (translations of the Hebrew). **Added**: section 7 (checkout data: booking details,
 date of birth, consent record, refund requests), 8 (photos and video), 9 (cookies and local storage), 10 (version), the infrastructure-provider clause in 4, and the
 "if enabled, only after your consent" words in 4. Every added clause carries `added: true` in the data; every one needing a lawyer carries
 `needsLegalReview: true` (neither is rendered).
@@ -157,17 +151,15 @@ discount applies; we keep only what is needed for that purpose"). If A5 stores o
 
 ## 6. Language coverage
 
-| Part | he | en | ru, fr, ar, es |
+| Part | he | en | ru, fr, ar, es, de |
 |---|---|---|---|
-| Rules 1-12 and appendix | original | translation (NEEDS LEGAL REVIEW) | official English text under the existing kind of notice, marked `lang="en" dir="ltr"` |
-| Rules 13-15 (new) | original wording | translation | full translation (NEEDS LEGAL REVIEW) |
+| Rules 1-12 and appendix | original (prevailing) | full translation (NEEDS LEGAL REVIEW) | full translation in `rules-core.{ru,fr,ar,es,de}.ts` (PR #483, client-only, 0 Worker bytes; Hebrew original prevailing; NEEDS LEGAL REVIEW) |
+| Rules 13-15 (new) | original wording | full translation | full translation (NEEDS LEGAL REVIEW) |
 | Section headings, table of contents, page chrome | yes | yes | yes |
-| Privacy policy | original | translation | full translation (NEEDS LEGAL REVIEW) |
+| Privacy policy | original | full translation | full translation (NEEDS LEGAL REVIEW) |
 | Checkout consent copy | yes | yes | yes (NEEDS LEGAL REVIEW) |
 
-Decision: translating clauses 1-12 into ru/fr/ar/es was not done. It is about 12 KB of Hebrew per language, and the Wix worker has roughly
-230 KB of headroom left. Adding a language later is one file (`content/rules-core.<lang>.ts` plus one line in `loaders.ts` for Hebrew or `loaders-intl.ts` for any other language); until then that language shows the English text.
-The notices for ru/fr/ar/es are the previous notices extended by one sentence saying clauses 13-15 are in the visitor's language.
+Update (PR #483, `v1.46.0`): because non-Hebrew legal bodies live behind client-only `loaders-intl.ts` + `next/dynamic(..., { ssr: false })`, all five remaining `rules-core.{ar,de,es,fr,ru}.ts` translations were added with **0 Wix Worker bytes** added. All 7 locales now display full translated clauses 1–15 plus the privacy appendix under a notice stating that the Hebrew original prevails.
 
 Also fixed on the way: the rules/privacy header printed the Hebrew company name on every language page (including Arabic). It now appears on the Hebrew page only.
 
@@ -189,16 +181,16 @@ worker) are client-only now and the worker carries the Hebrew bodies only (`docs
 - **4.6 amounts**: kept at the original 450 / 650 / 850 ILS. The registry list price of the 60-minute session is 690, so the 60-minute rate in the original differs from today's list price. Owner to confirm.
 - **9.3** (rules) says the site uses cookies "for operational and statistical purposes"; the privacy policy (section 9) says no analytics or advertising cookies are set by default and that such tools load only after consent.
   Both are true only if the cookie consent module gates them; confirm when that module lands.
-- **Footer link**: privacy section 9 refers to a "Cookie settings" link in the footer. The cookie consent workstream must use these labels: he "הגדרות עוגיות", en "Cookie settings", ru "Настройки cookie",
-  fr "Paramètres des cookies", ar "إعدادات ملفات تعريف الارتباط", es "Configuración de cookies" (they are quoted in `privacy.*.ts` section 9).
+- **Footer link**: privacy section 9 refers to a "Cookie settings" link in the footer (and on phones, inside `MobileAboutGroup`). The cookie consent module uses these labels (`components/consent/link-label.ts`): he "הגדרות עוגיות", en "Cookie settings", ru "Настройки cookie",
+  fr "Paramètres des cookies", ar "إعدادات ملفات تعريف الارتباط", es "Configuración de cookies", de "Cookie-Einstellungen" (they are quoted in `privacy.*.ts` section 9).
 - Version stamps: `LEGAL_DOCUMENT_VERSION` is shown in the header of both pages (`data-legal-version`). `tests/unit/legal-versions.test.ts` pins a digest of the legal wording and of the consent wording and fails when the text changes without a new version.
   Any other branch that changes `FACILITY_INFO` values quoted in the legal text (address, e-mail, registration number, age and timing rules) will trip the digest: bump the version and re-pin.
 - `/refund` is linked from clause 13.1 and the checkout only; it must stay out of navigation, sitemap and `llms.txt` (not touched here).
-- Localized plural forms (Russian "рабочих дня", Arabic "أيام عمل") are written for the current figures (2 business days, 24 hours, 14 days). If a figure in `policy-constants.ts` changes, re-check the wording in all six languages.
+- Localized plural forms (Russian "рабочих дня", Arabic "أيام عمل") are written for the current figures (2 business days, 24 hours, 14 days). If a figure in `policy-constants.ts` changes, re-check the wording in all seven languages.
 
 ## 9. Passages marked NEEDS LEGAL REVIEW
 
-1. All translations: English rules core, English/ru/fr/ar/es versions of clauses 13-15 and of the privacy policy, and the consent copy in en/he/ru/fr/ar/es (he is the owner's language for the waiver but the consent summaries are new).
+1. All translations: non-Hebrew `rules-core.{en,ru,fr,ar,es,de}.ts`, `rules-extra.{en,ru,fr,ar,es,de}.ts`, `privacy.{en,ru,fr,ar,es,de}.ts`, and the consent copy in all 7 locales (he is the owner's language for the waiver but the consent summaries are new).
 2. Rules 13.4: refunds go to the original payment method (not in the source).
 3. Rules 14.7: clause 6.4 (written opt-out) stays available despite the "irrevocable" grant in 14.1.
 4. Rules 15.2: the content of the consent record (versions, time, consents given). 15.3: the booker declares being 18+, a parent or guardian consents for a minor. 15.4: ticking the box replaces a signature on the Wix form.
@@ -220,9 +212,8 @@ worker) are client-only now and the worker carries the Hebrew bodies only (`docs
 - **Companions and other adults.** Visitors (1.12) and adult companions who are filmed but did not book have no consent record; the Wix form had a per-person signature with ID number. A checkbox is weaker evidence than a signed form with ID. Decide whether signage or an on-site form is needed.
 - **Advance waiver of statutory claims.** 14.4 waives claims "including" the Privacy Protection Law and the Defamation Law in advance, in a standard-form contract. Counsel should check enforceability, as for the liability cap in 7.7.
 - **Refund terms.** The original 4.3 and 4.4 are stricter than what the previous page cited (statutory 5% / 100 ILS cancellation fee under the Consumer Protection Law). Counsel should check 4.1-4.6 against the distance-transaction cancellation rules. The text is the owner's; this module only ports it.
-- **GDPR gaps in the original privacy policy** that were not invented away: no retention periods, no legal bases, no named controller contact beyond the e-mail, no mention of international transfers (Wix, payment processors, cloud hosting), no right to lodge a complaint. Section 4 now lists infrastructure providers generically; the owner should confirm the real list (the code base uses Wix, Stripe, Supabase, Cloudflare, SendGrid and Google Places, among others).
-- **Translations** must be reviewed by counsel before being relied on, especially clause 14 in ru/fr/ar/es, and counsel should decide whether to add a "Hebrew prevails" sentence: the existing notice only says the rules are "legally fixed in Hebrew and English", and no such sentence was added because it is not in the source.
-- Rules 1-12 remain English-only for ru/fr/ar/es. A tourist who reads Russian accepts "rules and regulations" whose long body is in English. The notice discloses it; full translations would be safer.
+- **GDPR gaps in the original privacy policy** that were not invented away: no retention periods, no legal bases, no named controller contact beyond the e-mail, no mention of international transfers (Wix, payment processors, cloud hosting), no right to lodge a complaint. Section 4 now lists infrastructure providers generically; the owner should confirm the real list (the live pure-Wix codebase uses Wix, Cloudflare, SendGrid, and Google Places/Translate; legacy Stripe and Supabase were retired in PR #437).
+- **Translations** must be reviewed by counsel before being relied on, especially clauses 1–15 across `en`/`ru`/`fr`/`ar`/`es`/`de`. Since PR #483 (`v1.46.0`), all 7 locales carry full translated rules 1–15 and the privacy appendix, and non-Hebrew notices explicitly state that the Hebrew original prevails.
 
 ## 11. Tests and verification
 

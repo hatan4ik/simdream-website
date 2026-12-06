@@ -19,9 +19,9 @@ If a credential reaches Git history, a public issue, an action log, or any other
 
 - `.env*`, certificate/key material, local npm credentials and common service-account files are ignored; `.env.example` remains the safe, value-free template.
 - Vitest scans all committable files and the production client bundle for server-only names and credential-shaped values.
-- Gitleaks scans full Git history on pull requests and `main` pushes, including the Wix Headless API-key shape.
-- GitHub Secret Scanning and Push Protection are enabled for the public repository.
-- Dependabot alerts/security updates and CodeQL continuously review dependencies and application code.
+- Gitleaks runs event-scope scans on pull requests and `main` pushes (including the Wix Headless API-key shape), while [`.github/workflows/security-history-audit.yml`](.github/workflows/security-history-audit.yml) owns manual full-history audits.
+- GitHub Secret Scanning and Push Protection are enabled.
+- Dependabot alerts/security updates and CodeQL (running local SARIF analysis with `upload: never` and fail-closed `errors == 0` on the private repository) continuously review dependencies and application code.
 - Release credentials exist only as GitHub Environment secrets. They must never be placed in source, dotenv templates, Wix configuration, browser code, or workflow output.
 
 ## Client address for rate limiting
@@ -90,7 +90,7 @@ Getting it wrong has two failure modes. A header the edge does not overwrite, or
 - Isolated per-scope, bounded per-isolate fixed-window attempt counters (`64` max scopes × `2,000` max buckets per scope, so high-cardinality public read bursts cannot evict security-critical scopes): `lib/security/rate-limit.ts` (`consumeRateLimit()`), keyed by `lib/security/client-address.ts` and `lib/security/fixed-window-limiter.ts`.
 - Dispatch inquiries (`POST /api/contact`), Ground School enrollment requests (`POST /api/ground-school/inquiries`), and corporate workshop inquiries (`POST /api/workshops`): 5 per hour per client (30/hr shared `unknown-client` ceiling via `consumeRateLimit()`), JSON only with explicit byte caps (`8 KiB` / `16 KiB`), same-origin enforcement (`lib/security/same-origin.ts`), and silent honeypot absorption (`lib/security/honeypot.ts`, `components/ui/HoneypotField.tsx`), via `lib/security/public-inquiry-throttle.ts`.
 - Read-only Wix Gift Card & Coupon checks (`POST /api/wix/vouchers/verify`): `4 KiB` body cap, same-origin check, 20 per 10 minutes per client IP and 20 per 10 minutes per normalized code (`wix-voucher-verify-code`), masking bearer Gift Card codes.
-- Refund requests (`POST /api/refund-requests`): `16 KiB` body cap, same-origin check, silent honeypot, and per-client/per-email limits (`lib/refund/refund-request-guard.ts`).
+- Refund requests (`POST /api/refund-requests`): `16 KiB` body cap, same-origin check, honeypot rejected with HTTP 400 via schema validation, and per-client/per-email limits (`lib/refund/refund-request-guard.ts`).
 - The Wix Bookings Pricing provider (`POST /api/wix/birthday-pricing/v1/calculate-price`), which prices only a request whose RS256-signed envelope from Wix verifies (`lib/wix/birthday-pricing-provider-auth.ts`).
 - Birthday pricing claims (`POST /api/wix/birthday/claim`): bound to the pilot's email and phone, `8 KiB` body cap, 10 per 10 minutes per client (60 shared `unknown-client` ceiling via `consumeRateLimit()`) and 5 per hour per email (`lib/wix/birthday-claim-throttle.ts`, `lib/wix/birthday-claim-identity.ts`; see [docs/WIX_BIRTHDAY_PRICING_PROVIDER.md](docs/WIX_BIRTHDAY_PRICING_PROVIDER.md#identity-binding-and-issuance-limits)).
 - Wix checkout, member, and availability starts (`lib/wix/checkout-start-throttle.ts`, `app/api/my-bookings/route.ts`): `POST /api/wix/bookings/checkout` 30/10m (240 shared), `/api/subscriptions/checkout` 10/10m (60 shared), Wix Gift Card `POST /api/checkout` 10/10m (60 shared), `GET /api/my-bookings` 30/10m (240 shared, `Cache-Control: private, no-store`), and Wix-mode `GET /api/slots` 25/1m burst (120/1m shared) + 120/10m (600 shared). A throttled API caller gets `429` with `Retry-After`; a throttled page navigation to `/api/subscriptions/checkout` lands on `/contact`.

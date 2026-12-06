@@ -5,7 +5,7 @@
 Every normal source change follows one controlled path:
 
 ```text
-feature branch → pull request → mergeability preflight + Verify + CodeQL
+feature branch → pull request → mergeability preflight + Verify
                                      │
                            label `automerge`
                                      │
@@ -13,7 +13,7 @@ feature branch → pull request → mergeability preflight + Verify + CodeQL
                     GitHub native squash auto-merge
                                      │
                                      ▼
-                        protected `main` → Wix pipeline
+            protected `main` → Wix pipeline + CodeQL (main & weekly)
 ```
 
 The repository never lets an action invent a source-conflict resolution. A real conflict is a product/code decision; an automated merge is safe only after Git has a clean merge tree and GitHub accepts every protection rule.
@@ -64,7 +64,7 @@ Properties: a re-run with the same numbers on the same `main` tip rebuilds the i
 Configure these once in GitHub repository settings. They are deliberately enforced both by GitHub and by the workflow design.
 
 1. In **Settings → General → Pull Requests**, enable **Allow squash merging** and **Allow auto-merge**. Disable merge commits and rebase merges; enable automatic deletion of head branches.
-2. Keep `main` protected: require a pull request, require branches to be up to date, require conversation resolution, require linear history, disallow force pushes and deletions, and require all existing `Verify` and CodeQL checks.
+2. Keep `main` protected: require a pull request, require branches to be up to date, require conversation resolution, require linear history, disallow force pushes and deletions, and require all active `Verify` checks. (CodeQL runs on `push: main` and weekly cron rather than as a PR merge gate.)
 3. After the first successful run of this workflow, add **`PR mergeability preflight / Clean merge with base`** to `main`'s required checks. That makes a GitHub/local mergeability discrepancy a merge blocker as well as an obvious diagnostic.
 4. Create the `automerge` label: description `Eligible for native squash auto-merge after required checks`; color `0E8A16`.
 5. In **Settings → Actions → General**, keep the default `GITHUB_TOKEN` at read-only and allow workflows to create pull requests. The narrowly scoped workflow permissions in the files above grant just enough write access to enable native auto-merge; no personal token is stored.
@@ -74,7 +74,7 @@ Native auto-merge is intentionally unavailable for a fork PR. A maintainer must 
 ## Normal developer operation
 
 ```bash
-git switch -c feat/short-description
+git fetch origin && git switch -c devel/<topic> origin/main
 # make and test the change
 git push -u origin HEAD
 gh pr create --fill
