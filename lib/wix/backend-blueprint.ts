@@ -8,12 +8,18 @@ import {
   MIN_GIFT_VOUCHER_AMOUNT_ILS,
   type GiftCardDesignId,
 } from '@/lib/catalog/gift-card-designs';
+import {
+  GIFT_CERTIFICATE_PACKAGE_IDS,
+  giftCertificateAmount,
+  giftCertificatePackageById,
+} from '@/lib/catalog/gift-voucher-packages';
 import { getReservedMinutesForFlight } from '@/lib/scheduler/kantorovich-engine';
 import {
   WIX_GIFT_CARDS_APP_ID,
   WIX_GIFT_CARD_PRODUCT_ID,
   WIX_GIFT_CARD_VARIANT_IDS,
   WIX_SERVICE_IDS,
+  wixGiftCardVariantIdFor,
   wixPlanIdFor,
   wixServiceIdFor,
 } from './catalog';
@@ -165,18 +171,18 @@ const SIGNATURE_GIFT_CARD_VARIANTS: readonly WixGiftCardSignatureVariantSpec[] =
     wixMediaId: design.wixMediaId,
   }));
 
-const ALL_PRESET_GIFT_CARD_VARIANTS: readonly WixGiftCardPresetVariantSpec[] = Object.entries(
-  WIX_GIFT_CARD_VARIANT_IDS
-)
-  .map(([amountStr, wixVariantId]) => {
-    const amountIls = Number(amountStr);
+const GIFT_CERTIFICATE_PRESET_SPECS = GIFT_CERTIFICATE_PACKAGE_IDS.flatMap((packageId) => {
+  const pkg = giftCertificatePackageById(packageId);
+  const amountIls = pkg ? giftCertificateAmount(pkg) : null;
+  return amountIls === null ? [] : [{ packageId, amountIls, wixVariantId: wixGiftCardVariantIdFor(amountIls) ?? '' }];
+});
+
+const ALL_PRESET_GIFT_CARD_VARIANTS: readonly WixGiftCardPresetVariantSpec[] = [
+  ...new Set([...Object.keys(WIX_GIFT_CARD_VARIANT_IDS).map(Number), ...GIFT_CERTIFICATE_PRESET_SPECS.map((s) => s.amountIls)]),
+]
+  .map((amountIls) => {
     const matchingDesign = GIFT_CARD_DESIGNS.find((design) => design.amountIls === amountIls);
-    return {
-      amountIls,
-      wixVariantId,
-      designId: matchingDesign?.id ?? null,
-      wixMediaId: matchingDesign?.wixMediaId ?? null,
-    };
+    return { amountIls, wixVariantId: wixGiftCardVariantIdFor(amountIls) ?? '', designId: matchingDesign?.id ?? null, wixMediaId: matchingDesign?.wixMediaId ?? null };
   })
   .sort((a, b) => a.amountIls - b.amountIls);
 
@@ -403,56 +409,80 @@ export function planWixBackendProvisioning(
     liveState.giftCardProducts[0];
   const giftCardProductPresent = Boolean(giftCardProduct);
 
-  const giftCardItems: WixProvisionPlanItem[] =
-    WIX_BACKEND_BLUEPRINT.giftCardProduct.signatureVariants.map((spec) => {
-      const mismatches = giftCardMismatches.filter(
-        (m) => m.designId === spec.designId || m.field === 'product_missing'
+  const requiredGiftCardVariants: Array<{
+    key: string;
+    localId: string;
+    title: string;
+    amountIls: number;
+    expectedWixId: string | null;
+  }> = [
+    ...WIX_BACKEND_BLUEPRINT.giftCardProduct.signatureVariants.map((spec) => ({
+      key: spec.designId,
+      localId: `gift-card-${spec.designId}-${spec.amountIls}`,
+      title: `Gift Card ${spec.designId} (₪${spec.amountIls})`,
+      amountIls: spec.amountIls,
+      expectedWixId: spec.wixVariantId,
+    })),
+    ...GIFT_CERTIFICATE_PRESET_SPECS.map((spec) => ({
+      key: spec.packageId,
+      localId: `gift-card-${spec.packageId}-${spec.amountIls}`,
+      title: `Gift Certificate ${spec.packageId} (₪${spec.amountIls})`,
+      amountIls: spec.amountIls,
+      expectedWixId: spec.wixVariantId || null,
+    })),
+  ];
+
+  const giftCardItems: WixProvisionPlanItem[] = requiredGiftCardVariants.map((spec) => {
+    const mismatches = giftCardMismatches.filter(
+      (m) => m.designId === spec.key || m.field === 'product_missing'
+    );
+    const liveVariant =
+      (spec.expectedWixId
+        ? giftCardProduct?.presetVariants.find((v) => v.id === spec.expectedWixId)
+        : undefined) ??
+      giftCardProduct?.presetVariants.find(
+        (v) => Number(v.price.amount) === spec.amountIls
       );
-      const liveVariant =
-        giftCardProduct?.presetVariants.find((v) => v.id === spec.wixVariantId) ??
-        giftCardProduct?.presetVariants.find(
-          (v) => Number(v.price.amount) === spec.amountIls
-        );
 
-      if (!giftCardProduct || !liveVariant) {
-        return {
-          domain: 'gift_card_variant',
-          localId: `gift-card-${spec.designId}-${spec.amountIls}`,
-          title: `Gift Card ${spec.designId} (₪${spec.amountIls})`,
-          expectedWixId: spec.wixVariantId,
-          matchedWixId: null,
-          action: 'create',
-          driftFields: mismatches.map((m) => m.field),
-          reason: `Missing preset variant for ${spec.designId} (₪${spec.amountIls}).`,
-        };
-      }
-
-      if (mismatches.length > 0) {
-        return {
-          domain: 'gift_card_variant',
-          localId: `gift-card-${spec.designId}-${spec.amountIls}`,
-          title: `Gift Card ${spec.designId} (₪${spec.amountIls})`,
-          expectedWixId: spec.wixVariantId,
-          matchedWixId: liveVariant.id,
-          action: 'update',
-          driftFields: mismatches.map(
-            (m) => `${m.field} (expected ${m.expected}, got ${m.actual})`
-          ),
-          reason: `Variant ${liveVariant.id} drifted for ${spec.designId} (₪${spec.amountIls}).`,
-        };
-      }
-
+    if (!giftCardProduct || !liveVariant) {
       return {
         domain: 'gift_card_variant',
-        localId: `gift-card-${spec.designId}-${spec.amountIls}`,
-        title: `Gift Card ${spec.designId} (₪${spec.amountIls})`,
-        expectedWixId: spec.wixVariantId,
-        matchedWixId: liveVariant.id,
-        action: 'in_sync',
-        driftFields: [],
-        reason: `Aligned with Wix Gift Card variant ${liveVariant.id} (₪${spec.amountIls}).`,
+        localId: spec.localId,
+        title: spec.title,
+        expectedWixId: spec.expectedWixId,
+        matchedWixId: null,
+        action: 'create',
+        driftFields: mismatches.map((m) => m.field),
+        reason: `Missing preset variant for ${spec.key} (₪${spec.amountIls}).`,
       };
-    });
+    }
+
+    if (mismatches.length > 0) {
+      return {
+        domain: 'gift_card_variant',
+        localId: spec.localId,
+        title: spec.title,
+        expectedWixId: spec.expectedWixId,
+        matchedWixId: liveVariant.id,
+        action: 'update',
+        driftFields: mismatches.map(
+          (m) => `${m.field} (expected ${m.expected}, got ${m.actual})`
+        ),
+        reason: `Variant ${liveVariant.id} drifted for ${spec.key} (₪${spec.amountIls}).`,
+      };
+    }
+
+    return {
+      domain: 'gift_card_variant',
+      localId: spec.localId,
+      title: spec.title,
+      expectedWixId: spec.expectedWixId,
+      matchedWixId: liveVariant.id,
+      action: 'in_sync',
+      driftFields: [],
+      reason: `Aligned with Wix Gift Card variant ${liveVariant.id} (₪${spec.amountIls}).`,
+    };
+  });
 
   const matchedServiceIds = serviceItems.map((item) => item.matchedWixId).filter((id): id is string => Boolean(id));
   const sharedCapacityResourceTypeIds =
@@ -643,8 +673,8 @@ export function buildWixServiceCreatePayload(
 
 /**
  * Builds the canonical Wix Gift Cards V1 product update payload
- * preserving existing variant UUIDs while ensuring all 17 preset denominations
- * and the 7 signature design media bindings exist.
+ * preserving existing variant UUIDs while ensuring all 18 preset denominations
+ * (including every gift-certificate package amount) and the 7 signature design media bindings exist.
  */
 export function buildWixGiftCardProductPayload(
   existingProduct?: WixGiftCardProduct
@@ -657,8 +687,9 @@ export function buildWixGiftCardProductPayload(
     (spec) => {
       const existing = existingByAmount.get(spec.amountIls);
       const amountStr = String(spec.amountIls);
+      const variantId = existing?.id || spec.wixVariantId;
       return {
-        id: existing?.id ?? spec.wixVariantId,
+        ...(variantId ? { id: variantId } : {}),
         price: { amount: amountStr },
         value: { amount: amountStr },
         ...(spec.wixMediaId
@@ -684,12 +715,8 @@ export function buildWixGiftCardProductPayload(
         existingProduct?.description ?? WIX_BACKEND_BLUEPRINT.giftCardProduct.description,
       presetVariants,
       customVariant: {
-        minValue: {
-          amount: String(WIX_BACKEND_BLUEPRINT.giftCardProduct.minCustomAmountIls),
-        },
-        maxValue: {
-          amount: String(WIX_BACKEND_BLUEPRINT.giftCardProduct.maxCustomAmountIls),
-        },
+        minValue: { amount: String(WIX_BACKEND_BLUEPRINT.giftCardProduct.minCustomAmountIls) },
+        maxValue: { amount: String(WIX_BACKEND_BLUEPRINT.giftCardProduct.maxCustomAmountIls) },
       },
     },
   };

@@ -1,24 +1,25 @@
 import 'server-only';
 
 import { importSPKI, jwtVerify, type JWTPayload } from 'jose';
+import type { WixEcomValidationRequest } from './birthday-coupon-validation';
 import type { WixBirthdayPricingProviderConfig, WixPricingProviderBooking } from './birthday-pricing-server';
 
 /**
- * Verifies the signed service-plugin envelope before the pricing code sees a
- * booking. Wix sends the compact JWT as the complete text/plain request body.
+ * Verifies the signed service-plugin envelope before pricing or validation code
+ * sees a request. Wix sends the compact JWT as the complete text/plain body.
  *
  * The issuer, audience, `iat`, and `exp` checks mirror Wix's external service
  * plugin requirements. Do not accept a decoded JSON body here: that would turn
- * a public route into a price-changing endpoint.
+ * a public route into a price-changing or validation-bypassing endpoint.
  */
 /** Tolerance for minor clock skew between Wix's signing servers and the Edge/Node runtime. */
 const CLOCK_SKEW_SECONDS = 30;
 
-export async function verifiedWixBirthdayPricingBooking(
+async function verifiedWixServicePluginPayload(
   compactJwt: string,
   config: WixBirthdayPricingProviderConfig,
   now: Date = new Date()
-): Promise<WixPricingProviderBooking | null> {
+): Promise<JWTPayload | null> {
   try {
     const publicKey = await importSPKI(config.providerPublicKey, 'RS256');
     const { payload } = await jwtVerify(compactJwt, publicKey, {
@@ -28,12 +29,31 @@ export async function verifiedWixBirthdayPricingBooking(
       currentDate: now,
       clockTolerance: CLOCK_SKEW_SECONDS,
     });
-    if (!isCurrentWixEnvelope(payload, now)) return null;
-    const booking = wixPluginBooking(payload);
-    return booking ?? null;
+    return isCurrentWixEnvelope(payload, now) ? payload : null;
   } catch {
     return null;
   }
+}
+
+export async function verifiedWixBirthdayPricingBooking(
+  compactJwt: string,
+  config: WixBirthdayPricingProviderConfig,
+  now: Date = new Date()
+): Promise<WixPricingProviderBooking | null> {
+  const payload = await verifiedWixServicePluginPayload(compactJwt, config, now);
+  return payload ? wixPluginBooking(payload) : null;
+}
+
+export async function verifiedWixEcomValidationRequest(
+  compactJwt: string,
+  config: WixBirthdayPricingProviderConfig,
+  now: Date = new Date()
+): Promise<WixEcomValidationRequest | null> {
+  const payload = await verifiedWixServicePluginPayload(compactJwt, config, now);
+  if (!payload || !isRecord(payload.data) || !isRecord(payload.data.request)) {
+    return null;
+  }
+  return payload.data.request as WixEcomValidationRequest;
 }
 
 function isCurrentWixEnvelope(payload: JWTPayload, now: Date): boolean {

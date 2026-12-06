@@ -5,7 +5,7 @@ import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { ISRAEL_TIME_ZONE, israelWallClock } from '@/lib/scheduler/israel-clock';
 import type { Booking } from '@/types';
-import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
+import { hasWixBookingsReaderCredentials, queryWixExtendedBookings, warmBookingsReaderAuth } from './bookings-reader';
 import { wixServiceIdFor } from './catalog';
 
 const WIX_MEMBER_EVENTS_URL = 'https://www.wixapis.com/calendar/v3/events/memberId';
@@ -129,6 +129,12 @@ async function listMemberExtendedBookings(member: WixMemberBookingScope): Promis
   }
   if (filters.length === 0) return { bookings: [], ok: false };
 
+  try {
+    await warmBookingsReaderAuth();
+  } catch (error) {
+    console.warn('Wix member bookings reader auth warm-up failed', error instanceof Error ? error.name : 'unknown');
+    return { bookings: [], ok: false };
+  }
   const settled = await Promise.allSettled(filters.map((filter) => queryWixExtendedBookings(filter, 100)));
   const packages = packageByServiceId();
   const seen = new Set<string>();

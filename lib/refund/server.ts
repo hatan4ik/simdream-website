@@ -14,6 +14,7 @@ export {
   throttleRefundRequest,
 } from './refund-request-guard';
 export {
+  RefundInProgressError,
   RefundUnavailableError,
   resetRefundRequestsForTests,
   submitRefundRequest,

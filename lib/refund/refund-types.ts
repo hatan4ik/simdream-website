@@ -73,8 +73,13 @@ export interface RefundEligibilityInput {
   sessionDateTime?: string | Date | null;
   /** The moment the customer asks. The server passes its own clock, never the browser's. */
   requestedAt: Date;
-  /** Subscription refunds only: what was paid and how many sessions of each length were used. */
-  subscription?: { paidIls?: number; usedSessions?: Partial<Record<30 | 60 | 90, number>> };
+  /** Subscription refunds only: what was paid, how many sessions of each length were used, and optional PRO tier indicator. */
+  subscription?: {
+    paidIls?: number;
+    usedSessions?: Partial<Record<30 | 60 | 90, number>>;
+    audience?: 'consumer' | 'pro';
+    packageId?: string;
+  };
 }
 
 export interface RefundFacts {

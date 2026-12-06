@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SignJWT, exportSPKI, generateKeyPair } from 'jose';
 import {
   createWixBirthdayPricingClaim,
@@ -22,6 +22,9 @@ import { normalizeWixBookingPhone } from '@/lib/wix/booking-checkout-client';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { wixDepartureFromStartDate } from '@/lib/wix/booking-grid-policy';
 import { wixGridEnforcement, wixGridEnforcementReport } from '@/lib/wix/booking-grid-enforcement';
+import { resetWixAvailabilityCacheForTests } from '@/lib/wix/availability-adapter';
+import { resetWixClientForTests } from '@/lib/wix/client';
+import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { signLegacyUnboundBirthdayClaimForTests } from '../support/legacy-birthday-claim';
 
 const policy = vi.hoisted(() => ({ offeredWixDepartureFor: vi.fn() }));
@@ -41,6 +44,15 @@ beforeEach(() => {
   policy.offeredWixDepartureFor.mockImplementation(async (_packageId: string, startDate: string | undefined) =>
     wixDepartureFromStartDate(startDate)
   );
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  resetWixAvailabilityCacheForTests();
+  resetWixClientForTests();
+  resetManagedWixAppAuthForTests();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 const SECRET = 'birthday-pricing-secret-that-is-longer-than-thirty-two-bytes';
@@ -751,5 +763,164 @@ describe('Scheduling grid enforcement state', () => {
       line: 'Scheduling grid enforcement: none',
       warning: 'WARN: off-calendar Wix bookings are possible until the pricing provider is active.',
     });
+  });
+});
+
+describe('calculateWixBookingPrice integrated with unmocked offeredWixDepartureFor', () => {
+  it('rejects pkg-promo-45 outside Sun–Tue 10:00–18:00 and off-grid unconfirmed starts end-to-end', async () => {
+    const actualPolicy = await vi.importActual<typeof import('@/lib/wix/booking-grid-policy')>(
+      '@/lib/wix/booking-grid-policy'
+    );
+    policy.offeredWixDepartureFor.mockImplementation(actualPolicy.offeredWixDepartureFor);
+
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'visitor-client-id');
+    vi.stubEnv('WIX_CLIENT_ID', 'managed-client-id');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'managed-client-secret');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'managed-instance-id');
+
+    const promoServiceId = wixServiceIdFor('pkg-promo-45')!;
+    const captain60ServiceId = wixServiceIdFor('pkg-captain-60')!;
+    const durationByService = new Map<string, number>([
+      [wixServiceIdFor('pkg-discovery-30')!, 30],
+      [promoServiceId, 45],
+      [captain60ServiceId, 60],
+      [wixServiceIdFor('pkg-ultimate-90')!, 90],
+      [wixServiceIdFor('pkg-grand-120')!, 120],
+    ]);
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const makeRawDaySlots = (date: string, duration: number) => {
+      const slots = [];
+      for (let start = 9 * 60; start + duration <= 22 * 60; start += 15) {
+        const end = start + duration;
+        slots.push({
+          localStartDate: `${date}T${pad(Math.floor(start / 60))}:${pad(start % 60)}:00`,
+          localEndDate: `${date}T${pad(Math.floor(end / 60))}:${pad(end % 60)}:00`,
+          bookable: true,
+        });
+      }
+      return slots;
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.includes('/oauth2/token')) {
+          return Response.json({ access_token: 'wix-tok', refresh_token: 'wix-ref', expires_in: 14400 });
+        }
+        if (url.includes('/bookings-reader/v2/extended-bookings/query')) {
+          return Response.json({ extendedBookings: [], pagingMetadata: { hasNext: false } });
+        }
+        if (url.includes('/service-availability/v2/time-slots')) {
+          const body = JSON.parse(String(init?.body ?? '{}')) as {
+            serviceId?: string;
+            fromLocalDate?: string;
+          };
+          const date = (body.fromLocalDate ?? '').slice(0, 10);
+          const duration = durationByService.get(body.serviceId ?? '') ?? 60;
+          return Response.json({
+            timeSlots: makeRawDaySlots(date, duration),
+            timeZone: 'Asia/Jerusalem',
+          });
+        }
+        return new Response(`Unexpected URL: ${url}`, { status: 404 });
+      })
+    );
+
+    // 1. pkg-promo-45 on Wednesday (2026-11-11, non-promo day) at 10:00 IST (08:00Z) -> rejected
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: {
+            slot: {
+              serviceId: promoServiceId,
+              startDate: '2026-11-11T08:00:00.000Z',
+              endDate: '2026-11-11T08:45:00.000Z',
+            },
+          },
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
+
+    // 2. pkg-promo-45 on Tuesday (2026-11-10) before 10:00 (09:00 IST = 07:00Z) and after 18:00 (18:15 IST = 16:15Z) -> rejected
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: {
+            slot: {
+              serviceId: promoServiceId,
+              startDate: '2026-11-10T07:00:00.000Z',
+              endDate: '2026-11-10T07:45:00.000Z',
+            },
+          },
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
+
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: {
+            slot: {
+              serviceId: promoServiceId,
+              startDate: '2026-11-10T16:15:00.000Z',
+              endDate: '2026-11-10T17:00:00.000Z',
+            },
+          },
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
+
+    // 3. pkg-promo-45 on Tuesday (2026-11-10) at 10:00 IST (08:00Z, inside window and on-grid) -> accepted at ₪490
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: {
+            slot: {
+              serviceId: promoServiceId,
+              startDate: '2026-11-10T08:00:00.000Z',
+              endDate: '2026-11-10T08:45:00.000Z',
+            },
+          },
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 490, birthdayApplied: false });
+
+    // 4. Unconfirmed off-grid start for pkg-captain-60 on Tuesday at 09:15 IST (07:15Z; grid is 09:00, 10:15, ...) -> rejected
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: {
+            slot: {
+              serviceId: captain60ServiceId,
+              startDate: '2026-11-10T07:15:00.000Z',
+              endDate: '2026-11-10T08:15:00.000Z',
+            },
+          },
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toEqual({ ok: false, code: 'off-grid-departure' });
+
+    // 5. On-grid start for pkg-captain-60 on Tuesday at 09:00 IST (07:00Z) -> accepted at ₪690
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: {
+            slot: {
+              serviceId: captain60ServiceId,
+              startDate: '2026-11-10T07:00:00.000Z',
+              endDate: '2026-11-10T08:00:00.000Z',
+            },
+          },
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 690, birthdayApplied: false });
   });
 });

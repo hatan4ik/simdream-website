@@ -39,7 +39,11 @@ export const REFUND_POLICY = {
    * NOTE: the rules list 60 min at 650, while the booking registry sells 60 min at 690.
    * Kept as the rules state it; flagged as an open question for the owner.
    */
-  subscription: { clause: '4.6', fullSessionPriceIls: { 30: 450, 60: 650, 90: 850 } as Record<number, number> },
+  subscription: {
+    clause: '4.6',
+    fullSessionPriceIls: { 30: 450, 60: 650, 90: 850 } as Record<number, number>,
+    proFullSessionPriceIls: { 60: 950, 90: 1285 } as Record<number, number>,
+  },
 
   /** 5.1 / 5.2: a cancellation or delay that is the centre's fault earns a full refund or a new date. */
   centreFault: { clauses: ['5.1', '5.2'] as const },

@@ -38,7 +38,7 @@ export const viewport: Viewport = {
 };
 
 function isWixHostedPreview(host: string | null): boolean {
-  return Boolean(host && host.split(':', 1)[0].endsWith('.wix-site-host.com'));
+  return Boolean(host && host.split(':', 1)[0].toLowerCase().endsWith('.wix-site-host.com'));
 }
 
 export default async function RootLayout({

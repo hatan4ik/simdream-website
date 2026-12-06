@@ -376,6 +376,94 @@ describe('blog fallbacks to the local articles are logged', () => {
     vi.unstubAllEnvs();
   });
 
+  it('paginates Wix Blog v3 cursor pages past 50 posts with deduplication, and stops after 1 page for small limits', async () => {
+    resetWixBlogListCacheForTests();
+    vi.spyOn(wixConfig, 'isWixConfigured').mockReturnValue(true);
+    const makePost = (n: number) => ({
+      id: `post-${n}`,
+      slug: `post-slug-${n}`,
+      title: `Post ${n}`,
+      language: 'en',
+      firstPublishedDate: `2026-11-${String((n % 28) + 1).padStart(2, '0')}T00:00:00.000Z`,
+    });
+    const page1 = Array.from({ length: 50 }, (_, idx) => makePost(idx + 1));
+    const page2 = [makePost(50), ...Array.from({ length: 5 }, (_, idx) => makePost(idx + 51))];
+    const postSpy = vi
+      .spyOn(wixClient, 'wixPost')
+      .mockResolvedValueOnce({ posts: page1, pagingMetadata: { hasNext: true, cursors: { next: 'cursor-p2' } } })
+      .mockResolvedValueOnce({ posts: page2, pagingMetadata: { hasNext: false, cursors: {} } });
+
+    const all = await listWixBlogPosts({ language: 'en' });
+    expect(all).toHaveLength(55);
+    expect(postSpy).toHaveBeenCalledTimes(2);
+    expect(postSpy).toHaveBeenNthCalledWith(
+      2,
+      'https://www.wixapis.com/blog/v3/posts/query',
+      { query: { filter: { language: { $eq: 'en' } }, cursorPaging: { limit: 50, cursor: 'cursor-p2' } } },
+      { timeoutMs: 8_000 }
+    );
+
+    resetWixBlogListCacheForTests();
+    postSpy.mockReset().mockResolvedValueOnce({
+      posts: page1.slice(0, 10),
+      pagingMetadata: { hasNext: true, cursors: { next: 'ignored-for-small-limit' } },
+    });
+    const limited = await listWixBlogPosts({ language: 'en', limit: 10 });
+    expect(limited).toHaveLength(10);
+    expect(postSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('caches resolved blog posts, negatively caches misses for 2 minutes, and evicts past 200 entries', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-01T10:00:00Z') });
+    try {
+      resetWixBlogListCacheForTests();
+      vi.spyOn(wixConfig, 'isWixConfigured').mockReturnValue(true);
+      const postSpy = vi.spyOn(wixClient, 'wixPost').mockImplementation(async (_url, body) => {
+        const slug = (body as { query: { filter: { slug: { $eq: string } } } }).query.filter.slug.$eq;
+        if (slug.startsWith('missing-')) return { posts: [] };
+        return {
+          posts: [
+            {
+              id: `id-${slug}`,
+              slug,
+              title: `Title ${slug}`,
+              language: 'en',
+              firstPublishedDate: '2026-12-01T00:00:00.000Z',
+            },
+          ],
+        };
+      });
+
+      // Cache hit on resolved post
+      const hit1 = await resolveBlogPost('cached-article-1', 'en');
+      const hit2 = await resolveBlogPost('cached-article-1', 'en');
+      expect(hit1?.id).toBe('id-cached-article-1');
+      expect(hit2?.id).toBe('id-cached-article-1');
+      expect(postSpy).toHaveBeenCalledTimes(1);
+
+      // Negative 2-minute miss cache
+      expect(await resolveBlogPost('missing-slug-alpha', 'en')).toBeUndefined();
+      expect(await resolveBlogPost('missing-slug-alpha', 'en')).toBeUndefined();
+      expect(postSpy).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(2 * 60 * 1000 + 1);
+      expect(await resolveBlogPost('missing-slug-alpha', 'en')).toBeUndefined();
+      expect(postSpy).toHaveBeenCalledTimes(3);
+
+      // 200-entry eviction
+      resetWixBlogListCacheForTests();
+      postSpy.mockClear();
+      for (let i = 0; i < 201; i += 1) {
+        await resolveBlogPost(`evict-article-${i}`, 'en');
+      }
+      expect(postSpy).toHaveBeenCalledTimes(201);
+      // Oldest entry (`evict-article-0`) was evicted when entry 200 was inserted.
+      await resolveBlogPost('evict-article-0', 'en');
+      expect(postSpy).toHaveBeenCalledTimes(202);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('provides localized BlogConversionCta copy across all 7 languages and 5 targets', async () => {
     const { BLOG_CTA_COPY, BLOG_CTA_WHATSAPP_LABELS } = await import('@/components/blog/blog-cta-copy');
     const allLanguages = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const;

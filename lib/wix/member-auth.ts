@@ -6,6 +6,13 @@ import { readWixMemberProfile } from './member-profile';
 
 export type WixMemberIdentity = VerifiedMemberIdentity & { provider: 'wix' };
 
+export class WixMemberAuthUnavailableError extends Error {
+  constructor(message = 'Wix member identity verification is temporarily unavailable.') {
+    super(message);
+    this.name = 'WixMemberAuthUnavailableError';
+  }
+}
+
 interface WixMemberApiResponse {
   member?: unknown;
 }
@@ -14,6 +21,11 @@ interface WixMemberApiResponse {
  * Verifies a short-lived member bearer token by asking Wix for the caller's own
  * member record. This is the server boundary for Wix identity: browser-supplied
  * email and member IDs are intentionally ignored.
+ *
+ * Returns `null` only when the token is malformed or Wix explicitly rejects it
+ * with 401/403 (or no email is present). Transient 5xx/429/network/timeout
+ * failures throw `WixMemberAuthUnavailableError` so callers return 503 instead
+ * of logging the member out with a bogus 401.
  */
 export async function getWixMemberIdentity(accessToken: string): Promise<WixMemberIdentity | null> {
   // OAuth member tokens are signed credentials, not short user identifiers.
@@ -28,7 +40,10 @@ export async function getWixMemberIdentity(accessToken: string): Promise<WixMemb
       cache: 'no-store',
       signal: AbortSignal.timeout(AUTH_READ_TIMEOUT_MS),
     });
-    if (!response.ok) return null;
+    if (response.status === 401 || response.status === 403) return null;
+    if (!response.ok) {
+      throw new WixMemberAuthUnavailableError(`Wix member identity lookup failed (${response.status}).`);
+    }
     const payload = (await response.json()) as WixMemberApiResponse;
     const member = readWixMemberProfile(payload.member);
     if (!member?.email) return null;
@@ -40,7 +55,8 @@ export async function getWixMemberIdentity(accessToken: string): Promise<WixMemb
       fullName: member.fullName,
       provider: 'wix',
     };
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof WixMemberAuthUnavailableError) throw error;
+    throw new WixMemberAuthUnavailableError();
   }
 }

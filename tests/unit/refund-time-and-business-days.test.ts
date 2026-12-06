@@ -90,6 +90,22 @@ describe('subscription refund (rule 4.6)', () => {
     expect(computeSubscriptionRefund({ paidIls: 500, usedSessions: { 90: 1 } })).toEqual({ usedValueIls: 850, refundIls: 0 });
   });
 
+  it('deducts PRO full-session prices (950 ILS for 60m, 1,285 ILS for 90m) when audience is pro or packageId starts with pkg-pro-', () => {
+    expect(
+      computeSubscriptionRefund({ paidIls: 5_000, usedSessions: { 60: 1, 90: 1 }, audience: 'pro' })
+    ).toEqual({
+      usedValueIls: 950 + 1_285,
+      refundIls: 5_000 - (950 + 1_285),
+    });
+    expect(
+      computeSubscriptionRefund({ paidIls: 3_500, usedSessions: { 90: 2 }, packageId: 'pkg-pro-interview-3x90' })
+    ).toEqual({
+      usedValueIls: 2_570,
+      refundIls: 930,
+    });
+    expect(computeSubscriptionRefund({ paidIls: 2_000, usedSessions: { 30: 1 }, audience: 'pro' })).toBeNull();
+  });
+
   it('answers null while an amount is unknown or malformed', () => {
     expect(computeSubscriptionRefund(undefined)).toBeNull();
     expect(computeSubscriptionRefund({ usedSessions: { 60: 1 } })).toBeNull();

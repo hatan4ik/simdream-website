@@ -80,7 +80,7 @@ export function resolveBookingBirthday(input: BookingBirthdayInput): BookingBirt
   }
 
   const applied = evaluation.eligible && blockedBy === undefined;
-  const packagePercent = getBirthdayDiscountPercent(input.packageId);
+  const packagePercent = input.policy ? evaluation.percent : getBirthdayDiscountPercent(input.packageId);
   const price = applyBirthdayDiscount(input.subtotalIls, applied ? packagePercent : 0);
   return {
     ok: true,

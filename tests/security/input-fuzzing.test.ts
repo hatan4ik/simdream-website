@@ -1,7 +1,8 @@
 import fc from 'fast-check';
+import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
 import { loadApp, voucherCheckoutBody, type TestApp } from '../support/app';
-import { apiRequest } from '../support/http';
+import { apiRequest, TEST_ORIGIN } from '../support/http';
 import {
   MEMBERS,
   expectNoPrototypePollution,
@@ -102,15 +103,28 @@ function rawBodies(valid: Record<string, unknown>): fc.Arbitrary<string> {
 
 interface JsonEndpoint {
   label: string;
-  route: RouteName;
+  path: string;
+  route?: RouteName;
+  load?: () => Promise<Record<string, unknown>>;
   method: 'POST';
+  useNextRequest?: boolean;
+  env?: Record<string, string>;
   valid: () => Record<string, unknown>;
 }
 
+const BIRTHDAY_PROVIDER_FUZZ_ENV: Record<string, string> = {
+  WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'true',
+  WIX_BIRTHDAY_CLAIM_FIELD_ID: '11111111-2222-4333-8444-555555555555',
+  WIX_BIRTHDAY_CLAIM_SECRET: 'birthday-pricing-secret-that-is-longer-than-thirty-two-bytes',
+  WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: '66666666-7777-4888-9999-aaaaaaaaaaaa',
+  WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\nfuzz-test-key\n-----END PUBLIC KEY-----',
+};
+
 const JSON_ENDPOINTS: JsonEndpoint[] = [
-  { label: 'POST /api/checkout (gift voucher)', route: 'checkout', method: 'POST', valid: () => voucherCheckoutBody() },
+  { label: 'POST /api/checkout (gift voucher)', path: '/api/checkout', route: 'checkout', method: 'POST', valid: () => voucherCheckoutBody() },
   {
     label: 'POST /api/workshops (inquiry)',
+    path: '/api/workshops',
     route: 'workshops',
     method: 'POST',
     valid: () => ({
@@ -126,6 +140,7 @@ const JSON_ENDPOINTS: JsonEndpoint[] = [
   },
   {
     label: 'POST /api/ground-school/inquiries',
+    path: '/api/ground-school/inquiries',
     route: 'groundSchoolInquiries',
     method: 'POST',
     valid: () => ({
@@ -135,6 +150,79 @@ const JSON_ENDPOINTS: JsonEndpoint[] = [
       pathway: 'faa',
       modality: 'hybrid',
       consent: true,
+    }),
+  },
+  {
+    label: 'POST /api/refund-requests',
+    path: '/api/refund-requests',
+    load: () => import('@/app/api/refund-requests/route'),
+    method: 'POST',
+    valid: () => ({
+      orderReference: 'SD-737-123456',
+      fullName: 'Fuzz Pilot',
+      email: 'fuzz@corp.test',
+      phone: '+972501234567',
+      purchaseType: 'session',
+      reason: 'Schedule change request',
+    }),
+  },
+  {
+    label: 'POST /api/contact',
+    path: '/api/contact',
+    load: () => import('@/app/api/contact/route'),
+    method: 'POST',
+    valid: () => ({
+      fullName: 'Fuzz Pilot',
+      email: 'fuzz@corp.test',
+      phone: '+972501234567',
+      subject: 'general',
+      message: 'Question about simulator availability.',
+    }),
+  },
+  {
+    label: 'POST /api/subscriptions/checkout',
+    path: '/api/subscriptions/checkout',
+    load: () => import('@/app/api/subscriptions/checkout/route'),
+    method: 'POST',
+    useNextRequest: true,
+    valid: () => ({
+      planId: 'pass-cadet-3',
+      language: 'en',
+    }),
+  },
+  {
+    label: 'POST /api/wix/birthday/claim',
+    path: '/api/wix/birthday/claim',
+    load: () => import('@/app/api/wix/birthday/claim/route'),
+    method: 'POST',
+    env: BIRTHDAY_PROVIDER_FUZZ_ENV,
+    valid: () => ({
+      packageId: 'pkg-captain-60',
+      birthDate: '1990-11-25',
+      flightDate: '2026-11-13',
+      email: 'fuzz@corp.test',
+      phone: '+972501234567',
+    }),
+  },
+  {
+    label: 'POST /api/wix/bookings/checkout',
+    path: '/api/wix/bookings/checkout',
+    load: () => import('@/app/api/wix/bookings/checkout/route'),
+    method: 'POST',
+    valid: () => ({
+      packageId: 'pkg-captain-60',
+      bookingDate: '2026-12-10',
+      startTime: '10:00',
+      addonIds: [],
+    }),
+  },
+  {
+    label: 'POST /api/wix/vouchers/verify',
+    path: '/api/wix/vouchers/verify',
+    load: () => import('@/app/api/wix/vouchers/verify/route'),
+    method: 'POST',
+    valid: () => ({
+      code: 'SAVE15',
     }),
   },
 ];
@@ -147,22 +235,21 @@ async function handlerFor(app: TestApp, route: RouteName, method: string): Promi
 describe('JSON endpoint fuzzing', () => {
   it.each(JSON_ENDPOINTS)(
     '$label never answers malformed or hostile JSON with a 500, a leak or prototype pollution',
-    async ({ route, method, valid }) => {
-      const app = await loadApp({ members: MEMBERS });
-      const handler = await handlerFor(app, route, method);
+    async ({ path, route, load, method, useNextRequest, env, valid }) => {
+      const app = await loadApp({ members: MEMBERS, env });
+      const handler = route
+        ? await handlerFor(app, route, method)
+        : (((await load!()) as Record<string, unknown>)[method] as Handler);
       const validBody = valid();
 
       await fc.assert(
         fc.asyncProperty(rawBodies(validBody), async (rawBody) => {
-          const response = await readRaw(
-            await handler(
-              apiRequest(`/api/${route}`, {
-                method,
-                rawBody,
-                headers: { 'content-type': 'application/json' },
-              })
-            )
-          );
+          await app.resetRateLimits();
+          const headers = { 'content-type': 'application/json', origin: TEST_ORIGIN };
+          const req = useNextRequest
+            ? new NextRequest(new URL(path, TEST_ORIGIN), { method, headers, body: rawBody })
+            : apiRequest(path, { method, rawBody, headers });
+          const response = await readRaw(await handler(req));
           expectSafeApiResponse(response);
           expectNoPrototypePollution();
         }),

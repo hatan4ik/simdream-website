@@ -17,14 +17,14 @@ function inquiryAccepted(id: string, status: string) {
 
 /**
  * Public corporate lead form delivered directly to Dispatch via SendGrid.
- * Guards, in order: capped body, same-origin, honeypot, schema, then rate limit.
+ * Guards, in order: same-origin, capped body, honeypot, schema, then rate limit.
  */
 export async function POST(request: Request) {
-  const read = await readJsonBody(request, { maxBytes: WORKSHOP_MAX_BODY_BYTES, requireJsonContentType: true });
-  if (!read.ok) return read.response;
-
   const crossOrigin = rejectCrossOrigin(request);
   if (crossOrigin) return crossOrigin;
+
+  const read = await readJsonBody(request, { maxBytes: WORKSHOP_MAX_BODY_BYTES, requireJsonContentType: true });
+  if (!read.ok) return read.response;
 
   if (isHoneypotFilled(read.body)) {
     console.warn('Workshop inquiry honeypot tripped.');

@@ -334,6 +334,23 @@ describe('Wix native booking checkout client', () => {
     expect(normalizeWixBookingPhone('054 777 3074')).toBe('+972547773074');
   });
 
+  it('handles Israel DST transition boundaries (2026-03-27 spring-forward, 2026-10-25 fall-back) and non-Israel timezones', () => {
+    // Israel spring-forward on Friday 2026-03-27 (02:00 IST -> 03:00 IDT)
+    expect(wixLocalDateTimeToIso('2026-03-27T01:30:00', 'Asia/Jerusalem')).toBe('2026-03-26T23:30:00.000Z');
+    expect(wixLocalDateTimeToIso('2026-03-27T03:30:00', 'Asia/Jerusalem')).toBe('2026-03-27T00:30:00.000Z');
+    expect(wixLocalDateTimeToIso('2026-03-27T10:00:00', 'Asia/Jerusalem')).toBe('2026-03-27T07:00:00.000Z');
+
+    // Israel fall-back on Sunday 2026-10-25 (02:00 IDT -> 01:00 IST)
+    expect(wixLocalDateTimeToIso('2026-10-25T00:30:00', 'Asia/Jerusalem')).toBe('2026-10-24T21:30:00.000Z');
+    expect(wixLocalDateTimeToIso('2026-10-25T02:30:00', 'Asia/Jerusalem')).toBe('2026-10-25T00:30:00.000Z');
+    expect(wixLocalDateTimeToIso('2026-10-25T10:00:00', 'Asia/Jerusalem')).toBe('2026-10-25T08:00:00.000Z');
+
+    // Non-Israel IANA timezones (Intl.DateTimeFormat path in timeZoneOffsetAt)
+    expect(wixLocalDateTimeToIso('2026-07-15T10:00:00', 'America/New_York')).toBe('2026-07-15T14:00:00.000Z');
+    expect(wixLocalDateTimeToIso('2026-11-09T10:00:00', 'America/New_York')).toBe('2026-11-09T15:00:00.000Z');
+    expect(wixLocalDateTimeToIso('2026-07-15T10:00:00', 'Europe/London')).toBe('2026-07-15T09:00:00.000Z');
+  });
+
   it("stops before creating a booking when the visitor's revalidated slot is unavailable", async () => {
     const client: WixBrowserClient = {
       fetchWithAuth: async () => response({ timeSlot: { bookable: false } }),

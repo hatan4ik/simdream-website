@@ -20,6 +20,7 @@ export { rejectCrossOrigin };
  * Public routes that send email need all three.
  */
 export const REFUND_MAX_BODY_BYTES = 16 * 1024;
+const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /** How to reach the desk when the form cannot take a request (shown in the 503 body). */
 export function refundDeskContact() {
@@ -44,10 +45,19 @@ function effectiveRuleForAddress(rule: RateLimitRule): RateLimitRule {
   return rule;
 }
 
-/** Consumes every rule; the first one over its limit answers 429 with Retry-After. */
+/** Consumes every rule; the first one over its limit answers 429 with Retry-After, and limiter errors fail closed with 503. */
 export async function throttleRefundRequest(rules: RateLimitRule[]): Promise<NextResponse | null> {
   for (const rule of rules) {
-    const decision = await consumeRateLimit(effectiveRuleForAddress(rule));
+    let decision;
+    try {
+      decision = await consumeRateLimit(effectiveRuleForAddress(rule));
+    } catch {
+      console.error('Refund request rate limiter failed.');
+      return NextResponse.json(
+        { error: 'Refund requests are temporarily unavailable. Please try again shortly.' },
+        { status: 503, headers: NO_STORE }
+      );
+    }
     if (!decision.allowed) {
       return NextResponse.json({ error: 'Too many requests. Please wait and try again.' }, { status: 429, headers: rateLimitHeaders(decision) });
     }

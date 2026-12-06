@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const authenticated = await requireAuthenticatedUser(request).catch(() => null);
+    const authenticated = await requireAuthenticatedUser(request);
     if (!authenticated) {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE });
     }

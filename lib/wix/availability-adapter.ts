@@ -15,7 +15,9 @@ import {
   type WixNormalizedAvailability,
 } from './capacity-preserving-availability';
 export { mergeOpenIntervals };
+import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { wixServiceIdFor } from './catalog';
+import { warmWixVisitorAuth } from './client';
 import { listWixAvailability, type WixTimeSlot } from './bookings';
 import { listConfirmedWixBookingIntervals, type WixConfirmedBookingInterval } from './bookings-reader';
 
@@ -274,6 +276,7 @@ async function computeWixCapacityBundle(
         )
       : load();
   };
+  await warmWixVisitorAuth(UPSTREAM_READ_TIMEOUT_MS);
   const [availabilityByPackage, extendedSelectedTimeSlots, confirmedBookings] = await Promise.all([
     Promise.all(
       targetPackages.map(async ({ packageId: mappedPackageId, serviceId }) => {

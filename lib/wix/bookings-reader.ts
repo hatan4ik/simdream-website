@@ -194,6 +194,11 @@ async function resolveBookingsReaderAuth(forceRefresh = false): Promise<{
   );
 }
 
+/** Warms the server-side Bookings Reader auth token once before fanning out concurrent queries. */
+export async function warmBookingsReaderAuth(): Promise<void> {
+  await resolveBookingsReaderAuth();
+}
+
 function israelMidnightUtc(date: string): string {
   const [year, month, day] = date.split('-').map(Number);
   const wallClockUtc = Date.UTC(year, month - 1, day);
@@ -204,12 +209,13 @@ function israelMidnightUtc(date: string): string {
 function dayStartFilter(date: string, includePreviousDay = false) {
   const startDate = includePreviousDay ? addDaysToYmd(date, -1) : date;
   // Wix Bookings Reader V2 rejects multiple operators inside one field object
-  // (HTTP 400 INVALID_FILTER). Combine range bounds and status via `$and`.
+  // (HTTP 400 INVALID_FILTER). Combine range bounds and status via `$and`;
+  // `$ne: 'CREATED'` keeps both CONFIRMED and PENDING while excluding unpaid drafts.
   return {
     $and: [
       { 'booking.startDate': { $gte: israelMidnightUtc(startDate) } },
       { 'booking.startDate': { $lt: israelMidnightUtc(addDaysToYmd(date, 1)) } },
-      { 'booking.status': { $eq: 'CONFIRMED' } },
+      { 'booking.status': { $ne: 'CREATED' } },
     ],
   };
 }
@@ -224,7 +230,7 @@ function capacityProjection(response: z.infer<typeof bookingReaderResponseSchema
   for (const { booking } of response.extendedBookings) {
     const slot = booking.bookedEntity?.slot;
     if (
-      booking.status !== 'CONFIRMED' ||
+      (booking.status !== 'CONFIRMED' && booking.status !== 'PENDING') ||
       !booking.startDate ||
       !booking.endDate ||
       !slot?.serviceId ||

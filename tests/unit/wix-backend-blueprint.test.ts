@@ -71,7 +71,7 @@ function makeAlignedLiveState(): {
       revision: '7',
       name: WIX_BACKEND_BLUEPRINT.giftCardProduct.name,
       presetVariants: WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants.map((variant) => ({
-        id: variant.wixVariantId,
+        id: variant.wixVariantId || `live-preset-${variant.amountIls}`,
         price: { amount: String(variant.amountIls) },
         value: { amount: String(variant.amountIls) },
         ...(variant.wixMediaId
@@ -90,14 +90,20 @@ function makeAlignedLiveState(): {
 }
 
 describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', () => {
-  it('codifies all 10 Bookings services, 6 Pricing Plans, and 17 Gift Card preset variants', () => {
+  it('codifies all 10 Bookings services, 6 Pricing Plans, and 18 Gift Card preset variants (including 850 ILS)', () => {
     expect(WIX_BACKEND_BLUEPRINT.site.canonicalStagingSiteId).toBe(
       CANONICAL_STAGING_WIX_SITE_ID
     );
     expect(WIX_BACKEND_BLUEPRINT.bookingsServices).toHaveLength(10);
     expect(WIX_BACKEND_BLUEPRINT.pricingPlans).toHaveLength(6);
     expect(WIX_BACKEND_BLUEPRINT.giftCardProduct.signatureVariants).toHaveLength(7);
-    expect(WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants).toHaveLength(17);
+    expect(WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants).toHaveLength(18);
+    expect(WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants).toContainEqual({
+      amountIls: 850,
+      wixVariantId: '',
+      designId: null,
+      wixMediaId: null,
+    });
 
     const pro60 = WIX_BACKEND_BLUEPRINT.bookingsServices.find(
       (s) => s.packageId === 'pkg-pro-60'
@@ -126,11 +132,29 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
     expect(plan.alreadyFullyProvisioned).toBe(true);
     expect(plan.sharedCapacityResourceAligned).toBe(true);
     expect(plan.summary).toEqual({
-      inSyncCount: 23,
+      inSyncCount: 27,
       createCount: 0,
       updateCount: 0,
     });
     expect(reconcileGiftCardProduct(liveState.giftCardProducts)).toEqual([]);
+  });
+
+  it('plans a create action when the 850 ILS 90-minute gift certificate preset variant is missing', () => {
+    const liveState = makeAlignedLiveState();
+    liveState.giftCardProducts[0]!.presetVariants = liveState.giftCardProducts[0]!.presetVariants.filter(
+      (variant) => Number(variant.price.amount) !== 850
+    );
+    const plan = planWixBackendProvisioning(liveState);
+
+    expect(plan.alreadyFullyProvisioned).toBe(false);
+    expect(plan.summary.createCount).toBe(1);
+    expect(plan.giftCardVariants).toContainEqual(
+      expect.objectContaining({
+        localId: 'gift-card-pkg-ultimate-90-850',
+        action: 'create',
+        driftFields: ['variant_missing'],
+      })
+    );
   });
 
   it('plans create actions on an empty disaster-recovery Wix site', () => {
@@ -144,7 +168,7 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
     expect(plan.sharedCapacityResourceAligned).toBe(false);
     expect(plan.summary).toEqual({
       inSyncCount: 0,
-      createCount: 23,
+      createCount: 27,
       updateCount: 0,
     });
   });

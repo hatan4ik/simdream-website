@@ -169,6 +169,14 @@ describe('canTileIntervalZeroWaste', () => {
     expect(canTileIntervalZeroWaste(75, false, false)).toBe(true);
   });
 
+  it('requires a 60-minute promo block to start inside the 10:00–18:00 window when intervalStartMinutes is supplied', () => {
+    expect(canTileIntervalZeroWaste(60, false, true, timeToMinutes('09:00'))).toBe(false);
+    expect(canTileIntervalZeroWaste(60, false, true, timeToMinutes('09:45'))).toBe(false);
+    expect(canTileIntervalZeroWaste(60, false, true, timeToMinutes('10:00'))).toBe(true);
+    expect(canTileIntervalZeroWaste(60, false, true, timeToMinutes('18:00'))).toBe(true);
+    expect(canTileIntervalZeroWaste(60, false, true, timeToMinutes('18:15'))).toBe(false);
+  });
+
   it('keeps tileable gaps tileable when two of them are joined', () => {
     const tileableGap = fc.integer({ min: 0, max: 40 }).map((units) => units * 15);
     fc.assert(
@@ -436,9 +444,10 @@ describe('daytime promo (45 minutes)', () => {
     }
   });
 
-  it('offers the promo on its 60-minute reserved cadence, with 18:00 as the last departure', () => {
+  it('offers the promo on its 60-minute reserved cadence, rejecting 10:00 on an empty day to avoid an unfillable 09:00–10:00 gap', () => {
     const slots = generateKantorovichSlots(WEEKDAY_DATES.tuesday, 45, []);
-    expect(availableStarts(slots)).toEqual(['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00']);
+    expect(availableStarts(slots)).toEqual(['11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00']);
+    expect(slotAt(slots, '10:00')).toMatchObject({ available: false, disabledReason: 'orphan_gap' });
     expect(slotAt(slots, '16:00')?.smartRecommendation).toBe('daytime_promo_fit');
     expect(slotAt(slots, '13:00')?.totalReservedMinutes).toBe(60);
   });
@@ -665,9 +674,9 @@ describe('scheduler known defects', () => {
   const sunday = WEEKDAY_DATES.sunday;
 
   it('reconnects the package cadence immediately after a completed turnaround', () => {
-    const afterEntryFlight = [makeBooking({ bookingDate: sunday, startTime: '10:00', durationMinutes: 30 })];
-    expect(slotAt(generateKantorovichSlots(sunday, 30, afterEntryFlight), '10:45')?.available).toBe(true);
-    const setup = [...afterEntryFlight, makeBooking({ bookingDate: sunday, startTime: '11:30', durationMinutes: 30 })];
+    const afterEntryFlight = [makeBooking({ bookingDate: sunday, startTime: '10:15', durationMinutes: 30 })];
+    expect(slotAt(generateKantorovichSlots(sunday, 30, afterEntryFlight), '11:00')?.available).toBe(true);
+    const setup = [...afterEntryFlight, makeBooking({ bookingDate: sunday, startTime: '11:45', durationMinutes: 30 })];
     expect(evaluateDailyEfficiency(sunday, setup).orphanGapMinutes).toBe(0);
   });
 
@@ -873,6 +882,26 @@ describe('evaluateDailyEfficiency', () => {
       makeBooking({ bookingDate: date, startTime: '19:00', durationMinutes: 60, totalIls: 690 }),
     ]);
     expect(report.gapAlerts.some((g) => g.gapStart === '18:00' && g.gapEnd === '19:00')).toBe(false);
+  });
+
+  it('flags Sun–Tue 09:00–10:00 as a 60m orphan gap while treating 10:00–11:00 as valid', () => {
+    const date = WEEKDAY_DATES.monday;
+    const orphanBeforeTen = evaluateDailyEfficiency(date, [
+      makeBooking({ bookingDate: date, startTime: '10:00', durationMinutes: 60 }),
+    ]);
+    expect(orphanBeforeTen.isZeroWasteCompliant).toBe(false);
+    expect(orphanBeforeTen.orphanGapMinutes).toBe(60);
+    expect(orphanBeforeTen.gapAlerts).toEqual([
+      expect.objectContaining({ gapStart: '09:00', gapEnd: '10:00', gapMinutes: 60 }),
+    ]);
+
+    const validTenToEleven = evaluateDailyEfficiency(date, [
+      makeBooking({ bookingDate: date, startTime: '09:00', durationMinutes: 45 }), // reserves 09:00–10:00
+      makeBooking({ bookingDate: date, startTime: '11:00', durationMinutes: 60 }), // leaves 10:00–11:00 (60m inside promo window)
+    ]);
+    expect(validTenToEleven.isZeroWasteCompliant).toBe(true);
+    expect(validTenToEleven.orphanGapMinutes).toBe(0);
+    expect(validTenToEleven.gapAlerts).toEqual([]);
   });
 
   it('counts only paid non-cancelled bookings in actualRevenueIls while reserving pending-hold minutes', () => {
