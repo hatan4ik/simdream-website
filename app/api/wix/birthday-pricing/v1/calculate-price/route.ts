@@ -33,7 +33,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Wix booking could not be priced.' }, { status: 400 });
     }
     return NextResponse.json({ calculatedPrice: decision.calculatedPrice });
-  } catch {
+  } catch (error) {
+    console.error('Wix birthday pricing calculation failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json({ error: 'Pricing provider is temporarily unavailable.' }, { status: 503 });
   }
 }

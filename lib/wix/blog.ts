@@ -4,7 +4,7 @@ import { resolveShortSlug } from '@/lib/data/blog-short-slugs';
 import { getShortSlugMatch } from '@/lib/data/blog-legacy-slugs';
 import { blogPostPath } from '@/lib/seo/site-routes';
 import { isWixConfigured } from './config';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { wixPost } from './client';
 import { queryBlogPostsResponseSchema, wixBlogPostSchema, type WixBlogPost } from './blog-schema';
 import {
@@ -21,11 +21,7 @@ export type { WixBlogPost };
 
 const WIX_BLOG_QUERY_POSTS_URL = 'https://www.wixapis.com/blog/v3/posts/query';
 
-interface BlogSlugMapEntry {
-  translationId: string;
-  language: string;
-}
-
+interface BlogSlugMapEntry { translationId: string; language: string; }
 interface BlogGroupMeta {
   localSlug?: string;
   category?: BlogPost['category'];
@@ -33,18 +29,11 @@ interface BlogGroupMeta {
   ctaTarget?: BlogPost['ctaTarget'];
   [key: string]: unknown;
 }
-
-interface BlogSlugMap {
-  bySlug: Record<string, BlogSlugMapEntry>;
-  byTranslationId: Record<string, BlogGroupMeta>;
-}
+interface BlogSlugMap { bySlug: Record<string, BlogSlugMapEntry>; byTranslationId: Record<string, BlogGroupMeta>; }
 
 const blogSlugMap: BlogSlugMap = blogSlugMapData as unknown as BlogSlugMap;
 
-export interface WixBlogListOptions {
-  limit?: number;
-  language?: string;
-}
+export interface WixBlogListOptions { limit?: number; language?: string; }
 
 function extractSiblingSlugs(group: BlogGroupMeta | undefined): Record<string, string> {
   if (!group) return {};
@@ -62,17 +51,11 @@ function extractSiblingSlugs(group: BlogGroupMeta | undefined): Record<string, s
   return result;
 }
 
-interface WixRichTextLeaf {
-  textData?: { text?: string };
-}
-
+interface WixRichTextLeaf { textData?: { text?: string }; }
 interface WixContainerNode {
   type?: string;
   headingData?: { level?: number };
-  nodes?: Array<{
-    nodes?: WixRichTextLeaf[];
-    textData?: { text?: string };
-  }>;
+  nodes?: Array<{ nodes?: WixRichTextLeaf[]; textData?: { text?: string } }>;
 }
 
 function convertWixRichContentNodes(wixNodes: unknown): BlogContentNode[] {
@@ -150,6 +133,8 @@ function extractWixSeo(
 const WIX_BLOG_LIST_CACHE_TTL_MS = 5 * 60 * 1000;
 const WIX_BLOG_POST_MISS_TTL_MS = 2 * 60 * 1000;
 const WIX_BLOG_POST_CACHE_MAX = 200;
+const WIX_BLOG_PAGE_LIMIT = 50;
+const MAX_BLOG_PAGES = 10;
 const wixBlogListCache = new Map<string, { posts: readonly BlogPost[]; expiresAt: number }>();
 const wixBlogPostCache = new Map<string, { post: BlogPost | undefined; expiresAt: number }>();
 
@@ -177,8 +162,10 @@ export async function listWixBlogPosts(
   options: WixBlogListOptions = {}
 ): Promise<readonly BlogPost[]> {
   const targetLang = options.language || 'he';
-  const limit = options.limit ?? 50;
-  const cacheKey = `${targetLang}:${limit}`;
+  const explicitLimit = options.limit;
+  const pageLimit = explicitLimit !== undefined ? Math.min(explicitLimit, WIX_BLOG_PAGE_LIMIT) : WIX_BLOG_PAGE_LIMIT;
+  const maxPages = explicitLimit !== undefined && explicitLimit <= WIX_BLOG_PAGE_LIMIT ? 1 : MAX_BLOG_PAGES;
+  const cacheKey = `${targetLang}:${explicitLimit ?? 'all'}`;
 
   if (isWixConfigured()) {
     const cached = wixBlogListCache.get(cacheKey);
@@ -187,27 +174,41 @@ export async function listWixBlogPosts(
     }
     let fallbackReason: string | undefined;
     try {
-      const raw = await wixPost<unknown>(WIX_BLOG_QUERY_POSTS_URL, {
-        query: {
-          filter: { language: { $eq: targetLang } },
-          cursorPaging: {
-            limit,
-          },
-        },
-      }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
-      const parsed = queryBlogPostsResponseSchema.safeParse(raw);
-      const posts = parsed.success ? parsed.data.posts.filter((post) => post.language === targetLang) : [];
+      const seenIds = new Set<string>();
+      const collected: WixBlogPost[] = [];
+      let cursor: string | undefined;
+      let parseFailed = false;
+      const startedAt = Date.now();
+      for (let page = 0; page < maxPages; page += 1) {
+        if (page > 0 && Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) break;
+        const raw = await wixPost<unknown>(
+          WIX_BLOG_QUERY_POSTS_URL,
+          { query: { filter: { language: { $eq: targetLang } }, cursorPaging: { limit: pageLimit, ...(cursor ? { cursor } : {}) } } },
+          { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
+        );
+        const parsed = queryBlogPostsResponseSchema.safeParse(raw);
+        if (!parsed.success) {
+          parseFailed = true;
+          break;
+        }
+        for (const post of parsed.data.posts) {
+          if (post.language === targetLang && !seenIds.has(post.id)) {
+            seenIds.add(post.id);
+            collected.push(post);
+          }
+        }
+        if (explicitLimit !== undefined && collected.length >= explicitLimit) break;
+        const nextCursor = parsed.data.pagingMetadata?.cursors?.next ?? undefined;
+        if (!nextCursor || parsed.data.pagingMetadata?.hasNext === false || parsed.data.posts.length === 0) break;
+        cursor = nextCursor;
+      }
+      const posts = explicitLimit !== undefined ? collected.slice(0, explicitLimit) : collected;
       if (posts.length > 0) {
         const needsLocalFallback = posts.some((p) => {
           const groupMeta = p.translationId ? blogSlugMap.byTranslationId[p.translationId] : undefined;
-          if (!groupMeta?.localSlug) return false;
-          return (
-            !groupMeta.coverImage ||
-            !p.excerpt ||
-            !p.firstPublishedDate ||
-            !p.minutesToRead ||
-            !groupMeta.category ||
-            !groupMeta.ctaTarget
+          return Boolean(
+            groupMeta?.localSlug &&
+              (!groupMeta.coverImage || !p.excerpt || !p.firstPublishedDate || !p.minutesToRead || !groupMeta.category || !groupMeta.ctaTarget)
           );
         });
         const localBySlug = needsLocalFallback
@@ -215,44 +216,31 @@ export async function listWixBlogPosts(
           : null;
         const sortedPosts = posts.map((p) => {
           const groupMeta = p.translationId ? blogSlugMap.byTranslationId[p.translationId] : undefined;
-          const localFallback =
-            groupMeta?.localSlug && localBySlug ? localBySlug.get(groupMeta.localSlug) : undefined;
+          const localFallback = groupMeta?.localSlug && localBySlug ? localBySlug.get(groupMeta.localSlug) : undefined;
           const coverImage =
             groupMeta?.coverImage ||
             localFallback?.coverImage ||
             'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp';
-
           const lang = p.language || targetLang;
           const shortSlug = resolveShortSlug(p.translationId || p.slug);
           const seo = extractWixSeo(p);
           return {
-            id: p.id,
-            slug: p.slug,
-            shortSlug,
-            canonicalPath: blogPostPath(shortSlug, lang),
-            title: p.title,
-            excerpt: p.excerpt || localFallback?.excerpt || '',
-            coverImage,
+            id: p.id, slug: p.slug, shortSlug, canonicalPath: blogPostPath(shortSlug, lang),
+            title: p.title, excerpt: p.excerpt || localFallback?.excerpt || '', coverImage,
             datePublished: p.firstPublishedDate?.split('T')[0] || localFallback?.datePublished || '2026-11-09',
             readingTimeMinutes: p.minutesToRead || localFallback?.readingTimeMinutes || 5,
             category: groupMeta?.category || localFallback?.category || 'aviation_knowledge',
             ctaTarget: groupMeta?.ctaTarget || localFallback?.ctaTarget || 'general_booking',
-            contentNodes: [],
-            language: lang,
-            translationId: p.translationId,
-            siblingSlugs: extractSiblingSlugs(groupMeta),
+            contentNodes: [], language: lang, translationId: p.translationId, siblingSlugs: extractSiblingSlugs(groupMeta),
             ...(seo.seoTitle ? { seoTitle: seo.seoTitle } : {}),
             ...(seo.seoDescription ? { seoDescription: seo.seoDescription } : {}),
             hasTranslatedBody: true,
           };
         }).toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
-        wixBlogListCache.set(cacheKey, {
-          posts: sortedPosts,
-          expiresAt: Date.now() + WIX_BLOG_LIST_CACHE_TTL_MS,
-        });
+        wixBlogListCache.set(cacheKey, { posts: sortedPosts, expiresAt: Date.now() + WIX_BLOG_LIST_CACHE_TTL_MS });
         return sortedPosts;
       }
-      fallbackReason = parsed.success ? FALLBACK_REASON_NO_POST : FALLBACK_REASON_SHAPE;
+      fallbackReason = parseFailed ? FALLBACK_REASON_SHAPE : FALLBACK_REASON_NO_POST;
     } catch (error) {
       fallbackReason = describeWixFailure(error);
     }

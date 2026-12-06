@@ -6,6 +6,7 @@ import {
   refundDeskContact,
   refundSubmissionSchema,
   rejectCrossOrigin,
+  RefundInProgressError,
   RefundUnavailableError,
   submitRefundRequest,
   throttleRefundRequest,
@@ -39,6 +40,12 @@ export async function POST(request: Request) {
     const receipt = await submitRefundRequest(parsed.data);
     return NextResponse.json(receipt, { status: 201, headers: NO_STORE });
   } catch (error) {
+    if (error instanceof RefundInProgressError) {
+      return NextResponse.json(
+        { error: 'This refund request is already being processed. Please wait a moment and try again.' },
+        { status: 409, headers: { ...NO_STORE, 'Retry-After': '5' } }
+      );
+    }
     if (!(error instanceof RefundUnavailableError)) {
       console.error('Refund request failed', error instanceof Error ? error.name : 'unknown');
     }

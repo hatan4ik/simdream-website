@@ -106,32 +106,29 @@ export function is45MinutePromoDay(dateString: string): boolean {
 }
 
 /**
- * Checks whether a gap can be filled by packages that are actually sellable
- * on that day. The 60-minute reserved block exists only while the discounted
- * 45-minute promotion is available; otherwise treating it as tileable could
- * create a gap no customer can buy.
+ * Checks whether a gap can be filled by sellable packages. When `intervalStartMinutes` is given,
+ * a 60m promo block may only start inside `isWithin45MinutePromoWindow(t)` (10:00–18:00 on Sun–Tue).
  */
 export function canTileIntervalZeroWaste(
   gapMinutes: number,
   isPrimeTime: boolean,
-  is45MinutePromoAvailable = true
+  is45MinutePromoAvailable = true,
+  intervalStartMinutes?: number
 ): boolean {
   if (gapMinutes === 0) return true;
   if (gapMinutes < 45) return false;
 
-  const allowed = isPrimeTime || !is45MinutePromoAvailable
-    ? VALID_RESERVED_DURATIONS_PRIME
-    : VALID_RESERVED_DURATIONS_DAY;
-
+  const promoEligible = !isPrimeTime && is45MinutePromoAvailable;
   const dp = new Array(gapMinutes + 1).fill(false);
   dp[0] = true;
 
   for (let i = 0; i <= gapMinutes; i++) {
     if (!dp[i]) continue;
+    const allowPromoHere =
+      promoEligible && (intervalStartMinutes === undefined || isWithin45MinutePromoWindow(intervalStartMinutes + i));
+    const allowed = allowPromoHere ? VALID_RESERVED_DURATIONS_DAY : VALID_RESERVED_DURATIONS_PRIME;
     for (const block of allowed) {
-      if (i + block <= gapMinutes) {
-        dp[i + block] = true;
-      }
+      if (i + block <= gapMinutes) dp[i + block] = true;
     }
   }
 
@@ -436,12 +433,14 @@ export function generateKantorovichSlots(
     const gapBefore = startMin - prevBoundary;
     const gapAfter = nextBoundary - reservedEndMin;
 
-    // Judge each gap by where it starts; 18:00 inclusive is still inside the Sun-Tue 45m promo window.
-    const gapOk = (gap: number, isPrime: boolean) =>
-      options.minSellableGaps ? gap === 0 || gap >= 45 : canTileIntervalZeroWaste(gap, isPrime, isPromoDay);
-    const validBefore = gapOk(gapBefore, config.isSaturday || prevBoundary > 18 * 60);
+    // Judge each gap by where it starts; on Sun–Tue the 60m promo block is sellable only at starts in 10:00–18:00.
+    const gapOk = (gap: number, startMinutes: number) =>
+      options.minSellableGaps
+        ? gap === 0 || gap >= 45
+        : canTileIntervalZeroWaste(gap, config.isSaturday || startMinutes > 18 * 60, isPromoDay, startMinutes);
+    const validBefore = gapOk(gapBefore, prevBoundary);
     const closingTailFlush = Boolean(options.minSellableGaps) && gapBefore === 0 && nextBoundary === config.closeMinutes && gapAfter > 0 && gapAfter < 45;
-    const validAfter = closingTailFlush || gapOk(gapAfter, config.isSaturday || reservedEndMin > 18 * 60);
+    const validAfter = closingTailFlush || gapOk(gapAfter, reservedEndMin);
 
     if (!validBefore || !validAfter) {
       const badGap = !validBefore ? gapBefore : gapAfter;
@@ -566,7 +565,7 @@ export function evaluateDailyEfficiency(
     if (item.startMin > cursor) {
       const gap = item.startMin - cursor;
       const isPrime = config.isSaturday || cursor > 18 * 60;
-      const canTile = canTileIntervalZeroWaste(gap, isPrime, isPromoDay);
+      const canTile = canTileIntervalZeroWaste(gap, isPrime, isPromoDay, cursor);
 
       if (!canTile) {
         orphanGapMinutes += gap;
@@ -638,7 +637,7 @@ export function evaluateDailyEfficiency(
   if (cursor < config.closeMinutes) {
     const gap = config.closeMinutes - cursor;
     const isPrime = config.isSaturday || cursor > 18 * 60;
-    const canTile = canTileIntervalZeroWaste(gap, isPrime, isPromoDay);
+    const canTile = canTileIntervalZeroWaste(gap, isPrime, isPromoDay, cursor);
 
     if (!canTile) {
       orphanGapMinutes += gap;

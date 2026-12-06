@@ -58,16 +58,41 @@ describe('wixPost', () => {
     expect(failure).toBeInstanceOf(WixApiError);
     expect((failure as InstanceType<typeof WixApiError>).status).toBe(504);
   });
+
+  it('rejects with 504 WixApiError even when OAuthStrategy /oauth2/token minting stalls', async () => {
+    const actualSdk = await vi.importActual<typeof import('@wix/sdk')>('@wix/sdk');
+    const hangingFetch = vi.fn().mockImplementation(
+      () => new Promise<Response>(() => {})
+    );
+    vi.stubGlobal('fetch', hangingFetch);
+    const realClient = actualSdk.createClient({
+      auth: actualSdk.OAuthStrategy({ clientId: 'test-client-id' }),
+    }) as unknown as import('@/lib/wix/client').WixClient;
+
+    const { wixPost, WixApiError } = await import('@/lib/wix/client');
+    const failure: unknown = await wixPost(
+      'https://www.wixapis.com/bookings/v2/availability/query',
+      {},
+      { client: realClient, timeoutMs: 40 }
+    ).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(WixApiError);
+    expect((failure as InstanceType<typeof WixApiError>).status).toBe(504);
+    expect(hangingFetch).toHaveBeenCalledWith(
+      expect.stringContaining('/oauth2/token'),
+      expect.any(Object)
+    );
+  });
 });
 
 describe('Wix member reads', () => {
-  it('verifies a member token with a 5 s deadline and treats a timeout as unauthenticated', async () => {
+  it('verifies a member token with a 5 s deadline and reports a timeout as unavailable', async () => {
     const spy = vi.spyOn(AbortSignal, 'timeout');
     const fetchMock = vi.fn().mockRejectedValue(timeoutError());
     vi.stubGlobal('fetch', fetchMock);
-    const { getWixMemberIdentity } = await import('@/lib/wix/member-auth');
+    const { getWixMemberIdentity, WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
 
-    await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).resolves.toBeNull();
+    await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).rejects.toBeInstanceOf(WixMemberAuthUnavailableError);
 
     expect(spy).toHaveBeenCalledWith(5_000);
     expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
@@ -83,6 +108,40 @@ describe('Wix member reads', () => {
 
     expect(spy).toHaveBeenCalledWith(8_000);
     for (const call of fetchMock.mock.calls) expect(call[1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('warms Managed App Bookings Reader auth once on cold start before fanning out member filter queries', async () => {
+    vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', '');
+    vi.stubEnv('WIX_CLIENT_ID', 'managed-client-id');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'managed-client-secret');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'managed-instance-id');
+    const { resetWixBookingsReaderAuthForTests } = await import('@/lib/wix/bookings-reader');
+    resetWixBookingsReaderAuthForTests();
+
+    let tokenCalls = 0;
+    const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/oauth2/token')) {
+        tokenCalls += 1;
+        return Response.json({ access_token: 'managed-token-once', expires_in: 14400 });
+      }
+      if (url.includes('/bookings-reader/v2/extended-bookings/query')) {
+        return Response.json({ extendedBookings: [], pagingMetadata: { hasNext: false } });
+      }
+      return Response.json({ events: [] });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { listWixMemberBookings } = await import('@/lib/wix/member-bookings');
+    await listWixMemberBookings(VALID_MEMBER_TOKEN, new Date('2026-11-10T12:00:00Z'), {
+      id: 'member-1',
+      contactId: 'contact-1',
+      email: 'Pilot@Example.com',
+      emailVerified: true,
+    });
+
+    expect(tokenCalls).toBe(1);
+    resetWixBookingsReaderAuthForTests();
   });
 });
 

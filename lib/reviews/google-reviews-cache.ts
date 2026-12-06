@@ -5,6 +5,7 @@ import {
   configuredPlacesKey,
   configuredTranslationKey,
   fetchNewestGoogleReviews,
+  GoogleReviewsSourceError,
   type GoogleReview,
   type StoredReviewsSnapshot,
 } from './google-reviews-source';
@@ -15,8 +16,9 @@ export type { GoogleReview, StoredReviewsSnapshot } from './google-reviews-sourc
 
 /**
  * `GET /api/reviews` reads Google at most once per process per 06:00/17:00 Israel window
- * (`snapshotWindowId()`), sharing the in-flight request across concurrent visitors and serving
- * the cached translation until the next boundary.
+ * (`snapshotWindowId()`), serving the cached translation until the next boundary and guarding
+ * boundary refreshes with a short cooldown so concurrent visitors serve the previous window
+ * without sharing cross-request Promises (prohibited in Cloudflare `workerd`).
  * shortcut: per-isolate window cache, upgrade to Wix Data/KV if multi-isolate Google Places quota matters.
  */
 export interface GoogleReviewsSnapshot {
@@ -36,6 +38,8 @@ let liveRetryAfterMs = 0;
 
 /** Cooldown after a live Google Places or Translation error so outages do not hammer Google on every visitor request. */
 const LIVE_ERROR_RETRY_BACKOFF_MS = 5 * 60_000;
+/** Short stampede guard while a boundary refresh is in progress (serves previous window to concurrent callers). */
+const LIVE_INFLIGHT_COOLDOWN_MS = 15_000;
 
 function unavailableSnapshot(now: number, language: ReviewLanguage, reason: string): GoogleReviewsSnapshot {
   return {
@@ -67,6 +71,9 @@ async function liveWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | 
   const windowId = snapshotWindowId(new Date(now));
   if (liveWindow?.windowId === windowId && liveWindow.sealed) return liveWindow.snapshot;
   if (liveRetryAfterMs > now) return liveWindow?.snapshot ?? null;
+  if (liveWindow) {
+    liveRetryAfterMs = now + LIVE_INFLIGHT_COOLDOWN_MS;
+  }
   const translationKey = configuredTranslationKey();
   try {
     const snapshot = await fetchNewestGoogleReviews({ key, translationKey, now: new Date(now) });
@@ -80,7 +87,13 @@ async function liveWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | 
     return liveWindow.snapshot;
   } catch (error: unknown) {
     liveRetryAfterMs = now + LIVE_ERROR_RETRY_BACKOFF_MS;
-    console.warn('Google reviews window read failed; serving the previous window if any', error instanceof Error ? error.message : error);
+    const detail =
+      error instanceof GoogleReviewsSourceError
+        ? error.message
+        : error instanceof Error
+          ? error.name
+          : 'unknown';
+    console.warn('Google reviews window read failed; serving the previous window if any', detail);
     return liveWindow?.snapshot ?? null;
   }
 }

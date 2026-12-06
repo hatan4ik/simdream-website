@@ -152,9 +152,20 @@ function placeDetailsUrl(key: string, params: Record<string, string>): string {
 }
 
 async function readPlaceDetails(fetchImpl: FetchLike, url: string): Promise<NonNullable<LegacyPlaceDetailsResponse['result']>> {
-  const response = await fetchImpl(url, { cache: 'no-store', signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS) });
+  let response: Response;
+  try {
+    response = await fetchImpl(url, { cache: 'no-store', signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS) });
+  } catch {
+    // Never propagate raw fetch errors: some runtimes include the full request URL with `?key=...`.
+    throw new GoogleReviewsSourceError('Google Places request failed.');
+  }
   if (!response.ok) throw new GoogleReviewsSourceError(`Google Places returned ${response.status}.`);
-  const payload = (await response.json()) as LegacyPlaceDetailsResponse;
+  let payload: LegacyPlaceDetailsResponse;
+  try {
+    payload = (await response.json()) as LegacyPlaceDetailsResponse;
+  } catch {
+    throw new GoogleReviewsSourceError('Google Places returned an unreadable payload.');
+  }
   if (payload.status !== 'OK' || !payload.result) {
     // The error message is Google's own text about the request (quota, key restriction); never the key.
     throw new GoogleReviewsSourceError(`Google Places answered ${payload.status ?? 'no status'}${payload.error_message ? `: ${payload.error_message}` : ''}.`);

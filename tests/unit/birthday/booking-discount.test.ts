@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BIRTHDAY_LOOKBACK_DAYS,
+  DEFAULT_BIRTHDAY_POLICY,
   resolveBookingBirthday,
   type BookingBirthdayInput,
 } from '@/lib/discounts/birthday';
@@ -49,6 +50,38 @@ describe('resolveBookingBirthday: arithmetic', () => {
     expect(resolveBookingBirthday(base({ packageId: 'pkg-ultimate-90', subtotalIls }))).toMatchObject({
       discountIls: 141,
       totalIls: 799,
+    });
+  });
+
+  it('honors an explicit custom policy.percent while keeping default 10% (60m) / 15% (90m, 120m) tiers when omitted', () => {
+    const customPolicy = { ...DEFAULT_BIRTHDAY_POLICY, percent: 20 };
+    expect(resolveBookingBirthday(base({ packageId: 'pkg-captain-60', subtotalIls: 690, policy: customPolicy }))).toMatchObject({
+      ok: true,
+      applied: true,
+      percent: 20,
+      discountIls: 138,
+      totalIls: 552,
+    });
+    expect(resolveBookingBirthday(base({ packageId: 'pkg-ultimate-90', subtotalIls: 850, policy: customPolicy }))).toMatchObject({
+      ok: true,
+      applied: true,
+      percent: 20,
+      discountIls: 170,
+      totalIls: 680,
+    });
+    expect(resolveBookingBirthday(base({ packageId: 'pkg-captain-60', subtotalIls: 690 }))).toMatchObject({
+      ok: true,
+      applied: true,
+      percent: 10,
+      discountIls: 69,
+      totalIls: 621,
+    });
+    expect(resolveBookingBirthday(base({ packageId: 'pkg-grand-120', subtotalIls: 1200 }))).toMatchObject({
+      ok: true,
+      applied: true,
+      percent: 15,
+      discountIls: 180,
+      totalIls: 1020,
     });
   });
 });

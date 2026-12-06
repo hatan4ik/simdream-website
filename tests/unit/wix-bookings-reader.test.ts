@@ -38,7 +38,7 @@ afterEach(async () => {
 });
 
 describe('Wix Bookings Reader capacity projection', () => {
-  it('uses Israel summer-day UTC bounds via $and, follows the cursor, and projects only confirmed mapped intervals without contact data', async () => {
+  it('uses Israel summer-day UTC bounds via $and, follows the cursor, and projects confirmed and pending mapped intervals without contact data', async () => {
     vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', API_KEY);
     vi.stubEnv('WIX_SITE_ID', SITE_ID);
     const fetchMock = vi
@@ -47,7 +47,15 @@ describe('Wix Bookings Reader capacity projection', () => {
         Response.json({
           extendedBookings: [
             confirmedBooking(),
+            confirmedBooking({
+              id: 'booking-pending-1',
+              status: 'PENDING',
+              startDate: '2026-07-15T09:00:00.000Z',
+              endDate: '2026-07-15T10:00:00.000Z',
+            }),
             confirmedBooking({ id: 'booking-created', status: 'CREATED' }),
+            confirmedBooking({ id: 'booking-declined', status: 'DECLINED' }),
+            confirmedBooking({ id: 'booking-waitlist', status: 'WAITING_LIST' }),
             confirmedBooking({ id: 'booking-unknown-service', bookedEntity: { slot: { serviceId: 'unknown-service' } } }),
             { booking: { id: 'booking-no-slot', status: 'CONFIRMED' } },
           ],
@@ -72,6 +80,13 @@ describe('Wix Bookings Reader capacity projection', () => {
         startDate: '2026-07-15T07:05:00.000Z',
         endDate: '2026-07-15T08:05:00.000Z',
       },
+      {
+        bookingId: 'booking-pending-1',
+        serviceId: CAPTAIN_SERVICE_ID,
+        resourceId: 'simulator-resource-1',
+        startDate: '2026-07-15T09:00:00.000Z',
+        endDate: '2026-07-15T10:00:00.000Z',
+      },
     ]);
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -91,7 +106,7 @@ describe('Wix Bookings Reader capacity projection', () => {
               $and: [
                 { 'booking.startDate': { $gte: '2026-07-14T21:00:00.000Z' } },
                 { 'booking.startDate': { $lt: '2026-07-15T21:00:00.000Z' } },
-                { 'booking.status': { $eq: 'CONFIRMED' } },
+                { 'booking.status': { $ne: 'CREATED' } },
               ],
             },
             cursorPaging: { limit: 100 },
@@ -123,7 +138,7 @@ describe('Wix Bookings Reader capacity projection', () => {
           $and: [
             { 'booking.startDate': { $gte: '2026-12-26T22:00:00.000Z' } },
             { 'booking.startDate': { $lt: '2026-12-27T22:00:00.000Z' } },
-            { 'booking.status': { $eq: 'CONFIRMED' } },
+            { 'booking.status': { $ne: 'CREATED' } },
           ],
         },
         cursorPaging: { limit: 100 },
@@ -256,7 +271,7 @@ describe('Wix Bookings Reader capacity projection', () => {
           $and: [
             { 'booking.startDate': { $gte: '2026-12-25T22:00:00.000Z' } },
             { 'booking.startDate': { $lt: '2026-12-27T22:00:00.000Z' } },
-            { 'booking.status': { $eq: 'CONFIRMED' } },
+            { 'booking.status': { $ne: 'CREATED' } },
           ],
         },
         cursorPaging: { limit: 100 },

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const listWixAvailability = vi.hoisted(() => vi.fn());
 const listConfirmedWixBookingIntervals = vi.hoisted(() => vi.fn());
@@ -27,6 +27,10 @@ beforeEach(() => {
   listWixAvailability.mockReset();
   listConfirmedWixBookingIntervals.mockReset();
   resetWixAvailabilityCacheForTests();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('Wix capacity-preserving adapter', () => {
@@ -240,5 +244,64 @@ describe('Wix capacity-preserving adapter', () => {
         intervals
       )
     ).toBe(120);
+  });
+
+  it('preserves confirmed bookings across Israel autumn DST fall-back (2026-10-25) and spring-forward (2027-03-26)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-01T00:00:00.000Z') });
+
+    // Fall-back (2026-10-25, clocks repeat 01:00–02:00):
+    // 2026-10-24T22:45Z is 01:45 IDT (105m); 2026-10-24T23:30Z is 01:30 IST (90m -> endMinutes < startMinutes).
+    // The guard must preserve the true 45m UTC duration (01:45–02:30), blocking 01:45 and 02:30 while allowing 02:45.
+    const fallBackDate = '2026-10-25';
+    const slotOn = (date: string, start: string, end: string) => ({
+      localStartDate: `${date}T${start}:00`,
+      localEndDate: `${date}T${end}:00`,
+      bookable: true,
+    });
+    listWixAvailability.mockImplementation(async ({ serviceId }: { serviceId: string }) => ({
+      timeSlots:
+        serviceId === WIX_SERVICE_IDS['pkg-captain-60']
+          ? [slotOn(fallBackDate, '01:45', '02:45'), slotOn(fallBackDate, '02:30', '03:30'), slotOn(fallBackDate, '02:45', '03:45')]
+          : [],
+      timeZone: 'Asia/Jerusalem',
+    }));
+    listConfirmedWixBookingIntervals.mockResolvedValue([
+      {
+        bookingId: 'dst-fallback-booking',
+        serviceId: WIX_SERVICE_IDS['pkg-captain-60'],
+        resourceId: 'simulator-resource',
+        startDate: '2026-10-24T22:45:00.000Z',
+        endDate: '2026-10-24T23:30:00.000Z',
+      },
+    ]);
+
+    const fallBackSlots = await getWixCapacityPreservingSlots(fallBackDate, 'pkg-captain-60');
+    expect(fallBackSlots.map((slot) => slot.startTime)).toEqual(['02:45']);
+    expect(fallBackSlots[0]?.available).toBe(true);
+
+    // Spring-forward (2027-03-26, 02:00 IST jumps to 03:00 IDT):
+    // 2027-03-25T23:30Z is 01:30 IST (90m); 2027-03-26T00:30Z is 03:30 IDT (210m).
+    // 03:30 lacks the 15m clearance after 03:30; 03:45 is preserved.
+    const springForwardDate = '2027-03-26';
+    listWixAvailability.mockImplementation(async ({ serviceId }: { serviceId: string }) => ({
+      timeSlots:
+        serviceId === WIX_SERVICE_IDS['pkg-captain-60']
+          ? [slotOn(springForwardDate, '03:30', '04:30'), slotOn(springForwardDate, '03:45', '04:45')]
+          : [],
+      timeZone: 'Asia/Jerusalem',
+    }));
+    listConfirmedWixBookingIntervals.mockResolvedValue([
+      {
+        bookingId: 'dst-spring-forward-booking',
+        serviceId: WIX_SERVICE_IDS['pkg-captain-60'],
+        resourceId: 'simulator-resource',
+        startDate: '2027-03-25T23:30:00.000Z',
+        endDate: '2027-03-26T00:30:00.000Z',
+      },
+    ]);
+
+    const springSlots = await getWixCapacityPreservingSlots(springForwardDate, 'pkg-captain-60');
+    expect(springSlots.map((slot) => slot.startTime)).toEqual(['03:45']);
+    expect(springSlots[0]?.available).toBe(true);
   });
 });

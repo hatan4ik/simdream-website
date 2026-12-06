@@ -348,4 +348,126 @@ describe('Google reviews cache (stored snapshot)', () => {
     expect(empty.source).toMatch(/refused/);
     vi.useRealTimers();
   });
+
+  it('redacts API key from network rejections so ?key=SECRET never leaks to console.warn', async () => {
+    const secretKey = 'SUPER_SECRET_PLACES_KEY_999';
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fetchSpy = vi
+      .fn()
+      .mockRejectedValue(
+        new TypeError(`fetch failed for https://maps.googleapis.com/maps/api/place/details/json?key=${secretKey}`)
+      );
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const { getCachedGoogleReviews } = await loadCache(secretKey);
+    const snapshot = await getCachedGoogleReviews('en');
+
+    expect(snapshot.totalReviewsCount).toBe(0);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    const logged = warnSpy.mock.calls.flat().map(String).join(' ');
+    expect(logged).not.toContain(secretKey);
+    expect(logged).toContain('Google Places request failed.');
+  });
+
+  it('backs off for 5 minutes after a live error so outages do not hammer Google, then retries', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.useFakeTimers({ now: new Date('2026-11-09T09:00:00Z') });
+    const fetchSpy = vi.fn().mockResolvedValue(new Response('outage', { status: 503 }));
+    vi.stubGlobal('fetch', fetchSpy);
+    const { getCachedGoogleReviews } = await loadCache();
+
+    await getCachedGoogleReviews('en');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // Within 5 minutes: served from backoff without calling Google again.
+    vi.advanceTimersByTime(4 * 60_000);
+    await getCachedGoogleReviews('en');
+    await getCachedGoogleReviews('he');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // After 5 minutes: retries Google once.
+    vi.advanceTimersByTime(60_000 + 1);
+    await getCachedGoogleReviews('en');
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('leaves the window unsealed when translationsComplete is false and retries after backoff', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.useFakeTimers({ now: new Date('2026-11-09T09:00:00Z') });
+    let failTranslations = true;
+    const fetchSpy = googleFetch(LEGACY_ORIGINALS, (body) => {
+      if (failTranslations) {
+        return new Response(JSON.stringify({ error: { code: 403, status: 'PERMISSION_DENIED', message: 'disabled' } }), {
+          status: 403,
+        });
+      }
+      const translations = body.q.map((text) => ({ translatedText: `[${body.target}] ${text}`, detectedSourceLanguage: 'iw' }));
+      return new Response(JSON.stringify({ data: { translations } }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    const { getCachedGoogleReviews } = await loadCache();
+
+    const first = await getCachedGoogleReviews('en');
+    expect(first.totalReviewsCount).toBe(127);
+    expect(first.source).toMatch(/originals only/);
+    const callsAfterFirst = fetchSpy.mock.calls.length;
+
+    // During 5-min backoff: serves originals without retrying.
+    vi.advanceTimersByTime(2 * 60_000);
+    await getCachedGoogleReviews('en');
+    expect(fetchSpy).toHaveBeenCalledTimes(callsAfterFirst);
+
+    // After 5-min backoff: retries and seals the window with translations.
+    failTranslations = false;
+    vi.advanceTimersByTime(3 * 60_000 + 1);
+    const retried = await getCachedGoogleReviews('en');
+    expect(retried.source).toMatch(/Cloud Translation/);
+    const callsAfterSealed = fetchSpy.mock.calls.length;
+
+    // Now sealed: stays cached for the rest of the window.
+    vi.advanceTimersByTime(10 * 60_000);
+    await getCachedGoogleReviews('en');
+    expect(fetchSpy).toHaveBeenCalledTimes(callsAfterSealed);
+    vi.useRealTimers();
+  });
+
+  it('guards boundary refresh against concurrent stampede by serving the previous window during cooldown', async () => {
+    vi.useFakeTimers({ now: new Date('2026-11-09T09:00:00Z') });
+    const baseFetch = googleFetch();
+    let releaseBoundaryFetch: (() => void) | null = null;
+    let placesCalls = 0;
+    const fetchSpy = vi.fn().mockImplementation((input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/place/details/json')) {
+        placesCalls += 1;
+        if (placesCalls === 2) {
+          return new Promise<Response>((resolve) => {
+            releaseBoundaryFetch = () => resolve(baseFetch(input, init));
+          });
+        }
+      }
+      return baseFetch(input, init);
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    const { getCachedGoogleReviews } = await loadCache();
+
+    // Populate 06:00 window
+    await getCachedGoogleReviews('en');
+    expect(placesCalls).toBe(1);
+
+    // Cross into 17:00 window with two concurrent visitors
+    vi.setSystemTime(new Date('2026-11-09T15:00:00Z'));
+    const firstBoundaryReq = getCachedGoogleReviews('en');
+    const secondConcurrent = await getCachedGoogleReviews('en');
+
+    // Second concurrent visitor immediately got the previous window without triggering a 2nd Places call
+    expect(placesCalls).toBe(1 + 1);
+    expect(secondConcurrent.source).toMatch(/2026-11-09T06 Israel window/);
+
+    releaseBoundaryFetch!();
+    const refreshed = await firstBoundaryReq;
+    expect(refreshed.source).toMatch(/2026-11-09T17 Israel window/);
+    vi.useRealTimers();
+  });
 });

@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
-import { proxy } from '@/proxy';
+import { config as proxyConfig, proxy } from '@/proxy';
+import * as apiCatchAll from '@/app/api/[...slug]/route';
 
 const REQUEST_LANGUAGE_HEADER = 'x-simdream-locale';
 
@@ -49,10 +50,13 @@ describe('proxy locale rewriting, CSP, and preview indexing headers', () => {
     expect(prodRes.headers.get('x-robots-tag')).toBeNull();
   });
 
-  it('never rewrites /en/api/* onto /api/* and emits strict script-src CSP on pages', async () => {
+  it('returns JSON 404 for /{lang}/api/* without rewriting onto /api/* and emits strict script-src CSP on pages', async () => {
     const apiRes = await proxy(new NextRequest('https://simdream.co.il/en/api/my-bookings'));
+    expect(apiRes.status).toBe(404);
+    expect(apiRes.headers.get('cache-control')).toBe('no-store');
     expect(apiRes.headers.get('x-middleware-rewrite')).toBeNull();
-    expect(apiRes.headers.get('content-security-policy')).toBeNull();
+    expect(await apiRes.json()).toEqual({ error: 'Not found.' });
+    expect(proxyConfig.matcher[0].source).not.toContain('(?:en|ru|fr|ar|es|de)/api');
 
     const forged = new NextRequest('https://simdream.co.il/book', {
       headers: { 'x-simdream-locale': 'ru', 'x-simdream-locale-mark': 'fake-mark' },
@@ -60,5 +64,14 @@ describe('proxy locale rewriting, CSP, and preview indexing headers', () => {
     const pageRes = await proxy(forged);
     expect(pageRes.headers.get('content-security-policy')).toContain("script-src 'self'");
     expect(pageRes.headers.get('content-security-policy')).not.toContain("'unsafe-eval'");
+  });
+
+  it('returns JSON 404 with no-store from the /api/[...slug] catch-all route for every HTTP method', async () => {
+    for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const) {
+      const response = apiCatchAll[method]();
+      expect(response.status).toBe(404);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.json()).toEqual({ error: 'Not found.' });
+    }
   });
 });

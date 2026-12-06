@@ -58,14 +58,31 @@ describe('POST /api/wix/bookings/checkout validation and guards', () => {
     ).toBe(400);
   });
 
-  it('wixBookingCheckoutSchema rejects more than 2 mission add-ons', () => {
+  it('wixBookingCheckoutSchema rejects more than 2 mission add-ons with the 2-upgrade cap message', () => {
+    const allowed = wixBookingCheckoutSchema.safeParse({
+      packageId: 'pkg-captain-60',
+      bookingDate: '2027-01-18',
+      startTime: '10:00',
+      addonIds: ['addon-cold-dark', 'addon-xwind-ifr', 'addon-extra-seat'],
+    });
+    expect(allowed.success).toBe(true);
+
     const parsed = wixBookingCheckoutSchema.safeParse({
       packageId: 'pkg-captain-60',
       bookingDate: '2027-01-18',
       startTime: '10:00',
-      addonIds: ['addon-cold-dark', 'addon-ifr-metar', 'addon-extreme-airports'],
+      addonIds: ['addon-cold-dark', 'addon-xwind-ifr', 'addon-extreme-airports'],
     });
     expect(parsed.success).toBe(false);
+    if (parsed.success) throw new Error('expected 3 mission add-ons to fail');
+    expect(parsed.error.issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: ['addonIds'],
+          message: expect.stringMatching(/at most 2 mission upgrades/i),
+        }),
+      ])
+    );
   });
 
   it('resolveWixBookingCheckout rejects pkg-promo-45 on Wed-Sat before making any Wix network call', async () => {

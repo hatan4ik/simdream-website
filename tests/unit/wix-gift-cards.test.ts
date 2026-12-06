@@ -7,9 +7,12 @@ import {
   WIX_GIFT_CARD_VARIANT_IDS,
   createWixGiftCardCheckout,
   listWixGiftCardProducts,
+  reconcileGiftCardProduct,
   resetWixGiftCardProductsCacheForTests,
   resolveWixGiftCardVariant,
 } from '@/lib/wix/gift-cards';
+import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
+import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import * as clientModule from '@/lib/wix/client';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
 
@@ -539,6 +542,82 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       variantId: 'right-v',
     });
     expect(spy).toHaveBeenCalledTimes(3);
+  });
+
+  it('reconcileGiftCardProduct catches missing 850 ILS gift certificate variant and passes when present', () => {
+    const baseVariants = [
+      ...GIFT_CARD_DESIGNS.map((design) => ({
+        id: design.wixVariantId,
+        price: { amount: String(design.amountIls) },
+      })),
+      { id: WIX_GIFT_CARD_VARIANT_IDS[450]!, price: { amount: '450' } },
+      { id: WIX_GIFT_CARD_VARIANT_IDS[690]!, price: { amount: '690' } },
+      { id: WIX_GIFT_CARD_VARIANT_IDS[1590]!, price: { amount: '1590' } },
+    ];
+
+    const missing850 = reconcileGiftCardProduct([
+      { id: WIX_GIFT_CARD_PRODUCT_ID, name: 'SimDream Gift Card', presetVariants: baseVariants },
+    ]);
+    expect(missing850).toEqual([
+      {
+        designId: 'pkg-ultimate-90',
+        amountIls: 850,
+        field: 'variant_missing',
+        expected: 'preset:850',
+        actual: 'missing',
+      },
+    ]);
+
+    const with850 = reconcileGiftCardProduct([
+      {
+        id: WIX_GIFT_CARD_PRODUCT_ID,
+        name: 'SimDream Gift Card',
+        presetVariants: [...baseVariants, { id: 'live-850-uuid', price: { amount: '850' } }],
+      },
+    ]);
+    expect(with850).toEqual([]);
+  });
+
+  it('passes timeout signal to cart prefill PATCH and timeoutMs to get-checkout-url', async () => {
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
+    const wixPostSpy = vi
+      .spyOn(clientModule, 'wixPost')
+      .mockResolvedValueOnce({ giftCardProducts: [] })
+      .mockResolvedValueOnce({ cart: { id: 'cart-timeout-check' } })
+      .mockResolvedValueOnce({
+        checkoutUrl: 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/checkout?checkoutId=cart-timeout-check',
+      });
+    const fetchWithAuthMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 400, text: async () => 'retry' })
+      .mockResolvedValueOnce({ ok: true });
+    const mockClient = {
+      fetchWithAuth: fetchWithAuthMock,
+    } as unknown as ReturnType<typeof clientModule.createWixClient>;
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue(mockClient);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await createWixGiftCardCheckout({
+      amountIls: 500,
+      giftCardDesignId: 'sunset',
+      recipientName: 'Aviad Stern',
+      recipientEmail: 'aviad@example.com',
+      senderName: 'Danielle Cohen',
+      senderEmail: 'danielle@example.com',
+      senderPhone: '+972541234567',
+      senderBirthDate: '1990-05-15',
+    });
+
+    expect(timeoutSpy).toHaveBeenCalledWith(UPSTREAM_READ_TIMEOUT_MS);
+    expect(fetchWithAuthMock).toHaveBeenCalledTimes(2);
+    for (const call of fetchWithAuthMock.mock.calls) {
+      expect((call[1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
+    }
+    expect(wixPostSpy).toHaveBeenLastCalledWith(
+      'https://www.wixapis.com/ecom/v2/carts/cart-timeout-check/get-checkout-url',
+      {},
+      { client: mockClient, timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
+    );
   });
 });
 

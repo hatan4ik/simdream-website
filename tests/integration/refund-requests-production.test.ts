@@ -96,10 +96,10 @@ describe('email delivery in production', () => {
     const second = await post(body);
 
     expect(first.status).toBe(201);
-    expect(first.body).toMatchObject({ acknowledged: true, duplicate: false });
+    expect(first.body).toMatchObject({ acknowledged: false, duplicate: false });
     expect(String(first.body.reference)).toMatch(/^RF-[A-HJ-NP-Z2-9]{6}$/);
     expect(second.status).toBe(201);
     expect(second.body).toMatchObject({ reference: first.body.reference, duplicate: true });
-    expect(sent.map((mail) => mail.to).sort()).toEqual(['dana@pilots.test', 'desk@simdream.co.il']);
+    expect(sent.map((mail) => mail.to)).toEqual(['desk@simdream.co.il']);
   });
 });

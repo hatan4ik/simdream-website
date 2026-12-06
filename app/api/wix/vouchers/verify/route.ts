@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { shouldUseSharedRateLimit } from '@/lib/security/client-address';
+import { rateLimitClientAddress } from '@/lib/security/rate-limit';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { throttleWixCheckoutStart, throttleWixSubject, wixCheckoutThrottledResponse } from '@/lib/wix/checkout-start-throttle';
 import { verifyWixVoucherOrCouponCode, WixVoucherVerifyUnavailableError } from '@/lib/wix/voucher-verify-server';
@@ -38,7 +40,13 @@ export async function POST(request: Request) {
   if (!throttle.allowed) {
     return wixCheckoutThrottledResponse(throttle, 'Too many verification attempts. Please wait and try again.');
   }
-  const codeThrottle = await throttleWixSubject('wix-voucher-verify-code', parsed.data.code.trim().toUpperCase(), 20);
+  const client = rateLimitClientAddress(request);
+  const normalizedCode = parsed.data.code.trim().toUpperCase();
+  const codeThrottle = await throttleWixSubject(
+    'wix-voucher-verify-code',
+    `${client}:${normalizedCode}`,
+    shouldUseSharedRateLimit(client) ? 120 : 20
+  );
   if (!codeThrottle.allowed) {
     return wixCheckoutThrottledResponse(codeThrottle, 'Too many verification attempts. Please wait and try again.');
   }

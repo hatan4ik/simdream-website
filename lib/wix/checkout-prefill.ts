@@ -79,7 +79,8 @@ export function splitWixContactName(fullName: string, requireLastName = false): 
 export async function patchWixCartCustomerInfo(
   fetchWithAuth: WixFetchWithAuth,
   cartId: string,
-  customerInfo: WixCustomerPrefill
+  customerInfo: WixCustomerPrefill,
+  timeoutMs?: number
 ): Promise<Response> {
   const birthDate = validIsoBirthDate(customerInfo.birthDate);
   const baseCart = {
@@ -110,6 +111,7 @@ export async function patchWixCartCustomerInfo(
       // Cart V2 requires the ID both in the URL and the partial cart payload.
       // Do not pass a contact ID: Wix resolves or creates the matching contact from cart context.
       body: JSON.stringify({ cart: cartPayload }),
+      ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     });
 
   if (!birthDate) {

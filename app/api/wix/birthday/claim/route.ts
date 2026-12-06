@@ -54,7 +54,8 @@ export async function POST(request: Request) {
       },
       { headers: NO_STORE }
     );
-  } catch {
+  } catch (error) {
+    console.error('Wix birthday claim failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json({ error: 'Birthday pricing is temporarily unavailable.' }, { status: 503, headers: NO_STORE });
   }
 }

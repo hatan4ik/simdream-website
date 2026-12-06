@@ -62,5 +62,12 @@ export const queryBlogPostsResponseSchema = z
   .object({
     posts: z.array(wixBlogPostSchema).default([]),
     totalCount: z.number().optional(),
+    pagingMetadata: z
+      .object({
+        cursors: z.object({ next: z.string().nullable().optional() }).loose().optional(),
+        hasNext: z.boolean().optional(),
+      })
+      .loose()
+      .optional(),
   })
   .loose();

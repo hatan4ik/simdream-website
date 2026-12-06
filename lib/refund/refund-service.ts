@@ -52,6 +52,13 @@ export class RefundUnavailableError extends Error {
   }
 }
 
+export class RefundInProgressError extends Error {
+  constructor() {
+    super('This refund request is already being processed.');
+    this.name = 'RefundInProgressError';
+  }
+}
+
 export interface RefundReceipt {
   reference: string;
   receivedAt: string;
@@ -107,6 +114,7 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
   const existing = recentByDedupeKey.get(dedupeKey);
   if (existing) {
     if (existing.expiresAtMs > nowMs) {
+      if (existing.status === 'pending') throw new RefundInProgressError();
       return { ...existing.receipt, duplicate: true, acknowledged: false };
     }
     recentByDedupeKey.delete(dedupeKey);
@@ -184,6 +192,6 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
   }
 
   entry.status = 'done';
-  const acknowledged = await sendRefundAcknowledgement(stored);
+  const acknowledged = stored.verification === 'verified' ? await sendRefundAcknowledgement(stored) : false;
   return { ...receipt, duplicate: false, acknowledged };
 }

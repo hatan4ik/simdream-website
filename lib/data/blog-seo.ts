@@ -48,9 +48,23 @@ export function resetBlogSeoCacheForTests(): void {
   cachedSeoData = null;
 }
 
+interface CloudflareAssetsBinding {
+  fetch(input: string | URL | Request): Promise<Response>;
+}
+
+function getCloudflareAssetsBinding(): CloudflareAssetsBinding | null {
+  const ctx = (globalThis as Record<symbol, unknown>)[Symbol.for('__cloudflare-context__')] as
+    | { env?: { ASSETS?: CloudflareAssetsBinding } }
+    | undefined;
+  const assets = ctx?.env?.ASSETS;
+  return assets && typeof assets.fetch === 'function' ? assets : null;
+}
+
 function publicAssetsOrigin(): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, '');
-  if (configured && /^https?:\/\//i.test(configured)) return configured;
+  for (const candidate of [process.env.NEXT_PUBLIC_APP_URL, process.env.OPEN_NEXT_ORIGIN]) {
+    const trimmed = candidate?.trim().replace(/\/$/, '');
+    if (trimmed && /^https?:\/\//i.test(trimmed)) return trimmed;
+  }
   return FACILITY_INFO.primaryDomain;
 }
 
@@ -78,7 +92,25 @@ export async function loadBlogSeoData(): Promise<CompactSeoByTid | null> {
     cachedSeoData = parsed;
     return parsed;
   } catch {
-    // Worker runtime without local public/ filesystem access: fetch from static assets.
+    // Worker runtime without local public/ filesystem access: fall through to ASSETS or HTTP.
+  }
+
+  const assets = getCloudflareAssetsBinding();
+  if (assets) {
+    try {
+      const res = await assets.fetch('https://assets.local/data/blog-seo.json');
+      if (res.ok) {
+        const parsed = (await res.json()) as CompactSeoByTid;
+        cachedSeoData = parsed;
+        return parsed;
+      }
+      console.warn(`[blog-seo] Cloudflare ASSETS returned HTTP ${res.status} for /data/blog-seo.json`);
+    } catch (error) {
+      console.warn(
+        '[blog-seo] Cloudflare ASSETS read failed for /data/blog-seo.json:',
+        error instanceof Error ? error.message : 'unknown'
+      );
+    }
   }
 
   try {
@@ -86,11 +118,18 @@ export async function loadBlogSeoData(): Promise<CompactSeoByTid | null> {
       cache: 'force-cache',
       signal: AbortSignal.timeout(3000),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn(`[blog-seo] HTTP asset fallback returned HTTP ${res.status} for /data/blog-seo.json`);
+      return null;
+    }
     const parsed = (await res.json()) as CompactSeoByTid;
     cachedSeoData = parsed;
     return parsed;
-  } catch {
+  } catch (error) {
+    console.warn(
+      '[blog-seo] HTTP asset fallback failed for /data/blog-seo.json:',
+      error instanceof Error ? error.message : 'unknown'
+    );
     return null;
   }
 }

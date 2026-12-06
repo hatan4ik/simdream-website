@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { CheckoutError } from '@/lib/booking/checkout-error';
-import { giftCertificateAmount, giftCertificatePackageById } from '@/lib/catalog/gift-voucher-packages';
+import {
+  GIFT_CERTIFICATE_PACKAGE_IDS,
+  giftCertificateAmount,
+  giftCertificatePackageById,
+} from '@/lib/catalog/gift-voucher-packages';
 import { GIFT_CARD_DESIGNS, getGiftCardDesign, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
 import {
   WIX_CART_V2_URL,
@@ -244,7 +248,8 @@ export async function createWixGiftCardCheckout(
         email: input.senderEmail.trim(),
         phone: senderPhone,
         birthDate: input.senderBirthDate,
-      }
+      },
+      UPSTREAM_READ_TIMEOUT_MS
     );
     if (!patchResponse.ok) {
       const detail = await patchResponse.text().catch(() => '');
@@ -257,7 +262,7 @@ export async function createWixGiftCardCheckout(
   const checkoutResponse = await wixPost<WixCheckoutUrlResponse>(
     wixCartUrl(cartId, 'get-checkout-url'),
     {},
-    { client }
+    { client, timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
   );
   const checkoutUrl = checkoutResponse.checkoutUrl;
   let hasSecureCheckoutUrl = false;
@@ -291,8 +296,8 @@ export interface GiftCardVariantMismatch {
 
 /**
  * Verifies that the live Wix Gift Card product exists and carries all 7
- * signature design preset variants (50, 100, 200, 300, 500, 700, 1000 ILS)
- * with their canonical Wix variant UUIDs.
+ * signature design preset variants (50–1000 ILS) plus every public gift
+ * certificate package amount (450, 690, 850, 1590 ILS).
  */
 export function reconcileGiftCardProduct(
   products: readonly WixGiftCardProduct[]
@@ -313,40 +318,56 @@ export function reconcileGiftCardProduct(
   }
 
   const mismatches: GiftCardVariantMismatch[] = [];
-  for (const design of GIFT_CARD_DESIGNS) {
-    const byId = product.presetVariants.find((variant) => variant.id === design.wixVariantId);
+  const requiredVariants: Array<{ label: string; amountIls: number; expectedVariantId: string | null }> = [
+    ...GIFT_CARD_DESIGNS.map((design) => ({
+      label: design.id,
+      amountIls: design.amountIls,
+      expectedVariantId: design.wixVariantId,
+    })),
+    ...GIFT_CERTIFICATE_PACKAGE_IDS.flatMap((packageId) => {
+      const pkg = giftCertificatePackageById(packageId);
+      if (!pkg) return [];
+      const amountIls = giftCertificateAmount(pkg);
+      return [{ label: packageId, amountIls, expectedVariantId: wixGiftCardVariantIdFor(amountIls) }];
+    }),
+  ];
+
+  for (const spec of requiredVariants) {
+    const byId = spec.expectedVariantId
+      ? product.presetVariants.find((variant) => variant.id === spec.expectedVariantId)
+      : undefined;
     const byAmount = product.presetVariants.find(
-      (variant) => Number(variant.price.amount) === design.amountIls
+      (variant) => Number(variant.price.amount) === spec.amountIls
     );
     const matched = byId ?? byAmount;
 
     if (!matched) {
       mismatches.push({
-        designId: design.id,
-        amountIls: design.amountIls,
+        designId: spec.label,
+        amountIls: spec.amountIls,
         field: 'variant_missing',
-        expected: design.wixVariantId,
+        expected: spec.expectedVariantId ?? `preset:${spec.amountIls}`,
         actual: 'missing',
       });
       continue;
     }
 
-    if (matched.id !== design.wixVariantId) {
+    if (spec.expectedVariantId && matched.id !== spec.expectedVariantId) {
       mismatches.push({
-        designId: design.id,
-        amountIls: design.amountIls,
+        designId: spec.label,
+        amountIls: spec.amountIls,
         field: 'variant_id',
-        expected: design.wixVariantId,
+        expected: spec.expectedVariantId,
         actual: matched.id,
       });
     }
 
-    if (Number(matched.price.amount) !== design.amountIls) {
+    if (Number(matched.price.amount) !== spec.amountIls) {
       mismatches.push({
-        designId: design.id,
-        amountIls: design.amountIls,
+        designId: spec.label,
+        amountIls: spec.amountIls,
         field: 'price',
-        expected: String(design.amountIls),
+        expected: String(spec.amountIls),
         actual: matched.price.amount,
       });
     }

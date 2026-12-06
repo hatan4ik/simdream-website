@@ -191,7 +191,7 @@ Before advertising this offer or connecting live payments, execute and record ea
 | Day with a 09:00-10:00 booking: book 90 minutes at 10:15 from the site, with and without a claim | the calendar offers 10:15, the booking is priced and checkout completes |
 | Off-grid start (on a day with no booking, 5 minutes after a grid departure, booked straight through Wix Create Booking), with and without a claim | booking cannot be priced (`off-grid-departure`); it never reaches payment; afterwards the refused booking no longer holds the Wix slot: Wix availability offers the off-grid start and the grid departure it overlaps again, without a staff action. If the slot stays held, record for how long, because an unpriceable booking then blocks real customers |
 | Birthday price with a native Gift Card | gift-card credit applies to the reduced balance |
-| Birthday price with a promo coupon | UI refuses combination; Wix service coupon scope must also prevent it |
+| Birthday price with a promo coupon | UI refuses combination; register the eCommerce Validations SPI (`https://<current-staging-host>/api/wix/ecom-validations`, Wix appends `/v1/get-validation-violations`) on the same Custom App to block stacking server-side at Wix Hosted Checkout |
 | Non-birthday normal booking | original price, duration and email service name unchanged |
 
 Run `npm run wix:smoke`, `npm run wix:readiness`, and the local test suite before this manual matrix. Inspect the Wix

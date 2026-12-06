@@ -239,4 +239,79 @@ describe('blog-seo.json registry & short canonical URLs', () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it('prefers Cloudflare ASSETS binding over HTTP fallback and logs warnings on fallback errors', async () => {
+    vi.resetModules();
+    vi.doMock('node:fs/promises', () => ({
+      readFile: vi.fn().mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })),
+    }));
+    const cfSymbol = Symbol.for('__cloudflare-context__');
+    const assetsFetch = vi.fn().mockImplementation(async (url: string) => {
+      if (url === 'https://assets.local/data/blog-posts.json') {
+        return new Response(
+          JSON.stringify([
+            {
+              id: 'cf-1',
+              slug: 'cf-post',
+              title: 'CF Post',
+              excerpt: 'CF Excerpt',
+              coverImage: 'https://static.wixstatic.com/media/test.webp',
+              datePublished: '2026-11-01',
+              readingTimeMinutes: 3,
+              category: 'aviation_knowledge',
+              ctaTarget: 'general_booking',
+              contentNodes: [],
+            },
+          ]),
+          { status: 200 }
+        );
+      }
+      if (url === 'https://assets.local/data/blog-seo.json') {
+        return new Response(
+          JSON.stringify({
+            'cf-tid': { he: ['t', 'd'], en: ['t', 'd'], ru: ['t', 'd'], fr: ['t', 'd'], es: ['t', 'd'], ar: ['t', 'd'], de: ['t', 'd'] },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response('not found', { status: 404 });
+    });
+    (globalThis as Record<symbol, unknown>)[cfSymbol] = { env: { ASSETS: { fetch: assetsFetch } } };
+    const httpFetch = vi.fn();
+    vi.stubGlobal('fetch', httpFetch);
+
+    try {
+      const blogPosts = await import('@/lib/data/blog-posts');
+      const blogSeo = await import('@/lib/data/blog-seo');
+      blogPosts.resetBlogPostsCacheForTests();
+      blogSeo.resetBlogSeoCacheForTests();
+
+      const posts = await blogPosts.loadBlogPosts();
+      const seo = await blogSeo.loadBlogSeoData();
+
+      expect(posts).toHaveLength(1);
+      expect(posts[0]?.id).toBe('cf-1');
+      expect(seo).toHaveProperty('cf-tid');
+      expect(assetsFetch).toHaveBeenCalledWith('https://assets.local/data/blog-posts.json');
+      expect(assetsFetch).toHaveBeenCalledWith('https://assets.local/data/blog-seo.json');
+      expect(httpFetch).not.toHaveBeenCalled();
+
+      // Verify warning log when ASSETS and HTTP both fail
+      blogPosts.resetBlogPostsCacheForTests();
+      blogSeo.resetBlogSeoCacheForTests();
+      delete (globalThis as Record<symbol, unknown>)[cfSymbol];
+      httpFetch.mockRejectedValue(new Error('network down'));
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      expect(await blogPosts.loadBlogPosts()).toEqual([]);
+      expect(await blogSeo.loadBlogSeoData()).toBeNull();
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[blog-posts]'), 'network down');
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[blog-seo]'), 'network down');
+    } finally {
+      delete (globalThis as Record<symbol, unknown>)[cfSymbol];
+      vi.doUnmock('node:fs/promises');
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
 });

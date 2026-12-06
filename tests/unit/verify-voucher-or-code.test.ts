@@ -20,6 +20,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   resetManagedWixAppAuthForTests();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -214,6 +215,119 @@ describe('verifyWixVoucherOrCouponCode (read-only server verifier)', () => {
     });
     expect(tokenCount).toBe(2);
   });
+
+  it('paginates across multi-page Wix coupon catalogs using offset', async () => {
+    stubManagedAppEnv();
+    const offsets: number[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url === OAUTH_TOKEN_URL) return Response.json({ access_token: 'app-token-pages', expires_in: 14400 });
+        if (url === GIFT_CARDS_SEARCH_URL) return Response.json({ giftCards: [] });
+        if (url === COUPONS_QUERY_URL) {
+          const parsed = JSON.parse(String(init?.body ?? '{}')) as { query?: { paging?: { offset?: number } } };
+          const offset = parsed.query?.paging?.offset ?? 0;
+          offsets.push(offset);
+          if (offset === 0) {
+            const page1 = Array.from({ length: 100 }, (_, i) => ({
+              specification: { code: `OTHER-${i}`, percentOffRate: 5, active: true },
+              expired: false,
+            }));
+            return Response.json({ coupons: page1, totalResults: 102 });
+          }
+          return Response.json({
+            coupons: [
+              { specification: { code: 'PAGE2-COUPON', percentOffRate: 30, active: true }, expired: false },
+              { specification: { code: 'PAGE2-EXTRA', moneyOffAmount: 50, active: true }, expired: false },
+            ],
+            totalResults: 102,
+          });
+        }
+        return new Response('Not found', { status: 404 });
+      })
+    );
+
+    await expect(verifyWixVoucherOrCouponCode('page2-coupon')).resolves.toMatchObject({
+      kind: 'wix-coupon',
+      code: 'PAGE2-COUPON',
+      percentageOff: 30,
+      isActive: true,
+    });
+    expect(offsets).toEqual([0, 100]);
+  });
+
+  it('caches coupon catalog for 60s, refreshes on expiry, and invalidates on authEpoch bump', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T10:00:00.000Z') });
+    stubManagedAppEnv();
+    let couponFetches = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === OAUTH_TOKEN_URL) return Response.json({ access_token: 'app-token-cache', expires_in: 14400 });
+        if (url === GIFT_CARDS_SEARCH_URL) return Response.json({ giftCards: [] });
+        if (url === COUPONS_QUERY_URL) {
+          couponFetches += 1;
+          return Response.json({
+            coupons: [{ specification: { code: 'CACHED-10', percentOffRate: 10, active: true }, expired: false }],
+            totalResults: 1,
+          });
+        }
+        return new Response('Not found', { status: 404 });
+      })
+    );
+
+    // 1. Cold fetch
+    await expect(verifyWixVoucherOrCouponCode('CACHED-10', new Date())).resolves.toMatchObject({ code: 'CACHED-10' });
+    expect(couponFetches).toBe(1);
+
+    // 2. Within 60s TTL -> cache hit (no second coupons fetch)
+    vi.setSystemTime(new Date('2026-12-01T10:00:30.000Z'));
+    await expect(verifyWixVoucherOrCouponCode('CACHED-10', new Date())).resolves.toMatchObject({ code: 'CACHED-10' });
+    expect(couponFetches).toBe(1);
+
+    // 3. Past 60s TTL -> cache expired and refetched
+    vi.setSystemTime(new Date('2026-12-01T10:01:05.000Z'));
+    await expect(verifyWixVoucherOrCouponCode('CACHED-10', new Date())).resolves.toMatchObject({ code: 'CACHED-10' });
+    expect(couponFetches).toBe(2);
+
+    // 4. Auth epoch bump invalidates cache immediately even within TTL
+    vi.setSystemTime(new Date('2026-12-01T10:01:15.000Z'));
+    resetManagedWixAppAuthForTests();
+    await expect(verifyWixVoucherOrCouponCode('CACHED-10', new Date())).resolves.toMatchObject({ code: 'CACHED-10' });
+    expect(couponFetches).toBe(3);
+  });
+
+  it('falls back to a matching coupon when Gift Cards search returns 5xx, and rethrows when neither matches', async () => {
+    stubManagedAppEnv();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === OAUTH_TOKEN_URL) return Response.json({ access_token: 'app-token-5xx', expires_in: 14400 });
+        if (url === GIFT_CARDS_SEARCH_URL) return new Response('Upstream error', { status: 503 });
+        if (url === COUPONS_QUERY_URL) {
+          return Response.json({
+            coupons: [{ specification: { code: 'FALLBACK-20', percentOffRate: 20, active: true }, expired: false }],
+            totalResults: 1,
+          });
+        }
+        return new Response('Not found', { status: 404 });
+      })
+    );
+
+    await expect(verifyWixVoucherOrCouponCode('FALLBACK-20')).resolves.toMatchObject({
+      kind: 'wix-coupon',
+      code: 'FALLBACK-20',
+      percentageOff: 20,
+      isActive: true,
+    });
+    await expect(verifyWixVoucherOrCouponCode('NO-MATCH-CODE')).rejects.toMatchObject({
+      name: 'WixVoucherVerifyUnavailableError',
+      status: 503,
+    });
+  });
 });
 
 describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
@@ -263,6 +377,11 @@ describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
     }
     const throttled = await POST(makeReq({ code: '15-OFF' }));
     expect(throttled.status).toBe(429);
+
+    // Exhausting a promo code from IP A must not lock out IP B on the same public code.
+    const otherVisitor = await POST(makeReq({ code: '15-OFF' }, { 'x-forwarded-for': '203.0.113.42' }));
+    expect(otherVisitor.status).toBe(200);
+    expect(await otherVisitor.json()).toMatchObject({ kind: 'wix-coupon', code: '15-OFF', isActive: true });
   });
 
   it('answers 503 when Wix managed credentials are unavailable or an unexpected error occurs', async () => {

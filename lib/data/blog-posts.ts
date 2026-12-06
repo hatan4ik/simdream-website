@@ -20,9 +20,23 @@ export function resetBlogPostsCacheForTests(): void {
   cachedPosts = null;
 }
 
+interface CloudflareAssetsBinding {
+  fetch(input: string | URL | Request): Promise<Response>;
+}
+
+function getCloudflareAssetsBinding(): CloudflareAssetsBinding | null {
+  const ctx = (globalThis as Record<symbol, unknown>)[Symbol.for('__cloudflare-context__')] as
+    | { env?: { ASSETS?: CloudflareAssetsBinding } }
+    | undefined;
+  const assets = ctx?.env?.ASSETS;
+  return assets && typeof assets.fetch === 'function' ? assets : null;
+}
+
 function publicAssetsOrigin(): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/$/, '');
-  if (configured && /^https?:\/\//i.test(configured)) return configured;
+  for (const candidate of [process.env.NEXT_PUBLIC_APP_URL, process.env.OPEN_NEXT_ORIGIN]) {
+    const trimmed = candidate?.trim().replace(/\/$/, '');
+    if (trimmed && /^https?:\/\//i.test(trimmed)) return trimmed;
+  }
   return FACILITY_INFO.primaryDomain;
 }
 
@@ -37,7 +51,7 @@ function loadFromDiskSync(): readonly BlogPost[] {
   }
 }
 
-/** Loads the Hebrew fallback corpus from disk (Node/tests) or static assets (Wix Worker). */
+/** Loads the Hebrew fallback corpus from disk (Node/tests), Cloudflare ASSETS, or HTTP static assets. */
 export async function loadBlogPosts(): Promise<readonly BlogPost[]> {
   if (cachedPosts && cachedPosts.length > 0) return cachedPosts;
 
@@ -46,7 +60,25 @@ export async function loadBlogPosts(): Promise<readonly BlogPost[]> {
     cachedPosts = parsed;
     return parsed;
   } catch {
-    // Worker runtime without local public/ filesystem access: fetch from static assets.
+    // Worker runtime without local public/ filesystem access: fall through to ASSETS or HTTP.
+  }
+
+  const assets = getCloudflareAssetsBinding();
+  if (assets) {
+    try {
+      const res = await assets.fetch('https://assets.local/data/blog-posts.json');
+      if (res.ok) {
+        const parsed = (await res.json()) as BlogPost[];
+        cachedPosts = parsed;
+        return parsed;
+      }
+      console.warn(`[blog-posts] Cloudflare ASSETS returned HTTP ${res.status} for /data/blog-posts.json`);
+    } catch (error) {
+      console.warn(
+        '[blog-posts] Cloudflare ASSETS read failed for /data/blog-posts.json:',
+        error instanceof Error ? error.message : 'unknown'
+      );
+    }
   }
 
   try {
@@ -54,11 +86,18 @@ export async function loadBlogPosts(): Promise<readonly BlogPost[]> {
       cache: 'force-cache',
       signal: AbortSignal.timeout(3000),
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.warn(`[blog-posts] HTTP asset fallback returned HTTP ${res.status} for /data/blog-posts.json`);
+      return [];
+    }
     const parsed = (await res.json()) as BlogPost[];
     cachedPosts = parsed;
     return parsed;
-  } catch {
+  } catch (error) {
+    console.warn(
+      '[blog-posts] HTTP asset fallback failed for /data/blog-posts.json:',
+      error instanceof Error ? error.message : 'unknown'
+    );
     return [];
   }
 }

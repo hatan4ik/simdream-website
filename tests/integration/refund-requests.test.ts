@@ -165,7 +165,7 @@ describe('POST /api/refund-requests', () => {
 });
 
 describe('email', () => {
-  it('emails the desk (Reply-To the customer) and acknowledges the customer in their language', async () => {
+  it('emails the desk (Reply-To the customer) and does not relay third-party acknowledgement emails for unverified submissions', async () => {
     mockMail();
     await loadApp({ env: MAIL_ENV });
     const api = await routes();
@@ -173,29 +173,56 @@ describe('email', () => {
     const response = await api.post(submission({ language: 'fr', contactName: 'Zoé <b>Pilot</b>' }));
 
     expect(response.status).toBe(201);
-    expect(response.body.acknowledged).toBe(true);
+    expect(response.body.acknowledged).toBe(false);
     const staff = sent.find((mail) => mail.to === 'desk@simdream.co.il');
     const customer = sent.find((mail) => mail.to === 'dana@pilots.test');
     expect(staff?.replyTo).toBe('dana@pilots.test');
     expect(staff?.subject).toContain(String(response.body.reference));
     expect(staff?.html).toContain('Nothing has been refunded or changed');
     expect(staff?.html).not.toContain('<b>Pilot</b>');
-    expect(customer?.subject).toBe(`Votre demande de remboursement Sim Dream ${String(response.body.reference)}`);
-    expect(customer?.html).toContain('dir="ltr"');
+    expect(customer).toBeUndefined();
   });
 
-  it('writes Arabic and Hebrew acknowledgements right to left', async () => {
+  it('writes Arabic and Hebrew acknowledgements right to left for verified requests without emailing unverified callers', async () => {
     mockMail();
     await loadApp({ env: MAIL_ENV });
     const api = await routes();
     await api.post(submission({ language: 'ar', email: 'ar@pilots.test' }));
     await api.post(submission({ language: 'he', email: 'he@pilots.test' }));
+    expect(sent.filter((mail) => mail.to !== 'desk@simdream.co.il')).toEqual([]);
+
+    const { sendRefundAcknowledgement } = await import('@/lib/refund/refund-notify');
+    const verifiedBase = {
+      id: 'RF-VER123',
+      reference: 'RF-VER123',
+      clientRequestId: crypto.randomUUID(),
+      productKind: 'flight' as const,
+      reason: 'change_of_plans' as const,
+      orderReference: 'WIX-10234',
+      contactName: 'Dana Pilot',
+      phone: '+972501234567',
+      sessionDate: '2026-11-20',
+      sessionTime: '18:30',
+      verification: 'verified' as const,
+      verifiedOrderId: 'ord-1',
+      orderDate: '2026-11-01',
+      packageTitle: 'Captain 60',
+      message: null,
+      priority: 'normal' as const,
+      evaluation: {} as never,
+      status: 'new' as const,
+      submittedAt: '2026-11-01T08:00:00.000Z',
+      staffNotifiedAt: null,
+      customerAcknowledgedAt: null,
+    };
+    await sendRefundAcknowledgement({ ...verifiedBase, language: 'ar', email: 'ar@pilots.test' });
+    await sendRefundAcknowledgement({ ...verifiedBase, language: 'he', email: 'he@pilots.test' });
     for (const to of ['ar@pilots.test', 'he@pilots.test']) {
       expect(sent.find((mail) => mail.to === to)?.html).toContain('<div dir="rtl"');
     }
   });
 
-  it('still answers 201 when the acknowledgement fails, and says so', async () => {
+  it('answers 201 with acknowledged: false on unverified submissions even if customer mail would fail', async () => {
     mockMail({ customer: true });
     await loadApp({ env: MAIL_ENV });
     const api = await routes();

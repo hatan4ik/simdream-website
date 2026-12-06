@@ -1,0 +1,218 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SignJWT, exportSPKI, generateKeyPair } from 'jose';
+import {
+  BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION,
+  evaluateBirthdayCouponViolations,
+} from '@/lib/wix/birthday-coupon-validation';
+import { verifiedWixEcomValidationRequest } from '@/lib/wix/birthday-pricing-provider-auth';
+
+const CLAIM_FIELD_ID = '11111111-2222-4333-8444-555555555555';
+const PROVIDER_APP_ID = '66666666-7777-4888-9999-aaaaaaaaaaaa';
+const CLAIM_SECRET = 'birthday-pricing-secret-that-is-longer-than-thirty-two-bytes';
+
+async function setupSignedEnv() {
+  const { privateKey, publicKey } = await generateKeyPair('RS256');
+  const spkiPublicKey = await exportSPKI(publicKey);
+
+  vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED', 'true');
+  vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', CLAIM_FIELD_ID);
+  vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', CLAIM_SECRET);
+  vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID', PROVIDER_APP_ID);
+  vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY', spkiPublicKey);
+
+  const nowSec = Math.floor(Date.now() / 1_000);
+  const signRequest = (
+    request: Record<string, unknown>,
+    opts: { iss?: string; aud?: string; iat?: number; exp?: number } = {}
+  ) =>
+    new SignJWT({ data: { request } })
+      .setProtectedHeader({ alg: 'RS256' })
+      .setIssuer(opts.iss ?? 'wix.com')
+      .setAudience(opts.aud ?? PROVIDER_APP_ID)
+      .setIssuedAt(opts.iat ?? nowSec - 10)
+      .setExpirationTime(opts.exp ?? nowSec + 60)
+      .sign(privateKey);
+
+  return { privateKey, spkiPublicKey, nowSec, signRequest };
+}
+
+function postValidation(body: string) {
+  return new Request('https://simdream.co.il/api/wix/ecom-validations/v1/get-validation-violations', {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain' },
+    body,
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () => {
+  it('blocks birthday claim + Wix promo coupon with an ERROR violation across Cart and Checkout shapes', async () => {
+    const { signRequest } = await setupSignedEnv();
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-validation-violations/route');
+
+    const checkoutJwt = await signRequest({
+      sourceInfo: { source: 'CHECKOUT' },
+      validationInfo: {
+        lineItems: [
+          {
+            id: 'li-booking-1',
+            additionalFields: [{ id: CLAIM_FIELD_ID, value: 'signed-birthday-claim-token' }],
+          },
+        ],
+        appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }],
+      },
+    });
+
+    const response = await POST(postValidation(checkoutJwt));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect(await response.json()).toEqual({
+      violations: [
+        {
+          severity: 'ERROR',
+          target: { other: { name: 'OTHER_DEFAULT' } },
+          description: BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION,
+        },
+      ],
+    });
+
+    // Cart payload with catalogReference.options.customFields + coupons array
+    const cartJwt = await signRequest({
+      sourceInfo: { source: 'CART' },
+      validationInfo: {
+        lineItems: [
+          {
+            catalogReference: {
+              options: {
+                customFields: { [CLAIM_FIELD_ID]: 'signed-birthday-claim-token' },
+              },
+            },
+          },
+        ],
+        coupons: [{ id: 'cpn-1', code: 'PROMO10' }],
+      },
+    });
+    const cartRes = await POST(postValidation(cartJwt));
+    expect(cartRes.status).toBe(200);
+    expect(await cartRes.json()).toMatchObject({
+      violations: [{ severity: 'ERROR', target: { other: { name: 'OTHER_DEFAULT' } } }],
+    });
+
+    // bookingAdditionalFields + top-level coupon object
+    expect(
+      evaluateBirthdayCouponViolations(
+        {
+          validationInfo: {
+            lineItems: [{ bookingAdditionalFields: [{ id: CLAIM_FIELD_ID, value: 'claim-tok' }] }],
+            coupon: { code: '100-OFF' },
+          },
+        },
+        { claimFieldId: CLAIM_FIELD_ID }
+      ).violations
+    ).toHaveLength(1);
+  });
+
+  it('allows birthday claim + native Wix Gift Card with zero violations', async () => {
+    const { signRequest } = await setupSignedEnv();
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-validation-violations/route');
+
+    const jwt = await signRequest({
+      sourceInfo: { source: 'CHECKOUT' },
+      validationInfo: {
+        lineItems: [{ additionalFields: [{ id: CLAIM_FIELD_ID, value: 'signed-birthday-claim-token' }] }],
+        appliedDiscounts: [{ discountType: 'GIFT_CARD', giftCard: { code: '****K98D' } }],
+        paymentSummary: { giftCards: [{ giftCardId: 'gc-1', redeemAmount: { amount: '500' } }] },
+      },
+    });
+
+    const response = await POST(postValidation(jwt));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect(await response.json()).toEqual({ violations: [] });
+  });
+
+  it('allows a normal booking (no birthday claim) with a promo coupon and a birthday booking with no coupon', async () => {
+    const { signRequest } = await setupSignedEnv();
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-validation-violations/route');
+
+    const normalWithCouponJwt = await signRequest({
+      sourceInfo: { source: 'CHECKOUT' },
+      validationInfo: {
+        lineItems: [{ additionalFields: [{ id: 'other-field-id', value: 'notes' }] }],
+        appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }],
+      },
+    });
+    const res1 = await POST(postValidation(normalWithCouponJwt));
+    expect(res1.status).toBe(200);
+    expect(await res1.json()).toEqual({ violations: [] });
+
+    const birthdayOnlyJwt = await signRequest({
+      sourceInfo: { source: 'CART' },
+      validationInfo: {
+        lineItems: [{ additionalFields: [{ id: CLAIM_FIELD_ID, value: 'signed-birthday-claim-token' }] }],
+        appliedDiscounts: [],
+      },
+    });
+    const res2 = await POST(postValidation(birthdayOnlyJwt));
+    expect(res2.status).toBe(200);
+    expect(await res2.json()).toEqual({ violations: [] });
+  });
+
+  it('rejects unsigned, forged, wrong-audience, wrong-issuer, and expired JWTs with 401 and >64KiB with 413', async () => {
+    const { spkiPublicKey, nowSec, signRequest } = await setupSignedEnv();
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-validation-violations/route');
+    const payload = { validationInfo: { lineItems: [], appliedDiscounts: [] } };
+
+    // 1. Plain JSON (unsigned) -> 401
+    expect((await POST(postValidation(JSON.stringify(payload)))).status).toBe(401);
+
+    // 2. Expired JWT -> 401
+    const expired = await signRequest(payload, { iat: nowSec - 120, exp: nowSec - 60 });
+    expect((await POST(postValidation(expired))).status).toBe(401);
+
+    // 3. Wrong audience -> 401
+    const wrongAud = await signRequest(payload, { aud: '00000000-0000-4000-8000-000000000000' });
+    expect((await POST(postValidation(wrongAud))).status).toBe(401);
+
+    // 4. Wrong issuer -> 401
+    const wrongIss = await signRequest(payload, { iss: 'evil.example' });
+    expect((await POST(postValidation(wrongIss))).status).toBe(401);
+
+    // 5. Forged with different RSA key -> 401
+    const { privateKey: forgedKey } = await generateKeyPair('RS256');
+    const forged = await new SignJWT({ data: { request: payload } })
+      .setProtectedHeader({ alg: 'RS256' })
+      .setIssuer('wix.com')
+      .setAudience(PROVIDER_APP_ID)
+      .setIssuedAt(nowSec - 10)
+      .setExpirationTime(nowSec + 60)
+      .sign(forgedKey);
+    expect((await POST(postValidation(forged))).status).toBe(401);
+
+    // 6. Direct verifier check returns null for malformed JWT
+    await expect(
+      verifiedWixEcomValidationRequest(forged, {
+        claimFieldId: CLAIM_FIELD_ID,
+        claimSecret: CLAIM_SECRET,
+        providerAppId: PROVIDER_APP_ID,
+        providerPublicKey: spkiPublicKey,
+      })
+    ).resolves.toBeNull();
+
+    // 7. Oversized body (> 64 KiB) -> 413
+    expect((await POST(postValidation('x'.repeat(64 * 1024 + 1)))).status).toBe(413);
+  });
+
+  it('fails closed with 503 when birthday pricing provider config is missing or disabled', async () => {
+    vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED', 'false');
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-validation-violations/route');
+
+    const response = await POST(postValidation('eyJhbGciOiJSUzI1NiJ9.eyJ0ZXN0IjoxfQ.sig'));
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+  });
+});

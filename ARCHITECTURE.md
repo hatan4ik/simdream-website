@@ -71,13 +71,13 @@ flowchart TD
         ReviewsCache["Google Reviews Window Cache<br/>lib/reviews/ - Per-isolate 06:00/17:00 Israel window with fallback"]
     end
 
-    subgraph APILayer["Next.js Route Handlers (17 Route Files)"]
-        BookingAPIs["Booking, Gift Card and Capacity APIs<br/>GET /api/slots (Wix-mode throttled 25/1m burst & 120/10m + 20s plain-value cache) • GET /api/packages<br/>POST /api/checkout (Wix Gift Cards; 409 for bookings)"]
+    subgraph APILayer["Next.js Route Handlers (19 Route Files)"]
+        BookingAPIs["Booking, Gift Card and Capacity APIs<br/>GET /api/slots (Wix-mode throttled 25/1m burst & 120/10m + 20s plain-value cache) • GET /api/packages<br/>POST /api/checkout (Wix Gift Cards; 409 for bookings) • ALL /api/[...slug] (404 JSON catch-all)"]
         SubscriptionAPIs["Subscription Checkout API<br/>POST and GET /api/subscriptions/checkout<br/>Throttled 10/10m per client address"]
         MemberAPIs["Member Flight Deck API<br/>GET /api/my-bookings (Wix Site Member Bearer -> Bookings Reader V2 + Calendar V3)"]
         ContentAPIs["Content, Offers and Diagnostics APIs<br/>GET /api/blog • GET /api/offers/capabilities • GET /api/diagnostics/client-address • GET /api/reviews"]
         InquiryAPIs["Public Inquiry and Refund APIs (SendGrid)<br/>POST /api/contact • POST /api/workshops<br/>POST /api/ground-school/inquiries • POST /api/refund-requests"]
-        WixAPIs["Wix Pricing, Verification and Booking APIs<br/>POST /api/wix/bookings/checkout (throttled 30/10m)<br/>POST /api/wix/vouchers/verify (read-only, throttled 20/10m)<br/>POST /api/wix/birthday/claim<br/>POST /api/wix/birthday-pricing/v1/calculate-price"]
+        WixAPIs["Wix Pricing, Verification and Booking APIs<br/>POST /api/wix/bookings/checkout (throttled 30/10m)<br/>POST /api/wix/vouchers/verify (read-only, throttled 20/10m per client+code)<br/>POST /api/wix/birthday/claim<br/>POST /api/wix/birthday-pricing/v1/calculate-price<br/>POST /api/wix/ecom-validations/v1/get-validation-violations"]
     end
 
     subgraph ExternalServices["External Services"]

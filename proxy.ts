@@ -66,9 +66,10 @@ export async function proxy(request: NextRequest) {
 
   const language = languageFromLocalePathname(request.nextUrl.pathname);
   const resolvedPathname = language ? stripLocalePrefix(request.nextUrl.pathname) : request.nextUrl.pathname;
-  // Never rewrite locale-prefixed API paths (e.g. /en/api/*) onto /api/*: API routes are excluded from proxy rewriting.
+  // Never rewrite locale-prefixed API paths (e.g. /en/api/*) onto /api/*, and return JSON 404
+  // instead of falling through to an unprotected HTML 404 page.
   if (language && (resolvedPathname === '/api' || resolvedPathname.startsWith('/api/'))) {
-    return NextResponse.next();
+    return NextResponse.json({ error: 'Not found.' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
   }
   if (language) {
     requestHeaders.set(REQUEST_LANGUAGE_HEADER, language);
@@ -94,7 +95,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: '/((?!api(?:/|$)|(?:en|ru|fr|ar|es|de)/api(?:/|$)|_next/static|_next/image|favicon.ico).*)',
+      source: '/((?!api(?:/|$)|_next/static|_next/image|favicon.ico).*)',
     },
   ],
 };
