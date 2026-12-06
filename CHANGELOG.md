@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.1](https://github.com/hatan4ik/simdream-website/compare/v1.45.0...v1.45.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **i18n:** polish 7-locale booking blueprint copy and fact-lock modal inclusions ([#481](https://github.com/hatan4ik/simdream-website/issues/481)) ([02b3cbc](https://github.com/hatan4ik/simdream-website/commit/02b3cbcde2fec67ec99cee01285e0bd594593b47))
+
 ## [1.45.0](https://github.com/hatan4ik/simdream-website/compare/v1.44.0...v1.45.0) (2026-12-05)
 
 
