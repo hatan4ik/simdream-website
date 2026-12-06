@@ -12,7 +12,7 @@ Seven languages: `he` (the master, default), `en`, `ru`, `fr`, `es`, `ar`, `de` 
 | `/post/<shortSlug>` | The Hebrew article. `<shortSlug>` is ASCII, from `SHORT_SLUG_BY_TID` (`lib/data/blog-short-slugs.ts`). |
 | `/post/<lang>/<shortSlug>` | The translation. Legacy long slugs answer a 301 to the short URL (#183). |
 
-Code: `lib/wix/blog.ts` (the Wix reads and the local fallback), `lib/wix/blog-schema.ts` (the zod shape of a Wix post and of a query response), `lib/wix/blog-fallback.ts` (the fallback log line and its reasons), `lib/blog/language-sync.ts` (the article language state machine). `lib/data/blog-slug-map.json` maps each `translationId` to the Wix slug of every language plus `localSlug` (the Hebrew article in `lib/data/blog-posts.json`), category, cover and CTA.
+Code: `lib/wix/blog.ts` (the Wix reads and the local fallback), `lib/wix/blog-schema.ts` (the zod shape of a Wix post and of a query response), `lib/wix/blog-fallback.ts` (the fallback log line and its reasons), `lib/blog/language-sync.ts` (the article language state machine). `lib/data/blog-slug-map.json` maps each `translationId` to the Wix slug of every language plus `localSlug` (the Hebrew article in `public/data/blog-posts.json`), category, cover and CTA.
 
 ## Where each part came from
 
@@ -77,7 +77,7 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 | hreflang, `x-default`, noindex fallback, 301s | `tests/unit/blog-seo.test.ts` |
 | A translated article: English title, `en-US` JSON-LD, self canonical, hreflang for 7 languages plus `x-default`; an untranslated one is noindex with the Hebrew canonical | `tests/unit/blog-translated-article.test.ts` |
 | The URL language beats the saved one (`selectPreferredLanguage`: path, then routed, then saved, then server language) | `tests/unit/language-preference.test.ts` |
-| Every language of two articles, the language-sync loop and both blog indexes on the deployed staging site, in a real Chromium | `npm run test:staging:content:docker` (`scripts/verify-staging-content.mjs`), after every publish |
+| Every language of two articles, the language-sync loop and both blog indexes on the deployed staging site, in a real Chromium | `wix-release.yml` (`verify-deployed-tag`) runs `npm run test:staging:content` automatically in CI after every publish (`npm run test:staging:content:docker` available for local ad-hoc runs) |
 | Every mapped group has all seven languages on live Wix | `tests/unit/wix-blog-language-contract.test.ts` (logic, fake responses) and the nightly job (live) |
 | Article JSON-LD and breadcrumbs | `tests/unit/blog-structured-data.test.ts`, `tests/e2e/seo-contract.spec.ts` |
 | API route | `tests/integration/blog-api.test.ts` |
@@ -90,7 +90,7 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 ## Known gaps
 
 - A rejected Wix operator is caught by the nightly job and the post-publish smoke check, not before merge: no pull-request check talks to Wix.
-- The sandbox browser tests cannot see translated articles (the test sandbox blanks the Wix ids, `SANDBOX_ENV`). A real browser sees them only on the deployed site: `npm run test:staging:content:docker` does that after a publish, on demand, not in CI. The render itself is covered by `tests/unit/blog-translated-article.test.ts` (mocked English post) and the live data by the nightly check.
+- The sandbox browser tests cannot see translated articles (the test sandbox blanks the Wix ids, `SANDBOX_ENV`). A real browser verifies them automatically in CI after every publish via `wix-release.yml` (`verify-deployed-tag` runs `npm run test:staging:content` + `npm run wix:check-blog-languages`, with `npm run test:staging:content:docker` available for local ad-hoc runs). The render itself is covered by `tests/unit/blog-translated-article.test.ts` (mocked English post) and the live data by the nightly check.
 - The proxy locale header (#187) is covered only by e2e.
 - An English article still shows the Hebrew JSON-LD author name by design of the author registry; the related-articles aside heading and canonical links are now localized (shipped in PR #441/#442).
 - The server HTML of the index and of non-article pages always carries the Hebrew title; only the article route resolves the language on the server. The article markup carries no `lang` attribute; the document language is set client-side by `LanguageProvider`.

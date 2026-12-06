@@ -1,6 +1,6 @@
 # Cookie consent module (workstream A4)
 
-> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; German (`de`) copy was added and legacy Supabase/Stripe storage notes no longer apply.
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in **seven languages** (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; German (`de`) copy (`Cookie-Einstellungen`) and the phone reopen link (`components/layout/navbar/MobileAboutGroup.tsx`) are shipped, `lib/consent/gating.ts` and `clearConsent` are removed, and legacy Supabase/Stripe/`simdream_cached_voucher`/`simdream_demo_user` storage notes no longer apply.
 
 Research answer plus a consent-management module that is useful whichever way the owner decides. The module adds no tracker
 and sets no cookie. Everything below was checked against the code in this branch (base `origin/main` 65fc3a5) and, for Wix,
@@ -23,8 +23,8 @@ research, not legal advice.
    banner's default ("informational notice" mode). The day Google Analytics or Meta Pixel is added the same module becomes a
    real opt-in choice. **NEEDS LEGAL REVIEW** before relying on either mode.
 3. **How do we track customers without the Wix cookies backend?** Two different things are being asked. *Customers* (people who
-   book, pay or sign in) are recorded by the business systems (Wix Bookings/Members, Stripe, Supabase) as the contract data
-   they are; that needs no cookie. *Anonymous visitors* are not tracked at all today. If the owner wants a conversion funnel,
+   book, pay or sign in) are recorded by the business systems (Wix Bookings/Members/eCommerce) as the contract data
+   they are; that needs no cookie. *(Legacy Stripe and Supabase stacks were retired in PR #437.)* *Anonymous visitors* are not tracked at all today. If the owner wants a conversion funnel,
    the lowest-exposure option is first-party, cookieless, aggregate counts of events the server already sees (slots requested,
    checkout created, payment confirmed), with no identifier and no personal data; GA4 and Meta Pixel are opt-in add-ons for
    advertising attribution (Findings 6).
@@ -39,24 +39,23 @@ Method: `grep` for `localStorage`, `sessionStorage`, `document.cookie`, `Set-Coo
 
 | Page type | Written to the device | Third parties the browser contacts | Class |
 | :--- | :--- | :--- | :--- |
-| **Every page** | `localStorage simdream_lang` (written by `LanguageProvider` on first load, so even without a click: `lib/i18n/language-context.tsx:55-58`); `simdream_ui_theme`, `simdream_cockpit_tone` (only when the visitor switches); **new** `simdream_consent` (the consent record: `{version, decidedAt, categories}`, no identifier) | Blog/media images from `static.wixstatic.com` (Wix CDN, where a page shows one); reviewer avatars from `lh3.googleusercontent.com` when the Google reviews dropdown renders (the reviews text itself is fetched server-side) | Preference (language, theme) and necessary (consent record). No analytics, no marketing |
+| **Every page** | `localStorage simdream_lang` (written by `LanguageProvider` on first load, so even without a click: `lib/i18n/language-context.tsx:135`); `simdream_ui_theme`, `simdream_cockpit_tone` (only when the visitor switches); **new** `simdream_consent` (the consent record: `{version, decidedAt, categories}`, no identifier) | Blog/media images from `static.wixstatic.com` (Wix CDN, where a page shows one); reviewer avatars from `lh3.googleusercontent.com` when the Google reviews dropdown renders (the reviews text itself is fetched server-side) | Preference (language, theme) and necessary (consent record). No analytics, no marketing |
 | **/contact** | nothing extra | **Google Maps iframe**, always loaded (`FACILITY_INFO.googleEmbedUrl`, `app/(public)/contact/page.tsx`, `loading="lazy"`). Google receives the IP address and referrer; a cookieless `curl` of the embed document on 2026-11-11 returned no `Set-Cookie`, but that does not prove the map scripts and tiles it loads set none: verify in browser DevTools | Third-party content, not strictly necessary |
-| **/book, /vouchers, /subscriptions** | `sessionStorage simdream_cached_voucher` (voucher code); on the first browser-side Wix call (coupon or gift-card apply, hosted-checkout draft, subscription redemption) the Wix client mints **anonymous visitor tokens** and `lib/wix/member-client.ts` keeps them in `sessionStorage simdream_wix_member_tokens` (tab-scoped, no cookie) | `https://www.wixapis.com` (token, carts, bookings; `connect-src`); on submit a redirect to the **Wix-hosted checkout** (`redirects.createRedirectSession`), which in a Wix-managed project stays on the same domain, or to `checkout.stripe.com` (`form-action`) | Strictly necessary for the service the visitor asked for |
+| **/book, /vouchers, /subscriptions** | On the first browser-side Wix call (coupon or gift-card apply, hosted-checkout draft, subscription redemption) the Wix client mints **anonymous visitor tokens** and `lib/wix/member-client.ts` keeps them in `sessionStorage simdream_wix_member_tokens` (tab-scoped, no cookie). *(Legacy `simdream_cached_voucher` was removed in PR #441.)* | `https://www.wixapis.com` and `https://edge.wixapis.com` (token, carts, bookings, members; `connect-src`); on submit a redirect to the **Wix-hosted checkout** (`redirects.createRedirectSession`), which in a Wix-managed project stays on the same domain. *(Legacy Stripe Checkout was retired in PR #437.)* | Strictly necessary for the service the visitor asked for |
 | **/login and `/wix/members/callback`** | `sessionStorage simdream_wix_member_oauth_data` (PKCE state) then the member tokens; after login the SDK's `sessions.syncToWixPages()` (`node_modules/@wix/sdk/build/auth/pre-warm-cookie.js`) loads a **hidden iframe** to a Wix redirect-session URL so Wix can set its own visitor cookie for its hosted pages, and writes `localStorage wixRedirectSessionLastPreWarm` (7-day throttle) | Wix login and the Wix pages domain | Necessary (authentication). The hidden iframe is Wix's mechanism, not ours |
 | **/dashboard** | reads the member tokens above; no new storage | `GET /api/my-bookings` (same origin) with the Wix member access token | Necessary |
-| **Non-production only** | `localStorage simdream_demo_user` | none | Demo mode, not shipped |
-| **Conditional** | `supabase-js` persists its session in `localStorage` only when `NEXT_PUBLIC_SUPABASE_*` is set; the production Wix branch of `AuthProvider` does not use it | `*.supabase.co` | Necessary if used |
 | **Server (all routes)** | **No cookie.** `grep` finds no `Set-Cookie`, `cookies()` or `document.cookie` in `app/`, `lib/`, `components/`, `proxy.ts`; `tests/security-web/information-disclosure.spec.ts` asserts `context.cookies()` is empty; `app/layout.tsx` states the no-tracking-identifier rule | `proxy.ts` only sets the CSP and the request header `x-nonce` | none |
+
+*(Retired in PR #437/#441: `localStorage simdream_demo_user`, `sessionStorage simdream_cached_voucher`, and `supabase-js` `localStorage` / `*.supabase.co` are no longer in the codebase.)*
 
 Not present anywhere: `next/script`, a third-party `<script src>`, Google Analytics/Tag Manager, Meta Pixel, Hotjar, a social
 embed, a chat widget, Google Fonts (`font-src 'self' data:`). Outbound links (Instagram, Facebook, YouTube, WhatsApp, Waze)
-load nothing until clicked. Wix-hosted pages (login, checkout) and Stripe Checkout are separate sites with their own cookies.
+load nothing until clicked. Wix-hosted pages (login, checkout) are separate Wix surfaces with their own cookies.
 Wix lists the cookies it sets on Wix pages, all marked "Essential" by Wix (`XSRF-TOKEN`, `svSession`, `bSession`,
-`wixSession`, `oAuthState`, ...): <https://support.wix.com/en/article/cookies-and-your-wix-site>. Stripe calls its own
-fraud-prevention cookies "essential": <https://stripe.com/cookies-policy/legal>. Whether each Wix cookie is *strictly*
+`wixSession`, `oAuthState`, ...): <https://support.wix.com/en/article/cookies-and-your-wix-site>. Whether each Wix cookie is *strictly*
 necessary in the EU sense (for example `bSession`, "system effectiveness measurement") is a judgement for counsel.
 
-Consequence for the language bug-in-waiting: `simdream_lang` is written on the first page load without any click. The EU
+Consequence for the language bug-in-waiting: `simdream_lang` is written on the first page load without any click (`lib/i18n/language-context.tsx:135`). The EU
 "user interface customisation" exemption (WP29 Opinion 04/2012 section 3.6) covers a preference the user *explicitly
 requested*. Recommend writing it only when the visitor picks a language (one line in `lib/i18n/language-context.tsx`, not in
 this module's scope).
@@ -65,8 +64,8 @@ this module's scope).
 
 `img-src 'self' data: blob: https://lh3.googleusercontent.com https://static.wixstatic.com`; `media-src 'self'
 https://video.wixstatic.com` (only for an approved optional Wix marketing clip); `connect-src 'self'
-https://*.supabase.co wss://*.supabase.co https://www.wixapis.com`; `frame-src https://www.google.com
-https://maps.google.com`; `form-action 'self' https://checkout.stripe.com`. No analytics host is allowed, so no analytics
+https://www.wixapis.com https://edge.wixapis.com`; `frame-src https://www.google.com
+https://maps.google.com`; `form-action 'self'`. *(Legacy `*.supabase.co` and `checkout.stripe.com` entries were removed in PR #437.)* No analytics host is allowed, so no analytics
 script could run even if one were added by mistake.
 
 ### 3. The legacy Editor site
@@ -191,7 +190,7 @@ run and need attribution.
 
 ## Recommendation
 
-1. **Ship the module in notice mode** (the default). It tells the truth in six languages, costs one line of footer, and adds the
+1. **Ship the module in notice mode** (the default). It tells the truth in seven languages, costs one line of footer (and one entry in `components/layout/navbar/MobileAboutGroup.tsx` on phones), and adds the
    reopen path regulators and the PPA's February 2026 opinion expect. Note plainly: **a banner that gates nothing is only
    informational.** If the owner prefers no banner at all, remove `<ConsentManager />` from `app/layout.tsx`, keep the footer
    link and the privacy-policy section; the Israeli duties are met by the policy (NEEDS LEGAL REVIEW).
@@ -201,8 +200,7 @@ run and need attribution.
 4. **Gate or remove the one real third party that is always on: the Google Maps iframe on `/contact`** (click-to-load
    placeholder using `useConsentCategory` or a plain button). With that done the "Map on the contact page" line in the
    dialog can go.
-5. Write `simdream_lang` only on an explicit language choice, and give phones a way back to Cookie settings (footer is
-   `hidden md:block`).
+5. Write `simdream_lang` only on an explicit language choice. *(The phone reopen link is now implemented inside `components/layout/navbar/MobileAboutGroup.tsx`, because the footer is `hidden md:block`.)*
 
 ## Open decisions (owner)
 
@@ -212,7 +210,7 @@ run and need attribution.
    the counters live (Supabase variables on the Wix worker, or Wix Data).
 3. Notice banner, or no banner and a footer link only? (Legal review.)
 4. Google Maps on `/contact`: keep always-on, or click-to-load?
-5. Approve the wording in `components/consent/consent-copy.ts` (six languages, not legal text) and align it with A2's privacy
+5. Approve the wording in `components/consent/consent-copy.ts` (seven languages, not legal text) and align it with A2's privacy
    policy; add a reference to this module's Cookie settings entry there.
 6. Re-ask period: 12 months (`CONSENT_RENEWAL_MONTHS`) and version bumps (`CONSENT_VERSION`).
 7. Whether a server-side consent log is wanted once analytics exists (GDPR art. 7(1) "demonstrate consent"; the Wix banner
@@ -225,16 +223,16 @@ run and need attribution.
 ### Files
 
 * `lib/consent/` (pure, no React): `types.ts` (categories, record), `config.ts` (constants, env), `record.ts` (build, parse,
-  validity, mode), `store.ts` (`createConsentStore`, injectable storage and clock), `default-store.ts`, `gating.ts`
-  (`whenConsented`, `loadScriptWhenConsented`, **unused**), `settings-ui.ts` (open/close state), `wix-sync.ts` (flagged
+  validity, mode), `store.ts` (`createConsentStore`, injectable storage and clock), `default-store.ts`, `settings-ui.ts` (open/close state), `wix-sync.ts` (flagged
   adapter), `index.ts` (single entry; bound `getConsent`, `hasConsent`, `subscribe`, `acceptAll`, `rejectNonEssential`,
-  `savePreferences`, `acknowledge`, `withdraw`, `clearConsent`).
+  `savePreferences`, `acknowledge`, `withdraw`). *(Unused `gating.ts` was deleted.)*
 * `components/consent/` (UI): `ConsentManager` (single mount, tiny, loads the rest lazily with `ssr: false`), `ConsentBanner`,
-  `ConsentDialog`, `ConsentCategoryRow`, `ConsentSettingsLink`, `consent-copy.ts` (six languages), `link-label.ts` (the
-  "Cookie settings" label, kept separate so the footer does not load the copy), hooks `use-consent-state.ts`,
+  `ConsentDialog`, `ConsentCategoryRow`, `ConsentSettingsLink`, `consent-copy.ts` (seven languages), `link-label.ts` (the
+  "Cookie settings" label, kept separate so the footer does not load the copy), `use-consent-state.ts`,
   `index.ts` (public entry: `ConsentManager`, `ConsentSettingsLink`, `useConsentCategory`).
 * Shared files edited, smallest diffs: `app/layout.tsx` (+2 lines: import and `<ConsentManager />` after `<SkipLink />`),
   `components/layout/Footer.tsx` (+2 lines: import and `<ConsentSettingsLink />` in the bottom bar after the Privacy link),
+  `components/layout/navbar/MobileAboutGroup.tsx` (`<ConsentSettingsLink />` in the mobile About disclosure so phones have a reopen entry),
   `app/globals.css` (the `bottom-safe-area-*` utility and two rules, see Layout).
 * Tests: `tests/unit/consent-record.test.ts`, `consent-store.test.ts`, `consent-ui.test.ts`;
   `tests/usability/cookie-consent.spec.ts`; test infrastructure `tests/support/consent.ts` and `playwright.config.ts`.
@@ -254,9 +252,8 @@ run and need attribution.
   `analytics,marketing`, default empty = `['necessary']`): empty means **notice** (one "Got it", a "Cookie settings" link,
   the dialog lists what is stored and shows analytics and marketing as "Not used on this site", no toggles); non-empty means
   **choice** ("Accept all" and "Reject non-essential" in the same component, variant and size, "Customize", a toggle only
-  for categories in use, nothing pre-ticked). When flipping it on, wire the tracker through `whenConsented` /
-  `loadScriptWhenConsented` and bump `CONSENT_VERSION` in the same change.
-* **Reopen.** The footer "Cookie settings" button, `<ConsentSettingsLink />` anywhere, or
+  for categories in use, nothing pre-ticked). When flipping it on, gate the tracker on `hasConsent()` / `useConsentCategory()` and bump `CONSENT_VERSION` in the same change.
+* **Reopen.** The footer "Cookie settings" button, the phone About menu (`components/layout/navbar/MobileAboutGroup.tsx`), `<ConsentSettingsLink />` anywhere, or
   `window.dispatchEvent(new Event('simdream:consent-open'))`.
 * **Wix sync.** `NEXT_PUBLIC_CONSENT_WIX_SYNC=true` makes `ConsentManager` call
   `window.consentPolicyManager.setConsentPolicy({essential, functional: preferences, analytics, advertising: marketing,
@@ -287,7 +284,7 @@ run and need attribution.
   hero's actions do not move when the banner appears or goes; the sticky bars, the scroll padding and the phone hero's
   bottom padding described above still follow its height.
 * **Accessibility:** axe (WCAG 2.x A/AA, zero violations of any impact) on the banner and the dialog in cockpit, brand and
-  studio themes and in all six languages.
+  studio themes and in all seven languages.
 
 ### Test infrastructure change
 
@@ -309,7 +306,7 @@ because of the footer "Cookie settings" link the task asks for: page heights are
 the footer bottom-bar line (1,141 to 1,156 pixels in English, about 3,340 in Hebrew, against a 100-pixel allowance). The 20
 darwin baselines are refreshed in their own commit (drop it if the coordinator regenerates baselines at the end). The 20 Linux
 baselines (`*-visual-linux.png` for the same pages) cannot be made locally and need the usual CI-artifact refresh
-(`results-web-quality-shard-*`, `*-actual.png`, after checking the diff shows only the footer line).
+(`debug-web-quality-shard-*`, `*-actual.png`, after checking the diff shows only the footer line).
 
 ### Choice-mode tests
 
@@ -323,22 +320,22 @@ report). To run them: build with that variable and run the same spec.
    so it is a defined category but not "in use".
 2. `marketing` also drives Wix's `dataToThirdParty` (Wix describes it as the CCPA third-party-transfer switch).
 3. The copy says the site "adds no advertising or analytics cookies" and names Wix, the payment provider and Google Maps
-   plainly; it avoids claiming nothing at all is set on Wix-hosted or Stripe pages.
+   plainly; it avoids claiming nothing at all is set on Wix-hosted pages.
 4. 12 months and the calendar-month rule are the defaults; there is no upper bound on `decidedAt` (a skewed clock cannot lock the banner out or in).
-5. Phones have no footer, so no reopen link there; see Recommendation 5.
+5. Phones have no footer, so `<ConsentSettingsLink />` is mounted inside `components/layout/navbar/MobileAboutGroup.tsx` (implemented).
 
 ### Bundle size (Wix worker budget)
 
 Source added: `lib/consent` about 31 KB (of which about 7 KB reach the eager bundle), `components/consent` about 35 KB
-(`consent-copy.ts` 22 KB, all six languages, loaded lazily). Only `ConsentManager`, the footer link, its label map and the
+(`consent-copy.ts`, all seven languages, loaded lazily). Only `ConsentManager`, the footer/mobile link, its label map and the
 small state hooks are eager; the banner and the dialog are separate `dynamic(..., { ssr: false })` chunks (about 21 KB and 25 KB
 minified, each carrying the copy, client only), so none of it reaches the server bundle (checked in `.next-test/server`: only the
 eager label map is there). The measured effect on the worker is the coordinator's to confirm with `npm run wix:build`.
 
 ### Exact lines for GENESIS.md and AGENTS.md (not edited here)
 
-GENESIS.md (module tree, library modules and components lists; `npm run docs:verify` reports these as missing):
-`lib/consent/{types,config,record,store,default-store,gating,settings-ui,wix-sync,index}.ts`; components
+GENESIS.md (module tree, library modules and components lists; already integrated):
+`lib/consent/{types,config,record,store,default-store,settings-ui,wix-sync,index}.ts`; components
 `ConsentManager`, `ConsentBanner`, `ConsentDialog`, `ConsentCategoryRow`, `ConsentSettingsLink`; env
 `NEXT_PUBLIC_CONSENT_CATEGORIES_IN_USE`, `NEXT_PUBLIC_CONSENT_WIX_SYNC`; Playwright pre-seed `tests/support/consent.ts`.
 Then run `npm run docs:genesis:stamp`.
@@ -347,13 +344,12 @@ AGENTS.md, new subsection after §6 (or §8): "**Cookie consent (`lib/consent`, 
 and runs no analytics or advertising. The consent record is one `localStorage` key (`simdream_consent`, versioned, renewed
 after 12 months), never a cookie. `CONSENT_CATEGORIES_IN_USE` decides the banner: nothing optional in use means an
 informational notice ('Got it' plus 'Cookie settings'), never a toggle that gates nothing; adding any tracker means adding its
-category there, wiring it through `whenConsented()`/`loadScriptWhenConsented()`, bumping `CONSENT_VERSION`, allowing its hosts in
+category there, gating it on `hasConsent()`/`useConsentCategory()`, bumping `CONSENT_VERSION`, allowing its hosts in
 `proxy.ts`, and updating the privacy policy. 'Accept all' and 'Reject non-essential' stay identical in size and style. Copy lives in
-`components/consent/consent-copy.ts` in six languages. Every Playwright project is pre-seeded with a current consent record
+`components/consent/consent-copy.ts` in seven languages. Every Playwright project is pre-seeded with a current consent record
 (`tests/support/consent.ts`); only `tests/usability/cookie-consent.spec.ts` starts without one."
 
-Integration step for the privacy policy (A2): place `<ConsentSettingsLink className="…" />` (from `@/components/consent`) in
-the cookies section, and give phones an entry (Navbar "About" drawer list, `components/layout/Navbar.tsx`, not edited here).
+Integration step for the privacy policy (A2): `<ConsentSettingsLink className="…" />` (from `@/components/consent`) is wired in the footer and in the phone "About" drawer (`components/layout/navbar/MobileAboutGroup.tsx`).
 
 ### Verification run (isolated build `.next-test`, chromium)
 

@@ -8,8 +8,8 @@
 
 ## 1. Project and stack
 
-- **Project:** the SimDream LTD website (`simdream.co.il`), a Boeing 737 simulator and flight-training centre in Tel Aviv: eCommerce, smart flight scheduling, subscriptions, a member area (Flight Deck) and an admin dispatch centre.
-- **Stack:** Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS v4, Wix Headless SDK (bookings, services, pricing plans, members), Supabase PostgreSQL (local persistence), Stripe (payments on the local checkout path), deployed through OpenNext on Cloudflare. `proxy.ts` sets the CSP with nonces. Seven languages (`he`, `ar` RTL; `en`, `ru`, `fr`, `es`, `de` LTR) and three interface themes (`AGENTS.md` sections 1 and 5).
+- **Project:** the SimDream LTD website (`simdream.co.il`), a Boeing 737 simulator and flight-training centre in Tel Aviv: eCommerce, smart flight scheduling, subscriptions, and a member area (Flight Deck) (all back-office operations run in Wix Dashboard; `/admin` routes are retired).
+- **Stack:** Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS v4, Wix Headless SDK (bookings, services, pricing plans, members), SendGrid v3 (public inquiry and refund emails); no Supabase/Postgres or Stripe. Deployed through OpenNext on Cloudflare. `proxy.ts` sets the CSP with nonces. Seven languages (`he`, `ar` RTL; `en`, `ru`, `fr`, `es`, `de` LTR) and three interface themes (`AGENTS.md` sections 1 and 5).
 
 ## 2. Commands
 
@@ -17,7 +17,7 @@
 | :--- | :--- |
 | `npm run status` | Read-only snapshot for the start of a session or after a reboot: checkout, open PRs and checks, main CI, latest release and Wix publish, nightly run, staging health (about 6 seconds, 11 lines) |
 | `npm run dev` | Local development server |
-| `npm run start:local` | Local production server with the in-memory store (no live Supabase) |
+| `npm run start:local` | Local production server with the in-memory store (no live Wix availability or SendGrid credentials) |
 | `npm run build` | Full Next.js build; must compile with 0 errors |
 | `npm run test:quick` | Quick checks; required for every change |
 | `npm run test:all` | Full suite (Vitest, Playwright, axe); required before a feature is called complete |
@@ -55,7 +55,7 @@ If you changed the item on the left, update what is on the right.
 
 | If you changed | Update |
 | :--- | :--- |
-| Prices, flight packages or mission add-ons | `lib/db/seed-data.ts`, `AGENTS.md` (section 3), `GENESIS.md`, `ARCHITECTURE.md`, `docs/PROJECT_STATE.md` |
+| Prices, flight packages or mission add-ons | `lib/catalog/flight-catalog.ts`, `lib/wix/catalog.ts`, `AGENTS.md` (section 3), `GENESIS.md`, `ARCHITECTURE.md`, `docs/PROJECT_STATE.md` |
 | Scheduler, buffer times or the Kantorovich algorithm | `lib/scheduler/`, `KANTOROVICH_SCHEDULER_SPEC.md`, `GENESIS.md`, `ARCHITECTURE.md` |
 | A page route or API route | `app/`, `GENESIS.md`, `ARCHITECTURE.md`, `AGENTS.md` (section 2) |
 | Wix integration, scheduling adapter or subscription plans | `lib/wix/`, `docs/modules/wix-adapter.md`, `docs/WIX_HEADLESS_ARCHITECTURE.md`, `docs/PROJECT_STATE.md` |

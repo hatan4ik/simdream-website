@@ -1,6 +1,6 @@
 # Wix worker bundle diet (workstream A9)
 
-> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; subsequent PRs removed Supabase/Stripe (#437), split client i18n per language (#409), lazy-loaded `@wix/sdk` (#404/#438) and `AmazonFlightStorefront` (#427), and deduplicated `zod` via `serverExternalPackages` (#461), keeping the Worker well under 14 MiB.
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de` — 6 non-Hebrew client-only locales) with no Supabase, Stripe, or `/admin` routes. Subsequent PRs removed Supabase/Stripe (#437), split client i18n per language into `public/data/i18n/<lang>.json` (#409), lazy-loaded `@wix/sdk` (#404/#438) and `AmazonFlightStorefront` (#427), deduplicated `zod` via `serverExternalPackages` (#461), moved Hebrew legal bodies to async Server Component slots (`RulesBodyHebrew`/`PrivacyBodyHebrew`, no `<Suspense>`), and expanded `/rules` clauses 1–12 across all remaining locales (`rules-core.{ar,de,es,fr,ru}.ts`, PR #483, `v1.46.0`) at **0 Wix Worker bytes** — keeping the Worker at `7.66 MiB UTF-8` (`6.34 MiB` under the `14.00 MiB` budget, `v1.45.1` run `47613492079`).
 
 Hard rule: the Wix Headless worker (`npm run wix:build`, checked by `scripts/prepare-wix-worker.mjs`) stays under
 **14 MiB**. Wix refused a 16.0 MiB worker with HTTP 413 and accepted 12.5 MiB; the budget is the safety margin and is
@@ -62,15 +62,11 @@ The server renders the Hebrew default and nothing else (`app/layout.tsx` passes 
 language is restored in the browser, and only a saved non-Hebrew language has the hand-over hidden by `data-language-pending`; first-time, Hebrew and routed-locale visitors see the server HTML at once, `lib/i18n/language-bootstrap.ts`). So the rules and privacy text in
 en, ru, fr, ar and es is never needed in the worker.
 
-- `lib/legal/loaders.ts` now holds the Hebrew loaders only (`loadRulesCoreHe`, `loadRulesExtraHe`, `loadPrivacyHe`,
+- `lib/legal/loaders.ts` holds the Hebrew loaders only (`loadRulesCoreHe`, `loadRulesExtraHe`, `loadPrivacyHe`,
   `loadMediaReleaseSectionHe`), plus the shared `memoLoad`, `rulesCoreLanguageFor` and `mediaReleaseSectionOf`.
-- `lib/legal/loaders-intl.ts` (new) holds the other five languages (`loadRulesCoreIntl`, `loadRulesExtraIntl`,
-  `loadPrivacyIntl`, `loadMediaReleaseSectionIntl`). Only client-only modules import it.
-- `RulesBody` / `PrivacyBody` render the Hebrew body as before (`use()` inside the page's `<Suspense>`, server-rendered
-  with the full text, anchors and table of contents) and, for any other language, `RulesBodyIntl` / `PrivacyBodyIntl`
-  loaded with `dynamic(() => import(...), { ssr: false, loading })`. The `loading` placeholder is the same
-  `LegalLoadingFallback` (`min-h-64`, localized label from the page copy), so the height does not jump.
-  `LegalHashScroll` still mounts together with the text, so `/rules#media-release` scrolls after the lazy body arrives.
+- `lib/legal/loaders-intl.ts` holds the other six languages (`en`, `ru`, `fr`, `ar`, `es`, `de`: `loadRulesCoreIntl`, `loadRulesExtraIntl`,
+  `loadPrivacyIntl`, `loadMediaReleaseSectionIntl`, including PR #483's full `rules-core.{ar,de,es,fr,ru}.ts` at 0 Worker bytes). Only client-only modules import it.
+- Hebrew legal text is rendered by async Server Components (`RulesBodyHebrew` / `PrivacyBodyHebrew`) passed to `RulesContentView` / `PrivacyPolicyContentView` as a `hebrewBody` slot with **no `<Suspense>` boundary** (eliminating React 19 progressive outlining duplicate IDs — `tests/usability/legal-duplicate-ids.spec.ts`); for any other language, `RulesBody` / `PrivacyBody` render `RulesBodyIntl` / `PrivacyBodyIntl` loaded with `dynamic(() => import(...), { ssr: false, loading })`. The `loading` placeholder is `LegalLoadingFallback` (`min-h-64`, localized label from the page copy), so the height does not jump. `LegalHashScroll` still mounts together with the text, so `/rules#media-release` scrolls after the lazy body arrives.
 - `MediaReleaseDisclosure` (checkout) loads clause 14 through `loadMediaReleaseSectionHe()` for Hebrew and, for the other
   languages, mounts `MediaReleaseLoaderIntl` (`ssr: false`), a component that renders nothing and reports the same
   loading, ready and error states to the disclosure. The disclosure's state machine, markup and retry behaviour are unchanged.
@@ -83,7 +79,7 @@ other language; the five languages exist only as client chunks.
 
 **The server renders Hebrew only, so non-Hebrew copy is client-only: `ssr: false`.**
 
-1. A module that holds text in en, ru, fr, ar or es and is not needed for the server-rendered Hebrew page ends its file
+1. A module that holds text in any of the six non-Hebrew locales (`en`, `ru`, `fr`, `ar`, `es`, `de`) and is not needed for the server-rendered Hebrew page ends its file
    name in `Intl` (`RulesBodyIntl.tsx`), `-intl` or `.intl` (`loaders-intl.ts`).
 2. Such a module is imported only (a) through `dynamic(() => import('./XIntl'), { ssr: false })` in a Client Component, or
    (b) by another `*Intl` module. A plain `import()` or `import` in a Client Component is not enough: the SSR layer bundles
@@ -118,33 +114,17 @@ Commands and results (all on this branch, 2026-11-11, machine under heavy shared
 
 Not run: firefox, webkit and the mobile projects, `npm run test:all`, Lighthouse, a real Wix deploy.
 
-## 5. Next levers (measured, not done)
+## 5. Next levers (status updated through `v1.46.0`)
 
-1. **`lib/i18n/translations.ts` in the SSR layer: 337 K (about 280 K is non-Hebrew).** The language provider needs `t` for the
-   visitor's language synchronously after the saved language resolves. Moving en/ru/fr/ar/es to a client-only table would be the
-   largest remaining cut (about 0.27 MiB), but the file is a merge-conflict hotspot and the provider must then keep
-   `data-language-pending` until the table has arrived. Owner decision needed.
-2. **`lib/data/blog-posts.json` is bundled twice (2 x 489 K = 0.93 MiB)**: once for the pages (`blog`, `post/[slug]`) and once for the
-   route handlers (`sitemap`, `llms.txt`, `/api/blog` through `lib/wix/blog.ts`). 469 K of each copy is article bodies, which the
-   sitemap and `llms.txt` do not need. A bodies-free index for those three importers would remove one copy (about 0.45 MiB).
-3. **Byte-identical chunks (0.62 MiB in 8 groups)**: at this workstream's measurement (`bf59afa`) the same zod chunk four
-   times (4 x 110 K), a 229 K chunk twice, and smaller ones. They are emitted by Turbopack under different names for different
-   route groups and bundled by esbuild as is. The zod count moves with the route graph: section 7 counts five copies on `main`
-   `1285490` and on the security branch's head, and four after its fix (section 7 reads each chunk's `bytesInOutput`, section 1
-   sums source-map segments per module, so compare the counts, not the sizes). A general fix would live in the OpenNext or
-   Turbopack layer (or a post-pass on `handler.mjs`), not tried. One such duplicate, however, **was** removed from application
-   source: section 7 merged the birthday routes' second chunk, and the zod copy that came with it, by moving one import. The other
-   groups have not been tried that way.
-4. **`lib/data/experience-routes.ts` in the route group (85 K)**: `lib/sendgrid.ts` and `lib/booking/checkout-service.ts` import
-   `findOnRequestWorldRoute`, which drags the six-language route copy into every route handler. A server registry of ids,
-   minutes and titles would cut most of it.
-5. **Refund (about 57 K non-Hebrew), offers (about 28 K), `page-copy.ts` (about 21 K), `consent-copy.ts` (about 11 K),
+1. **[SHIPPED — PR #409] Per-locale client i18n bundles (`public/data/i18n/<lang>.json`):** `lib/i18n/translations.ts` is now pre-split via `scripts/generate-i18n-bundles.ts` so SSR ships only the active locale bundle and language switches fetch `public/data/i18n/<lang>.json`.
+2. **[SHIPPED] Bodies-free blog sitemap index (`public/data/blog-posts.json` + `blog-sitemap-entries.json`):** Blog corpus moved to `public/data/blog-posts.json` and sitemap/lightweight consumers read `blog-sitemap-entries.json` instead of duplicating full article bodies.
+3. **[SHIPPED — PR #461] Deduplicated `zod` via `serverExternalPackages: ['zod']`:** Added `serverExternalPackages: ['zod']` in `next.config.ts` so Turbopack no longer embeds 4–5 duplicate copies of `zod` across route chunks.
+4. **[SHIPPED — PR #437 / PR #471] Lightweight route index (`lib/data/on-request-route-index.ts`) & retired server checkout:** `lib/sendgrid.ts` reads the compact `on-request-route-index.ts` instead of `lib/data/experience-routes.ts`, and retired `lib/booking/checkout-service.ts` and `lib/db/store.ts` were deleted in PR #437 (`-1.65 MiB` Worker).
+5. **[NOT NEEDED TODAY] Refund (about 57 K non-Hebrew), offers (about 28 K), `page-copy.ts` (about 21 K), `consent-copy.ts` (about 11 K),
    birthday copy (about 21 K over three chunks).** All are per-language copy that is read synchronously in the first render of
    the visitor's language, inside components that hold state (the refund form, the birthday calculator, the checkout). The
-   `ssr: false` recipe from section 3 applies, but a Hebrew component that is swapped for a dynamic one on a language switch
-   unmounts and loses the typed values, and keeping it mounted with the Hebrew copy shows the wrong language for the length of one
-   chunk fetch. A safe version needs a loader child that renders nothing (as `MediaReleaseLoaderIntl` does) plus a hidden-while-pending root on
-   every state of the component. Worth about 0.14 MiB together; not done to keep this change free of behaviour changes.
+   `ssr: false` recipe from section 3 applies, but with the Worker now at `7.66 MiB` (`6.34 MiB` below the `14.00 MiB` budget)
+   these remain untouched to avoid remounting stateful forms on language switch.
 
 ## 6. Lines to add to GENESIS.md and AGENTS.md
 

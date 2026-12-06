@@ -129,7 +129,7 @@ SimDream runs on a **pure Wix Headless + SendGrid** architecture (legacy Supabas
 - `POST /api/checkout` handles server-side **Wix Gift Card** checkout (`kind: 'voucher'`, throttled `10/10m` per IP via `lib/wix/checkout-start-throttle.ts`, 5-minute isolate cache on `listWixGiftCardProducts()`) and rejects `kind: 'booking'` with HTTP `409`.
 - Flight bookings validate the chosen slot through `POST /api/wix/bookings/checkout` (throttled `30/10m`), switch `/api/slots` to the upgraded duration's own schedule grid on promotional tier bump-ups (`resolveScheduleDurationMinutes()` + `SlotAdjustmentBanner`), create a visitor-owned Wix Booking with native `bookedAddOns` (`lib/wix/native-addons.ts`), build Cart V2 (attaching the consent/birthday note via `buildWixConsentNote`), calculate the cart, and open Wix-hosted checkout (resetting pending submit locks on mobile bfcache `pageshow`).
 - Outbound idempotent reads enforce strict deadlines (`lib/http/timeouts.ts`: 5s member-token check, 8s Wix/Google reads, 20s full availability query), while mutating Wix cart/checkout writes carry no artificial client timeout. Stateful server-side Wix writes (`createWixGiftCardCheckout`, `createPlanCheckoutUrl`) instantiate a fresh per-request `createWixClient()`.
-- Same-origin checks (`lib/security/same-origin.ts`) accept one-way `http:`→`https:` upgrades behind TLS-terminating proxies plus Wix immutable preview prefixes (`^[a-z0-9]{4,16}$-`) of the receiving `.wix-site-host.com` host strictly when `Sec-Fetch-Site: same-origin`. Rate limiting runs in isolated per-scope bounded per-isolate memory (`lib/security/rate-limit.ts`, `64` max scopes × `2,000` max buckets/scope; unconfigured production collapsed to `'unknown-client'`). Public inquiry and refund routes (`/api/contact`, `/api/workshops`, `/api/ground-school/inquiries`, `/api/refund-requests`) absorb filled honeypots silently and fail closed (`503`) in production when `SENDGRID_API_KEY` is missing or delivery fails.
+- Same-origin checks (`lib/security/same-origin.ts`) accept one-way `http:`→`https:` upgrades behind TLS-terminating proxies plus Wix immutable preview prefixes (`^[a-z0-9]{4,16}$-`) of the receiving `.wix-site-host.com` host strictly when `Sec-Fetch-Site: same-origin`. Rate limiting runs in isolated per-scope bounded per-isolate memory (`lib/security/rate-limit.ts`, `64` max scopes × `2,000` max buckets/scope; unconfigured production collapsed to `'unknown-client'`). Public inquiry routes (`/api/contact`, `/api/workshops`, `/api/ground-school/inquiries`) absorb filled honeypots silently while `/api/refund-requests` rejects filled honeypots with HTTP 400 via schema validation; all four fail closed (`503`) in production when `SENDGRID_API_KEY` is missing or delivery fails.
 
 **Wix capacity enforcement (`lib/wix/capacity-preserving-availability.ts`, `availability-adapter.ts`, `bookings-reader.ts`).** `/api/slots`, checkout preflight and the pricing provider share `getWixCapacityPreservingSlots()`: raw Time Slots V2 (backed by a 5-minute plain-value isolate cache on `listWixServices()`) for one representative sellable service per distinct duration (`30/45/60/90/120` = 5 calls, always including the exact selected service and native add-ons), a single 48-hour contact-free `CONFIRMED` Bookings Reader V2 query (`includePreviousDay: true`, enforcing `AVAILABILITY_TOTAL_TIMEOUT_MS` + failing closed with `502` on missing pagination cursors or page-limit overflow, authenticating via `WIX_BOOKINGS_READ_API_KEY` or plain-value cached Wix Managed Hosting OAuth2 tokens with `authEpoch` stale-write guard in `lib/wix/managed-app-auth.ts`), and duration-stepped starts (`effectiveDuration + 15m` turnaround inside each free Wix window with `dayClose` computed across `sellableAvailability` and trailing-booking clearance, continuous `maxAvailableMinutes` computed in `computeWixMaxAvailableMinutes()` clamped to `dayCloseMinutes` and 15m next-booking clearance with DST fall-back duration preservation, narrow 5-minute exception for `30m`/`45m` when 15-minute clearance loses every slot in a tight window, Sun–Tue `10:00–18:00` inclusive enforcement on `pkg-promo-45`, and closed-day / off-grid / merged open-interval signed-slot checks so add-on projection never crosses Wix non-booking blocks) that protect adjacent Wix-bookable sessions. Public `/api/slots` reads use a plain-value 20s TTL cache in process (no cross-request Promise coalescing, for Cloudflare Workers `workerd` safety; `Cache-Control: public, max-age=15, stale-while-revalidate=15`), while checkout and pricing callbacks always read live Wix state with no local fallback in production.
 
@@ -173,7 +173,7 @@ flowchart TD
     end
 
     subgraph TrackC["Multi-Session Subscriptions (1-Click Portal)"]
-        ChooseTrack -->|Annual Subscription| SubPick["Select Flight Pack<br/>5x60m, 5x90m, 10x60m, or 10x90m"]
+        ChooseTrack -->|Annual Subscription| SubPick["Select Flight Pack (4 Consumer + 2 PRO Tracks)<br/>5x60m, 5x90m, 10x60m, 10x90m, 3x90m PRO, or 5x60m PRO"]
         SubPick --> SubPay["Wix Pricing Plans Checkout<br/>Instant account credentialing"]
     end
 ```
@@ -438,7 +438,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 175 files (2,851 tests) and TypeScript strict"]
+    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 175 files (2,888 tests) and TypeScript strict"]
     Gate1 --> Gate2["2. Sandboxed Production Build<br/>Isolated build to .next-test directory"]
     Gate2 --> Gate3["3. Real Browser Validation<br/>Playwright across 5 browsers and Axe-Core A11y"]
     Gate3 --> Gate4["4. Load and Web Vitals<br/>Autocannon concurrency and Lighthouse CWV"]
@@ -455,7 +455,7 @@ flowchart TD
 
     subgraph Stage1["1. Static and Fast Unit Verification (Vitest)"]
         Typecheck["TypeScript Strict Check via tsc --noEmit"]
-        UnitTests["Vitest Projects (175 Files, 2,851 Tests)<br/>Scheduling math and mission manifests<br/>i18n key parity and unicode purity<br/>Wix Site Member auth contracts<br/>Wix catalog, availability and plans resolution"]
+        UnitTests["Vitest Projects (175 Files, 2,888 Tests)<br/>Scheduling math and mission manifests<br/>i18n key parity and unicode purity<br/>Wix Site Member auth contracts<br/>Wix catalog, availability and plans resolution"]
     end
 
     subgraph Stage2["2. Build and Artifact Verification"]
@@ -469,7 +469,7 @@ flowchart TD
     end
 
     subgraph Stage4["4. Performance and Reliability Smoke"]
-        LoadSmoke["Autocannon Load Smoke with 100 concurrency slot hammering"]
+        LoadSmoke["Autocannon Load Smoke (4 endpoints × 4 connections = 16 concurrent, 10s)"]
         LighthouseAudit["Lighthouse CWV Budgets: Performance, A11y, Best Practices, SEO"]
     end
 
