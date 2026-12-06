@@ -4,10 +4,6 @@ import type { Language } from './translations';
 export const PRIMARY_WIX_LANGUAGE: Language = 'he';
 export const SECONDARY_WIX_LANGUAGES = ['en', 'ru', 'fr', 'ar', 'es', 'de'] as const satisfies readonly Language[];
 
-export function isSupportedLanguage(value: string | null | undefined): value is Language {
-  return value === 'he' || SECONDARY_WIX_LANGUAGES.some((language) => language === value);
-}
-
 export function isSecondaryWixLanguage(value: string | null | undefined): value is (typeof SECONDARY_WIX_LANGUAGES)[number] {
   return SECONDARY_WIX_LANGUAGES.some((language) => language === value);
 }

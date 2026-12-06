@@ -1,16 +1,12 @@
 import { z } from 'zod';
 import { GIFT_CARD_DESIGNS, MIN_GIFT_VOUCHER_AMOUNT_ILS, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
+import { isCalendarDate } from '@/lib/utils';
+
+export { isCalendarDate };
 
 /** The only balances a flexible Gift Card is sold at: one per card design. There is no custom amount. */
 const GIFT_CARD_AMOUNTS_ILS = new Set<number>(GIFT_CARD_DESIGNS.map((design) => design.amountIls));
-
-/** True only for dates that exist on the calendar (rejects 2027-02-30, 2026-13-01, ...). */
-export function isCalendarDate(value: string): boolean {
-  const [year, month, day] = value.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-}
 
 export const isoDate = z
   .string()
@@ -31,8 +27,8 @@ export const CHECKOUT_CONSENT_LANGUAGES = ['he', 'en', 'ru', 'fr', 'ar', 'es', '
 
 /**
  * The two separate confirmations of the checkout (rules clause 15). The browser sends only the two
- * booleans and the page language it displayed; the server stamps the time and the versions itself
- * (`buildConsentRecord`), so any version or timestamp a client adds is ignored.
+ * booleans and the page language it displayed; the server stamps the time and the legal versions
+ * itself, so any version or timestamp a client adds is ignored.
  */
 const consentSchema = z.object({
   rulesRefundsAndPrivacy: z.literal(true, 'Accept the rules, the refund rule and the privacy policy to continue.'),

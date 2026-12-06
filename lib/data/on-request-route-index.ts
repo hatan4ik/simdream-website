@@ -112,11 +112,6 @@ export const ON_REQUEST_ROUTE_STATUS_COPY: Readonly<
   de: { routeRequestSaved: 'Routenanfrage mit Buchung gespeichert', routeRequestConfirmation: 'Kapitänsbestätigung erforderlich' },
 };
 
-export function findOnRequestRouteSummary(id: string | undefined): OnRequestRouteSummary | undefined {
-  if (!id) return undefined;
-  return ON_REQUEST_ROUTE_INDEX.find((route) => route.id === id);
-}
-
 export function getOnRequestRouteTitle(id: string | undefined, language: Language): string | undefined {
   if (!id) return undefined;
   const titles = ON_REQUEST_ROUTE_TITLES[id];

@@ -10,10 +10,9 @@ import {
   WIX_MEMBER_OAUTH_DATA_KEY,
   WIX_MEMBER_SESSION_CHANGED_EVENT,
   WIX_MEMBER_TOKENS_KEY,
-  wixMemberOAuthStorageKey,
 } from './member-client-config';
 
-export { isWixBrowserClientConfigured, WIX_MEMBER_SESSION_CHANGED_EVENT, wixMemberOAuthStorageKey };
+export { isWixBrowserClientConfigured, WIX_MEMBER_OAUTH_DATA_KEY, WIX_MEMBER_SESSION_CHANGED_EVENT };
 
 const MEMBER_TOKENS_KEY = WIX_MEMBER_TOKENS_KEY;
 const MEMBER_OAUTH_DATA_KEY = WIX_MEMBER_OAUTH_DATA_KEY;

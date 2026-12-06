@@ -16,7 +16,6 @@ vi.mock('@/lib/wix/member-client', () => ({
   getWixMemberClient: () => wix.client,
   clearIfWixSessionRejected: wix.clearIfWixSessionRejected,
   notifyWixMemberSessionChanged: wix.notifyWixMemberSessionChanged,
-  wixMemberOAuthStorageKey: () => 'oauth-key',
 }));
 vi.mock('@/lib/wix/booking-checkout-client', () => ({
   applyWixCoupon: wix.applyWixCoupon,

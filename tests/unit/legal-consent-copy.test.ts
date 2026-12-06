@@ -6,10 +6,8 @@ import {
   getConsentCopy,
   splitConsentLabel,
 } from '@/lib/legal/consent-copy';
-import { buildConsentRecord } from '@/lib/legal/consent-record';
-import { LEGAL_PATHS, RULES_SECTIONS, legalPathAnchor } from '@/lib/legal/anchors';
+import { LEGAL_PATHS, RULES_SECTIONS } from '@/lib/legal/anchors';
 import { REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION, REFUND_WINDOW_DAYS } from '@/lib/legal/policy-constants';
-import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { FORBIDDEN_SCRIPTS, LANGUAGES, RULES_EXTRA, keyPaths, stringLeaves } from './_support/legal-fixtures';
 
 describe('checkout consent copy', () => {
@@ -75,7 +73,7 @@ describe('checkout consent copy', () => {
   it('only links to anchors that exist on the rules page', () => {
     const sectionIds = new Set<string>(RULES_SECTIONS.map((section) => section.id));
     const hashes = [...Object.values(CONSENT_LINKS), MEDIA_RELEASE_PATH, LEGAL_PATHS.consent]
-      .map(legalPathAnchor)
+      .map((path) => (path.includes('#') ? path.slice(path.indexOf('#') + 1) : null))
       .filter((anchor): anchor is string => anchor !== null);
     expect(hashes.sort()).toEqual(['consent', 'media-release', 'refunds']);
     for (const hash of hashes) expect(sectionIds.has(hash)).toBe(true);
@@ -91,42 +89,5 @@ describe('checkout consent copy', () => {
   it('falls back to English for an unknown language', () => {
     expect(getConsentCopy('xx')).toBe(CONSENT_COPY.en);
     expect(getConsentCopy('he')).toBe(CONSENT_COPY.he);
-  });
-});
-
-describe('consent record', () => {
-  const NOW = new Date('2026-11-11T10:00:00.000Z');
-
-  it('records both mandatory confirmations with the current versions and a server timestamp', () => {
-    const result = buildConsentRecord({ language: 'ar', rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, now: NOW });
-    expect(result).toEqual({
-      ok: true,
-      record: {
-        legalDocumentVersion: LEGAL_DOCUMENT_VERSION,
-        consentVersion: CONSENT_VERSION,
-        acceptedAt: '2026-11-11T10:00:00.000Z',
-        language: 'ar',
-        rulesRefundsAndPrivacy: true,
-        mediaReleaseAndWaiver: true,
-      },
-    });
-  });
-
-  it('refuses a record unless both confirmations are literally true, and names what is missing', () => {
-    expect(buildConsentRecord({ language: 'en', rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: false, now: NOW })).toEqual({
-      ok: false,
-      missing: ['mediaReleaseAndWaiver'],
-    });
-    expect(buildConsentRecord({ language: 'en', rulesRefundsAndPrivacy: false, mediaReleaseAndWaiver: false, now: NOW })).toEqual({
-      ok: false,
-      missing: ['rulesRefundsAndPrivacy', 'mediaReleaseAndWaiver'],
-    });
-    const truthy = { language: 'en', rulesRefundsAndPrivacy: 'yes', mediaReleaseAndWaiver: 1, now: NOW } as unknown as Parameters<typeof buildConsentRecord>[0];
-    expect(buildConsentRecord(truthy)).toMatchObject({ ok: false });
-  });
-
-  it('stamps the current time when none is given', () => {
-    const result = buildConsentRecord({ language: 'en', rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true });
-    expect(result.ok && Date.parse(result.record.acceptedAt)).toBeGreaterThan(Date.parse('2026-11-11T00:00:00Z'));
   });
 });

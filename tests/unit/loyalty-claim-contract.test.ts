@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createWixBirthdayPricingClaim,
-  issueBirthdayClaim,
   issuePromotionClaim,
-  verifyBirthdayClaim,
   verifyPromotionClaim,
   verifyWixBirthdayPricingClaim,
 } from '@/lib/wix/birthday-pricing-claim';
@@ -84,27 +82,12 @@ describe('unified promotion claim contract', () => {
       secret: SECRET,
       now: NOW,
     });
-    const wrapperToken = await issueBirthdayClaim({
-      packageId: 'pkg-captain-60',
-      serviceId: CAPTAIN_60_SERVICE,
-      flightDate: '2026-11-13',
-      birthdayMonth: 11,
-      birthdayDay: 25,
-      identityKeys: ['pilot-identity-key'],
-      secret: SECRET,
-      now: NOW,
-    });
 
     await expect(verifyWixBirthdayPricingClaim(legacyToken, SECRET, NOW)).resolves.toMatchObject({
       v: 1,
       p: 'pkg-captain-60',
       b: '11-25',
       f: '2026-11-13',
-    });
-    await expect(verifyBirthdayClaim(wrapperToken, SECRET, NOW)).resolves.toMatchObject({
-      v: 1,
-      p: 'pkg-captain-60',
-      b: '11-25',
     });
     await expect(verifyPromotionClaim(legacyToken, SECRET, NOW)).resolves.toMatchObject({
       promoKind: 'birthday',

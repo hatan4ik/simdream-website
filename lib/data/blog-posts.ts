@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { BlogPost } from './blog-categories';
+import { fetchStaticJsonFallback } from './static-json-loader';
 
 /**
  * Server-side blog corpus stored in `public/data/blog-posts.json` rather than
@@ -18,26 +18,6 @@ let cachedPosts: readonly BlogPost[] | null = null;
 /** Test seam: clears the in-process blog corpus cache. */
 export function resetBlogPostsCacheForTests(): void {
   cachedPosts = null;
-}
-
-interface CloudflareAssetsBinding {
-  fetch(input: string | URL | Request): Promise<Response>;
-}
-
-function getCloudflareAssetsBinding(): CloudflareAssetsBinding | null {
-  const ctx = (globalThis as Record<symbol, unknown>)[Symbol.for('__cloudflare-context__')] as
-    | { env?: { ASSETS?: CloudflareAssetsBinding } }
-    | undefined;
-  const assets = ctx?.env?.ASSETS;
-  return assets && typeof assets.fetch === 'function' ? assets : null;
-}
-
-function publicAssetsOrigin(): string {
-  for (const candidate of [process.env.NEXT_PUBLIC_APP_URL, process.env.OPEN_NEXT_ORIGIN]) {
-    const trimmed = candidate?.trim().replace(/\/$/, '');
-    if (trimmed && /^https?:\/\//i.test(trimmed)) return trimmed;
-  }
-  return FACILITY_INFO.primaryDomain;
 }
 
 function loadFromDiskSync(): readonly BlogPost[] {
@@ -63,43 +43,12 @@ export async function loadBlogPosts(): Promise<readonly BlogPost[]> {
     // Worker runtime without local public/ filesystem access: fall through to ASSETS or HTTP.
   }
 
-  const assets = getCloudflareAssetsBinding();
-  if (assets) {
-    try {
-      const res = await assets.fetch('https://assets.local/data/blog-posts.json');
-      if (res.ok) {
-        const parsed = (await res.json()) as BlogPost[];
-        cachedPosts = parsed;
-        return parsed;
-      }
-      console.warn(`[blog-posts] Cloudflare ASSETS returned HTTP ${res.status} for /data/blog-posts.json`);
-    } catch (error) {
-      console.warn(
-        '[blog-posts] Cloudflare ASSETS read failed for /data/blog-posts.json:',
-        error instanceof Error ? error.message : 'unknown'
-      );
-    }
+  const fallback = await fetchStaticJsonFallback<BlogPost[]>('/data/blog-posts.json', 'blog-posts');
+  if (fallback) {
+    cachedPosts = fallback;
+    return fallback;
   }
-
-  try {
-    const res = await fetch(`${publicAssetsOrigin()}/data/blog-posts.json`, {
-      cache: 'force-cache',
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!res.ok) {
-      console.warn(`[blog-posts] HTTP asset fallback returned HTTP ${res.status} for /data/blog-posts.json`);
-      return [];
-    }
-    const parsed = (await res.json()) as BlogPost[];
-    cachedPosts = parsed;
-    return parsed;
-  } catch (error) {
-    console.warn(
-      '[blog-posts] HTTP asset fallback failed for /data/blog-posts.json:',
-      error instanceof Error ? error.message : 'unknown'
-    );
-    return [];
-  }
+  return [];
 }
 
 /** Returns all published blog posts in reverse-chronological order. */

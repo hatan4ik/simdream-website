@@ -194,8 +194,7 @@ run and need attribution.
    reopen path regulators and the PPA's February 2026 opinion expect. Note plainly: **a banner that gates nothing is only
    informational.** If the owner prefers no banner at all, remove `<ConsentManager />` from `app/layout.tsx`, keep the footer
    link and the privacy-policy section; the Israeli duties are met by the policy (NEEDS LEGAL REVIEW).
-2. **Do not integrate with Wix's consent backend now.** There is nothing on the page to talk to. Keep `NEXT_PUBLIC_CONSENT_WIX_SYNC`
-   off. If the Wix site script is ever added: first set a restrictive site default consent policy, then turn the flag on.
+2. **Do not integrate with Wix's consent backend now.** There is nothing on the page to talk to, so the speculative `wix-sync.ts` adapter and `NEXT_PUBLIC_CONSENT_WIX_SYNC` flag were removed in Round-12 lean cleanup. If the Wix site script is ever added: first set a restrictive site default consent policy, then add the `window.consentPolicyManager` bridge.
 3. **If measurement is wanted, build option 2 first**, then option 5 only for ads.
 4. **Gate or remove the one real third party that is always on: the Google Maps iframe on `/contact`** (click-to-load
    placeholder using `useConsentCategory` or a plain button). With that done the "Map on the contact page" line in the

@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { isProduction } from '@/lib/config/server-env';
 import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
-import { hasDeparted, israelToday } from '@/lib/scheduler/israel-clock';
+import { israelToday } from '@/lib/scheduler/israel-clock';
 import {
+  closeDepartedSlots,
   evaluateDailyEfficiency,
   generateKantorovichSlots,
   toPublicCapacityReport,
@@ -48,17 +49,7 @@ function sanitizeForLog(value: unknown): string {
 }
 
 function offlineSlots(date: string, duration: number): FlightSlot[] {
-  return generateKantorovichSlots(date, duration, []).map((slot) =>
-    slot.available && hasDeparted(date, slot.startTime)
-      ? {
-          ...slot,
-          available: false,
-          disabledReason: 'departed' as const,
-          disabledNote: 'Departure time has already passed.',
-          maxAvailableMinutes: undefined,
-        }
-      : slot
-  );
+  return closeDepartedSlots(generateKantorovichSlots(date, duration, []), new Date());
 }
 
 function offlineDurationAvailability(date: string) {

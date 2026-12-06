@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { WIX_SERVICE_IDS } from '@/lib/wix/catalog';
 import {
   WIX_NATIVE_ADDON_ENTRIES,
-  WIX_NATIVE_ADDON_PACKAGE_IDS,
   wixAvailabilityAddOnIds,
   wixBookedAddOnsFor,
   wixNativeAddonIdsFor,
@@ -21,8 +20,10 @@ describe('native Wix Bookings add-ons', () => {
   });
 
   it('only covers packages that exist as Wix services', () => {
-    for (const packageId of WIX_NATIVE_ADDON_PACKAGE_IDS) {
-      expect(WIX_SERVICE_IDS[packageId], packageId).toBeTruthy();
+    const covered = SIMULATOR_PACKAGES.filter((pkg) => wixNativeAddonIdsFor(pkg.id, ['addon-cold-dark']).length > 0);
+    expect(covered.length).toBeGreaterThan(0);
+    for (const pkg of covered) {
+      expect(WIX_SERVICE_IDS[pkg.id], pkg.id).toBeTruthy();
     }
   });
 

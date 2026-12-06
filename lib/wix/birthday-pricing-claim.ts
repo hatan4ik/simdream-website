@@ -284,6 +284,3 @@ export async function verifyWixBirthdayPricingClaim(
 ): Promise<WixBirthdayPricingClaimPayload | null> {
   return verifyRawClaim(token, secret, now);
 }
-
-export const issueBirthdayClaim = createWixBirthdayPricingClaim;
-export const verifyBirthdayClaim = verifyWixBirthdayPricingClaim;

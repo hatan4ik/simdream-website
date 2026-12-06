@@ -78,21 +78,6 @@ export function isApprovedMediaUrl(url: string): boolean {
   }
 }
 
-/** Validates an approved media asset at runtime/test time; throws on GIF, voucher art, or unapproved origin. */
-export function assertApprovedMediaAsset(
-  media: Pick<ApprovedCockpitMedia, 'posterSrc' | 'videoSrc' | 'webmSrc'>
-): void {
-  if (!isApprovedMediaUrl(media.posterSrc)) {
-    throw new Error(`Unapproved, voucher-artwork, or GIF poster media URL: ${media.posterSrc}`);
-  }
-  if (media.videoSrc !== undefined && !isApprovedMediaUrl(media.videoSrc)) {
-    throw new Error(`Unapproved or GIF video media URL: ${media.videoSrc}`);
-  }
-  if (media.webmSrc !== undefined && !isApprovedMediaUrl(media.webmSrc)) {
-    throw new Error(`Unapproved or GIF webm media URL: ${media.webmSrc}`);
-  }
-}
-
 export function pickLocalizedMediaText(record: LocalizedRecord<string>, language: Language): string {
   return record[language] || record.en;
 }

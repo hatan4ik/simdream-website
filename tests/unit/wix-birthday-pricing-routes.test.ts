@@ -45,10 +45,10 @@ import {
   createWixBirthdayClaimRequester,
   isWixBirthdayClaimEmail,
   requestWixBirthdayPricingClaim,
-  WIX_BIRTHDAY_CLAIM_EMAIL_PATTERN,
   WIX_BIRTHDAY_CLAIM_REUSE_MS,
   WixBirthdayClaimContactError,
 } from '@/lib/booking/client/wix-birthday-claim';
+import { WIX_EMAIL_PATTERN } from '@/lib/wix/checkout-prefill';
 import { parseWixBirthdayClaimRequest } from '@/lib/wix/birthday-claim-request';
 import { RateLimitUnavailableError } from '@/lib/security/rate-limit';
 import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
@@ -346,7 +346,7 @@ describe('browser birthday claim request', () => {
 
   it('checks the email by the same rule as the claim route', () => {
     // The route validates with zod's email(); the browser carries the same pattern.
-    expect(WIX_BIRTHDAY_CLAIM_EMAIL_PATTERN.source).toBe(z.regexes.email.source);
+    expect(WIX_EMAIL_PATTERN.source).toBe(z.regexes.email.source);
     const samples = [
       'captain@example.com',
       '  Captain@Example.com ',

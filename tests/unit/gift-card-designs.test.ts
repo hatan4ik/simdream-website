@@ -9,7 +9,6 @@ import {
   MIN_GIFT_VOUCHER_AMOUNT_ILS,
   getGiftCardDesign,
   giftCardDesignForAmount,
-  isGiftCardDesignId,
 } from '@/lib/catalog/gift-card-designs';
 
 describe('gift-card design registry', () => {
@@ -21,8 +20,7 @@ describe('gift-card design registry', () => {
   });
 
   it('only accepts registry IDs and safely falls back for an untrusted design value', () => {
-    expect(isGiftCardDesignId('aurora')).toBe(true);
-    expect(isGiftCardDesignId('https://untrusted.example.invalid/card.jpg')).toBe(false);
+    expect(getGiftCardDesign('aurora').id).toBe('aurora');
     expect(getGiftCardDesign('https://untrusted.example.invalid/card.jpg').id).toBe(DEFAULT_GIFT_CARD_DESIGN_ID);
   });
 

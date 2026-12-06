@@ -1,5 +1,4 @@
 import type { GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
-import type { ConsentRecord } from '@/lib/legal/consent-record';
 
 export type PackageCategory = 'recreational' | 'training' | 'corporate' | 'fear_of_flying';
 export type FlightPackageDuration = 30 | 45 | 60 | 90 | 120 | 240;
@@ -217,8 +216,6 @@ export interface Booking {
   pilotBirthdayDay?: number;
   /** The birthday discount inside `discountIls` (0 when none applied). */
   birthdayDiscountIls?: number;
-  /** What the booker confirmed at checkout, stamped by the server (rules clause 15). */
-  consentRecord?: ConsentRecord;
   status: BookingStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;

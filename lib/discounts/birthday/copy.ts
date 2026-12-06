@@ -1,4 +1,5 @@
 import type { SupportedLanguage } from '@/lib/i18n/translations';
+import { fillTemplate } from '@/lib/utils';
 import { BIRTHDAY_DISCOUNT_PERCENT, BIRTHDAY_MIN_PILOT_AGE_YEARS } from './constants';
 import type { BirthdayDateError, BirthdayReason } from './evaluate';
 
@@ -164,7 +165,7 @@ export function fillBirthdayTemplate(
     minAge: BIRTHDAY_MIN_PILOT_AGE_YEARS,
     ...values,
   };
-  return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in all ? String(all[key]) : match));
+  return fillTemplate(template, all);
 }
 
 /** The six-language copy for a language with the placeholders already filled. */

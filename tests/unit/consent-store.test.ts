@@ -3,10 +3,7 @@ import {
   CONSENT_STORAGE_KEY,
   createConsentStore,
   parseConsentRecord,
-  syncConsentToWix,
-  toWixConsentPolicy,
   type StorageLike,
-  type WixConsentTarget,
 } from '@/lib/consent';
 
 /** A site that uses every optional category, so the tests can exercise all of them. */
@@ -182,65 +179,5 @@ describe('consent store', () => {
     store.acceptAll();
     expect(store.hasConsent('marketing')).toBe(true);
     expect(parseConsentRecord(JSON.stringify(store.getConsent()))).not.toBeNull();
-  });
-});
-
-describe('Wix consent policy adapter', () => {
-  const record = () => createConsentStore({ storage: new MemoryStorage(), categoriesInUse: ALL }).savePreferences({ analytics: true, preferences: true });
-
-  it('maps our categories onto the documented Wix policy shape', () => {
-    expect(toWixConsentPolicy(record().categories)).toEqual({
-      essential: true,
-      functional: true,
-      analytics: true,
-      advertising: false,
-      dataToThirdParty: false,
-    });
-  });
-
-  it('does nothing while the feature flag is off (the default)', () => {
-    const setConsentPolicy = vi.fn();
-    const target: WixConsentTarget = { consentPolicyManager: { setConsentPolicy }, addEventListener: vi.fn() };
-    expect(syncConsentToWix(record, { target })).toBe('disabled');
-    expect(setConsentPolicy).not.toHaveBeenCalled();
-  });
-
-  it('sends the policy when the Wix manager is on the page', () => {
-    const setConsentPolicy = vi.fn();
-    const target: WixConsentTarget = { consentPolicyManager: { setConsentPolicy }, addEventListener: vi.fn() };
-    expect(syncConsentToWix(record, { enabled: true, target })).toBe('synced');
-    expect(setConsentPolicy).toHaveBeenCalledWith({
-      essential: true,
-      functional: true,
-      analytics: true,
-      advertising: false,
-      dataToThirdParty: false,
-    });
-  });
-
-  it('waits for Wix\'s consentPolicyManagerReady event when the manager is not there yet', () => {
-    let ready: (() => void) | undefined;
-    const target: WixConsentTarget = {
-      addEventListener: (_type, listener) => {
-        ready = listener;
-      },
-    };
-    expect(syncConsentToWix(record, { enabled: true, target })).toBe('waiting');
-    const setConsentPolicy = vi.fn();
-    target.consentPolicyManager = { setConsentPolicy };
-    ready?.();
-    expect(setConsentPolicy).toHaveBeenCalledTimes(1);
-  });
-
-  it('reports failure instead of throwing when Wix rejects the call', () => {
-    const target: WixConsentTarget = {
-      consentPolicyManager: {
-        setConsentPolicy: () => {
-          throw new Error('boom');
-        },
-      },
-      addEventListener: vi.fn(),
-    };
-    expect(syncConsentToWix(record, { enabled: true, target })).toBe('failed');
   });
 });

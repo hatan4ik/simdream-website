@@ -9,7 +9,6 @@ import { BLOG_AUTHORS, DEFAULT_BLOG_AUTHOR_ID, getBlogAuthor } from '@/lib/data/
 import { getAllBlogPosts, type BlogPost } from '@/lib/data/blog-posts';
 import {
   BLOG_BREADCRUMB_LABELS,
-  BLOG_BREADCRUMB_LABELS_HE,
   blogPostCanonicalUrl,
   buildBlogBreadcrumbJsonLd,
   buildBlogPostingJsonLd,
@@ -100,11 +99,11 @@ describe('BreadcrumbList JSON-LD', () => {
     expect(jsonLd['@type']).toBe('BreadcrumbList');
     expect(jsonLd.inLanguage).toBe('he-IL');
     expect(jsonLd.itemListElement).toEqual([
-      { '@type': 'ListItem', position: 1, name: BLOG_BREADCRUMB_LABELS_HE.home, item: FACILITY_INFO.primaryDomain },
-      { '@type': 'ListItem', position: 2, name: BLOG_BREADCRUMB_LABELS_HE.blog, item: `${FACILITY_INFO.primaryDomain}/blog` },
+      { '@type': 'ListItem', position: 1, name: BLOG_BREADCRUMB_LABELS.he.home, item: FACILITY_INFO.primaryDomain },
+      { '@type': 'ListItem', position: 2, name: BLOG_BREADCRUMB_LABELS.he.blog, item: `${FACILITY_INFO.primaryDomain}/blog` },
       { '@type': 'ListItem', position: 3, name: sample.title, item: blogPostCanonicalUrl(sample) },
     ]);
-    for (const label of Object.values(BLOG_BREADCRUMB_LABELS_HE)) expect(label).toMatch(/^[֐-׿\s]+$/);
+    for (const label of Object.values(BLOG_BREADCRUMB_LABELS.he)) expect(label).toMatch(/^[֐-׿\s]+$/);
   });
 
   it('supports localized inLanguage and BreadcrumbList labels for non-Hebrew posts', () => {

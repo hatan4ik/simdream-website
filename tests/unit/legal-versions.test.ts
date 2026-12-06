@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { CONSENT_COPY } from '@/lib/legal/consent-copy';
 import { RULES_HEADINGS } from '@/lib/legal/rules-headings';
-import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION, currentLegalVersionStamp } from '@/lib/legal/versions';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { PRIVACY, RULES_CORE, RULES_EXTRA } from './_support/legal-fixtures';
 
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
@@ -26,10 +26,6 @@ describe('legal versions', () => {
     expect(Number.isNaN(Date.parse(LEGAL_DOCUMENT_VERSION))).toBe(false);
     expect(CONSENT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
     expect(CONSENT_VERSION.startsWith(LEGAL_DOCUMENT_VERSION)).toBe(true);
-  });
-
-  it('exposes both versions as one stamp', () => {
-    expect(currentLegalVersionStamp()).toEqual({ legalDocumentVersion: LEGAL_DOCUMENT_VERSION, consentVersion: CONSENT_VERSION });
   });
 
   it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {

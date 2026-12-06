@@ -74,8 +74,6 @@ const GROUP_IDS_BY_PACKAGE: Readonly<Record<string, Readonly<Record<AddOnGroupKi
   },
 };
 
-export const WIX_NATIVE_ADDON_PACKAGE_IDS: readonly string[] = Object.keys(GROUP_IDS_BY_PACKAGE);
-
 interface ResolvedNativeAddOn {
   readonly simdreamId: string;
   readonly entry: WixNativeAddOnEntry;

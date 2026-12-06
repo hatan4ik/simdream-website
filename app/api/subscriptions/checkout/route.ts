@@ -5,7 +5,8 @@ import { readJsonBody, readTextBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { createPlanCheckoutUrl, resolveWixPlanId } from '@/lib/wix';
 import { throttleWixCheckoutStart, wixCheckoutThrottledResponse } from '@/lib/wix/checkout-start-throttle';
-import { PRIMARY_WIX_LANGUAGE, isSupportedLanguage, localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { isSupportedLanguage } from '@/lib/i18n/language-preference';
+import { PRIMARY_WIX_LANGUAGE, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { Language } from '@/lib/i18n/translations';
 
 export const dynamic = 'force-dynamic';

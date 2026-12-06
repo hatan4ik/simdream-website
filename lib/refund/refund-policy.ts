@@ -70,5 +70,3 @@ export const REFUND_POLICY = {
   /** Staff triage: a session closer than this (and not yet started) makes a request urgent. */
   urgentWithinHours: 48,
 } as const;
-
-export type RefundClause = string;

@@ -9,9 +9,6 @@ export type LegalLanguage = SupportedLanguage;
  */
 export type LegalIntlLanguage = Exclude<LegalLanguage, 'he'>;
 
-/** Every site language carries the complete rules body (clauses 1 to 12 and the appendix). */
-export type RulesCoreLanguage = LegalLanguage;
-
 /** A link that closes a clause, such as the refund form behind clause 13.1. */
 export interface LegalClauseAction {
   /** Site path, optionally with a hash. Never an external URL. */
