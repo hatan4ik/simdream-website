@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.46.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.46.2) — 2026-12-06
+
+#### Bug Fixes
+
+- **security:** resolve Round-12 audit bugs, auth/refund hardening, Wix resilience, and regression tests (#488) (7428ca5)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.46.2).
+
 ### [v1.46.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.46.1) — 2026-12-06
 
 #### Bug Fixes
