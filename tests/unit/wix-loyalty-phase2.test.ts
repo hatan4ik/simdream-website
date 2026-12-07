@@ -1,6 +1,9 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemberLedgerList, stripInternalLedgerTags } from '@/components/crew-club/MemberLedgerList';
 import type { Language } from '@/lib/i18n/translations';
-import { requestWixLoyaltyPricingClaim } from '@/lib/booking/client/wix-loyalty-claim';
+import { clearWixLoyaltyClaimCache, requestWixLoyaltyPricingClaim } from '@/lib/booking/client/wix-loyalty-claim';
 import {
   CREW_CLUB_PHASE2_COPY,
   getCrewClubPhase2Copy,
@@ -34,12 +37,14 @@ import {
   getWixLoyaltyReferralSecret,
   WIX_LOYALTY_REFERRAL_SECRET_ENV,
 } from '@/lib/wix/loyalty-config';
+import { runWixLoyaltyHealthCheck } from '@/lib/wix/loyalty-health';
 import {
   claimWingmanFriendCoupon,
   getMemberWingmanReferralStatus,
   settleEligibleWingmanReferrals,
   WingmanReferralError,
 } from '@/lib/wix/loyalty-referral';
+import { sendWingmanGiftCardEmail } from '@/lib/wix/loyalty-referral-email';
 import {
   issueWingmanReferralCode,
   verifyWingmanReferralCode,
@@ -134,6 +139,7 @@ function collectStrings(value: unknown, path = ''): Array<[string, string]> {
 }
 
 beforeEach(() => {
+  clearWixLoyaltyClaimCache();
   resetManagedWixAppAuthForTests();
   policy.offeredWixDepartureFor.mockReset();
   policy.offeredWixDepartureFor.mockImplementation(async (_packageId: string, startDate: string | undefined) =>
@@ -142,6 +148,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  clearWixLoyaltyClaimCache();
   resetManagedWixAppAuthForTests();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -612,6 +619,7 @@ describe('lib/wix/loyalty-referral (getMemberWingmanReferralStatus)', () => {
       unlocked: false,
       referralCode: null,
       annualRewardedCount: 0,
+      pendingCount: 0,
       annualCap: WINGMAN_ANNUAL_CAP,
       friendDiscountIls: WINGMAN_FRIEND_PROMO_ILS,
       referrerGiftCardIls: WINGMAN_REFERRER_GIFTCARD_ILS,
@@ -643,6 +651,12 @@ describe('lib/wix/loyalty-referral (getMemberWingmanReferralStatus)', () => {
             ],
           });
         }
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
+        }
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          return jsonResponse({ orders: [], metadata: { hasNext: false } });
+        }
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -654,6 +668,7 @@ describe('lib/wix/loyalty-referral (getMemberWingmanReferralStatus)', () => {
     });
     expect(status.unlocked).toBe(true);
     expect(status.annualRewardedCount).toBe(2);
+    expect(status.pendingCount).toBe(0);
     expect(status.referralCode).toBeTruthy();
     expect(await verifyWingmanReferralCode(status.referralCode!, REFERRAL_SECRET)).toEqual({
       contactId: 'contact-vet',
@@ -670,6 +685,200 @@ describe('lib/wix/loyalty-referral (getMemberWingmanReferralStatus)', () => {
     });
     expect(noSecret.unlocked).toBe(true);
     expect(noSecret.referralCode).toBeNull();
+  });
+
+  it('aggregates annualRewardedCount from Wix Gift Cards V1 [ref:<contactId>] and computes pendingCount for unsettled paid Wingman orders', async () => {
+    stubManagedAppEnv();
+    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-s3', expires_in: 3600 });
+        if (url.endsWith('/loyalty/v2/accounts/query')) {
+          return jsonResponse({
+            accounts: [
+              { id: 'acc-vet', contactId: 'contact-vet', points: { balance: 120, totalEarned: 180 } },
+            ],
+          });
+        }
+        if (url.endsWith('/transactions/query')) {
+          return jsonResponse({
+            transactions: [
+              { id: 't1', type: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-09-01T10:00:00Z' },
+              { id: 't2', type: 'ADJUST', amount: 0, description: 'Wingman Reward [wingman-gc:ord-settled-tx]', createdDate: '2026-09-10T10:00:00Z' },
+            ],
+          });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          return jsonResponse({
+            giftCards: [
+              {
+                id: 'gc-1',
+                createdDate: '2026-06-01T10:00:00Z',
+                notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-settled-1] [ref:contact-vet]' },
+              },
+              {
+                id: 'gc-2',
+                createdDate: '2026-07-01T10:00:00Z',
+                notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-settled-2] [ref:CONTACT-VET]' },
+              },
+              {
+                id: 'gc-other',
+                createdDate: '2026-07-01T10:00:00Z',
+                notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-other] [ref:contact-someone-else]' },
+              },
+              { id: 'gc-plain', createdDate: '2026-07-02T10:00:00Z' },
+            ],
+            pagingMetadata: { hasNext: false },
+          });
+        }
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          return jsonResponse({
+            orders: [
+              // Already settled via Gift Card -> NOT pending
+              {
+                id: 'ord-settled-1',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-0' },
+                coupon: { name: 'Wingman ref:contact-vet' },
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+              // Already settled via loyalty transaction -> NOT pending
+              {
+                id: 'ord-settled-tx',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-tx' },
+                coupon: { name: 'Wingman ref:contact-vet' },
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+              // Unsettled paid 60m order -> PENDING #1
+              {
+                id: 'ord-pending-1',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-1' },
+                coupon: { name: 'Wingman ref:contact-vet' },
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+              // Duplicate order id -> deduplicated
+              {
+                id: 'ord-pending-1',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-1' },
+                coupon: { name: 'Wingman ref:contact-vet' },
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+              // Unsettled paid 90m order via appliedDiscounts -> PENDING #2
+              {
+                _id: 'ord-pending-2',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-2' },
+                appliedDiscounts: [{ coupon: { name: 'Wingman ref:contact-vet' } }],
+                lineItems: [{ serviceId: ULTIMATE_90_SERVICE_ID }],
+              },
+              // Ineligible: canceled, unpaid, <60m, self-referral, other referrer
+              {
+                id: 'ord-canceled',
+                status: 'CANCELED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-3' },
+                coupon: { name: 'Wingman ref:contact-vet' },
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+              {
+                id: 'ord-unpaid',
+                status: 'APPROVED',
+                paymentStatus: 'NOT_PAID',
+                buyerInfo: { contactId: 'friend-4' },
+                coupon: { name: 'Wingman ref:contact-vet' },
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+              {
+                id: 'ord-30m',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-5' },
+                coupon: { name: 'Wingman ref:contact-vet' },
+                lineItems: [{ serviceId: DISCOVERY_30_SERVICE_ID }],
+              },
+              {
+                id: 'ord-self',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'contact-vet' },
+                coupon: { name: 'Wingman ref:contact-vet' },
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+              {
+                id: 'ord-other-ref',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-6' },
+                coupon: { name: 'Wingman ref:contact-other' },
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+            ],
+            metadata: { hasNext: false },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const status = await getMemberWingmanReferralStatus({
+      memberId: 'mem-vet',
+      contactId: 'contact-vet',
+      now: NOW,
+    });
+    expect(status.unlocked).toBe(true);
+    expect(status.annualRewardedCount).toBe(2);
+    expect(status.pendingCount).toBe(2);
+  });
+
+  it('gracefully falls back to 0 when Wix Gift Cards or Orders queries fail', async () => {
+    stubManagedAppEnv();
+    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-s4', expires_in: 3600 });
+        if (url.endsWith('/loyalty/v2/accounts/query')) {
+          return jsonResponse({
+            accounts: [
+              { id: 'acc-vet', contactId: 'contact-vet', points: { balance: 60, totalEarned: 60 } },
+            ],
+          });
+        }
+        if (url.endsWith('/transactions/query')) {
+          return jsonResponse({
+            transactions: [
+              { id: 't1', type: 'EARN', amount: 60, description: 'Flight earn [order:o1]', createdDate: '2026-09-01T10:00:00Z' },
+            ],
+          });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          return jsonResponse({ error: 'gift cards unavailable' }, 503);
+        }
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          throw new Error('orders network timeout');
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const status = await getMemberWingmanReferralStatus({
+      memberId: 'mem-vet',
+      contactId: 'contact-vet',
+      now: NOW,
+    });
+    expect(status.unlocked).toBe(true);
+    expect(status.annualRewardedCount).toBe(0);
+    expect(status.pendingCount).toBe(0);
+    expect(status.referralCode).toBeTruthy();
   });
 });
 
@@ -1198,6 +1407,362 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
       status: 502,
     });
   });
+
+  it('sends SendGrid Wingman Gift Card email when SENDGRID_API_KEY is configured, skips when unconfigured, and never fails settlement on SendGrid 500', async () => {
+    stubManagedAppEnv();
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const makeWixFetch = (sendgridStatus: number | null) => {
+      const sendgridCalls: Array<{ headers: Record<string, string>; body: Record<string, unknown> }> = [];
+      const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === 'https://api.sendgrid.com/v3/mail/send') {
+          sendgridCalls.push({
+            headers: (init?.headers ?? {}) as Record<string, string>,
+            body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+          });
+          return new Response(sendgridStatus === 202 ? null : 'sg-err', { status: sendgridStatus ?? 202 });
+        }
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-sg', expires_in: 3600 });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          return jsonResponse({
+            orders: [
+              {
+                id: 'ord-sg-1',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-sg' },
+                coupon: { name: 'Wingman ref:ref-sg' },
+                purchasedDate: '2026-11-10T10:00:00.000Z',
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/loyalty/v2/accounts/query')) return jsonResponse({ accounts: [] });
+        if (url.endsWith('/contacts/v4/contacts/ref-sg')) {
+          return jsonResponse({
+            contact: {
+              primaryInfo: { email: 'captain.sg@pilots.test' },
+              info: { name: { first: 'Noa', last: 'Cohen' } },
+            },
+          });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards')) {
+          return jsonResponse({ giftCard: { id: 'gc-sg-1', code: 'GC-SG-1001' } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      });
+      return { fetchMock, sendgridCalls };
+    };
+
+    // 1. Unconfigured SENDGRID_API_KEY -> skips cleanly without calling SendGrid
+    vi.stubEnv('SENDGRID_API_KEY', '');
+    const unconfigured = makeWixFetch(202);
+    vi.stubGlobal('fetch', unconfigured.fetchMock);
+    const resUnconfigured = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(resUnconfigured.issuedCount).toBe(1);
+    expect(unconfigured.sendgridCalls).toHaveLength(0);
+
+    // 2. Configured SENDGRID_API_KEY -> sends SendGrid transactional email with minted code
+    resetManagedWixAppAuthForTests();
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
+    const configured = makeWixFetch(202);
+    vi.stubGlobal('fetch', configured.fetchMock);
+    const resConfigured = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(resConfigured.issuedCount).toBe(1);
+    expect(configured.sendgridCalls).toHaveLength(1);
+    expect(configured.sendgridCalls[0]?.headers.Authorization).toBe('Bearer SG.test-key-for-unit-tests');
+    expect(JSON.stringify(configured.sendgridCalls[0]?.body)).toContain('captain.sg@pilots.test');
+    expect(JSON.stringify(configured.sendgridCalls[0]?.body)).toContain('GC-SG-1001');
+
+    // 3. SendGrid returns 500 -> settlement STILL succeeds without throwing
+    resetManagedWixAppAuthForTests();
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
+    const failing = makeWixFetch(500);
+    vi.stubGlobal('fetch', failing.fetchMock);
+    const resFailing = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(resFailing.issuedCount).toBe(1);
+    expect(resFailing.issued[0]?.code).toBe('GC-SG-1001');
+    expect(failing.sendgridCalls).toHaveLength(1);
+    expect(errSpy).toHaveBeenCalled();
+  });
+});
+
+describe('lib/wix/loyalty-referral-email (sendWingmanGiftCardEmail)', () => {
+  it('skips cleanly when SENDGRID_API_KEY is unset or required fields are blank', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    vi.stubEnv('SENDGRID_API_KEY', '');
+    await expect(
+      sendWingmanGiftCardEmail({
+        recipientEmail: 'captain@pilots.test',
+        recipientName: 'Avi',
+        code: 'GC-1234',
+        amountIls: 100,
+        friendOrderId: 'ord-1',
+      })
+    ).resolves.toBe(false);
+
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
+    await expect(
+      sendWingmanGiftCardEmail({
+        recipientEmail: '   ',
+        code: 'GC-1234',
+        amountIls: 100,
+        friendOrderId: 'ord-1',
+      })
+    ).resolves.toBe(false);
+    await expect(
+      sendWingmanGiftCardEmail({
+        recipientEmail: 'captain@pilots.test',
+        code: '   ',
+        amountIls: 100,
+        friendOrderId: 'ord-1',
+      })
+    ).resolves.toBe(false);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends escaped HTML + plain-text SendGrid email when configured and returns false on HTTP 500 without throwing', async () => {
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
+    vi.stubEnv('SENDGRID_FROM_EMAIL', 'ops@simdream.co.il');
+
+    const sentPayloads: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        sentPayloads.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        return new Response(null, { status: 202 });
+      })
+    );
+
+    await expect(
+      sendWingmanGiftCardEmail({
+        recipientEmail: 'pilot@example.test',
+        recipientName: 'Avi <Captain> & Co',
+        code: 'GC-SAFE-9999',
+        amountIls: 100,
+        friendOrderId: 'ord-ref-42',
+      })
+    ).resolves.toBe(true);
+
+    expect(sentPayloads).toHaveLength(1);
+    expect(sentPayloads[0]).toMatchObject({
+      personalizations: [{ to: [{ email: 'pilot@example.test' }] }],
+      from: { email: 'ops@simdream.co.il' },
+      subject: 'Your ₪100 SimDream Crew Club Wingman Gift Card',
+    });
+    const content = sentPayloads[0]?.content as Array<{ type: string; value: string }>;
+    const textPart = content.find((c) => c.type === 'text/plain')?.value ?? '';
+    const htmlPart = content.find((c) => c.type === 'text/html')?.value ?? '';
+    expect(textPart).toContain('Hi Avi <Captain> & Co,');
+    expect(textPart).toContain('GC-SAFE-9999');
+    expect(htmlPart).toContain('Hi Avi &lt;Captain&gt; &amp; Co,');
+    expect(htmlPart).not.toContain('<Captain>');
+    expect(htmlPart).toContain('GC-SAFE-9999');
+
+    // Default greeting when recipientName is omitted
+    await expect(
+      sendWingmanGiftCardEmail({
+        recipientEmail: 'pilot@example.test',
+        code: 'GC-NO-NAME',
+        amountIls: 100,
+        friendOrderId: 'ord-ref-43',
+      })
+    ).resolves.toBe(true);
+    const content2 = sentPayloads[1]?.content as Array<{ type: string; value: string }>;
+    expect(content2.find((c) => c.type === 'text/plain')?.value).toContain('Hi Captain,');
+
+    // SendGrid HTTP 500 -> logs error name only and returns false
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('upstream failure', { status: 500 })));
+    await expect(
+      sendWingmanGiftCardEmail({
+        recipientEmail: 'pilot@example.test',
+        code: 'GC-FAIL-500',
+        amountIls: 100,
+        friendOrderId: 'ord-ref-44',
+      })
+    ).resolves.toBe(false);
+    expect(errSpy).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(errSpy.mock.calls)).not.toContain('GC-FAIL-500');
+    expect(JSON.stringify(errSpy.mock.calls)).not.toContain('pilot@example.test');
+  });
+});
+
+describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
+  it('reports ok: false with unprobed matrix when Wix managed app credentials are missing or OAuth fails', async () => {
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    vi.stubEnv('WIX_CLIENT_SECRET', '');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
+    vi.stubEnv('WIX_LOYALTY_ENABLED', 'true');
+
+    const noCreds = await runWixLoyaltyHealthCheck(NOW);
+    expect(noCreds.ok).toBe(false);
+    expect(noCreds.checkedAt).toBe(NOW.toISOString());
+    expect(noCreds.config.managedAppCredsPresent).toBe(false);
+    expect(Object.values(noCreds.probes).every((probe) => !probe.ok && probe.status === null)).toBe(true);
+
+    // OAuth failure
+    stubManagedAppEnv();
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: 'bad_client' }, 401)));
+    const oauthFail = await runWixLoyaltyHealthCheck(NOW);
+    expect(oauthFail.ok).toBe(false);
+    expect(oauthFail.probes.loyaltyProgram).toMatchObject({ ok: false, status: 401 });
+  });
+
+  it('reports ok: true when all 6 read-only probes succeed (including 401 token refresh) and ok: false when any probe returns 403/500, leaking zero secrets', async () => {
+    const lowEntropyCron = 'test-cron-secret-0000000000000000';
+    const lowEntropyToken = 'test-oauth-access-token-0000';
+    stubManagedAppEnv();
+    vi.stubEnv('WIX_LOYALTY_ENABLED', 'true');
+    vi.stubEnv('WIX_LOYALTY_CRON_SECRET', lowEntropyCron);
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
+
+    let accountsCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: lowEntropyToken, expires_in: 3600 });
+        if (url.endsWith('/loyalty/v2/programs')) {
+          return jsonResponse({ program: { status: 'ACTIVE', name: 'SimDream Crew Club' } });
+        }
+        if (url.endsWith('/loyalty/v2/accounts/query')) {
+          accountsCalls += 1;
+          if (accountsCalls === 1) return jsonResponse({ error: 'expired' }, 401);
+          return jsonResponse({ accounts: [] });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+        if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
+        if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+        if (url.endsWith('/bookings/v2/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const healthy = await runWixLoyaltyHealthCheck(NOW);
+    expect(healthy.ok).toBe(true);
+    expect(healthy.config).toMatchObject({
+      loyaltyEnabled: true,
+      cronSecretConfigured: true,
+      sendgridConfigured: true,
+      managedAppCredsPresent: true,
+    });
+    expect(healthy.probes.loyaltyProgram).toEqual({
+      ok: true,
+      status: 200,
+      programStatus: 'ACTIVE',
+      programName: 'SimDream Crew Club',
+    });
+    expect(healthy.probes.loyaltyAccounts).toEqual({ ok: true, status: 200 });
+    expect(healthy.probes.giftCards).toEqual({ ok: true, status: 200 });
+    expect(healthy.probes.ecomOrders).toEqual({ ok: true, status: 200 });
+    expect(healthy.probes.pricingPlans).toEqual({ ok: true, status: 200 });
+    expect(healthy.probes.bookingsReader).toEqual({ ok: true, status: 200 });
+    expect(accountsCalls).toBe(2);
+
+    const serializedHealthy = JSON.stringify(healthy);
+    expect(serializedHealthy).not.toContain(lowEntropyCron);
+    expect(serializedHealthy).not.toContain(lowEntropyToken);
+    expect(serializedHealthy).not.toContain('managed-client-secret');
+    expect(serializedHealthy).not.toContain('SG.test-key-for-unit-tests');
+
+    // Any probe returning 403 or 500 -> ok: false
+    resetManagedWixAppAuthForTests();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: lowEntropyToken, expires_in: 3600 });
+        if (url.endsWith('/loyalty/v2/programs')) return jsonResponse({ program: { status: 'ACTIVE' } });
+        if (url.endsWith('/loyalty/v2/accounts/query')) return jsonResponse({ accounts: [] });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ error: 'forbidden-raw-body' }, 403);
+        if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ error: 'internal-raw-body' }, 500);
+        if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+        if (url.endsWith('/bookings/v2/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const degraded = await runWixLoyaltyHealthCheck(NOW);
+    expect(degraded.ok).toBe(false);
+    expect(degraded.probes.giftCards).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
+    expect(degraded.probes.ecomOrders).toEqual({ ok: false, status: 500, detail: 'HTTP 500' });
+    expect(JSON.stringify(degraded)).not.toContain('forbidden-raw-body');
+    expect(JSON.stringify(degraded)).not.toContain('internal-raw-body');
+  });
+});
+
+describe('components/crew-club/MemberLedgerList & stripInternalLedgerTags', () => {
+  it('strips internal hold, hold-release, wingman-gc, and ref bracket tags cleanly', () => {
+    expect(
+      stripInternalLedgerTags('Crew Club checkout hold (pkg-captain-60 2026-11-15) [hold:abc12345]')
+    ).toBe('Crew Club checkout hold (pkg-captain-60 2026-11-15)');
+    expect(
+      stripInternalLedgerTags('Hold release [HOLD-RELEASE:abc12345] [wingman-gc:ord-9] [ref:contact-7]')
+    ).toBe('Hold release');
+    expect(stripInternalLedgerTags('  [hold:only-tag]  ')).toBe('');
+    expect(stripInternalLedgerTags('Boeing 737 MAX flight (60m) [LLBG-LOWI]')).toBe(
+      'Boeing 737 MAX flight (60m) [LLBG-LOWI]'
+    );
+  });
+
+  it('renders empty state, strips internal tags from rows, falls back to type label, and caps visible rows at 8', () => {
+    const emptyHtml = renderToStaticMarkup(
+      React.createElement(MemberLedgerList, { transactions: [], language: 'en' })
+    );
+    expect(emptyHtml).toContain('data-crew-club-ledger-empty');
+    expect(emptyHtml).toContain(CREW_CLUB_PHASE2_COPY.en.ledger.empty);
+
+    const transactions = [
+      {
+        id: 'tx-1',
+        type: 'EARN' as const,
+        amountIls: 120,
+        description: 'Captain 60m flight [wingman-gc:ord-1] [ref:c-1]',
+        createdAt: '2026-11-10T10:00:00.000Z',
+      },
+      {
+        id: 'tx-2',
+        type: 'REDEEM' as const,
+        amountIls: 60,
+        description: 'Crew Club checkout hold [hold:deadbeef]',
+        createdAt: '2026-11-09T10:00:00.000Z',
+      },
+      {
+        id: 'tx-3',
+        type: 'ADJUST' as const,
+        amountIls: 60,
+        description: '[hold-release:deadbeef]',
+        createdAt: '2026-11-08T10:00:00.000Z',
+      },
+      ...Array.from({ length: 7 }, (_, i) => ({
+        id: `tx-extra-${i}`,
+        type: 'EARN' as const,
+        amountIls: 30,
+        description: `Flight ${i + 4}`,
+        createdAt: `2026-10-0${i + 1}T10:00:00.000Z`,
+      })),
+    ];
+
+    const html = renderToStaticMarkup(
+      React.createElement(MemberLedgerList, { transactions, language: 'he' })
+    );
+    const plainText = html.replace(/<[^>]+>/g, '');
+    expect(html).not.toContain('[wingman-gc:');
+    expect(html).not.toContain('[ref:');
+    expect(html).not.toContain('[hold:');
+    expect(html).not.toContain('[hold-release:');
+    expect(plainText).toContain('Captain 60m flight');
+    expect(plainText).toContain('Crew Club checkout hold');
+    expect(plainText).toContain(CREW_CLUB_PHASE2_COPY.he.ledger.typeAdjust);
+    expect(plainText).toContain('+₪120');
+    expect(plainText).toContain('-₪60');
+    // Capped at MAX_VISIBLE_TRANSACTIONS (8)
+    expect(html.match(/data-crew-club-ledger-row/g)).toHaveLength(8);
+  });
 });
 
 describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, client)', () => {
@@ -1608,6 +2173,13 @@ describe('lib/loyalty/phase2-copy (all 7 locales & fallback)', () => {
       for (const [path, text] of entries) {
         expect(text.trim().length, `${locale}.${path} must be non-empty`).toBeGreaterThan(0);
       }
+      expect(copy.referralDashboard.pendingLabel, `${locale} pendingLabel {count}`).toContain('{count}');
+      expect(copy.referralDashboard.pendingLabel, `${locale} pendingLabel {amount}`).toContain('{amount}');
+      expect(copy.ledger.title.trim().length, `${locale} ledger.title`).toBeGreaterThan(0);
+      expect(copy.ledger.empty.trim().length, `${locale} ledger.empty`).toBeGreaterThan(0);
+      expect(copy.ledger.typeEarn.trim().length, `${locale} ledger.typeEarn`).toBeGreaterThan(0);
+      expect(copy.ledger.typeRedeem.trim().length, `${locale} ledger.typeRedeem`).toBeGreaterThan(0);
+      expect(copy.ledger.typeAdjust.trim().length, `${locale} ledger.typeAdjust`).toBeGreaterThan(0);
     }
 
     expect(getCrewClubPhase2Copy('xx' as Language)).toBe(CREW_CLUB_PHASE2_COPY.en);

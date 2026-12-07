@@ -24,6 +24,7 @@ export function getCrewClubPhase2Copy(language: Language): CrewClubPhase2Copy {
 
 export type {
   CrewClubBookingUpgradesCopy,
+  CrewClubLedgerCopy,
   CrewClubPerksCopy,
   CrewClubPhase2Copy,
   CrewClubReferralClaimCopy,

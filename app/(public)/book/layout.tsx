@@ -23,7 +23,7 @@ export default async function BookLayout({ children }: { children: React.ReactNo
     <ServerIsraelTodayProvider
       value={israelToday()}
       birthdayDiscountEnabled={isWixBirthdayPricingProviderEnabled()}
-      loyaltyEnabled={isWixLoyaltyFlagEnabled()}
+      loyaltyEnabled={isWixBirthdayPricingProviderEnabled() && isWixLoyaltyFlagEnabled()}
     >
       {children}
     </ServerIsraelTodayProvider>

@@ -79,6 +79,9 @@ export const CREW_RANKS: readonly CrewRankSpec[] = [
 
 export type OffPeakUpgradeId = 'extra_jumpseat' | 'offpeak_plus_30m' | 'offpeak_module';
 
+export const EXTRA_JUMPSEAT_ADDON_ID = 'addon-extra-seat';
+export const OFFPEAK_MODULE_ADDON_IDS = ['addon-cold-dark', 'addon-xwind-ifr'] as const;
+
 export interface OffPeakUpgradeSpec {
   id: OffPeakUpgradeId;
   creditsCostIls: number;
@@ -110,6 +113,36 @@ export const OFFPEAK_UPGRADES: readonly OffPeakUpgradeSpec[] = [
     offPeakOnly: true,
   },
 ] as const;
+
+export interface UpgradeEligibilityInput {
+  upgradeId: OffPeakUpgradeId;
+  packageId: string;
+  isOffPeak: boolean;
+  selectedAddonIds?: readonly string[];
+}
+
+/**
+ * Enforces Burn Path #3 upgrade binding so upgrades only discount a matching add-on or
+ * off-peak 90m upgrade — preventing cash arbitrage against a bare base flight.
+ */
+export function isUpgradeEligibleForSelection(input: UpgradeEligibilityInput): boolean {
+  const spec = OFFPEAK_UPGRADES.find((item) => item.id === input.upgradeId);
+  if (!spec) return false;
+  if (!isEligibleLoyaltyPackage(input.packageId)) return false;
+  if (spec.offPeakOnly && !input.isOffPeak) return false;
+
+  const addons = input.selectedAddonIds ?? [];
+  if (input.upgradeId === 'extra_jumpseat') {
+    return addons.includes(EXTRA_JUMPSEAT_ADDON_ID);
+  }
+  if (input.upgradeId === 'offpeak_plus_30m') {
+    return input.packageId === 'pkg-ultimate-90';
+  }
+  if (input.upgradeId === 'offpeak_module') {
+    return addons.some((id) => (OFFPEAK_MODULE_ADDON_IDS as readonly string[]).includes(id));
+  }
+  return false;
+}
 
 /**
  * Single-flight packages eligible for earning and redeeming Flight Credits.

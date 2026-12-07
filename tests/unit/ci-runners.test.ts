@@ -44,6 +44,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
   'release-please.yml': { 'release-please': SLIM },
   'enable-trusted-automerge.yml': { enable: SLIM },
   'google-rating-refresh.yml': { refresh: SLIM },
+  'loyalty-maintenance.yml': { 'settle-and-check': SLIM },
   'security-history-audit.yml': { scan: SLIM },
   // The Wix release and rollback paths publish to production: unchanged until proven on another runner.
   'wix-release.yml': { 'verify-release': X64, publish: X64, 'verify-deployed-tag': X64 },

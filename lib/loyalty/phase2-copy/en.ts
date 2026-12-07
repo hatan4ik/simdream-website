@@ -17,6 +17,7 @@ export const CREW_CLUB_PHASE2_COPY_EN: CrewClubPhase2Copy = {
     copyLinkCta: 'Copy invite link',
     copiedLabel: 'Copied',
     annualCapLabel: 'Rewarded this year: {used} / {cap}',
+    pendingLabel: '{count} pending referral(s) · ₪{amount} awaiting flight completion',
     friendGetsLabel: 'Friend gets (60m+ PromoCode)',
     youGetLabel: 'You earn (Gift Card, 24h after flight)',
   },
@@ -49,5 +50,12 @@ export const CREW_CLUB_PHASE2_COPY_EN: CrewClubPhase2Copy = {
     moduleLabel: 'Cold & Dark / X-Wind/IFR Module (₪140 → ₪200 · Sun–Tue 10:00–18:00)',
     offPeakOnlyHint:
       'Choose a Sun–Tue 10:00–18:00 departure to unlock +30m and Cockpit Module upgrades.',
+  },
+  ledger: {
+    title: 'Recent Flight Credits Activity',
+    empty: 'No Flight Credits transactions yet — completed eligible flights appear here.',
+    typeEarn: 'Earned',
+    typeRedeem: 'Redeemed',
+    typeAdjust: 'Adjustment',
   },
 };

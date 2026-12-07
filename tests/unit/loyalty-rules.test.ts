@@ -8,7 +8,9 @@ import {
   CURRENCY_BONUS_DAYS,
   CURRENCY_BONUS_MULTIPLIER,
   ELIGIBLE_LOYALTY_PACKAGE_IDS,
+  EXTRA_JUMPSEAT_ADDON_ID,
   FLIGHT_CREDIT_PER_MINUTE_ILS,
+  OFFPEAK_MODULE_ADDON_IDS,
   OFFPEAK_UPGRADES,
   PROMOCODE_CONVERSION_TIERS,
   PROMOCODE_MIN_ORDER_ILS,
@@ -27,6 +29,7 @@ import {
   getCrewClubCopy,
   getCrewClubNavLabel,
   getCrewClubPromoCopy,
+  isUpgradeEligibleForSelection,
   isWithinCurrencyWindow,
   resolveCrewRank,
 } from '@/lib/loyalty';
@@ -94,6 +97,129 @@ describe('SimDream Crew Club — authoritative constants', () => {
       { id: 'offpeak_plus_30m', creditsCostIls: 110, retailValueMinIls: 160, retailValueMaxIls: 160, offPeakOnly: true },
       { id: 'offpeak_module', creditsCostIls: 140, retailValueMinIls: 200, retailValueMaxIls: 250, offPeakOnly: true },
     ]);
+    expect(EXTRA_JUMPSEAT_ADDON_ID).toBe('addon-extra-seat');
+    expect(OFFPEAK_MODULE_ADDON_IDS).toEqual(['addon-cold-dark', 'addon-xwind-ifr']);
+  });
+});
+
+describe('isUpgradeEligibleForSelection', () => {
+  it('requires addon-extra-seat for extra_jumpseat and allows it on both peak and off-peak eligible packages', () => {
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'extra_jumpseat',
+        packageId: 'pkg-captain-60',
+        isOffPeak: true,
+      })
+    ).toBe(false);
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'extra_jumpseat',
+        packageId: 'pkg-captain-60',
+        isOffPeak: true,
+        selectedAddonIds: ['addon-cold-dark'],
+      })
+    ).toBe(false);
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'extra_jumpseat',
+        packageId: 'pkg-captain-60',
+        isOffPeak: false,
+        selectedAddonIds: [EXTRA_JUMPSEAT_ADDON_ID],
+      })
+    ).toBe(true);
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'extra_jumpseat',
+        packageId: 'pkg-ultimate-90',
+        isOffPeak: true,
+        selectedAddonIds: ['addon-cold-dark', EXTRA_JUMPSEAT_ADDON_ID],
+      })
+    ).toBe(true);
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'extra_jumpseat',
+        packageId: 'pkg-promo-45',
+        isOffPeak: true,
+        selectedAddonIds: [EXTRA_JUMPSEAT_ADDON_ID],
+      })
+    ).toBe(false);
+  });
+
+  it('requires addon-cold-dark or addon-xwind-ifr AND off-peak timing for offpeak_module', () => {
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'offpeak_module',
+        packageId: 'pkg-captain-60',
+        isOffPeak: true,
+      })
+    ).toBe(false);
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'offpeak_module',
+        packageId: 'pkg-captain-60',
+        isOffPeak: true,
+        selectedAddonIds: [EXTRA_JUMPSEAT_ADDON_ID],
+      })
+    ).toBe(false);
+    for (const moduleAddon of OFFPEAK_MODULE_ADDON_IDS) {
+      expect(
+        isUpgradeEligibleForSelection({
+          upgradeId: 'offpeak_module',
+          packageId: 'pkg-captain-60',
+          isOffPeak: true,
+          selectedAddonIds: [moduleAddon],
+        })
+      ).toBe(true);
+      expect(
+        isUpgradeEligibleForSelection({
+          upgradeId: 'offpeak_module',
+          packageId: 'pkg-captain-60',
+          isOffPeak: false,
+          selectedAddonIds: [moduleAddon],
+        })
+      ).toBe(false);
+    }
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'offpeak_module',
+        packageId: 'pkg-promo-45',
+        isOffPeak: true,
+        selectedAddonIds: ['addon-cold-dark'],
+      })
+    ).toBe(false);
+  });
+
+  it('allows offpeak_plus_30m exclusively on pkg-ultimate-90 during off-peak departures', () => {
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'offpeak_plus_30m',
+        packageId: 'pkg-ultimate-90',
+        isOffPeak: true,
+      })
+    ).toBe(true);
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'offpeak_plus_30m',
+        packageId: 'pkg-ultimate-90',
+        isOffPeak: false,
+      })
+    ).toBe(false);
+    for (const otherPkg of ['pkg-discovery-30', 'pkg-captain-60', 'pkg-grand-120', 'pkg-promo-45']) {
+      expect(
+        isUpgradeEligibleForSelection({
+          upgradeId: 'offpeak_plus_30m',
+          packageId: otherPkg,
+          isOffPeak: true,
+        })
+      ).toBe(false);
+    }
+    expect(
+      isUpgradeEligibleForSelection({
+        upgradeId: 'unknown_upgrade' as never,
+        packageId: 'pkg-ultimate-90',
+        isOffPeak: true,
+      })
+    ).toBe(false);
   });
 });
 

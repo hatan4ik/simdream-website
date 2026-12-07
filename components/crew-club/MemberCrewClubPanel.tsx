@@ -11,6 +11,7 @@ import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import type { CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
 import { BidiText } from './BidiText';
+import { MemberLedgerList, type MemberLedgerTransaction } from './MemberLedgerList';
 import { MemberRankPerksBar } from './MemberRankPerksBar';
 import { MemberVoucherConverter } from './MemberVoucherConverter';
 import { MemberWingmanReferralCard } from './MemberWingmanReferralCard';
@@ -26,6 +27,29 @@ interface LoyaltyAccountResponse {
   qualifyingSpendIls24m: number;
   withinCurrencyWindow: boolean;
   currencyWindowEndsAt: string | null;
+  recentTransactions: MemberLedgerTransaction[];
+}
+
+function parseRecentTransactions(raw: unknown): MemberLedgerTransaction[] {
+  if (!Array.isArray(raw)) return [];
+  const items: MemberLedgerTransaction[] = [];
+  for (const entry of raw) {
+    if (!entry || typeof entry !== 'object') continue;
+    const row = entry as Record<string, unknown>;
+    const rawType = typeof row.type === 'string' ? row.type.trim().toUpperCase() : '';
+    const type: MemberLedgerTransaction['type'] =
+      rawType === 'EARN' || rawType === 'REDEEM' || rawType === 'ADJUST' ? rawType : 'ADJUST';
+    const amountIls =
+      typeof row.amountIls === 'number' && Number.isFinite(row.amountIls) ? Math.round(row.amountIls) : 0;
+    items.push({
+      id: typeof row.id === 'string' ? row.id : '',
+      type,
+      amountIls,
+      description: typeof row.description === 'string' ? row.description : '',
+      createdAt: typeof row.createdAt === 'string' ? row.createdAt : '',
+    });
+  }
+  return items;
 }
 
 const DATE_LOCALES: Record<Language, string> = {
@@ -100,7 +124,16 @@ export function MemberCrewClubPanel() {
           const enabled = Boolean(
             data && typeof data === 'object' && 'enabled' in data && (data as { enabled?: unknown }).enabled === true
           );
-          setAccount(enabled ? (data as LoyaltyAccountResponse) : null);
+          setAccount(
+            enabled
+              ? {
+                  ...(data as LoyaltyAccountResponse),
+                  recentTransactions: parseRecentTransactions(
+                    (data as { recentTransactions?: unknown }).recentTransactions
+                  ),
+                }
+              : null
+          );
         }
       } catch {
         if (active) setAccount(null);
@@ -250,6 +283,8 @@ export function MemberCrewClubPanel() {
       />
 
       <MemberWingmanReferralCard language={language} />
+
+      <MemberLedgerList transactions={account.recentTransactions} language={language} />
     </section>
   );
 }

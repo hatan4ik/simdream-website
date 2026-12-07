@@ -17,6 +17,7 @@ export const CREW_CLUB_PHASE2_COPY_RU: CrewClubPhase2Copy = {
     copyLinkCta: 'Скопировать ссылку',
     copiedLabel: 'Скопировано',
     annualCapLabel: 'Вознаграждено в этом году: {used} / {cap}',
+    pendingLabel: '{count} реферал(ов) в ожидании · ₪{amount} после завершения полёта',
     friendGetsLabel: 'Друг получает (промокод на 60m+)',
     youGetLabel: 'Вы получаете (подарочная карта через 24ч после полёта)',
   },
@@ -49,5 +50,12 @@ export const CREW_CLUB_PHASE2_COPY_RU: CrewClubPhase2Copy = {
     moduleLabel: 'Модуль Cold & Dark / X-Wind/IFR (₪140 → ₪200 · вс–вт 10:00–18:00)',
     offPeakOnlyHint:
       'Выберите слот вс–вт 10:00–18:00, чтобы открыть апгрейд +30m и модули кабины.',
+  },
+  ledger: {
+    title: 'История операций Flight Credits',
+    empty: 'Операций с Flight Credits пока нет — завершённые подходящие полёты появятся здесь.',
+    typeEarn: 'Начислено',
+    typeRedeem: 'Списано',
+    typeAdjust: 'Корректировка',
   },
 };

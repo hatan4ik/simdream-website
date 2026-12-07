@@ -67,6 +67,7 @@ afterEach(() => {
   vi.doUnmock('@/lib/auth/request-auth');
   vi.doUnmock('@/lib/wix/loyalty');
   vi.doUnmock('@/lib/wix/loyalty-coupon-convert');
+  vi.doUnmock('@/lib/wix/loyalty-health');
   vi.doUnmock('@/lib/wix/loyalty-hold-reconcile');
   vi.doUnmock('@/lib/wix/loyalty-referral');
   vi.doUnmock('@/lib/wix/loyalty-settlement');
@@ -1495,6 +1496,12 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
               ],
             });
           }
+          if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+            return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
+          }
+          if (url.endsWith('/ecom/v1/orders/search')) {
+            return jsonResponse({ orders: [], metadata: { hasNext: false } });
+          }
           throw new Error(`Unexpected URL: ${url}`);
         })
       );
@@ -1508,6 +1515,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         enabled: true,
         unlocked: true,
         annualRewardedCount: 1,
+        pendingCount: 0,
         annualCap: 10,
         friendDiscountIls: 50,
         referrerGiftCardIls: 100,
@@ -2032,6 +2040,310 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       const rbRes = await postUpgradeClaim(postMintFail, VALID_UPGRADE_CLAIM, bearer('tok-captain'));
       expect(rbRes.status).toBe(503);
       expect(rollbackAmounts).toEqual([-110, 110]);
+    });
+
+    it('enforces selectedAddonIds for extra_jumpseat and offpeak_module (400 when missing, 200 when matching add-on is present)', async () => {
+      const app = await loadApp({
+        members: LOYALTY_MEMBERS,
+        env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
+      });
+      const { POST } = await import('@/app/api/wix/loyalty/claim/route');
+
+      const adjustAmounts: number[] = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-addon-upg', expires_in: 3600 });
+          if (url.endsWith('/accounts/query')) {
+            return jsonResponse({
+              accounts: [{ id: 'acc-addon', contactId: 'contact-captain-1', revision: '2', points: { balance: 400 } }],
+            });
+          }
+          if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+          if (url.endsWith('/adjust-points')) {
+            const payload = JSON.parse(String(init?.body)) as { amount: number };
+            adjustAmounts.push(payload.amount);
+            return jsonResponse({ account: { id: 'acc-addon', points: { balance: 400 + payload.amount } } });
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+
+      // extra_jumpseat without addon-extra-seat -> 400 (no point hold attempted)
+      const jsMissing = await postUpgradeClaim(
+        POST,
+        {
+          packageId: 'pkg-captain-60',
+          flightDate: '2026-11-18',
+          startTime: '19:00',
+          upgradeId: 'extra_jumpseat',
+          email: 'pilot@example.com',
+        },
+        bearer('tok-captain')
+      );
+      expect(jsMissing.status).toBe(400);
+      expect(jsMissing.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+      const jsWrongAddon = await postUpgradeClaim(
+        POST,
+        {
+          packageId: 'pkg-captain-60',
+          flightDate: '2026-11-18',
+          startTime: '19:00',
+          upgradeId: 'extra_jumpseat',
+          selectedAddonIds: ['addon-cold-dark'],
+          email: 'pilot@example.com',
+        },
+        bearer('tok-captain')
+      );
+      expect(jsWrongAddon.status).toBe(400);
+
+      // extra_jumpseat WITH addon-extra-seat (allowed even on peak Wed 19:00) -> 200 (-60 credits, ₪90 discount)
+      const jsOk = await postUpgradeClaim(
+        POST,
+        {
+          packageId: 'pkg-captain-60',
+          flightDate: '2026-11-18',
+          startTime: '19:00',
+          upgradeId: 'extra_jumpseat',
+          selectedAddonIds: ['addon-extra-seat'],
+          email: 'pilot@example.com',
+        },
+        bearer('tok-captain')
+      );
+      expect(jsOk.status).toBe(200);
+      expect(jsOk.body).toMatchObject({
+        applied: true,
+        fieldId: CLAIM_FIELD_ID,
+        discountIls: 90,
+        creditsChargedIls: 60,
+        upgradeId: 'extra_jumpseat',
+        remainingBalanceIls: 340,
+      });
+
+      // offpeak_module without addon-cold-dark / addon-xwind-ifr -> 400
+      const modMissing = await postUpgradeClaim(
+        POST,
+        {
+          packageId: 'pkg-captain-60',
+          flightDate: '2026-11-15',
+          startTime: '11:00',
+          upgradeId: 'offpeak_module',
+          selectedAddonIds: ['addon-extra-seat'],
+          email: 'pilot@example.com',
+        },
+        bearer('tok-captain')
+      );
+      expect(modMissing.status).toBe(400);
+
+      // offpeak_module on peak slot even WITH addon-cold-dark -> 400
+      const modPeak = await postUpgradeClaim(
+        POST,
+        {
+          packageId: 'pkg-captain-60',
+          flightDate: '2026-11-18',
+          startTime: '19:00',
+          upgradeId: 'offpeak_module',
+          selectedAddonIds: ['addon-cold-dark'],
+          email: 'pilot@example.com',
+        },
+        bearer('tok-captain')
+      );
+      expect(modPeak.status).toBe(400);
+
+      // offpeak_module off-peak WITH addon-cold-dark -> 200 (-140 credits, ₪200 discount)
+      const modOkCold = await postUpgradeClaim(
+        POST,
+        {
+          packageId: 'pkg-captain-60',
+          flightDate: '2026-11-15',
+          startTime: '11:00',
+          upgradeId: 'offpeak_module',
+          selectedAddonIds: ['addon-cold-dark'],
+          email: 'pilot@example.com',
+        },
+        bearer('tok-captain')
+      );
+      expect(modOkCold.status).toBe(200);
+      expect(modOkCold.body).toMatchObject({
+        applied: true,
+        fieldId: CLAIM_FIELD_ID,
+        discountIls: 200,
+        creditsChargedIls: 140,
+        upgradeId: 'offpeak_module',
+        remainingBalanceIls: 260,
+      });
+
+      // offpeak_module off-peak WITH addon-xwind-ifr -> 200 (-140 credits, ₪200 discount)
+      await app.resetRateLimits();
+      const modOkIfr = await postUpgradeClaim(
+        POST,
+        {
+          packageId: 'pkg-captain-60',
+          flightDate: '2026-11-15',
+          startTime: '11:00',
+          upgradeId: 'offpeak_module',
+          selectedAddonIds: ['addon-xwind-ifr'],
+          email: 'pilot@example.com',
+        },
+        bearer('tok-captain')
+      );
+      expect(modOkIfr.status).toBe(200);
+      expect(modOkIfr.body).toMatchObject({
+        applied: true,
+        discountIls: 200,
+        creditsChargedIls: 140,
+        upgradeId: 'offpeak_module',
+      });
+      expect(adjustAmounts).toEqual([-60, -140, -140]);
+    });
+  });
+
+  describe('GET /api/wix/loyalty/health', () => {
+    const HEALTH_CRON_SECRET = 'test-cron-secret-0000000000000000';
+    const WRONG_CRON_SECRET = 'b'.repeat(32);
+    const HEALTH_OAUTH_TOKEN = 'test-health-oauth-token-0000';
+
+    it('fails closed with 503 when WIX_LOYALTY_CRON_SECRET is unset and returns 401 on missing/wrong Bearer', async () => {
+      await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: '' } });
+      const { GET: getNoSecret } = await import('@/app/api/wix/loyalty/health/route');
+      const unconfigured = await readJson<{ error: string }>(
+        await getNoSecret(apiRequest('/api/wix/loyalty/health', { headers: bearer(HEALTH_CRON_SECRET) }))
+      );
+      expect(unconfigured.status).toBe(503);
+      expect(unconfigured.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+      await loadApp({ env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: HEALTH_CRON_SECRET } });
+      const { GET } = await import('@/app/api/wix/loyalty/health/route');
+
+      for (const headers of [
+        {},
+        { authorization: 'Basic abc' },
+        { authorization: 'Bearer    ' },
+        bearer(WRONG_CRON_SECRET),
+      ]) {
+        const res = await readJson<{ error: string }>(await GET(apiRequest('/api/wix/loyalty/health', { headers })));
+        expect(res.status).toBe(401);
+        expect(res.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+      }
+    });
+
+    it('returns 200 with ok: true when all 6 probes return 200, ok: false when any probe returns 403/500, zero secrets leaked, and 429 on throttle', async () => {
+      const app = await loadApp({
+        env: {
+          ...PRICING_PROVIDER_ENV,
+          ...MANAGED_WIX_ENV,
+          WIX_LOYALTY_ENABLED: 'true',
+          WIX_LOYALTY_CRON_SECRET: HEALTH_CRON_SECRET,
+          SENDGRID_API_KEY: 'SG.test-key-for-unit-tests',
+        },
+      });
+      const { GET } = await app.routes.wixLoyaltyHealth();
+
+      // 1. All 6 read-only probes return 200 -> HTTP 200, ok: true
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: HEALTH_OAUTH_TOKEN, expires_in: 3600 });
+          if (url.endsWith('/loyalty/v2/programs')) {
+            return jsonResponse({ program: { status: 'ACTIVE', name: 'SimDream Crew Club' } });
+          }
+          if (url.endsWith('/loyalty/v2/accounts/query')) return jsonResponse({ accounts: [] });
+          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+          if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
+          if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+          if (url.endsWith('/bookings/v2/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+
+      const okRes = await readJson<Record<string, unknown>>(
+        await GET(apiRequest('/api/wix/loyalty/health', { headers: bearer(HEALTH_CRON_SECRET) }))
+      );
+      expect(okRes.status).toBe(200);
+      expect(okRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+      expect(okRes.body).toMatchObject({
+        ok: true,
+        config: {
+          loyaltyEnabled: true,
+          cronSecretConfigured: true,
+          sendgridConfigured: true,
+          managedAppCredsPresent: true,
+        },
+        probes: {
+          loyaltyProgram: { ok: true, status: 200, programStatus: 'ACTIVE', programName: 'SimDream Crew Club' },
+          loyaltyAccounts: { ok: true, status: 200 },
+          giftCards: { ok: true, status: 200 },
+          ecomOrders: { ok: true, status: 200 },
+          pricingPlans: { ok: true, status: 200 },
+          bookingsReader: { ok: true, status: 200 },
+        },
+      });
+
+      const okRaw = JSON.stringify(okRes.body);
+      for (const secret of [
+        HEALTH_CRON_SECRET,
+        HEALTH_OAUTH_TOKEN,
+        CLAIM_SECRET,
+        'managed-client-secret',
+        'SG.test-key-for-unit-tests',
+      ]) {
+        expect(okRaw).not.toContain(secret);
+      }
+
+      // 2. Any probe returns 403 or 500 -> HTTP 200 with ok: false
+      resetManagedWixAppAuthForTests();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: HEALTH_OAUTH_TOKEN, expires_in: 3600 });
+          if (url.endsWith('/loyalty/v2/programs')) return jsonResponse({ program: { status: 'ACTIVE' } });
+          if (url.endsWith('/loyalty/v2/accounts/query')) return jsonResponse({ accounts: [] });
+          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ error: 'no-permission' }, 403);
+          if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ error: 'upstream-500' }, 500);
+          if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+          if (url.endsWith('/bookings/v2/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+
+      const degradedRes = await readJson<{
+        ok: boolean;
+        probes: Record<string, { ok: boolean; status: number | null; detail?: string }>;
+      }>(await GET(apiRequest('/api/wix/loyalty/health', { headers: bearer(HEALTH_CRON_SECRET) })));
+      expect(degradedRes.status).toBe(200);
+      expect(degradedRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+      expect(degradedRes.body.ok).toBe(false);
+      expect(degradedRes.body.probes.giftCards).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
+      expect(degradedRes.body.probes.ecomOrders).toEqual({ ok: false, status: 500, detail: 'HTTP 500' });
+      expect(JSON.stringify(degradedRes.body)).not.toContain('no-permission');
+      expect(JSON.stringify(degradedRes.body)).not.toContain('upstream-500');
+
+      // 3. Unexpected throw from runWixLoyaltyHealthCheck -> 503
+      await loadApp({ env: { WIX_LOYALTY_CRON_SECRET: HEALTH_CRON_SECRET } });
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.doMock('@/lib/wix/loyalty-health', () => ({
+        runWixLoyaltyHealthCheck: vi.fn().mockRejectedValueOnce(new Error('health crash')),
+      }));
+      const { GET: getCrash } = await import('@/app/api/wix/loyalty/health/route');
+      const crashed = await readJson<{ error: string }>(
+        await getCrash(apiRequest('/api/wix/loyalty/health', { headers: bearer(HEALTH_CRON_SECRET) }))
+      );
+      expect(crashed.status).toBe(503);
+      expect(crashed.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+      // 4. Rate limit (15 per IP -> 429)
+      await app.resetRateLimits();
+      const rlHeaders = { 'x-forwarded-for': '203.0.113.104' };
+      for (let i = 0; i < 15; i += 1) {
+        expect((await GET(apiRequest('/api/wix/loyalty/health', { headers: rlHeaders }))).status).toBe(401);
+      }
+      const limited = await readJson<{ error: string }>(
+        await GET(apiRequest('/api/wix/loyalty/health', { headers: rlHeaders }))
+      );
+      expect(limited.status).toBe(429);
+      expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+      expect(limited.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     });
   });
 });

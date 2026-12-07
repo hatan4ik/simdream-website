@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Check, Copy, Lock, Users } from 'lucide-react';
+import { Check, Clock, Copy, Lock, Users } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -20,6 +20,7 @@ interface ReferralStatusResponse {
   unlocked: boolean;
   referralCode: string | null;
   annualRewardedCount: number;
+  pendingCount: number;
   annualCap: number;
   friendDiscountIls: number;
   referrerGiftCardIls: number;
@@ -41,6 +42,10 @@ function parseReferralStatus(data: unknown): ReferralStatusResponse | null {
     annualRewardedCount:
       typeof parsed.annualRewardedCount === 'number' && Number.isFinite(parsed.annualRewardedCount)
         ? Math.max(0, Math.floor(parsed.annualRewardedCount))
+        : 0,
+    pendingCount:
+      typeof parsed.pendingCount === 'number' && Number.isFinite(parsed.pendingCount)
+        ? Math.max(0, Math.floor(parsed.pendingCount))
         : 0,
     annualCap:
       typeof parsed.annualCap === 'number' && Number.isFinite(parsed.annualCap)
@@ -185,6 +190,22 @@ export function MemberWingmanReferralCard({ language }: MemberWingmanReferralCar
               </p>
             </div>
           </div>
+
+          {status.pendingCount > 0 && (
+            <div
+              data-wingman-pending
+              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 flex items-center gap-2 text-xs font-medium text-amber-300"
+            >
+              <Clock className="w-3.5 h-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+              <span>
+                <BidiText
+                  text={copy.pendingLabel
+                    .replace('{count}', String(status.pendingCount))
+                    .replace('{amount}', (status.pendingCount * status.referrerGiftCardIls).toLocaleString('en-US'))}
+                />
+              </span>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
             <span>

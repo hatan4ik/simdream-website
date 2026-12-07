@@ -14,6 +14,7 @@ import {
   calculateMaxRedeemableIls,
   isCrewClubOffPeakDeparture,
   isEligibleLoyaltyPackage,
+  isUpgradeEligibleForSelection,
   OFFPEAK_UPGRADES,
   REDEEM_MIN_ILS,
   type OffPeakUpgradeId,
@@ -49,6 +50,7 @@ const claimRequestSchema = z.union([
   z.object({
     ...baseClaimFields,
     upgradeId: z.enum(['extra_jumpseat', 'offpeak_plus_30m', 'offpeak_module']),
+    selectedAddonIds: z.array(z.string().min(1).max(64)).max(16).optional(),
     redeemIls: z.undefined().optional(),
   }),
 ]);
@@ -144,6 +146,8 @@ export async function POST(request: Request) {
   const { packageId, flightDate, startTime, email, phone } = parsed.data;
   const upgradeId: OffPeakUpgradeId | undefined = parsed.data.upgradeId;
   const redeemIls: number | undefined = parsed.data.redeemIls;
+  const selectedAddonIds: readonly string[] =
+    'selectedAddonIds' in parsed.data && parsed.data.selectedAddonIds ? parsed.data.selectedAddonIds : [];
   const slotTariff = parseSlotTariff(flightDate, startTime);
   const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId);
   const serviceId = wixServiceIdFor(packageId);
@@ -159,11 +163,15 @@ export async function POST(request: Request) {
   if (
     upgradeId &&
     (!upgradeSpec ||
-      (upgradeSpec.offPeakOnly && !isOffPeak) ||
-      (upgradeId === 'offpeak_plus_30m' && packageId !== 'pkg-ultimate-90'))
+      !isUpgradeEligibleForSelection({
+        upgradeId,
+        packageId,
+        isOffPeak,
+        selectedAddonIds,
+      }))
   ) {
     return NextResponse.json(
-      { error: 'Selected upgrade is not eligible for this package or departure slot.' },
+      { error: 'Selected upgrade is not eligible for this package, add-on selection, or departure slot.' },
       { status: 400, headers: PRIVATE_NO_STORE }
     );
   }

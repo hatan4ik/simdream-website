@@ -14,6 +14,7 @@ import {
   calculateMaxRedeemableIls,
   isCrewClubOffPeakDeparture,
   isEligibleLoyaltyPackage,
+  isUpgradeEligibleForSelection,
   OFFPEAK_UPGRADES,
   REDEEM_MIN_ILS,
   type CrewRankId,
@@ -34,6 +35,7 @@ export interface UseBookingLoyaltyArgs {
   birthdayDiscountApplied: boolean;
   hasCouponApplied: boolean;
   isNoiseFreeBooking: boolean;
+  selectedAddonIds?: readonly string[];
 }
 
 interface MemberLoyaltySnapshot {
@@ -73,6 +75,7 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
     birthdayDiscountApplied,
     hasCouponApplied,
     isNoiseFreeBooking,
+    selectedAddonIds,
   } = args;
 
   const serverLoyaltyEnabled = useServerLoyaltyEnabled();
@@ -127,10 +130,14 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
     return OFFPEAK_UPGRADES.filter(
       (upgrade) =>
         snapshot.balanceIls >= upgrade.creditsCostIls &&
-        (upgrade.offPeakOnly ? isOffPeak : true) &&
-        (upgrade.id === 'offpeak_plus_30m' ? packageId === 'pkg-ultimate-90' : true)
+        isUpgradeEligibleForSelection({
+          upgradeId: upgrade.id,
+          packageId,
+          isOffPeak,
+          selectedAddonIds,
+        })
     );
-  }, [loyaltyEnabled, packageId, snapshot.balanceIls, isOffPeak]);
+  }, [loyaltyEnabled, packageId, snapshot.balanceIls, isOffPeak, selectedAddonIds]);
 
   const selectedUpgrade = useMemo(() => {
     if (!loyaltyEnabled || blockedByOtherOffer || !selectedUpgradeId) return null;
@@ -186,13 +193,21 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
       if (!accessToken) throw new Error(copy.claimError);
       return requestWixLoyaltyPricingClaim(
         selectedUpgrade
-          ? { packageId, flightDate, startTime: selectedSlot.startTime, upgradeId: selectedUpgrade.id, pilotEmail: pilot.email, pilotPhone: pilot.phone }
+          ? {
+              packageId,
+              flightDate,
+              startTime: selectedSlot.startTime,
+              upgradeId: selectedUpgrade.id,
+              ...(selectedAddonIds ? { selectedAddonIds } : {}),
+              pilotEmail: pilot.email,
+              pilotPhone: pilot.phone,
+            }
           : { packageId, flightDate, startTime: selectedSlot.startTime, redeemIls: discountIls, pilotEmail: pilot.email, pilotPhone: pilot.phone },
         accessToken,
         copy.claimError
       );
     },
-    [selectedSlot, selectedUpgrade, effectiveApplied, discountIls, packageId, flightDate, copy.claimError]
+    [selectedSlot, selectedUpgrade, effectiveApplied, discountIls, packageId, flightDate, selectedAddonIds, copy.claimError]
   );
 
   return {
