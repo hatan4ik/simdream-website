@@ -22,6 +22,7 @@ import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { adjustWixLoyaltyPoints, getWixLoyaltyAccountByContactId } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
+import { formatLoyaltyHoldDescription } from '@/lib/wix/loyalty-hold-reconcile';
 import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
 export const dynamic = 'force-dynamic';
@@ -188,7 +189,7 @@ export async function POST(request: Request) {
     adjusted = await adjustWixLoyaltyPoints({
       accountId: account.accountId,
       amount: -redeemIls,
-      description: `Crew Club checkout hold (${packageId} ${flightDate})`,
+      description: formatLoyaltyHoldDescription(packageId, flightDate, holdId),
       idempotencyKey: `loyalty-claim:${authenticated.id}:${holdId}`,
       ...(account.revision ? { revision: account.revision } : {}),
     });
@@ -228,7 +229,7 @@ export async function POST(request: Request) {
       await adjustWixLoyaltyPoints({
         accountId: account.accountId,
         amount: redeemIls,
-        description: `Crew Club checkout hold rollback (${packageId} ${flightDate})`,
+        description: `Crew Club checkout hold rollback (${packageId} ${flightDate}) [hold-release:${holdId}]`,
         idempotencyKey: `loyalty-claim-rollback:${authenticated.id}:${holdId}`,
       });
     } catch (rollbackError) {

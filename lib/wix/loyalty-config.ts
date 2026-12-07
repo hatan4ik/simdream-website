@@ -1,22 +1,62 @@
 /**
- * Feature-flag configuration for SimDream Crew Club's live Wix Loyalty V2 integration.
+ * Feature-flag and webhook/cron configuration for SimDream Crew Club's live Wix Loyalty V2 integration.
  *
  * Intentionally free of `server-only` and `birthday-pricing-config` imports so both
- * CLI readiness checks and Next.js routes can read the flag without interfering with
+ * CLI readiness checks and Next.js routes can read the config without interfering with
  * Turbopack's birthday server chunk sharing (`tests/unit/worker-bundle-rules.test.ts`).
  *
- * Fail-closed: stays `false` until Wix Loyalty is installed/activated on the Wix site
- * and `WIX_LOYALTY_ENABLED=true` is explicitly configured in the server environment.
+ * Fail-closed: stays `false` / `null` until explicitly configured in the server environment.
  */
 
 export const WIX_LOYALTY_ENABLED_ENV = 'WIX_LOYALTY_ENABLED';
 export const WIX_LOYALTY_PROGRAM_ID_ENV = 'WIX_LOYALTY_PROGRAM_ID';
+export const WIX_LOYALTY_WEBHOOK_PUBLIC_KEY_ENV = 'WIX_LOYALTY_WEBHOOK_PUBLIC_KEY';
+export const WIX_LOYALTY_WEBHOOK_APP_ID_ENV = 'WIX_LOYALTY_WEBHOOK_APP_ID';
+export const WIX_LOYALTY_CRON_SECRET_ENV = 'WIX_LOYALTY_CRON_SECRET';
+
+const FALLBACK_WEBHOOK_PUBLIC_KEY_ENV = 'WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY';
+const FALLBACK_WEBHOOK_APP_ID_ENV = 'WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID';
+const MINIMUM_CRON_SECRET_BYTES = 32;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface WixLoyaltyWebhookConfig {
+  appId: string;
+  publicKey: string;
+}
+
+function readTrimmedEnv(name: string): string | null {
+  const value = process.env[name]?.trim();
+  return value || null;
+}
 
 export function isWixLoyaltyFlagEnabled(): boolean {
   return process.env[WIX_LOYALTY_ENABLED_ENV]?.trim().toLowerCase() === 'true';
 }
 
 export function getWixLoyaltyProgramId(): string | null {
-  const value = process.env[WIX_LOYALTY_PROGRAM_ID_ENV]?.trim();
-  return value || null;
+  return readTrimmedEnv(WIX_LOYALTY_PROGRAM_ID_ENV);
+}
+
+/**
+ * Returns RS256 verification settings for Wix Loyalty order webhooks, falling back to
+ * the Wix pricing-provider app credentials when dedicated loyalty webhook env vars are unset.
+ * Fail-closed: requires a valid UUID app ID and a PEM public key.
+ */
+export function getWixLoyaltyWebhookConfig(): WixLoyaltyWebhookConfig | null {
+  const appId = readTrimmedEnv(WIX_LOYALTY_WEBHOOK_APP_ID_ENV) ?? readTrimmedEnv(FALLBACK_WEBHOOK_APP_ID_ENV);
+  const publicKey =
+    readTrimmedEnv(WIX_LOYALTY_WEBHOOK_PUBLIC_KEY_ENV) ?? readTrimmedEnv(FALLBACK_WEBHOOK_PUBLIC_KEY_ENV);
+  if (!appId || !publicKey) return null;
+  if (!UUID_PATTERN.test(appId) || !publicKey.includes('BEGIN PUBLIC KEY')) return null;
+  return { appId, publicKey };
+}
+
+/**
+ * Returns the shared Bearer secret authenticating scheduled loyalty maintenance jobs
+ * (hold reconciliation, referral settlement). Fail-closed if shorter than 32 UTF-8 bytes.
+ */
+export function getWixLoyaltyCronSecret(): string | null {
+  const secret = readTrimmedEnv(WIX_LOYALTY_CRON_SECRET_ENV);
+  if (!secret) return null;
+  return new TextEncoder().encode(secret).byteLength >= MINIMUM_CRON_SECRET_BYTES ? secret : null;
 }

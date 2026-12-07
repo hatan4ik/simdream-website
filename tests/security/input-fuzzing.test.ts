@@ -122,6 +122,8 @@ const BIRTHDAY_PROVIDER_FUZZ_ENV: Record<string, string> = {
   WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\nfuzz-test-key\n-----END PUBLIC KEY-----',
 };
 
+const LOYALTY_RECONCILE_FUZZ_CRON_SECRET = 'fuzz-loyalty-reconcile-cron-secret-32-bytes-minimum';
+
 const JSON_ENDPOINTS: JsonEndpoint[] = [
   { label: 'POST /api/checkout (gift voucher)', path: '/api/checkout', route: 'checkout', method: 'POST', valid: () => voucherCheckoutBody() },
   {
@@ -253,6 +255,20 @@ const JSON_ENDPOINTS: JsonEndpoint[] = [
       redeemIls: 100,
       email: 'fuzz@corp.test',
       phone: '+972501234567',
+    }),
+  },
+  {
+    label: 'POST /api/wix/loyalty/reconcile-holds',
+    path: '/api/wix/loyalty/reconcile-holds',
+    load: () => import('@/app/api/wix/loyalty/reconcile-holds/route'),
+    method: 'POST',
+    env: {
+      WIX_LOYALTY_ENABLED: 'true',
+      WIX_LOYALTY_CRON_SECRET: LOYALTY_RECONCILE_FUZZ_CRON_SECRET,
+    },
+    headers: bearer(LOYALTY_RECONCILE_FUZZ_CRON_SECRET),
+    valid: () => ({
+      contactId: 'contact-fuzz-1',
     }),
   },
 ];

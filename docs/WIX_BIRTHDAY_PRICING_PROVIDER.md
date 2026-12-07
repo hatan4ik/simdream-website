@@ -23,6 +23,7 @@ The same Bookings Pricing Integration endpoint (`/api/wix/birthday-pricing/v1/ca
 - **Compact fixed-shekel payload (`lib/wix/birthday-pricing-claim.ts`):** Carries `k: 'loyalty'`, integer whole-shekel offset `c` (`discountIls`, minimum `₪25`), optional hold reference `h` (`holdId`), and mandatory contact digests `i` (`identityKeys`, bound to both the pilot manifest contact and the verified member email). A fixed-shekel claim cannot also specify a non-zero percent discount.
 - **Server-side verification on `calculate-price`:** `calculateWixBookingPrice()` verifies the HMAC signature, 10-minute expiry, service/date match, contact identity match against `booking.contactDetails`, `isEligibleLoyaltyPackage(packageId)`, and the Sun–Tue `10:00–18:00` (`10:00–17:59` Israel time) off-peak (`50%`) vs peak (`30%`) order-subtotal cap (`calculateMaxRedeemableIls()`). Ineligible packages, missing/mismatched contacts, or sub-minimum caps fall back cleanly to the standard registry price; tampered/expired claims are refused with `400`.
 - **Non-stacking enforcement:** Because loyalty claims travel in the same `WIX_BIRTHDAY_CLAIM_FIELD_ID` custom booking field as birthday claims, a cart can hold at most one claim (Birthday OR Crew Club), and the RS256-verified eCommerce Validations SPI (`/api/wix/ecom-validations/v1/get-validation-violations`) blocks stacking either claim with a Wix promo coupon at Wix Hosted Checkout. Native Wix Gift Cards remain allowed as payment tender.
+- **Post-payment Wix order webhooks & settlement claim inspection:** The same Custom App's RS256 public key and app ID (`WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY` / `WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID`, with optional `WIX_LOYALTY_WEBHOOK_PUBLIC_KEY` and `WIX_LOYALTY_WEBHOOK_APP_ID` overrides in `lib/wix/loyalty-config.ts`) also authenticate `POST /api/wix/loyalty/webhooks/order-paid` and `POST /api/wix/loyalty/webhooks/order-reversed` (`lib/wix/loyalty-webhooks.ts`). Because PayPlus settlement or cancellations can arrive after the 10-minute checkout TTL, `lib/wix/loyalty-settlement.ts` uses `verifyPromotionClaimForSettlement()` (`lib/wix/birthday-pricing-claim.ts`) to verify the claim's schema and HMAC-SHA-256 signature without rejecting expired checkout TTLs—letting settlement recognize loyalty holds, block earn on birthday/discounted orders, and restore spent credits on cancel/refund.
 
 ## Capacity enforcement
 
@@ -174,8 +175,8 @@ Set values in the deployed Wix environment or its server-side secret store. Neve
 | `WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED` | Literal `true` only after all other values and Custom App installation are ready. |
 | `WIX_BIRTHDAY_CLAIM_FIELD_ID` | GUID of the shared `SHORT_TEXT` booking form field. |
 | `WIX_BIRTHDAY_CLAIM_SECRET` | Fresh random secret of at least 32 bytes; signs 10-minute claim tokens. |
-| `WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID` | The separate Custom App ID from step 1. |
-| `WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY` | PEM public key from that app's dashboard, including `BEGIN PUBLIC KEY` markers. |
+| `WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID` | The separate Custom App ID from step 1 (also the default RS256 audience for `/api/wix/loyalty/webhooks/order-paid` and `/order-reversed` unless `WIX_LOYALTY_WEBHOOK_APP_ID` overrides it). |
+| `WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY` | PEM public key from that app's dashboard, including `BEGIN PUBLIC KEY` markers (also the default RS256 verification key for loyalty order webhooks unless `WIX_LOYALTY_WEBHOOK_PUBLIC_KEY` overrides it). |
 
 Keep `WIX_AVAILABILITY_ADAPTER_ENABLED=true` only on staging as it is today. The birthday provider does not turn on
 availability, booking writes, payment providers, or PayPlus.

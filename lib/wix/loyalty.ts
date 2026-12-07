@@ -16,6 +16,8 @@ import {
   invalidateManagedWixAppToken,
   WixManagedAppAuthError,
 } from './managed-app-auth';
+import { reconcileExpiredLoyaltyHolds } from './loyalty-hold-reconcile';
+import { fetchMember24mRankHistory, type Member24mRankHistory } from './loyalty-rank-history';
 
 const LOYALTY_ACCOUNTS_QUERY_URL = 'https://www.wixapis.com/loyalty/v2/accounts/query';
 const LOYALTY_ACCOUNTS_BASE_URL = 'https://www.wixapis.com/loyalty/v2/accounts';
@@ -74,6 +76,7 @@ const loyaltyAccountSchema = z
   .loose();
 
 const accountsQueryResponseSchema = z.object({ accounts: z.array(loyaltyAccountSchema).default([]) }).loose();
+const createAccountResponseSchema = z.object({ account: loyaltyAccountSchema.optional() }).loose();
 
 const loyaltyTransactionSchema = z
   .object({
@@ -170,6 +173,23 @@ async function queryAccountTransactions(accountId: string): Promise<WixLoyaltyTr
   }
 }
 
+function normalizeLoyaltyAccount(
+  account: z.infer<typeof loyaltyAccountSchema>,
+  fallbackContactId: string,
+  transactions: WixLoyaltyTransaction[]
+): WixLoyaltyAccountSummary {
+  const revision = account.revision !== undefined ? String(account.revision).trim() : '';
+  return {
+    accountId: account.id,
+    contactId: account.contactId?.trim() || fallbackContactId,
+    balanceIls: parseRoundedInt(account.points?.balance, true),
+    totalEarnedIls: parseRoundedInt(account.points?.totalEarned, true),
+    ...(revision ? { revision } : {}),
+    lastActivityAt: account.lastActivityDate ?? account.updatedDate ?? null,
+    transactions,
+  };
+}
+
 /** Looks up a Wix Loyalty V2 account and recent transactions for one Wix Contact ID. */
 export async function getWixLoyaltyAccountByContactId(contactId: string): Promise<WixLoyaltyAccountSummary | null> {
   const trimmedContactId = contactId.trim();
@@ -193,17 +213,43 @@ export async function getWixLoyaltyAccountByContactId(contactId: string): Promis
   if (!account) return null;
 
   const transactions = await queryAccountTransactions(account.id);
-  const revision = account.revision !== undefined ? String(account.revision).trim() : '';
+  return normalizeLoyaltyAccount(account, trimmedContactId, transactions);
+}
 
-  return {
-    accountId: account.id,
-    contactId: account.contactId?.trim() || trimmedContactId,
-    balanceIls: parseRoundedInt(account.points?.balance, true),
-    totalEarnedIls: parseRoundedInt(account.points?.totalEarned, true),
-    ...(revision ? { revision } : {}),
-    lastActivityAt: account.lastActivityDate ?? account.updatedDate ?? null,
-    transactions,
-  };
+/**
+ * Creates a new Wix Loyalty V2 account for a contact (`POST /loyalty/v2/accounts`).
+ * Mutating write: carries no abort timeout and performs a single 401 retry.
+ */
+export async function createWixLoyaltyAccount(contactId: string): Promise<WixLoyaltyAccountSummary> {
+  const trimmedContactId = contactId.trim();
+  if (!trimmedContactId) throw new WixLoyaltyUpstreamError('Contact ID is required to create a Wix Loyalty account.', 400);
+  const response = await postWixLoyaltyApi(LOYALTY_ACCOUNTS_BASE_URL, { contactId: trimmedContactId }, false);
+  if (!response.ok) throw new WixLoyaltyUpstreamError(`Wix Loyalty account creation returned HTTP ${response.status}.`, response.status);
+  let rawJson: unknown;
+  try {
+    rawJson = await response.json();
+  } catch {
+    throw new WixLoyaltyUpstreamError('Wix Loyalty account creation returned a malformed payload.', 502);
+  }
+  const wrapped = createAccountResponseSchema.safeParse(rawJson);
+  const direct = wrapped.success && wrapped.data.account ? wrapped.data.account : loyaltyAccountSchema.safeParse(rawJson).data;
+  if (!direct) throw new WixLoyaltyUpstreamError('Wix Loyalty account creation response missing account.', 502);
+  return normalizeLoyaltyAccount(direct, trimmedContactId, []);
+}
+
+/** Returns an existing Wix Loyalty V2 account for `contactId` or creates one if absent. */
+export async function getOrCreateWixLoyaltyAccountByContactId(contactId: string): Promise<WixLoyaltyAccountSummary> {
+  const existing = await getWixLoyaltyAccountByContactId(contactId);
+  if (existing) return existing;
+  try {
+    return await createWixLoyaltyAccount(contactId);
+  } catch (error) {
+    if (error instanceof WixLoyaltyUpstreamError && error.status === 409) {
+      const raced = await getWixLoyaltyAccountByContactId(contactId);
+      if (raced) return raced;
+    }
+    throw error;
+  }
 }
 
 /**
@@ -265,33 +311,38 @@ function defaultCadetSnapshot(): MemberCrewClubAccountSnapshot {
   };
 }
 
-/** Resolves a member's Crew Club balance, rank progression, and 90-day currency window. */
-export async function resolveMemberCrewClubSnapshot(
-  member: { id: string; contactId?: string },
+/** Pure rank & 90-day currency window computation shared by dashboard snapshots and order settlement. */
+export function computeCrewClubRankState(
+  transactions: readonly WixLoyaltyTransaction[],
+  history: Member24mRankHistory,
   now: Date = new Date()
-): Promise<MemberCrewClubAccountSnapshot> {
-  if (!member.contactId?.trim()) return defaultCadetSnapshot();
-
-  const account = await getWixLoyaltyAccountByContactId(member.contactId);
-  if (!account) return defaultCadetSnapshot();
-
+): Pick<
+  MemberCrewClubAccountSnapshot,
+  'rank' | 'nextRank' | 'qualifyingFlights24m' | 'qualifyingSpendIls24m' | 'withinCurrencyWindow' | 'currencyWindowEndsAt'
+> {
   const cutoff = new Date(now.getTime());
   cutoff.setUTCMonth(cutoff.getUTCMonth() - RANK_ROLLING_MONTHS);
   const cutoffMs = cutoff.getTime();
   const nowMs = now.getTime();
 
-  let qualifyingFlights24m = 0;
+  let txEarnCount24m = 0;
   let lastEarnMs: number | null = null;
-  for (const tx of account.transactions) {
+  for (const tx of transactions) {
     if (tx.type !== 'EARN' || tx.amountIls <= 0) continue;
     const createdMs = Date.parse(tx.createdAt);
     if (!Number.isFinite(createdMs) || createdMs > nowMs) continue;
-    if (createdMs >= cutoffMs) qualifyingFlights24m += 1;
+    if (createdMs >= cutoffMs) txEarnCount24m += 1;
     if (lastEarnMs === null || createdMs > lastEarnMs) lastEarnMs = createdMs;
   }
 
-  const qualifyingSpendIls24m = 0;
-  const rank = resolveCrewRank({ qualifyingFlights24m, qualifyingSpendIls24m });
+  const qualifyingFlights24m = Math.max(txEarnCount24m, history.qualifyingFlights24m);
+  const qualifyingSpendIls24m = history.qualifyingSpendIls24m;
+  const rank = resolveCrewRank({
+    qualifyingFlights24m,
+    qualifyingSpendIls24m,
+    hasFivePackTrack: history.hasFivePackTrack,
+    hasTenPackTrack: history.hasTenPackTrack,
+  });
   const rankIndex = CREW_RANKS.findIndex((candidate) => candidate.id === rank.id);
   const nextRank = rankIndex >= 0 && rankIndex + 1 < CREW_RANKS.length ? CREW_RANKS[rankIndex + 1] : null;
   const lastEarnDate = lastEarnMs !== null ? new Date(lastEarnMs) : null;
@@ -301,16 +352,28 @@ export async function resolveMemberCrewClubSnapshot(
       ? new Date(lastEarnDate.getTime() + CURRENCY_BONUS_DAYS * MS_PER_DAY).toISOString().slice(0, 10)
       : null;
 
+  return { rank, nextRank, qualifyingFlights24m, qualifyingSpendIls24m, withinCurrencyWindow, currencyWindowEndsAt };
+}
+
+/** Resolves a member's Crew Club balance, rank progression, and 90-day currency window. */
+export async function resolveMemberCrewClubSnapshot(
+  member: { id: string; contactId?: string },
+  now: Date = new Date()
+): Promise<MemberCrewClubAccountSnapshot> {
+  if (!member.contactId?.trim()) return defaultCadetSnapshot();
+  const account = await getWixLoyaltyAccountByContactId(member.contactId);
+  if (!account) return defaultCadetSnapshot();
+
+  const [reconciled, history] = await Promise.all([
+    reconcileExpiredLoyaltyHolds(account, now).catch(() => ({ releasedCount: 0, releasedIls: 0, updatedBalanceIls: account.balanceIls })),
+    fetchMember24mRankHistory(account.contactId, now),
+  ]);
+
   return {
     accountId: account.accountId,
-    balanceIls: account.balanceIls,
+    balanceIls: reconciled.updatedBalanceIls,
     totalEarnedIls: account.totalEarnedIls,
-    rank,
-    nextRank,
-    qualifyingFlights24m,
-    qualifyingSpendIls24m,
-    withinCurrencyWindow,
-    currencyWindowEndsAt,
+    ...computeCrewClubRankState(account.transactions, history, now),
     recentTransactions: account.transactions,
   };
 }
