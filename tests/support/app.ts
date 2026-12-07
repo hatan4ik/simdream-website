@@ -61,6 +61,7 @@ export async function loadApp(options: LoadAppOptions = {}) {
     routes: {
       checkout: () => import('@/app/api/checkout/route'),
       loyaltyAccount: () => import('@/app/api/loyalty/account/route'),
+      loyaltyReferral: () => import('@/app/api/loyalty/referral/route'),
       myBookings: () => import('@/app/api/my-bookings/route'),
       packages: () => import('@/app/api/packages/route'),
       reviews: () => import('@/app/api/reviews/route'),

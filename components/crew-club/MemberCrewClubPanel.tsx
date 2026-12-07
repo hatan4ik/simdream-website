@@ -11,7 +11,9 @@ import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import type { CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
 import { BidiText } from './BidiText';
+import { MemberRankPerksBar } from './MemberRankPerksBar';
 import { MemberVoucherConverter } from './MemberVoucherConverter';
+import { MemberWingmanReferralCard } from './MemberWingmanReferralCard';
 
 interface LoyaltyAccountResponse {
   enabled: true;
@@ -236,6 +238,8 @@ export function MemberCrewClubPanel() {
         </div>
       </div>
 
+      <MemberRankPerksBar rank={account.rank} language={language} />
+
       <MemberVoucherConverter
         balanceIls={account.balanceIls}
         copy={copy}
@@ -244,6 +248,8 @@ export function MemberCrewClubPanel() {
           setAccount((prev) => (prev ? { ...prev, balanceIls: remainingBalanceIls } : prev))
         }
       />
+
+      <MemberWingmanReferralCard language={language} />
     </section>
   );
 }

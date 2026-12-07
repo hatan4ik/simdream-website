@@ -1,0 +1,154 @@
+import 'server-only';
+
+import { z } from 'zod';
+import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { WINGMAN_REFERRER_GIFTCARD_ILS } from '@/lib/loyalty/loyalty-rules';
+import {
+  getManagedWixAppCredentials,
+  getManagedWixAppToken,
+  invalidateManagedWixAppToken,
+  WixManagedAppAuthError,
+} from './managed-app-auth';
+
+const WIX_GIFT_CARDS_CREATE_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards';
+const WIX_GIFT_CARDS_QUERY_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards/query';
+
+const giftCardEntitySchema = z
+  .object({
+    id: z.string().optional(),
+    _id: z.string().optional(),
+    code: z.string().optional(),
+    createdDate: z.string().optional(),
+    _createdDate: z.string().optional(),
+    notificationInfo: z.object({ personalizedMessage: z.string().optional(), recipient: z.object({ email: z.string().optional() }).loose().optional() }).loose().optional(),
+  })
+  .loose();
+
+const createGiftCardResponseSchema = z.object({ giftCard: giftCardEntitySchema.optional(), id: z.string().optional(), code: z.string().optional() }).loose();
+const queryGiftCardsResponseSchema = z.object({
+  giftCards: z.array(giftCardEntitySchema).default([]),
+  pagingMetadata: z.object({ hasNext: z.boolean().optional(), cursors: z.object({ next: z.string().optional() }).loose().optional() }).loose().optional(),
+}).loose();
+
+export interface IssueWingmanReferrerGiftCardInput {
+  referrerContactId: string;
+  friendOrderId: string;
+  amountIls?: number;
+  recipientEmail?: string;
+  recipientName?: string;
+}
+
+export interface IssuedWingmanGiftCard {
+  giftCardId: string;
+  code: string;
+  amountIls: number;
+}
+
+export interface WixGiftCardRecord {
+  id: string;
+  createdDate?: string;
+  recipientEmail?: string;
+  personalizedMessage?: string;
+}
+
+export class WixGiftCardIssueError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+    this.name = 'WixGiftCardIssueError';
+  }
+}
+
+async function postGiftCardsApi(url: string, body: unknown, readOnly: boolean, forceRefresh = false): Promise<Response> {
+  const creds = getManagedWixAppCredentials();
+  if (!creds) throw new WixGiftCardIssueError('Wix managed app credentials are required for Gift Cards API calls.', 503);
+  let token: string;
+  try {
+    token = await getManagedWixAppToken(creds, forceRefresh);
+  } catch (error) {
+    throw new WixGiftCardIssueError(
+      error instanceof WixManagedAppAuthError ? error.message : 'Wix Gift Cards authentication failed.',
+      error instanceof WixManagedAppAuthError ? error.status : 503
+    );
+  }
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      ...(readOnly ? { signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS) } : {}),
+    });
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
+    throw new WixGiftCardIssueError(timedOut ? 'Wix Gift Cards API read timed out.' : 'Wix Gift Cards API request failed.', timedOut ? 504 : 502);
+  }
+  if (response.status === 401 && !forceRefresh) {
+    invalidateManagedWixAppToken();
+    return postGiftCardsApi(url, body, readOnly, true);
+  }
+  return response;
+}
+
+/** Mints a never-expiring Wix Gift Card (default ₪100) via Gift Cards V1 with idempotency key `referral-gc:<friendOrderId>`. */
+export async function issueWingmanReferrerGiftCard(
+  input: IssueWingmanReferrerGiftCardInput
+): Promise<IssuedWingmanGiftCard> {
+  const referrerContactId = input.referrerContactId.trim();
+  const friendOrderId = input.friendOrderId.trim();
+  const amountIls = input.amountIls ?? WINGMAN_REFERRER_GIFTCARD_ILS;
+  if (!referrerContactId || !friendOrderId || !Number.isSafeInteger(amountIls) || amountIls <= 0) {
+    throw new WixGiftCardIssueError('Invalid Wingman referrer gift card parameters.', 400);
+  }
+  const recipientEmail = input.recipientEmail?.trim();
+  const recipientName = input.recipientName?.trim();
+  const notificationInfo: Record<string, unknown> = {
+    personalizedMessage: `SimDream Crew Club Wingman Reward [wingman-gc:${friendOrderId}] [ref:${referrerContactId}]`,
+    ...(recipientEmail ? { recipient: { email: recipientEmail, ...(recipientName ? { name: recipientName } : {}) } } : {}),
+  };
+  const response = await postGiftCardsApi(
+    WIX_GIFT_CARDS_CREATE_URL,
+    {
+      giftCard: { initialValue: { amount: String(amountIls) }, currency: 'ILS', source: 'MANUAL', notificationInfo },
+      idempotencyKey: `referral-gc:${friendOrderId}`,
+    },
+    false
+  );
+  if (!response.ok) throw new WixGiftCardIssueError(`Wix Gift Card creation returned HTTP ${response.status}.`, response.status);
+  let parsed: z.infer<typeof createGiftCardResponseSchema>;
+  try {
+    parsed = createGiftCardResponseSchema.parse(await response.json());
+  } catch {
+    throw new WixGiftCardIssueError('Wix Gift Card creation returned a malformed payload.', 502);
+  }
+  const giftCardId = (parsed.giftCard?.id ?? parsed.giftCard?._id ?? parsed.id ?? '').trim();
+  const code = (parsed.giftCard?.code ?? parsed.code ?? '').trim();
+  if (!giftCardId || !code) throw new WixGiftCardIssueError('Wix Gift Card creation response missing id or code.', 502);
+  return { giftCardId, code, amountIls };
+}
+
+/** Queries Wix Gift Cards V1 created on or after `sinceIso` (read-only, bounded cursor pages). */
+export async function queryWixGiftCardsSince(sinceIso: string, maxPages = 5): Promise<WixGiftCardRecord[]> {
+  const records: WixGiftCardRecord[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < maxPages; page += 1) {
+    const query = cursor
+      ? { cursorPaging: { limit: 100, cursor } }
+      : { filter: { createdDate: { $gte: sinceIso } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 100 } };
+    const response = await postGiftCardsApi(WIX_GIFT_CARDS_QUERY_URL, { query }, true);
+    if (!response.ok) throw new WixGiftCardIssueError(`Wix Gift Cards query returned HTTP ${response.status}.`, response.status);
+    const parsed = queryGiftCardsResponseSchema.parse(await response.json());
+    for (const c of parsed.giftCards) {
+      const id = (c.id ?? c._id ?? '').trim();
+      if (!id) continue;
+      records.push({
+        id,
+        ...(c.createdDate ?? c._createdDate ? { createdDate: c.createdDate ?? c._createdDate } : {}),
+        ...(c.notificationInfo?.recipient?.email ? { recipientEmail: c.notificationInfo.recipient.email } : {}),
+        ...(c.notificationInfo?.personalizedMessage ? { personalizedMessage: c.notificationInfo.personalizedMessage } : {}),
+      });
+    }
+    if (!parsed.pagingMetadata?.hasNext || !parsed.pagingMetadata.cursors?.next) break;
+    cursor = parsed.pagingMetadata.cursors.next;
+  }
+  return records;
+}

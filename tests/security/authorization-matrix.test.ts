@@ -28,6 +28,7 @@ interface RouteCase {
 
 const ROUTES: RouteCase[] = [
   { label: 'GET /api/loyalty/account', route: 'loyaltyAccount', method: 'GET', policy: 'member', allowedStatus: 200, path: '/api/loyalty/account' },
+  { label: 'GET /api/loyalty/referral', route: 'loyaltyReferral', method: 'GET', policy: 'member', allowedStatus: 200, path: '/api/loyalty/referral' },
   { label: 'GET /api/my-bookings', route: 'myBookings', method: 'GET', policy: 'member', allowedStatus: 200, path: '/api/my-bookings' },
   { label: 'GET /api/packages', route: 'packages', method: 'GET', policy: 'public', allowedStatus: 200, path: '/api/packages' },
   { label: 'GET /api/reviews', route: 'reviews', method: 'GET', policy: 'public', allowedStatus: 200, path: '/api/reviews' },
@@ -145,6 +146,7 @@ describe('extended public & Wix API CSRF coverage', () => {
     ['POST /api/ground-school/inquiries', () => import('@/app/api/ground-school/inquiries/route'), '/api/ground-school/inquiries', {}],
     ['POST /api/subscriptions/checkout', () => import('@/app/api/subscriptions/checkout/route'), '/api/subscriptions/checkout', { planId: 'pro-interview-3x90' }],
     ['POST /api/loyalty/convert-coupon', () => import('@/app/api/loyalty/convert-coupon/route'), '/api/loyalty/convert-coupon', { amountIls: 100 }],
+    ['POST /api/loyalty/referral/claim', () => import('@/app/api/loyalty/referral/claim/route'), '/api/loyalty/referral/claim', { referralCode: 'CREW-REF-test.sig', friendEmail: 'friend@test.example', friendPhone: '052-123-4567' }],
     ['POST /api/wix/birthday/claim', () => import('@/app/api/wix/birthday/claim/route'), '/api/wix/birthday/claim', {}],
     ['POST /api/wix/loyalty/claim', () => import('@/app/api/wix/loyalty/claim/route'), '/api/wix/loyalty/claim', {}],
     ['POST /api/wix/loyalty/reconcile-holds', () => import('@/app/api/wix/loyalty/reconcile-holds/route'), '/api/wix/loyalty/reconcile-holds', {}],

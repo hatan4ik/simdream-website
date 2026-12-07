@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronDown, HelpCircle } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -15,6 +15,7 @@ import { BidiText } from './BidiText';
 import { CrewClubEarnBurnSection } from './CrewClubEarnBurnSection';
 import { CrewClubHero } from './CrewClubHero';
 import { CrewClubRanksSection } from './CrewClubRanksSection';
+import { WingmanFriendClaimCard } from './WingmanFriendClaimCard';
 
 export function CrewClubView() {
   const { language, isRTL } = useLanguage();
@@ -31,6 +32,10 @@ export function CrewClubView() {
   return (
     <div className="flex-1 w-full min-w-0 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
       <CrewClubHero copy={copy} />
+
+      <Suspense fallback={null}>
+        <WingmanFriendClaimCard />
+      </Suspense>
 
       <CrewClubEarnBurnSection copy={copy} />
 

@@ -1,0 +1,207 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Check, Copy, Gift } from 'lucide-react';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { Badge } from '@/components/ui/Badge';
+import { Button, buttonClassName } from '@/components/ui/Button';
+import { useLanguage } from '@/lib/i18n/language-context';
+import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
+import { BidiText } from './BidiText';
+
+interface ClaimedReferralCode {
+  code: string;
+  discountIls: number;
+  minOrderIls: number;
+}
+
+const INPUT_CLASS =
+  'w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500';
+
+export function WingmanFriendClaimCard() {
+  const searchParams = useSearchParams();
+  const { language } = useLanguage();
+  const localHref = useLocalizedInternalHref();
+  const copy = getCrewClubPhase2Copy(language).referralClaim;
+
+  const referralCode = searchParams.get('ref')?.trim() ?? '';
+
+  const [friendEmail, setFriendEmail] = useState('');
+  const [friendPhone, setFriendPhone] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [claimed, setClaimed] = useState<ClaimedReferralCode | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  if (!referralCode) return null;
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (submitting) return;
+    const email = friendEmail.trim();
+    const phone = friendPhone.trim();
+    if (!email || !phone) {
+      setErrorMessage(copy.errorInvalid);
+      return;
+    }
+
+    setSubmitting(true);
+    setErrorMessage(null);
+    setCopied(false);
+
+    try {
+      const response = await fetch('/api/loyalty/referral/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ referralCode, friendEmail: email, friendPhone: phone }),
+      });
+      const data: unknown = await response.json().catch(() => null);
+
+      if (response.status === 409) {
+        setErrorMessage(copy.errorSelfOrExisting);
+        return;
+      }
+      if (response.status === 400) {
+        setErrorMessage(copy.errorInvalid);
+        return;
+      }
+      if (response.status === 503 || !response.ok || !data || typeof data !== 'object') {
+        setErrorMessage(copy.errorUnavailable);
+        return;
+      }
+
+      const parsed = data as { code?: unknown; discountIls?: unknown; minOrderIls?: unknown };
+      if (typeof parsed.code !== 'string' || !parsed.code.trim() || typeof parsed.discountIls !== 'number') {
+        setErrorMessage(copy.errorUnavailable);
+        return;
+      }
+
+      setClaimed({
+        code: parsed.code.trim(),
+        discountIls: parsed.discountIls,
+        minOrderIls: typeof parsed.minOrderIls === 'number' ? parsed.minOrderIls : 0,
+      });
+    } catch {
+      setErrorMessage(copy.errorUnavailable);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCopyCode = async () => {
+    if (!claimed || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(claimed.code);
+      setCopied(true);
+    } catch {
+      // Clipboard may be unavailable; the minted code stays visible for manual copy.
+    }
+  };
+
+  return (
+    <section
+      aria-labelledby="wingman-claim-title"
+      className="rounded-2xl border border-sky-500/30 bg-slate-900/80 p-5 sm:p-6 space-y-4"
+      data-wingman-friend-claim-card
+    >
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="sky">
+            <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{copy.badge}</span>
+          </Badge>
+          <span className="text-xs font-mono text-slate-400">
+            <bdi dir="ltr">{referralCode}</bdi>
+          </span>
+        </div>
+        <h2 id="wingman-claim-title" className="text-xl sm:text-2xl font-bold text-white">
+          <BidiText text={copy.title} />
+        </h2>
+        <p className="text-sm text-slate-300 leading-relaxed">
+          <BidiText text={copy.subtitle} />
+        </p>
+      </div>
+
+      {claimed ? (
+        <div
+          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-3"
+          data-wingman-claimed-code
+        >
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-emerald-400"><BidiText text={copy.successTitle} /></p>
+            <p className="text-lg font-mono font-bold text-white">
+              <bdi dir="ltr">{claimed.code}</bdi>{' '}
+              <span className="text-xs font-normal text-slate-300">
+                (<bdi dir="ltr">₪{claimed.discountIls.toLocaleString('en-US')}</bdi>)
+              </span>
+            </p>
+            <p className="text-xs text-slate-300 leading-relaxed"><BidiText text={copy.successHint} /></p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopyCode()}>
+              {copied
+                ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+              <span>{copied ? copy.copiedLabel : copy.copyCodeLabel}</span>
+            </Button>
+            <Link
+              href={localHref('/book')}
+              data-ui-control="button"
+              data-button-variant="primary"
+              className={buttonClassName('primary', 'sm')}
+            >
+              {copy.bookNowCta}
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3" noValidate>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label htmlFor="wingman-claim-email" className="block text-xs font-semibold text-slate-300">
+                {copy.emailLabel}
+              </label>
+              <input
+                id="wingman-claim-email"
+                type="email"
+                required
+                autoComplete="email"
+                dir="ltr"
+                value={friendEmail}
+                onChange={(event) => setFriendEmail(event.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="wingman-claim-phone" className="block text-xs font-semibold text-slate-300">
+                {copy.phoneLabel}
+              </label>
+              <input
+                id="wingman-claim-phone"
+                type="tel"
+                required
+                autoComplete="tel"
+                dir="ltr"
+                value={friendPhone}
+                onChange={(event) => setFriendPhone(event.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+
+          {errorMessage && (
+            <p role="alert" className="text-xs font-semibold text-red-300">
+              <BidiText text={errorMessage} />
+            </p>
+          )}
+
+          <Button type="submit" variant="primary" size="md" disabled={submitting}>
+            <BidiText text={submitting ? copy.submittingLabel : copy.submitCta} />
+          </Button>
+        </form>
+      )}
+    </section>
+  );
+}

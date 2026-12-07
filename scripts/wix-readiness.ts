@@ -30,7 +30,22 @@ const GRID_ENFORCEMENT_ENV_KEYS = [
   'WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY',
 ] as const;
 
-loadWixLocalEnv(['NEXT_PUBLIC_WIX_CLIENT_ID', 'WIX_SITE_ID', ...PLAN_ENV_KEYS, ...GRID_ENFORCEMENT_ENV_KEYS]);
+// Read for the informational Crew Club line only: their presence is checked, their values never printed.
+const LOYALTY_ENV_KEYS = [
+  'WIX_LOYALTY_ENABLED',
+  'WIX_LOYALTY_WEBHOOK_PUBLIC_KEY',
+  'WIX_LOYALTY_WEBHOOK_APP_ID',
+  'WIX_LOYALTY_CRON_SECRET',
+  'WIX_LOYALTY_REFERRAL_SECRET',
+] as const;
+
+loadWixLocalEnv([
+  'NEXT_PUBLIC_WIX_CLIENT_ID',
+  'WIX_SITE_ID',
+  ...PLAN_ENV_KEYS,
+  ...GRID_ENFORCEMENT_ENV_KEYS,
+  ...LOYALTY_ENV_KEYS,
+]);
 
 // The Wix catalog module reads its optional plan-id mapping at module load.
 // Import it only after .env.local has been read, so this command behaves the
@@ -44,6 +59,7 @@ const [
   { listWixGiftCardProducts, reconcileGiftCardProduct },
   { assessWixReadiness },
   { wixGridEnforcement, wixGridEnforcementReport },
+  { getWixLoyaltyCronSecret, getWixLoyaltyWebhookConfig, isWixLoyaltyFlagEnabled },
 ] = await Promise.all([
   import('../lib/data/subscription-passes'),
   import('../lib/wix/bookings'),
@@ -53,6 +69,7 @@ const [
   import('../lib/wix/gift-cards'),
   import('../lib/wix/readiness'),
   import('../lib/wix/booking-grid-enforcement'),
+  import('../lib/wix/loyalty-config'),
 ]);
 
 // Who binds Wix-created bookings to the local grid, from this environment alone: no Wix request,
@@ -63,6 +80,19 @@ const gridEnforcement = wixGridEnforcementReport({
 });
 console.log(gridEnforcement.line);
 if (gridEnforcement.warning) console.warn(gridEnforcement.warning);
+
+// Informational Crew Club loyalty readiness line from this environment alone (never prints secret values
+// and never changes the exit code).
+const loyaltyEnabled = isWixLoyaltyFlagEnabled();
+const loyaltyWebhookReady = getWixLoyaltyWebhookConfig() !== null;
+const loyaltyCronReady = getWixLoyaltyCronSecret() !== null;
+const loyaltyReferralSecret = process.env.WIX_LOYALTY_REFERRAL_SECRET?.trim() ?? '';
+const loyaltyReferralReady = new TextEncoder().encode(loyaltyReferralSecret).byteLength >= 32;
+console.log(
+  loyaltyEnabled
+    ? `Crew Club loyalty: enabled (webhook key: ${loyaltyWebhookReady ? 'yes' : 'no'}, cron secret: ${loyaltyCronReady ? 'yes' : 'no'}, referral secret: ${loyaltyReferralReady ? 'yes' : 'no'})`
+    : 'Crew Club loyalty: disabled (fail-closed; set WIX_LOYALTY_ENABLED=true)'
+);
 
 if (!isWixConfigured()) {
   console.error('Wix readiness: NEXT_PUBLIC_WIX_CLIENT_ID is not configured. No Wix request was made.');

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { getBirthdayDiscountPercent } from '@/lib/discounts/birthday';
-import { REDEEM_MIN_ILS } from '@/lib/loyalty/loyalty-rules';
+import { REDEEM_MIN_ILS, type OffPeakUpgradeId } from '@/lib/loyalty/loyalty-rules';
 
 export type PromotionKind = 'birthday' | 'loyalty' | 'prepaid';
 export type PromotionDiscountPercent = 0 | 5 | 7 | 10 | 15;
@@ -26,6 +26,7 @@ export interface WixBirthdayPricingClaimPayload {
   d?: PromotionDiscountPercent;
   c?: number;
   h?: string;
+  u?: OffPeakUpgradeId;
   i?: readonly string[];
 }
 
@@ -67,6 +68,7 @@ export type IssuePromotionClaimInput =
       promoKind: 'loyalty';
       discountIls: number;
       holdId?: string;
+      upgradeId?: OffPeakUpgradeId;
       identityKeys: readonly string[];
       discountPercent?: 0;
     })
@@ -74,6 +76,7 @@ export type IssuePromotionClaimInput =
       promoKind: 'loyalty' | 'prepaid';
       discountIls?: undefined;
       holdId?: undefined;
+      upgradeId?: undefined;
       identityKeys?: readonly string[];
     });
 
@@ -87,6 +90,7 @@ export interface VerifiedPromotionClaim {
   discountPercent: PromotionDiscountPercent;
   discountIls?: number;
   holdId?: string;
+  upgradeId?: OffPeakUpgradeId;
   birthdayMonthDay?: string;
   identityKeys?: readonly string[];
 }
@@ -96,13 +100,8 @@ const MINIMUM_SECRET_BYTES = 32;
 const MAX_LOYALTY_DISCOUNT_ILS = 5_000;
 
 const promoKindSchema = z.enum(['birthday', 'loyalty', 'prepaid']);
-const discountPercentSchema = z.union([
-  z.literal(0),
-  z.literal(5),
-  z.literal(7),
-  z.literal(10),
-  z.literal(15),
-]);
+const upgradeIdSchema = z.enum(['extra_jumpseat', 'offpeak_plus_30m', 'offpeak_module']);
+const discountPercentSchema = z.union([z.literal(0), z.literal(5), z.literal(7), z.literal(10), z.literal(15)]);
 
 function isValidPromoDiscount(kind: PromotionKind, discount: PromotionDiscountPercent): boolean {
   if (kind === 'birthday') return discount === 10 || discount === 15;
@@ -122,12 +121,13 @@ const payloadSchema = z
     d: discountPercentSchema.optional(),
     c: z.number().int().min(REDEEM_MIN_ILS).max(MAX_LOYALTY_DISCOUNT_ILS).optional(),
     h: z.string().min(1).max(64).optional(),
+    u: upgradeIdSchema.optional(),
     i: z.array(z.string().min(1).max(128)).min(1).max(10).optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
     const kind: PromotionKind = data.k ?? 'birthday';
-    if (kind !== 'loyalty' && (data.c !== undefined || data.h !== undefined)) {
+    if (kind !== 'loyalty' && (data.c !== undefined || data.h !== undefined || data.u !== undefined)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty fields are only valid on loyalty claims.' });
       return;
     }
@@ -139,6 +139,10 @@ const payloadSchema = z
         if (!data.i || data.i.length === 0) {
           ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty claim requires identity keys.' });
         }
+        return;
+      }
+      if (data.u !== undefined) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Off-peak upgrade claim requires fixed-shekel discount and identity keys.' });
         return;
       }
       if (data.d === undefined || !isValidPromoDiscount('loyalty', data.d)) {
@@ -231,6 +235,7 @@ export async function issuePromotionClaim(input: IssuePromotionClaimInput): Prom
       throw new RangeError('Fixed-shekel loyalty promotion claim must be bound to the pilot contact (identityKeys).');
     }
     const holdId = input.holdId?.trim();
+    const upgradeId = input.upgradeId;
     payload = {
       v: 1,
       p: input.packageId,
@@ -240,6 +245,7 @@ export async function issuePromotionClaim(input: IssuePromotionClaimInput): Prom
       k: 'loyalty',
       c: discountIls,
       ...(holdId ? { h: holdId } : {}),
+      ...(upgradeId ? { u: upgradeId } : {}),
       i: normalizedIdentityKeys,
     };
   } else {
@@ -323,6 +329,7 @@ function normalizeVerifiedClaim(payload: WixBirthdayPricingClaimPayload): Verifi
     discountPercent,
     ...(payload.c !== undefined ? { discountIls: payload.c } : {}),
     ...(payload.h ? { holdId: payload.h } : {}),
+    ...(payload.u ? { upgradeId: payload.u } : {}),
     ...(payload.b ? { birthdayMonthDay: payload.b } : {}),
     ...(payload.i ? { identityKeys: payload.i } : {}),
   };
