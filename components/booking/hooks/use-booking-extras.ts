@@ -1,9 +1,11 @@
 'use client';
 
+import type { FlightSlot } from '@/types';
 import { buildWixConsentNote, resolveBirthdayDiscountBaseIls } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingBirthday } from './use-booking-birthday';
 import { useBookingConsent } from './use-booking-consent';
+import { useBookingLoyalty } from './use-booking-loyalty';
 
 interface UseBookingExtrasArgs {
   packageId: string;
@@ -18,6 +20,14 @@ interface UseBookingExtrasArgs {
   wixAuthoritative: boolean;
   canUseWixNativeCheckout: boolean;
   isWixSubscriptionRedemption: boolean;
+  /** Selected departure slot for off-peak Crew Club calculations. */
+  selectedSlot?: FlightSlot | null;
+  /** Paid flight duration in minutes for Crew Club Flight Credits earn preview. */
+  paidDurationMinutes?: number;
+  /** Suppresses earn-preview copy on PRO / Fear of Flying flows. */
+  isNoiseFreeBooking?: boolean;
+  /** True while a Wix coupon is active on the cart draft (No Double Discounts). */
+  hasCouponApplied?: boolean;
 }
 
 /**
@@ -30,14 +40,27 @@ interface UseBookingExtrasArgs {
  */
 export function useBookingExtras(args: UseBookingExtrasArgs) {
   const { language } = useLanguage();
+  const tierPriceIls = resolveBirthdayDiscountBaseIls({
+    canUseWixNativeCheckout: args.canUseWixNativeCheckout,
+    subtotalIls: args.subtotalIls,
+    basePriceIls: args.basePriceIls,
+    effectiveTierPriceIls: args.effectiveTierPriceIls,
+  });
   const birthday = useBookingBirthday({
     ...args,
-    subtotalIls: resolveBirthdayDiscountBaseIls({
-      canUseWixNativeCheckout: args.canUseWixNativeCheckout,
-      subtotalIls: args.subtotalIls,
-      basePriceIls: args.basePriceIls,
-      effectiveTierPriceIls: args.effectiveTierPriceIls,
-    }),
+    subtotalIls: tierPriceIls,
+  });
+  const loyalty = useBookingLoyalty({
+    packageId: args.packageId,
+    flightDate: args.flightDate,
+    selectedSlot: args.selectedSlot ?? null,
+    tierPriceIls,
+    paidDurationMinutes: args.paidDurationMinutes ?? 0,
+    canUseWixNativeCheckout: args.canUseWixNativeCheckout,
+    isWixSubscriptionRedemption: args.isWixSubscriptionRedemption,
+    birthdayDiscountApplied: birthday.discountIls > 0,
+    hasCouponApplied: args.hasCouponApplied ?? false,
+    isNoiseFreeBooking: args.isNoiseFreeBooking ?? false,
   });
   const consent = useBookingConsent();
 
@@ -50,6 +73,7 @@ export function useBookingExtras(args: UseBookingExtrasArgs) {
 
   return {
     birthday,
+    loyalty,
     consent,
     validate,
     /** The Wix cart note for the hosted checkout (the booker has just confirmed, so "now" is the stamp). */

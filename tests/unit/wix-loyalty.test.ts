@@ -1,0 +1,1202 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Language } from '@/lib/i18n/translations';
+import { requestWixLoyaltyPricingClaim } from '@/lib/booking/client/wix-loyalty-claim';
+import { WixBirthdayClaimContactError } from '@/lib/booking/client/wix-birthday-claim';
+import { isCrewClubOffPeakDeparture } from '@/lib/loyalty/loyalty-rules';
+import { CREW_CLUB_MEMBER_COPY, getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
+import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
+import {
+  BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION,
+  evaluateBirthdayCouponViolations,
+} from '@/lib/wix/birthday-coupon-validation';
+import {
+  issuePromotionClaim,
+  verifyPromotionClaim,
+  type IssuePromotionClaimInput,
+} from '@/lib/wix/birthday-pricing-claim';
+import {
+  calculateWixBookingPrice,
+  issueWixLoyaltyPricingClaimToken,
+  type WixBirthdayPricingProviderConfig,
+  type WixPricingContactDetails,
+} from '@/lib/wix/birthday-pricing-server';
+import { wixDepartureFromStartDate } from '@/lib/wix/booking-grid-policy';
+import { wixServiceIdFor } from '@/lib/wix/catalog';
+import {
+  adjustWixLoyaltyPoints,
+  getWixLoyaltyAccountByContactId,
+  resolveMemberCrewClubSnapshot,
+  WixLoyaltyUpstreamError,
+} from '@/lib/wix/loyalty';
+import {
+  getWixLoyaltyProgramId,
+  isWixLoyaltyFlagEnabled,
+  WIX_LOYALTY_ENABLED_ENV,
+  WIX_LOYALTY_PROGRAM_ID_ENV,
+} from '@/lib/wix/loyalty-config';
+import {
+  convertWixLoyaltyCreditsToCoupon,
+  WixLoyaltyConversionError,
+  WixLoyaltyInsufficientBalanceError,
+} from '@/lib/wix/loyalty-coupon-convert';
+import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
+
+const policy = vi.hoisted(() => ({ offeredWixDepartureFor: vi.fn() }));
+vi.mock('@/lib/wix/booking-grid-policy', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/wix/booking-grid-policy')>()),
+  offeredWixDepartureFor: policy.offeredWixDepartureFor,
+}));
+
+const MANAGED_APP_ENV = {
+  WIX_CLIENT_ID: 'managed-client-id',
+  WIX_CLIENT_SECRET: 'managed-client-secret',
+  WIX_CLIENT_INSTANCE_ID: 'managed-instance-id',
+};
+
+const SECRET = 'crew-club-loyalty-secret-that-is-longer-than-thirty-two-bytes';
+const CLAIM_FIELD_ID = '11111111-2222-4333-8444-555555555555';
+const CONFIG: WixBirthdayPricingProviderConfig = {
+  claimFieldId: CLAIM_FIELD_ID,
+  claimSecret: SECRET,
+  providerAppId: '66666666-7777-4888-9999-aaaaaaaaaaaa',
+  providerPublicKey: '-----BEGIN PUBLIC KEY-----\nunit-test-key\n-----END PUBLIC KEY-----',
+};
+const NOW = new Date('2026-11-01T12:00:00.000Z');
+const PILOT_CONTACT: WixPricingContactDetails = {
+  email: 'captain@example.com',
+  phone: '+972501234567',
+};
+
+function stubManagedAppEnv() {
+  for (const [k, v] of Object.entries(MANAGED_APP_ENV)) vi.stubEnv(k, v);
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+async function signRawPayloadForTests(payload: Record<string, unknown>, secret: string): Promise<string> {
+  const encodeBase64Url = (bytes: Uint8Array) =>
+    Buffer.from(bytes).toString('base64').replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  const encoded = encodeBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(encoded)));
+  return `${encoded}.${encodeBase64Url(sig)}`;
+}
+
+function collectStrings(value: unknown, path = ''): Array<[string, string]> {
+  if (typeof value === 'string') return [[path, value]];
+  if (Array.isArray(value)) return value.flatMap((child, idx) => collectStrings(child, `${path}[${idx}]`));
+  if (value !== null && typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => collectStrings(v, path ? `${path}.${k}` : k));
+  }
+  return [];
+}
+
+beforeEach(() => {
+  resetManagedWixAppAuthForTests();
+  policy.offeredWixDepartureFor.mockReset();
+  policy.offeredWixDepartureFor.mockImplementation(async (_packageId: string, startDate: string | undefined) =>
+    wixDepartureFromStartDate(startDate)
+  );
+});
+
+afterEach(() => {
+  resetManagedWixAppAuthForTests();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('isCrewClubOffPeakDeparture', () => {
+  it('returns true for Sun, Mon, and Tue departures between 10:00 and 17:59', () => {
+    // 2026-11-01 = Sun, 2026-11-02 = Mon, 2026-11-03 = Tue
+    expect(isCrewClubOffPeakDeparture('2026-11-01', '10:00')).toBe(true);
+    expect(isCrewClubOffPeakDeparture('2026-11-01', '17:59')).toBe(true);
+    expect(isCrewClubOffPeakDeparture('2026-11-02', '14:30')).toBe(true);
+    expect(isCrewClubOffPeakDeparture('2026-11-03', '11:15')).toBe(true);
+  });
+
+  it('returns false for Wed–Sat departures and out-of-window Sun–Tue hours', () => {
+    // 2026-11-04 = Wed .. 2026-11-07 = Sat
+    expect(isCrewClubOffPeakDeparture('2026-11-04', '12:00')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-11-05', '12:00')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-11-06', '12:00')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-11-07', '12:00')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-11-01', '09:30')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-11-01', '09:59')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-11-01', '18:00')).toBe(false);
+  });
+
+  it('returns false for malformed, out-of-range, or impossible calendar dates and times', () => {
+    expect(isCrewClubOffPeakDeparture('not-a-date', '11:00')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-11-01', '9:00')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-13-01', '11:00')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-00-01', '11:00')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-11-01', '24:00')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-11-01', '11:60')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-02-30', '11:00')).toBe(false);
+    expect(isCrewClubOffPeakDeparture('2026-11-31', '11:00')).toBe(false);
+  });
+});
+
+describe('lib/wix/loyalty-config', () => {
+  it('defaults to false and recognizes true case-insensitively', () => {
+    vi.stubEnv(WIX_LOYALTY_ENABLED_ENV, '');
+    expect(isWixLoyaltyFlagEnabled()).toBe(false);
+
+    vi.stubEnv(WIX_LOYALTY_ENABLED_ENV, 'false');
+    expect(isWixLoyaltyFlagEnabled()).toBe(false);
+
+    vi.stubEnv(WIX_LOYALTY_ENABLED_ENV, 'true');
+    expect(isWixLoyaltyFlagEnabled()).toBe(true);
+
+    vi.stubEnv(WIX_LOYALTY_ENABLED_ENV, '  TRUE  ');
+    expect(isWixLoyaltyFlagEnabled()).toBe(true);
+  });
+
+  it('returns trimmed program id or null when unset/blank', () => {
+    vi.stubEnv(WIX_LOYALTY_PROGRAM_ID_ENV, '');
+    expect(getWixLoyaltyProgramId()).toBeNull();
+
+    vi.stubEnv(WIX_LOYALTY_PROGRAM_ID_ENV, '   ');
+    expect(getWixLoyaltyProgramId()).toBeNull();
+
+    vi.stubEnv(WIX_LOYALTY_PROGRAM_ID_ENV, '  prog-crew-123  ');
+    expect(getWixLoyaltyProgramId()).toBe('prog-crew-123');
+  });
+});
+
+describe('lib/wix/loyalty', () => {
+  it('returns null for blank contactId without hitting Wix', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await getWixLoyaltyAccountByContactId('   ')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('fetches account and transactions with field normalization and fallbacks', async () => {
+    stubManagedAppEnv();
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-token-1', expires_in: 3600 });
+      if (url.endsWith('/loyalty/v2/accounts/query')) {
+        return jsonResponse({
+          accounts: [
+            {
+              id: 'acc-1',
+              revision: 7,
+              updatedDate: '2026-10-20T10:00:00Z',
+              points: { balance: '240.4', totalEarned: 'bad-num' },
+            },
+          ],
+        });
+      }
+      if (url.endsWith('/loyalty/v2/accounts/acc-1/transactions/query')) {
+        return jsonResponse({
+          transactions: [
+            { id: 'tx-1', type: 'earn', amount: 120, description: '  Captain 60  ', createdDate: '2026-10-20T10:00:00Z' },
+            { _id: 'tx-2', type: 'REDEEM', amount: '-50', _createdDate: '2026-10-21T10:00:00Z' },
+            { type: 'OTHER', amount: undefined },
+          ],
+        });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const summary = await getWixLoyaltyAccountByContactId('contact-1');
+    expect(summary).toEqual({
+      accountId: 'acc-1',
+      contactId: 'contact-1',
+      balanceIls: 240,
+      totalEarnedIls: 0,
+      revision: '7',
+      lastActivityAt: '2026-10-20T10:00:00Z',
+      transactions: [
+        { id: 'tx-1', type: 'EARN', amountIls: 120, description: 'Captain 60', createdAt: '2026-10-20T10:00:00Z' },
+        { id: 'tx-2', type: 'REDEEM', amountIls: -50, description: '', createdAt: '2026-10-21T10:00:00Z' },
+        { id: '', type: 'ADJUST', amountIls: 0, description: '', createdAt: '' },
+      ],
+    });
+  });
+
+  it('returns null when accounts array is empty and degrades gracefully if transactions query fails', async () => {
+    stubManagedAppEnv();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'tok', expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({ accounts: [] }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          accounts: [{ id: 'acc-2', contactId: 'contact-2', points: { balance: -15, totalEarned: 90 } }],
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse({ message: 'err' }, 500));
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await getWixLoyaltyAccountByContactId('missing-contact')).toBeNull();
+    const acc2 = await getWixLoyaltyAccountByContactId('contact-2');
+    expect(acc2).toEqual({
+      accountId: 'acc-2',
+      contactId: 'contact-2',
+      balanceIls: 0,
+      totalEarnedIls: 90,
+      lastActivityAt: null,
+      transactions: [],
+    });
+  });
+
+  it('handles transactions query throwing by returning empty transactions', async () => {
+    stubManagedAppEnv();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'tok', expires_in: 3600 }))
+      .mockResolvedValueOnce(jsonResponse({ accounts: [{ id: 'acc-3', points: { balance: 100 } }] }))
+      .mockRejectedValueOnce(new Error('network blip'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const acc = await getWixLoyaltyAccountByContactId('contact-3');
+    expect(acc?.transactions).toEqual([]);
+  });
+
+  it('invalidates token and retries once on HTTP 401, failing on second 401', async () => {
+    stubManagedAppEnv();
+    let tokenCalls = 0;
+    let queryCalls = 0;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/oauth2/token')) {
+        tokenCalls += 1;
+        return jsonResponse({ access_token: `tok-${tokenCalls}`, expires_in: 3600 });
+      }
+      if (url.endsWith('/loyalty/v2/accounts/query')) {
+        queryCalls += 1;
+        if (queryCalls === 1) return jsonResponse({ error: 'expired' }, 401);
+        expect((init?.headers as Record<string, string>).Authorization).toBe('tok-2');
+        return jsonResponse({ accounts: [] });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await getWixLoyaltyAccountByContactId('contact-retry')).toBeNull();
+    expect(tokenCalls).toBe(2);
+    expect(queryCalls).toBe(2);
+
+    // Consecutive 401s stop after a single retry
+    const always401 = vi.fn(async (url: string) => {
+      if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-fresh', expires_in: 3600 });
+      return jsonResponse({ error: 'unauthorized' }, 401);
+    });
+    vi.stubGlobal('fetch', always401);
+    await expect(getWixLoyaltyAccountByContactId('contact-401')).rejects.toMatchObject({
+      name: 'WixLoyaltyUpstreamError',
+      status: 401,
+    });
+  });
+
+  it('maps upstream 500, malformed JSON, timeout, network, and auth errors to WixLoyaltyUpstreamError', async () => {
+    // Missing managed credentials
+    vi.stubEnv('WIX_CLIENT_ID', '');
+    await expect(getWixLoyaltyAccountByContactId('c1')).rejects.toMatchObject({
+      name: 'WixLoyaltyUpstreamError',
+      status: 503,
+    });
+
+    stubManagedAppEnv();
+
+    // OAuth 500 -> WixManagedAppAuthError mapped to WixLoyaltyUpstreamError(500)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'oauth down' }, 500)));
+    await expect(getWixLoyaltyAccountByContactId('c1')).rejects.toMatchObject({
+      name: 'WixLoyaltyUpstreamError',
+      status: 500,
+    });
+
+    // OAuth network error -> mapped to 503
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('ECONNREFUSED')));
+    await expect(getWixLoyaltyAccountByContactId('c1')).rejects.toMatchObject({
+      name: 'WixLoyaltyUpstreamError',
+      status: 503,
+    });
+
+    // Upstream 500 on accounts query
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({ access_token: 'tok', expires_in: 3600 }))
+        .mockResolvedValueOnce(jsonResponse({ error: 'boom' }, 500))
+    );
+    await expect(getWixLoyaltyAccountByContactId('c1')).rejects.toMatchObject({
+      name: 'WixLoyaltyUpstreamError',
+      status: 500,
+    });
+
+    // Malformed accounts payload
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({ accounts: [{ id: '' }] }))
+    );
+    await expect(getWixLoyaltyAccountByContactId('c1')).rejects.toMatchObject({
+      name: 'WixLoyaltyUpstreamError',
+      status: 502,
+    });
+
+    // TimeoutError on read
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'))
+    );
+    await expect(getWixLoyaltyAccountByContactId('c1')).rejects.toMatchObject({
+      name: 'WixLoyaltyUpstreamError',
+      status: 504,
+    });
+
+    // Generic network failure
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('socket hang up')));
+    await expect(getWixLoyaltyAccountByContactId('c1')).rejects.toMatchObject({
+      name: 'WixLoyaltyUpstreamError',
+      status: 502,
+    });
+  });
+
+  it('adjusts points (deduction, rollback, 401 retry) and rejects invalid/upstream errors', async () => {
+    stubManagedAppEnv();
+
+    // Validation errors before any network call
+    await expect(
+      adjustWixLoyaltyPoints({ accountId: '', amount: -50, description: 'd', idempotencyKey: 'k1' })
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: 0, description: 'd', idempotencyKey: 'k1' })
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: 12.5, description: 'd', idempotencyKey: 'k1' })
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: 50, description: 'd', idempotencyKey: '   ' })
+    ).rejects.toMatchObject({ status: 400 });
+
+    // Happy deduction + 401 retry + rollback
+    let adjustCall = 0;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-adj', expires_in: 3600 });
+      if (url.endsWith('/adjust-points')) {
+        adjustCall += 1;
+        const parsed = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        if (adjustCall === 1) return jsonResponse({ error: 'expired' }, 401);
+        if (adjustCall === 2) {
+          expect(parsed).toEqual({ amount: -100, description: 'hold', idempotencyKey: 'k-hold', revision: '3' });
+          return jsonResponse({ account: { id: 'acc-1', points: { balance: 200 } }, transaction: { id: 'tx-deduct' } });
+        }
+        expect(parsed).toEqual({ amount: 100, description: 'rollback', idempotencyKey: 'k-rb' });
+        return jsonResponse({ account: { id: 'acc-1', points: { balance: 300 } }, transaction: { _id: 'tx-rb' } });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(
+      await adjustWixLoyaltyPoints({
+        accountId: 'acc-1',
+        amount: -100,
+        description: 'hold',
+        idempotencyKey: 'k-hold',
+        revision: '3',
+      })
+    ).toEqual({ newBalanceIls: 200, transactionId: 'tx-deduct' });
+
+    expect(
+      await adjustWixLoyaltyPoints({
+        accountId: 'acc-1',
+        amount: 100,
+        description: 'rollback',
+        idempotencyKey: 'k-rb',
+      })
+    ).toEqual({ newBalanceIls: 300, transactionId: 'tx-rb' });
+
+    // Upstream 500, malformed JSON, and missing updated balance
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'fail' }, 500)));
+    await expect(
+      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', idempotencyKey: 'k-err' })
+    ).rejects.toBeInstanceOf(WixLoyaltyUpstreamError);
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('not-json', { status: 200 })));
+    await expect(
+      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', idempotencyKey: 'k-bad' })
+    ).rejects.toMatchObject({ status: 502 });
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ account: { id: 'acc-1', points: {} } })));
+    await expect(
+      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', idempotencyKey: 'k-nobal' })
+    ).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('resolves Cadet snapshot when contactId or Wix account is missing', async () => {
+    const noContact = await resolveMemberCrewClubSnapshot({ id: 'm-1' }, NOW);
+    expect(noContact.accountId).toBeNull();
+    expect(noContact.balanceIls).toBe(0);
+    expect(noContact.rank.id).toBe('cadet');
+    expect(noContact.nextRank?.id).toBe('first_officer');
+    expect(noContact.withinCurrencyWindow).toBe(false);
+    expect(noContact.currencyWindowEndsAt).toBeNull();
+
+    stubManagedAppEnv();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({ access_token: 'tok', expires_in: 3600 }))
+        .mockResolvedValueOnce(jsonResponse({ accounts: [] }))
+    );
+    const noAccount = await resolveMemberCrewClubSnapshot({ id: 'm-2', contactId: 'c-missing' }, NOW);
+    expect(noAccount).toEqual(noContact);
+  });
+
+  it('resolves First Officer, Captain, and Fleet Captain ranks and 90-day currency window from 24m EARN transactions', async () => {
+    stubManagedAppEnv();
+    const mockAccountWithEarns = (earnDates: string[], extraTx: Array<Record<string, unknown>> = []) => {
+      resetManagedWixAppAuthForTests();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok', expires_in: 3600 });
+          if (url.endsWith('/accounts/query')) {
+            return jsonResponse({
+              accounts: [{ id: 'acc-rank', contactId: 'c-rank', points: { balance: 320, totalEarned: 900 } }],
+            });
+          }
+          return jsonResponse({
+            transactions: [
+              ...earnDates.map((createdDate, idx) => ({
+                id: `e-${idx}`,
+                type: 'EARN',
+                amount: 60,
+                description: 'Flight',
+                createdDate,
+              })),
+              ...extraTx,
+            ],
+          });
+        })
+      );
+    };
+
+    // 2 qualifying earns in 24m + 1 older than 24m + 1 future + 1 invalid + 1 REDEEM + 1 zero EARN
+    mockAccountWithEarns(
+      ['2026-10-15T10:00:00Z', '2026-05-01T10:00:00Z', '2024-01-01T10:00:00Z', '2026-12-01T10:00:00Z', 'not-a-date'],
+      [
+        { id: 'r-1', type: 'REDEEM', amount: -50, createdDate: '2026-10-20T10:00:00Z' },
+        { id: 'z-1', type: 'EARN', amount: 0, createdDate: '2026-10-22T10:00:00Z' },
+      ]
+    );
+    const fo = await resolveMemberCrewClubSnapshot({ id: 'm-fo', contactId: 'c-rank' }, NOW);
+    expect(fo.rank.id).toBe('first_officer');
+    expect(fo.nextRank?.id).toBe('captain');
+    expect(fo.qualifyingFlights24m).toBe(2);
+    expect(fo.withinCurrencyWindow).toBe(true);
+    expect(fo.currencyWindowEndsAt).toBe('2027-01-13');
+
+    // 4 qualifying earns, last one > 90 days ago -> Captain, outside currency window
+    mockAccountWithEarns([
+      '2026-07-01T10:00:00Z',
+      '2026-04-01T10:00:00Z',
+      '2026-02-01T10:00:00Z',
+      '2025-11-01T10:00:00Z',
+    ]);
+    const cap = await resolveMemberCrewClubSnapshot({ id: 'm-cap', contactId: 'c-rank' }, NOW);
+    expect(cap.rank.id).toBe('captain');
+    expect(cap.nextRank?.id).toBe('fleet_captain');
+    expect(cap.qualifyingFlights24m).toBe(4);
+    expect(cap.withinCurrencyWindow).toBe(false);
+    expect(cap.currencyWindowEndsAt).toBeNull();
+
+    // 7 qualifying earns -> Fleet Captain, nextRank null
+    mockAccountWithEarns([
+      '2026-10-30T10:00:00Z',
+      '2026-09-01T10:00:00Z',
+      '2026-08-01T10:00:00Z',
+      '2026-07-01T10:00:00Z',
+      '2026-06-01T10:00:00Z',
+      '2026-05-01T10:00:00Z',
+      '2026-04-01T10:00:00Z',
+    ]);
+    const fcSnap = await resolveMemberCrewClubSnapshot({ id: 'm-fc', contactId: 'c-rank' }, NOW);
+    expect(fcSnap.rank.id).toBe('fleet_captain');
+    expect(fcSnap.nextRank).toBeNull();
+    expect(fcSnap.qualifyingFlights24m).toBe(7);
+    expect(fcSnap.withinCurrencyWindow).toBe(true);
+  });
+});
+
+describe('lib/wix/loyalty-coupon-convert', () => {
+  it.each([100, 200, 300] as const)(
+    'atomically deducts ₪%d and mints a single-use never-expiring CREW-... bookings coupon (min ₪450)',
+    async (tier) => {
+      stubManagedAppEnv();
+      const adjustBodies: Array<Record<string, unknown>> = [];
+      let couponSpec: Record<string, unknown> | undefined;
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-conv', expires_in: 3600 });
+          if (url.endsWith('/accounts/query')) {
+            return jsonResponse({
+              accounts: [{ id: 'acc-conv', contactId: 'c-conv', revision: '5', points: { balance: 500 } }],
+            });
+          }
+          if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+          if (url.endsWith('/adjust-points')) {
+            adjustBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+            return jsonResponse({ account: { id: 'acc-conv', points: { balance: 500 - tier } } });
+          }
+          if (url.endsWith('/stores/v2/coupons')) {
+            const parsed = JSON.parse(String(init?.body)) as { specification: Record<string, unknown> };
+            couponSpec = parsed.specification;
+            return jsonResponse({ id: 'coupon-1' });
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+
+      const res = await convertWixLoyaltyCreditsToCoupon({
+        memberId: 'mem-1',
+        contactId: 'c-conv',
+        amountIls: tier,
+        idempotencyKey: tier === 100 ? 'req-tier-100' : undefined,
+      });
+
+      expect(res.code).toMatch(/^CREW-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
+      expect(res.amountIls).toBe(tier);
+      expect(res.minOrderIls).toBe(450);
+      expect(res.remainingBalanceIls).toBe(500 - tier);
+      expect(adjustBodies).toHaveLength(1);
+      expect(adjustBodies[0]).toMatchObject({ amount: -tier, revision: '5' });
+      if (tier === 100) {
+        expect(adjustBodies[0]?.idempotencyKey).toBe('convert-coupon:mem-1:req-tier-100');
+      }
+      expect(couponSpec).toMatchObject({
+        code: res.code,
+        moneyOffAmount: tier,
+        minimumSubtotal: 450,
+        usageLimit: 1,
+        limitPerCustomer: 1,
+        limitedToOneItem: false,
+        active: true,
+        scope: { namespace: 'bookings' },
+      });
+      expect(couponSpec).not.toHaveProperty('expirationTime');
+    }
+  );
+
+  it('rejects unsupported tiers and throws WixLoyaltyInsufficientBalanceError for missing account or low balance', async () => {
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({
+        memberId: 'mem-1',
+        contactId: 'c-1',
+        amountIls: 150 as 100,
+      })
+    ).rejects.toMatchObject({ name: 'WixLoyaltyConversionError', status: 400 });
+
+    stubManagedAppEnv();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({ access_token: 'tok', expires_in: 3600 }))
+        .mockResolvedValueOnce(jsonResponse({ accounts: [] }))
+    );
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-none', amountIls: 100 })
+    ).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({ accounts: [{ id: 'acc-low', points: { balance: 99 } }] }))
+        .mockResolvedValueOnce(jsonResponse({ transactions: [] }))
+    );
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-low', amountIls: 100 })
+    ).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
+  });
+
+  it('retries coupon POST once on HTTP 401', async () => {
+    stubManagedAppEnv();
+    let couponCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-401', expires_in: 3600 });
+        if (url.endsWith('/accounts/query')) {
+          return jsonResponse({ accounts: [{ id: 'acc-401', points: { balance: 250 } }] });
+        }
+        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/adjust-points')) {
+          return jsonResponse({ account: { id: 'acc-401', points: { balance: 150 } } });
+        }
+        if (url.endsWith('/stores/v2/coupons')) {
+          couponCalls += 1;
+          return couponCalls === 1 ? jsonResponse({ error: 'expired' }, 401) : jsonResponse({ id: 'c-ok' });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const res = await convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-401', amountIls: 100 });
+    expect(couponCalls).toBe(2);
+    expect(res.remainingBalanceIls).toBe(150);
+  });
+
+  it('CRITICAL ROLLBACK: refunds points with convert-coupon-rollback idempotencyKey when coupon minting returns 500 or throws', async () => {
+    stubManagedAppEnv();
+
+    for (const failureMode of ['http-500', 'network-throw', 'malformed-json'] as const) {
+      resetManagedWixAppAuthForTests();
+      const adjustCalls: Array<Record<string, unknown>> = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rb', expires_in: 3600 });
+          if (url.endsWith('/accounts/query')) {
+            return jsonResponse({ accounts: [{ id: 'acc-rb', points: { balance: 400 } }] });
+          }
+          if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+          if (url.endsWith('/adjust-points')) {
+            const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
+            adjustCalls.push(payload);
+            const nextBal = payload.amount === -200 ? 200 : 400;
+            return jsonResponse({ account: { id: 'acc-rb', points: { balance: nextBal } } });
+          }
+          if (url.endsWith('/stores/v2/coupons')) {
+            if (failureMode === 'http-500') return jsonResponse({ error: 'stores down' }, 500);
+            if (failureMode === 'network-throw') throw new Error('ECONNRESET');
+            return new Response('<<<not-json>>>', { status: 200 });
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+
+      await expect(
+        convertWixLoyaltyCreditsToCoupon({
+          memberId: 'mem-rb',
+          contactId: 'c-rb',
+          amountIls: 200,
+          idempotencyKey: `key-${failureMode}`,
+        })
+      ).rejects.toBeInstanceOf(WixLoyaltyConversionError);
+
+      expect(adjustCalls).toHaveLength(2);
+      expect(adjustCalls[0]).toMatchObject({
+        amount: -200,
+        idempotencyKey: `convert-coupon:mem-rb:key-${failureMode}`,
+      });
+      expect(adjustCalls[1]).toMatchObject({
+        amount: 200,
+        idempotencyKey: `convert-coupon-rollback:mem-rb:key-${failureMode}`,
+      });
+    }
+  });
+
+  it('logs rollback failure cleanly and still throws WixLoyaltyConversionError when both coupon mint and rollback fail', async () => {
+    stubManagedAppEnv();
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let adjustCount = 0;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-both', expires_in: 3600 });
+        if (url.endsWith('/accounts/query')) {
+          return jsonResponse({ accounts: [{ id: 'acc-both', points: { balance: 300 } }] });
+        }
+        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/adjust-points')) {
+          adjustCount += 1;
+          if (adjustCount === 1) return jsonResponse({ account: { id: 'acc-both', points: { balance: 200 } } });
+          return jsonResponse({ error: 'rollback failed' }, 500);
+        }
+        if (url.endsWith('/stores/v2/coupons')) return jsonResponse({ error: 'coupon failed' }, 500);
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-both', contactId: 'c-both', amountIls: 100 })
+    ).rejects.toBeInstanceOf(WixLoyaltyConversionError);
+    expect(adjustCount).toBe(2);
+    expect(errSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('rolls back when coupon creation lacks credentials or OAuth token refresh fails', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    // Case 1: credentials disappear between adjust-points and createWixBookingsCoupon
+    stubManagedAppEnv();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-creds', expires_in: 3600 });
+        if (url.endsWith('/accounts/query')) {
+          return jsonResponse({ accounts: [{ id: 'acc-cr', points: { balance: 200 } }] });
+        }
+        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/adjust-points')) {
+          vi.stubEnv('WIX_CLIENT_ID', '');
+          return jsonResponse({ account: { id: 'acc-cr', points: { balance: 100 } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-cr', contactId: 'c-cr', amountIls: 100 })
+    ).rejects.toMatchObject({ name: 'WixLoyaltyConversionError', status: 503 });
+
+    // Case 2: OAuth token endpoint returns 500 or throws network error when coupon POST refreshes token
+    for (const oauthFailure of ['http-500', 'network'] as const) {
+      resetManagedWixAppAuthForTests();
+      stubManagedAppEnv();
+      let oauthCalls = 0;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.endsWith('/oauth2/token')) {
+            oauthCalls += 1;
+            if (oauthCalls === 1) return jsonResponse({ access_token: 'tok-1', expires_in: 3600 });
+            if (oauthFailure === 'http-500') return jsonResponse({ error: 'oauth fail' }, 500);
+            throw new Error('oauth socket reset');
+          }
+          if (url.endsWith('/accounts/query')) {
+            return jsonResponse({ accounts: [{ id: 'acc-oa', points: { balance: 200 } }] });
+          }
+          if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+          if (url.endsWith('/adjust-points')) {
+            resetManagedWixAppAuthForTests();
+            return jsonResponse({ account: { id: 'acc-oa', points: { balance: 100 } } });
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+      await expect(
+        convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-oa', contactId: 'c-oa', amountIls: 100 })
+      ).rejects.toBeInstanceOf(WixLoyaltyConversionError);
+    }
+    expect(errSpy).toHaveBeenCalled();
+  });
+});
+
+describe('Fixed-shekel Crew Club loyalty claims, pricing provider & coupon non-stacking', () => {
+  const CAPTAIN_60 = wixServiceIdFor('pkg-captain-60')!;
+  const PRO_60 = wixServiceIdFor('pkg-pro-60')!;
+  const FOF_90 = wixServiceIdFor('pkg-fear-of-flying-90')!;
+  const PROMO_45 = wixServiceIdFor('pkg-promo-45')!;
+
+  it('issues and verifies fixed-shekel loyalty claims with mandatory identityKeys and optional holdId', async () => {
+    const keys = await birthdayClaimIdentityKeys({ email: 'captain@example.com' }, SECRET);
+
+    const tokenWithHold = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-15',
+      discountIls: 150,
+      holdId: 'hold-abc123',
+      identityKeys: keys,
+      secret: SECRET,
+      now: NOW,
+    });
+    await expect(verifyPromotionClaim(tokenWithHold, SECRET, NOW)).resolves.toMatchObject({
+      promoKind: 'loyalty',
+      discountPercent: 0,
+      discountIls: 150,
+      holdId: 'hold-abc123',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-15',
+      identityKeys: keys,
+    });
+
+    const tokenNoHold = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-15',
+      discountIls: 25,
+      identityKeys: keys,
+      secret: SECRET,
+      now: NOW,
+    });
+    const verifiedNoHold = await verifyPromotionClaim(tokenNoHold, SECRET, NOW);
+    expect(verifiedNoHold?.discountIls).toBe(25);
+    expect(verifiedNoHold?.holdId).toBeUndefined();
+  });
+
+  it('rejects unbound, out-of-range, mixed-percent, and cross-kind fixed-shekel claims', async () => {
+    const keys = await birthdayClaimIdentityKeys({ email: 'captain@example.com' }, SECRET);
+    const base = {
+      promoKind: 'loyalty' as const,
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-15',
+      secret: SECRET,
+      now: NOW,
+    };
+
+    // Unbound fixed-shekel claim
+    await expect(issuePromotionClaim({ ...base, discountIls: 100, identityKeys: [] })).rejects.toThrow(RangeError);
+    await expect(issuePromotionClaim({ ...base, discountIls: 100, identityKeys: [''] })).rejects.toThrow(RangeError);
+
+    // Out-of-bounds or non-integer discountIls
+    await expect(issuePromotionClaim({ ...base, discountIls: 24, identityKeys: keys })).rejects.toThrow(RangeError);
+    await expect(issuePromotionClaim({ ...base, discountIls: 5001, identityKeys: keys })).rejects.toThrow(RangeError);
+    await expect(issuePromotionClaim({ ...base, discountIls: 50.5, identityKeys: keys })).rejects.toThrow(RangeError);
+
+    // Non-zero discountPercent combined with discountIls
+    await expect(
+      issuePromotionClaim({
+        ...base,
+        discountIls: 100,
+        discountPercent: 10 as 0,
+        identityKeys: keys,
+      } as unknown as IssuePromotionClaimInput)
+    ).rejects.toThrow(RangeError);
+
+    // Forged raw payloads: c/h on birthday or prepaid, or fixed-shekel loyalty with d!=0 or missing i
+    const exp = Math.floor(NOW.getTime() / 1_000) + 600;
+    const forbiddenPayloads: Array<Record<string, unknown>> = [
+      { v: 1, p: 'pkg-captain-60', s: CAPTAIN_60, f: '2026-11-15', e: exp, b: '11-15', k: 'birthday', c: 100, i: keys },
+      { v: 1, p: 'pkg-captain-60', s: CAPTAIN_60, f: '2026-11-15', e: exp, b: '11-15', k: 'birthday', h: 'h1', i: keys },
+      { v: 1, p: 'pkg-captain-60', s: CAPTAIN_60, f: '2026-11-15', e: exp, k: 'prepaid', c: 100, i: keys },
+      { v: 1, p: 'pkg-captain-60', s: CAPTAIN_60, f: '2026-11-15', e: exp, k: 'prepaid', h: 'h1' },
+      { v: 1, p: 'pkg-captain-60', s: CAPTAIN_60, f: '2026-11-15', e: exp, k: 'loyalty', c: 100, d: 10, i: keys },
+      { v: 1, p: 'pkg-captain-60', s: CAPTAIN_60, f: '2026-11-15', e: exp, k: 'loyalty', c: 100 },
+    ];
+    for (const payload of forbiddenPayloads) {
+      const forged = await signRawPayloadForTests(payload, SECRET);
+      await expect(verifyPromotionClaim(forged, SECRET, NOW)).resolves.toBeNull();
+    }
+  });
+
+  it('prices fixed-shekel loyalty claims on recreational, PRO, and Fear of Flying packages while enforcing 30% peak and 50% off-peak caps', async () => {
+    // Sun 2026-11-15 11:00 Israel (UTC+2 -> 09:00Z): off-peak (50% cap on ₪690 = ₪345)
+    const offPeakClaim = await issueWixLoyaltyPricingClaimToken({
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-15',
+      discountIls: 300,
+      holdId: 'hold-offpeak',
+      identityContacts: [{ email: '  ' }, { email: 'captain@example.com', phone: '050-1234567' }],
+      config: CONFIG,
+      now: NOW,
+    });
+    expect(offPeakClaim.fieldId).toBe(CLAIM_FIELD_ID);
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: { slot: { serviceId: CAPTAIN_60, startDate: '2026-11-15T09:00:00.000Z' } },
+          additionalFields: [{ id: offPeakClaim.fieldId, value: offPeakClaim.token }],
+          contactDetails: PILOT_CONTACT,
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toEqual({
+      ok: true,
+      calculatedPrice: 390,
+      birthdayApplied: false,
+      discountApplied: true,
+      discountPercent: 0,
+      discountIls: 300,
+      promoKind: 'loyalty',
+    });
+
+    // Over-cap off-peak claim (₪400 > 50% of ₪690 = ₪345) is clamped server-side to ₪345
+    const overOffPeak = await issueWixLoyaltyPricingClaimToken({
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-15',
+      discountIls: 400,
+      identityContacts: [{ email: 'captain@example.com' }],
+      config: CONFIG,
+      now: NOW,
+    });
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: { slot: { serviceId: CAPTAIN_60, startDate: '2026-11-15T09:00:00.000Z' } },
+          additionalFields: [{ id: overOffPeak.fieldId, value: overOffPeak.token }],
+          contactDetails: PILOT_CONTACT,
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 345, discountApplied: true, discountIls: 345 });
+
+    // Wed 2026-11-18 19:00 Israel (UTC+2 -> 17:00Z): peak (30% cap on ₪690 = ₪207)
+    const overPeak = await issueWixLoyaltyPricingClaimToken({
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-18',
+      discountIls: 300,
+      identityContacts: [{ email: 'captain@example.com' }],
+      config: CONFIG,
+      now: NOW,
+    });
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: { slot: { serviceId: CAPTAIN_60, startDate: '2026-11-18T17:00:00.000Z' } },
+          additionalFields: [{ id: overPeak.fieldId, value: overPeak.token }],
+          contactDetails: PILOT_CONTACT,
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 483, discountApplied: true, discountIls: 207 });
+
+    // Eligible PRO (pkg-pro-60, ₪950) & Fear of Flying (pkg-fear-of-flying-90, ₪690)
+    const proClaim = await issueWixLoyaltyPricingClaimToken({
+      packageId: 'pkg-pro-60',
+      serviceId: PRO_60,
+      flightDate: '2026-11-15',
+      discountIls: 200,
+      identityContacts: [{ email: 'captain@example.com' }],
+      config: CONFIG,
+      now: NOW,
+    });
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: { slot: { serviceId: PRO_60, startDate: '2026-11-15T09:00:00.000Z' } },
+          additionalFields: [{ id: proClaim.fieldId, value: proClaim.token }],
+          contactDetails: PILOT_CONTACT,
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 750, discountApplied: true, discountIls: 200, promoKind: 'loyalty' });
+
+    const fofClaim = await issueWixLoyaltyPricingClaimToken({
+      packageId: 'pkg-fear-of-flying-90',
+      serviceId: FOF_90,
+      flightDate: '2026-11-15',
+      discountIls: 150,
+      identityContacts: [{ email: 'captain@example.com' }],
+      config: CONFIG,
+      now: NOW,
+    });
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: { slot: { serviceId: FOF_90, startDate: '2026-11-15T09:00:00.000Z' } },
+          additionalFields: [{ id: fofClaim.fieldId, value: fofClaim.token }],
+          contactDetails: PILOT_CONTACT,
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 540, discountApplied: true, discountIls: 150, promoKind: 'loyalty' });
+  });
+
+  it('refuses fixed-shekel loyalty claims on pkg-promo-45 and on mismatched or missing contactDetails', async () => {
+    const promoClaim = await issueWixLoyaltyPricingClaimToken({
+      packageId: 'pkg-promo-45',
+      serviceId: PROMO_45,
+      flightDate: '2026-11-15',
+      discountIls: 100,
+      identityContacts: [{ email: 'captain@example.com' }],
+      config: CONFIG,
+      now: NOW,
+    });
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: { slot: { serviceId: PROMO_45, startDate: '2026-11-15T09:00:00.000Z' } },
+          additionalFields: [{ id: promoClaim.fieldId, value: promoClaim.token }],
+          contactDetails: PILOT_CONTACT,
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toEqual({
+      ok: true,
+      calculatedPrice: 490,
+      birthdayApplied: false,
+      discountApplied: false,
+      discountPercent: 0,
+      promoKind: 'loyalty',
+    });
+
+    const validClaim = await issueWixLoyaltyPricingClaimToken({
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-15',
+      discountIls: 100,
+      identityContacts: [{ email: 'captain@example.com' }],
+      config: CONFIG,
+      now: NOW,
+    });
+    for (const contactDetails of [{ email: 'other@example.com' }, undefined]) {
+      await expect(
+        calculateWixBookingPrice(
+          {
+            bookedEntity: { slot: { serviceId: CAPTAIN_60, startDate: '2026-11-15T09:00:00.000Z' } },
+            additionalFields: [{ id: validClaim.fieldId, value: validClaim.token }],
+            ...(contactDetails ? { contactDetails } : {}),
+          },
+          { config: CONFIG, now: NOW }
+        )
+      ).resolves.toEqual({
+        ok: true,
+        calculatedPrice: 690,
+        birthdayApplied: false,
+        discountApplied: false,
+        discountPercent: 0,
+        promoKind: 'loyalty',
+      });
+    }
+  });
+
+  it('blocks stacking a Wix promo coupon on top of a line item carrying a loyalty claim', async () => {
+    const claim = await issueWixLoyaltyPricingClaimToken({
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60,
+      flightDate: '2026-11-15',
+      discountIls: 100,
+      identityContacts: [{ email: 'captain@example.com' }],
+      config: CONFIG,
+      now: NOW,
+    });
+
+    const stacked = evaluateBirthdayCouponViolations(
+      {
+        validationInfo: {
+          cart: {
+            appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'CREW-ABCDEFGH' } }],
+            lineItems: [
+              {
+                catalogReference: {
+                  options: {
+                    bookingAdditionalFields: [{ id: CLAIM_FIELD_ID, value: claim.token }],
+                  },
+                },
+              },
+            ],
+          },
+        },
+      },
+      { claimFieldId: CLAIM_FIELD_ID }
+    );
+    expect(stacked.violations).toEqual([
+      {
+        severity: 'ERROR',
+        target: { other: { name: 'OTHER_DEFAULT' } },
+        description: BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION,
+      },
+    ]);
+
+    const noCoupon = evaluateBirthdayCouponViolations(
+      {
+        validationInfo: {
+          cart: {
+            lineItems: [{ additionalFields: [{ id: CLAIM_FIELD_ID, value: claim.token }] }],
+          },
+        },
+      },
+      { claimFieldId: CLAIM_FIELD_ID }
+    );
+    expect(noCoupon.violations).toEqual([]);
+  });
+});
+
+describe('lib/loyalty/member-copy', () => {
+  const LOCALES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
+
+  it('ships complete non-empty member copy across all 7 languages and falls back to English', () => {
+    expect(Object.keys(CREW_CLUB_MEMBER_COPY).sort()).toEqual([...LOCALES].sort());
+    for (const lang of LOCALES) {
+      const copy = getCrewClubMemberCopy(lang);
+      const leaves = collectStrings(copy, lang);
+      expect(leaves.length).toBeGreaterThan(20);
+      expect(leaves.filter(([, text]) => text.trim() === '')).toEqual([]);
+    }
+    expect(getCrewClubMemberCopy('xx' as Language)).toEqual(CREW_CLUB_MEMBER_COPY.en);
+  });
+});
+
+describe('lib/booking/client/wix-loyalty-claim', () => {
+  const BASE_INPUT = {
+    packageId: 'pkg-captain-60',
+    flightDate: '2026-11-15',
+    startTime: '11:00',
+    redeemIls: 150,
+    pilotEmail: ' Captain@Example.com ',
+    pilotPhone: ' 050-1234567 ',
+  };
+
+  it('posts normalized contact details with Bearer token and returns signed claim result', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ applied: true, fieldId: CLAIM_FIELD_ID, token: 'signed.token', discountIls: 150 })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await requestWixLoyaltyPricingClaim(BASE_INPUT, 'member-access-token', 'Redemption failed');
+    expect(result).toEqual({ fieldId: CLAIM_FIELD_ID, token: 'signed.token', discountIls: 150 });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/wix/loyalty/claim',
+      expect.objectContaining({
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer member-access-token',
+        },
+        body: JSON.stringify({
+          packageId: 'pkg-captain-60',
+          flightDate: '2026-11-15',
+          startTime: '11:00',
+          redeemIls: 150,
+          email: 'captain@example.com',
+          phone: '050-1234567',
+        }),
+      })
+    );
+
+    // Omits phone when blank/absent and returns null on { applied: false }
+    const noPhoneFetch = vi.fn(async (_input: string, _init?: RequestInit) => jsonResponse({ applied: false }));
+    vi.stubGlobal('fetch', noPhoneFetch);
+    const notApplied = await requestWixLoyaltyPricingClaim(
+      { ...BASE_INPUT, pilotPhone: '   ' },
+      'member-access-token',
+      'Redemption failed'
+    );
+    expect(notApplied).toBeNull();
+    const sentBody = JSON.parse(String(noPhoneFetch.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    expect(sentBody).not.toHaveProperty('phone');
+  });
+
+  it('rejects invalid pilot email locally and throws fallbackError on HTTP or malformed responses', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      requestWixLoyaltyPricingClaim({ ...BASE_INPUT, pilotEmail: 'not-an-email' }, 'tok', 'Fallback')
+    ).rejects.toBeInstanceOf(WixBirthdayClaimContactError);
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    for (const badResponse of [
+      jsonResponse({ error: 'conflict' }, 409),
+      new Response('not json', { status: 200 }),
+      jsonResponse('primitive-json', 200),
+      jsonResponse({ applied: true, fieldId: CLAIM_FIELD_ID }, 200),
+    ]) {
+      vi.stubGlobal('fetch', vi.fn(async () => badResponse));
+      await expect(requestWixLoyaltyPricingClaim(BASE_INPUT, 'tok', 'Fallback msg')).rejects.toThrow('Fallback msg');
+    }
+  });
+});

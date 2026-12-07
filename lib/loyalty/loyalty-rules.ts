@@ -205,3 +205,27 @@ export function calculateMaxRedeemableIls(input: MaxRedeemableInput): number {
 
   return maxWholeIls >= REDEEM_MIN_ILS ? maxWholeIls : 0;
 }
+
+/**
+ * Off-peak Crew Club redemption window (50% order cap vs. 30% peak cap):
+ * Sunday, Monday, or Tuesday departures between 10:00 and 17:59 Israel local time.
+ */
+export function isCrewClubOffPeakDeparture(flightDate: string, startTime: string): boolean {
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(flightDate.trim());
+  const timeMatch = /^(\d{2}):(\d{2})$/.exec(startTime.trim());
+  if (!dateMatch || !timeMatch) return false;
+  const year = Number(dateMatch[1]);
+  const month = Number(dateMatch[2]);
+  const day = Number(dateMatch[3]);
+  const hour = Number(timeMatch[1]);
+  const minute = Number(timeMatch[2]);
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+    return false;
+  }
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) {
+    return false;
+  }
+  const dayOfWeek = utc.getUTCDay(); // 0 = Sun, 1 = Mon, 2 = Tue
+  return dayOfWeek >= 0 && dayOfWeek <= 2 && hour >= 10 && hour < 18;
+}

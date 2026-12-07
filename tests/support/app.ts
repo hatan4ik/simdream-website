@@ -60,6 +60,7 @@ export async function loadApp(options: LoadAppOptions = {}) {
     resetRateLimits: async () => (await import('@/lib/security/rate-limit')).resetInMemoryRateLimitsForTests(),
     routes: {
       checkout: () => import('@/app/api/checkout/route'),
+      loyaltyAccount: () => import('@/app/api/loyalty/account/route'),
       myBookings: () => import('@/app/api/my-bookings/route'),
       packages: () => import('@/app/api/packages/route'),
       reviews: () => import('@/app/api/reviews/route'),

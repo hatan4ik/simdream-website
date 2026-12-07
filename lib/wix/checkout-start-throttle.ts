@@ -29,6 +29,9 @@ const LIMITS = {
   'wix-voucher-verify-ip': { perAddress: 20, shared: 120 },
   'wix-slots-read-ip': { perAddress: 120, shared: 600 },
   'wix-my-bookings-ip': { perAddress: 30, shared: 240 },
+  'wix-loyalty-account-ip': { perAddress: 30, shared: 240 },
+  'wix-loyalty-convert-ip': { perAddress: 10, shared: 60 },
+  'wix-loyalty-claim-ip': { perAddress: 10, shared: 60 },
 } as const;
 
 /** Short-window burst ceiling on high-fanout read routes (each uncached /api/slots read fans out 6-7× to Wix). */

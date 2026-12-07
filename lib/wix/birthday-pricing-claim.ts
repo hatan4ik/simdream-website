@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { getBirthdayDiscountPercent } from '@/lib/discounts/birthday';
+import { REDEEM_MIN_ILS } from '@/lib/loyalty/loyalty-rules';
 
 export type PromotionKind = 'birthday' | 'loyalty' | 'prepaid';
 export type PromotionDiscountPercent = 0 | 5 | 7 | 10 | 15;
@@ -23,6 +24,8 @@ export interface WixBirthdayPricingClaimPayload {
   e: number;
   k?: PromotionKind;
   d?: PromotionDiscountPercent;
+  c?: number;
+  h?: string;
   i?: readonly string[];
 }
 
@@ -57,10 +60,22 @@ interface PromotionClaimFields {
   ttlSeconds?: number;
 }
 
-/** A birthday claim (the default kind) must carry identity keys; a loyalty or prepaid claim may. */
+/** A birthday claim (the default kind) and fixed-shekel loyalty claims must carry identity keys. */
 export type IssuePromotionClaimInput =
   | (PromotionClaimFields & { promoKind?: 'birthday'; identityKeys: readonly string[] })
-  | (PromotionClaimFields & { promoKind: 'loyalty' | 'prepaid'; identityKeys?: readonly string[] });
+  | (PromotionClaimFields & {
+      promoKind: 'loyalty';
+      discountIls: number;
+      holdId?: string;
+      identityKeys: readonly string[];
+      discountPercent?: 0;
+    })
+  | (PromotionClaimFields & {
+      promoKind: 'loyalty' | 'prepaid';
+      discountIls?: undefined;
+      holdId?: undefined;
+      identityKeys?: readonly string[];
+    });
 
 export interface VerifiedPromotionClaim {
   v: 1;
@@ -70,12 +85,15 @@ export interface VerifiedPromotionClaim {
   expiresAt: number;
   promoKind: PromotionKind;
   discountPercent: PromotionDiscountPercent;
+  discountIls?: number;
+  holdId?: string;
   birthdayMonthDay?: string;
   identityKeys?: readonly string[];
 }
 
 const DEFAULT_CLAIM_TTL_SECONDS = 10 * 60;
 const MINIMUM_SECRET_BYTES = 32;
+const MAX_LOYALTY_DISCOUNT_ILS = 5_000;
 
 const promoKindSchema = z.enum(['birthday', 'loyalty', 'prepaid']);
 const discountPercentSchema = z.union([
@@ -102,17 +120,37 @@ const payloadSchema = z
     e: z.number().int().positive(),
     k: promoKindSchema.optional(),
     d: discountPercentSchema.optional(),
+    c: z.number().int().min(REDEEM_MIN_ILS).max(MAX_LOYALTY_DISCOUNT_ILS).optional(),
+    h: z.string().min(1).max(64).optional(),
     i: z.array(z.string().min(1).max(128)).min(1).max(10).optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
     const kind: PromotionKind = data.k ?? 'birthday';
-    const discount: PromotionDiscountPercent =
-      data.d ?? (kind === 'birthday' ? 15 : kind === 'prepaid' ? 0 : 5);
+    if (kind !== 'loyalty' && (data.c !== undefined || data.h !== undefined)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty fields are only valid on loyalty claims.' });
+      return;
+    }
+    if (kind === 'loyalty') {
+      if (data.c !== undefined) {
+        if (data.d !== undefined && data.d !== 0) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty claim cannot also carry a percent discount.' });
+        }
+        if (!data.i || data.i.length === 0) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty claim requires identity keys.' });
+        }
+        return;
+      }
+      if (data.d === undefined || !isValidPromoDiscount('loyalty', data.d)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid discount percent for promotion kind.' });
+      }
+      return;
+    }
+    const discount: PromotionDiscountPercent = data.d ?? (kind === 'birthday' ? 15 : 0);
     if (kind === 'birthday' && !data.b) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Birthday claim requires month-day.' });
     }
-    if (!isValidPromoDiscount(kind, discount) || (kind === 'loyalty' && data.d === undefined)) {
+    if (!isValidPromoDiscount(kind, discount)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid discount percent for promotion kind.' });
     }
   });
@@ -176,34 +214,61 @@ export async function issuePromotionClaim(input: IssuePromotionClaimInput): Prom
     throw new RangeError('Wix promotion claim TTL must be from 1 to 3600 seconds.');
   }
   const promoKind: PromotionKind = input.promoKind ?? 'birthday';
-  const discountPercent = resolveDefaultDiscount(promoKind, input.discountPercent);
   const nowSeconds = Math.floor((input.now ?? new Date()).getTime() / 1_000);
-
   const normalizedIdentityKeys = input.identityKeys?.filter((key) => key.length > 0);
-  let b: string | undefined;
-  if (promoKind === 'birthday') {
-    if (input.birthdayMonth === undefined || input.birthdayDay === undefined) {
-      throw new RangeError('Birthday promotion claim requires birthdayMonth and birthdayDay.');
-    }
-    // Checked at run time too, for callers the types do not reach: an unbound claim is transferable.
-    if (!normalizedIdentityKeys || normalizedIdentityKeys.length === 0) {
-      throw new RangeError('Birthday promotion claim must be bound to the pilot contact (identityKeys).');
-    }
-    b = monthDay(input.birthdayMonth, input.birthdayDay);
-  }
+  const isFixedShekelLoyalty = promoKind === 'loyalty' && 'discountIls' in input && input.discountIls !== undefined;
 
-  const payload: WixBirthdayPricingClaimPayload = {
-    v: 1,
-    p: input.packageId,
-    s: input.serviceId,
-    f: input.flightDate,
-    ...(b ? { b } : {}),
-    e: nowSeconds + ttlSeconds,
-    ...(promoKind !== 'birthday' || discountPercent !== 15
-      ? { ...(promoKind !== 'birthday' ? { k: promoKind } : {}), d: discountPercent }
-      : {}),
-    ...(normalizedIdentityKeys && normalizedIdentityKeys.length > 0 ? { i: normalizedIdentityKeys } : {}),
-  };
+  let payload: WixBirthdayPricingClaimPayload;
+  if (isFixedShekelLoyalty) {
+    const discountIls = input.discountIls;
+    if (!Number.isSafeInteger(discountIls) || discountIls < REDEEM_MIN_ILS || discountIls > MAX_LOYALTY_DISCOUNT_ILS) {
+      throw new RangeError(`Loyalty discountIls must be an integer from ${REDEEM_MIN_ILS} to ${MAX_LOYALTY_DISCOUNT_ILS}.`);
+    }
+    if (input.discountPercent !== undefined && input.discountPercent !== 0) {
+      throw new RangeError('Fixed-shekel loyalty promotion claim cannot specify a non-zero discountPercent.');
+    }
+    if (!normalizedIdentityKeys || normalizedIdentityKeys.length === 0) {
+      throw new RangeError('Fixed-shekel loyalty promotion claim must be bound to the pilot contact (identityKeys).');
+    }
+    const holdId = input.holdId?.trim();
+    payload = {
+      v: 1,
+      p: input.packageId,
+      s: input.serviceId,
+      f: input.flightDate,
+      e: nowSeconds + ttlSeconds,
+      k: 'loyalty',
+      c: discountIls,
+      ...(holdId ? { h: holdId } : {}),
+      i: normalizedIdentityKeys,
+    };
+  } else {
+    const discountPercent = resolveDefaultDiscount(promoKind, input.discountPercent);
+    let b: string | undefined;
+    if (promoKind === 'birthday') {
+      if (input.birthdayMonth === undefined || input.birthdayDay === undefined) {
+        throw new RangeError('Birthday promotion claim requires birthdayMonth and birthdayDay.');
+      }
+      // Checked at run time too, for callers the types do not reach: an unbound claim is transferable.
+      if (!normalizedIdentityKeys || normalizedIdentityKeys.length === 0) {
+        throw new RangeError('Birthday promotion claim must be bound to the pilot contact (identityKeys).');
+      }
+      b = monthDay(input.birthdayMonth, input.birthdayDay);
+    }
+
+    payload = {
+      v: 1,
+      p: input.packageId,
+      s: input.serviceId,
+      f: input.flightDate,
+      ...(b ? { b } : {}),
+      e: nowSeconds + ttlSeconds,
+      ...(promoKind !== 'birthday' || discountPercent !== 15
+        ? { ...(promoKind !== 'birthday' ? { k: promoKind } : {}), d: discountPercent }
+        : {}),
+      ...(normalizedIdentityKeys && normalizedIdentityKeys.length > 0 ? { i: normalizedIdentityKeys } : {}),
+    };
+  }
 
   const parsed = payloadSchema.parse(payload);
   const encoded = encodeBase64Url(new TextEncoder().encode(JSON.stringify(parsed)));
@@ -261,6 +326,8 @@ export async function verifyPromotionClaim(
     expiresAt: payload.e,
     promoKind,
     discountPercent,
+    ...(payload.c !== undefined ? { discountIls: payload.c } : {}),
+    ...(payload.h ? { holdId: payload.h } : {}),
     ...(payload.b ? { birthdayMonthDay: payload.b } : {}),
     ...(payload.i ? { identityKeys: payload.i } : {}),
   };

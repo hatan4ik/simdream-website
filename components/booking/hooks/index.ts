@@ -10,5 +10,6 @@ export { useBookingCheckout, type BookingCheckout } from './use-booking-checkout
 export { useAddonControls, type AddonControls } from './use-addon-controls';
 export { useBookingConsent, type BookingConsent } from './use-booking-consent';
 export { useBookingBirthday, type BookingBirthday } from './use-booking-birthday';
+export { useBookingLoyalty, type BookingLoyalty } from './use-booking-loyalty';
 export { useBookingExtras, type BookingExtras } from './use-booking-extras';
 export { useBookingPricing } from './use-booking-pricing';

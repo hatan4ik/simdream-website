@@ -7,11 +7,18 @@ import {
   resolveBookingBirthday,
 } from '@/lib/discounts/birthday';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import {
+  calculateMaxRedeemableIls,
+  isCrewClubOffPeakDeparture,
+  isEligibleLoyaltyPackage,
+  REDEEM_MIN_ILS,
+} from '@/lib/loyalty/loyalty-rules';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
 import { packageIdForWixService, wixServiceIdFor } from './catalog';
 import {
   createWixBirthdayPricingClaim,
+  issuePromotionClaim,
   verifyPromotionClaim,
   type PromotionDiscountPercent,
   type PromotionKind,
@@ -123,9 +130,60 @@ export type WixPromotionPricingDecision =
       birthdayApplied: boolean;
       discountApplied: boolean;
       discountPercent: PromotionDiscountPercent;
+      discountIls?: number;
       promoKind?: PromotionKind;
     }
   | { ok: false; code: WixPricingRejectionCode };
+
+/**
+ * Mints a contact-bound, fixed-shekel Crew Club loyalty pricing claim for Wix Bookings checkout.
+ */
+export async function issueWixLoyaltyPricingClaimToken(input: {
+  packageId: string;
+  serviceId: string;
+  flightDate: string;
+  discountIls: number;
+  holdId?: string;
+  identityContacts: Array<{ email: string; phone?: string }>;
+  config: WixBirthdayPricingProviderConfig;
+  now?: Date;
+}): Promise<{ fieldId: string; token: string }> {
+  const keySets = await Promise.all(
+    input.identityContacts
+      .filter((contact) => contact.email.trim().length > 0)
+      .map((contact) => birthdayClaimIdentityKeys(contact, input.config.claimSecret))
+  );
+  const identityKeys = [...new Set(keySets.flat())];
+  const token = await issuePromotionClaim({
+    promoKind: 'loyalty',
+    packageId: input.packageId,
+    serviceId: input.serviceId,
+    flightDate: input.flightDate,
+    discountIls: input.discountIls,
+    ...(input.holdId ? { holdId: input.holdId } : {}),
+    identityKeys,
+    secret: input.config.claimSecret,
+    now: input.now,
+  });
+  return {
+    fieldId: input.config.claimFieldId,
+    token,
+  };
+}
+
+function standardPriceDecision(
+  basePriceIls: number,
+  promoKind?: PromotionKind
+): Extract<WixPromotionPricingDecision, { ok: true }> {
+  return {
+    ok: true,
+    calculatedPrice: basePriceIls,
+    birthdayApplied: false,
+    discountApplied: false,
+    discountPercent: 0,
+    ...(promoKind ? { promoKind } : {}),
+  };
+}
 
 function claimMatchesBooking(
   claim: VerifiedPromotionClaim,
@@ -182,7 +240,9 @@ export async function calculateWixBookingPrice(
   // (legacy unbound birthday claims are no longer discounted); any bound promotion
   // claim is verified against `contactDetails` as well.
   const requiresIdentity =
-    claim.promoKind === 'birthday' || Boolean(claim.identityKeys && claim.identityKeys.length > 0);
+    claim.promoKind === 'birthday' ||
+    claim.discountIls !== undefined ||
+    Boolean(claim.identityKeys && claim.identityKeys.length > 0);
   if (requiresIdentity) {
     const identityKeys = claim.identityKeys;
     const contactDetails = booking.contactDetails;
@@ -192,40 +252,35 @@ export async function calculateWixBookingPrice(
           ? await options.verifyIdentity(contactDetails, identityKeys)
           : await contactMatchesIdentityKeys(contactDetails, identityKeys, config.claimSecret)
         : false;
-    if (!matched) {
-      return {
-        ok: true,
-        calculatedPrice: basePriceIls,
-        birthdayApplied: false,
-        discountApplied: false,
-        discountPercent: 0,
-        promoKind: claim.promoKind,
-      };
-    }
+    if (!matched) return standardPriceDecision(basePriceIls, claim.promoKind);
   }
 
-  if (claim.promoKind === 'prepaid') {
-    return {
-      ok: true,
-      calculatedPrice: basePriceIls,
-      birthdayApplied: false,
-      discountApplied: false,
-      discountPercent: 0,
-      promoKind: 'prepaid',
-    };
-  }
+  if (claim.promoKind === 'prepaid') return standardPriceDecision(basePriceIls, 'prepaid');
 
   if (claim.promoKind === 'loyalty') {
-    if (!isBirthdayDiscountApplicablePackage(packageId)) {
+    if (claim.discountIls !== undefined) {
+      if (!isEligibleLoyaltyPackage(packageId)) return standardPriceDecision(basePriceIls, 'loyalty');
+      const isOffPeak = isCrewClubOffPeakDeparture(departure.flightDate, departure.startTime);
+      const maxAllowed = calculateMaxRedeemableIls({
+        subtotalIls: basePriceIls,
+        availableBalanceIls: claim.discountIls,
+        isOffPeak,
+        packageId,
+        hasOtherOfferApplied: false,
+      });
+      if (maxAllowed < REDEEM_MIN_ILS) return standardPriceDecision(basePriceIls, 'loyalty');
+      const appliedIls = Math.min(claim.discountIls, maxAllowed);
       return {
         ok: true,
-        calculatedPrice: basePriceIls,
+        calculatedPrice: Math.max(0, basePriceIls - appliedIls),
         birthdayApplied: false,
-        discountApplied: false,
+        discountApplied: true,
         discountPercent: 0,
+        discountIls: appliedIls,
         promoKind: 'loyalty',
       };
     }
+    if (!isBirthdayDiscountApplicablePackage(packageId)) return standardPriceDecision(basePriceIls, 'loyalty');
     const price = applyBirthdayDiscount(basePriceIls, claim.discountPercent);
     return {
       ok: true,
@@ -241,14 +296,7 @@ export async function calculateWixBookingPrice(
   // mis-minted claim can never discount an ineligible package or exceed the 10%/15% policy cap.
   const policyPercent = getBirthdayDiscountPercent(packageId);
   if (!isBirthdayDiscountApplicablePackage(packageId) || policyPercent <= 0) {
-    return {
-      ok: true,
-      calculatedPrice: basePriceIls,
-      birthdayApplied: false,
-      discountApplied: false,
-      discountPercent: 0,
-      promoKind: 'birthday',
-    };
+    return standardPriceDecision(basePriceIls, 'birthday');
   }
   const discountPercent = Math.min(claim.discountPercent ?? policyPercent, policyPercent) as PromotionDiscountPercent;
   const price = applyBirthdayDiscount(basePriceIls, discountPercent);

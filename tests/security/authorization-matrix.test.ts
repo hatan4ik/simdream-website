@@ -27,6 +27,7 @@ interface RouteCase {
 }
 
 const ROUTES: RouteCase[] = [
+  { label: 'GET /api/loyalty/account', route: 'loyaltyAccount', method: 'GET', policy: 'member', allowedStatus: 200, path: '/api/loyalty/account' },
   { label: 'GET /api/my-bookings', route: 'myBookings', method: 'GET', policy: 'member', allowedStatus: 200, path: '/api/my-bookings' },
   { label: 'GET /api/packages', route: 'packages', method: 'GET', policy: 'public', allowedStatus: 200, path: '/api/packages' },
   { label: 'GET /api/reviews', route: 'reviews', method: 'GET', policy: 'public', allowedStatus: 200, path: '/api/reviews' },
@@ -143,7 +144,9 @@ describe('extended public & Wix API CSRF coverage', () => {
     ['POST /api/workshops', () => import('@/app/api/workshops/route'), '/api/workshops', {}],
     ['POST /api/ground-school/inquiries', () => import('@/app/api/ground-school/inquiries/route'), '/api/ground-school/inquiries', {}],
     ['POST /api/subscriptions/checkout', () => import('@/app/api/subscriptions/checkout/route'), '/api/subscriptions/checkout', { planId: 'pro-interview-3x90' }],
+    ['POST /api/loyalty/convert-coupon', () => import('@/app/api/loyalty/convert-coupon/route'), '/api/loyalty/convert-coupon', { amountIls: 100 }],
     ['POST /api/wix/birthday/claim', () => import('@/app/api/wix/birthday/claim/route'), '/api/wix/birthday/claim', {}],
+    ['POST /api/wix/loyalty/claim', () => import('@/app/api/wix/loyalty/claim/route'), '/api/wix/loyalty/claim', {}],
     ['POST /api/wix/bookings/checkout', () => import('@/app/api/wix/bookings/checkout/route'), '/api/wix/bookings/checkout', {}],
     ['POST /api/wix/vouchers/verify', () => import('@/app/api/wix/vouchers/verify/route'), '/api/wix/vouchers/verify', { code: 'TEST123' }],
   ])('blocks cross-origin browser requests on %s with 403', async (_label, loadRoute, path, body) => {

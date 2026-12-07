@@ -22,6 +22,8 @@ export { ConsentAgreement } from './ConsentAgreement';
 export { ConsentBlock } from './ConsentBlock';
 export { ConsentRulesLabel } from './ConsentRulesLabel';
 export { DateSlotStep } from './DateSlotStep';
+export { GuestCrewClubPrompt } from './GuestCrewClubPrompt';
+export { LoyaltyDiscountLine, LoyaltyRedeemToggle } from './LoyaltyRedeemToggle';
 export { MediaReleaseDisclosure } from './MediaReleaseDisclosure';
 export { OrderSummary } from './OrderSummary';
 export { PilotManifestForm } from './PilotManifestForm';
