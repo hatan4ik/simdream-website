@@ -7,6 +7,7 @@
  *
  * Or filtered to a specific suite:
  *   npm run test:staging:docker -- --suite=coupons-giftcards
+ *   npm run test:staging:docker -- --suite=loyalty
  *   npm run test:staging:docker -- --suite=baseline
  *   npm run test:staging:docker -- --suite=multilang
  *   npm run test:staging:docker -- --suite=expanded
@@ -469,6 +470,17 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
   if (suiteArg === 'all' || suiteArg === 'coupons-giftcards') {
     failures += await runCouponAndGiftCardSuite();
+  }
+
+  if (suiteArg === 'all' || suiteArg === 'loyalty') {
+    const { runLoyaltyStagingSuite } = await import('./staging-suites/loyalty.mjs');
+    const browser = await chromium.launch({ headless: true });
+    try {
+      const summary = await runLoyaltyStagingSuite(browser, { baseUrl: BASE_URL });
+      if (summary.failed > 0) failures += 1;
+    } finally {
+      await browser.close();
+    }
   }
 
   if (suiteArg === 'all' || suiteArg === 'baseline' || suiteArg === 'multilang' || suiteArg === 'expanded') {

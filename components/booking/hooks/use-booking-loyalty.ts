@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FlightSlot } from '@/types';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -13,8 +13,12 @@ import {
   calculateFlightCreditsEarn,
   calculateMaxRedeemableIls,
   isCrewClubOffPeakDeparture,
+  isEligibleLoyaltyPackage,
+  OFFPEAK_UPGRADES,
   REDEEM_MIN_ILS,
   type CrewRankId,
+  type OffPeakUpgradeId,
+  type OffPeakUpgradeSpec,
 } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
 import { useServerLoyaltyEnabled } from '../ServerIsraelToday';
@@ -80,6 +84,7 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
   const [loading, setLoading] = useState(false);
   const [snapshot, setSnapshot] = useState<MemberLoyaltySnapshot>(DEFAULT_SNAPSHOT);
   const [applied, setApplied] = useState(false);
+  const [selectedUpgradeId, setSelectedUpgradeId] = useState<OffPeakUpgradeId | null>(null);
 
   useEffect(() => {
     if (!loyaltyEnabled || !user) {
@@ -117,12 +122,31 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
     ? calculateMaxRedeemableIls({ subtotalIls: tierPriceIls, availableBalanceIls: snapshot.balanceIls, isOffPeak, packageId, hasOtherOfferApplied: blockedByOtherOffer })
     : 0;
 
+  const availableUpgrades: OffPeakUpgradeSpec[] = useMemo(() => {
+    if (!loyaltyEnabled || !isEligibleLoyaltyPackage(packageId)) return [];
+    return OFFPEAK_UPGRADES.filter(
+      (upgrade) =>
+        snapshot.balanceIls >= upgrade.creditsCostIls &&
+        (upgrade.offPeakOnly ? isOffPeak : true) &&
+        (upgrade.id === 'offpeak_plus_30m' ? packageId === 'pkg-ultimate-90' : true)
+    );
+  }, [loyaltyEnabled, packageId, snapshot.balanceIls, isOffPeak]);
+
+  const selectedUpgrade = useMemo(() => {
+    if (!loyaltyEnabled || blockedByOtherOffer || !selectedUpgradeId) return null;
+    return availableUpgrades.find((upgrade) => upgrade.id === selectedUpgradeId) ?? null;
+  }, [loyaltyEnabled, blockedByOtherOffer, selectedUpgradeId, availableUpgrades]);
+
   useEffect(() => {
     if (!loyaltyEnabled || blockedByOtherOffer || maxRedeemableIls === 0) setApplied(false);
   }, [loyaltyEnabled, blockedByOtherOffer, maxRedeemableIls]);
 
-  const effectiveApplied = loyaltyEnabled && applied && !blockedByOtherOffer && maxRedeemableIls > 0;
-  const discountIls = effectiveApplied ? maxRedeemableIls : 0;
+  useEffect(() => {
+    if (selectedUpgradeId && !selectedUpgrade) setSelectedUpgradeId(null);
+  }, [selectedUpgradeId, selectedUpgrade]);
+
+  const effectiveApplied = loyaltyEnabled && applied && !selectedUpgrade && !blockedByOtherOffer && maxRedeemableIls > 0;
+  const discountIls = selectedUpgrade ? selectedUpgrade.retailValueMinIls : effectiveApplied ? maxRedeemableIls : 0;
   const estimatedEarnIls = loyaltyEnabled
     ? calculateFlightCreditsEarn({
         packageId,
@@ -135,22 +159,40 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
 
   const toggleApplied = useCallback(() => {
     if (!loyaltyEnabled || blockedByOtherOffer || maxRedeemableIls === 0) return;
+    setSelectedUpgradeId(null);
     setApplied((prev) => !prev);
   }, [loyaltyEnabled, blockedByOtherOffer, maxRedeemableIls]);
 
+  const selectUpgrade = useCallback(
+    (id: OffPeakUpgradeId | null) => {
+      if (id === null) {
+        setSelectedUpgradeId(null);
+        return;
+      }
+      if (!loyaltyEnabled || blockedByOtherOffer) return;
+      if (!availableUpgrades.some((upgrade) => upgrade.id === id)) return;
+      setApplied(false);
+      setSelectedUpgradeId((prev) => (prev === id ? null : id));
+    },
+    [loyaltyEnabled, blockedByOtherOffer, availableUpgrades]
+  );
+
   const createWixLoyaltyPricingClaim = useCallback(
     async (pilot: WixBirthdayClaimPilot): Promise<WixLoyaltyPricingClaimResult | null> => {
-      if (!effectiveApplied || discountIls < REDEEM_MIN_ILS || !selectedSlot) return null;
+      if (!selectedSlot) return null;
+      if (!selectedUpgrade && (!effectiveApplied || discountIls < REDEEM_MIN_ILS)) return null;
       const { isWixBrowserClientConfigured, getWixMemberAccessToken } = await import('@/lib/wix/member-client');
       const accessToken = isWixBrowserClientConfigured() ? await getWixMemberAccessToken() : null;
       if (!accessToken) throw new Error(copy.claimError);
       return requestWixLoyaltyPricingClaim(
-        { packageId, flightDate, startTime: selectedSlot.startTime, redeemIls: discountIls, pilotEmail: pilot.email, pilotPhone: pilot.phone },
+        selectedUpgrade
+          ? { packageId, flightDate, startTime: selectedSlot.startTime, upgradeId: selectedUpgrade.id, pilotEmail: pilot.email, pilotPhone: pilot.phone }
+          : { packageId, flightDate, startTime: selectedSlot.startTime, redeemIls: discountIls, pilotEmail: pilot.email, pilotPhone: pilot.phone },
         accessToken,
         copy.claimError
       );
     },
-    [effectiveApplied, discountIls, selectedSlot, packageId, flightDate, copy.claimError]
+    [selectedSlot, selectedUpgrade, effectiveApplied, discountIls, packageId, flightDate, copy.claimError]
   );
 
   return {
@@ -161,11 +203,14 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
     balanceIls: loyaltyEnabled ? snapshot.balanceIls : 0,
     maxRedeemableIls,
     applied: effectiveApplied,
+    selectedUpgradeId: selectedUpgrade?.id ?? null,
+    availableUpgrades,
     discountIls,
     estimatedEarnIls,
     isOffPeak,
     blockedByOtherOffer,
     toggleApplied,
+    selectUpgrade,
     createWixLoyaltyPricingClaim,
   };
 }

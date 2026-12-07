@@ -13,9 +13,11 @@ export const WIX_LOYALTY_PROGRAM_ID_ENV = 'WIX_LOYALTY_PROGRAM_ID';
 export const WIX_LOYALTY_WEBHOOK_PUBLIC_KEY_ENV = 'WIX_LOYALTY_WEBHOOK_PUBLIC_KEY';
 export const WIX_LOYALTY_WEBHOOK_APP_ID_ENV = 'WIX_LOYALTY_WEBHOOK_APP_ID';
 export const WIX_LOYALTY_CRON_SECRET_ENV = 'WIX_LOYALTY_CRON_SECRET';
+export const WIX_LOYALTY_REFERRAL_SECRET_ENV = 'WIX_LOYALTY_REFERRAL_SECRET';
 
 const FALLBACK_WEBHOOK_PUBLIC_KEY_ENV = 'WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY';
 const FALLBACK_WEBHOOK_APP_ID_ENV = 'WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID';
+const FALLBACK_REFERRAL_SECRET_ENV = 'WIX_BIRTHDAY_CLAIM_SECRET';
 const MINIMUM_CRON_SECRET_BYTES = 32;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -57,6 +59,16 @@ export function getWixLoyaltyWebhookConfig(): WixLoyaltyWebhookConfig | null {
  */
 export function getWixLoyaltyCronSecret(): string | null {
   const secret = readTrimmedEnv(WIX_LOYALTY_CRON_SECRET_ENV);
+  if (!secret) return null;
+  return new TextEncoder().encode(secret).byteLength >= MINIMUM_CRON_SECRET_BYTES ? secret : null;
+}
+
+/**
+ * Returns the HMAC-SHA-256 signing secret for Wingman referral codes, falling back to
+ * `WIX_BIRTHDAY_CLAIM_SECRET` when unset. Fail-closed if shorter than 32 UTF-8 bytes.
+ */
+export function getWixLoyaltyReferralSecret(): string | null {
+  const secret = readTrimmedEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV) ?? readTrimmedEnv(FALLBACK_REFERRAL_SECRET_ENV);
   if (!secret) return null;
   return new TextEncoder().encode(secret).byteLength >= MINIMUM_CRON_SECRET_BYTES ? secret : null;
 }

@@ -33,6 +33,8 @@ const LIMITS = {
   'wix-loyalty-convert-ip': { perAddress: 10, shared: 60 },
   'wix-loyalty-claim-ip': { perAddress: 10, shared: 60 },
   'wix-loyalty-reconcile-ip': { perAddress: 15, shared: 120 },
+  'wix-loyalty-referral-claim-ip': { perAddress: 10, shared: 40 },
+  'wix-loyalty-referral-settle-ip': { perAddress: 15, shared: 120 },
 } as const;
 
 /** Short-window burst ceiling on high-fanout read routes (each uncached /api/slots read fans out 6-7× to Wix). */

@@ -14,7 +14,9 @@ import {
   calculateMaxRedeemableIls,
   isCrewClubOffPeakDeparture,
   isEligibleLoyaltyPackage,
+  OFFPEAK_UPGRADES,
   REDEEM_MIN_ILS,
+  type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
 import { packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
@@ -30,14 +32,26 @@ export const dynamic = 'force-dynamic';
 const MAX_BODY_BYTES = 8 * 1024;
 const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
-const claimRequestSchema = z.object({
+const baseClaimFields = {
   packageId: z.string().min(1).max(64),
   flightDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startTime: z.string().regex(/^\d{2}:\d{2}$/),
-  redeemIls: z.number().int().min(REDEEM_MIN_ILS).max(5_000),
   email: z.string().trim().email().max(254),
   phone: z.string().trim().max(40).optional(),
-});
+};
+
+const claimRequestSchema = z.union([
+  z.object({
+    ...baseClaimFields,
+    redeemIls: z.number().int().min(REDEEM_MIN_ILS).max(5_000),
+    upgradeId: z.undefined().optional(),
+  }),
+  z.object({
+    ...baseClaimFields,
+    upgradeId: z.enum(['extra_jumpseat', 'offpeak_plus_30m', 'offpeak_module']),
+    redeemIls: z.undefined().optional(),
+  }),
+]);
 
 function parseSlotTariff(flightDate: string, startTime: string): { isPrimeTime: boolean } | null {
   const [year, month, day] = flightDate.split('-').map(Number);
@@ -127,13 +141,29 @@ export async function POST(request: Request) {
     );
   }
 
-  const { packageId, flightDate, startTime, redeemIls, email, phone } = parsed.data;
+  const { packageId, flightDate, startTime, email, phone } = parsed.data;
+  const upgradeId: OffPeakUpgradeId | undefined = parsed.data.upgradeId;
+  const redeemIls: number | undefined = parsed.data.redeemIls;
   const slotTariff = parseSlotTariff(flightDate, startTime);
   const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId);
   const serviceId = wixServiceIdFor(packageId);
   if (!slotTariff || !pkg || !serviceId || !isEligibleLoyaltyPackage(packageId)) {
     return NextResponse.json(
       { error: 'Selected package or departure is not eligible for Crew Club Flight Credits.' },
+      { status: 400, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  const isOffPeak = isCrewClubOffPeakDeparture(flightDate, startTime);
+  const upgradeSpec = upgradeId ? OFFPEAK_UPGRADES.find((item) => item.id === upgradeId) : undefined;
+  if (
+    upgradeId &&
+    (!upgradeSpec ||
+      (upgradeSpec.offPeakOnly && !isOffPeak) ||
+      (upgradeId === 'offpeak_plus_30m' && packageId !== 'pkg-ultimate-90'))
+  ) {
+    return NextResponse.json(
+      { error: 'Selected upgrade is not eligible for this package or departure slot.' },
       { status: 400, headers: PRIVATE_NO_STORE }
     );
   }
@@ -145,7 +175,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const isOffPeak = isCrewClubOffPeakDeparture(flightDate, startTime);
   const basePriceIls = packagePriceForSlot(pkg, slotTariff.isPrimeTime);
 
   let account;
@@ -159,28 +188,43 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!account || account.balanceIls < REDEEM_MIN_ILS) {
-    return NextResponse.json(
-      { error: 'Insufficient Flight Credits balance.' },
-      { status: 409, headers: PRIVATE_NO_STORE }
-    );
-  }
+  let creditsToHoldIls: number;
+  let discountIls: number;
+  if (upgradeSpec) {
+    if (!account || account.balanceIls < upgradeSpec.creditsCostIls) {
+      return NextResponse.json(
+        { error: 'Insufficient Flight Credits balance.' },
+        { status: 409, headers: PRIVATE_NO_STORE }
+      );
+    }
+    creditsToHoldIls = upgradeSpec.creditsCostIls;
+    discountIls = upgradeSpec.retailValueMinIls;
+  } else {
+    if (!account || account.balanceIls < REDEEM_MIN_ILS) {
+      return NextResponse.json(
+        { error: 'Insufficient Flight Credits balance.' },
+        { status: 409, headers: PRIVATE_NO_STORE }
+      );
+    }
 
-  const maxRedeemable = calculateMaxRedeemableIls({
-    subtotalIls: basePriceIls,
-    availableBalanceIls: account.balanceIls,
-    isOffPeak,
-    packageId,
-    hasOtherOfferApplied: false,
-  });
-  if (maxRedeemable < REDEEM_MIN_ILS) {
-    return NextResponse.json({ applied: false }, { headers: PRIVATE_NO_STORE });
-  }
-  if (redeemIls > maxRedeemable) {
-    return NextResponse.json(
-      { error: 'Requested Flight Credits exceed available balance or order cap.' },
-      { status: 409, headers: PRIVATE_NO_STORE }
-    );
+    const maxRedeemable = calculateMaxRedeemableIls({
+      subtotalIls: basePriceIls,
+      availableBalanceIls: account.balanceIls,
+      isOffPeak,
+      packageId,
+      hasOtherOfferApplied: false,
+    });
+    if (maxRedeemable < REDEEM_MIN_ILS) {
+      return NextResponse.json({ applied: false }, { headers: PRIVATE_NO_STORE });
+    }
+    if ((redeemIls ?? 0) > maxRedeemable) {
+      return NextResponse.json(
+        { error: 'Requested Flight Credits exceed available balance or order cap.' },
+        { status: 409, headers: PRIVATE_NO_STORE }
+      );
+    }
+    creditsToHoldIls = redeemIls!;
+    discountIls = redeemIls!;
   }
 
   const holdId = crypto.randomUUID().slice(0, 16);
@@ -188,7 +232,7 @@ export async function POST(request: Request) {
   try {
     adjusted = await adjustWixLoyaltyPoints({
       accountId: account.accountId,
-      amount: -redeemIls,
+      amount: -creditsToHoldIls,
       description: formatLoyaltyHoldDescription(packageId, flightDate, holdId),
       idempotencyKey: `loyalty-claim:${authenticated.id}:${holdId}`,
       ...(account.revision ? { revision: account.revision } : {}),
@@ -206,8 +250,9 @@ export async function POST(request: Request) {
       packageId,
       serviceId,
       flightDate,
-      discountIls: redeemIls,
+      discountIls,
       holdId,
+      ...(upgradeId ? { upgradeId } : {}),
       identityContacts: [
         { email, ...(phone ? { phone } : {}) },
         { email: authenticated.email },
@@ -219,7 +264,8 @@ export async function POST(request: Request) {
         applied: true,
         fieldId,
         token,
-        discountIls: redeemIls,
+        discountIls,
+        ...(upgradeId ? { creditsChargedIls: creditsToHoldIls, upgradeId } : {}),
         remainingBalanceIls: adjusted.newBalanceIls,
       },
       { headers: PRIVATE_NO_STORE }
@@ -228,7 +274,7 @@ export async function POST(request: Request) {
     try {
       await adjustWixLoyaltyPoints({
         accountId: account.accountId,
-        amount: redeemIls,
+        amount: creditsToHoldIls,
         description: `Crew Club checkout hold rollback (${packageId} ${flightDate}) [hold-release:${holdId}]`,
         idempotencyKey: `loyalty-claim-rollback:${authenticated.id}:${holdId}`,
       });

@@ -11,7 +11,9 @@ import {
   calculateMaxRedeemableIls,
   isCrewClubOffPeakDeparture,
   isEligibleLoyaltyPackage,
+  OFFPEAK_UPGRADES,
   REDEEM_MIN_ILS,
+  type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
@@ -144,6 +146,7 @@ export async function issueWixLoyaltyPricingClaimToken(input: {
   flightDate: string;
   discountIls: number;
   holdId?: string;
+  upgradeId?: OffPeakUpgradeId;
   identityContacts: Array<{ email: string; phone?: string }>;
   config: WixBirthdayPricingProviderConfig;
   now?: Date;
@@ -161,6 +164,7 @@ export async function issueWixLoyaltyPricingClaimToken(input: {
     flightDate: input.flightDate,
     discountIls: input.discountIls,
     ...(input.holdId ? { holdId: input.holdId } : {}),
+    ...(input.upgradeId ? { upgradeId: input.upgradeId } : {}),
     identityKeys,
     secret: input.config.claimSecret,
     now: input.now,
@@ -261,6 +265,26 @@ export async function calculateWixBookingPrice(
     if (claim.discountIls !== undefined) {
       if (!isEligibleLoyaltyPackage(packageId)) return standardPriceDecision(basePriceIls, 'loyalty');
       const isOffPeak = isCrewClubOffPeakDeparture(departure.flightDate, departure.startTime);
+      if (claim.upgradeId) {
+        const spec = OFFPEAK_UPGRADES.find((item) => item.id === claim.upgradeId);
+        if (
+          !spec ||
+          (spec.offPeakOnly && !isOffPeak) ||
+          (claim.upgradeId === 'offpeak_plus_30m' && packageId !== 'pkg-ultimate-90')
+        ) {
+          return standardPriceDecision(basePriceIls, 'loyalty');
+        }
+        const appliedIls = Math.min(claim.discountIls, spec.retailValueMinIls, basePriceIls);
+        return {
+          ok: true,
+          calculatedPrice: Math.max(0, basePriceIls - appliedIls),
+          birthdayApplied: false,
+          discountApplied: true,
+          discountPercent: 0,
+          discountIls: appliedIls,
+          promoKind: 'loyalty',
+        };
+      }
       const maxAllowed = calculateMaxRedeemableIls({
         subtotalIls: basePriceIls,
         availableBalanceIls: claim.discountIls,
