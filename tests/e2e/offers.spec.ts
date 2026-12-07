@@ -164,7 +164,11 @@ test.describe('Offers & Benefits page', () => {
     test('fails closed when Wix birthday pricing is not enabled', async ({ request }) => {
       const response = await request.get('/api/offers/capabilities');
       expect(response.status()).toBe(200);
-      expect(await response.json()).toEqual({ birthdayDiscountEnforceable: false, wixBirthdayPricingProviderEnabled: false });
+      expect(await response.json()).toEqual({
+        birthdayDiscountEnforceable: false,
+        wixBirthdayPricingProviderEnabled: false,
+        wixLoyaltyEnabled: false,
+      });
     });
   });
 });
