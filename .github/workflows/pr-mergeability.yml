@@ -19,7 +19,7 @@ jobs:
   preflight:
     name: Clean merge with base
     if: github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       # This job only asks Git to calculate a merge tree. It never executes PR code.

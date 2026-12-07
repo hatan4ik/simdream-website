@@ -16,7 +16,7 @@ env:
 jobs:
   check-changes:
     name: Check recent main activity
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     outputs:
       run_heavy: ${{ steps.check.outputs.run_heavy }}
@@ -62,7 +62,7 @@ jobs:
     name: Sandboxed production build
     needs: [check-changes]
     if: needs.check-changes.outputs.run_heavy == 'true' || needs.check-changes.outputs.run_zap == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,7 +85,7 @@ jobs:
     name: Cross-browser E2E (${{ matrix.name }})
     needs: [check-changes, build]
     if: needs.check-changes.outputs.run_heavy == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -133,7 +133,7 @@ jobs:
     name: Lighthouse budgets
     needs: [check-changes, build]
     if: needs.check-changes.outputs.run_heavy == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -205,7 +205,7 @@ jobs:
   wix-blog-languages:
     name: Wix blog language contract (live, read-only)
     if: github.repository == 'hatan4ik/simdream-website'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
