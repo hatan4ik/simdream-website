@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.48.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.48.0) — 2026-12-07
+
+#### Features
+
+- **loyalty:** add 7-language /crew-club page, site placements, SEO, and /rules Clause 16 (#494) (41650ae)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.48.0).
+
 ### [v1.47.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.47.0) — 2026-12-07
 
 #### Features

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.48.0](https://github.com/hatan4ik/simdream-website/compare/v1.47.0...v1.48.0) (2026-12-07)
+
+
+### Features
+
+* **loyalty:** add 7-language /crew-club page, site placements, SEO, and /rules Clause 16 ([#494](https://github.com/hatan4ik/simdream-website/issues/494)) ([41650ae](https://github.com/hatan4ik/simdream-website/commit/41650aea21cdc37f9607f5fd5ff7867e29dbdaae))
+
 ## [1.47.0](https://github.com/hatan4ik/simdream-website/compare/v1.46.2...v1.47.0) (2026-12-07)
 
 
