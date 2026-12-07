@@ -115,6 +115,39 @@ describe('Google reviews browser data', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
+  it('paginates older reviews with loadNextGoogleReviewsPage, deduplicating by id until exhausted', async () => {
+    const page1 = feed({
+      reviews: [REVIEW, { ...REVIEW, id: 'r2', author: 'Noam' }],
+      hasMore: true,
+      nextPage: 2,
+    });
+    const page2 = feed({
+      reviews: [
+        { ...REVIEW, id: 'r2', author: 'Noam' }, // duplicate boundary review
+        { ...REVIEW, id: 'r3', author: 'Yael' },
+      ],
+      hasMore: false,
+      nextPage: null,
+    });
+    const fetchSpy = vi.fn().mockResolvedValueOnce(respond(page1)).mockResolvedValueOnce(respond(page2));
+    const { loadGoogleReviews, loadNextGoogleReviewsPage } = await loadHook(fetchSpy);
+
+    const first = await loadGoogleReviews(false, 'en');
+    expect(first?.reviews.map((r) => r.id)).toEqual(['r1', 'r2']);
+    expect(first?.hasMore).toBe(true);
+    expect(first?.nextPage).toBe(2);
+
+    const second = await loadNextGoogleReviewsPage('en');
+    expect(fetchSpy).toHaveBeenNthCalledWith(2, '/api/reviews?language=en&page=2', expect.objectContaining({ cache: 'no-store' }));
+    expect(second?.reviews.map((r) => r.id)).toEqual(['r1', 'r2', 'r3']);
+    expect(second?.hasMore).toBe(false);
+    expect(second?.nextPage).toBeNull();
+
+    // Once exhausted, calling loadNextGoogleReviewsPage makes no extra network request.
+    await loadNextGoogleReviewsPage('en');
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
   it('LiveMetarBar renders Western Latin digits (never Arabic-Indic ٠-٩) for Arabic review counts', async () => {
     vi.resetModules();
     vi.doMock('next/navigation', () => ({

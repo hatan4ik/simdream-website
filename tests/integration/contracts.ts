@@ -370,6 +370,8 @@ export const reviewsSnapshot = z.strictObject({
   totalReviewsCount: nonNegativeInt,
   directReviewsUrl: z.url(),
   reviews: z.array(googleReview),
+  hasMore: z.boolean(),
+  nextPage: z.number().int().positive().nullable(),
 });
 
 export const reviewsSync = z.strictObject({

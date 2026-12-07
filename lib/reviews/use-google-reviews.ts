@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { useLanguage } from '@/lib/i18n/language-context';
 import lastKnownRating from '@/lib/reviews/last-known-rating.json';
@@ -27,6 +27,8 @@ type GoogleReviewsFeed = {
   totalReviewsCount: number;
   directReviewsUrl: string;
   reviews: LiveGoogleReview[];
+  hasMore?: boolean;
+  nextPage?: number | null;
 };
 
 export interface LiveGoogleReviewsSnapshot extends GoogleReviewsFeed {
@@ -59,6 +61,7 @@ const STALE_AFTER_MS = 60_000;
 const cachedSnapshots = new Map<ReviewLanguage, LiveGoogleReviewsSnapshot>();
 const cachedAt = new Map<ReviewLanguage, number>();
 const snapshotRequests = new Map<ReviewLanguage, Promise<LiveGoogleReviewsSnapshot | null>>();
+const nextPageRequests = new Map<string, Promise<LiveGoogleReviewsSnapshot | null>>();
 
 /** A feed is usable when Google supplied a rating and a count; the review texts may be absent. */
 function isUsableFeed(value: unknown): value is GoogleReviewsFeed {
@@ -77,6 +80,31 @@ function isUsableFeed(value: unknown): value is GoogleReviewsFeed {
 /** The last good snapshot for this language, else for any language (the numbers are the same). */
 function lastGoodSnapshot(language: ReviewLanguage): LiveGoogleReviewsSnapshot | null {
   return cachedSnapshots.get(language) ?? cachedSnapshots.values().next().value ?? null;
+}
+
+function normalizePagination(feed: GoogleReviewsFeed): { hasMore?: boolean; nextPage?: number | null } {
+  if (feed.hasMore === true && typeof feed.nextPage === 'number' && Number.isInteger(feed.nextPage) && feed.nextPage > 1) {
+    return { hasMore: true, nextPage: feed.nextPage };
+  }
+  if (typeof feed.hasMore === 'boolean' || feed.nextPage !== undefined) {
+    return { hasMore: false, nextPage: null };
+  }
+  return {};
+}
+
+function mergeReviewsById(existing: readonly LiveGoogleReview[], incoming: readonly LiveGoogleReview[]): {
+  merged: LiveGoogleReview[];
+  addedCount: number;
+} {
+  const seen = new Set(existing.map((review) => review.id));
+  const appended: LiveGoogleReview[] = [];
+  for (const review of incoming) {
+    if (!seen.has(review.id)) {
+      seen.add(review.id);
+      appended.push(review);
+    }
+  }
+  return { merged: [...existing, ...appended], addedCount: appended.length };
 }
 
 /**
@@ -101,7 +129,7 @@ export async function loadGoogleReviews(force = false, language: ReviewLanguage 
       if (!response.ok) return lastGoodSnapshot(language);
       const data = await response.json();
       if (!isUsableFeed(data)) return lastGoodSnapshot(language);
-      const snapshot: LiveGoogleReviewsSnapshot = { ...data, live: true };
+      const snapshot: LiveGoogleReviewsSnapshot = { ...data, ...normalizePagination(data), live: true };
       cachedSnapshots.set(language, snapshot);
       cachedAt.set(language, Date.now());
       return snapshot;
@@ -115,6 +143,57 @@ export async function loadGoogleReviews(force = false, language: ReviewLanguage 
   return request;
 }
 
+/**
+ * Loads the next page of older Google reviews (when backed by Google Business Profile pagination)
+ * and appends unique reviews into the cached snapshot for `language`.
+ */
+export async function loadNextGoogleReviewsPage(language: ReviewLanguage = 'en'): Promise<LiveGoogleReviewsSnapshot | null> {
+  const current = cachedSnapshots.get(language);
+  if (!current?.hasMore || !current.nextPage) return current ?? null;
+  const requestedPage = current.nextPage;
+  const key = `${language}:${requestedPage}`;
+  const inFlight = nextPageRequests.get(key);
+  if (inFlight) return inFlight;
+
+  const request = fetch(`/api/reviews?language=${language}&page=${requestedPage}`, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+  })
+    .then(async (response) => {
+      const latest = cachedSnapshots.get(language) ?? current;
+      if (!response.ok) return latest;
+      const data = await response.json();
+      if (!isUsableFeed(data)) return latest;
+      const { merged, addedCount } = mergeReviewsById(latest.reviews, data.reviews);
+      const pagination = normalizePagination(data);
+      const hasMore = Boolean(
+        pagination.hasMore &&
+          typeof pagination.nextPage === 'number' &&
+          pagination.nextPage > requestedPage &&
+          addedCount > 0
+      );
+      const updated: LiveGoogleReviewsSnapshot = {
+        ...latest,
+        overallRating: data.overallRating,
+        totalReviewsCount: data.totalReviewsCount,
+        directReviewsUrl: data.directReviewsUrl,
+        reviews: merged,
+        hasMore,
+        nextPage: hasMore ? (pagination.nextPage ?? null) : null,
+        live: true,
+      };
+      cachedSnapshots.set(language, updated);
+      return updated;
+    })
+    .catch(() => cachedSnapshots.get(language) ?? current)
+    .finally(() => {
+      nextPageRequests.delete(key);
+    });
+  nextPageRequests.set(key, request);
+
+  return request;
+}
+
 /** What the bar shows right now: the newest snapshot, else the last good one, else the last-known rating. */
 export function displaySnapshot(
   next: LiveGoogleReviewsSnapshot | null = null,
@@ -124,13 +203,19 @@ export function displaySnapshot(
 }
 
 /**
- * Browser-facing Google review data in the page language. It starts from the current numbers, or
- * the labelled last-known rating, so the first paint already shows the grade and count. There are
- * no made-up review texts: `reviews` is empty unless Google supplied them.
+ * Browser-facing Google review feed with incremental pagination (`loadMore`) for full-scroll
+ * review browsing when Google Business Profile pagination is active.
  */
-export function useGoogleReviews(): LiveGoogleReviewsSnapshot {
+export function useGoogleReviewsFeed(): {
+  snapshot: LiveGoogleReviewsSnapshot;
+  loadingMore: boolean;
+  loadMore: () => void;
+} {
   const { language, languageResolved } = useLanguage();
   const [snapshot, setSnapshot] = useState<LiveGoogleReviewsSnapshot>(() => displaySnapshot(null, language));
+  const [loadingMore, setLoadingMore] = useState(false);
+  const activeLanguageRef = useRef(language);
+  activeLanguageRef.current = language;
 
   useEffect(() => {
     // Wait for the saved language: fetching for the server default and again for the visitor's
@@ -140,6 +225,7 @@ export function useGoogleReviews(): LiveGoogleReviewsSnapshot {
     const apply = (nextSnapshot: LiveGoogleReviewsSnapshot | null) => {
       if (mounted) setSnapshot(displaySnapshot(nextSnapshot, language));
     };
+    setLoadingMore(false);
     setSnapshot(displaySnapshot(null, language));
     void loadGoogleReviews(false, language).then(apply);
 
@@ -155,5 +241,31 @@ export function useGoogleReviews(): LiveGoogleReviewsSnapshot {
     };
   }, [language, languageResolved]);
 
-  return snapshot;
+  const loadMore = () => {
+    if (!languageResolved || loadingMore || !snapshot.hasMore || !snapshot.nextPage) return;
+    const requestedLanguage = language;
+    setLoadingMore(true);
+    void loadNextGoogleReviewsPage(requestedLanguage)
+      .then((updated) => {
+        if (updated && activeLanguageRef.current === requestedLanguage) {
+          setSnapshot(displaySnapshot(updated, requestedLanguage));
+        }
+      })
+      .finally(() => {
+        if (activeLanguageRef.current === requestedLanguage) {
+          setLoadingMore(false);
+        }
+      });
+  };
+
+  return { snapshot, loadingMore, loadMore };
+}
+
+/**
+ * Browser-facing Google review data in the page language. It starts from the current numbers, or
+ * the labelled last-known rating, so the first paint already shows the grade and count. There are
+ * no made-up review texts: `reviews` is empty unless Google supplied them.
+ */
+export function useGoogleReviews(): LiveGoogleReviewsSnapshot {
+  return useGoogleReviewsFeed().snapshot;
 }

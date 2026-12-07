@@ -471,3 +471,257 @@ describe('Google reviews cache (stored snapshot)', () => {
     vi.useRealTimers();
   });
 });
+
+describe('Google Business Profile paginated reviews', () => {
+  function stubGbpEnv(overrides: Partial<Record<string, string>> = {}) {
+    const base: Record<string, string> = {
+      GOOGLE_BUSINESS_PROFILE_CLIENT_ID: 'simdream-gbp-client-id',
+      GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET: 'simdream-gbp-client-secret-notareal',
+      GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN: 'simdream-gbp-refresh-token-notareal',
+      GOOGLE_BUSINESS_PROFILE_ACCOUNT_ID: 'accounts/10123456789',
+      GOOGLE_BUSINESS_PROFILE_LOCATION_ID: 'locations/9876543210',
+      GOOGLE_PLACES_API_KEY: '',
+      GOOGLE_TRANSLATE_API_KEY: 'test-translate-key',
+      ...overrides,
+    };
+    for (const [key, value] of Object.entries(base)) {
+      if (value !== undefined) vi.stubEnv(key, value);
+    }
+  }
+
+  function gbpFetch(
+    pages: Array<{
+      reviews: Array<Record<string, unknown>>;
+      averageRating?: number;
+      totalReviewCount?: number;
+      nextPageToken?: string;
+    }>,
+    options: { failFirstReviewsWith401?: boolean; oauthStatus?: number } = {}
+  ) {
+    let tokenCalls = 0;
+    let reviewsCalls = 0;
+    return vi.fn().mockImplementation((input: string | URL, init?: RequestInit) => {
+      const url = new URL(String(input));
+      if (url.hostname === 'oauth2.googleapis.com') {
+        tokenCalls += 1;
+        if (options.oauthStatus && options.oauthStatus !== 200) {
+          return Promise.resolve(new Response(JSON.stringify({ error: 'invalid_grant' }), { status: options.oauthStatus }));
+        }
+        return Promise.resolve(
+          new Response(JSON.stringify({ access_token: `access-token-${tokenCalls}`, expires_in: 3600 }), { status: 200 })
+        );
+      }
+      if (url.hostname === 'mybusiness.googleapis.com') {
+        reviewsCalls += 1;
+        if (options.failFirstReviewsWith401 && reviewsCalls === 1) {
+          return Promise.resolve(new Response(JSON.stringify({ error: { status: 'UNAUTHENTICATED' } }), { status: 401 }));
+        }
+        const token = url.searchParams.get('pageToken');
+        const index = token ? Number(token.replace('page-', '')) : 0;
+        const page = pages[index] ?? { reviews: [], averageRating: 5, totalReviewCount: 455 };
+        return Promise.resolve(new Response(JSON.stringify(page), { status: 200 }));
+      }
+      if (url.hostname === 'translation.googleapis.com') {
+        const body = JSON.parse(String(init?.body)) as { q: string[]; target: string };
+        const translations = body.q.map((text) => {
+          const detected = detectedTag(text);
+          const same = (detected === 'iw' ? 'he' : detected) === body.target;
+          return { translatedText: same ? text : `[${body.target}] ${text}`, detectedSourceLanguage: detected };
+        });
+        return Promise.resolve(new Response(JSON.stringify({ data: { translations } }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify(LEGACY_ORIGINALS), { status: 200 }));
+    });
+  }
+
+  it('strips inline (Translated by Google) / (Original) wrappers and validates GBP resource IDs', async () => {
+    vi.resetModules();
+    const { parseBusinessProfileComment, configuredBusinessProfileConfig } = await import(
+      '@/lib/reviews/google-business-profile-source'
+    );
+
+    expect(parseBusinessProfileComment('(Translated by Google) Amazing cockpit!\n\n(Original)\nקוקפיט מדהים!')).toBe(
+      'קוקפיט מדהים!'
+    );
+    expect(parseBusinessProfileComment('Amazing cockpit!\n\n(Original)\nקוקפיט מדהים!')).toBe('קוקפיט מדהים!');
+    expect(parseBusinessProfileComment('חוויה בלתי נשכחת\n\n(Translated by Google)\nUnforgettable experience')).toBe(
+      'חוויה בלתי נשכחת'
+    );
+    expect(parseBusinessProfileComment('Plain English review.')).toBe('Plain English review.');
+    expect(parseBusinessProfileComment('   ')).toBe('');
+
+    stubGbpEnv();
+    expect(configuredBusinessProfileConfig()).toMatchObject({
+      accountId: '10123456789',
+      locationId: '9876543210',
+    });
+
+    stubGbpEnv({ GOOGLE_BUSINESS_PROFILE_ACCOUNT_ID: '../bad/path' });
+    expect(configuredBusinessProfileConfig()).toBeNull();
+  });
+
+  it('paginates GBP reviews across pages, skips star-only pages, and caches translations lazily per (page, language)', async () => {
+    stubGbpEnv();
+    const fetchSpy = gbpFetch([
+      {
+        averageRating: 5,
+        totalReviewCount: 455,
+        nextPageToken: 'page-1',
+        reviews: [
+          {
+            reviewId: 'r-newest',
+            reviewer: { displayName: 'Yael', profilePhotoUrl: 'https://lh3.googleusercontent.com/a/yael=s128' },
+            starRating: 'FIVE',
+            comment: '(Translated by Google) Incredible flight!\n\n(Original)\nטיסה מדהימה!',
+            updateTime: '2026-11-10T10:00:00Z',
+          },
+          {
+            reviewId: 'r-star-only',
+            reviewer: { displayName: 'Silent' },
+            starRating: 'FIVE',
+            updateTime: '2026-11-09T10:00:00Z',
+          },
+        ],
+      },
+      // Page index 1 is star-only: the cache auto-skips to page index 2.
+      {
+        averageRating: 5,
+        totalReviewCount: 455,
+        nextPageToken: 'page-2',
+        reviews: [{ reviewId: 'r-silent-2', reviewer: { displayName: 'Quiet' }, starRating: 'FIVE' }],
+      },
+      {
+        averageRating: 5,
+        totalReviewCount: 455,
+        reviews: [
+          {
+            reviewId: 'r-older',
+            reviewer: { isAnonymous: true, profilePhotoUrl: 'http://evil.example/a.jpg' },
+            starRating: 'FOUR',
+            comment: 'Great captain mentorship.',
+            createTime: '2026-10-01T10:00:00Z',
+          },
+        ],
+      },
+    ]);
+    vi.stubGlobal('fetch', fetchSpy);
+    vi.resetModules();
+    const { getCachedGoogleReviews, resetGoogleReviewsCacheForTests } = await import('@/lib/reviews/google-reviews-cache');
+    resetGoogleReviewsCacheForTests();
+
+    // Page 1 in Hebrew: Yael's review is already Hebrew (detected by script), so 0 Cloud Translation calls!
+    const page1He = await getCachedGoogleReviews('he', 1);
+    expect(page1He).toMatchObject({
+      overallRating: 5,
+      totalReviewsCount: 455,
+      hasMore: true,
+      nextPage: 2,
+    });
+    expect(page1He.reviews).toHaveLength(1);
+    expect(page1He.reviews[0]).toMatchObject({
+      id: 'gbp-r-newest',
+      author: 'Yael',
+      authorPhotoUrl: 'https://lh3.googleusercontent.com/a/yael=s128',
+      rating: 5,
+      quote: 'טיסה מדהימה!',
+      language: 'he',
+      original: null,
+    });
+
+    // Page 1 in English: reuses cached raw GBP page 1 (no new GBP/OAuth fetch) and translates Yael to English.
+    const page1En = await getCachedGoogleReviews('en', 1);
+    expect(page1En.reviews[0]).toMatchObject({
+      id: 'gbp-r-newest',
+      quote: '[en] טיסה מדהימה!',
+      language: 'en',
+      original: { text: 'טיסה מדהימה!', language: 'he' },
+    });
+
+    // Page 2 in English: skips the star-only GBP page and lands on the final written page (hasMore=false).
+    const page2En = await getCachedGoogleReviews('en', 2);
+    expect(page2En).toMatchObject({
+      overallRating: 5,
+      totalReviewsCount: 455,
+      hasMore: false,
+      nextPage: null,
+    });
+    expect(page2En.reviews).toHaveLength(1);
+    expect(page2En.reviews[0]).toMatchObject({
+      id: 'gbp-r-older',
+      author: 'Google user',
+      authorPhotoUrl: null,
+      rating: 4,
+      quote: 'Great captain mentorship.',
+      language: 'en',
+      original: null,
+    });
+
+    const oauthCalls = fetchSpy.mock.calls.filter(([u]) => String(u).includes('oauth2.googleapis.com'));
+    const gbpCalls = fetchSpy.mock.calls.filter(([u]) => String(u).includes('mybusiness.googleapis.com'));
+    expect(oauthCalls).toHaveLength(1);
+    expect(gbpCalls).toHaveLength(3); // page 0, skipped star-only page 1, final page 2
+  });
+
+  it('refreshes the GBP OAuth access token once on 401 and falls back to Places on cold-start GBP failure', async () => {
+    stubGbpEnv({ GOOGLE_PLACES_API_KEY: 'fallback-places-key' });
+    const retryFetch = gbpFetch(
+      [
+        {
+          averageRating: 4.9,
+          totalReviewCount: 455,
+          reviews: [
+            { reviewId: 'r-ok', reviewer: { displayName: 'Dan' }, starRating: 'FIVE', comment: 'Smooth landing.', createTime: '2026-11-11T10:00:00Z' },
+          ],
+        },
+      ],
+      { failFirstReviewsWith401: true }
+    );
+    vi.stubGlobal('fetch', retryFetch);
+    vi.resetModules();
+    const { getCachedGoogleReviews, resetGoogleReviewsCacheForTests } = await import('@/lib/reviews/google-reviews-cache');
+    resetGoogleReviewsCacheForTests();
+
+    const recovered = await getCachedGoogleReviews('en', 1);
+    expect(recovered.reviews[0]?.id).toBe('gbp-r-ok');
+    expect(retryFetch.mock.calls.filter(([u]) => String(u).includes('oauth2.googleapis.com'))).toHaveLength(2);
+
+    // Cold-start OAuth 400 failure must redact secrets and fall back to Places API when configured.
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const failedOauthFetch = gbpFetch([], { oauthStatus: 400 });
+    vi.stubGlobal('fetch', failedOauthFetch);
+    resetGoogleReviewsCacheForTests();
+
+    const fallback = await getCachedGoogleReviews('en', 1);
+    expect(fallback.totalReviewsCount).toBe(127);
+    expect(fallback.source).toMatch(/reviews_sort=newest/);
+    const logged = warnSpy.mock.calls.flat().map(String).join(' ');
+    expect(logged).not.toContain('simdream-gbp-client-secret');
+    expect(logged).not.toContain('simdream-gbp-refresh-token');
+  });
+
+  it('chunks Cloud Translation requests into batches of at most 50 segments', async () => {
+    vi.resetModules();
+    const { translateTexts, MAX_TRANSLATE_SEGMENTS_PER_REQUEST } = await import('@/lib/reviews/review-translation');
+    const seenBatchSizes: number[] = [];
+    const fetchImpl = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as { q: string[]; target: string };
+      seenBatchSizes.push(body.q.length);
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            data: { translations: body.q.map((text) => ({ translatedText: `[${body.target}] ${text}`, detectedSourceLanguage: 'iw' })) },
+          }),
+          { status: 200 }
+        )
+      );
+    });
+
+    const texts = Array.from({ length: MAX_TRANSLATE_SEGMENTS_PER_REQUEST + 12 }, (_, i) => `ביקורת ${i + 1}`);
+    const results = await translateTexts({ key: 'test-key', texts, target: 'en', fetchImpl });
+
+    expect(seenBatchSizes).toEqual([MAX_TRANSLATE_SEGMENTS_PER_REQUEST, 12]);
+    expect(results).toHaveLength(texts.length);
+    expect(results[0].text).toBe('[en] ביקורת 1');
+    expect(results[results.length - 1].text).toBe(`[en] ביקורת ${texts.length}`);
+  });
+});

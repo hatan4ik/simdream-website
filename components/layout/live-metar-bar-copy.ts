@@ -17,6 +17,8 @@ export interface ReviewsBarCopy {
   policyNote: string;
   policyLink: string;
   authorProfile: (name: string) => string;
+  loadMore: string;
+  loadingMore: string;
 }
 
 export const GOOGLE_REVIEW_POLICY_URL = 'https://support.google.com/contributionpolicy/answer/7400114';
@@ -39,6 +41,8 @@ export const REVIEWS_BAR_COPY: Record<Language, ReviewsBarCopy> = {
     policyNote: 'Reviews are not verified by Google; Google removes fake content it identifies.',
     policyLink: 'Google review policy',
     authorProfile: (name) => `Open ${name}’s Google profile`,
+    loadMore: 'Load more reviews',
+    loadingMore: 'Loading more reviews…',
   },
   he: {
     sectionLabel: 'ביקורות Google וקישורים מהירים',
@@ -57,6 +61,8 @@ export const REVIEWS_BAR_COPY: Record<Language, ReviewsBarCopy> = {
     policyNote: 'הביקורות אינן מאומתות על ידי Google; Google מסירה תוכן מזויף שהיא מזהה.',
     policyLink: 'מדיניות הביקורות של Google',
     authorProfile: (name) => `לפרופיל Google של ${name}`,
+    loadMore: 'טעינת ביקורות נוספות',
+    loadingMore: 'טוען ביקורות נוספות…',
   },
   ru: {
     sectionLabel: 'Отзывы Google и быстрые ссылки',
@@ -75,6 +81,8 @@ export const REVIEWS_BAR_COPY: Record<Language, ReviewsBarCopy> = {
     policyNote: 'Google не проверяет отзывы, но удаляет выявленный поддельный контент.',
     policyLink: 'Правила Google для отзывов',
     authorProfile: (name) => `Открыть профиль Google: ${name}`,
+    loadMore: 'Загрузить ещё отзывы',
+    loadingMore: 'Загружаем ещё отзывы…',
   },
   fr: {
     sectionLabel: 'Avis Google et liens rapides',
@@ -93,6 +101,8 @@ export const REVIEWS_BAR_COPY: Record<Language, ReviewsBarCopy> = {
     policyNote: 'Les avis ne sont pas vérifiés par Google ; Google supprime les faux contenus qu’il détecte.',
     policyLink: 'Règles Google relatives aux avis',
     authorProfile: (name) => `Ouvrir le profil Google de ${name}`,
+    loadMore: 'Charger plus d’avis',
+    loadingMore: 'Chargement d’autres avis…',
   },
   ar: {
     sectionLabel: 'تقييمات Google وروابط سريعة',
@@ -111,6 +121,8 @@ export const REVIEWS_BAR_COPY: Record<Language, ReviewsBarCopy> = {
     policyNote: 'لا تتحقق Google من التقييمات، لكنها تزيل المحتوى المزيف الذي ترصده.',
     policyLink: 'سياسة التقييمات في Google',
     authorProfile: (name) => `فتح ملف ${name} على Google`,
+    loadMore: 'تحميل المزيد من التقييمات',
+    loadingMore: 'جارٍ تحميل المزيد من التقييمات…',
   },
   es: {
     sectionLabel: 'Reseñas de Google y enlaces rápidos',
@@ -129,6 +141,8 @@ export const REVIEWS_BAR_COPY: Record<Language, ReviewsBarCopy> = {
     policyNote: 'Google no verifica las reseñas; elimina el contenido falso que detecta.',
     policyLink: 'Política de reseñas de Google',
     authorProfile: (name) => `Abrir el perfil de Google de ${name}`,
+    loadMore: 'Cargar más reseñas',
+    loadingMore: 'Cargando más reseñas…',
   },
   de: {
     sectionLabel: 'Google-Bewertungen',
@@ -147,6 +161,8 @@ export const REVIEWS_BAR_COPY: Record<Language, ReviewsBarCopy> = {
     policyNote: 'Google überprüft Bewertungen nicht; erkannte Falschinhalte werden entfernt.',
     policyLink: 'Google-Richtlinie für Rezensionen',
     authorProfile: (name) => `Google-Profil von ${name} öffnen`,
+    loadMore: 'Weitere Bewertungen laden',
+    loadingMore: 'Weitere Bewertungen werden geladen…',
   },
 };
 
