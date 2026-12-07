@@ -369,4 +369,209 @@ describe('Wix capacity-preserving availability', () => {
     expect(accepted).toHaveLength(1);
     expect(accepted[0].startTime).toBe('10:45');
   });
+
+  it('maximizes Monday 10:30–12:30 bounded gap (2x45m with 15m turnaround, clean 60m on buf=0 and buf=15)', () => {
+    const monday = '2026-12-14';
+    const confirmedBookings = [occupied(9 * 60 + 30, 10 * 60 + 30), occupied(12 * 60 + 30, 14 * 60)];
+
+    // Raw 5-minute Wix raster with buf=0 (Wix emits slots right up to the booking edges 10:30 and 12:30).
+    const rasterBuf0 = [
+      ...normalizeWixAvailability('pkg-discovery-30', fiveMinuteRaster(10 * 60 + 30, 12 * 60, 30, monday)),
+      ...normalizeWixAvailability('pkg-promo-45', fiveMinuteRaster(10 * 60 + 30, 11 * 60 + 45, 45, monday)),
+      ...normalizeWixAvailability('pkg-captain-60', fiveMinuteRaster(10 * 60 + 30, 11 * 60 + 30, 60, monday)),
+      ...normalizeWixAvailability('pkg-ultimate-90', fiveMinuteRaster(10 * 60 + 30, 11 * 60, 90, monday)),
+    ];
+
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-promo-45',
+        date: monday,
+        availability: rasterBuf0,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:35', '11:35']);
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-captain-60',
+        date: monday,
+        availability: rasterBuf0,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:45']);
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-discovery-30',
+        date: monday,
+        availability: rasterBuf0,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:45', '11:30']);
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-ultimate-90',
+        date: monday,
+        availability: rasterBuf0,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:45']);
+
+    // Raw 5-minute Wix raster with timeBetweenSessions=15 (Wix itself omits slots within 15m of bookings).
+    const rasterBuf15 = [
+      ...normalizeWixAvailability('pkg-discovery-30', fiveMinuteRaster(10 * 60 + 45, 11 * 60 + 45, 30, monday)),
+      ...normalizeWixAvailability('pkg-promo-45', fiveMinuteRaster(10 * 60 + 45, 11 * 60 + 30, 45, monday)),
+      ...normalizeWixAvailability('pkg-captain-60', fiveMinuteRaster(10 * 60 + 45, 11 * 60 + 15, 60, monday)),
+      ...normalizeWixAvailability('pkg-ultimate-90', fiveMinuteRaster(10 * 60 + 45, 10 * 60 + 45, 90, monday)),
+    ];
+
+    // 60m must stay at 10:45 and never be falsely pushed to 10:50 by preservesAdjacentCapacity.
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-captain-60',
+        date: monday,
+        availability: rasterBuf15,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:45']);
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-discovery-30',
+        date: monday,
+        availability: rasterBuf15,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:45', '11:30']);
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-promo-45',
+        date: monday,
+        availability: rasterBuf15,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:45']);
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-ultimate-90',
+        date: monday,
+        availability: rasterBuf15,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:45']);
+  });
+
+  it('does not wipe out duration-aligned Wix 30m/45m intervals in a bounded 10:30–12:30 gap', () => {
+    const monday = '2026-12-14';
+    const confirmedBookings = [occupied(9 * 60 + 30, 10 * 60 + 30), occupied(12 * 60 + 30, 14 * 60)];
+    const byDuration = [
+      ...normalizeWixAvailability('pkg-discovery-30', [
+        slot('10:30', '11:00', monday),
+        slot('11:00', '11:30', monday),
+        slot('11:30', '12:00', monday),
+        slot('12:00', '12:30', monday),
+      ]),
+      ...normalizeWixAvailability('pkg-promo-45', [slot('10:45', '11:30', monday), slot('11:30', '12:15', monday)]),
+    ];
+
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-promo-45',
+        date: monday,
+        availability: byDuration,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:45']);
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-discovery-30',
+        date: monday,
+        availability: byDuration,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['11:00']);
+  });
+
+  it('uses 5-minute internal step for 2x30m inside a tight 80-minute bounded gap (10:30–11:50)', () => {
+    const monday = '2026-12-14';
+    const confirmedBookings = [occupied(9 * 60 + 30, 10 * 60 + 30), occupied(11 * 60 + 50, 13 * 60)];
+    const availability = normalizeWixAvailability('pkg-discovery-30', fiveMinuteRaster(10 * 60 + 30, 11 * 60 + 20, 30, monday));
+
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-discovery-30',
+        date: monday,
+        availability,
+        confirmedBookings,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:35', '11:10']);
+  });
+
+  it('splits free windows around mid-day Wix Blocked Time to avoid phantom fillers and re-anchor cleanly', () => {
+    const monday = '2026-12-14';
+    // 09:30–10:30 confirmed, 10:30–12:00 open, 12:00–12:30 Wix Blocked Time, 12:30–14:00 confirmed, 14:00–18:00 open.
+    const bookingsWithBlock = [occupied(9 * 60 + 30, 10 * 60 + 30), occupied(12 * 60 + 30, 14 * 60)];
+    const availWithBlock = [
+      ...normalizeWixAvailability('pkg-discovery-30', [
+        ...fiveMinuteRaster(10 * 60 + 30, 11 * 60 + 30, 30, monday),
+        ...fiveMinuteRaster(14 * 60, 17 * 60 + 30, 30, monday),
+      ]),
+      ...normalizeWixAvailability('pkg-promo-45', [
+        ...fiveMinuteRaster(10 * 60 + 30, 11 * 60 + 15, 45, monday),
+        ...fiveMinuteRaster(14 * 60, 17 * 60 + 15, 45, monday),
+      ]),
+      ...normalizeWixAvailability('pkg-captain-60', [
+        ...fiveMinuteRaster(10 * 60 + 30, 11 * 60, 60, monday),
+        ...fiveMinuteRaster(14 * 60, 17 * 60, 60, monday),
+      ]),
+    ];
+
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-promo-45',
+        date: monday,
+        availability: availWithBlock,
+        confirmedBookings: bookingsWithBlock,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:45', '14:15', '15:15', '16:15', '17:15']);
+
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-captain-60',
+        date: monday,
+        availability: availWithBlock,
+        confirmedBookings: bookingsWithBlock,
+      }).map((c) => c.startTime)
+    ).toEqual(['10:45', '14:15', '15:30', '16:45']);
+
+    // Standalone mid-day Wix Blocked Time (12:00–13:00) with no confirmed bookings re-anchors cleanly at 13:00.
+    const standaloneBlock = normalizeWixAvailability('pkg-captain-60', [
+      ...fiveMinuteRaster(9 * 60, 11 * 60, 60, monday),
+      ...fiveMinuteRaster(13 * 60, 17 * 60, 60, monday),
+    ]);
+    expect(
+      filterCapacityPreservingStarts({
+        selectedPackageId: 'pkg-captain-60',
+        date: monday,
+        availability: standaloneBlock,
+        confirmedBookings: [],
+      }).map((c) => c.startTime)
+    ).toEqual(['09:00', '10:15', '13:00', '14:15', '15:30', '16:45']);
+  });
+
+  it('never wipes out a window when two candidates mutually eliminate each other on opposite adjacency sides', () => {
+    const monday = '2026-12-14';
+    // Confirmed 09:00–10:00 and 12:00–13:00. Fillers at 10:05–10:35 (before) and 11:25–11:55 (after).
+    // Candidate A (10:35–11:20) preserves after (11:25–11:55) but touches before (10:35 vs 10:35).
+    // Candidate B (10:40–11:25) preserves before (10:05–10:35) but touches after (11:25 vs 11:25).
+    // Mutual rejection falls back to baseEligible instead of returning [].
+    const availability = [
+      ...normalizeWixAvailability('pkg-discovery-30', [slot('10:05', '10:35', monday), slot('11:25', '11:55', monday)]),
+      ...normalizeWixAvailability('pkg-promo-45', [slot('10:35', '11:20', monday), slot('10:40', '11:25', monday)]),
+    ];
+    const offered = filterCapacityPreservingStarts({
+      selectedPackageId: 'pkg-promo-45',
+      date: monday,
+      availability,
+      confirmedBookings: [occupied(9 * 60, 10 * 60), occupied(12 * 60, 13 * 60)],
+    });
+    expect(offered.map((c) => c.startTime)).toEqual(['10:35']);
+  });
 });
