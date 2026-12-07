@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.53.0](https://github.com/hatan4ik/simdream-website/compare/v1.52.0...v1.53.0) (2026-12-07)
+
+
+### Features
+
+* **loyalty:** complete Phase 2 Wingman referrals, off-peak cockpit upgrades, perks UI, and Phase C staging loyalty QA ([#509](https://github.com/hatan4ik/simdream-website/issues/509)) ([dd757a9](https://github.com/hatan4ik/simdream-website/commit/dd757a98c1e12e0cb3ced344ad75852e957791f8))
+* **vouchers:** polish 7-locale gift voucher lead copy ([#508](https://github.com/hatan4ik/simdream-website/issues/508)) ([653b9cc](https://github.com/hatan4ik/simdream-website/commit/653b9ccbaa7403c7229aecfd9ca7200d3aa07c4c))
+
 ## [1.52.0](https://github.com/hatan4ik/simdream-website/compare/v1.51.1...v1.52.0) (2026-12-07)
 
 
