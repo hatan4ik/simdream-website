@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.49.0](https://github.com/hatan4ik/simdream-website/compare/v1.48.0...v1.49.0) (2026-12-07)
+
+
+### Features
+
+* **home:** add 90m 4th package card and 7-locale commercial copy polish ([#495](https://github.com/hatan4ik/simdream-website/issues/495)) ([5e4d0ca](https://github.com/hatan4ik/simdream-website/commit/5e4d0ca64521af9b11e2905d2ea82e83d9d6f4d8))
+
 ## [1.48.0](https://github.com/hatan4ik/simdream-website/compare/v1.47.0...v1.48.0) (2026-12-07)
 
 
