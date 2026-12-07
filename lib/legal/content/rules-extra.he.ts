@@ -8,12 +8,13 @@ import {
 import type { LegalBody } from '../types';
 
 /**
- * Rules clauses 13 to 15 in Hebrew, the language of the original text.
+ * Rules clauses 13 to 16 in Hebrew, the language of the original text.
  *
  * - Clause 14 is the owner's "כתב הסכמה, שחרור מאחריות וויתור על זכויות" (the Wix form for photo
  *   and video use), kept in the first person of the original and adapted only so it can be
  *   accepted with a checkbox instead of a signature.
- * - Clause 13 restates clauses 4.1 to 4.6 by reference; clause 15 describes the checkout record.
+ * - Clause 13 restates clauses 4.1 to 4.6 by reference; clause 15 describes the checkout record;
+ *   clause 16 governs the SimDream Crew Club loyalty and Wingman referral program.
  */
 const RULES_EXTRA_HE: LegalBody = {
   sections: [
@@ -118,6 +119,37 @@ const RULES_EXTRA_HE: LegalBody = {
           text: 'סימון ההסכמה בעת התשלום מהווה הסכמה לסעיף 14 ובא במקום חתימה על כתב הסכמה נפרד.',
           added: true,
           needsLegalReview: true,
+        },
+      ],
+    },
+    {
+      id: 'loyalty',
+      clauses: [
+        {
+          number: '16.1',
+          text: 'במועדון הצוות (SimDream Crew Club) כל דקת טיסה מזכה ב-₪1 של קרדיט טיסה (1 דקת טיסה = ₪1), הנזקף לאחר השלמת טיסות במחיר מלא הזכאיות לצבירה. קרדיט הטיסה אינו כסף מזומן, אינו ניתן למשיכה במזומן ואינו פג תוקף לעולם; רק חלון הדירוג המתגלגל של דרגות הצוות (24 חודשים) ובונוס הכשירות של 2× בתוך 90 יום פועלים לפי חלונות זמן מתגלגלים.',
+          action: { href: '/crew-club', label: 'לעמוד מועדון הצוות (Crew Club)' },
+          added: true,
+        },
+        {
+          number: '16.2',
+          text: 'בהתאם לכלל אין כפל מבצעים שבסעיף 8.1, חלה הטבה אחת בלבד לכל הזמנה: לא ניתן לצבור או לממש קרדיט טיסה יחד עם הנחת יום הולדת (10% או 15%), קודי קופון (Wix Coupons), מבצע הצהריים של 45 דקות, מסלולי טיסה (Flight Tracks), רכישת שוברי מתנה (Gift Cards) או סדנאות ארגוניות.',
+          added: true,
+        },
+        {
+          number: '16.3',
+          text: 'מימוש ישיר בתשלום מתבצע בשקלים שלמים החל מ-₪25 ועד לתקרה של 30% מסכום ההזמנה בשעות שיא או 50% מסכום ההזמנה בשעות שפל (ימים א׳–ג׳ בין 10:00 ל-18:00). קרדיט טיסה מאושר מטיסות שהושלמו ניתן להמרה ביחס של 1:1 לקוד קופון (Wix Coupon) חד-פעמי, ניתן להעברה וללא תאריך תפוגה בדרגות של ₪100, ₪200 או ₪300 (הזמנה מינימלית בסך ₪450, ללא כפל הנחות; ללא אפשרות להמרה לשובר מתנה כספי מסוג Gift Card).',
+          added: true,
+        },
+        {
+          number: '16.4',
+          text: 'בהפניית חברים (Wingman Referral), טייס חדש לחלוטין שהופנה (לאחר אימות לפי דוא״ל, טלפון וחשבון) זכאי לקוד קופון בסך ₪50 לטיסה הראשונה בתשלום באורך 60 דקות ומעלה. 24 שעות לאחר השלמת הטיסה ללא ביטול או החזר כספי, המפנה מקבל באופן אוטומטי שובר מתנה (Wix Gift Card) בסך ₪100 ללא תאריך תפוגה, עד לתקרה של 10 הפניות מתוגמלות בשנה קלנדרית. הפניה עצמית, פתיחת חשבונות כפולים או שימוש לרעה יביאו לביטול ההטבה.',
+          added: true,
+        },
+        {
+          number: '16.5',
+          text: 'ביטול טיסה או החזר כספי בגינה מבטלים קרדיט טיסה שנצבר או צפוי להיצבר בגין אותה הזמנה ומשיבים ליתרה קרדיט שמומש בה. SimDream רשאית לעדכן את תנאי התוכנית מכאן ולהבא באמצעות /rules#loyalty ו-/crew-club, מבלי לשלול יתרות מאושרות שכבר נזקפו.',
+          added: true,
         },
       ],
     },

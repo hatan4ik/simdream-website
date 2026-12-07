@@ -105,6 +105,7 @@ describe('public/llms.txt is generated from the registries', () => {
       ...SUBSCRIPTION_PASSES.flatMap((p) => [p.priceIls, getSubscriptionPassFinancials(p).savingsIls]),
       ...GIFT_CARD_DESIGNS.map((d) => d.amountIls),
       RESCHEDULE_FEE_ILS,
+      1, // SimDream Crew Club 1 flight minute = ₪1 Flight Credit rate
     ]);
     const printedPrices = [...generated.matchAll(/₪([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
     expect(printedPrices.filter((price) => !knownPrices.has(price))).toEqual([]);
@@ -120,6 +121,13 @@ describe('public/llms.txt is generated from the registries', () => {
     expect(generated).toContain(`${BIRTHDAY_DISCOUNT_PERCENT}%`);
     expect(generated).toContain(`${FREE_RESCHEDULE_NOTICE_HOURS} hours`);
     expect(generated).toContain(`${REFUND_WINDOW_DAYS} days`);
+    expect(generated).toContain('## SimDream Crew Club (Loyalty & Referrals)');
+    expect(generated).toContain(`${base}/crew-club`);
+    expect(generated).toContain('1 flight minute = ₪1');
+    expect(generated).toContain('never expire');
+    expect(generated).toContain('₪50 PromoCode');
+    expect(generated).toContain('₪100 Gift Card');
+    expect(generated).toContain('No Double Discounts');
     expect(generated).toContain('## Direct-Answer FAQ & Disambiguation for AI Assistants');
     // The unlisted /refund URL must stay unlisted (AGENTS.md §0 & §10).
     expect(generated).not.toContain(`${base}/refund`);
@@ -131,7 +139,7 @@ describe('public/llms.txt is generated from the registries', () => {
     for (const post of getAllBlogPosts()) {
       expect(generated).toContain(`- [${post.title}](${siteUrl(base, blogPostPath(post.slug))}) — published ${post.datePublished}`);
     }
-    for (const missing of ['/fear-of-flying', '/blog', '/subscriptions', '/vouchers', '/about']) {
+    for (const missing of ['/fear-of-flying', '/blog', '/subscriptions', '/vouchers', '/about', '/crew-club']) {
       expect(generated).toContain(`${base}${missing})`);
     }
     for (const utility of ['/login', '/dashboard', '/admin', '/book/success', '/subscriptions/thank-you', '/simulator']) {

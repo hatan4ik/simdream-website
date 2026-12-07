@@ -117,13 +117,14 @@ describe('rules: faithful port of the original numbering (clauses 1 to 12) in al
   });
 });
 
-describe('rules: new clauses 13 to 15 in six languages', () => {
-  it('numbers the new clauses 13 to 15 without touching the original numbers', () => {
+describe('rules: new clauses 13 to 16 in seven languages', () => {
+  it('numbers the new clauses 13 to 16 without touching the original numbers', () => {
     for (const language of LANGUAGES) {
       expect(numbersOf(RULES_EXTRA[language])).toEqual([
         '13.1', '13.2', '13.3', '13.4',
         '14.1', '14.2', '14.3', '14.4', '14.5', '14.6', '14.7',
         '15.1', '15.2', '15.3', '15.4',
+        '16.1', '16.2', '16.3', '16.4', '16.5',
       ]);
     }
   });
@@ -145,11 +146,29 @@ describe('rules: new clauses 13 to 15 in six languages', () => {
     expect(shape(RULES_EXTRA[language])).toEqual(shape(RULES_EXTRA.en));
   });
 
-  it('exposes the three stable anchors', () => {
-    expect(RULES_EXTRA_SECTION_IDS).toEqual(['refunds', 'media-release', 'consent']);
+  it('exposes the four stable anchors', () => {
+    expect(RULES_EXTRA_SECTION_IDS).toEqual(['refunds', 'media-release', 'consent', 'loyalty']);
     for (const language of LANGUAGES) {
-      expect(RULES_EXTRA[language].sections.map((section) => section.id)).toEqual(['refunds', 'media-release', 'consent']);
+      expect(RULES_EXTRA[language].sections.map((section) => section.id)).toEqual([
+        'refunds', 'media-release', 'consent', 'loyalty',
+      ]);
     }
+  });
+
+  it.each(LANGUAGES)('links clause 16.1 to /crew-club and covers Crew Club & Wingman rules in %s', (language) => {
+    const c1 = allClauses(RULES_EXTRA[language]).find((candidate) => candidate.number === '16.1');
+    expect(c1?.action?.href).toBe('/crew-club');
+    expect(c1?.action?.label.trim()).not.toBe('');
+    expect(clauseText(RULES_EXTRA[language], '16.1')).toContain('24');
+    expect(clauseText(RULES_EXTRA[language], '16.1')).toContain('90');
+    expect(clauseText(RULES_EXTRA[language], '16.2')).toContain('8.1');
+    const c3 = clauseText(RULES_EXTRA[language], '16.3');
+    for (const figure of ['25', '30', '50', '100', '200', '300', '450']) expect(c3).toContain(figure);
+    const c4 = clauseText(RULES_EXTRA[language], '16.4');
+    for (const figure of ['50', '60', '24', '100', '10']) expect(c4).toContain(figure);
+    const c5 = clauseText(RULES_EXTRA[language], '16.5');
+    expect(c5).toContain('/rules#loyalty');
+    expect(c5).toContain('/crew-club');
   });
 
   it.each(LANGUAGES)('links clause 13.1 to the unlisted refund form in %s', (language) => {
@@ -188,6 +207,7 @@ describe('rules: new clauses 13 to 15 in six languages', () => {
     const extra = allClauses(RULES_EXTRA.en);
     expect(extra.filter((clause) => clause.added).map((clause) => clause.number)).toEqual([
       '13.1', '13.2', '13.3', '13.4', '14.7', '15.1', '15.2', '15.3', '15.4',
+      '16.1', '16.2', '16.3', '16.4', '16.5',
     ]);
     expect(extra.filter((clause) => clause.needsLegalReview).map((clause) => clause.number)).toEqual([
       '13.4', '14.7', '15.2', '15.3', '15.4',
@@ -203,9 +223,9 @@ describe('headings and anchors', () => {
     }
   });
 
-  it('numbers the rules sections 1 to 15 plus an unnumbered appendix', () => {
+  it('numbers the rules sections 1 to 16 plus an unnumbered appendix', () => {
     expect(RULES_SECTIONS.map((section) => section.number)).toEqual([
-      '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '',
+      '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '',
     ]);
   });
 
@@ -215,7 +235,7 @@ describe('headings and anchors', () => {
       ...RULES_EXTRA.he.sections.map((section) => section.id),
     ]);
     expect([...rendered].sort()).toEqual(RULES_SECTIONS.map((section) => section.id).sort());
-    for (const path of [LEGAL_PATHS.refunds, LEGAL_PATHS.mediaRelease, LEGAL_PATHS.consent]) {
+    for (const path of [LEGAL_PATHS.refunds, LEGAL_PATHS.mediaRelease, LEGAL_PATHS.consent, LEGAL_PATHS.loyalty]) {
       expect(rendered.has(path.split('#')[1])).toBe(true);
     }
   });

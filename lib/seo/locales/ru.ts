@@ -60,6 +60,17 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
       'акции Sim Dream Тель-Авив',
     ],
   },
+  crewClub: {
+    title: 'SimDream Crew Club | Программа лояльности, ранги и рефералы | Тель-Авив',
+    description:
+      'Клуб пилотов Sim Dream в Тель-Авиве: копите бессрочные Flight Credits (1 мин = ₪1), повышайте статус среди 4 рангов с бонусом 2× в течение 90 дней и приглашайте друзей (промокод ₪50 другу и подарочная карта ₪100 вам).',
+    keywords: [
+      ...COMMON_RU_KEYWORDS,
+      'SimDream Crew Club',
+      'программа лояльности авиасимулятор Тель-Авив',
+      'реферальная программа Sim Dream',
+    ],
+  },
   blog: {
     title: 'Бортовой журнал | Статьи о Boeing 737 и авиации | Sim Dream Израиль',
     description:

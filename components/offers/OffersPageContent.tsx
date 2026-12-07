@@ -5,6 +5,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { OFFERS_COPY } from '@/lib/offers/offers-copy';
 import type { BirthdayExample, DaytimePromotion } from '@/lib/offers/offers-data';
 import { BirthdaySection } from './BirthdaySection';
+import { CrewClubBanner } from './CrewClubBanner';
 import { FinePrintSection } from './FinePrintSection';
 import { MoreOffersSection } from './MoreOffersSection';
 import { OffersHero } from './OffersHero';
@@ -36,6 +37,7 @@ export function OffersPageContent({
     <div className="flex-1 w-full min-w-0 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
       <OffersHero copy={copy} />
       <BirthdaySection copy={copy} language={language} enforceable={enforceable} example={birthdayExample} />
+      <CrewClubBanner language={language} />
       <MoreOffersSection
         copy={copy}
         daytimePromo={daytimePromo}

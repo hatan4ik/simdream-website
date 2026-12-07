@@ -927,4 +927,24 @@ describe('evaluateDailyEfficiency', () => {
     expect(report.actualRevenueIls).toBe(690);
     expect(report.bookedMinutes).toBe(150);
   });
+
+  it('derives duration from endTime when durationMinutes is 0 and flags an unfillable trailing tail', () => {
+    const date = WEEKDAY_DATES.wednesday;
+    const booking = {
+      ...makeBooking({ bookingDate: date, startTime: '22:15', durationMinutes: 60 }),
+      durationMinutes: 0,
+      endTime: '23:15',
+    };
+    const report = evaluateDailyEfficiency(date, [booking]);
+    expect(report.bookedMinutes).toBe(75);
+    expect(report.orphanGapMinutes).toBe(30);
+    expect(report.gapAlerts).toContainEqual(
+      expect.objectContaining({
+        gapStart: '23:30',
+        gapEnd: '24:00',
+        gapMinutes: 30,
+        violatingBookingId: booking.id,
+      })
+    );
+  });
 });

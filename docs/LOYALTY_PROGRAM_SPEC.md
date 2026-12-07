@@ -1,6 +1,6 @@
 # SimDream Loyalty & Referral Program Specification ("SimDream Crew Club")
 
-> **Status:** Approved Design Specification (Rev 2, 2026-12-05) — **Docs-only; zero runtime loyalty code implemented yet.**
+> **Status:** Approved Design Specification (Rev 3, 2026-12-07) — **Public `/crew-club` guide, website placement surfaces, and `/rules#loyalty` (Clause 16) are live; live Wix Loyalty V2 backend activation is gated fail-closed behind `WIX_LOYALTY_ENABLED=true`.**
 > **Authoritative backend target:** Wix Loyalty V2 + Wix Coupons V2 + Wix Gift Cards V1 (SimDream-Staging first; never writes to the live Editor site).
 > **Wix Terminology Contract:** **Voucher / PromoCode** = **Wix Coupon** (discount code; enforces No Double Discounts, never expires). **Gift Card** = **Wix Gift Card** (stored NIS cash tender; immutable `initialValue`, stacks in Wix Cart V2, 5-year statutory minimum under Israeli law §14ח — configured with no expiry).
 > **Supersedes:** Unimplemented passive 5%/7%/10% returning-customer discount draft in `docs/Checkout-Awareness.md`.
@@ -156,7 +156,28 @@ flowchart LR
 
 ---
 
-## 7. Phased Implementation Plan
+## 7. Website Placement Map & Activation Gate
+
+### Owner-Approved Website Placement Map
+
+| Surface | Route / Slot | Scope & Constraints |
+| :--- | :--- | :--- |
+| **Dedicated Program Guide** | `/crew-club` | Full 7-language (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) public Crew Club page covering Flight Credits (`1 Flight Minute = ₪1`), Crew Rank tiers, 90-Day `2×` Currency Bonus, 3 burn paths, Wingman Referral flow, and FAQ. |
+| **Navigation & Footer** | `Experiences` flyout + phone drawer + footer | Discoverable entry to `/crew-club` with **0 new top-level desktop header triggers** (preserves single-row header geometry across all 7 locales). |
+| **Offers Hub** | `/offers` | Featured Crew Club banner positioning Flight Credits under the strict **No Double Discounts** ("One offer per booking") rule. |
+| **Home Page** | `/` (below `HomeFeaturedPackages`) | Compact single-row Crew Club callout strip linking to `/crew-club` (no clutter, preserves home route gate hierarchy). |
+| **Member Flight Deck** | `/dashboard` | Authenticated Crew Club balance, Crew Rank progress, referral link/status, and 1:1 settled-credit-to-PromoCode conversion panel (active when backend flag is enabled). |
+| **Checkout Flow** | `/book` | 1-click Flight Credit redeem toggle at checkout respecting 30% peak / 50% off-peak caps and strict single-winner No Double Discounts (active when backend flag is enabled). |
+| **Post-Booking Guest Prompt** | `/book/success` | Non-intrusive prompt inviting guest bookers to activate their Wix Site Member account to view and redeem earned Flight Credits in `/dashboard`. |
+| **Binding Legal Terms** | `/rules#loyalty` (**Clause 16**) | Binding 7-language Crew Club & Wingman Referral terms (`16.1`–`16.5`, added strictly after Clause 15 `#consent` without renumbering Clauses `1–15`). |
+
+### Fail-Closed Backend Feature Flag (`WIX_LOYALTY_ENABLED=true`)
+- Live Wix Loyalty V2 backend operations (account lookups, checkout point holds, `ORDER_PAID` earn settlement, 1:1 Wix Coupon conversion, and automated referral Gift Card minting) are **fail-closed** behind `WIX_LOYALTY_ENABLED=true`.
+- When `WIX_LOYALTY_ENABLED` is unset or any value other than `'true'`, the public `/crew-club` guide, placement surfaces, and `/rules#loyalty` remain live while all live Wix Loyalty V2 API calls and point mutations stay disabled with zero impact on checkout or existing booking flows.
+
+---
+
+## 8. Phased Implementation Plan
 
 | Phase | Scope | Exit Gate |
 | :--- | :--- | :--- |
@@ -167,10 +188,10 @@ flowchart LR
 
 ---
 
-## 8. Security, Legal & Quality Gates (Before Any Phase Ships)
+## 9. Security, Legal & Quality Gates (Before Any Phase Ships)
 
 - **Zero Client Authority:** Browser never submits point earn amounts, multipliers, rank tiers, or discounted prices; all calculations run server-side and in Wix Loyalty V2.
 - **Rate Limiting & Privacy:** Loyalty balance/claim/referral endpoints enforce isolated per-scope rate limits (`lib/security/rate-limit.ts`), same-origin checks, `Cache-Control: private, no-store`, and never leak another member's balance or referral status.
-- **Brand Voice & Copy Registers (7 Languages):** Marketing copy (`/offers`, `/dashboard`) and the Phase 4 launch email use warm, plain-spoken, 5-step aviation copy (`60 min → ₪60`, `90-Day Currency Bonus (2×)`, `48-Hour Priority Access`, `One offer per booking`, `Flight Credits never expire`) — avoiding toy/arcade metaphors and untranslatable idioms while keeping `<bdi dir="ltr">` isolation on all numbers.
-- **Terms Update Required Before Phase 1 Launch:** Add a dedicated Loyalty & Referral clause in `/rules` (preserving existing clause numbers `1–15` per `AGENTS.md` §10) covering non-cash status of Flight Credits, **no expiration dates**, No Double Discounts (cross-referencing clause 8.1), Wix Coupon vs. Referral Gift Card rules, and referral anti-abuse revocation.
+- **Brand Voice & Copy Registers (7 Languages):** Marketing copy (`/crew-club`, `/offers`, `/dashboard`) and the Phase 4 launch email use warm, plain-spoken, 5-step aviation copy (`60 min → ₪60`, `90-Day Currency Bonus (2×)`, `48-Hour Priority Access`, `One offer per booking`, `Flight Credits never expire`) — avoiding toy/arcade metaphors and untranslatable idioms while keeping `<bdi dir="ltr">` isolation on all numbers.
+- **Binding Terms Published (`/rules#loyalty`, Clause 16):** Dedicated Loyalty & Referral clause `16.1`–`16.5` in `/rules#loyalty` across all 7 languages (preserving existing clause numbers `1–15` per `AGENTS.md` §10) covers non-cash status of Flight Credits, **no expiration dates**, No Double Discounts (cross-referencing clause 8.1), direct redemption caps & 1:1 Wix Coupon conversion vs. Referral Gift Card rules, cancellations/refunds, and referral anti-abuse revocation.
 - **CI Gates:** `npm run lint`, `npm run test:quick`, `npm run build`, `npm run docs:verify`, `npm run wix:build` (<14 MiB), and staging Booking QA verification.

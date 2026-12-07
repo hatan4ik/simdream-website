@@ -14,6 +14,7 @@ export type SeoPageKey =
   | 'experiences'
   | 'subscriptions'
   | 'offers'
+  | 'crewClub'
   | 'blog'
   | 'about'
   | 'pro'

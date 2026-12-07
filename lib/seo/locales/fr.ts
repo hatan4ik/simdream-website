@@ -60,6 +60,17 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
       'offres Sim Dream Tel-Aviv',
     ],
   },
+  crewClub: {
+    title: 'SimDream Crew Club | Crédits de vol, rangs d’équipage et parrainage | Tel-Aviv',
+    description:
+      'Rejoignez le SimDream Crew Club à Tel-Aviv : cumulez des crédits de vol sans expiration (1 min = ₪1), progressez sur 4 rangs avec bonus 2× sous 90 jours et parrainez un proche (code promo ₪50 pour l’ami, carte cadeau ₪100 pour vous).',
+    keywords: [
+      ...COMMON_FR_KEYWORDS,
+      'SimDream Crew Club',
+      'programme fidélité simulateur de vol Tel-Aviv',
+      'parrainage Wingman Sim Dream',
+    ],
+  },
   blog: {
     title: 'Journal de bord | Guides Boeing 737 et aviation | Sim Dream Israël',
     description:

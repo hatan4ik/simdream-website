@@ -1,0 +1,207 @@
+/**
+ * SimDream Crew Club — authoritative pure loyalty & referral rules.
+ *
+ * Source of truth: `docs/LOYALTY_PROGRAM_SPEC.md` (Rev 2, owner-approved).
+ * Zero I/O, client-safe, deterministic. All checkout/server settlement enforces
+ * these exact constants and bounds server-side.
+ */
+
+export const FLIGHT_CREDIT_PER_MINUTE_ILS = 1;
+export const CURRENCY_BONUS_DAYS = 90;
+export const CURRENCY_BONUS_MULTIPLIER = 2;
+export const RANK_ROLLING_MONTHS = 24;
+
+export const REDEEM_MIN_ILS = 25;
+export const REDEEM_CAP_PEAK_PERCENT = 30;
+export const REDEEM_CAP_OFFPEAK_PERCENT = 50;
+
+export const PROMOCODE_CONVERSION_TIERS = [100, 200, 300] as const;
+export const PROMOCODE_MIN_ORDER_ILS = 450;
+
+export const WINGMAN_FRIEND_PROMO_ILS = 50;
+export const WINGMAN_REFERRER_GIFTCARD_ILS = 100;
+export const WINGMAN_REFERRAL_MIN_DURATION_MINUTES = 60;
+export const WINGMAN_SETTLEMENT_DELAY_HOURS = 24;
+export const WINGMAN_ANNUAL_CAP = 10;
+
+export const WELCOME_JUMPSEAT_MIN_ORDER_ILS = 690;
+
+export type CrewRankId = 'cadet' | 'first_officer' | 'captain' | 'fleet_captain';
+
+export interface CrewRankSpec {
+  id: CrewRankId;
+  minFlights24m: number;
+  minSpendIls24m: number;
+  multiplier: number;
+  trackShortcut: 'five_pack' | 'ten_pack' | null;
+  annualOffPeakUpgrades: number;
+  earlyAccessHours: number;
+}
+
+export const CREW_RANKS: readonly CrewRankSpec[] = [
+  {
+    id: 'cadet',
+    minFlights24m: 0,
+    minSpendIls24m: 0,
+    multiplier: 1.0,
+    trackShortcut: null,
+    annualOffPeakUpgrades: 0,
+    earlyAccessHours: 0,
+  },
+  {
+    id: 'first_officer',
+    minFlights24m: 2,
+    minSpendIls24m: 1500,
+    multiplier: 1.25,
+    trackShortcut: null,
+    annualOffPeakUpgrades: 0,
+    earlyAccessHours: 0,
+  },
+  {
+    id: 'captain',
+    minFlights24m: 4,
+    minSpendIls24m: 3500,
+    multiplier: 1.5,
+    trackShortcut: 'five_pack',
+    annualOffPeakUpgrades: 1,
+    earlyAccessHours: 0,
+  },
+  {
+    id: 'fleet_captain',
+    minFlights24m: 7,
+    minSpendIls24m: 6000,
+    multiplier: 1.5,
+    trackShortcut: 'ten_pack',
+    annualOffPeakUpgrades: 2,
+    earlyAccessHours: 48,
+  },
+] as const;
+
+export type OffPeakUpgradeId = 'extra_jumpseat' | 'offpeak_plus_30m' | 'offpeak_module';
+
+export interface OffPeakUpgradeSpec {
+  id: OffPeakUpgradeId;
+  creditsCostIls: number;
+  retailValueMinIls: number;
+  retailValueMaxIls: number;
+  offPeakOnly: boolean;
+}
+
+export const OFFPEAK_UPGRADES: readonly OffPeakUpgradeSpec[] = [
+  {
+    id: 'extra_jumpseat',
+    creditsCostIls: 60,
+    retailValueMinIls: 90,
+    retailValueMaxIls: 90,
+    offPeakOnly: false,
+  },
+  {
+    id: 'offpeak_plus_30m',
+    creditsCostIls: 110,
+    retailValueMinIls: 160,
+    retailValueMaxIls: 160,
+    offPeakOnly: true,
+  },
+  {
+    id: 'offpeak_module',
+    creditsCostIls: 140,
+    retailValueMinIls: 200,
+    retailValueMaxIls: 250,
+    offPeakOnly: true,
+  },
+] as const;
+
+/**
+ * Single-flight packages eligible for earning and redeeming Flight Credits.
+ * Fail-closed allow-list: excludes `pkg-promo-45`, `pkg-corporate-crm`,
+ * Flight Tracks, Gift Cards, and Vouchers (strict No Double Discounts).
+ */
+export const ELIGIBLE_LOYALTY_PACKAGE_IDS: ReadonlySet<string> = new Set([
+  'pkg-discovery-30',
+  'pkg-captain-60',
+  'pkg-ultimate-90',
+  'pkg-grand-120',
+  'pkg-fear-of-flying-90',
+  'pkg-pro-60',
+  'pkg-pro-90',
+  'pkg-assessment-prep-120',
+]);
+
+export function isEligibleLoyaltyPackage(packageId: string): boolean {
+  return ELIGIBLE_LOYALTY_PACKAGE_IDS.has(packageId);
+}
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export interface CrewRankInput {
+  qualifyingFlights24m: number;
+  qualifyingSpendIls24m: number;
+  hasFivePackTrack?: boolean;
+  hasTenPackTrack?: boolean;
+}
+
+export function resolveCrewRank(input: CrewRankInput): CrewRankSpec {
+  const flights = Number.isFinite(input.qualifyingFlights24m) ? Math.max(0, input.qualifyingFlights24m) : 0;
+  const spend = Number.isFinite(input.qualifyingSpendIls24m) ? Math.max(0, input.qualifyingSpendIls24m) : 0;
+
+  if (flights >= 7 || spend >= 6000 || Boolean(input.hasTenPackTrack)) {
+    return CREW_RANKS[3];
+  }
+  if (flights >= 4 || spend >= 3500 || Boolean(input.hasFivePackTrack)) {
+    return CREW_RANKS[2];
+  }
+  if (flights >= 2 || spend >= 1500) {
+    return CREW_RANKS[1];
+  }
+  return CREW_RANKS[0];
+}
+
+export function isWithinCurrencyWindow(lastCompletedFlightAt: Date | null, now: Date): boolean {
+  if (!lastCompletedFlightAt) return false;
+  const lastMs = lastCompletedFlightAt.getTime();
+  const nowMs = now.getTime();
+  if (!Number.isFinite(lastMs) || !Number.isFinite(nowMs)) return false;
+  const elapsedMs = nowMs - lastMs;
+  return elapsedMs >= 0 && elapsedMs <= CURRENCY_BONUS_DAYS * MS_PER_DAY;
+}
+
+export interface FlightCreditsEarnInput {
+  packageId: string;
+  paidDurationMinutes: number;
+  rankId: CrewRankId;
+  withinCurrencyWindow: boolean;
+  hasAnyDiscountApplied: boolean;
+}
+
+export function calculateFlightCreditsEarn(input: FlightCreditsEarnInput): number {
+  if (input.hasAnyDiscountApplied) return 0;
+  if (!isEligibleLoyaltyPackage(input.packageId)) return 0;
+  if (!Number.isFinite(input.paidDurationMinutes) || input.paidDurationMinutes <= 0) return 0;
+
+  const rank = CREW_RANKS.find((candidate) => candidate.id === input.rankId) ?? CREW_RANKS[0];
+  const rawMultiplier = input.withinCurrencyWindow ? CURRENCY_BONUS_MULTIPLIER : rank.multiplier;
+  const effectiveMultiplier = Math.min(CURRENCY_BONUS_MULTIPLIER, rawMultiplier);
+
+  return Math.round(input.paidDurationMinutes * FLIGHT_CREDIT_PER_MINUTE_ILS * effectiveMultiplier);
+}
+
+export interface MaxRedeemableInput {
+  subtotalIls: number;
+  availableBalanceIls: number;
+  isOffPeak: boolean;
+  packageId: string;
+  hasOtherOfferApplied: boolean;
+}
+
+export function calculateMaxRedeemableIls(input: MaxRedeemableInput): number {
+  if (input.hasOtherOfferApplied) return 0;
+  if (!isEligibleLoyaltyPackage(input.packageId)) return 0;
+  if (!Number.isFinite(input.subtotalIls) || input.subtotalIls <= 0) return 0;
+  if (!Number.isFinite(input.availableBalanceIls) || input.availableBalanceIls <= 0) return 0;
+
+  const capPercent = input.isOffPeak ? REDEEM_CAP_OFFPEAK_PERCENT : REDEEM_CAP_PEAK_PERCENT;
+  const orderCapIls = Math.floor((input.subtotalIls * capPercent) / 100);
+  const maxWholeIls = Math.floor(Math.min(input.availableBalanceIls, orderCapIls));
+
+  return maxWholeIls >= REDEEM_MIN_ILS ? maxWholeIls : 0;
+}

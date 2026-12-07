@@ -98,6 +98,7 @@ export const OG_IMAGE_BY_PAGE: Record<SeoPageKey, OgImageSpec> = {
   experiences: COCKPIT_ALPINE_IMAGE,
   subscriptions: COCKPIT_MENTORSHIP_IMAGE,
   offers: COCKPIT_ALPINE_IMAGE,
+  crewClub: COCKPIT_MENTORSHIP_IMAGE,
   blog: COCKPIT_ALPINE_IMAGE,
   about: COCKPIT_MENTORSHIP_IMAGE,
   pro: COCKPIT_ALPINE_IMAGE,

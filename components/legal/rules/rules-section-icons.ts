@@ -1,6 +1,7 @@
 import {
   Accessibility,
   AlertTriangle,
+  Award,
   Camera,
   CheckSquare,
   Clock,
@@ -35,5 +36,6 @@ export const RULES_SECTION_ICONS: Record<RulesSectionId, LucideIcon> = {
   refunds: RotateCcw,
   'media-release': Camera,
   consent: CheckSquare,
+  loyalty: Award,
   'privacy-appendix': Lock,
 };

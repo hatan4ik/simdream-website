@@ -24,19 +24,24 @@ const privacyHtml = (language: LegalLanguage) =>
 const textOf = (html: string) => html.replace(/<[^>]+>/g, ' ');
 
 describe('rules page rendering', () => {
-  it.each(LANGUAGES)('renders all sixteen sections with their anchors in %s', (language) => {
+  it.each(LANGUAGES)('renders all seventeen sections with their anchors in %s', (language) => {
     const html = rulesHtml(language);
     for (const { id } of RULES_SECTIONS) expect(html).toContain(`id="${id}"`);
     // Clause deep links: new clauses and the original ones that were dropped before.
-    for (const clauseId of ['clause-3-2', 'clause-4-6', 'clause-6-4', 'clause-7-8', 'clause-9-3', 'clause-13-1', 'clause-14-1', 'clause-15-2']) {
+    for (const clauseId of [
+      'clause-3-2', 'clause-4-6', 'clause-6-4', 'clause-7-8', 'clause-9-3',
+      'clause-13-1', 'clause-14-1', 'clause-15-2', 'clause-16-1', 'clause-16-5',
+    ]) {
       expect(html).toContain(`id="${clauseId}"`);
     }
   });
 
-  it.each(LANGUAGES)('renders the new clauses 13 to 15 in the page language %s and the refund form link', (language) => {
+  it.each(LANGUAGES)('renders the new clauses 13 to 16 in the page language %s and the refund and Crew Club links', (language) => {
     const html = rulesHtml(language);
     expect(html).toContain('href="/refund"');
     expect(html).toContain(RULES_EXTRA[language].sections[0].clauses[0].action!.label);
+    expect(html).toContain('href="/crew-club"');
+    expect(html).toContain(RULES_EXTRA[language].sections[3].clauses[0].action!.label);
     expect(html).toContain('data-button-variant="outline"');
     // Clause 14.1 text is present in the page language.
     const grant = RULES_EXTRA[language].sections[1].clauses[0].text;

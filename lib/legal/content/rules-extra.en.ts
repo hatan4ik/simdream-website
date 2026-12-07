@@ -8,9 +8,10 @@ import {
 import type { LegalBody } from '../types';
 
 /**
- * Rules clauses 13 to 15 in English. Clause 14 is a faithful translation of the owner's Hebrew
+ * Rules clauses 13 to 16 in English. Clause 14 is a faithful translation of the owner's Hebrew
  * "consent, release and waiver of rights" form for photo and video use (first person, as in the
- * original). NEEDS LEGAL REVIEW: the translation has not been checked by counsel.
+ * original). Clause 16 governs the SimDream Crew Club loyalty and Wingman referral program.
+ * NEEDS LEGAL REVIEW: the translation has not been checked by counsel.
  */
 const RULES_EXTRA_EN: LegalBody = {
   sections: [
@@ -115,6 +116,37 @@ const RULES_EXTRA_EN: LegalBody = {
           text: 'Ticking the consent at checkout constitutes agreement to clause 14 and takes the place of a signature on a separate consent form.',
           added: true,
           needsLegalReview: true,
+        },
+      ],
+    },
+    {
+      id: 'loyalty',
+      clauses: [
+        {
+          number: '16.1',
+          text: 'In the SimDream Crew Club, 1 flight minute = ₪1 in Flight Credits, credited upon completion of eligible full-price flights. Flight Credits are non-cash, non-withdrawable, and never expire; only Crew Rank 24-month rolling qualification windows and the 90-day 2× Currency Bonus use rolling time windows.',
+          action: { href: '/crew-club', label: 'Open SimDream Crew Club' },
+          added: true,
+        },
+        {
+          number: '16.2',
+          text: 'In accordance with the no-double-discounts rule in clause 8.1, only one offer applies per booking: Flight Credits cannot be earned or redeemed alongside Birthday discounts (10%/15%), PromoCodes (Wix Coupons), the 45-minute Daytime Special, Flight Tracks, Gift Card purchases, or corporate workshops.',
+          added: true,
+        },
+        {
+          number: '16.3',
+          text: 'Direct checkout redemption applies in whole shekels (minimum ₪25), capped at 30% of the order subtotal during peak hours or 50% during off-peak hours (Sun–Tue 10:00–18:00). Settled Flight Credits from completed flights may be converted 1:1 into single-use, transferable, never-expiring Wix Coupons (PromoCodes) in ₪100, ₪200, or ₪300 tiers (minimum order ₪450, non-stackable; never converted into cash Gift Cards).',
+          added: true,
+        },
+        {
+          number: '16.4',
+          text: 'Under the Wingman Referral program, a referred strictly-new pilot (verified across email, phone, and account) receives a ₪50 PromoCode toward their first paid flight of 60 minutes or longer. 24 hours after that flight completes without cancellation or refund, the referrer automatically receives a ₪100 never-expiring Wix Gift Card, up to 10 rewarded referrals per calendar year; self-referrals, duplicate accounts, or abuse result in revocation.',
+          added: true,
+        },
+        {
+          number: '16.5',
+          text: 'Cancelling or refunding a flight reverses unearned or earned Flight Credits from that order and restores any redeemed credits. SimDream may update program rules prospectively via /rules#loyalty and /crew-club without revoking already-settled balances.',
+          added: true,
         },
       ],
     },

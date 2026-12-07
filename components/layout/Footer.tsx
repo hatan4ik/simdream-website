@@ -12,6 +12,7 @@ import { FACILITY_INFO, formatFacilityStatusHeadline } from '@/lib/config/facili
 import { useLiveFacilityStatus } from '@/lib/config/use-live-facility-status';
 import { useClientValue } from '@/lib/ui/use-client-value';
 import { SOCIAL_CHANNELS } from './social-channels';
+import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
 import { ConsentSettingsLink } from '@/components/consent';
 import { useLocalizedInternalHref } from './navbar/use-localized-internal-href';
@@ -131,6 +132,11 @@ export function Footer() {
               <li>
                 <Link href={localHref('/offers')} className="hover:text-sky-400 transition-colors">
                   {getOffersNavLabel(language)}
+                </Link>
+              </li>
+              <li>
+                <Link href={localHref('/crew-club')} className="hover:text-sky-400 transition-colors">
+                  {getCrewClubNavLabel(language)}
                 </Link>
               </li>
               <li>

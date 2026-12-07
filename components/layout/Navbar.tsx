@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { stripLocalePrefix } from '@/lib/i18n/locale-routing';
+import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
 import {
   CompactNavActions,
@@ -36,7 +37,8 @@ export function Navbar() {
   const localHref = useLocalizedInternalHref();
   const menus = useNavbarMenus({ pathname: normalizedPathname, isRTL });
   const offersLabel = getOffersNavLabel(language);
-  const navigationGroups = buildNavigationGroups(t, offersLabel);
+  const crewClubLabel = getCrewClubNavLabel(language);
+  const navigationGroups = buildNavigationGroups(t, offersLabel, crewClubLabel);
 
   React.useEffect(() => {
     const header = document.querySelector<HTMLElement>('header[data-site-chrome]');
@@ -82,7 +84,7 @@ export function Navbar() {
 
       <DesktopNavPanel groups={navigationGroups} pathname={normalizedPathname} menu={menus.desktop} />
       <MobileNavigation
-        links={buildNavigationLinks(t, offersLabel)}
+        links={buildNavigationLinks(t, offersLabel, crewClubLabel)}
         aboutLinks={buildAboutLinks(t)}
         pathname={normalizedPathname}
         menu={menus.mobile}

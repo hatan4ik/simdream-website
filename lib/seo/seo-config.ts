@@ -29,6 +29,7 @@ export const PAGE_SEO_PATHS: Record<SeoPageKey, string> = {
   experiences: '/experiences',
   subscriptions: '/subscriptions',
   offers: '/offers',
+  crewClub: '/crew-club',
   blog: '/blog',
   about: '/about',
   pro: '/pro',
