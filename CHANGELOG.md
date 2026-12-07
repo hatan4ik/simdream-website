@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.50.1](https://github.com/hatan4ik/simdream-website/compare/v1.50.0...v1.50.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **reviews:** refresh Google rating to 5.0 (459 reviews) ([#501](https://github.com/hatan4ik/simdream-website/issues/501)) ([d542a79](https://github.com/hatan4ik/simdream-website/commit/d542a799f1655f9f5445568fd1b7972013bcba32))
+
 ## [1.50.0](https://github.com/hatan4ik/simdream-website/compare/v1.49.0...v1.50.0) (2026-12-07)
 
 
