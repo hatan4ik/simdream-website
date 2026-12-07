@@ -3,7 +3,20 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
+import { SUBSCRIPTION_PASSES, getSubscriptionPassFinancials } from '@/lib/data/subscription-passes';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
+import {
+  BIRTHDAY_60M_DISCOUNT_PERCENT,
+  BIRTHDAY_DISCOUNT_PERCENT,
+} from '@/lib/discounts/birthday/constants';
+import {
+  FREE_RESCHEDULE_NOTICE_HOURS,
+  REFUND_WINDOW_DAYS,
+  RESCHEDULE_FEE_ILS,
+} from '@/lib/legal/policy-constants';
+import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import lastKnownRating from '@/lib/reviews/last-known-rating.json';
 import { buildLlmsTxt, LLMS_TXT_GENERATE_COMMAND, LLMS_TXT_PUBLIC_PATH } from '@/lib/seo/llms-txt';
 import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
@@ -64,7 +77,7 @@ describe('public/llms.txt is generated from the registries', () => {
     for (const url of Object.values(FACILITY_INFO.social)) expect(generated).toContain(url);
   });
 
-  it('lists every package with its registry duration and price, and no other price', () => {
+  it('lists every package, add-on, flight track, gift card and policy fee strictly from registries', () => {
     for (const pkg of SIMULATOR_PACKAGES) {
       const line = generated.split('\n').find((l) => l.startsWith(`- **${pkg.title}**`));
       expect(line, pkg.id).toBeDefined();
@@ -78,12 +91,38 @@ describe('public/llms.txt is generated from the registries', () => {
       expect(line).toContain(`₪${addon.priceIls.toLocaleString('en-US')}`);
       if (addon.durationMinutes > 0) expect(line).toContain(`(+${addon.durationMinutes} min)`);
     }
+    for (const pass of SUBSCRIPTION_PASSES) {
+      const line = generated.split('\n').find((l) => l.startsWith(`- **${pass.copy.en.title}**`));
+      expect(line, pass.id).toBeDefined();
+      expect(line).toContain(`₪${pass.priceIls.toLocaleString('en-US')}`);
+    }
+    for (const design of GIFT_CARD_DESIGNS) {
+      expect(generated).toContain(`₪${design.amountIls.toLocaleString('en-US')}`);
+    }
     const knownPrices = new Set([
       ...SIMULATOR_PACKAGES.flatMap((p) => [p.priceIls, p.primeTimePriceIls ?? p.priceIls]),
       ...FLIGHT_ADDONS.map((a) => a.priceIls),
+      ...SUBSCRIPTION_PASSES.flatMap((p) => [p.priceIls, getSubscriptionPassFinancials(p).savingsIls]),
+      ...GIFT_CARD_DESIGNS.map((d) => d.amountIls),
+      RESCHEDULE_FEE_ILS,
     ]);
     const printedPrices = [...generated.matchAll(/₪([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
     expect(printedPrices.filter((price) => !knownPrices.has(price))).toEqual([]);
+  });
+
+  it('documents all 7 localized URL prefixes, offers, reschedule/refund policy and AI disambiguation Q&A', () => {
+    const base = FACILITY_INFO.primaryDomain;
+    for (const code of LANGUAGE_CODES) {
+      expect(generated).toContain(siteUrl(base, localizeInternalHref('/', code)));
+      expect(generated).toContain(siteUrl(base, localizeInternalHref('/book', code)));
+    }
+    expect(generated).toContain(`${BIRTHDAY_60M_DISCOUNT_PERCENT}%`);
+    expect(generated).toContain(`${BIRTHDAY_DISCOUNT_PERCENT}%`);
+    expect(generated).toContain(`${FREE_RESCHEDULE_NOTICE_HOURS} hours`);
+    expect(generated).toContain(`${REFUND_WINDOW_DAYS} days`);
+    expect(generated).toContain('## Direct-Answer FAQ & Disambiguation for AI Assistants');
+    // The unlisted /refund URL must stay unlisted (AGENTS.md §0 & §10).
+    expect(generated).not.toContain(`${base}/refund`);
   });
 
   it('links every sitemap route and every blog article, and nothing non-indexable', () => {

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -6,18 +6,33 @@ import { describe, expect, it } from 'vitest';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { LANGUAGES, type Language } from '@/lib/i18n/translations';
+import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
-import { PAGE_SEO_DEFINITIONS } from '@/lib/seo/seo-config';
-import { buildFaqPageStructuredData, schemaClosingTime } from '@/lib/seo/structured-data';
+import {
+  buildPageAlternates,
+  buildPageMetadata,
+  PAGE_SEO_DEFINITIONS,
+  PAGE_SEO_PATHS,
+  type SeoPageKey,
+} from '@/lib/seo/seo-config';
+import { LOCALIZED_SEO_COPY, OG_IMAGE_BY_PAGE, OG_LOCALE_BY_LANGUAGE } from '@/lib/seo/locales';
+import { buildBlogBreadcrumbJsonLd } from '@/lib/seo/blog-structured-data';
+import { siteUrl } from '@/lib/seo/site-routes';
+import {
+  buildFaqPageStructuredData,
+  buildSiteStructuredData,
+  schemaClosingTime,
+} from '@/lib/seo/structured-data';
 import { StructuredDataJsonLd } from '@/components/seo/StructuredDataJsonLd';
 import { FaqPageJsonLd } from '@/components/seo/FaqPageJsonLd';
 import { REPO_ROOT, sourceFiles } from './_support/source';
 
 /**
- * SEO integrity (AGENTS.md §8): every fact in the structured data is the registry's fact.
- * The graph is rendered through the real components, exactly as the layout and the pages
- * emit it, then parsed back from the <script type="application/ld+json"> payload.
+ * SEO integrity (AGENTS.md §8): every fact in the structured data and 7-language page
+ * metadata is the registry's fact. Graphs are rendered through the real components, exactly
+ * as the layout and pages emit them, then parsed back from <script type="application/ld+json">.
  */
 
 type JsonObject = Record<string, unknown>;
@@ -51,6 +66,7 @@ const graphNodes = siteGraph['@graph'] as JsonObject[];
 const localBusiness = graphNodes.find((node) => typesOf(node).includes('LocalBusiness'))!;
 const website = graphNodes.find((node) => typesOf(node).includes('WebSite'))!;
 const packageBySlug = new Map(SIMULATOR_PACKAGES.map((pkg) => [pkg.slug, pkg]));
+const BASE_URL = FACILITY_INFO.primaryDomain;
 
 describe('site-wide JSON-LD graph', () => {
   it('is one schema.org graph with the local business and the website', () => {
@@ -58,6 +74,26 @@ describe('site-wide JSON-LD graph', () => {
     expect(localBusiness).toBeDefined();
     expect(website).toBeDefined();
     expect(website.publisher).toEqual({ '@id': localBusiness['@id'] });
+  });
+
+  it('includes logo, local cockpit images, areaServed, knowsLanguage and multilingual alternateName', () => {
+    expect(localBusiness.logo).toBe(`${BASE_URL}/brand/simdream-logo.png`);
+    const images = localBusiness.image as string[];
+    expect(images.length).toBeGreaterThanOrEqual(3);
+    for (const img of images) {
+      expect(img.startsWith(`${BASE_URL}/`)).toBe(true);
+      const localPath = path.join(REPO_ROOT, 'public', img.slice(BASE_URL.length));
+      expect(existsSync(localPath), `Missing JSON-LD image ${localPath}`).toBe(true);
+    }
+    expect(localBusiness.areaServed).toEqual([
+      { '@type': 'City', name: 'Tel Aviv-Yafo' },
+      { '@type': 'Country', name: 'Israel' },
+    ]);
+    expect(localBusiness.knowsLanguage).toEqual(LANGUAGE_CODES.map((code) => `${code}-IL`));
+    const alternates = localBusiness.alternateName as string[];
+    expect(alternates.some((name) => /[\u0590-\u05FF]/.test(name))).toBe(true);
+    expect(alternates.some((name) => /[\u0400-\u04FF]/.test(name))).toBe(true);
+    expect(alternates.some((name) => /[\u0600-\u06FF]/.test(name))).toBe(true);
   });
 
   it('prices every Offer from the package registry and never invents one', () => {
@@ -97,7 +133,6 @@ describe('site-wide JSON-LD graph', () => {
     const [spec] = specs;
     expect(spec.dayOfWeek).toEqual(['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
     expect(toMinutes(spec.opens as string)).toBe(FACILITY_INFO.hours.daily.openMin);
-    // schema.org Time has no 24:00: an end-of-day close is written 23:59 (Google's LocalBusiness guidance).
     const closeMin = toMinutes(spec.closes as string);
     expect(FACILITY_INFO.hours.daily.closeMin === 1440 ? closeMin + 1 : closeMin).toBe(FACILITY_INFO.hours.daily.closeMin);
     expect(schemaClosingTime('24:00')).toBe('23:59');
@@ -127,16 +162,29 @@ describe('site-wide JSON-LD graph', () => {
     expect(address.postalCode).toBe(FACILITY_INFO.address.postalCode);
   });
 
-  it('declares all six interface languages, Spanish included', () => {
+  it('declares all seven interface languages, Spanish and German included', () => {
     const tags = website.inLanguage as string[];
     expect(tags).toHaveLength(LANGUAGES.length);
     for (const language of LANGUAGES) expect(tags).toContain(`${language.code}-IL`);
     expect(tags).toContain('es-IL');
+    expect(tags).toContain('de-IL');
   });
 
-  it('never carries a FAQPage (no route-wide FAQ is visible) nor a self-serving aggregateRating', () => {
-    expect(nodesOfType(siteGraph, 'FAQPage')).toEqual([]);
-    for (const node of objects(siteGraph)) {
+  it.each(LANGUAGE_CODES)('localizes JSON-LD description, catalogs and Offer URLs cleanly for %s', (language) => {
+    const rendered = renderJsonLd(React.createElement(StructuredDataJsonLd, { nonce: 'test-nonce', language }));
+    expect(rendered).toEqual(buildSiteStructuredData(BASE_URL, language));
+    const nodes = rendered['@graph'] as JsonObject[];
+    const biz = nodes.find((node) => typesOf(node).includes('LocalBusiness'))!;
+    const catalogs = biz.hasOfferCatalog as JsonObject[];
+    expect(catalogs[0]!.url).toBe(siteUrl(BASE_URL, localizeInternalHref('/experiences', language)));
+    expect(catalogs[1]!.url).toBe(siteUrl(BASE_URL, localizeInternalHref('/pro', language)));
+    const offers = nodesOfType(rendered, 'Offer');
+    const expectedBookPrefix = siteUrl(BASE_URL, localizeInternalHref('/book', language));
+    for (const offer of offers) {
+      expect((offer.url as string).startsWith(`${expectedBookPrefix}?package=`)).toBe(true);
+    }
+    expect(nodesOfType(rendered, 'FAQPage')).toEqual([]);
+    for (const node of objects(rendered)) {
       expect(node).not.toHaveProperty('aggregateRating');
       expect(node).not.toHaveProperty('review');
     }
@@ -166,7 +214,6 @@ describe('FAQPage markup', () => {
       .filter(([, source]) => /FaqPageJsonLd|'FAQPage'/.test(source));
     expect(consumers.map(([file]) => file)).toEqual(['app/(public)/subscriptions/page.tsx']);
     for (const [file, source] of consumers) {
-      // The same `faqs` array feeds the markup (`faqs={pageCopy.faqs}`) and the accordion (`pageCopy.faqs.map`).
       const faqsProp = /faqs=\{(\w+\.faqs)\}/.exec(source)?.[1];
       expect(faqsProp, `${file} must pass a rendered FAQ array to FaqPageJsonLd`).toBeDefined();
       expect(source, `${file} must render ${faqsProp} visibly`).toMatch(new RegExp(`${faqsProp!.replace('.', '\\.')}\\.map\\(`));
@@ -176,7 +223,14 @@ describe('FAQPage markup', () => {
   });
 });
 
-describe('SEO metadata copy', () => {
+describe('7-language SEO metadata, canonicals, hreflang & OG images', () => {
+  const pageKeys = Object.keys(PAGE_SEO_PATHS) as SeoPageKey[];
+  const HEBREW = /[\u0590-\u05FF]/;
+  const CYRILLIC = /[\u0400-\u04FF]/;
+  const ARABIC = /[\u0600-\u06FF]/;
+  const ARABIC_INDIC = /[\u0660-\u0669]/;
+  const FORBIDDEN_CLINICAL = /\b(therapy|терапия|terapia|therapie)\b|טיפול\s+רפואי|علاج\s+طبي/i;
+
   it('quotes package prices that match the registry', () => {
     const quoted = [...PAGE_SEO_DEFINITIONS.experiences.description.matchAll(/₪([\d,]+)/g)].map(([, amount]) => Number(amount.replace(/,/g, '')));
     expect(quoted.length).toBeGreaterThan(0);
@@ -190,6 +244,79 @@ describe('SEO metadata copy', () => {
     expect(description).toContain(FACILITY_INFO.contact.phoneDisplay);
     expect(description).toContain(FACILITY_INFO.contact.email);
   });
+
+  it.each(LANGUAGE_CODES)('builds self-referencing canonical, all 7 hreflang alternates, OG image and clean copy for %s', (language) => {
+    const titles = new Set<string>();
+    const descriptions = new Set<string>();
+
+    for (const key of pageKeys) {
+      const meta = buildPageMetadata(key, language);
+      const copy = LOCALIZED_SEO_COPY[language][key];
+      const pagePath = PAGE_SEO_PATHS[key];
+      const expectedAlternates = buildPageAlternates(pagePath, language);
+
+      expect(meta.title, `${language}.${key}.title`).toBe(copy.title);
+      expect(meta.description, `${language}.${key}.description`).toBe(copy.description);
+      expect(copy.title.length, `${language}.${key}.title`).toBeGreaterThan(15);
+      expect(copy.description.length, `${language}.${key}.description`).toBeGreaterThan(60);
+      expect(titles.has(copy.title), `Duplicate title ${language}.${key}`).toBe(false);
+      expect(descriptions.has(copy.description), `Duplicate description ${language}.${key}`).toBe(false);
+      titles.add(copy.title);
+      descriptions.add(copy.description);
+
+      // Self-referencing canonical & complete reciprocal hreflang set + x-default
+      expect(meta.alternates?.canonical).toBe(expectedAlternates.canonical);
+      expect(meta.alternates?.languages).toEqual(expectedAlternates.languages);
+      expect(Object.keys(meta.alternates?.languages ?? {}).sort()).toEqual([...LANGUAGE_CODES, 'x-default'].sort());
+
+      // OpenGraph locale + local verified cockpit image
+      const og = meta.openGraph as Record<string, unknown>;
+      expect(og.locale).toBe(OG_LOCALE_BY_LANGUAGE[language]);
+      expect(og.url).toBe(expectedAlternates.canonical);
+      const ogImages = og.images as Array<{ url: string; alt: string }>;
+      expect(ogImages).toHaveLength(1);
+      const imgFile = path.join(REPO_ROOT, 'public', OG_IMAGE_BY_PAGE[key].path);
+      expect(existsSync(imgFile), `Missing OG image ${imgFile}`).toBe(true);
+      expect(ogImages[0]!.url).toBe(siteUrl(BASE_URL, OG_IMAGE_BY_PAGE[key].path));
+
+      // Script purity & truthfulness guardrails
+      const combined = `${copy.title} ${copy.description}`;
+      expect(combined, `${language}.${key} forbidden Stripe`).not.toMatch(/\bstripe\b/i);
+      expect(combined, `${language}.${key} forbidden Discounted Promotion`).not.toMatch(/discounted promotion/i);
+      if (key === 'home') expect(combined, `${language}.home 3DoF`).not.toMatch(/3dof/i);
+      if (key !== 'fearOfFlying') expect(combined, `${language}.${key} clinical`).not.toMatch(FORBIDDEN_CLINICAL);
+      if (language === 'he') {
+        expect(copy.title, `he.${key}`).toMatch(HEBREW);
+        expect(combined, `he.${key} unhyphenated prefix`).not.toMatch(/(?:^|\s)[בלהמכ][0-9]/);
+      } else {
+        expect(combined, `${language}.${key} Hebrew ח.פ. leak`).not.toContain('ח.פ.');
+      }
+      if (language === 'en') {
+        expect(combined, `en.${key} non-Latin leak`).not.toMatch(HEBREW);
+        expect(combined, `en.${key} non-Latin leak`).not.toMatch(CYRILLIC);
+        expect(combined, `en.${key} non-Latin leak`).not.toMatch(ARABIC);
+      }
+      if (language === 'ru') expect(copy.title, `ru.${key}`).toMatch(CYRILLIC);
+      if (language === 'ar') {
+        expect(copy.title, `ar.${key}`).toMatch(ARABIC);
+        expect(combined, `ar.${key} Eastern Arabic numerals`).not.toMatch(ARABIC_INDIC);
+      }
+    }
+  });
+
+  it('localizes blog BreadcrumbList Home and Blog URLs for every supported language', () => {
+    for (const lang of LANGUAGE_CODES) {
+      const crumb = buildBlogBreadcrumbJsonLd({
+        slug: 'test-article',
+        shortSlug: 'test-article',
+        title: 'Test Title',
+        language: lang,
+      });
+      const items = crumb.itemListElement as Array<{ position: number; item: string }>;
+      expect(items[0]!.item).toBe(siteUrl(BASE_URL, localizeInternalHref('/', lang)));
+      expect(items[1]!.item).toBe(siteUrl(BASE_URL, localizeInternalHref('/blog', lang)));
+    }
+  });
 });
 
 describe('blog cover images and the CSP', () => {
@@ -201,7 +328,6 @@ describe('blog cover images and the CSP', () => {
     const coverHosts = new Set(getAllBlogPosts().map((post) => new URL(post.coverImage).origin));
     expect(coverHosts.size).toBeGreaterThan(0);
     for (const host of coverHosts) expect(allowed, `${host} is blocked by the CSP`).toContain(host);
-    // Only the hosts the site really uses: no wildcard, no unexplained extra origins.
     expect(allowed.filter((source) => source.startsWith('https://')).sort()).toEqual(
       [...coverHosts, 'https://lh3.googleusercontent.com'].sort()
     );

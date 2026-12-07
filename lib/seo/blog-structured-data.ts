@@ -2,6 +2,7 @@ import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getBlogAuthor } from '@/lib/data/blog-authors';
 import type { BlogPost } from '@/lib/data/blog-categories';
 import { isBlogSeoLang, type BlogSeoLang } from '@/lib/data/blog-short-slugs';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { blogPostPath, siteUrl } from './site-routes';
 
 /**
@@ -105,8 +106,8 @@ export function buildBlogBreadcrumbJsonLd(
   const inLanguage = BLOG_LANGUAGE_LOCALES[lang];
   const labels = BLOG_BREADCRUMB_LABELS[lang];
   const trail = [
-    { name: labels.home, item: siteUrl(BASE_URL, '/') },
-    { name: labels.blog, item: siteUrl(BASE_URL, '/blog') },
+    { name: labels.home, item: siteUrl(BASE_URL, localizeInternalHref('/', lang)) },
+    { name: labels.blog, item: siteUrl(BASE_URL, localizeInternalHref('/blog', lang)) },
     { name: post.title, item: blogPostCanonicalUrl(post) },
   ];
   return {

@@ -1,26 +1,20 @@
 import type { Metadata } from 'next';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { BIRTHDAY_DISCOUNT_PERCENT } from '@/lib/discounts/birthday/constants';
-import { formatWholeIls } from '@/lib/utils';
+import type { Language } from '@/lib/i18n/languages';
+import { DEFAULT_LANGUAGE, LANGUAGE_CODES } from '@/lib/i18n/language-preference';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import {
+  LOCALIZED_SEO_COPY,
+  OG_IMAGE_BY_PAGE,
+  OG_LOCALE_BY_LANGUAGE,
+  SITE_NAME_BY_LANGUAGE,
+  type SeoPageKey,
+} from './locales';
+import { siteUrl } from './site-routes';
 
-export type SeoPageKey =
-  | 'home'
-  | 'book'
-  | 'experiences'
-  | 'subscriptions'
-  | 'offers'
-  | 'about'
-  | 'pro'
-  | 'groundSchool'
-  | 'fearOfFlying'
-  | 'workshops'
-  | 'vouchers'
-  | 'contact'
-  | 'rules'
-  | 'privacy';
+export type { SeoPageKey };
 
-interface PageSeoDefinition {
+export interface PageSeoDefinition {
   path: string;
   title: string;
   description: string;
@@ -29,21 +23,23 @@ interface PageSeoDefinition {
 
 const BASE_URL = FACILITY_INFO.primaryDomain;
 
-/**
- * Prices and hours quoted in metadata come from the registries (AGENTS.md §8): a
- * description never repeats a number that `SIMULATOR_PACKAGES` or `FACILITY_INFO` owns.
- */
-const packageById = (id: string) => {
-  const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === id);
-  if (!pkg) throw new Error(`Unknown package ${id} in SEO copy`);
-  return pkg;
+export const PAGE_SEO_PATHS: Record<SeoPageKey, string> = {
+  home: '/',
+  book: '/book',
+  experiences: '/experiences',
+  subscriptions: '/subscriptions',
+  offers: '/offers',
+  blog: '/blog',
+  about: '/about',
+  pro: '/pro',
+  groundSchool: '/ground-school',
+  fearOfFlying: '/fear-of-flying',
+  workshops: '/workshops',
+  vouchers: '/vouchers',
+  contact: '/contact',
+  rules: '/rules',
+  privacy: '/privacy-policy',
 };
-const DISCOVERY_30 = packageById('pkg-discovery-30');
-const PROMO_45 = packageById('pkg-promo-45');
-const CAPTAIN_60 = packageById('pkg-captain-60');
-const ULTIMATE_90 = packageById('pkg-ultimate-90');
-const GRAND_120 = packageById('pkg-grand-120');
-const OPENING_HOURS = `Sun-Sat ${FACILITY_INFO.hours.daily.open}-${FACILITY_INFO.hours.daily.close}`;
 
 const COMMON_GEO_AND_BUSINESS_META: Record<string, string> = {
   'geo.region': 'IL-TA',
@@ -59,254 +55,85 @@ const COMMON_GEO_AND_BUSINESS_META: Record<string, string> = {
   'business:contact_data:website': BASE_URL,
 };
 
-const COMMON_KEYWORDS = [
-  'Sim Dream',
-  'Sim Dream Israel',
-  'simdream.co.il',
-  'Boeing 737 MAX flight simulator Tel Aviv',
-  'flight simulator Israel',
-  'סימולטור טיסה תל אביב',
-  'סימולטור בואינג 737',
-  'סים דרים תל אביב',
-  'גרשון שץ 36 תל אביב',
-  'Gershon Shatz 36 Tel Aviv',
-  'אטרקציות בתל אביב',
-  'מתנה מקורית בתל אביב',
-];
+/**
+ * Canonical English SEO definitions per page (backwards-compatible export for unit tests
+ * and callers inspecting paths or English descriptions). All 7 locales live in `LOCALIZED_SEO_COPY`.
+ */
+export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = Object.fromEntries(
+  (Object.keys(PAGE_SEO_PATHS) as SeoPageKey[]).map((key) => [
+    key,
+    {
+      path: PAGE_SEO_PATHS[key],
+      ...LOCALIZED_SEO_COPY.en[key],
+    },
+  ])
+) as Record<SeoPageKey, PageSeoDefinition>;
 
-export const PAGE_SEO_DEFINITIONS: Record<SeoPageKey, PageSeoDefinition> = {
-  home: {
-    path: '/',
-    title: 'Sim Dream Israel | Boeing 737 Flight Simulator Experience in Tel Aviv',
-    description:
-      'Take the Captain’s seat in a 1:1 scale Boeing 737 cockpit at Gershon Shatz 36, Tel Aviv (near Yehudit Light Rail & HaShalom Train). Guided by commercial pilots for ages 10+, first-time flyers, families, aviation lovers, unforgettable gifts, and fear-of-flying support.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'things to do in Tel Aviv',
-      'Boeing 737 cockpit experience',
-      'flight simulator gift voucher Israel',
-      'family experience Tel Aviv',
-    ],
-  },
-  book: {
-    path: '/book',
-    title: 'Book Your Flight Simulator Session Online | Sim Dream Tel Aviv',
-    description:
-      'Instant online booking for the Sim Dream Boeing 737 flight simulator in Tel Aviv (Gershon Shatz 36). Choose 30, 45, 60, 90, or 120-minute flights, add iconic world airport bundles, and get instant flight dispatch confirmation.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'book flight simulator Tel Aviv',
-      'הזמנת סימולטור טיסה',
-      'flight simulator prices Israel',
-      'Boeing 737 session booking',
-    ],
-  },
-  experiences: {
-    path: '/experiences',
-    title: 'Flight Simulator Packages, World Airport Bundles & Pricing | Sim Dream Tel Aviv',
-    description:
-      `Compare Boeing 737 flight simulator packages in Tel Aviv: ${DISCOVERY_30.durationMinutes}-min Discovery Flight (${formatWholeIls(DISCOVERY_30.priceIls)}), ` +
-      `${PROMO_45.durationMinutes}-min Daytime Flight (${formatWholeIls(PROMO_45.priceIls)}), ${CAPTAIN_60.durationMinutes}-min Captain’s Command (${formatWholeIls(CAPTAIN_60.priceIls)}), ` +
-      `${ULTIMATE_90.durationMinutes}-min Captains’ Challenge (${formatWholeIls(ULTIMATE_90.priceIls)}), ${GRAND_120.durationMinutes}-min Grand Captain’s Odyssey (${formatWholeIls(GRAND_120.priceIls)}), ` +
-      'calm fear-of-flying coaching, and global airport bundles.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'flight simulator packages Israel',
-      'חבילות סימולטור טיסה',
-      'fear of flying course Tel Aviv',
-      'חרדת טיסה טיפול בסימולטור',
-      'pilot assessment preparation Israel',
-    ],
-  },
-  subscriptions: {
-    path: '/subscriptions',
-    title: 'Boeing 737 Flight Subscriptions | Sim Dream Tel Aviv',
-    description:
-      'Build Boeing 737 confidence across 5 or 10 captain-led flights at Sim Dream Tel Aviv. Pay once, book each flight at your own pace, and save up to 30% against single flights.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'flight subscriptions Israel',
-      'flight simulator subscriptions Tel Aviv',
-      'מנויי טיסה סימולטור בואינג',
-      'מנוי טיסות סימולטור',
-      'captain flight training Tel Aviv',
-    ],
-  },
-  offers: {
-    path: '/offers',
-    title: 'Offers & Benefits | Birthday Discount, Flight Tracks & Gift Vouchers | Sim Dream Tel Aviv',
-    description:
-      `Sim Dream Tel Aviv offers in plain words: ${BIRTHDAY_DISCOUNT_PERCENT}% off a Boeing 737 flight in your birthday month, ` +
-      `the ${PROMO_45.durationMinutes}-minute Daytime Special flight (${formatWholeIls(PROMO_45.priceIls)}), flight track savings and gift vouchers. ` +
-      'What applies, when, and what cannot be combined.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'flight simulator offers Israel',
-      'birthday discount flight simulator Tel Aviv',
-      'הטבות סימולטור טיסה',
-      'הנחת יום הולדת סימולטור טיסה',
-      'מבצעים סימולטור טיסה',
-    ],
-  },
-  about: {
-    path: '/about',
-    title: 'About Sim Dream & How Your Boeing 737 Flight Works | Tel Aviv',
-    description:
-      'Discover Sim Dream Israel’s Boeing 737 experience in Tel Aviv: meet your pilot, choose a mission, take the Captain’s seat, fly an iconic approach, and share the moment with up to two cockpit guests.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'about Sim Dream Israel',
-      'how Boeing 737 simulator experience works',
-      'Boeing 737 cockpit experience Tel Aviv',
-      'simulator experience for families Tel Aviv',
-      'חוויה בסימולטור בואינג 737 תל אביב',
-    ],
-  },
-  pro: {
-    path: '/pro',
-    title: 'Professional Training & Airline Assessment Preparation | Sim Dream Tel Aviv',
-    description:
-      'Professional Boeing 737 MAX flight training for commercial pilots and airline applicants in Tel Aviv (Gershon Shatz 36). Airline Interview Prep 60, 90, and 120 PRO packages covering Raw Data manual flying, V1 Cut, Single-Engine ILS, and QRH procedures.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'airline interview prep 60 pro',
-      'airline interview prep 90 pro',
-      'airline interview prep 120 pro',
-      'professional flight training Tel Aviv',
-      'הדרכה מקצועית לטייסים',
-      'הכנה למבדקי חברות תעופה',
-    ],
-  },
-  groundSchool: {
-    path: '/ground-school',
-    title: 'FAA & EASA Ground School Theory and Oral Preparation | Sim Dream Tel Aviv',
-    description:
-      'Instructor-led FAA and EASA theory and oral-exam preparation from Tel Aviv: a monthly intensive with online, in-person and hybrid study options. Request cohort details and confirm the final schedule before enrollment.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'FAA ground school Israel',
-      'EASA theory preparation Israel',
-      'pilot oral exam preparation Tel Aviv',
-      'לימודי קרקע FAA ישראל',
-      'הכנה לתיאוריה EASA ישראל',
-    ],
-  },
-  fearOfFlying: {
-    path: '/fear-of-flying',
-    title: 'Fear of Flying Session with an Airline Captain | Sim Dream Tel Aviv',
-    description:
-      'A private, unhurried fear-of-flying session in a real Boeing 737 MAX cockpit at Gershon Shatz 36, Tel Aviv: a 15-minute conversation with an airline captain, then hands-on time at your own pace. One single package, a companion welcome. Aviation coaching, not medical treatment.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'fear of flying course Tel Aviv',
-      'aerophobia flight simulator Israel',
-      'flight anxiety session airline captain',
-      'חרדת טיסה',
-      'פחד מטיסות',
-      'סדנת חרדת טיסה תל אביב',
-    ],
-  },
-  workshops: {
-    path: '/workshops',
-    title: 'Corporate Aviation CRM & Executive Leadership Workshops | Sim Dream Tel Aviv',
-    description:
-      'High-impact corporate team-building and Crew Resource Management (CRM) executive workshops inside a Boeing 737 cockpit in Tel Aviv. Train decision-making, communication under pressure, and crisis leadership.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'corporate workshops Tel Aviv',
-      'Crew Resource Management workshop Israel',
-      'סדנאות מנהלים בתל אביב',
-      'יום גיבוש לעובדים סימולטור טיסה',
-      'executive leadership training Israel',
-    ],
-  },
-  vouchers: {
-    path: '/vouchers',
-    title: 'Flight Simulator Gift Vouchers & Present Packages | Sim Dream Tel Aviv',
-    description:
-      'Give the unforgettable gift of flying a Boeing 737 in Tel Aviv. Instant digital PDF gift vouchers for birthdays, bar/bat mitzvahs (ages 10+), anniversaries, and aviation enthusiasts.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'flight simulator gift card Israel',
-      'שובר מתנה סימולטור טיסה',
-      'מתנה ליום הולדת תל אביב',
-      'מתנה לבר מצווה חווית טיסה',
-    ],
-  },
-  contact: {
-    path: '/contact',
-    title: 'Location, Arrival Instructions & Opening Hours — Gershon Shatz 36 | Sim Dream Tel Aviv',
-    description:
-      `Visit Sim Dream at ${FACILITY_INFO.address.streetEn}, Tel Aviv-Yafo (a short walk from Yehudit Light Rail and HaShalom Train Station). ` +
-      `Live opening hours (${OPENING_HOURS}), parking info, phone ${FACILITY_INFO.contact.phoneDisplay} & email ${FACILITY_INFO.contact.email}.`,
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'Sim Dream address Tel Aviv',
-      'Gershon Shatz 36 parking',
-      'Yehudit light rail station to Sim Dream',
-      'HaShalom train station to Sim Dream',
-      FACILITY_INFO.contact.phoneDisplay,
-      FACILITY_INFO.contact.email,
-    ],
-  },
-  rules: {
-    path: '/rules',
-    title: 'Facility Rules, Terms & Conditions | Sim Dream LTD',
-    description:
-      'Official terms and conditions for Simulation Systems (Israel) Sim Dream LTD (C.N. 516651031) at Gershon Shatz 36, Tel Aviv. Booking age (18+), participant minimum age (10+, ages 10-15 with adult), 5-minute early arrival rule, voucher validity, and cancellation policy.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'Sim Dream rules',
-      'תקנון סים דרים',
-      'תנאי שימוש סימולטור טיסה',
-      'Simulation Systems Israel Sim Dream LTD 516651031',
-    ],
-  },
-  privacy: {
-    path: '/privacy-policy',
-    title: 'Privacy & Cookie Policy | Sim Dream LTD',
-    description:
-      'Official Privacy Policy and Cookie Disclosure for Simulation Systems (Israel) Sim Dream LTD (C.N. 516651031). Learn how we protect your booking data, PCI-DSS payment security, cookie preferences, and your privacy rights under Israeli law.',
-    keywords: [
-      ...COMMON_KEYWORDS,
-      'Sim Dream privacy policy',
-      'מדיניות פרטיות סים דרים',
-      'cookie policy simdream.co.il',
-    ],
-  },
-};
+/**
+ * Builds self-referencing canonical URL and complete 7-language `hreflang` alternates
+ * (`he` at root + `x-default`, and `/en`, `/ru`, `/fr`, `/ar`, `/es`, `/de` prefixes).
+ */
+export function buildPageAlternates(
+  path: string,
+  language: Language = DEFAULT_LANGUAGE,
+  baseUrl: string = BASE_URL
+): { canonical: string; languages: Record<string, string> } {
+  const canonical = siteUrl(baseUrl, localizeInternalHref(path, language));
+  const languages: Record<string, string> = {};
+  for (const code of LANGUAGE_CODES) {
+    languages[code] = siteUrl(baseUrl, localizeInternalHref(path, code));
+  }
+  languages['x-default'] = siteUrl(baseUrl, path);
+  return { canonical, languages };
+}
 
-export function buildPageMetadata(pageKey: SeoPageKey): Metadata {
-  const def = PAGE_SEO_DEFINITIONS[pageKey];
-  const canonicalUrl = `${BASE_URL}${def.path === '/' ? '' : def.path}`;
+export function buildPageMetadata(
+  pageKey: SeoPageKey,
+  language: Language = DEFAULT_LANGUAGE
+): Metadata {
+  const path = PAGE_SEO_PATHS[pageKey];
+  const localized = LOCALIZED_SEO_COPY[language]?.[pageKey] ?? LOCALIZED_SEO_COPY.he[pageKey];
+  const alternates = buildPageAlternates(path, language);
+  const ogImage = OG_IMAGE_BY_PAGE[pageKey];
+  const ogImageUrl = siteUrl(BASE_URL, ogImage.path);
+  const ogImageAlt = ogImage.alt[language] ?? ogImage.alt.en;
+  const ogLocale = OG_LOCALE_BY_LANGUAGE[language] ?? OG_LOCALE_BY_LANGUAGE.he;
+  const alternateLocale = LANGUAGE_CODES.filter((code) => code !== language).map(
+    (code) => OG_LOCALE_BY_LANGUAGE[code]
+  );
 
   return {
     metadataBase: new URL(BASE_URL),
-    title: def.title,
-    description: def.description,
-    keywords: def.keywords,
+    title: localized.title,
+    description: localized.description,
+    keywords: localized.keywords,
     authors: [{ name: FACILITY_INFO.legalNameEn, url: BASE_URL }],
     creator: FACILITY_INFO.legalNameEn,
     publisher: FACILITY_INFO.legalNameEn,
     category: 'Aviation & Entertainment Simulation',
-    alternates: {
-      canonical: canonicalUrl,
-    },
+    alternates,
     openGraph: {
-      title: def.title,
-      description: def.description,
-      url: canonicalUrl,
-      siteName: 'Sim Dream Israel — Boeing 737 Flight Simulator Center',
-      // The canonical public document starts in Hebrew. The five languages are
-      // selected client-side today, so publishing five identical hreflang URLs
-      // would be misleading until locale-prefixed routes exist.
-      locale: 'he_IL',
+      title: localized.title,
+      description: localized.description,
+      url: alternates.canonical,
+      siteName: SITE_NAME_BY_LANGUAGE[language] ?? SITE_NAME_BY_LANGUAGE.he,
+      locale: ogLocale,
+      alternateLocale,
       type: 'website',
+      images: [
+        {
+          url: ogImageUrl,
+          width: ogImage.width,
+          height: ogImage.height,
+          alt: ogImageAlt,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
-      title: def.title,
-      description: def.description,
+      title: localized.title,
+      description: localized.description,
+      images: [{ url: ogImageUrl, alt: ogImageAlt }],
     },
     robots: {
       index: true,

@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import blogSitemapEntries from '@/lib/data/blog-sitemap-entries.json';
 import { BLOG_SEO_LANGS, resolveShortSlug } from '@/lib/data/blog-short-slugs';
+import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
 
 interface BlogSitemapEntry {
@@ -15,12 +17,23 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
 
   // The static route list is shared with the generated llms.txt (lib/seo/site-routes.ts).
-  const staticEntries: MetadataRoute.Sitemap = PUBLIC_SITE_ROUTES.map((route) => ({
-    url: siteUrl(baseUrl, route.path),
-    lastModified: now,
-    changeFrequency: route.changeFrequency,
-    priority: route.priority,
-  }));
+  // Every public route is published in all 7 supported languages (`he` at root + `x-default`,
+  // and `/en`, `/ru`, `/fr`, `/ar`, `/es`, `/de` prefixes) with complete reciprocal hreflang alternates.
+  const staticEntries: MetadataRoute.Sitemap = PUBLIC_SITE_ROUTES.flatMap((route) => {
+    const languages: Record<string, string> = {};
+    for (const lang of LANGUAGE_CODES) {
+      languages[lang] = siteUrl(baseUrl, localizeInternalHref(route.path, lang));
+    }
+    languages['x-default'] = siteUrl(baseUrl, route.path);
+
+    return LANGUAGE_CODES.map((lang) => ({
+      url: siteUrl(baseUrl, localizeInternalHref(route.path, lang)),
+      lastModified: now,
+      changeFrequency: route.changeFrequency,
+      priority: lang === 'he' ? route.priority : Math.max(0.4, Number((route.priority - 0.05).toFixed(2))),
+      alternates: { languages },
+    }));
+  });
 
   const blogEntries: MetadataRoute.Sitemap = (blogSitemapEntries as BlogSitemapEntry[]).flatMap((post) => {
     const shortSlug = resolveShortSlug(post.slug);

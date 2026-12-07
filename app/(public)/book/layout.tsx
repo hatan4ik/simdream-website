@@ -3,10 +3,12 @@ import type { Metadata } from 'next';
 import { connection } from 'next/server';
 import { ServerIsraelTodayProvider } from '@/components/booking/ServerIsraelToday';
 import { israelToday } from '@/lib/scheduler/israel-clock';
-import { buildPageMetadata } from '@/lib/seo/seo-config';
+import { buildLocalizedPageMetadata } from '@/lib/seo/request-locale';
 import { isWixBirthdayPricingProviderEnabled } from '@/lib/wix/birthday-pricing-config';
 
-export const metadata: Metadata = buildPageMetadata('book');
+export async function generateMetadata(): Promise<Metadata> {
+  return buildLocalizedPageMetadata('book');
+}
 
 /**
  * Supplies Israel's date and Wix birthday pricing capability for the first HTML so `/book` paints

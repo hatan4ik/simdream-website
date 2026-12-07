@@ -1,9 +1,11 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { buildPageMetadata } from '@/lib/seo/seo-config';
+import { buildLocalizedPageMetadata } from '@/lib/seo/request-locale';
 import { FearOfFlyingView } from '@/components/fear-of-flying/FearOfFlyingView';
 
-export const metadata: Metadata = buildPageMetadata('fearOfFlying');
+export async function generateMetadata(): Promise<Metadata> {
+  return buildLocalizedPageMetadata('fearOfFlying');
+}
 
 export default function FearOfFlyingPage() {
   return <FearOfFlyingView />;
