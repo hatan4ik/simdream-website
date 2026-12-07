@@ -4,6 +4,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 
 const ServerIsraelTodayContext = createContext<string | null>(null);
 const ServerBirthdayPricingEnabledContext = createContext<boolean | undefined>(undefined);
+const ServerLoyaltyEnabledContext = createContext<boolean | undefined>(undefined);
 
 /**
  * Hands Israel's business date (and optional server-side Wix birthday pricing capability), as the
@@ -13,16 +14,20 @@ const ServerBirthdayPricingEnabledContext = createContext<boolean | undefined>(u
 export function ServerIsraelTodayProvider({
   value,
   birthdayDiscountEnabled,
+  loyaltyEnabled,
   children,
 }: {
   value: string;
   birthdayDiscountEnabled?: boolean;
+  loyaltyEnabled?: boolean;
   children: ReactNode;
 }) {
   return (
     <ServerIsraelTodayContext.Provider value={value}>
       <ServerBirthdayPricingEnabledContext.Provider value={birthdayDiscountEnabled}>
-        {children}
+        <ServerLoyaltyEnabledContext.Provider value={loyaltyEnabled}>
+          {children}
+        </ServerLoyaltyEnabledContext.Provider>
       </ServerBirthdayPricingEnabledContext.Provider>
     </ServerIsraelTodayContext.Provider>
   );
@@ -36,4 +41,9 @@ export function useServerIsraelToday(): string | null {
 /** Whether the Wix Birthday Pricing provider is enabled on the server, or `undefined` outside BookLayout. */
 export function useServerBirthdayPricingEnabled(): boolean | undefined {
   return useContext(ServerBirthdayPricingEnabledContext);
+}
+
+/** Whether SimDream Crew Club live Wix Loyalty is enabled on the server, or `undefined` outside BookLayout. */
+export function useServerLoyaltyEnabled(): boolean | undefined {
+  return useContext(ServerLoyaltyEnabledContext);
 }

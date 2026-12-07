@@ -34,6 +34,11 @@ interface UseBookingPricingArgs {
     /** Server issue step for the opaque Wix pricing-provider claim, bound to the pilot's contact. */
     createWixBirthdayPricingClaim: (pilot: WixBirthdayClaimPilot) => Promise<{ fieldId: string; token: string } | null>;
   };
+  /** Optional Crew Club Flight Credits offset (0 when disabled or not applied). */
+  loyalty?: {
+    discountIls: number;
+    createWixLoyaltyPricingClaim: (pilot: WixBirthdayClaimPilot) => Promise<{ fieldId: string; token: string } | null>;
+  };
   copy: (typeof translations)['en']['booking'];
 }
 
@@ -43,8 +48,16 @@ interface UseBookingPricingArgs {
  * `displayTotalAmount` is the Wix cart's own calculated total while a Wix draft is active.
  */
 export function useBookingPricing(args: UseBookingPricingArgs) {
-  const { manifestInput, selectedDate, pilot, activeRequestedRoute, activeAdventure, upgradePromo, birthday, copy } = args;
+  const { manifestInput, selectedDate, pilot, activeRequestedRoute, activeAdventure, upgradePromo, birthday, loyalty, copy } = args;
   const { activePackage, selectedSlot, selectedAddons, scopedAddons } = manifestInput;
+  const loyaltyDiscountIls = loyalty?.discountIls ?? 0;
+  const hasPricingProviderOffer = birthday.discountIls > 0 || loyaltyDiscountIls > 0;
+  const createPricingClaim = async (pilotContact: WixBirthdayClaimPilot) =>
+    birthday.discountIls > 0
+      ? birthday.createWixBirthdayPricingClaim(pilotContact)
+      : loyaltyDiscountIls > 0 && loyalty
+        ? loyalty.createWixLoyaltyPricingClaim(pilotContact)
+        : null;
   const { packageId: wixPackageId, addonIds: wixPaidAddonIds } = resolveWixBookingTarget(
     activePackage.id,
     selectedAddons,
@@ -72,24 +85,25 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
     notes: bookingNotes,
     birthdayValue: birthday.value,
     birthdayDiscountApplied: birthday.discountIls > 0,
+    loyaltyRedeemIls: loyaltyDiscountIls,
     addonIds: wixPaidAddonIds,
     requestedRouteId: activeRequestedRoute?.id,
     selectedAdventureId: activeAdventure?.id,
-    createBirthdayPricingClaim: birthday.createWixBirthdayPricingClaim,
+    createBirthdayPricingClaim: createPricingClaim,
     messages: { errorSelectSlot: copy.errorSelectSlot, paymentStartFailed: copy.paymentStartFailed },
   });
   const voucher = useBookingVoucher({
     initialVoucherCode: args.initialVoucherCode,
     isWixSubscriptionRedemption: args.isWixSubscriptionRedemption,
     canUseWixNativeCheckout: args.canUseWixNativeCheckout,
-    birthdayDiscountApplied: birthday.discountIls > 0,
+    birthdayDiscountApplied: hasPricingProviderOffer,
     pilotName: pilot.pilotName,
     pilotEmail: pilot.pilotEmail,
     pilotPhone: pilot.pilotPhone,
     draft: wixDraft,
     copy,
   });
-  const manifest = useBookingManifest(manifestInput, voucher.voucherDiscount + birthday.discountIls);
+  const manifest = useBookingManifest(manifestInput, voucher.voucherDiscount + birthday.discountIls + loyaltyDiscountIls);
   const { displayManifest, displayTotalAmount } = presentManifestWithDraft(manifest, wixDraft.activeDraft);
   return { wixDraft, voucher, manifest, displayManifest, displayTotalAmount };
 }

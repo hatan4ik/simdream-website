@@ -2,8 +2,9 @@ import fc from 'fast-check';
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
 import { loadApp, voucherCheckoutBody, type TestApp } from '../support/app';
-import { apiRequest, TEST_ORIGIN } from '../support/http';
+import { apiRequest, bearer, TEST_ORIGIN } from '../support/http';
 import {
+  MEMBER_TOKENS,
   MEMBERS,
   expectNoPrototypePollution,
   expectSafeApiResponse,
@@ -109,6 +110,7 @@ interface JsonEndpoint {
   method: 'POST';
   useNextRequest?: boolean;
   env?: Record<string, string>;
+  headers?: Record<string, string>;
   valid: () => Record<string, unknown>;
 }
 
@@ -225,6 +227,34 @@ const JSON_ENDPOINTS: JsonEndpoint[] = [
       code: 'SAVE15',
     }),
   },
+  {
+    label: 'POST /api/loyalty/convert-coupon',
+    path: '/api/loyalty/convert-coupon',
+    load: () => import('@/app/api/loyalty/convert-coupon/route'),
+    method: 'POST',
+    env: { WIX_LOYALTY_ENABLED: 'true' },
+    headers: bearer(MEMBER_TOKENS.a),
+    valid: () => ({
+      amountIls: 100,
+      idempotencyKey: 'fuzz-convert-1234',
+    }),
+  },
+  {
+    label: 'POST /api/wix/loyalty/claim',
+    path: '/api/wix/loyalty/claim',
+    load: () => import('@/app/api/wix/loyalty/claim/route'),
+    method: 'POST',
+    env: { ...BIRTHDAY_PROVIDER_FUZZ_ENV, WIX_LOYALTY_ENABLED: 'true' },
+    headers: bearer(MEMBER_TOKENS.a),
+    valid: () => ({
+      packageId: 'pkg-captain-60',
+      flightDate: '2026-11-15',
+      startTime: '11:00',
+      redeemIls: 100,
+      email: 'fuzz@corp.test',
+      phone: '+972501234567',
+    }),
+  },
 ];
 
 async function handlerFor(app: TestApp, route: RouteName, method: string): Promise<Handler> {
@@ -235,7 +265,7 @@ async function handlerFor(app: TestApp, route: RouteName, method: string): Promi
 describe('JSON endpoint fuzzing', () => {
   it.each(JSON_ENDPOINTS)(
     '$label never answers malformed or hostile JSON with a 500, a leak or prototype pollution',
-    async ({ path, route, load, method, useNextRequest, env, valid }) => {
+    async ({ path, route, load, method, useNextRequest, env, headers: extraHeaders, valid }) => {
       const app = await loadApp({ members: MEMBERS, env });
       const handler = route
         ? await handlerFor(app, route, method)
@@ -245,7 +275,7 @@ describe('JSON endpoint fuzzing', () => {
       await fc.assert(
         fc.asyncProperty(rawBodies(validBody), async (rawBody) => {
           await app.resetRateLimits();
-          const headers = { 'content-type': 'application/json', origin: TEST_ORIGIN };
+          const headers = { 'content-type': 'application/json', origin: TEST_ORIGIN, ...extraHeaders };
           const req = useNextRequest
             ? new NextRequest(new URL(path, TEST_ORIGIN), { method, headers, body: rawBody })
             : apiRequest(path, { method, rawBody, headers });

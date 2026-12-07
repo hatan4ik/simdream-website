@@ -1,6 +1,6 @@
 # SimDream Loyalty & Referral Program Specification ("SimDream Crew Club")
 
-> **Status:** Approved Design Specification (Rev 3, 2026-12-07) — **Public `/crew-club` guide, website placement surfaces, and `/rules#loyalty` (Clause 16) are live; live Wix Loyalty V2 backend activation is gated fail-closed behind `WIX_LOYALTY_ENABLED=true`.**
+> **Status:** Approved Design Specification (Rev 4, 2026-12-07) — **Phase 1 Full-Stack Implemented (PR #494 + Phase 1 Backend & Member/Booking Flows)** — public `/crew-club`, site-wide placements, and `/rules#loyalty` (Clause 16) are live; live Wix Loyalty V2 backend, 1:1 coupon conversion, and `/book` / `/dashboard` redemption flows are implemented and gated **fail-closed behind `WIX_LOYALTY_ENABLED=true`**.
 > **Authoritative backend target:** Wix Loyalty V2 + Wix Coupons V2 + Wix Gift Cards V1 (SimDream-Staging first; never writes to the live Editor site).
 > **Wix Terminology Contract:** **Voucher / PromoCode** = **Wix Coupon** (discount code; enforces No Double Discounts, never expires). **Gift Card** = **Wix Gift Card** (stored NIS cash tender; immutable `initialValue`, stacks in Wix Cart V2, 5-year statutory minimum under Israeli law §14ח — configured with no expiry).
 > **Supersedes:** Unimplemented passive 5%/7%/10% returning-customer discount draft in `docs/Checkout-Awareness.md`.
@@ -130,14 +130,14 @@ Leisure simulator pilots fly 1–4×/year; a 24-month rolling window avoids the 
 
 ```mermaid
 flowchart LR
-    Pilot["Pilot on /book or /dashboard"] -->|Read balance & rank| WixLoyalty["Wix Loyalty V2 REST\n(Accounts + Transactions)"]
-    Pilot -->|1-click Sum Off / Upgrade| ClaimAPI["POST /api/pricing/claim\n(Single-Winner + Atomic Point Hold)"]
-    Pilot -->|Convert settled points 1:1| CouponAPI["Wix Coupons V2 REST\n(Single-Use Transferable PromoCode)"]
+    Pilot["Pilot on /book or /dashboard"] -->|GET /api/loyalty/account| WixLoyalty["Wix Loyalty V2 REST\n(Accounts + Transactions)"]
+    Pilot -->|POST /api/wix/loyalty/claim\n(Single-Winner + Atomic Hold)| ClaimAPI["POST /api/wix/loyalty/claim\n(Fixed-Shekel promoKind: 'loyalty')"]
+    Pilot -->|POST /api/loyalty/convert-coupon\n(1:1 + Atomic Rollback)| CouponAPI["Wix Coupons V2 REST\n(Single-Use CREW-XXXXXXXX)"]
     ClaimAPI -->|adjustPoints -hold + idempotencyKey| WixLoyalty
-    ClaimAPI -->|Compact HMAC Claim| Cart["Wix Cart V2\n(lockCouponCode: true)"]
-    Cart -->|Signed JWT| Provider["SimDream Unified Pricing Provider\n(/calculate-price — 0ms I/O)"]
-    WixOrder["Wix Order PAID / REFUND / CANCEL Webhook"] -->|earnPoints / release hold / revoke\nwith idempotencyKey| WixLoyalty
-    PostFlight["24h Post-Flight Completion Job\n(Friend flight CONFIRMED, never canceled)"] -->|createGiftCard 100 ILS\n+ automated email| WixGC["Wix Gift Cards V1 REST\n(₪100 Referral Gift Card)"]
+    ClaimAPI -->|Compact HMAC Claim (c, h, i)| Cart["Wix Cart V2 + eCom Validations SPI\n(Non-Stacking Enforcement)"]
+    Cart -->|Signed RS256 JWT| Provider["SimDream Unified Pricing Provider\n(/api/wix/birthday-pricing/v1/calculate-price)"]
+    WixOrder["Wix Order PAID / REFUND / CANCEL Webhook\n(Phase 2/Staging Activation)"] -->|earnPoints / release hold / revoke\nwith idempotencyKey| WixLoyalty
+    PostFlight["24h Post-Flight Completion Job\n(Phase 2: Friend flight CONFIRMED)"] -->|createGiftCard 100 ILS\n+ automated email| WixGC["Wix Gift Cards V1 REST\n(₪100 Referral Gift Card)"]
 ```
 
 ### Architectural Invariants
@@ -171,9 +171,16 @@ flowchart LR
 | **Post-Booking Guest Prompt** | `/book/success` | Non-intrusive prompt inviting guest bookers to activate their Wix Site Member account to view and redeem earned Flight Credits in `/dashboard`. |
 | **Binding Legal Terms** | `/rules#loyalty` (**Clause 16**) | Binding 7-language Crew Club & Wingman Referral terms (`16.1`–`16.5`, added strictly after Clause 15 `#consent` without renumbering Clauses `1–15`). |
 
-### Fail-Closed Backend Feature Flag (`WIX_LOYALTY_ENABLED=true`)
-- Live Wix Loyalty V2 backend operations (account lookups, checkout point holds, `ORDER_PAID` earn settlement, 1:1 Wix Coupon conversion, and automated referral Gift Card minting) are **fail-closed** behind `WIX_LOYALTY_ENABLED=true`.
-- When `WIX_LOYALTY_ENABLED` is unset or any value other than `'true'`, the public `/crew-club` guide, placement surfaces, and `/rules#loyalty` remain live while all live Wix Loyalty V2 API calls and point mutations stay disabled with zero impact on checkout or existing booking flows.
+### Fail-Closed Backend Feature Flag (`WIX_LOYALTY_ENABLED=true`) & Phase 1 Implemented Surface
+- Live Wix Loyalty V2 backend operations (account lookups, checkout point holds, 1:1 Wix Coupon conversion, and fixed-shekel checkout claims) are **fail-closed** behind `WIX_LOYALTY_ENABLED=true` (`lib/wix/loyalty-config.ts`, with optional `WIX_LOYALTY_PROGRAM_ID` metadata).
+- When `WIX_LOYALTY_ENABLED` is unset or any value other than `'true'`, the public `/crew-club` guide, placement surfaces, and `/rules#loyalty` remain live, `GET /api/offers/capabilities` returns `wixLoyaltyEnabled: false`, `GET /api/loyalty/account` returns `{ enabled: false }`, and mutating loyalty endpoints return HTTP `503` with zero impact on existing checkout or booking flows.
+- **Implemented Phase 1 modules & routes (PR #494 + Phase 1 PR B):**
+  - **Core rules & 7-language copy:** `lib/loyalty/loyalty-rules.ts` (incl. `isCrewClubOffPeakDeparture()` for Sun–Tue `10:00–17:59` Israel time), `lib/loyalty/copy/*`, and `lib/loyalty/member-copy/*` (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`).
+  - **Wix Loyalty V2 & Coupons V2 REST adapters:** `lib/wix/loyalty-config.ts`, `lib/wix/loyalty.ts` (`getWixLoyaltyAccountByContactId`, `adjustWixLoyaltyPoints`, `resolveMemberCrewClubSnapshot` via `lib/wix/managed-app-auth.ts` plain-value OAuth token cache, `UPSTREAM_READ_TIMEOUT_MS` on reads only and zero client abort timeout on mutating writes), and `lib/wix/loyalty-coupon-convert.ts` (1:1 `₪100`/`₪200`/`₪300` single-use `CREW-XXXXXXXX` Bookings coupon minting with automatic point rollback on failure).
+  - **Unified fixed-shekel pricing claim & non-stacking:** `lib/wix/birthday-pricing-claim.ts` and `lib/wix/birthday-pricing-server.ts` extend the HMAC pricing claim with fixed-shekel `promoKind: 'loyalty'` (`c` shekel offset, `h` hold id, mandatory `i` contact identity keys), re-enforcing `isEligibleLoyaltyPackage()` and `50%` off-peak / `30%` peak caps on `/api/wix/birthday-pricing/v1/calculate-price`; the shared `WIX_BIRTHDAY_CLAIM_FIELD_ID` field automatically triggers non-stacking enforcement against promo coupons in `/api/wix/ecom-validations/v1/get-validation-violations` (`lib/wix/birthday-coupon-validation.ts`).
+  - **API endpoints:** `GET /api/loyalty/account` (throttled `wix-loyalty-account-ip`, `30/10m`, verified member Bearer), `POST /api/loyalty/convert-coupon` (`wix-loyalty-convert-ip`, `10/10m`, same-origin + verified member Bearer), `POST /api/wix/loyalty/claim` (`wix-loyalty-claim-ip`, `10/10m`, same-origin + verified member Bearer, atomic point hold + rollback on claim mint failure), and `GET /api/offers/capabilities` (`wixLoyaltyEnabled`).
+  - **Member & booking UI:** `/dashboard` `MemberCrewClubPanel` + `MemberVoucherConverter` (`components/crew-club/`), `/book` `LoyaltyRedeemToggle` (and `LoyaltyDiscountLine`) + `useBookingLoyalty` (`components/booking/`) + `lib/booking/client/wix-loyalty-claim.ts` (fed `loyaltyEnabled` synchronously from `app/(public)/book/layout.tsx` via `ServerIsraelTodayProvider`), and `/book/success` `GuestCrewClubPrompt`.
+- **Single remaining Wix Dashboard operator step (staging activation):** Install and activate **Wix Loyalty** on `SimDream-Staging` and set `WIX_LOYALTY_ENABLED=true` in the staging runtime environment (plus register the eCommerce Validations extension on `SimDream Birthday Pricing` if not already active).
 
 ---
 
@@ -181,7 +188,7 @@ flowchart LR
 
 | Phase | Scope | Exit Gate |
 | :--- | :--- | :--- |
-| **Phase 1: Core Ledger, 1-Click Burn & Voucher Conversion** | Enable Wix Loyalty V2 on `SimDream-Staging`; build lightweight REST adapters (`lib/wix/loyalty.ts`, single-use PromoCode converter via Wix Coupons V2); generalize Pricing Provider claim to `promoKind: 'birthday' \| 'loyalty'` with strict **No Double Discounts** & 30%/50% order caps; add 1-click redeem toggle on `/book` and balance/rank/convert-to-PromoCode panel on `/dashboard`; update `/offers` in 7 languages. | Full unit/integration/E2E tests + Staging QA round proving earn, 1-click burn, 1:1 PromoCode conversion, cancel/refund restore, and zero double-discount stacking. |
+| **Phase 1: Core Ledger, 1-Click Burn & Voucher Conversion** *(Implemented — fail-closed behind `WIX_LOYALTY_ENABLED=true`)* | Public 7-language `/crew-club`, site placements & `/rules#loyalty` Clause 16 (PR #494); lightweight REST adapters (`lib/wix/loyalty-config.ts`, `lib/wix/loyalty.ts`, `lib/wix/loyalty-coupon-convert.ts` with atomic rollback); fixed-shekel `promoKind: 'loyalty'` Pricing Provider claim & eCom non-stacking; `GET /api/loyalty/account`, `POST /api/loyalty/convert-coupon`, `POST /api/wix/loyalty/claim`, `GET /api/offers/capabilities` (`wixLoyaltyEnabled`); `/dashboard` `MemberCrewClubPanel` + `MemberVoucherConverter`, `/book` `LoyaltyRedeemToggle` + `useBookingLoyalty`, `/book/success` `GuestCrewClubPrompt`. | Unit & integration tests green (`tests/unit/wix-loyalty.test.ts`, `tests/integration/loyalty-api.test.ts`); operator installs/activates Wix Loyalty on `SimDream-Staging` + sets `WIX_LOYALTY_ENABLED=true`, then Staging QA round verifies live earn, 1-click burn, 1:1 PromoCode conversion, cancel/refund restore, and zero double-discount stacking. |
 | **Phase 2: Automated Wingman Referrals & Off-Peak Upgrades** | Personal referral link + `₪50` Friend PromoCode (`contactId` + email/phone HMAC dedupe, 10/yr cap); automated **24h post-flight completion** check (never cancelled/refunded) that mints & emails Referrer a real **`₪100` Wix Gift Card** (`createGiftCard` with `idempotencyKey`); Welcome Free Jumpseat perk; Off-Peak Sun–Tue 10:00–18:00 60m→90m upgrade & add-on burn chart; Day 45/75 currency reminders. | Anti-fraud test suite (self-referral, duplicate phone, cancelled friend booking never triggers Gift Card, duplicate 24h job idempotency, peak-slot upgrade rejection) green on Staging. |
 | **Phase 3: Production Cutover Verification** | Configure Wix Loyalty V2 + webhooks + Pricing Provider on production; verify live zero-stacking, live balance sync in Wix Dashboard, and `npm run wix:build` within 14 MiB worker budget. | Verified live purchase + refund + earn/burn audit on production. |
 | **Phase 4 (LAST): Historical Customer Backfill & Launch Email** | **Only after Phases 1–3 are live & verified:** (1) Export & reconcile past completed/paid Wix Bookings & Orders (deduplicated by email + E.164 phone, excluding cancelled/refunded/test orders); (2) Generate read-only owner audit CSV outside repo showing total pilots, per-pilot Flight Credits, Crew Ranks, and total ILS liability for explicit sign-off; (3) Run idempotent Wix Loyalty V2 batch backfill script (`idempotencyKey: backfill:v1:<contactId>`) dry-run on Staging first, then live; (4) Launch segmented 7-language Wix Email Marketing campaign (*"Your past Boeing 737 flights earned ₪[X] in Flight Credits — ready in your Flight Deck"*). | Owner CSV sign-off + 100% reconciled Wix Dashboard balances + launch campaign delivered. |

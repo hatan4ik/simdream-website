@@ -13,6 +13,7 @@ import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { MemberCrewClubPanel } from '@/components/crew-club/MemberCrewClubPanel';
 import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscriptionPanel';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
@@ -265,6 +266,8 @@ export default function DashboardPage() {
       </div>
 
       <WixMemberSubscriptionPanel language={language} />
+
+      <MemberCrewClubPanel />
 
       {loadError && (
         <div role="alert" className="p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-sm">{copy.errors[loadError]}</div>

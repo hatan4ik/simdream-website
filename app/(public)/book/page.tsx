@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
@@ -27,6 +27,7 @@ function BookContent() {
   const wixSubscriptionCopy = WIX_SUBSCRIPTION_BOOKING_COPY[language] || WIX_SUBSCRIPTION_BOOKING_COPY.en;
   const [bookingViewMode, setBookingViewMode] = useState<BookingViewMode>('wizard');
   const [addonsStepOpened, setAddonsStepOpened] = useState(false);
+  const [hasCouponApplied, setHasCouponApplied] = useState(false);
 
   const intent = useBookingUrlIntent(searchParams);
   const selection = useBookingSelection({ searchParams, intent, localizedPackages, localizedAddons });
@@ -55,6 +56,10 @@ function BookContent() {
     wixAuthoritative: schedule.wixBookingsAuthoritative,
     canUseWixNativeCheckout,
     isWixSubscriptionRedemption,
+    selectedSlot,
+    paidDurationMinutes: upgradePromo?.isPromoActive ? upgradePromo.effectiveDurationMinutes : activePackage.durationMinutes,
+    isNoiseFreeBooking,
+    hasCouponApplied,
   });
   const { wixDraft, voucher, manifest, displayManifest, displayTotalAmount } = useBookingPricing({
     manifestInput,
@@ -67,8 +72,12 @@ function BookContent() {
     canUseWixNativeCheckout,
     upgradePromo,
     birthday: extras.birthday,
+    loyalty: extras.loyalty,
     copy: t.booking,
   });
+  useEffect(() => {
+    setHasCouponApplied(voucher.isCouponApplied);
+  }, [voucher.isCouponApplied]);
   const checkout = useBookingCheckout({
     activePackage,
     selectedDate,
@@ -87,7 +96,7 @@ function BookContent() {
     wixSubscriptionCopy,
     language,
     copy: t.booking,
-    birthdayDiscountApplied: extras.birthday.discountIls > 0,
+    birthdayDiscountApplied: extras.birthday.discountIls > 0 || extras.loyalty.discountIls > 0,
     onSlotMissing: () => setCurrentStep(STEP_DATE_SLOT),
     extraValidation: extras.validate,
     wixCartNote: extras.wixCartNote,

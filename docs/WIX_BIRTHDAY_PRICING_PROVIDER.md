@@ -1,6 +1,6 @@
 # Wix Bookings birthday pricing provider: live staging configuration
 
-**Status: live & verified on `SimDream-Staging` (v3.2.0 Wix CLI app).** This Bookings Pricing Integration service-plugin extension enforces the tiered Option A birthday discount (**10% on 60m**, **15% on 90m/120m**; bare **30m/45m** and PRO/Fear-of-Flying/subscription redemptions excluded) and server-side slot grid compliance on **SimDream-Staging**. It must not be applied to the live Editor site (`simdream.co.il`).
+**Status: live & verified on `SimDream-Staging` (v3.2.0 Wix CLI app).** This Bookings Pricing Integration service-plugin extension enforces the tiered Option A birthday discount (**10% on 60m**, **15% on 90m/120m**; bare **30m/45m** and PRO/Fear-of-Flying/subscription redemptions excluded), **SimDream Crew Club fixed-shekel Flight Credit redemptions (`promoKind: 'loyalty'`, fail-closed behind `WIX_LOYALTY_ENABLED=true`)**, and server-side slot grid compliance on **SimDream-Staging**. It must not be applied to the live Editor site (`simdream.co.il`).
 
 ## What this changes
 
@@ -12,8 +12,17 @@ provider returns the final ILS price.
 This design avoids a second discounted service, preserves service duration/capacity/reporting, and keeps the Bookings
 pricing claim and custom booking field free of birth date or birth year (the claim carries only month/day and keyed
 contact digests; Cart V2 customer prefill separately forwards optional `birthDate` to `_user_fields.form_field` for
-hosted checkout convenience, falling back without it if rejected). A birthday price and a promo coupon are intentionally
+hosted checkout convenience, falling back without it if rejected). A birthday price (or Crew Club loyalty claim) and a promo coupon are intentionally
 non-stackable (enforced in the UI and server-side via the RS256-verified Wix eCommerce Validations SPI `POST /api/wix/ecom-validations/v1/get-validation-violations` in `lib/wix/birthday-coupon-validation.ts` once registered on the Custom App); native Gift Card credit remains allowed as tender.
+
+## Crew Club fixed-shekel loyalty claims (`promoKind: 'loyalty'`)
+
+The same Bookings Pricing Integration endpoint (`/api/wix/birthday-pricing/v1/calculate-price`), shared `WIX_BIRTHDAY_CLAIM_FIELD_ID` short-text booking field, and RS256-verified eCommerce Validations SPI (`/api/wix/ecom-validations/v1/get-validation-violations`) now also enforce **SimDream Crew Club Flight Credit redemptions** (`docs/LOYALTY_PROGRAM_SPEC.md`), gated fail-closed behind `WIX_LOYALTY_ENABLED=true` (`lib/wix/loyalty-config.ts`, reported on `GET /api/offers/capabilities` as `wixLoyaltyEnabled = wixBirthdayPricingProviderEnabled && isWixLoyaltyFlagEnabled()`):
+
+- **Authenticated issuance & atomic point hold (`POST /api/wix/loyalty/claim`):** Requires a verified Wix Site Member Bearer token, same-origin `Origin`, and `wix-loyalty-claim-ip` rate-limit clearance (`10/10m`, `60/10m` shared). The server verifies the package and slot tariff, reads the member's live Wix Loyalty V2 balance (`lib/wix/loyalty.ts`), places a negative `adjust-points` hold (`idempotencyKey: loyalty-claim:<memberId>:<holdId>`, rolling back automatically if token minting fails), and mints a short-lived HMAC claim (`issueWixLoyaltyPricingClaimToken()` in `lib/wix/birthday-pricing-server.ts`, browser client `lib/booking/client/wix-loyalty-claim.ts`).
+- **Compact fixed-shekel payload (`lib/wix/birthday-pricing-claim.ts`):** Carries `k: 'loyalty'`, integer whole-shekel offset `c` (`discountIls`, minimum `₪25`), optional hold reference `h` (`holdId`), and mandatory contact digests `i` (`identityKeys`, bound to both the pilot manifest contact and the verified member email). A fixed-shekel claim cannot also specify a non-zero percent discount.
+- **Server-side verification on `calculate-price`:** `calculateWixBookingPrice()` verifies the HMAC signature, 10-minute expiry, service/date match, contact identity match against `booking.contactDetails`, `isEligibleLoyaltyPackage(packageId)`, and the Sun–Tue `10:00–18:00` (`10:00–17:59` Israel time) off-peak (`50%`) vs peak (`30%`) order-subtotal cap (`calculateMaxRedeemableIls()`). Ineligible packages, missing/mismatched contacts, or sub-minimum caps fall back cleanly to the standard registry price; tampered/expired claims are refused with `400`.
+- **Non-stacking enforcement:** Because loyalty claims travel in the same `WIX_BIRTHDAY_CLAIM_FIELD_ID` custom booking field as birthday claims, a cart can hold at most one claim (Birthday OR Crew Club), and the RS256-verified eCommerce Validations SPI (`/api/wix/ecom-validations/v1/get-validation-violations`) blocks stacking either claim with a Wix promo coupon at Wix Hosted Checkout. Native Wix Gift Cards remain allowed as payment tender.
 
 ## Capacity enforcement
 

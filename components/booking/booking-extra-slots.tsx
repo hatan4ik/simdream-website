@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BirthdayDiscountLine } from './BirthdayDiscountLine';
 import { BirthdayField } from './BirthdayField';
 import { ConsentBlock } from './ConsentBlock';
+import { LoyaltyDiscountLine, LoyaltyRedeemToggle } from './LoyaltyRedeemToggle';
 import type { BookingExtras } from './hooks';
 
 export interface BookingExtraSlots {
@@ -20,14 +21,22 @@ export interface BookingExtraSlots {
  */
 export function bookingExtraSlots(extras: BookingExtras, variant: 'wizard' | 'storefront'): BookingExtraSlots {
   return {
-    extraFields: <BirthdayField birthday={extras.birthday} variant={variant} />,
+    extraFields: (
+      <>
+        <BirthdayField birthday={extras.birthday} variant={variant} />
+        <LoyaltyRedeemToggle loyalty={extras.loyalty} />
+      </>
+    ),
     agreements: <ConsentBlock consent={extras.consent} />,
     extraDiscountLines: (
-      <BirthdayDiscountLine
-        discountIls={extras.birthday.discountIls}
-        discountPercent={extras.birthday.state.applied ? extras.birthday.state.percent : undefined}
-        reserveSpace={variant === 'storefront' && extras.birthday.discountPossible}
-      />
+      <>
+        <BirthdayDiscountLine
+          discountIls={extras.birthday.discountIls}
+          discountPercent={extras.birthday.state.applied ? extras.birthday.state.percent : undefined}
+          reserveSpace={variant === 'storefront' && extras.birthday.discountPossible}
+        />
+        <LoyaltyDiscountLine discountIls={extras.loyalty?.discountIls ?? 0} />
+      </>
     ),
   };
 }

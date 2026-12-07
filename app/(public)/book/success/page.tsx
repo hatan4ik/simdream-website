@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, MapPin } from 'lucide-react';
 import { BrandMark } from '@/components/brand/BrandLogo';
+import { GuestCrewClubPrompt } from '@/components/booking/GuestCrewClubPrompt';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -66,6 +67,8 @@ function BookingSuccessContent() {
           <span>{ARRIVAL_NOTICE[language] ?? ARRIVAL_NOTICE.en}</span>
         </div>
       </div>
+
+      <GuestCrewClubPrompt />
 
       <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
         <Link

@@ -5,6 +5,7 @@ import { ServerIsraelTodayProvider } from '@/components/booking/ServerIsraelToda
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { buildLocalizedPageMetadata } from '@/lib/seo/request-locale';
 import { isWixBirthdayPricingProviderEnabled } from '@/lib/wix/birthday-pricing-config';
+import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildLocalizedPageMetadata('book');
@@ -22,6 +23,7 @@ export default async function BookLayout({ children }: { children: React.ReactNo
     <ServerIsraelTodayProvider
       value={israelToday()}
       birthdayDiscountEnabled={isWixBirthdayPricingProviderEnabled()}
+      loyaltyEnabled={isWixLoyaltyFlagEnabled()}
     >
       {children}
     </ServerIsraelTodayProvider>

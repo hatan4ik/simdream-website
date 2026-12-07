@@ -1,0 +1,246 @@
+import { NextResponse } from 'next/server';
+// First among the birthday modules, so this route shares the other birthday routes' server chunk
+// instead of adding a second copy to the Wix worker (tests/unit/worker-bundle-rules.test.ts).
+// Import sorters and "organize imports" must not move it below any other birthday import.
+import {
+  getWixBirthdayPricingProviderConfig,
+  issueWixLoyaltyPricingClaimToken,
+} from '@/lib/wix/birthday-pricing-server';
+import { z } from 'zod';
+import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { readJsonBody } from '@/lib/http/read-json-body';
+import {
+  calculateMaxRedeemableIls,
+  isCrewClubOffPeakDeparture,
+  isEligibleLoyaltyPackage,
+  REDEEM_MIN_ILS,
+} from '@/lib/loyalty/loyalty-rules';
+import { packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
+import { rejectCrossOrigin } from '@/lib/security/same-origin';
+import { wixServiceIdFor } from '@/lib/wix/catalog';
+import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
+import { adjustWixLoyaltyPoints, getWixLoyaltyAccountByContactId } from '@/lib/wix/loyalty';
+import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
+import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
+
+export const dynamic = 'force-dynamic';
+
+const MAX_BODY_BYTES = 8 * 1024;
+const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
+
+const claimRequestSchema = z.object({
+  packageId: z.string().min(1).max(64),
+  flightDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/),
+  redeemIls: z.number().int().min(REDEEM_MIN_ILS).max(5_000),
+  email: z.string().trim().email().max(254),
+  phone: z.string().trim().max(40).optional(),
+});
+
+function parseSlotTariff(flightDate: string, startTime: string): { isPrimeTime: boolean } | null {
+  const [year, month, day] = flightDate.split('-').map(Number);
+  const [hour, minute] = startTime.split(':').map(Number);
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+    return null;
+  }
+  const utc = new Date(Date.UTC(year, month - 1, day));
+  if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) {
+    return null;
+  }
+  const isSaturday = utc.getUTCDay() === 6;
+  return { isPrimeTime: isSaturday || hour >= 18 };
+}
+
+/**
+ * Places a Flight Credits checkout hold and issues a contact-bound, short-lived HMAC claim
+ * consumed by the Wix Bookings Pricing Integration provider.
+ */
+export async function POST(request: Request) {
+  const crossOrigin = rejectCrossOrigin(request);
+  if (crossOrigin) {
+    crossOrigin.headers.set('Cache-Control', 'private, no-store');
+    return crossOrigin;
+  }
+
+  let authenticated;
+  try {
+    authenticated = await requireAuthenticatedUser(request);
+  } catch (error) {
+    if (error instanceof WixMemberAuthUnavailableError) {
+      return NextResponse.json(
+        { error: 'Member authentication is temporarily unavailable.' },
+        { status: 503, headers: PRIVATE_NO_STORE }
+      );
+    }
+    console.error('Crew Club claim auth failed', error instanceof Error ? error.name : 'unknown');
+    return NextResponse.json(
+      { error: 'Crew Club redemption is temporarily unavailable.' },
+      { status: 503, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  if (!authenticated) {
+    return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE });
+  }
+  if (!authenticated.emailVerified) {
+    return NextResponse.json(
+      { error: 'Confirm your email address to redeem Flight Credits.' },
+      { status: 403, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-claim-ip');
+  if (!throttle.allowed) {
+    return NextResponse.json(
+      { error: 'Too many Crew Club redemption requests. Please wait and try again.' },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(throttle.retryAfterSeconds),
+          ...PRIVATE_NO_STORE,
+        },
+      }
+    );
+  }
+
+  const config = getWixBirthdayPricingProviderConfig();
+  if (!isWixLoyaltyFlagEnabled() || !config) {
+    return NextResponse.json(
+      { error: 'Crew Club redemption is temporarily unavailable.' },
+      { status: 503, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  const body = await readJsonBody(request, { maxBytes: MAX_BODY_BYTES, requireJsonContentType: true });
+  if (!body.ok) {
+    body.response.headers.set('Cache-Control', 'private, no-store');
+    return body.response;
+  }
+
+  const parsed = claimRequestSchema.safeParse(body.body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Provide a valid flight selection, redemption amount, and contact email.' },
+      { status: 400, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  const { packageId, flightDate, startTime, redeemIls, email, phone } = parsed.data;
+  const slotTariff = parseSlotTariff(flightDate, startTime);
+  const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId);
+  const serviceId = wixServiceIdFor(packageId);
+  if (!slotTariff || !pkg || !serviceId || !isEligibleLoyaltyPackage(packageId)) {
+    return NextResponse.json(
+      { error: 'Selected package or departure is not eligible for Crew Club Flight Credits.' },
+      { status: 400, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  if (!authenticated.contactId) {
+    return NextResponse.json(
+      { error: 'Insufficient Flight Credits balance.' },
+      { status: 409, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  const isOffPeak = isCrewClubOffPeakDeparture(flightDate, startTime);
+  const basePriceIls = packagePriceForSlot(pkg, slotTariff.isPrimeTime);
+
+  let account;
+  try {
+    account = await getWixLoyaltyAccountByContactId(authenticated.contactId);
+  } catch (error) {
+    console.error('Crew Club claim account read failed', error instanceof Error ? error.name : 'unknown');
+    return NextResponse.json(
+      { error: 'Crew Club redemption is temporarily unavailable.' },
+      { status: 503, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  if (!account || account.balanceIls < REDEEM_MIN_ILS) {
+    return NextResponse.json(
+      { error: 'Insufficient Flight Credits balance.' },
+      { status: 409, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  const maxRedeemable = calculateMaxRedeemableIls({
+    subtotalIls: basePriceIls,
+    availableBalanceIls: account.balanceIls,
+    isOffPeak,
+    packageId,
+    hasOtherOfferApplied: false,
+  });
+  if (maxRedeemable < REDEEM_MIN_ILS) {
+    return NextResponse.json({ applied: false }, { headers: PRIVATE_NO_STORE });
+  }
+  if (redeemIls > maxRedeemable) {
+    return NextResponse.json(
+      { error: 'Requested Flight Credits exceed available balance or order cap.' },
+      { status: 409, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  const holdId = crypto.randomUUID().slice(0, 16);
+  let adjusted;
+  try {
+    adjusted = await adjustWixLoyaltyPoints({
+      accountId: account.accountId,
+      amount: -redeemIls,
+      description: `Crew Club checkout hold (${packageId} ${flightDate})`,
+      idempotencyKey: `loyalty-claim:${authenticated.id}:${holdId}`,
+      ...(account.revision ? { revision: account.revision } : {}),
+    });
+  } catch (error) {
+    console.error('Crew Club claim point hold failed', error instanceof Error ? error.name : 'unknown');
+    return NextResponse.json(
+      { error: 'Crew Club redemption is temporarily unavailable.' },
+      { status: 503, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  try {
+    const { fieldId, token } = await issueWixLoyaltyPricingClaimToken({
+      packageId,
+      serviceId,
+      flightDate,
+      discountIls: redeemIls,
+      holdId,
+      identityContacts: [
+        { email, ...(phone ? { phone } : {}) },
+        { email: authenticated.email },
+      ],
+      config,
+    });
+    return NextResponse.json(
+      {
+        applied: true,
+        fieldId,
+        token,
+        discountIls: redeemIls,
+        remainingBalanceIls: adjusted.newBalanceIls,
+      },
+      { headers: PRIVATE_NO_STORE }
+    );
+  } catch (error) {
+    try {
+      await adjustWixLoyaltyPoints({
+        accountId: account.accountId,
+        amount: redeemIls,
+        description: `Crew Club checkout hold rollback (${packageId} ${flightDate})`,
+        idempotencyKey: `loyalty-claim-rollback:${authenticated.id}:${holdId}`,
+      });
+    } catch (rollbackError) {
+      console.error(
+        'Crew Club claim hold rollback failed',
+        rollbackError instanceof Error ? rollbackError.name : 'unknown'
+      );
+    }
+    console.error('Crew Club claim minting failed', error instanceof Error ? error.name : 'unknown');
+    return NextResponse.json(
+      { error: 'Crew Club redemption is temporarily unavailable.' },
+      { status: 503, headers: PRIVATE_NO_STORE }
+    );
+  }
+}

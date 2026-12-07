@@ -94,6 +94,11 @@ export {
   type WixBirthdayClaimRequestInput,
 } from './wix-birthday-claim';
 export {
+  requestWixLoyaltyPricingClaim,
+  type WixLoyaltyClaimRequestInput,
+  type WixLoyaltyPricingClaimResult,
+} from './wix-loyalty-claim';
+export {
   firstMissingConsent,
   type ConsentChoices,
   type ConsentField,
