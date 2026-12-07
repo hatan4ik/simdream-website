@@ -1,15 +1,9 @@
 name: CodeQL
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'CHANGELOG.md'
-      - 'RELEASES.md'
-      - '.agents/**'
-      - '.claude/**'
+  # Weekly and on demand only. Analysing every push to main (5-7 minutes each, about
+  # 90 pushes a week) cost about 600 billed minutes in the week of 1-7 December 2026
+  # on the private repository (tests/unit/ci-runners.test.ts pins the triggers).
   schedule:
     - cron: '23 3 * * 1'
   workflow_dispatch:

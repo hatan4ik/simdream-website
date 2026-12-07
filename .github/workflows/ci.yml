@@ -34,7 +34,7 @@ env:
 jobs:
   release-integrity:
     name: Release source inheritance
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     outputs:
       fast_path: ${{ steps.classify.outputs.fast_path }}
@@ -148,7 +148,7 @@ jobs:
 
   quality:
     name: Typecheck and hygiene, Vitest (unit · integration · security · reliability), audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -180,7 +180,7 @@ jobs:
     # The pinned action scans the changes introduced by each event. Generated
     # release candidates scan their small allowed diff too; the independent
     # historical audit owns full-history remediation.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     permissions:
       contents: read
@@ -208,7 +208,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
   build:
     name: Sandboxed production build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -252,7 +252,7 @@ jobs:
     name: Wix Worker bundle budget
     needs: [release-integrity]
     if: github.event_name != 'push' && needs.release-integrity.outputs.fast_path != 'true' && needs.release-integrity.outputs.docs_only != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -274,7 +274,7 @@ jobs:
     name: E2E (chromium)
     needs: [build, release-integrity]
     if: github.event_name != 'push' && needs.release-integrity.outputs.fast_path != 'true' && needs.release-integrity.outputs.docs_only != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -383,7 +383,7 @@ jobs:
     name: Web quality (shard ${{ matrix.shard }} of 2)
     needs: [build, release-integrity]
     if: github.event_name != 'push' && needs.release-integrity.outputs.fast_path != 'true' && needs.release-integrity.outputs.docs_only != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -436,7 +436,7 @@ jobs:
       contains(github.event.pull_request.labels.*.name, 'cross-browser') &&
       needs.release-integrity.outputs.fast_path != 'true' &&
       needs.release-integrity.outputs.docs_only != 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -466,7 +466,7 @@ jobs:
     name: Quality report
     needs: [release-integrity, quality, secret-scan, build, wix-bundle, e2e, e2e-cross-browser, web-quality, lighthouse]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

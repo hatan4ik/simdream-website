@@ -22,7 +22,8 @@ runs:
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
       with:
         path: ~/.cache/ms-playwright
-        key: ${{ runner.os }}-playwright-${{ steps.pw-ver.outputs.version }}-${{ inputs.browser }}
+        # Browser builds are per CPU architecture: an x64 cache restored on arm64 cannot start.
+        key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ steps.pw-ver.outputs.version }}-${{ inputs.browser }}
 
     - name: Configure reliable package mirror DNS and Canonical APT mirror
       shell: bash
@@ -37,10 +38,13 @@ runs:
 
         # azure.archive.ubuntu.com/ubuntu/pool/ throttles ubuntu-26.04 downloads to ~40 KB/s
         # even when metadata probes look fast; always prefer Canonical's mirrors.
-        if [ -f /etc/apt/apt-mirrors.txt ]; then
-          printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://us.archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://security.ubuntu.com/ubuntu/\tpriority:3\n' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+        # x64 only: arm64 images pull from ports.ubuntu.com, which these mirrors do not carry.
+        if [ "$(dpkg --print-architecture)" = 'amd64' ]; then
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            printf 'http://archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://us.archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://security.ubuntu.com/ubuntu/\tpriority:3\n' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          sudo sed -i 's|http://azure\.archive\.ubuntu\.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
         fi
-        sudo sed -i 's|http://azure\.archive\.ubuntu\.com/ubuntu|http://archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
 
     - name: Install Playwright browser and OS dependencies
       shell: bash
@@ -64,7 +68,7 @@ runs:
         sleep 2
         sudo pkill -KILL -x apt-get 2>/dev/null || true
         sudo dpkg --configure -a || true
-        if [ -f /etc/apt/apt-mirrors.txt ]; then
+        if [ "$(dpkg --print-architecture)" = 'amd64' ] && [ -f /etc/apt/apt-mirrors.txt ]; then
           printf 'http://us.archive.ubuntu.com/ubuntu/\tpriority:1\nhttp://archive.ubuntu.com/ubuntu/\tpriority:2\nhttp://security.ubuntu.com/ubuntu/\tpriority:3\n' | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
         fi
         sleep 3

@@ -18,7 +18,7 @@ jobs:
   refresh:
     name: Open or update the rolling rating PR
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     env:
       BRANCH: automation/google-rating
