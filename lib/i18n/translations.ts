@@ -51,34 +51,34 @@ const baseTranslations = {
       titleHighlight: 'Boeing 737 MAX',
       titlePart2: 'in Tel Aviv',
       subtitle:
-        'Fly our 1:1 Boeing 737 MAX flight simulator in Tel Aviv, 1-on-1 with an airline captain. Bring up to 2 guests free in the jumpseats — zero experience needed.',
+        'Fly our 1:1 Boeing 737 MAX simulator in Tel Aviv with an airline captain from takeoff to landing. Ages 10+, zero experience, up to 2 guests free.',
       bookFlight: 'Book a Flight',
       cockpitSpecs: 'About & How It Works',
     },
     whyUs: {
       badge: 'WHY FLY WITH SIM DREAM',
-      title: 'Step Beyond the Cabin Door. You Are in Command.',
+      title: 'This Time You Are Not a Passenger. You Are the Captain.',
       subtitle:
         'Take the Captain’s seat in our 1:1 Boeing 737 MAX flight simulator in Tel Aviv, mentored 1-on-1 by an active commercial airline captain.',
       pillar1Badge: 'FULL COMMAND',
       pillar1Title: '70 Tons of Real Airliner Power',
       pillar1Desc:
-        'Feel the surge of LEAP-1B engines spooling up. Hand-fly a commercial airliner through the clouds with authentic flight control forces, real runway vibration, and genuine cockpit soundscapes.',
+        'An exact 1:1 replica of the Boeing 737 MAX flight deck. Every switch, button and indicator works like the real airliner — fly it by hand without leaning on autopilot.',
       pillar1Points: ['Hand-fly without autopilot assist', 'Feel real aerodynamic control feedback'],
       pillar2Badge: '1-ON-1 COACHING',
       pillar2Title: 'Active Airline Pilot Mentorship',
       pillar2Desc:
-        'You are never left alone to guess. An active airline captain sits right beside you as your First Officer, guiding every checklist, radio call, and landing flare with warmth and patience.',
+        'An active airline captain sits beside you in the First Officer seat throughout the flight, guiding every step calmly and clearly — zero prior experience needed.',
       pillar2Points: ['Zero prior flight experience required', 'Paced 100% to your comfort level'],
       pillar3Badge: 'UNRESTRICTED FREEDOM',
       pillar3Title: 'Any Airport. Any Weather. On Earth.',
       pillar3Desc:
-        'Bank past skyscrapers onto Hong Kong’s iconic Kai Tak Runway 13, descend through thick alpine fog into Innsbruck, or handle stiff crosswinds into Tel Aviv. You choose the challenge.',
+        'Over 24,000 real-world airports — from Ben Gurion to Innsbruck, Hong Kong, New York and the Caribbean — in any season, any time of day, and live or custom weather.',
       pillar3Points: ['Over 24,000 global airports & runways', 'Live or extreme custom weather scenarios'],
       pillar4Badge: 'GIFTS, GUESTS & CONFIDENCE',
       pillar4Title: 'Gift Vouchers, Guests & Overcoming Fear',
       pillar4Desc:
-        'Send an instant digital flight voucher or gift card, bring up to 2 guests free in the cockpit jumpseats, or ease flight anxiety with calm captain-led coaching.',
+        'Bring up to 2 friends or family free in the cockpit jumpseats to watch and take photos — and on 90- and 120-minute flights, two pilots can take turns in the Captain’s seat.',
       pillar4Points: ['Instant digital flight vouchers & gift cards', '2 free cockpit jumpseats & calm flight-anxiety coaching'],
       proTrainingSpecs: 'Professional Pilot Training & 1:1 Cockpit Specs',
       pillar5Badge: 'REAL AIRLINE STANDARDS',
@@ -93,7 +93,7 @@ const baseTranslations = {
       subtitle: 'Select the Boeing 737 MAX experience built for your goal in Tel Aviv.',
       experiencesBadge: 'DISCOVERY & SCENIC',
       experiencesTitle: 'Flight Experiences',
-      experiencesDesc: 'Take the Captain’s seat for guided scenic missions and iconic airport landings with an active airline captain beside you.',
+      experiencesDesc: 'Fly the world without leaving Tel Aviv — zero jet lag, pure adrenaline. Pick your airport, time of day and weather, and take the controls beside an airline captain.',
       experiencesCta: 'Explore Flight Experiences',
       proBadge: 'COMMERCIAL ASSESSMENT',
       proTitle: 'Airline Assessment Prep PRO',
@@ -101,7 +101,7 @@ const baseTranslations = {
       proCta: 'Explore PRO Training',
       fearOfFlyingBadge: 'FEAR OF FLYING',
       fearOfFlyingTitle: 'Fear of Flying Coaching',
-      fearOfFlyingDesc: 'Calm, captain-led cockpit familiarization at your own pace. Understand every cabin sound, weather shift, and bump in turbulence (not medical treatment).',
+      fearOfFlyingDesc: 'Afraid of flying? 15 minutes of calm conversation plus 45 minutes in the cockpit at your own pace to demystify every sound and bump (not medical treatment).',
       fearOfFlyingCta: 'Explore Flight Coaching',
       subscriptionsBadge: 'PROGRESSION TRACKS',
       subscriptionsTitle: 'Flight Tracks',
@@ -113,7 +113,7 @@ const baseTranslations = {
       workshopsCta: 'Explore Corporate Workshops',
       vouchersBadge: 'GIFT CERTIFICATES',
       vouchersTitle: 'Gift Vouchers',
-      vouchersDesc: 'Personalized flight vouchers (₪450–₪1,590) or flexible digital gift cards (₪50–₪1,000), delivered instantly by email for any Boeing 737 MAX session.',
+      vouchersDesc: 'Looking for a gift they will remember? Personalized flight vouchers (₪450–₪1,590) or flexible gift cards (₪50–₪1,000), emailed instantly — they pick their own date.',
       vouchersCta: 'Buy a Gift Voucher',
     },
     howItWorks: {
@@ -121,20 +121,20 @@ const baseTranslations = {
       title: 'Your Mission from Briefing to Landing',
       subtitle: 'Zero flight experience required. You are guided through every operational phase by an active airline pilot.',
       step1Number: '01',
-      step1Title: 'Pre-Flight Briefing & Mission Plan',
-      step1Desc: 'Meet your airline captain instructor, select your departure airport and weather challenges, and review primary flight controls.',
+      step1Title: 'Quick Briefing & Destination Pick',
+      step1Desc: 'Meet your captain instructor, pick your airport, time of day and weather, and get comfortable with the primary flight controls.',
       step2Number: '02',
-      step2Title: 'Take Command in the Cockpit',
-      step2Desc: 'Advance the motorized throttles, manage takeoff roll, hand-fly your route through clouds or mountains, and touch down.',
+      step2Title: 'You Are in Command',
+      step2Desc: 'Your captain sits right beside you from thrust advance and takeoff through hand-flying the route to touchdown and engine shutdown.',
       step3Number: '03',
-      step3Title: 'Captain Debrief & Flight Review',
-      step3Desc: 'Review your approaches, landings, and cockpit handling one-on-one with your airline captain instructor.',
+      step3Title: 'Landing & Captain Debrief',
+      step3Desc: 'Review your approaches and landings one-on-one with your captain, with time to take your own photos in the Captain’s seat.',
     },
     experiences: {
       badge: 'CHOOSE YOUR FLIGHT',
       title: 'Popular Simulator Packages',
       subtitle:
-        'Fly a 1:1 Boeing 737 MAX in Tel Aviv with an active airline captain beside you — zero experience required, up to 2 free cockpit guests, and flat all-day pricing.',
+        'Every flight includes a pre-flight briefing, full Boeing 737 MAX cockpit time with an airline captain beside you, and a personal debrief — zero experience required.',
       viewAll: 'View All Packages',
       all: 'All Packages',
       recreational: 'Recreational Flights',
@@ -173,7 +173,7 @@ const baseTranslations = {
       'pkg-discovery-30': {
         title: 'Discovery Flight — 30-Minute Boeing 737 Experience',
         badge: 'Discovery 30m • ₪450',
-        shortDesc: 'A guided 30-minute Boeing 737 mission with takeoff, hands-on flight and landing. Add cockpit, weather or world-airport upgrades during booking.',
+        shortDesc: 'Ideal for one first-time pilot who wants a real taste of the flight deck: takeoff, hand-flying and landing with an airline captain beside you and 1 cockpit guest.',
         description: 'Take the Captain’s seat in our 1:1 scale Boeing 737 MAX cockpit for a complete 30-minute discovery mission. After a concise controls briefing, you will take off, hand-fly a visual route and land with an active airline captain beside you. Build a longer custom mission with optional upgrades during booking.',
         features: [
           '30 minutes of hands-on pilot-in-command flight time',
@@ -188,7 +188,7 @@ const baseTranslations = {
       'pkg-captain-60': {
         title: "Captain's Command Flight (60m)",
         badge: 'Most Popular • 1 World Trio Included',
-        shortDesc: 'Includes a full Takeoff & Landing exercise, 1 World Airport Trio theme (3 iconic landings of your choice), custom weather, and 2 free cockpit guests.',
+        shortDesc: 'Our most popular flight: takeoff and landing, 1 World Airport Trio (3 iconic destinations of your choice), custom weather, and up to 2 free cockpit guests.',
         description: 'Our #1 bestselling session! Gives you a complete Takeoff & Landing training exercise PLUS 1 full World Airport Trio theme (fly 3 iconic international landings in one session — such as St. Maarten Maho Beach, Innsbruck Alps, or Hong Kong Kai Tak) with custom weather/crosswinds and up to 2 family/friends in the cockpit jumpseats free.',
         features: [
           'Takeoff & Landing exercise with 1 World Trio (3 iconic airport landings)',
@@ -202,7 +202,7 @@ const baseTranslations = {
       'pkg-ultimate-90': {
         title: "Captains' Challenge & Multi-Trio Odyssey (90m)",
         badge: 'Best for 1–2 Pilots • +2 Trios',
-        shortDesc: 'Includes: Takeoff & Landing Exercise + 2 World Airport Trio Themes (up to 6 landings) + Cold & Dark or V1 Emergencies (1 or 2 pilots sharing controls).',
+        shortDesc: 'Ideal for two participants taking turns in the Captain’s seat — or one aviator going deeper with 2 World Airport Trios and Cold & Dark or V1 scenarios.',
         description: 'The ultimate 90-minute airliner mission — ideal for 1 dedicated aviator OR 2 participants taking turns in the Captain\'s seat! Includes a full Takeoff & Landing exercise, 2 World Airport Trio themes (4–6 dramatic global landings), plus your choice of Cold & Dark cockpit startup or airline emergency scenarios (V1 Engine-Out, Windshear, Night ILS).',
         features: [
           'Includes: Takeoff & Landing Exercise + 2 World Trio Themes (4–6 Airport Landings)',
@@ -756,34 +756,34 @@ const baseTranslations = {
       titleHighlight: 'הבואינג 737 MAX',
       titlePart2: 'בלב תל אביב',
       subtitle:
-        'הטיסו סימולטור בואינג 737 MAX 1:1 בתל אביב, 1-על-1 עם קברניט פעיל. הביאו עד 2 אורחים חינם למושבי המשקיפים בקוקפיט — ללא צורך בניסיון קודם.',
+        'שבו במושב הקברניט בסימולטור בואינג 737 MAX בתל אביב, עם טייס חברת תעופה לצידכם מההמראה ועד הנחיתה. מגיל 10, ללא ניסיון קודם, ועד 2 אורחים חינם בקוקפיט.',
       bookFlight: 'להזמנת טיסה',
       cockpitSpecs: 'אודות ומהלך הטיסה',
     },
     whyUs: {
       badge: 'למה לטוס ב-SIM DREAM?',
-      title: 'הפעם אתם לא יושבים במחלקה האחורית. אתם הקברניט.',
+      title: 'הפעם אתם לא הנוסעים. אתם הקברניט.',
       subtitle:
         'שבו במושב הקברניט בסימולטור בואינג 737 MAX 1:1 בתל אביב, בהדרכה אישית 1-על-1 של קברניט חברת תעופה פעיל.',
       pillar1Badge: 'שליטה מלאה',
       pillar1Title: 'פיקוד על מטוס נוסעים של 70 טון',
       pillar1Desc:
-        'מהרגע שדוחפים את המצערות קדימה ושומעים את שאגת מנועי הסילון, אתם מטיסים את הבואינג בידיים. מרגישים את כובד המטוס על עמודי ההגה, מתנתקים מהמסלול ומטפסים אל מעבר לעננים.',
+        'העתק מדויק ביחס 1:1 של תא הטייס של בואינג 737 MAX. כל מתג, כפתור ומנורה פועלים כמו במציאות — בלי תלות בטייס אוטומטי.',
       pillar1Points: ['הטסה ידנית מלאה ללא תלות בטייס אוטומטי', 'תחושת הטסה אותנטית ותגובת מנועים מציאותית'],
       pillar2Badge: 'ליווי אישי',
       pillar2Title: 'הדרכה אישית 1-על-1 מטייסי חברות תעופה',
       pillar2Desc:
-        'אתם אף פעם לא לבד בקוקפיט. קברניט או קצין ראשון מחברות התעופה יושב לצדכם כטייס המשנה, ומלווה אתכם בביטחון וברוגע — מבד"ח המראות ושיחות הקשר ועד לנגיעה מושלמת במסלול.',
+        'המדריך יושב לצדכם במושב טייס המשנה לאורך כל הטיסה ומלווה אתכם בביטחון וברוגע — בלי שום ניסיון קודם.',
       pillar2Points: ['אין צורך בשום ניסיון תעופתי קודם', 'התאמה מלאה לקצב האישי ולתחושת הנוחות שלכם'],
       pillar3Badge: 'חופש בלתי מוגבל',
       pillar3Title: 'כל שדה תעופה, בכל מזג אוויר, בעולם',
       pillar3Desc:
-        'גישה ידנית בין מגדלי הונג קונג בנמל קאי טאק המיתולוגי, חדירת עננים נמוכים בין פסגות האלפים באינסברוק, או התמודדות עם רוחות צולבות סוערות בבן גוריון. אתם בוחרים את היעד.',
+        'מעל 24,000 שדות תעופה בעולם — מבן גוריון ועד אינסברוק, הונג קונג, ניו יורק והקריביים — בכל עונה, בכל שעה ובמזג אוויר אמיתי בזמן אמת.',
       pillar3Points: ['מעל 24,000 שדות תעופה ומסלולים ברחבי הגלובוס', 'מזג אוויר חי בזמן אמת או תרחישי סערה מאתגרים'],
       pillar4Badge: 'חוויה לכל החיים',
       pillar4Title: 'שוברי מתנה, מלווים ושחרור מחרדת טיסה',
       pillar4Desc:
-        'שלחו שובר טיסה דיגיטלי או גיפט קארד מיידי, הזמינו עד 2 אורחים בחינם למושבי המשקיפים בקוקפיט, או התמודדו עם חרדת טיסה בליווי רגוע של קברניט פעיל.',
+        'בתא הטייס מחכים מושבים לעד 2 חברים או בני משפחה בחינם לצפות ולצלם — ובטיסות של 90 ו-120 דקות אפשר גם להתחלף במושב הקברניט.',
       pillar4Points: ['שוברי טיסה דיגיטליים וגיפט קארד במשלוח מיידי', 'עד 2 מושבי משקיפים בחינם ואימון רגוע לחרדת טיסה'],
       proTrainingSpecs: 'הדרכה מקצועית לטייסים ומפרט הקוקפיט 1:1',
       pillar5Badge: 'נאמנות לתעופה',
@@ -798,7 +798,7 @@ const baseTranslations = {
       subtitle: 'בחרו את חוויית הבואינג 737 MAX שמתאימה למטרה שלכם בתל אביב.',
       experiencesBadge: 'חוויה ותעופה',
       experiencesTitle: 'טיסות חוויה והיכרות',
-      experiencesDesc: 'שבו במושב הקברניט לטיסות נוף, נחיתות בשדות תעופה אייקוניים בעולם ואתגרי מזג אוויר בליווי אישי של קברניט פעיל.',
+      experiencesDesc: 'ממריאים מעל העולם בלי לעזוב את תל אביב — אפס ג׳ט-לג, מאה אחוז אדרנלין. בחרו שדה תעופה, שעה ומזג אוויר, והטיסו בעצמכם לצד מדריך צמוד.',
       experiencesCta: 'לכל טיסות החוויה',
       proBadge: 'מיונים ומקצועי',
       proTitle: 'הכנה למיוני חברות תעופה PRO',
@@ -806,7 +806,7 @@ const baseTranslations = {
       proCta: 'למסלולי PRO',
       fearOfFlyingBadge: 'חרדת טיסה',
       fearOfFlyingTitle: 'אימון לשחרור מחרדת טיסה',
-      fearOfFlyingDesc: 'היכרות רגועה עם תא הטייס בהנחיית קברניט, בקצב שלכם. הבנת רעשי הטיסה, מזג האוויר וכיסי האוויר (אינו טיפול רפואי).',
+      fearOfFlyingDesc: 'יש לכם פחד טיסה? 15 דקות שיחה רגועה ו-45 דקות תרגול בקוקפיט בקצב שלכם, כדי להבין כל צליל ותנועה (אינו טיפול רפואי).',
       fearOfFlyingCta: 'לאימון שחרור מחרדה',
       subscriptionsBadge: 'מסלולי התקדמות',
       subscriptionsTitle: 'סדרות ומסלולי טיסה',
@@ -818,7 +818,7 @@ const baseTranslations = {
       workshopsCta: 'לסדנאות ארגוניות',
       vouchersBadge: 'שוברי מתנה',
       vouchersTitle: 'שוברי מתנה וכרטיסי טיסה',
-      vouchersDesc: 'שוברי טיסה אישיים (₪450–₪1,590) או גיפט קארד דיגיטלי גמיש (₪50–₪1,000), במשלוח מיידי למייל לכל טיסה בבואינג 737 MAX.',
+      vouchersDesc: 'מחפשים מתנה שעושה רושם אמיתי? שוברי טיסה (₪450–₪1,590) או גיפט קארד דיגיטלי (₪50–₪1,000) במשלוח מיידי למייל — המקבלים בוחרים את המועד בעצמם.',
       vouchersCta: 'לרכישת שובר מתנה',
     },
     howItWorks: {
@@ -826,20 +826,20 @@ const baseTranslations = {
       title: 'המשימה שלכם מתדריך ועד נחיתה',
       subtitle: 'אין צורך בניסיון קודם. קברניט חברת תעופה פעיל מלווה אתכם בכל שלב.',
       step1Number: '01',
-      step1Title: 'תדריך מקדים ותכנון משימה',
-      step1Desc: 'מפגש עם הקברניט המדריך, בחירת שדה היעד ואתגרי מזג האוויר, והיכרות מתומצתת עם הגאי המטוס והמכשירים.',
+      step1Title: 'תדריך קצר ובחירת יעד',
+      step1Desc: 'פוגשים את המדריך, בוחרים שדה תעופה, שעה ומזג אוויר, ומכירים את ההגאים והמכשירים.',
       step2Number: '02',
-      step2Title: 'פיקוד ישיר בתא הטייס',
-      step2Desc: 'פתיחת מצערות מנועי הסילון, המראה, הטסה ידנית דרך העננים, שמירת גובה וכיוון ונחיתה מדויקת על המסלול.',
+      step2Title: 'אתם בפיקוד',
+      step2Desc: 'המדריך יושב מימין ומלווה אתכם מההפעלה ודחיפת המצערות, דרך ההמראה וההטסה הידנית, ועד לנגיעה במסלול וכיבוי המנועים.',
       step3Number: '03',
-      step3Title: 'תחקיר קברניט וסקירת הטיסה',
-      step3Desc: 'סיכום אישי עם הקברניט על הגישות לנחיתה, הנגיעה במסלול וניהול תא הטייס בטיסה שלכם.',
+      step3Title: 'נחיתה וסיכום הטיסה',
+      step3Desc: 'מסכמים את הטיסה אחד על אחד עם המדריך, ועוצרים לתמונות שלכם במושב הקברניט.',
     },
     experiences: {
       badge: 'בחרו את חוויית הטיסה שלכם',
       title: 'חבילות טיסה פופולריות',
       subtitle:
-        'טיסת בואינג 737 MAX 1:1 בתל אביב עם קברניט פעיל לצידכם — ללא צורך בניסיון קודם, עד 2 אורחים בחינם ומחיר אחיד לאורך כל היום.',
+        'כל טיסה כוללת תדריך, כניסה לתא הטייס, הטסה מלאה עם מדריך צמוד וסיכום טיסה — ללא ניסיון קודם.',
       viewAll: 'לכל החבילות',
       all: 'כל החבילות',
       recreational: 'טיסות חוויה',
@@ -876,9 +876,9 @@ const baseTranslations = {
     },
     packages: {
       'pkg-discovery-30': {
-        title: 'טיסת היכרות — חוויית בואינג 737 ל-30 דקות',
-        badge: 'טיסת היכרות 30 דק׳ • ₪450',
-        shortDesc: 'משימת בואינג 737 מודרכת בת 30 דקות הכוללת המראה, הטסה מעשית ונחיתה. במהלך ההזמנה אפשר להוסיף שדרוגי קוקפיט, מזג אוויר ושדות תעופה בעולם.',
+        title: 'טיסת טעימה — בואינג 737 (30 דק׳)',
+        badge: 'טיסת טעימה 30 דק׳ • ₪450',
+        shortDesc: 'מתאים למטיס אחד — וגם אם אתם עדיין מתלבטים, אבל ממש רוצים לנסות. המראה, הטסה ידנית ונחיתה עם מדריך צמוד ואורח אחד בקוקפיט.',
         description: 'שבו במושב הקברניט בתא הטייס של בואינג 737 MAX בקנה מידה 1:1 למשימת היכרות מלאה של 30 דקות. אחרי תדריך קצר על ההגאים תמריאו, תטיסו נתיב ראייתי ותנחתו בליווי קברניט פעיל. אפשר לבנות משימה ארוכה יותר עם שדרוגים לבחירתכם במהלך ההזמנה.',
         features: [
           '30 דקות הטסה מעשית במושב הקברניט',
@@ -891,9 +891,9 @@ const baseTranslations = {
         ],
       },
       'pkg-captain-60': {
-        title: 'טיסת פיקוד קברניט (60 דק׳)',
+        title: 'קברניט לשעה (60 דק׳)',
         badge: 'הפופולרית ביותר • כולל Trio עולמי',
-        shortDesc: 'כולל: תרגול המראה ונחיתה + שלישיית שדות תעופה בעולם (3 נחיתות אייקוניות לבחירתכם) + תרחישי מזג אוויר ועד 2 מלווים חינם.',
+        shortDesc: 'הפופולרית ביותר: המראה ונחיתה, חבילת Trio של 3 שדות תעופה אייקוניים לבחירתכם, מזג אוויר מותאם אישית ועד 2 מלווים בחינם.',
         description: 'החבילה הנמכרת ביותר שלנו! משלבת תרגול המראה ונחיתה מלא פלוס חבילת Trio עולמית אחת לבחירתכם (3 נחיתות מרהיבות בשדות תעופה אייקוניים כגון סנט מארטן, אינסברוק האלפים או הונג קונג קאי טאק), התמודדות עם רוחות צד או שקיעה ועד 2 מלווים במושבי משקיפים בתא הטייס ללא עלות.',
         features: [
           'כולל: תרגול המראה ונחיתה + חבילת Trio אחת (3 נחיתות בשדות תעופה בעולם)',
@@ -905,9 +905,9 @@ const baseTranslations = {
         ],
       },
       'pkg-ultimate-90': {
-        title: 'אתגר הקברניטים ומסע עולמי כפול (90 דק׳)',
+        title: 'אתגר הקברניטים (90 דק׳)',
         badge: 'ל-1–2 מטיסים • כולל 2 חבילות Trio',
-        shortDesc: 'כולל: תרגול המראה ונחיתה + 2 חבילות Trio עולמיות (עד 6 נחיתות בעולם) + התנעת Cold & Dark או תרחישי חירום (למטיס 1 או 2 מטיסים מתחלפים).',
+        shortDesc: 'אידיאלי לשני משתתפים שמתחלפים במושב הקברניט, או למטיס אחד שרוצה להעמיק — כולל 2 חבילות Trio ותרחישי קוקפיט מתקדמים.',
         description: 'הרפתקת התעופה המקיפה ביותר (90 דקות) – מושלם למטיס אחד שרוצה לצלול לעומק או ל-2 משתתפים שמתחלפים ביניהם במושב הקברניט! כולל תרגול המראה ונחיתה, עד 2 חבילות Trio של שדות תעופה בעולם (4–6 נחיתות מרתקות), פלוס בחירה בין התנעת מטוס מלאה (Cold & Dark) או תרחישי חירום (תקלת מנוע ב-V1, גזירת רוח ונחיתת מכשירים בערפל).',
         features: [
           'כולל: תרגול המראה ונחיתה + עד 2 חבילות Trio עולמיות (4–6 נחיתות בעולם)',
@@ -1461,34 +1461,34 @@ const baseTranslations = {
       titleHighlight: 'Boeing 737 MAX',
       titlePart2: 'в Тель-Авиве',
       subtitle:
-        'Управляйте авиатренажёром Boeing 737 MAX 1:1 в Тель-Авиве 1-на-1 с действующим командиром авиалиний. До 2 гостей в кабине бесплатно — опыт полётов не нужен.',
+        'Сядьте в кресло командира авиатренажёра Boeing 737 MAX 1:1 в Тель-Авиве с пилотом рядом от взлёта до посадки. С 10 лет, без опыта, до 2 гостей бесплатно.',
       bookFlight: 'Забронировать полёт',
       cockpitSpecs: 'О центре и ходе полёта',
     },
     whyUs: {
       badge: 'ПОЧЕМУ SIM DREAM?',
-      title: 'В этот раз вы не пассажир в салоне. Вы — командир.',
+      title: 'В этот раз вы не пассажир. Вы — командир.',
       subtitle:
         'Займите кресло командира в авиатренажёре Boeing 737 MAX 1:1 в Тель-Авиве — 1-на-1 с действующим пилотом гражданской авиации.',
       pillar1Badge: 'ПОЛНОЕ УПРАВЛЕНИЕ',
       pillar1Title: 'Мощь 70-тонного реактивного лайнера',
       pillar1Desc:
-        'Почувствуйте ускорение двигателей LEAP-1B при переводе РУД на взлётный режим. Пилотируйте лайнер вручную, ощущая физическое усилие на штурвале, вибрацию полосы и живой звук кабины.',
+        'Точная копия кабины Boeing 737 MAX в масштабе 1:1. Каждый тумблер, кнопка и индикатор работают как в настоящем лайнере — пилотируйте вручную без опоры на автопилот.',
       pillar1Points: ['Ручное пилотирование без автопилота', 'Реалистичное ощущение управления и живая реакция двигателей'],
       pillar2Badge: 'ПЕРСОНАЛЬНЫЙ НАСТАВНИК',
       pillar2Title: 'Обучение 1-на-1 с действующим пилотом',
       pillar2Desc:
-        'Вы никогда не останетесь один на один с приборами. Действующий КВС сидит в кресле второго пилота, терпеливо и уверенно сопровождая вас через все чек-листы, радиообмен и касание полосы.',
+        'Действующий командир сидит рядом в кресле второго пилота на протяжении всего полёта и спокойно ведёт вас шаг за шагом — никакой предварительный опыт не нужен.',
       pillar2Points: ['Никакого предварительного опыта не требуется', 'Программа на 100% адаптирована под ваш темп и комфорт'],
       pillar3Badge: 'БЕЗГРАНИЧНАЯ СВОБОДА',
       pillar3Title: 'Любой аэропорт, любая погода на планете',
       pillar3Desc:
-        'Легендарный заход между небоскрёбами в Гонконге (Кай Так), пробивание плотной облачности среди альпийских вершин Инсбрука или посадка при сильном боковом ветре в Тель-Авиве. Вызов выбираете вы.',
+        'Более 24 000 аэропортов мира — от Бен-Гуриона до Инсбрука, Гонконга, Нью-Йорка и Карибов — в любое время года, суток и при реальной или выбранной вами погоде.',
       pillar3Points: ['Более 24 000 аэропортов и полос по всему миру', 'Реальная погода в реальном времени или экстремальные сценарии'],
       pillar4Badge: 'ЭМОЦИИ НА ВСЮ ЖИЗНЬ',
       pillar4Title: 'Подарки, гости в кабине и победа над аэрофобией',
       pillar4Desc:
-        'Отправьте мгновенный сертификат или подарочную карту, возьмите до 2 гостей в кабину бесплатно или спокойно разберите страх полётов рядом с командиром.',
+        'До 2 друзей или близких могут бесплатно смотреть и снимать из кабины — а на полётах 90 и 120 минут двое участников могут меняться в кресле командира.',
       pillar4Points: ['Мгновенные электронные сертификаты и подарочные карты', 'До 2 гостей в кабине бесплатно и коучинг против аэрофобии'],
       proTrainingSpecs: 'Профессиональная подготовка пилотов и спецификация кабины 1:1',
       pillar5Badge: 'АВИАЦИОННАЯ ТОЧНОСТЬ',
@@ -1503,7 +1503,7 @@ const baseTranslations = {
       subtitle: 'Выберите программу в кабине Boeing 737 MAX в Тель-Авиве под вашу задачу.',
       experiencesBadge: 'ОЗНАКОМИТЕЛЬНЫЕ ПОЛЁТЫ',
       experiencesTitle: 'Полёты-впечатления',
-      experiencesDesc: 'Займите кресло командира для захватывающих визуальных полётов и посадок в легендарных аэропортах мира с действующим пилотом.',
+      experiencesDesc: 'Облетите весь мир, не выезжая из Тель-Авива — ноль джетлага, максимум драйва. Выберите аэропорт, время суток и погоду и управляйте лайнером с командиром рядом.',
       experiencesCta: 'Все полёты-впечатления',
       proBadge: 'ПОДГОТОВКА ПИЛОТОВ',
       proTitle: 'Подготовка к отбору PRO',
@@ -1511,7 +1511,7 @@ const baseTranslations = {
       proCta: 'Программы PRO',
       fearOfFlyingBadge: 'СТРАХ ПОЛЁТОВ',
       fearOfFlyingTitle: 'Коучинг против аэрофобии',
-      fearOfFlyingDesc: 'Спокойное знакомство с кабиной рядом с командиром в вашем темпе. Разбор звуков, систем самолёта и турбулентности (не является медицинским лечением).',
+      fearOfFlyingDesc: 'Боитесь летать? 15 минут спокойной беседы и 45 минут в кабине в вашем темпе, чтобы понять каждый звук и движение самолёта (не является медицинским лечением).',
       fearOfFlyingCta: 'Преодоление аэрофобии',
       subscriptionsBadge: 'ПРОГРАММЫ ОБУЧЕНИЯ',
       subscriptionsTitle: 'Абонементы на полёты',
@@ -1523,7 +1523,7 @@ const baseTranslations = {
       workshopsCta: 'Корпоративные программы',
       vouchersBadge: 'ПОДАРОЧНЫЕ СЕРТИФИКАТЫ',
       vouchersTitle: 'Подарочные сертификаты',
-      vouchersDesc: 'Именные сертификаты на полёт (₪450–₪1,590) и гибкие цифровые карты (₪50–₪1,000) с мгновенной отправкой на email.',
+      vouchersDesc: 'Ищете подарок, который запомнится надолго? Именные сертификаты (₪450–₪1,590) или гибкие карты (₪50–₪1,000) с мгновенной отправкой — дату выбирает получатель.',
       vouchersCta: 'Купить сертификат',
     },
     howItWorks: {
@@ -1531,20 +1531,20 @@ const baseTranslations = {
       title: 'Ваш полёт от предполётного брифинга до посадки',
       subtitle: 'Опыт полётов не требуется. На каждом этапе вас направляет действующий пилот авиалиний.',
       step1Number: '01',
-      step1Title: 'Предполётный брифинг и план миссии',
-      step1Desc: 'Знакомство с командиром-инструктором, выбор аэропорта вылета и погодных условий, краткий обзор основных органов управления.',
+      step1Title: 'Краткий брифинг и выбор маршрута',
+      step1Desc: 'Знакомитесь с командиром-инструктором, выбираете аэропорт, время суток и погоду и осваиваетесь с основными органами управления.',
       step2Number: '02',
-      step2Title: 'Управление в кабине лайнера',
-      step2Desc: 'Взлётный режим двигателей, разбег, ручной полёт сквозь облака или горные ущелья и посадка на ВПП.',
+      step2Title: 'Вы за штурвалом',
+      step2Desc: 'Инструктор сидит справа и сопровождает вас от взлётного режима и отрыва через ручное пилотирование до касания полосы и выключения двигателей.',
       step3Number: '03',
-      step3Title: 'Разбор полёта с командиром',
-      step3Desc: 'Разберите ваши заходы на посадку, касание полосы и работу в кабине один на один с командиром-инструктором.',
+      step3Title: 'Посадка и разбор полёта',
+      step3Desc: 'Обсуждаете заходы и посадку один на один с командиром — и остаётся время сделать свои фото в кресле КВС.',
     },
     experiences: {
       badge: 'ВЫБЕРИТЕ ВАШ ПОЛЁТ',
       title: 'Популярные лётные программы',
       subtitle:
-        'Кабина Boeing 737 MAX 1:1 в Тель-Авиве с действующим командиром рядом — опыт полётов не нужен, до 2 гостей бесплатно, единая цена весь день.',
+        'Каждый полёт включает брифинг, полное время в кабине Boeing 737 MAX с командиром рядом и личный разбор полёта — без опыта полётов.',
       viewAll: 'Все программы',
       all: 'Все пакеты',
       recreational: 'Ознакомительные полёты',
@@ -1583,7 +1583,7 @@ const baseTranslations = {
       'pkg-discovery-30': {
         title: 'Ознакомительный полёт на Boeing 737 MAX — 30 минут',
         badge: '30 минут • ₪450',
-        shortDesc: '30-минутная управляемая миссия на Boeing 737: взлёт, самостоятельное пилотирование и посадка с командиром рядом.',
+        shortDesc: 'Отличный первый шаг для одного пилота: взлёт, ручное пилотирование и посадка рядом с командиром и 1 гостем в кабине.',
         description: 'Займите кресло командира в кабине Boeing 737 MAX масштаба 1:1 для полноценной 30-минутной ознакомительной миссии. После краткого брифинга вы взлетите, вручную проведёте самолёт по визуальному маршруту и выполните посадку вместе с действующим пилотом авиакомпании.',
         features: [
           '30 минут практического пилотирования в кресле командира',
@@ -1598,7 +1598,7 @@ const baseTranslations = {
       'pkg-captain-60': {
         title: 'Командирский полёт (60 мин)',
         badge: 'Самый популярный • +1 World Trio',
-        shortDesc: 'Включает упражнение «Взлёт и посадка», 1 тему World Trio (3 легендарные посадки на выбор), настройку погоды и до 2 гостей бесплатно.',
+        shortDesc: 'Самый популярный выбор: взлёт и посадка, 1 маршрут World Trio (3 легендарных аэропорта на выбор), погода по желанию и до 2 гостей бесплатно.',
         description: 'Наш самый популярный полёт! Включает полное упражнение «Взлёт и посадка» плюс 1 тему World Trio (3 легендарных захода в одной сессии — например, Сен-Мартен, Альпы Инсбрука или Гонконг Кай-Так), выбор погоды и бокового ветра, а также до 2 гостей на откидных креслах в кабине бесплатно.',
         features: [
           'Взлёт и посадка плюс 1 маршрут World Trio (3 легендарные посадки)',
@@ -1612,7 +1612,7 @@ const baseTranslations = {
       'pkg-ultimate-90': {
         title: 'Вызов командиров — двойное трио (90 мин)',
         badge: 'Для 1–2 пилотов • +2 World Trio',
-        shortDesc: 'Взлёт и посадка + 2 темы World Trio (до 6 посадок) + запуск Cold & Dark или отказы на V1 (для 1 или 2 пилотов за штурвалом).',
+        shortDesc: 'Идеально для двоих участников, меняющихся в кресле командира, или одного пилота для глубокого погружения — 2 темы World Trio и сценарии Cold & Dark или V1.',
         description: 'Углублённая 90-минутная миссия — идеально для одного увлечённого пилота или двоих участников, сменяющихся в кресле командира. Включает взлёт и посадку, 2 темы World Trio (4–6 легендарных посадок) и на выбор запуск кабины из Cold & Dark или нештатные сценарии (отказ двигателя на V1, сдвиг ветра, ночной ILS).',
         features: [
           'Взлёт и посадка + 2 темы World Trio (4–6 посадок в аэропортах мира)',
@@ -2167,34 +2167,34 @@ const baseTranslations = {
       titleHighlight: 'Boeing 737 MAX',
       titlePart2: 'À Tel Aviv',
       subtitle:
-        'Pilotez notre simulateur Boeing 737 MAX 1:1 à Tel Aviv, en tête-à-tête avec un commandant de ligne. Jusqu’à 2 invités gratuits en cockpit — aucune expérience requise.',
+        'Pilotez notre simulateur Boeing 737 MAX 1:1 à Tel Aviv avec un commandant du décollage à l’atterrissage. Dès 10 ans, sans expérience, 2 invités gratuits.',
       bookFlight: 'Réserver un vol',
       cockpitSpecs: 'À propos et déroulement',
     },
     whyUs: {
       badge: 'POURQUOI CHOISIR SIM DREAM ?',
-      title: 'Ne soyez plus simple passager. Prenez les commandes.',
+      title: 'Cette fois, vous n’êtes plus passager. Vous êtes le commandant.',
       subtitle:
         'Prenez place au siège du commandant dans notre simulateur de vol Boeing 737 MAX 1:1 à Tel Aviv, guidé en tête-à-tête par un pilote de ligne en activité.',
       pillar1Badge: 'COMMANDEMENT TOTAL',
       pillar1Title: 'La puissance brute d’un avion de 70 tonnes',
       pillar1Desc:
-        'Ressentez la poussée des réacteurs LEAP-1B à l’accélération. Pilotez manuellement un avion de ligne à travers les nuages avec des commandes fidèles à l’échelle 1:1 et l’environnement sonore authentique.',
+        'Une réplique exacte à l’échelle 1:1 du cockpit du Boeing 737 MAX. Chaque interrupteur, bouton et voyant fonctionne comme en réel — pilotez à la main sans dépendre du pilote automatique.',
       pillar1Points: ['Pilotage manuel sans assistance du pilote automatique', 'Sensation authentique de pilotage et réponse réaliste des moteurs'],
       pillar2Badge: 'MENTORAT 1-SUR-1',
       pillar2Title: 'Encadré par un pilote de ligne en activité',
       pillar2Desc:
-        'Vous n’êtes jamais livré à vous-même. Un commandant de bord en activité occupe le siège de copilote pour vous guider avec bienveillance à chaque check-list, message radio et arrondi d’atterrissage.',
+        'Un commandant de ligne siège à vos côtés en place copilote tout au long du vol et vous guide avec calme et clarté — aucune expérience préalable requise.',
       pillar2Points: ['Aucune expérience aéronautique préalable requise', 'Rythme entièrement adapté à vos envies et votre sérénité'],
       pillar3Badge: 'LIBERTÉ TOTALE',
       pillar3Title: 'N’importe quel aéroport, n’importe quelle météo',
       pillar3Desc:
-        'Atterrissage mythique entre les gratte-ciels à Hong Kong Kai Tak, percée dans le brouillard alpin à Innsbruck ou approche par vent de travers à Tel Aviv : choisissez votre défi aux quatre coins du globe.',
+        'Plus de 24 000 aéroports dans le monde — de Ben Gourion à Innsbruck, Hong Kong, New York et les Caraïbes — à toute heure, en toute saison et sous météo réelle ou choisie.',
       pillar3Points: ['Plus de 24 000 aéroports et pistes dans le monde', 'Météo réelle en direct ou scénarios d’orages sur mesure'],
       pillar4Badge: 'IMPACT ÉMOTIONNEL',
       pillar4Title: 'Cadeaux de vol, invités et sérénité',
       pillar4Desc:
-        'Offrez un bon de vol ou une carte cadeau envoyé instantanément, venez avec 2 invités gratuits au cockpit, ou apprivoisez la peur en vol aux côtés d’un commandant.',
+        'Invitez jusqu’à 2 proches gratuitement sur les strapontins pour regarder et photographier — et sur les vols de 90 et 120 minutes, deux pilotes peuvent alterner aux commandes.',
       pillar4Points: ['Bons de vol et cartes cadeaux envoyés instantanément', '2 sièges observateurs gratuits et stage peur de l’avion'],
       proTrainingSpecs: 'Formation professionnelle des pilotes et spécifications 1:1',
       pillar5Badge: 'INTÉGRITÉ AÉRONAUTIQUE',
@@ -2209,7 +2209,7 @@ const baseTranslations = {
       subtitle: 'Choisissez la session Boeing 737 MAX adaptée à votre objectif à Tel Aviv.',
       experiencesBadge: 'DÉCOUVERTE & PANORAMA',
       experiencesTitle: 'Vols Découverte',
-      experiencesDesc: 'Prenez la place du commandant de bord pour des vols visuels et des atterrissages sur des pistes mythiques avec un pilote de ligne à vos côtés.',
+      experiencesDesc: 'Survolez le monde sans quitter Tel Aviv — zéro décalage horaire, 100 % adrénaline. Choisissez aéroport, heure et météo, et pilotez aux côtés d’un commandant.',
       experiencesCta: 'Découvrir les vols',
       proBadge: 'SÉLECTIONS EN COMPAGNIE',
       proTitle: 'Préparation Sélections PRO',
@@ -2217,7 +2217,7 @@ const baseTranslations = {
       proCta: 'Formation PRO',
       fearOfFlyingBadge: 'PEUR DE L’AVION',
       fearOfFlyingTitle: 'Accompagnement Peur de l’Avion',
-      fearOfFlyingDesc: 'Découverte apaisée du cockpit aux côtés d’un commandant, à votre rythme. Comprenez les bruits, la météo et les turbulences (non médical).',
+      fearOfFlyingDesc: 'Peur de l’avion ? 15 minutes d’échange apaisé et 45 minutes au cockpit à votre rythme pour comprendre chaque bruit et turbulence (non médical).',
       fearOfFlyingCta: 'Vaincre la peur en vol',
       subscriptionsBadge: 'PROGRAMMES SUIVIS',
       subscriptionsTitle: 'Parcours de Vol (Flight Tracks)',
@@ -2229,7 +2229,7 @@ const baseTranslations = {
       workshopsCta: 'Offres entreprises',
       vouchersBadge: 'BONS CADEAUX',
       vouchersTitle: 'Bons Cadeaux',
-      vouchersDesc: 'Bons de vol nominatifs (₪450–₪1,590) ou cartes cadeaux numériques flexibles (₪50–₪1,000), livrés instantanément par email.',
+      vouchersDesc: 'Envie d’un cadeau qui marque vraiment ? Bons de vol (₪450–₪1,590) ou cartes cadeaux numériques (₪50–₪1,000) livrés par email — le bénéficiaire choisit sa date.',
       vouchersCta: 'Offrir un bon cadeau',
     },
     howItWorks: {
@@ -2237,20 +2237,20 @@ const baseTranslations = {
       title: 'Votre mission du briefing à l’atterrissage',
       subtitle: 'Aucune expérience préalable requise. Vous êtes guidé pas à pas par un pilote de ligne en activité.',
       step1Number: '01',
-      step1Title: 'Briefing pré-vol & plan de mission',
-      step1Desc: 'Rencontre avec votre commandant instructeur, choix de l’aéroport et de la météo, et prise en main des commandes principales.',
+      step1Title: 'Briefing rapide et choix de destination',
+      step1Desc: 'Rencontrez votre commandant instructeur, choisissez l’aéroport, l’heure et la météo, et prenez en main les commandes principales.',
       step2Number: '02',
-      step2Title: 'Aux commandes dans le cockpit',
-      step2Desc: 'Poussée des manettes de gaz, décollage, pilotage manuel à travers les nuages et atterrissage de précision sur la piste.',
+      step2Title: 'Vous êtes aux commandes',
+      step2Desc: 'Votre commandant siège à votre droite de la poussée des gaz et du décollage au pilotage manuel, jusqu’au toucher des roues et l’arrêt moteurs.',
       step3Number: '03',
-      step3Title: 'Débriefing avec le commandant',
-      step3Desc: 'Passez en revue vos approches, vos atterrissages et votre pilotage en tête-à-tête avec votre commandant instructeur.',
+      step3Title: 'Atterrissage et débriefing',
+      step3Desc: 'Passez vos approches et atterrissages en revue en tête-à-tête avec le commandant, avec le temps de prendre vos photos au siège commandant.',
     },
     experiences: {
       badge: 'CHOISISSEZ VOTRE MISSION',
       title: 'Packs de Vol Populaires',
       subtitle:
-        'Cockpit Boeing 737 MAX 1:1 à Tel Aviv avec un commandant de ligne à vos côtés : sans expérience préalable, jusqu’à 2 invités gratuits et tarif unique toute la journée.',
+        'Chaque vol inclut un briefing pré-vol, le temps complet en cockpit Boeing 737 MAX avec un commandant à vos côtés et un débriefing personnel — sans expérience requise.',
       viewAll: 'Voir toutes les offres',
       all: 'Toutes les offres',
       recreational: 'Vols Découverte',
@@ -2289,7 +2289,7 @@ const baseTranslations = {
       'pkg-discovery-30': {
         title: 'Vol Découverte Boeing 737 MAX — 30 minutes',
         badge: '30 minutes • ₪450',
-        shortDesc: 'Une mission guidée de 30 minutes sur Boeing 737 : décollage, pilotage manuel et atterrissage avec un commandant à vos côtés.',
+        shortDesc: 'Idéal pour un premier vol en solo : décollage, pilotage manuel et atterrissage aux côtés d’un commandant avec 1 invité en cockpit.',
         description: 'Prenez place au siège du commandant de notre Boeing 737 MAX à l’échelle 1:1 pour une mission découverte complète de 30 minutes. Après un briefing concis, vous décollerez, piloterez une route visuelle à la main et atterrirez avec un commandant de ligne à vos côtés.',
         features: [
           '30 minutes de pilotage pratique depuis le siège du commandant',
@@ -2304,7 +2304,7 @@ const baseTranslations = {
       'pkg-captain-60': {
         title: 'Vol Commandant de Bord (60 min)',
         badge: 'Le plus demandé • +1 World Trio',
-        shortDesc: 'Inclut un exercice Décollage & Atterrissage + 1 thème World Trio (3 atterrissages mythiques au choix) + météo sur mesure et 2 invités gratuits.',
+        shortDesc: 'Notre formule la plus demandée : décollage et atterrissage, 1 World Trio (3 aéroports mythiques au choix), météo sur mesure et 2 invités gratuits.',
         description: 'Notre formule n° 1 ! Combine un exercice complet de décollage et d’atterrissage PLUS 1 thème World Trio (3 atterrissages internationaux emblématiques dans la même séance — comme Saint-Martin Maho Beach, Innsbruck dans les Alpes ou Hong Kong Kai Tak), météo et vents de travers à la carte, et jusqu’à 2 proches gratuits sur les sièges observateurs du cockpit.',
         features: [
           'Inclus : Décollage & Atterrissage + 1 World Trio (3 atterrissages mythiques)',
@@ -2318,7 +2318,7 @@ const baseTranslations = {
       'pkg-ultimate-90': {
         title: 'Défi des Commandants & Odyssée Multi-Trio (90 min)',
         badge: 'Idéal pour 1–2 pilotes • +2 Trios',
-        shortDesc: 'Décollage & Atterrissage + 2 thèmes World Trio (jusqu’à 6 atterrissages) + démarrage Cold & Dark ou urgences V1 (1 ou 2 pilotes).',
+        shortDesc: 'Idéal pour deux participants qui alternent au siège commandant — ou un passionné en solo avec 2 World Trios et démarrage Cold & Dark ou urgences V1.',
         description: 'La grande mission de 90 minutes — idéale pour un pilote passionné ou deux participants qui alternent au siège du commandant. Inclut décollage et atterrissage, 2 thèmes World Trio (4 à 6 atterrissages emblématiques), ainsi que votre choix entre démarrage Cold & Dark ou scénarios d’urgence (panne moteur à V1, cisaillement, ILS de nuit).',
         features: [
           'Inclus : Décollage & Atterrissage + 2 thèmes World Trio (4 à 6 atterrissages)',
@@ -2872,34 +2872,34 @@ const baseTranslations = {
       titleHighlight: 'بوينغ 737 MAX',
       titlePart2: 'في قلب تل أبيب',
       subtitle:
-        'قُد محاكي بوينغ 737 MAX بمقياس 1:1 في تل أبيب برفقة قبطان خطوط جوية فعلي. اصطحب ضيفين مجاناً في مقاعد المراقب — دون الحاجة لأي خبرة سابقة.',
+        'اجلس في مقعد القبطان في محاكي بوينغ 737 MAX بمقياس 1:1 في تل أبيب مع قبطان من الإقلاع حتى الهبوط. من عمر 10 سنوات، بلا خبرة مسبقة، وضيفان مجاناً.',
       bookFlight: 'احجز رحلة',
       cockpitSpecs: 'عن المركز وكيف تطير',
     },
     whyUs: {
       badge: 'لماذا سيم دريم؟',
-      title: 'هذه المرة لست راكباً في المقصورة. أنت القبطان.',
+      title: 'هذه المرة لست راكباً. أنت القبطان.',
       subtitle:
         'اجلس في مقعد القبطان داخل محاكي طيران بوينغ 737 MAX بمقياس 1:1 في تل أبيب، بتوجيه فردي 1-على-1 من قبطان خطوط جوية فعلي.',
       pillar1Badge: 'قيادة حقيقية',
       pillar1Title: 'قوة وتحكم بطائرة نفاثة تزن 70 طناً',
       pillar1Desc:
-        'اشعر بدفعة محركات LEAP-1B النفاثة عند الإقلاع. حلق بطائرة ركاب عملاقة بيديك عبر السحاب مع مقاومة حقيقية على مقود التوجيه، واهتزازات المدرج، وأصوات قمرة القيادة الواقعية.',
+        'نسخة طبق الأصل بمقياس 1:1 لقمرة قيادة بوينغ 737 MAX. كل مفتاح وزر ومؤشر يعمل كما في الواقع — لتقود الطائرة بيديك دون الاعتماد على الطيار الآلي.',
       pillar1Points: ['طيران يدوي حر ومباشر دون الاعتماد على الطيار الآلي', 'محاكاة ديناميكية حقيقية لمقاومة الهواء على أجهزة التحكم'],
       pillar2Badge: 'توجيه فردي',
       pillar2Title: 'تدريب شخصي 1-على-1 مع طيارين محترفين',
       pillar2Desc:
-        'لن تكون وحيداً أبداً في قمرة القيادة. يجلس قبطان مرخص بجانبك في مقعد المساعد الأول، ليوجهك بكل هدوء وثقة في كل قائمة تدقيق، ونداء لاسلكي، ولحظة ملامسة المدرج.',
+        'يجلس قبطان خطوط جوية بجانبك في مقعد مساعد الطيار طوال الرحلة ويرشدك بهدوء وثقة في كل خطوة — دون الحاجة لأي خبرة سابقة.',
       pillar2Points: ['لا يُشترط وجود أي خبرة سابقة في الطيران', 'تجربة مصممة بالكامل وفق وتيرتك وراحتك الشخصية'],
       pillar3Badge: 'حرية كاملة',
       pillar3Title: 'أي مطار، في أي طقس، حول العالم',
       pillar3Desc:
-        'انعطف بجرأة بين ناطحات السحاب في مطار كاي تاك التاريخي بهونغ كونغ، أو اخترق الضباب الكثيف في جبال الألب في إنسبروك، أو واجه الرياح العرضية في تل أبيب. أنت من يحدد وجهتك.',
+        'أكثر من 24,000 مطار حول العالم — من بن غوريون إلى إنسبروك وهونغ كونغ ونيويورك والكاريبي — في أي فصل وتوقيت وتحت طقس حقيقي مباشر أو مخصص.',
       pillar3Points: ['أكثر من 24,000 مطار ومدرج حول العالم', 'أحوال جوية حية في الوقت الفعلي أو سيناريوهات عواصف مخصصة'],
       pillar4Badge: 'لحظة فارقة',
       pillar4Title: 'قسائم الهدايا، ضيوف القمرة وتجاوز الخوف',
       pillar4Desc:
-        'أرسل قسيمة طيران رقمية أو بطاقة هدايا فورية، اصطحب حتى ضيفين مجاناً في مقاعد المراقب، أو تجاوز القلق من الطيران بتوجيه هادئ من قبطان فعلي.',
+        'اصطحب حتى ضيفين من العائلة أو الأصدقاء مجاناً في مقاعد المراقب للمشاهدة والتصوير — وفي رحلات 90 و120 دقيقة يمكن لمشاركين التناوب على مقعد القبطان.',
       pillar4Points: ['قسائم طيران رقمية وبطاقات هدايا فورية', 'مقعدان للمراقبين مجاناً وجلسات هادئة لتجاوز الخوف'],
       proTrainingSpecs: 'تدريب الطيارين المحترفين ومواصفات قمرة القيادة 1:1',
       pillar5Badge: 'نزاهة طيران حقيقية',
@@ -2914,7 +2914,7 @@ const baseTranslations = {
       subtitle: 'اختر تجربة بوينغ 737 MAX المصممة لهدفك في تل أبيب.',
       experiencesBadge: 'استكشاف وتجارب',
       experiencesTitle: 'تجارب الطيران الاستكشافية',
-      experiencesDesc: 'تول مقعد القبطان لرحلات جوية ممتعة وهبوط في أشهر مطارات العالم برفقة طيار خطوط جوية مرخص.',
+      experiencesDesc: 'حلّق فوق العالم دون مغادرة تل أبيب — بلا إرهاق سفر وبأقصى حماس. اختر المطار والتوقيت والطقس وتولّ القيادة بنفسك برفقة قبطان خطوط جوية.',
       experiencesCta: 'استكشف تجارب الطيران',
       proBadge: 'مستوى احترافي',
       proTitle: 'الإعداد لمقابلات شركات الطيران PRO',
@@ -2922,7 +2922,7 @@ const baseTranslations = {
       proCta: 'استكشف تدريب PRO',
       fearOfFlyingBadge: 'الخوف من الطيران',
       fearOfFlyingTitle: 'جلسات التغلب على الخوف من الطيران',
-      fearOfFlyingDesc: 'تعرّف هادئ على قمرة القيادة بإشراف قبطان طيران وفق وتيرتك. فهم أصوات الطائرة والطقس والمطبات الهوائية (ليس علاجاً طبياً).',
+      fearOfFlyingDesc: 'هل تخشى الطيران؟ 15 دقيقة من الحديث الهادئ و45 دقيقة داخل القمرة بوتيرتك لفهم كل صوت وحركة في الرحلة (ليس علاجاً طبياً).',
       fearOfFlyingCta: 'تغلب على الخوف من الطيران',
       subscriptionsBadge: 'مسارات متقدمة',
       subscriptionsTitle: 'مسارات الطيران (Flight Tracks)',
@@ -2934,7 +2934,7 @@ const baseTranslations = {
       workshopsCta: 'استكشف ورش الشركات',
       vouchersBadge: 'قسائم الهدايا',
       vouchersTitle: 'قسائم الهدايا وبطاقات الصعود',
-      vouchersDesc: 'قسائم رحلات محددة (₪450–₪1,590) أو بطاقات هدايا رقمية مرنة (₪50–₪1,000) تصل فوراً عبر البريد الإلكتروني.',
+      vouchersDesc: 'تبحث عن هدية تترك أثراً حقيقياً؟ قسائم طيران (₪450–₪1,590) أو بطاقات هدايا رقمية (₪50–₪1,000) تصل فوراً بالبريد — والمستلم يختار موعده بنفسه.',
       vouchersCta: 'شراء قسيمة هدية',
     },
     howItWorks: {
@@ -2942,20 +2942,20 @@ const baseTranslations = {
       title: 'رحلتك خطوة بخطوة من التوجيه حتى الهبوط',
       subtitle: 'لا تشترط أي خبرة مسبقة في الطيران. يرشدك قبطان خطوط جوية طوال مراحل التجربة.',
       step1Number: '01',
-      step1Title: 'التوجيه المسبق وتخطيط الرحلة',
-      step1Desc: 'لقاء مع القبطان المدرب، واختيار مطار الإقلاع وحالة الطقس، وشرح موجز لأدوات التحكم وأجهزة التوجيه.',
+      step1Title: 'إيجاز سريع واختيار الوجهة',
+      step1Desc: 'تلتقي بالقبطان المدرب، وتختار المطار والتوقيت وحالة الطقس، وتتعرف على أدوات التحكم والأجهزة الرئيسية.',
       step2Number: '02',
-      step2Title: 'تولي القيادة في قمرة الطائرة',
-      step2Desc: 'دفع مقابض الدفع الآلية للإقلاع، والتحليق اليدوي بين السحاب، والحفاظ على الارتفاع والمسار، والهبوط الدقيق على المدرج.',
+      step2Title: 'أنت في القيادة',
+      step2Desc: 'يجلس المدرب عن يمينك ويرافقك من دفع المحركات والإقلاع عبر الطيران اليدوي وحتى ملامسة المدرج وإيقاف المحركات.',
       step3Number: '03',
-      step3Title: 'مراجعة الرحلة مع القبطان',
-      step3Desc: 'راجع محاولات الاقتراب والهبوط وأداءك في قمرة القيادة فردياً مع القبطان المدرب في ختام الجلسة.',
+      step3Title: 'الهبوط ومراجعة الرحلة',
+      step3Desc: 'تراجع تفاصيل الاقتراب والهبوط فردياً مع القبطان، مع وقت لالتقاط صورك الخاصة في مقعد القبطان.',
     },
     experiences: {
       badge: 'اختر مسار رحلتك',
       title: 'باقات الطيران الأكثر طلباً',
       subtitle:
-        'قمرة بوينغ 737 MAX بمقياس 1:1 في تل أبيب مع قبطان فعلي بجانبك — دون خبرة مسبقة، حتى ضيفين مجاناً، وبسعر موحّد طوال اليوم.',
+        'تشمل كل رحلة إيجازاً تمهيدياً، ووقتاً كاملاً في قمرة بوينغ 737 MAX بجانب قبطان خطوط جوية، ومراجعة شخصية للرحلة — دون خبرة مسبقة.',
       viewAll: 'عرض كافة الباقات',
       all: 'جميع الباقات',
       recreational: 'رحلات تجريبية وسياحية',
@@ -2994,7 +2994,7 @@ const baseTranslations = {
       'pkg-discovery-30': {
         title: 'رحلة استكشاف بوينغ 737 MAX — 30 دقيقة',
         badge: '30 دقيقة • ₪450',
-        shortDesc: 'مهمة موجهة لمدة 30 دقيقة على بوينغ 737 تشمل الإقلاع والطيران العملي والهبوط بجوار قبطان طيران.',
+        shortDesc: 'مثالية لطيار واحد يخوض التجربة لأول مرة: إقلاع وطيران يدوي وهبوط بجانب قبطان خطوط جوية مع ضيف واحد في القمرة.',
         description: 'اجلس في مقعد القبطان داخل قمرة بوينغ 737 MAX بمقياس 1:1 لمهمة استكشافية كاملة مدتها 30 دقيقة. بعد موجز مختصر عن أدوات التحكم ستقلع، وتقود مساراً بصرياً يدوياً، وتهبط برفقة قبطان خطوط جوية فعلي.',
         features: [
           '30 دقيقة من الطيران العملي من مقعد القبطان',
@@ -3009,7 +3009,7 @@ const baseTranslations = {
       'pkg-captain-60': {
         title: 'رحلة قيادة القبطان (60 دقيقة)',
         badge: 'الأكثر طلباً • يشمل World Trio واحد',
-        shortDesc: 'تشمل تمرين الإقلاع والهبوط + باقة ثلاثية مطارات عالمية (3 هبوطات شهيرة من اختيارك) + طقس مخصص وضيفين مجاناً.',
+        shortDesc: 'الأكثر طلباً: إقلاع وهبوط، باقة World Trio واحدة (3 مطارات عالمية من اختيارك)، طقس مخصص وما يصل إلى ضيفين مجاناً.',
         description: 'باقتنا الأكثر طلباً! تمنحك تمرين إقلاع وهبوط كاملاً بالإضافة إلى باقة World Trio واحدة (3 هبوطات دولية شهيرة في جلسة واحدة — مثل سانت مارتن، أو جبال الألب في إنسبروك، أو هونغ كونغ كاي تاك) مع طقس ورياح جانبية مخصصة واصطحاب حتى ضيفين مجاناً في مقاعد المراقب بالقمرة.',
         features: [
           'تشمل: تمرين الإقلاع والهبوط + باقة World Trio واحدة (3 هبوطات شهيرة)',
@@ -3023,7 +3023,7 @@ const baseTranslations = {
       'pkg-ultimate-90': {
         title: 'تحدي القباطنة ومغامرة الثلاثيات العالمية (90 دقيقة)',
         badge: 'مثالية لـ 1–2 طيارين • +2 World Trio',
-        shortDesc: 'إقلاع وهبوط + باقتان من World Trio (حتى 6 هبوطات) + تشغيل Cold & Dark أو طوارئ V1 (لطيار واحد أو طيارين يتقاسمان القيادة).',
+        shortDesc: 'مثالية لمشاركين يتناوبان على مقعد القبطان، أو لطيار واحد يريد التعمق — تشمل باقتين من World Trio وسيناريوهات Cold & Dark أو V1.',
         description: 'مهمة 90 دقيقة الشاملة — مثالية لطيار واحد متعمق أو لمشاركين يتناوبان على مقعد القبطان. تشمل تمرين إقلاع وهبوط كاملاً وباقتين من World Trio (4–6 هبوطات عالمية)، بالإضافة إلى اختيارك بين تشغيل القمرة من Cold & Dark أو سيناريوهات الطوارئ (عطل محرك عند V1، قص الرياح، اقتراب ILS ليلي).',
         features: [
           'تشمل: الإقلاع والهبوط + باقتين من World Trio (4–6 هبوطات عالمية)',
@@ -3581,30 +3581,30 @@ const spanishTranslations = {
     titlePart1: 'Toma el mando de un',
     titleHighlight: 'Boeing 737 MAX',
     titlePart2: 'en Tel Aviv',
-    subtitle: 'Pilota nuestro simulador Boeing 737 MAX 1:1 en Tel Aviv, 1 a 1 con un comandante. Trae hasta 2 invitados gratis en los asientos de observador — sin experiencia.',
+    subtitle: 'Pilota nuestro simulador Boeing 737 MAX 1:1 en Tel Aviv junto a un comandante del despegue al aterrizaje. Desde 10 años, sin experiencia, 2 invitados gratis.',
     bookFlight: 'Reservar un vuelo',
     cockpitSpecs: 'Cómo funciona',
   },
   whyUs: {
     ...baseTranslations.en.whyUs,
     badge: 'POR QUÉ VOLAR CON SIM DREAM',
-    title: 'Pasa al otro lado de la puerta de cabina. Tú tienes el mando.',
+    title: 'Esta vez no eres pasajero. Eres el comandante.',
     subtitle: 'Toma el asiento del comandante en nuestro simulador de vuelo Boeing 737 MAX 1:1 en Tel Aviv, guiado 1 a 1 por un piloto de aerolínea en activo.',
     pillar1Badge: 'CONTROL TOTAL',
     pillar1Title: '70 toneladas de potencia real de avión de línea',
-    pillar1Desc: 'Siente la aceleración de los motores LEAP-1B al despegar. Pilota a mano a través de las nubes con fuerzas de control reales, vibración de pista y sonido auténtico de cabina.',
+    pillar1Desc: 'Réplica exacta a escala 1:1 de la cabina del Boeing 737 MAX. Cada interruptor, botón e indicador funciona como en el avión real, para volar a mano sin depender del piloto automático.',
     pillar1Points: ['Vuelo manual sin piloto automático', 'Sensación aerodinámica y fuerzas reales de control'],
     pillar2Badge: 'INSTRUCCIÓN PERSONALIZADA',
     pillar2Title: 'Mentoría de pilotos comerciales en activo',
-    pillar2Desc: 'Nunca estarás solo en cabina. Un comandante de aerolínea en activo se sienta a tu lado como copiloto, guiando cada lista de comprobación, comunicación y aterrizaje con paciencia y profesionalidad.',
+    pillar2Desc: 'Un comandante en activo se sienta a tu lado como copiloto durante toda la sesión y te guía con calma y claridad, sin necesidad de experiencia previa.',
     pillar2Points: ['Sin necesidad de experiencia previa de vuelo', 'Al ritmo que te resulte más cómodo'],
     pillar3Badge: 'LIBERTAD TOTAL',
     pillar3Title: 'Cualquier aeropuerto. Cualquier clima. Del mundo.',
-    pillar3Desc: 'Maniobra entre rascacielos en Hong Kong Kai Tak 13, desciende entre la niebla alpina de Innsbruck o desafía vientos cruzados en Tel Aviv. Tú eliges el reto.',
+    pillar3Desc: 'Más de 24.000 aeropuertos del mundo —desde Ben Gurión hasta Innsbruck, Hong Kong, Nueva York y el Caribe— en cualquier estación, hora y clima en vivo o a medida.',
     pillar3Points: ['Más de 24.000 aeropuertos y pistas del mundo', 'Escenarios meteorológicos reales o extremos'],
     pillar4Badge: 'MOMENTOS TRANSFORMADORES',
     pillar4Title: 'Regalos de vuelo, invitados y confianza',
-    pillar4Desc: 'Envía un vale de vuelo o tarjeta regalo al instante, invita gratis a hasta 2 acompañantes en los asientos de observador o supera el miedo a volar con un comandante.',
+    pillar4Desc: 'Trae gratis hasta 2 acompañantes en cabina para ver y hacer fotos; en los vuelos de 90 y 120 minutos, además, dos participantes pueden turnarse al mando.',
     pillar4Points: ['Vales de vuelo digitales y tarjetas regalo al instante', '2 asientos de observador gratis y coaching sin presión'],
     pillar5Badge: 'INTEGRIDAD AERONÁUTICA',
     pillar5Title: 'Fidelidad absoluta a procedimientos Boeing e OACI',
@@ -3618,7 +3618,7 @@ const spanishTranslations = {
     subtitle: 'Elige la experiencia en Boeing 737 MAX en Tel Aviv pensada para tu objetivo.',
     experiencesBadge: 'DESCUBRIMIENTO Y PAISAJES',
     experiencesTitle: 'Experiencias de vuelo',
-    experiencesDesc: 'Toma el asiento del comandante para misiones escénicas guiadas y aterrizajes en aeropuertos emblemáticos junto a un piloto en activo.',
+    experiencesDesc: 'Vuela por el mundo sin salir de Tel Aviv: cero jet lag y adrenalina real. Elige aeropuerto, hora y clima, y toma los mandos junto a un comandante.',
     experiencesCta: 'Ver experiencias de vuelo',
     proBadge: 'EVALUACIÓN COMERCIAL',
     proTitle: 'Preparación para Aerolíneas PRO',
@@ -3626,7 +3626,7 @@ const spanishTranslations = {
     proCta: 'Ver formación PRO',
     fearOfFlyingBadge: 'MIEDO A VOLAR',
     fearOfFlyingTitle: 'Coaching de miedo a volar',
-    fearOfFlyingDesc: 'Familiarización tranquila en cabina guiada por un comandante a tu ritmo. Comprende los sonidos, el clima y las turbulencias (no es tratamiento médico).',
+    fearOfFlyingDesc: '¿Miedo a volar? 15 minutos de charla tranquila y 45 minutos en cabina a tu ritmo para entender cada sonido y movimiento del avión (no es tratamiento médico).',
     fearOfFlyingCta: 'Superar el miedo a volar',
     subscriptionsBadge: 'PROGRAMAS DE PROGRESIÓN',
     subscriptionsTitle: 'Programas de vuelo (Flight Tracks)',
@@ -3638,7 +3638,7 @@ const spanishTranslations = {
     workshopsCta: 'Ver talleres corporativos',
     vouchersBadge: 'TARJETAS REGALO',
     vouchersTitle: 'Tarjetas regalo',
-    vouchersDesc: 'Vales nominativos de vuelo (₪450–₪1,590) o tarjetas regalo digitales flexibles (₪50–₪1,000), con entrega instantánea por correo.',
+    vouchersDesc: '¿Buscas un regalo que impresione de verdad? Vales de vuelo (₪450–₪1,590) o tarjetas regalo digitales (₪50–₪1,000) por correo al instante: el destinatario elige fecha.',
     vouchersCta: 'Comprar tarjeta regalo',
   },
   howItWorks: {
@@ -3646,20 +3646,20 @@ const spanishTranslations = {
     title: 'Tu misión desde el briefing hasta el aterrizaje',
     subtitle: 'No se requiere experiencia de vuelo previa. Un piloto comercial en activo te guiará en cada fase.',
     step1Number: '01',
-    step1Title: 'Briefing previo y plan de vuelo',
-    step1Desc: 'Encuentro con tu comandante instructor, selección del aeropuerto de destino y condiciones meteorológicas, y repaso de mandos principales.',
+    step1Title: 'Briefing breve y elección de destino',
+    step1Desc: 'Conoces a tu comandante instructor, eliges aeropuerto, hora del día y clima, y te familiarizas con los mandos principales.',
     step2Number: '02',
-    step2Title: 'Toma el mando en cabina',
-    step2Desc: 'Acelera las palancas de empuje motorizadas, gestiona la carrera de despegue, pilota manualmente entre las nubes y aterriza en pista.',
+    step2Title: 'Tú llevas el mando',
+    step2Desc: 'Tu comandante se sienta a tu derecha desde el empuje y el despegue, pasando por el vuelo manual, hasta tocar pista y apagar motores.',
     step3Number: '03',
-    step3Title: 'Debriefing con el comandante',
-    step3Desc: 'Repasa tus aproximaciones, aterrizajes y manejo de cabina mano a mano con tu comandante instructor.',
+    step3Title: 'Aterrizaje y debriefing',
+    step3Desc: 'Repasas tus aproximaciones y aterrizajes mano a mano con el comandante, con tiempo para hacer tus fotos en el asiento del comandante.',
   },
   experiences: {
     ...baseTranslations.en.experiences,
     badge: 'ELIGE TU VUELO',
     title: 'Paquetes de simulador populares',
-    subtitle: 'Cabina Boeing 737 MAX 1:1 en Tel Aviv con un comandante en activo a tu lado: sin experiencia previa, hasta 2 invitados gratis y tarifa única todo el día.',
+    subtitle: 'Cada vuelo incluye briefing previo, tiempo completo en la cabina Boeing 737 MAX junto a un comandante en activo y debriefing personal, sin experiencia previa.',
     viewAll: 'Ver todos los paquetes',
     all: 'Todos los paquetes',
     recreational: 'Vuelos de experiencia',
@@ -3696,7 +3696,7 @@ const spanishTranslations = {
     'pkg-discovery-30': {
       title: 'Vuelo de Descubrimiento — Experiencia Boeing 737 de 30 minutos',
       badge: 'Discovery 30m • ₪450',
-      shortDesc: 'Una misión guiada de 30 minutos en Boeing 737 con despegue, vuelo manual y aterrizaje. Añade mejoras de cabina, clima o aeropuertos durante la reserva.',
+      shortDesc: 'Ideal para un primer vuelo individual: despegue, pilotaje manual y aterrizaje junto a un comandante en activo y 1 acompañante en cabina.',
       description: 'Toma el asiento del comandante en nuestra cabina Boeing 737 MAX a escala 1:1 para una misión de descubrimiento de 30 minutos. Tras una breve orientación, despegarás, volarás una ruta visual a mano y aterrizarás junto a un comandante en activo. Amplía tu misión con mejoras opcionales durante la reserva.',
       features: [
         '30 minutos de vuelo práctico como piloto al mando',
@@ -3711,7 +3711,7 @@ const spanishTranslations = {
     'pkg-captain-60': {
       title: 'Vuelo de Mando del Comandante (60m)',
       badge: 'Más popular • +1 Trío incluido',
-      shortDesc: 'Incluye ejercicio de despegue y aterrizaje + 1 Trío de aeropuertos del mundo (3 aterrizajes icónicos) + clima a medida y 2 invitados gratis.',
+      shortDesc: 'Nuestra opción más popular: despegue y aterrizaje, 1 Trío de aeropuertos (3 destinos icónicos a elegir), clima a medida y hasta 2 invitados gratis.',
       description: 'Nuestra sesión más vendida. Combina un ejercicio completo de despegue y aterrizaje con 1 tema World Trio (3 aterrizajes internacionales icónicos en una sola sesión, como St. Maarten, los Alpes de Innsbruck o Hong Kong Kai Tak), clima personalizable y hasta 2 acompañantes gratis en la cabina.',
       features: [
         'Incluye: Ejercicio de despegue y aterrizaje + 1 Trío mundial (3 aterrizajes icónicos)',
@@ -3725,7 +3725,7 @@ const spanishTranslations = {
     'pkg-ultimate-90': {
       title: 'Desafío de Comandantes y Odisea Multi-Trío (90m)',
       badge: 'Ideal para 1–2 pilotos • +2 Tríos',
-      shortDesc: 'Incluye despegue y aterrizaje + 2 Tríos de aeropuertos (hasta 6 aterrizajes) + Cold & Dark o emergencias V1 (para 1 o 2 pilotos).',
+      shortDesc: 'Ideal para dos participantes que se turnan al mando o para un piloto que quiere profundizar: incluye 2 Tríos mundiales y escenarios Cold & Dark o V1.',
       description: 'La misión de 90 minutos definitiva: ideal para un piloto dedicado o para dos participantes que se turnan en el asiento del comandante. Incluye ejercicio de despegue y aterrizaje, hasta 2 temas World Trio (4–6 aterrizajes) y tu elección entre arranque Cold & Dark o escenarios de emergencia de aerolínea.',
       features: [
         'Incluye: Ejercicio de despegue y aterrizaje + 2 temas World Trio (4–6 aterrizajes)',
@@ -4010,7 +4010,7 @@ export const PROMO_45_TRANSLATIONS: LocalizedRecord<{
   en: {
     title: 'Daytime Special Flight (45m)',
     badge: 'Daytime Special • Sun–Tue • Until 18:00',
-    shortDesc: 'Sun–Tue daytime rate (10:00–18:00): a 45-minute flight with two landings and custom weather.',
+    shortDesc: 'Midweek daytime value (Sun–Tue, 10:00–18:00): extra time in the cockpit with two full landings, custom weather, and up to 2 free cockpit guests.',
     description:
       'Available Sunday through Tuesday, departures from 10:00 to 18:00. Enjoy a 45-minute cockpit session including a concise pre-flight briefing, a full takeoff, circuit navigation, and two approaches at international airports.',
     features: [
@@ -4022,9 +4022,9 @@ export const PROMO_45_TRANSLATIONS: LocalizedRecord<{
     ],
   },
   he: {
-    title: 'טיסת מבצע מוזלת (45 דקות)',
-    badge: 'מבצע מוזל • א׳–ג׳ • עד 18:00',
-    shortDesc: 'תעריף מיוחד לימי א׳–ג׳ בשעות היום (10:00–18:00). חוויית טיסה של 45 דקות הכוללת שתי נחיתות ומזג אוויר מותאם.',
+    title: 'טיסת יום א׳–ג׳ (45 דק׳)',
+    badge: 'מבצע יום • א׳–ג׳ • 10:00–18:00',
+    shortDesc: 'ממריאים באמצע השבוע — יותר זמן בקוקפיט, כמעט באותו מחיר. בימים א׳–ג׳ (10:00–18:00), כולל שתי נחיתות ועד 2 מלווים חינם.',
     description:
       'זמין בימי א׳–ג׳, יציאות בין 10:00 ל-18:00. מפגש בן 45 דקות בתא הטייס הכולל תדריך מקדים קצר, המראה מלאה, ניווט וגישה לשתי נחיתות בשדות תעופה בינלאומיים.',
     features: [
@@ -4038,7 +4038,7 @@ export const PROMO_45_TRANSLATIONS: LocalizedRecord<{
   ru: {
     title: 'Дневной спецтариф (45 мин)',
     badge: 'Дневной спецтариф • Вс–Вт • До 18:00',
-    shortDesc: 'Специальный дневной тариф по воскресеньям–вторникам (10:00–18:00). 45-минутная сессия в кабине, два захода на посадку и выбор погоды.',
+    shortDesc: 'Выгодный дневной тариф (Вс–Вт, 10:00–18:00): больше времени в кабине, две посадки, выбор погоды и до 2 гостей бесплатно.',
     description:
       'Доступно с воскресенья по вторник, начало с 10:00 до 18:00. 45-минутная сессия в кабине, включая краткий предполётный брифинг, полноценный взлёт, маршрут по кругу и две посадки в международных аэропортах.',
     features: [
@@ -4052,7 +4052,7 @@ export const PROMO_45_TRANSLATIONS: LocalizedRecord<{
   fr: {
     title: 'Vol promotionnel à tarif réduit (45 min)',
     badge: 'Promotion • Dim–Mar • Jusqu’à 18h00',
-    shortDesc: 'Tarif spécial du dimanche au mardi (10h00–18h00). 45 minutes de vol, deux atterrissages et météo au choix.',
+    shortDesc: 'Tarif avantageux en semaine (dim–mar, 10h00–18h00) : plus de temps au cockpit, deux atterrissages, météo au choix et jusqu’à 2 invités gratuits.',
     description:
       'Disponible du dimanche au mardi, départs de 10h00 à 18h00. Profitez d’une séance de 45 minutes en cockpit incluant un briefing pré-vol concis, un décollage complet, un tour de piste et deux approches sur des aéroports internationaux.',
     features: [
@@ -4066,7 +4066,7 @@ export const PROMO_45_TRANSLATIONS: LocalizedRecord<{
   ar: {
     title: 'رحلة عرض مخفّض (45 دقيقة)',
     badge: 'عرض مخفّض • الأحد–الثلاثاء • حتى 18:00',
-    shortDesc: 'تعرفة خاصة من الأحد إلى الثلاثاء (10:00–18:00). جلسة طيران لمدة 45 دقيقة تشمل هبوطين كاملين وأجواء مناخية مخصصة.',
+    shortDesc: 'عرض منتصف الأسبوع النهاري (الأحد–الثلاثاء، 10:00–18:00): وقت أطول في القمرة مع هبوطين كاملين وطقس مخصص وضيفين مجاناً.',
     description:
       'متاحة من الأحد إلى الثلاثاء، ومواعيد البدء من 10:00 إلى 18:00. استمتع بجلسة مدتها 45 دقيقة داخل قمرة القيادة تشمل إيجازاً تمهيدياً موجزاً وإقلاعاً كاملاً وملاحة وهبوطين في مطارات دولية.',
     features: [
@@ -4080,7 +4080,7 @@ export const PROMO_45_TRANSLATIONS: LocalizedRecord<{
   es: {
     title: 'Vuelo promocional con descuento (45 min)',
     badge: 'Promoción • Dom–Mar • Hasta las 18:00',
-    shortDesc: 'Tarifa especial de domingo a martes (10:00–18:00). 45 minutos de vuelo con dos aterrizajes y clima a medida.',
+    shortDesc: 'Tarifa diurna entre semana (dom–mar, 10:00–18:00): más tiempo en cabina con dos aterrizajes completos, clima a medida y hasta 2 invitados gratis.',
     description:
       'Disponible de domingo a martes, con salidas de 10:00 a 18:00. Disfruta de una sesión de 45 minutos en cabina que incluye briefing previo conciso, despegue completo, navegación en circuito y dos aproximaciones en aeropuertos internacionales.',
     features: [
@@ -4094,7 +4094,7 @@ export const PROMO_45_TRANSLATIONS: LocalizedRecord<{
   de: {
     title: 'Vergünstigter Aktionsflug (45 Min.)',
     badge: 'Aktionsangebot • So–Di • Bis 18:00',
-    shortDesc: 'Sondertarif für Sonntag bis Dienstag tagsüber (10:00–18:00). Ein 45-Minuten-Flug mit zwei Landungen und Wunschwetter.',
+    shortDesc: 'Wochentags-Vorteil (So–Di, 10:00–18:00): mehr Zeit im Cockpit mit zwei vollständigen Landungen, Wunschwetter und bis zu 2 kostenlosen Gästen.',
     description:
       'Verfügbar von Sonntag bis Dienstag, Startzeiten von 10:00 bis 18:00 Uhr. Genießen Sie eine 45-minütige Cockpit-Session inklusive kompaktem Vorflug-Briefing, vollständigem Start, Platzrunde und zwei Anflügen an internationalen Flughäfen.',
     features: [

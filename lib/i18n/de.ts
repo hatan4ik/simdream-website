@@ -38,34 +38,34 @@ export const germanTranslations = {
     titleHighlight: 'Boeing 737 MAX',
     titlePart2: 'in Tel Aviv',
     subtitle:
-      'Im 1:1-Flugsimulator der Boeing 737 MAX in Tel Aviv fliegen Sie 1-zu-1 neben einem Verkehrspiloten — mit bis zu 2 kostenlosen Cockpit-Gästen. Keine Vorkenntnisse.',
+      'Im 1:1-Flugsimulator der Boeing 737 MAX in Tel Aviv fliegen Sie mit Kapitän vom Start bis zur Landung — ab 10 Jahren, ohne Vorkenntnisse, 2 Gäste gratis.',
     bookFlight: 'Flug buchen',
     cockpitSpecs: 'Über uns & Ablauf',
   },
   whyUs: {
     badge: 'WARUM MIT SIM DREAM FLIEGEN',
-    title: 'Treten Sie durch die Cockpittür. Sie haben das Kommando.',
+    title: 'Diesmal sind Sie kein Passagier. Sie sind der Kapitän.',
     subtitle:
       'Echter 1:1-Flugsimulator der Boeing 737 MAX mit gekoppelten Steuersäulen, motorisierten Schubhebeln und 70 Tonnen Flugdynamik — begleitet von aktiven Verkehrspiloten.',
     pillar1Badge: 'VOLLES KOMMANDO',
     pillar1Title: '70 Tonnen echte Verkehrsflugzeug-Kraft',
     pillar1Desc:
-      'Spüren Sie den Schub der hochfahrenden LEAP-1B-Triebwerke. Fliegen Sie ein Verkehrsflugzeug von Hand durch die Wolken – mit authentischem Steuergefühl, echter Bahn-Vibration und originaler Cockpit-Akustik.',
+      'Ein originalgetreuer 1:1-Nachbau des Boeing 737 MAX Cockpits. Jeder Schalter, Knopf und jede Anzeige funktioniert wie im echten Jet — von Hand geflogen, ohne sich auf den Autopiloten zu verlassen.',
     pillar1Points: ['Manuelles Fliegen ohne Autopilot-Hilfe', 'Authentisches Steuergefühl und realistische Triebwerksreaktion'],
     pillar2Badge: '1-ZU-1-COACHING',
     pillar2Title: 'Begleitung durch aktive Verkehrspiloten',
     pillar2Desc:
-      'Sie werden nie allein gelassen. Ein aktiver Flugkapitän sitzt direkt neben Ihnen als First Officer und führt Sie herzlich und geduldig durch jede Checkliste, jeden Funkspruch und jedes Abfangmanöver.',
+      'Ein aktiver Verkehrspilot sitzt während des gesamten Flugs neben Ihnen auf dem Copilotensitz und begleitet Sie ruhig und klar — ganz ohne Vorkenntnisse.',
     pillar2Points: ['Keine Vorkenntnisse erforderlich', '100 % an Ihr Tempo angepasst'],
     pillar3Badge: 'GRENZENLOSE FREIHEIT',
     pillar3Title: 'Jeder Flughafen. Jedes Wetter. Weltweit.',
     pillar3Desc:
-      'Navigieren Sie zwischen Hochhäusern nach Hongkong Kai Tak 13, durchdringen Sie dichten Alpennebel in Innsbruck oder meistern Sie starken Seitenwind in Tel Aviv. Sie wählen die Herausforderung.',
+      'Über 24.000 Flughäfen weltweit — von Ben Gurion bis Innsbruck, Hongkong, New York und die Karibik — zu jeder Jahres- und Tageszeit bei Live- oder Wunschwetter.',
     pillar3Points: ['Über 24.000 Flughäfen & Pisten weltweit', 'Live-Wetter oder extreme Wetterszenarien'],
     pillar4Badge: 'BESONDERE ERLEBNISSE',
     pillar4Title: 'Meilensteine & Überwindung von Flugangst',
     pillar4Desc:
-      'Verschenken Sie einen echten 737 MAX Flug als sofortigen digitalen Gutschein, bringen Sie bis zu 2 Gäste kostenlos ins Cockpit mit oder begegnen Sie Flugangst in ruhiger 1-zu-1-Begleitung mit einem Flugkapitän.',
+      'Bis zu 2 Freunde oder Familienmitglieder schauen kostenlos aus dem Cockpit zu und fotografieren — und bei 90- und 120-Minuten-Flügen können sich zwei Piloten am Steuer abwechseln.',
     pillar4Points: ['Sofortige digitale Fluggutscheine & Geschenkkarten', 'Flugangst-Coaching durch Flugkapitäne'],
     proTrainingSpecs: 'Profi-Pilotentraining & 1:1 Cockpit-Spezifikationen',
     pillar5Badge: 'ECHTE FLUGINTEGRITÄT',
@@ -80,7 +80,7 @@ export const germanTranslations = {
     subtitle: 'Wählen Sie Ihr Programm im 1:1-Boeing 737 MAX Cockpit: Erlebnisflüge, Geschenkgutscheine, PRO-Assessment-Training oder ruhiges Flugangst-Coaching.',
     experiencesBadge: 'ERLEBNIS & PANORAMA',
     experiencesTitle: 'Flugerlebnisse',
-    experiencesDesc: 'Nehmen Sie auf dem Kapitänssitz Platz für geführte Sichtflüge und Landungen auf legendären Airports der Welt mit einem aktiven Verkehrspiloten.',
+    experiencesDesc: 'Fliegen Sie um die Welt, ohne Tel Aviv zu verlassen — null Jetlag, pures Adrenalin. Wählen Sie Flughafen, Tageszeit und Wetter und steuern Sie neben einem Kapitän.',
     experiencesCta: 'Flugerlebnisse ansehen',
     proBadge: 'AIRLINE-ASSESSMENT',
     proTitle: 'Airline-Assessment-Vorbereitung PRO',
@@ -88,7 +88,7 @@ export const germanTranslations = {
     proCta: 'PRO-Programme ansehen',
     fearOfFlyingBadge: 'FLUGANGST',
     fearOfFlyingTitle: 'Flugangst-Coaching',
-    fearOfFlyingDesc: 'Ruhiges Kennenlernen des Cockpits an der Seite eines Flugkapitäns. Verstehen Sie Fluggeräusche, Wetter und Turbulenzen in Ihrem Tempo (keine medizinische Behandlung).',
+    fearOfFlyingDesc: 'Flugangst? 15 Minuten ruhiges Gespräch und 45 Minuten im Cockpit in Ihrem Tempo, um jedes Geräusch und jede Bewegung zu verstehen (keine medizinische Behandlung).',
     fearOfFlyingCta: 'Flugangst überwinden',
     subscriptionsBadge: 'AUSBILDUNGSREIHEN',
     subscriptionsTitle: 'Flugprogramme (Flight Tracks)',
@@ -100,7 +100,7 @@ export const germanTranslations = {
     workshopsCta: 'Corporate Workshops ansehen',
     vouchersBadge: 'GUTSCHEINE',
     vouchersTitle: 'Geschenkgutscheine',
-    vouchersDesc: 'Benannte Fluggutscheine (₪450–₪1.590) oder flexible digitale Geschenkkarten (₪50–₪1.000) — sofort per E-Mail zugestellt.',
+    vouchersDesc: 'Ein Geschenk mit echtem Eindruck: Fluggutscheine (₪450–₪1.590) oder digitale Wertkarten (₪50–₪1.000) sofort per E-Mail — der Beschenkte wählt seinen Termin selbst.',
     vouchersCta: 'Gutschein kaufen',
   },
   howItWorks: {
@@ -108,20 +108,20 @@ export const germanTranslations = {
     title: 'Ihre Mission vom Briefing bis zur Landung',
     subtitle: 'Keine Flugerfahrung erforderlich. Sie werden in jeder Phase von einem aktiven Verkehrspiloten begleitet.',
     step1Number: '01',
-    step1Title: 'Vorflug-Briefing & Flugplan',
-    step1Desc: 'Treffen mit Ihrem Kapitäns-Instruktor, Auswahl des Zielflughafens und der Wetterbedingungen sowie kurze Einweisung in die Hauptsteuerorgane.',
+    step1Title: 'Kurzes Briefing & Zielauswahl',
+    step1Desc: 'Sie treffen Ihren Kapitän, wählen Flughafen, Tageszeit und Wetter und machen sich mit den wichtigsten Steuerorganen vertraut.',
     step2Number: '02',
-    step2Title: 'Volle Kontrolle im Cockpit',
-    step2Desc: 'Schubhebel nach vorn, Startlauf, manuelles Steuern durch die Wolken und präzises Aufsetzen auf der Landebahn.',
+    step2Title: 'Sie haben das Kommando',
+    step2Desc: 'Ihr Kapitän sitzt rechts neben Ihnen — vom Schubgeben und Start über das manuelle Fliegen bis zum Aufsetzen und Abstellen der Triebwerke.',
     step3Number: '03',
-    step3Title: 'Kapitäns-Debriefing nach dem Flug',
-    step3Desc: 'Gehen Sie Anflüge, Landungen und Ihr Steuergefühl im Cockpit Punkt für Punkt mit Ihrem Kapitän durch und erhalten Sie klares Feedback für Ihren nächsten Flug.',
+    step3Title: 'Landung & Kapitäns-Debriefing',
+    step3Desc: 'Sie besprechen Anflüge und Landungen 1-zu-1 mit Ihrem Kapitän — mit Zeit für Ihre eigenen Fotos auf dem Kapitänssitz.',
   },
   experiences: {
     badge: 'WÄHLEN SIE IHREN FLUG',
     title: 'Beliebte Simulator-Pakete',
     subtitle:
-      'Jeder Flug startet 1-zu-1 neben einem aktiven Verkehrspiloten — ohne Vorkenntnisse, mit einheitlichen Tagespreisen und bis zu 2 kostenlosen Cockpit-Gästen.',
+      'Jeder Flug beinhaltet ein Vorflug-Briefing, volle Zeit im Boeing 737 MAX Cockpit mit einem Verkehrspiloten neben Ihnen und ein persönliches Debriefing — ohne Vorkenntnisse.',
     viewAll: 'Alle Pakete ansehen',
     all: 'Alle Pakete',
     recreational: 'Erlebnisflüge',
@@ -161,7 +161,7 @@ export const germanTranslations = {
       title: 'Entdeckerflug — 30 Minuten Boeing 737 Erlebnis',
       badge: 'Discovery 30 Min. • ₪450',
       shortDesc:
-        'Eine geführte 30-Minuten-Mission in der Boeing 737 mit Start, manuellem Flug und Landung. Cockpit-, Wetter- oder Weltflughafen-Upgrades bei der Buchung wählbar.',
+        'Ideal für einen Einsteiger zum Kennenlernen: Start, manuelles Fliegen und Landung neben einem Verkehrspiloten inklusive 1 Cockpit-Gast.',
       description:
         'Nehmen Sie auf dem Kapitänssitz unserer Boeing 737 MAX im Maßstab 1:1 für eine komplette 30-minütige Entdeckermission Platz. Nach einer kompakten Einweisung starten Sie, fliegen eine Sichtflugroute von Hand und landen mit einem aktiven Verkehrspiloten an Ihrer Seite. Bei der Buchung können Sie Ihre Mission mit optionalen Upgrades erweitern.',
       features: [
@@ -178,7 +178,7 @@ export const germanTranslations = {
       title: 'Captain’s Command Flug (60 Min.)',
       badge: 'Am beliebtesten • +1 Trio inklusive',
       shortDesc:
-        'Enthält: Vollständiges Start- & Landetraining + 1 Weltflughafen-Trio (3 legendäre Landungen nach Wahl) + Wunschwetter & 2 kostenlose Gäste.',
+        'Unsere beliebteste Wahl: Start und Landung, 1 Weltflughafen-Trio (3 legendäre Ziele nach Wahl), Wunschwetter und bis zu 2 kostenlose Cockpit-Gäste.',
       description:
         'Unser beliebtestes Paket! Sie erhalten ein komplettes Start- und Landetraining PLUS 1 Weltflughafen-Trio (3 legendäre internationale Landungen in einer Session – z. B. St. Maarten Maho Beach, Innsbruck Alpen oder Hongkong Kai Tak) mit individuellem Wetter/Seitenwind und bis zu 2 Begleitpersonen kostenlos auf den Jumpseats.',
       features: [
@@ -194,7 +194,7 @@ export const germanTranslations = {
       title: 'Captains’ Challenge & Multi-Trio Odyssee (90 Min.)',
       badge: 'Ideal für 1–2 Piloten • +2 Trios',
       shortDesc:
-        'Enthält: Start- & Landetraining + 2 Weltflughafen-Trios (bis zu 6 Landungen) + Cold & Dark oder V1-Notfälle (für 1 oder 2 Piloten).',
+        'Ideal für zwei Teilnehmer, die sich am Kapitänssitz abwechseln — oder einen Piloten mit Tiefgang inklusive 2 Welt-Trios und Cold & Dark oder V1-Szenarien.',
       description:
         'Die ultimative 90-Minuten-Linienflugmission – ideal für 1 begeisterten Flieger ODER 2 Teilnehmer, die sich auf dem Kapitänssitz abwechseln! Enthält ein komplettes Start- und Landetraining, 2 Weltflughafen-Trios (4–6 dramatische Landungen weltweit) sowie wahlweise Cold-&-Dark-Cockpitstart oder Airline-Notfallszenarien (V1-Triebwerksausfall, Scherwind, Nacht-ILS).',
       features: [

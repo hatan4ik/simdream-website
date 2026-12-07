@@ -15,7 +15,7 @@ export function HomeFeaturedPackages() {
   const localHref = useLocalizedInternalHref();
   const featuredPackages = localizedPackages
     .filter((pkg) => pkg.category === 'recreational')
-    .slice(0, 3);
+    .slice(0, 4);
 
   return (
     <section data-home-packages className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-aviation-darkest">
@@ -41,7 +41,7 @@ export function HomeFeaturedPackages() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 xl:gap-5 items-stretch">
           {featuredPackages.map((pkg) => {
             const isFlagship = Boolean(pkg.featured);
             return (
@@ -60,9 +60,9 @@ export function HomeFeaturedPackages() {
                 <div className="space-y-5 p-2">
                   {/* The badge has its own row, so it cannot sit on the duration line or the title in any
                       language. The row reserves the height a wrapped badge needs, so a card whose badge
-                      wraps (or has none) keeps its duration line level with its neighbours: three
-                      lines in the narrow three-column row from `md`, two from `lg`. */}
-                  <div data-package-badge className="flex justify-end items-start min-h-7 md:min-h-[3.375rem] lg:min-h-[2.375rem]">
+                      wraps (or has none) keeps its duration line level with its neighbours: two lines
+                      in the two-column grid from `md`, three in the four-column row from `xl`. */}
+                  <div data-package-badge className="flex justify-end items-start min-h-7 md:min-h-[2.375rem] xl:min-h-[3.375rem]">
                     {pkg.badge && <Badge variant={isFlagship ? 'orange' : 'slate'}>{pkg.badge}</Badge>}
                   </div>
                   <div className="space-y-1.5">
@@ -73,7 +73,7 @@ export function HomeFeaturedPackages() {
                         {pkg.durationMinutes} {t.experiences.minutesTime}
                       </span>
                     </div>
-                    <h3 className="text-2xl font-bold text-white tracking-tight">{pkg.title}</h3>
+                    <h3 className="text-2xl xl:text-xl font-bold text-white tracking-tight">{pkg.title}</h3>
                   </div>
 
                   <p className="text-slate-400 text-sm leading-relaxed">{pkg.shortDesc}</p>
@@ -82,7 +82,7 @@ export function HomeFeaturedPackages() {
                   <div className="py-3 px-3.5 rounded-xl border border-slate-800 bg-slate-950/70">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                       <div className="flex items-baseline gap-1.5">
-                        <span className={`text-3xl sm:text-4xl font-black font-mono tabular-nums tracking-tight ${
+                        <span className={`text-3xl sm:text-4xl xl:text-3xl font-black font-mono tabular-nums tracking-tight ${
                           isFlagship ? 'text-white' : 'text-slate-100'
                         }`}>
                           {formatCurrency(pkg.priceIls)}
