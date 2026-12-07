@@ -487,7 +487,7 @@ export const germanTranslations = {
     giftTeaserBadge: 'BOEING 737 MAX GESCHENK • TEL AVIV',
     giftTeaserTitle: 'Verschenken Sie das ultimative Flugerlebnis',
     giftTeaserDesc:
-      '1:1-Boeing 737 MAX in Tel Aviv mit aktivem Verkehrspiloten an der Seite — keine Vorkenntnisse nötig, freie Terminwahl für die beschenkte Person und sofortiger E-Mail-Versand.',
+      'Der ideale Weg für ein unvergessliches Geschenk. Ein farbig gestalteter Fluggutschein für den Flug Ihrer Wahl aus unserem Angebot kommt direkt per E-Mail zu Ihnen. Schnell gekauft, einfach eingelöst — ein volles Jahr gültig, unabhängig von künftigen Preisänderungen.',
     customizeVoucher: 'Geschenkgutschein gestalten',
     tier1Label: '30-Min.-Entdeckerflug',
     tier2Label: '60-Min.-Captain’s Command (Beliebt)',

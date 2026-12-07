@@ -463,7 +463,7 @@ const baseTranslations = {
       giftTeaserBadge: 'BOEING 737 MAX GIFT • TEL AVIV',
       giftTeaserTitle: 'Give the Ultimate Flight Experience',
       giftTeaserDesc:
-        'Gift a 1:1 Boeing 737 MAX cockpit session in Tel Aviv with an active airline captain — zero flight experience needed, instant email delivery, and the recipient picks their own date.',
+        'The effortless way to give an unforgettable gift. Choose from our flight sessions and receive a colorful digital voucher straight to your inbox. Easy to buy, simple to redeem — valid for one full year, regardless of future price changes.',
       customizeVoucher: 'Customize Gift Voucher',
       tier1Label: '30-Min Discovery Flight',
       tier2Label: "60-Min Captain's Command (Popular)",
@@ -1168,7 +1168,7 @@ const baseTranslations = {
       giftTeaserBadge: 'מתנת טיסה ב-737 MAX • תל אביב',
       giftTeaserTitle: 'העניקו את חוויית הטיסה האולטימטיבית',
       giftTeaserDesc:
-        'העניקו חוויית קוקפיט בואינג 737 MAX 1:1 בתל אביב עם קברניט פעיל — ללא צורך בניסיון קודם, במשלוח מיידי למייל, והמקבלים בוחרים את התאריך בעצמם.',
+        'הדרך המושלמת להעניק מתנה בלתי נשכחת. שובר צבעוני לטיסה לבחירתכם מתוך מגוון הטיסות שלנו יישלח אליכם ישירות למייל. קל לרכוש, פשוט להשתמש. השובר תקף לשנה אחת, ללא תלות בשינויים במחירי השירותים שלנו.',
       customizeVoucher: 'עיצוב שובר מתנה אישי',
       tier1Label: 'טיסת היכרות 30 דקות',
       tier2Label: 'טיסת קברניט 60 דקות (הפופולרית ביותר)',
@@ -1873,7 +1873,7 @@ const baseTranslations = {
       giftTeaserBadge: 'ПОДАРОК BOEING 737 MAX • ТЕЛЬ-АВИВ',
       giftTeaserTitle: 'Подарите ощущение настоящего полета',
       giftTeaserDesc:
-        'Подарите полёт в кабине Boeing 737 MAX 1:1 в Тель-Авиве с действующим командиром — опыт не требуется, мгновенная доставка на email, а дату выбирает получатель.',
+        'Идеальный способ подарить незабываемые впечатления. Яркий подарочный сертификат на выбранный полёт из нашей линейки придёт прямо на вашу почту. Легко купить, просто использовать — сертификат действует целый год, независимо от изменения цен.',
       customizeVoucher: 'Оформить подарочный сертификат',
       tier1Label: '30 мин — Ознакомительный полёт',
       tier2Label: '60 мин — Командирский полёт (Популярный)',
@@ -2579,7 +2579,7 @@ const baseTranslations = {
       giftTeaserBadge: 'CADEAU BOEING 737 MAX • TEL AVIV',
       giftTeaserTitle: 'Offrez l’Expérience de Vol Ultime',
       giftTeaserDesc:
-        'Offrez une séance dans notre cockpit Boeing 737 MAX 1:1 à Tel Aviv avec un commandant de ligne — aucune expérience requise, envoi immédiat par email et date libre pour le bénéficiaire.',
+        'La façon idéale d’offrir un cadeau inoubliable. Un bon de vol illustré pour la session de votre choix parmi nos formules vous est envoyé directement par email. Facile à offrir, simple à utiliser — valable un an, quelle que soit l’évolution de nos tarifs.',
       customizeVoucher: 'Personnaliser un Bon Cadeau',
       tier1Label: 'Vol Découverte 30 min',
       tier2Label: 'Vol Commandant 60 min (Le plus demandé)',
@@ -3284,7 +3284,7 @@ const baseTranslations = {
       giftTeaserBadge: 'هدية بوينغ 737 MAX • تل أبيب',
       giftTeaserTitle: 'امنح تجربة الطيران الاستثنائية',
       giftTeaserDesc:
-        'أهدِ جلسة في قمرة بوينغ 737 MAX بمقياس 1:1 في تل أبيب مع قبطان فعلي — دون خبرة مسبقة، تسليم فوري بالبريد الإلكتروني، والمستلم يختار موعده بنفسه.',
+        'الطريقة المثالية لتقديم هدية لا تُنسى. تصل إليك قسيمة طيران ملونة للرحلة التي تختارها من بين باقاتنا مباشرة عبر البريد الإلكتروني. سهلة الشراء وبسيطة الاستخدام — صالحة لمدة عام كامل، بغض النظر عن أي تغييرات مستقبلية في الأسعار.',
       customizeVoucher: 'تصميم قسيمة هدية مخصصة',
       tier1Label: 'رحلة استكشافية 30 دقيقة',
       tier2Label: 'رحلة القبطان 60 دقيقة (الأكثر طلباً)',
@@ -3854,7 +3854,7 @@ const spanishTranslations = {
     ...baseTranslations.en.vouchers,
     giftTeaserBadge: 'REGALO BOEING 737 MAX • TEL AVIV',
     giftTeaserTitle: 'Regala la experiencia de vuelo definitiva',
-    giftTeaserDesc: 'Regala una sesión en nuestra cabina Boeing 737 MAX 1:1 en Tel Aviv con un comandante en activo — sin experiencia previa, entrega instantánea por correo y fecha abierta para quien lo recibe.',
+    giftTeaserDesc: 'La forma perfecta de hacer un regalo inolvidable. Recibe directamente en tu correo un vale de vuelo a color para la experiencia que elijas de nuestra oferta. Fácil de comprar, sencillo de usar: válido durante un año completo, con independencia de futuros cambios de precios.',
     customizeVoucher: 'Personalizar tarjeta regalo',
     tier1Label: 'Vuelo de Descubrimiento 30 min',
     tier2Label: 'Mando del Comandante 60 min (Popular)',
