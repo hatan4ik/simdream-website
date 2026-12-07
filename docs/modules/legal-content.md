@@ -1,6 +1,6 @@
 # Module handoff: legal content (rules, privacy policy, checkout consent)
 
-> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes. PR #483 (`v1.46.0`) added full client-only `/rules` clauses 1–12 & privacy appendix translations across all remaining locales (`lib/legal/content/rules-core.{ar,de,es,fr,ru}.ts`, Hebrew original prevailing, 0 Wix Worker bytes) and bumped `LEGAL_DOCUMENT_VERSION = '2026-12-06'` and `CONSENT_VERSION = '2026-12-06.1'`.
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes. PR #483 (`v1.46.0`) added full client-only `/rules` clauses 1–12 & privacy appendix translations across all remaining locales (`lib/legal/content/rules-core.{ar,de,es,fr,ru}.ts`, Hebrew original prevailing, 0 Wix Worker bytes) and bumped `LEGAL_DOCUMENT_VERSION = '2026-12-06'` and `CONSENT_VERSION = '2026-12-06.1'`. In PR #491, dead `lib/legal/consent-record.ts` (`buildConsentRecord()`) was removed; checkout consent is stamped into the Wix Cart V2 `note` via `buildWixConsentNote()` (`lib/booking/client/wix-consent-note.ts`).
 
 Workstream A2 "legal-content". Branch `feat/legal-content` (from `origin/main` 65fc3a5).
 
@@ -11,7 +11,7 @@ Workstream A2 "legal-content". Branch `feat/legal-content` (from `origin/main` 6
 2. The Wix "consent, release and waiver of rights" form (photo/video use) became rules clause 14,
    in all seven languages. New clauses 13 (refund requests by form) and 15 (checkout consent record).
 3. `lib/legal/` exports what the checkout needs: the seven-language consent copy, the version
-   stamps, link helpers, a loader for the full clause 14 text, and a server-side consent record builder.
+   stamps, link helpers, and a loader for the full clause 14 text (checkout consent notes are stamped into Wix Cart V2 `note` via `buildWixConsentNote()` in `lib/booking/client/wix-consent-note.ts`; unused `consent-record.ts` was removed in PR #491).
 4. Everything is split into small modules; the two page views are thin compositions.
 
 No route was added or renamed (`app/(public)/rules/page.tsx` and `privacy-policy/page.tsx` are untouched, metadata unchanged).
@@ -28,7 +28,6 @@ lib/legal/
   rules-headings.ts     section headings in 7 languages (always loaded, small)
   page-copy.ts          header/highlight/notice/contact copy of both pages in 7 languages
   consent-copy.ts       CONSENT_COPY (7 languages), splitConsentLabel(), CONSENT_LINKS, MEDIA_RELEASE_PATH, getConsentCopy()
-  consent-record.ts     buildConsentRecord() (pure; the server stamps the time and versions)
   loaders.ts            memoised dynamic import() loaders for the HEBREW bodies (the only ones the server bundles)
   loaders-intl.ts       the same for en/ru/fr/ar/es/de: CLIENT-ONLY (docs/modules/wix-bundle-diet.md)
   content/
@@ -65,7 +64,6 @@ import {
   CONSENT_LINKS,            // { rules: '/rules', refunds: '/rules#refunds', privacy: '/privacy-policy' }
   MEDIA_RELEASE_PATH,       // '/rules#media-release'
   loadMediaReleaseSectionHe, // Promise<LegalSectionBody>: full clause 14 in Hebrew (other languages: client-only loaders-intl.ts)
-  buildConsentRecord,       // server side: { ok, record } | { ok: false, missing }
   LEGAL_PATHS,              // includes refundForm: '/refund'
   REFUND_WINDOW_DAYS, REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION, FREE_RESCHEDULE_NOTICE_HOURS,
   RESCHEDULE_FEE_ILS, SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS,   // rules 4.x as numbers (refund form should reuse them)
@@ -81,8 +79,7 @@ import {
      `optOutNote`, an expander (`expand`/`collapse`) that renders the clause loaded by `loadMediaReleaseSectionHe()` or, for the other languages, by `MediaReleaseLoaderIntl` (sections carry
      `intro` and `clauses[].number/term/text/items`), `loadError` fallback with `openOnPage` linking `MEDIA_RELEASE_PATH`.
   3. `copy.recordNote` under both; `copy.heading`/`copy.intro` above.
-- The server (`POST /api/wix/bookings/checkout` and `POST /api/checkout`) calls `buildConsentRecord({ language, rulesRefundsAndPrivacy, mediaReleaseAndWaiver })`
-  with the two booleans from the client, rejects the request with 400 when `ok` is false, and attaches the stamped version/time record to the Wix checkout notes (`lib/booking/client/wix-consent-note.ts`). Never accept versions or a timestamp from the client. (Legacy Postgres `consent_record jsonb` storage notes were retired with Supabase/Stripe in PR #437.)
+- Checkout stamps the confirmed legal/consent versions and timestamp into Wix Cart V2 `note` via `buildWixConsentNote()` (`lib/booking/client/wix-consent-note.ts`); the former `buildConsentRecord()` / `lib/legal/consent-record.ts` helper (along with legacy Postgres `consent_record jsonb` storage retired in PR #437) was deleted in PR #491.
 - Telemetry rule: `legalDocumentVersion`, `consentVersion` and timestamps render with `dir="ltr"` if shown.
 
 ## 4. Diff result: previous repo text vs. the owner's originals
@@ -226,13 +223,13 @@ Run in this worktree (results in the final report): `npm run typecheck`, `npm ru
 
 ## 12. Lines for the files I must not edit
 
-**GENESIS.md** (module list): "`lib/legal/` (+ `components/legal/{rules,privacy,shared}`): the versioned rules, privacy policy and checkout consent copy. `/rules` clauses 1-12 are the owner's Hebrew original with its numbering, 13 refunds by form (`/refund`), 14 media release and waiver (the Wix form), 15 checkout consent record. Long text is one module per language and document behind `import()`. `CONSENT_COPY` is the six-language checkout copy; `buildConsentRecord()` builds the server-side record. Run `npm run docs:genesis:stamp` after review: the source fingerprint changed."
+**GENESIS.md** (module list): "`lib/legal/` (+ `components/legal/{rules,privacy,shared}`): the versioned rules, privacy policy and checkout consent copy. `/rules` clauses 1-12 are the owner's Hebrew original with its numbering, 13 refunds by form (`/refund`), 14 media release and waiver (the Wix form), 15 checkout consent record. Long text is one module per language and document behind `import()`. `CONSENT_COPY` is the seven-language checkout copy; Wix checkout consent notes are stamped via `buildWixConsentNote()` (`lib/booking/client/wix-consent-note.ts`, after retiring `consent-record.ts` in PR #491). Run `npm run docs:genesis:stamp` after review: the source fingerprint changed."
 
 **AGENTS.md** (new section "9. Legal content, consent and versions"):
 1. The rules keep the owner's clause numbering (1-12 plus appendix); new clauses are appended (13+) and existing numbers never change. Refund requests go through `/refund` only (clause 13); `/refund` stays unlisted.
 2. Legal wording lives in `lib/legal/content/*`, one module per language and document, loaded with `import()`; never import those modules directly. Page-only copy is `lib/legal/page-copy.ts`.
 3. Any change to legal or consent wording bumps `LEGAL_DOCUMENT_VERSION` / `CONSENT_VERSION` in `lib/legal/versions.ts`; `tests/unit/legal-versions.test.ts` enforces it.
-4. The checkout shows two separate, unchecked checkboxes (rules + refund rule + privacy; media release and waiver) with the copy from `CONSENT_COPY`, and the server stores `buildConsentRecord()` with the order.
+4. The checkout shows two separate, unchecked checkboxes (rules + refund rule + privacy; media release and waiver) with the copy from `CONSENT_COPY`, and stamps the consent record into Wix Cart V2 `note` via `buildWixConsentNote()`.
 5. Legal translations are flagged NEEDS LEGAL REVIEW until counsel signs off; no Hebrew text on non-Hebrew pages.
 
 **Footer / cookie consent workstream**: the privacy policy quotes the "Cookie settings" link labels listed in section 8.

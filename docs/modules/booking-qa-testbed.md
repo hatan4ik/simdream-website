@@ -68,7 +68,7 @@ Probes that never submit: `addons.mjs <date> <Sun-Tue date>` (are time-adding ad
 | F | Payment | Coupon (100%, minimum ₪690); gift card alone on plain and birthday orders; Promo code tab disabled on birthday; coupon under the minimum | Total 0, order approved; the under-minimum message is correct |
 | G | Birthday | 60 → 10%, 90/120 → 15%, 30/45 → none; flight month or 14 days before; claim limits; claim bound to e-mail and phone | Wix price equals page price |
 | H | Manifest and consents | Required fields, date of birth, the two unchecked consents block submit with an announced error | No order without both consents |
-| I | Gift card ordering | Balance drawer before and after each order; invalid and expired codes; throttles (20 per 10 min per IP and per code) | Balance drops by exactly the order price |
+| I | Gift card ordering | Balance drawer before and after each order; invalid and expired codes; throttles (20 per 10 min per IP and per `client:code`, `120/10m` shared) | Balance drops by exactly the order price |
 | J | Failure and guards | Same-start race from two sessions; stale slot after another booking; double-submit; 429 and 504 rates; pricing-provider errors; human-check frequency | One winner, clear message, no duplicate order |
 | K | Subscriptions | Consumer pass and PRO track, bought with a gift card | Blocked: needs a Wix member sign-in for the test contact |
 | L | After the order | Wix order status and payment, order note, confirmation e-mail | E-mail arrives |
@@ -76,7 +76,7 @@ Probes that never submit: `addons.mjs <date> <Sun-Tue date>` (are time-adding ad
 ## Findings still open (rounds of 2026-12-01 to 2026-12-05, staging v1.40.12 to v1.42.2)
 
 - **Case J stale-slot guard (fixed in `v1.42.2`, 2026-12-05):** Stale-slot checkout preflight guard verified fixed; concurrent two-session race and double-submit still to be covered in a dedicated round.
-- **Coupon on a birthday price (still open on Wix side as of `v1.42.2`, 2026-12-05).** On the Wix hosted checkout the 100% coupon takes the birthday prices 722 and 1,020 to 0, while rules clause 8.1 says offers do not stack. This needs an owner ruling / Wix-side coupon scope change.
+- **Coupon on a birthday price (SPI implemented in PR #488 / `v1.46.2`, pending Wix Custom App registration).** On the Wix hosted checkout the 100% coupon took the birthday prices 722 and 1,020 to 0, while rules clause 8.1 says offers do not stack. `POST /api/wix/ecom-validations/v1/get-validation-violations` (`lib/wix/birthday-coupon-validation.ts`) is now implemented in the repo; remaining owner step is registering that eCommerce Validations extension on the `SimDream Birthday Pricing` Custom App in Wix Developer Center.
 - **Add-on minutes differ from Wix.** The site sells Cold & Dark as +30 minutes and Wix has 20; Crosswind is +30 on the site and 15 in Wix.
 - **Coupon under its minimum shows the wrong message (N6).**
 - **Published hours (09:00–24:00) differ from the Wix service hours that are sold.**

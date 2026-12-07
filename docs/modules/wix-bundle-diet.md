@@ -1,6 +1,6 @@
 # Wix worker bundle diet (workstream A9)
 
-> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de` — 6 non-Hebrew client-only locales) with no Supabase, Stripe, or `/admin` routes. Subsequent PRs removed Supabase/Stripe (#437), split client i18n per language into `public/data/i18n/<lang>.json` (#409), lazy-loaded `@wix/sdk` (#404/#438) and `AmazonFlightStorefront` (#427), deduplicated `zod` via `serverExternalPackages` (#461), moved Hebrew legal bodies to async Server Component slots (`RulesBodyHebrew`/`PrivacyBodyHebrew`, no `<Suspense>`), and expanded `/rules` clauses 1–12 across all remaining locales (`rules-core.{ar,de,es,fr,ru}.ts`, PR #483, `v1.46.0`) at **0 Wix Worker bytes** — keeping the Worker at `7.66 MiB UTF-8` (`6.34 MiB` under the `14.00 MiB` budget, `v1.45.1` run `47613492079`).
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de` — 6 non-Hebrew client-only locales) with no Supabase, Stripe, or `/admin` routes. Subsequent PRs removed Supabase/Stripe (#437), split client i18n per language into `public/data/i18n/<lang>.json` (#409), lazy-loaded `@wix/sdk` (#404/#438) and `AmazonFlightStorefront` (#427), deduplicated `zod` via `serverExternalPackages` (#461), moved Hebrew legal bodies to async Server Component slots (`RulesBodyHebrew`/`PrivacyBodyHebrew`, no `<Suspense>`), and expanded `/rules` clauses 1–12 across all remaining locales (`rules-core.{ar,de,es,fr,ru}.ts`, PR #483, `v1.46.0`) at **0 Wix Worker bytes** — keeping the Worker at `7.66 MiB UTF-8` (`6.34 MiB` under the `14.00 MiB` budget, last recorded in `v1.46.0` publish run `47662770829`; current release **`v1.46.2`**).
 
 Hard rule: the Wix Headless worker (`npm run wix:build`, checked by `scripts/prepare-wix-worker.mjs`) stays under
 **14 MiB**. Wix refused a 16.0 MiB worker with HTTP 413 and accepted 12.5 MiB; the budget is the safety margin and is
@@ -63,7 +63,7 @@ language is restored in the browser, and only a saved non-Hebrew language has th
 en, ru, fr, ar and es is never needed in the worker.
 
 - `lib/legal/loaders.ts` holds the Hebrew loaders only (`loadRulesCoreHe`, `loadRulesExtraHe`, `loadPrivacyHe`,
-  `loadMediaReleaseSectionHe`), plus the shared `memoLoad`, `rulesCoreLanguageFor` and `mediaReleaseSectionOf`.
+  `loadMediaReleaseSectionHe`), plus the shared `memoLoad` and `mediaReleaseSectionOf`.
 - `lib/legal/loaders-intl.ts` holds the other six languages (`en`, `ru`, `fr`, `ar`, `es`, `de`: `loadRulesCoreIntl`, `loadRulesExtraIntl`,
   `loadPrivacyIntl`, `loadMediaReleaseSectionIntl`, including PR #483's full `rules-core.{ar,de,es,fr,ru}.ts` at 0 Worker bytes). Only client-only modules import it.
 - Hebrew legal text is rendered by async Server Components (`RulesBodyHebrew` / `PrivacyBodyHebrew`) passed to `RulesContentView` / `PrivacyPolicyContentView` as a `hebrewBody` slot with **no `<Suspense>` boundary** (eliminating React 19 progressive outlining duplicate IDs — `tests/usability/legal-duplicate-ids.spec.ts`); for any other language, `RulesBody` / `PrivacyBody` render `RulesBodyIntl` / `PrivacyBodyIntl` loaded with `dynamic(() => import(...), { ssr: false, loading })`. The `loading` placeholder is `LegalLoadingFallback` (`min-h-64`, localized label from the page copy), so the height does not jump. `LegalHashScroll` still mounts together with the text, so `/rules#media-release` scrolls after the lazy body arrives.
@@ -114,11 +114,11 @@ Commands and results (all on this branch, 2026-11-11, machine under heavy shared
 
 Not run: firefox, webkit and the mobile projects, `npm run test:all`, Lighthouse, a real Wix deploy.
 
-## 5. Next levers (status updated through `v1.46.0`)
+## 5. Next levers (status updated through `v1.47.0`)
 
 1. **[SHIPPED — PR #409] Per-locale client i18n bundles (`public/data/i18n/<lang>.json`):** `lib/i18n/translations.ts` is now pre-split via `scripts/generate-i18n-bundles.ts` so SSR ships only the active locale bundle and language switches fetch `public/data/i18n/<lang>.json`.
 2. **[SHIPPED] Bodies-free blog sitemap index (`public/data/blog-posts.json` + `blog-sitemap-entries.json`):** Blog corpus moved to `public/data/blog-posts.json` and sitemap/lightweight consumers read `blog-sitemap-entries.json` instead of duplicating full article bodies.
-3. **[SHIPPED — PR #461] Deduplicated `zod` via `serverExternalPackages: ['zod']`:** Added `serverExternalPackages: ['zod']` in `next.config.ts` so Turbopack no longer embeds 4–5 duplicate copies of `zod` across route chunks.
+3. **[SHIPPED — PR #461] Deduplicated `zod` via `serverExternalPackages: ['zod']`:** Added `serverExternalPackages: ['zod']` in `next.config.mjs` so Turbopack no longer embeds 4–5 duplicate copies of `zod` across route chunks.
 4. **[SHIPPED — PR #437 / PR #471] Lightweight route index (`lib/data/on-request-route-index.ts`) & retired server checkout:** `lib/sendgrid.ts` reads the compact `on-request-route-index.ts` instead of `lib/data/experience-routes.ts`, and retired `lib/booking/checkout-service.ts` and `lib/db/store.ts` were deleted in PR #437 (`-1.65 MiB` Worker).
 5. **[NOT NEEDED TODAY] Refund (about 57 K non-Hebrew), offers (about 28 K), `page-copy.ts` (about 21 K), `consent-copy.ts` (about 11 K),
    birthday copy (about 21 K over three chunks).** All are per-language copy that is read synchronously in the first render of

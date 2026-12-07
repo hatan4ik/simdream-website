@@ -33,7 +33,8 @@ The change is present in both supported booking experiences:
 
 | Interface | Component | Calendar behavior |
 | --- | --- | --- |
-| One-page storefront | `components/scheduler/AmazonFlightStorefront.tsx` | Default week view, optional month grid, localized slots and recovery copy |
+| Shared calendar picker | `components/scheduler/BookingCalendarPicker.tsx` | Shared week/month calendar picker consumed by both booking interfaces (`BookingWeekPager` + `BookingMonthPager`) |
+| One-page storefront | `components/scheduler/AmazonFlightStorefront.tsx` (with split sections `StorefrontPackagesSection.tsx`, `StorefrontDepartureSection.tsx`, `StorefrontAddonsSection.tsx`, `StorefrontBuyBox.tsx`) | Default week view, optional month grid, localized slots and recovery copy |
 | Guided wizard | `components/scheduler/KantorovichCalendarScheduler.tsx` | Default week view, optional month grid, localized date selection |
 
 ## Engineering Design
@@ -44,7 +45,7 @@ The change is present in both supported booking experiences:
 
 - Locale mapping and cultural week-start configuration.
 - Locale-formatted month, date, weekday, and day-number helpers.
-- A seven-day week generator for the optional Week view.
+- A seven-day week generator for the default Week view (with optional Month view).
 - A stable 42-cell, six-row month grid including selectable adjacent-month dates.
 - ISO `YYYY-MM-DD` values as the internal selection identity.
 
@@ -55,7 +56,7 @@ The UI consumes presentation values only. It does **not** calculate slot availab
 The existing scheduling and payment boundaries remain unchanged:
 
 - `/api/slots` and the Kantorovich tiled-interval engine remain authoritative for availability.
-- The selected date remains an ISO date across package selection, add-ons, checkout, success, and boarding-pass flows.
+- The selected date remains an ISO date across package selection, add-ons, checkout, and confirmation flows.
 - Flight time ranges are rendered inside `bdi dir="ltr"` where required, preventing RTL bidi reordering.
 - Customer-facing localization does not alter server-authoritative pricing or duration calculation.
 
@@ -76,7 +77,8 @@ Browser tests use those ISO identifiers rather than English accessible names. Th
 | File | Responsibility |
 | --- | --- |
 | `lib/i18n/calendar-presentation.ts` | Shared locale, grid, week, and date-formatting logic |
-| `components/scheduler/AmazonFlightStorefront.tsx` | Localized one-page booking calendar and slot presentation |
+| `components/scheduler/BookingCalendarPicker.tsx` | Shared localized week/month calendar picker (`BookingWeekPager` + `BookingMonthPager`) |
+| `components/scheduler/AmazonFlightStorefront.tsx` | Localized one-page booking storefront orchestrator (backed by `StorefrontPackagesSection.tsx`, `StorefrontDepartureSection.tsx`, `StorefrontAddonsSection.tsx`, `StorefrontBuyBox.tsx`) |
 | `components/scheduler/KantorovichCalendarScheduler.tsx` | Localized guided-wizard calendar |
 | `tests/unit/calendar-presentation.test.ts` | Locale week-start, 42-cell grid, Hebrew/Arabic script coverage |
 | `tests/usability/i18n.spec.ts` | RTL telemetry isolation in both calendar experiences |
@@ -85,9 +87,9 @@ Browser tests use those ISO identifiers rather than English accessible names. Th
 
 ## Verification
 
-The final source state passed:
+Original implementation snapshot (2026-10-27):
 
-| Check | Result |
+| Check | Original 2026-10-27 Result |
 | --- | --- |
 | `npm run test:quick` | Passed: 1,355 tests, 0 failures |
 | `npm run test:all` | Passed all stages |
@@ -96,6 +98,8 @@ The final source state passed:
 | Visual regression | 22 tests passed |
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
+
+Current suite baseline on `main`: **177** Vitest files (**2,965** tests) and **65** Playwright `*.spec.ts` files.
 
 The visual baselines for the English booking page were intentionally refreshed after restoring the established `Selected Window:` copy casing.
 

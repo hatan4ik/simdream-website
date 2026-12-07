@@ -6,9 +6,9 @@
 
 The scheduling system protects a single simulator's operating hours, prevents overlapping reservations, and rejects candidate starts that create unusable time fragments. It has three core runtime responsibilities:
 
-1. `lib/scheduler/kantorovich-engine.ts` defines the deterministic reservation-capacity rules, gap-tiling engine, and operating-window invariants (used in local/offline sandbox mode and as the shared capacity model).
+1. `lib/scheduler/kantorovich-engine.ts` (368 lines), paired with `lib/scheduler/kantorovich-pricing.ts` and `lib/scheduler/kantorovich-efficiency.ts` (re-exported from `kantorovich-engine.ts`), defines the deterministic reservation-capacity rules, gap-tiling engine, and operating-window invariants (used in local/offline sandbox mode and as the shared capacity model).
 2. `lib/scheduler/mission-calculator.ts` is the canonical calculation for an order's flight duration, add-on duration, end time, and price.
-3. `lib/wix/capacity-preserving-availability.ts` enforces live Wix Bookings availability against real `CONFIRMED` intervals and steps bookable departures cleanly inside free Wix windows.
+3. `lib/wix/capacity-preserving-availability.ts` enforces live Wix Bookings availability against real `CONFIRMED` and `PENDING` intervals (`{ 'booking.status': { $ne: 'CREATED' } }`) and steps bookable departures cleanly inside free Wix windows.
 
 Live production checkout is pure Wix Headless (Bookings + Cart V2 + Redirects V1 + Pricing Provider); the historical admin draft allocator and legacy local checkout paths have been retired.
 
@@ -27,7 +27,7 @@ The engine reserves more than the customer's flight time so the simulator has pr
 | 120 min consumer (`pkg-grand-120`, Grand Captain's Odyssey, `₪1,200`) or 120 min PRO (`pkg-assessment-prep-120`) | 150 min |
 | 240 min corporate workshop | 255 min |
 
-The single authoritative catalog registry lives in `lib/catalog/flight-catalog.ts` (`SIMULATOR_PACKAGES` and `FLIGHT_ADDONS`). The public recreational catalog exposes 30, 45, 60, 90, and 120 minute (`pkg-grand-120`, Grand Captain's Odyssey, `₪1,200`, `150m` reserved block) package durations alongside the 60, 90, and 120 minute PRO packages and the 90 minute Fear of Flying session. Historical 20-minute booking snapshots remain calculable but are no longer sold or exposed by the slots API.
+The single authoritative catalog registry lives in `lib/catalog/flight-catalog.ts` (`SIMULATOR_PACKAGES` and `FLIGHT_ADDONS`). The public recreational catalog exposes 30, 45, 60, 90, and 120 minute (`pkg-grand-120`, Grand Captain's Odyssey, `₪1,200`, `150m` reserved block) package durations alongside the 60, 90, and 120 minute PRO packages and the 60-minute Fear of Flying session (legacy ID `pkg-fear-of-flying-90`, 75m reserved block, ₪690). Historical 20-minute booking snapshots remain calculable but are no longer sold or exposed by the slots API.
 
 ### Operating windows
 
@@ -44,7 +44,7 @@ This means the customer-visible cadence is duration-true: a 30-minute flight res
 `canTileIntervalZeroWaste()` uses dynamic programming over the permitted reserved durations. A candidate is available only when the free interval before and after it can be tiled with valid durations for that time of day.
 
 - Sunday–Tuesday daytime allows 45, 60, 75, 105, and 150 minute reserved blocks.
-- Wednesday–Saturday and every prime-time period exclude the 60-minute Discounted Promotion block from gap tiling, so the engine does not count a 60-minute gap there as valid capacity. The promotion itself may depart at 18:00. Known limit: a 60-minute gap that starts before 10:00 is still counted as fillable although the promotion cannot depart there.
+- Wednesday–Saturday and every prime-time period exclude the 60-minute Discounted Promotion block from gap tiling, so the engine does not count a 60-minute gap there as valid capacity. The promotion itself may depart at 18:00. `canTileIntervalZeroWaste()` takes `intervalStartMinutes` and checks `isWithin45MinutePromoWindow(intervalStartMinutes + i)` before allowing a 60-minute promo block at offset `i`, so pre-10:00 and post-18:00 gaps are never miscounted as promo-fillable.
 - Existing bookings are immutable during slot generation; cancelled bookings do not consume capacity.
 - The API reports unavailable slots and their reason for operational diagnostics. Customer UI should emphasize bookable choices, not internal optimization jargon.
 
@@ -52,9 +52,9 @@ The engine may mark a slot as a smart recommendation where it completes a 150-mi
 
 ### Wix mode: the bookings are Wix's
 
-In live Pure Wix Headless mode, Wix Time Slots V2 is the source of raw, package-specific bookability and the authenticated Bookings Reader V2 is the source of real `CONFIRMED` appointment intervals. The app never infers a booking from a hole in a Time Slots response.
+In live Pure Wix Headless mode, Wix Time Slots V2 is the source of raw, package-specific bookability and the authenticated Bookings Reader V2 is the source of real `CONFIRMED` and `PENDING` appointment intervals (`{ 'booking.status': { $ne: 'CREATED' } }`). The app never infers a booking from a hole in a Time Slots response.
 
-`lib/wix/capacity-preserving-availability.ts` evaluates raw Wix starts against those direct `CONFIRMED` intervals and steps departures by `effectiveDuration + 15m` inside each free Wix window. Normal turnaround clearance is 15 minutes; a 5-minute short-session clearance is permitted for 30-minute or 45-minute sessions **only** when the standard 15-minute clearance would leave zero bookable slots. The calendar (`/api/slots`), checkout preflight (`/api/wix/bookings/checkout`), and the Wix Bookings Pricing Provider (`/api/wix/birthday-pricing/v1/calculate-price`) all share this one policy, and a failed Time Slots or Bookings Reader read fails closed (HTTP 503) rather than falling back to a local timetable.
+`lib/wix/capacity-preserving-availability.ts` evaluates raw Wix starts against those direct `CONFIRMED` and `PENDING` intervals and steps departures by `effectiveDuration + 15m` inside each free Wix window. Normal turnaround clearance is 15 minutes; a 5-minute short-session clearance is permitted for 30-minute or 45-minute sessions **only** when the standard 15-minute clearance would leave zero bookable slots. The calendar (`/api/slots`), checkout preflight (`/api/wix/bookings/checkout`), and the Wix Bookings Pricing Provider (`/api/wix/birthday-pricing/v1/calculate-price`) all share this one policy, and a failed Time Slots or Bookings Reader read fails closed (HTTP 503) rather than falling back to a local timetable.
 
 ### Duration-aware completeness
 
@@ -88,8 +88,8 @@ Time-extending add-ons are accepted only when the resulting flight duration fits
 
 1. The browser submits a validated slot-resolution command to `POST /api/wix/bookings/checkout` (and, when eligible for a birthday tier, requests a signed contact-bound claim from `POST /api/wix/birthday/claim`).
 2. The server revalidates the date, package, native Wix add-ons, and live Wix capacity-preserving availability against `lib/wix/capacity-preserving-availability.ts`.
-3. The browser's Wix visitor or member session creates the native Wix Booking (`@wix/bookings`), attaches the customer manifest and any optional coupon or Wix Gift Card on the visitor-owned Cart V2 draft, and redirects to Wix-hosted Checkout (`redirects.createRedirectSession`).
-4. Wix invokes the signed Bookings Pricing Provider (`POST /api/wix/birthday-pricing/v1/calculate-price`), which re-verifies the slot on the shared capacity policy and enforces server-owned ILS pricing (including eligible birthday tier caps) before payment.
+3. The browser's Wix visitor or member session creates the native Wix Booking and Cart V2 draft over REST via `lib/wix/booking-checkout-client.ts`, `lib/wix/booking-cart-create.ts`, and `lib/wix/cart-v2-shared.ts`, attaches the customer manifest and any optional coupon or Wix Gift Card on the visitor-owned Cart V2 draft, and redirects to Wix-hosted Checkout (`redirects.createRedirectSession`).
+4. Wix invokes the signed Bookings Pricing Provider (`POST /api/wix/birthday-pricing/v1/calculate-price`), which re-verifies the slot on the shared capacity policy and enforces server-owned ILS pricing (including eligible birthday tier caps) before payment, while `POST /api/wix/ecom-validations/v1/get-validation-violations` enforces birthday+coupon non-stacking server-side once registered on the Custom App.
 5. Wix and its configured payment provider confirm payment and booking status. Returning to `/book/success` does not confirm a payment by itself.
 
 Guest checkout is always permitted without creating an account. Member sign-in uses native **Wix Site Members OAuth** (PKCE via `/wix/members/callback`).
@@ -100,7 +100,7 @@ Guest checkout is always permitted without creating an account. Member sign-in u
 
 ## Data integrity controls
 
-- Wix Bookings enforces shared physical simulator capacity through the single `Boeing 737 Flight Simulator` resource pool required by all 10 mapped services, backed by live Bookings Reader V2 `CONFIRMED` intervals and the signed Bookings Pricing Provider (`off-grid-departure` rejection).
+- Wix Bookings enforces shared physical simulator capacity through the single `Boeing 737 Flight Simulator` resource pool required by all 10 mapped services, backed by live Bookings Reader V2 `CONFIRMED` and `PENDING` intervals (`{ 'booking.status': { $ne: 'CREATED' } }`) and the signed Bookings Pricing Provider (`off-grid-departure` rejection).
 - The server recalculates all package, add-on, and birthday-discount pricing from `lib/catalog/flight-catalog.ts`; client-submitted totals are ignored.
 - `maxAvailableMinutes` prevents time-extending add-ons from exceeding the actual free window.
 - Member booking history (`GET /api/my-bookings`) requires authenticated Wix Member ownership with a verified email; no anonymous email lookup is exposed.
@@ -113,7 +113,7 @@ Run the repository's checks after changing scheduling or checkout behavior:
 npm run typecheck       # Verify strict TypeScript types
 npm run docs:verify     # Verify canonical GENESIS.md source coverage and fingerprint
 npm run test:quick      # Fast unit & integration test run with Vitest
-npm run build           # Verify all 40 Next.js production routes (23 page routes + 17 API routes)
+npm run build           # Verify all 42 Next.js production routes (23 page routes + 19 API routes)
 npm run test:all        # Full automated quality framework (see TESTING.md)
 ```
 
