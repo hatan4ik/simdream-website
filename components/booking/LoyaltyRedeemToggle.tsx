@@ -8,8 +8,10 @@ import {
   REDEEM_CAP_OFFPEAK_PERCENT,
   REDEEM_CAP_PEAK_PERCENT,
   REDEEM_MIN_ILS,
+  type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
+import { getCrewClubPhase2Copy, type CrewClubBookingUpgradesCopy } from '@/lib/loyalty/phase2-copy';
 import { formatCurrency } from '@/lib/utils';
 import type { BookingLoyalty } from './hooks/use-booking-loyalty';
 
@@ -17,15 +19,24 @@ interface LoyaltyRedeemToggleProps {
   loyalty?: BookingLoyalty;
 }
 
+function labelForUpgrade(id: OffPeakUpgradeId, copy: CrewClubBookingUpgradesCopy): string {
+  if (id === 'extra_jumpseat') return copy.extraJumpseatLabel;
+  if (id === 'offpeak_plus_30m') return copy.plus30mLabel;
+  return copy.moduleLabel;
+}
+
 export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
   const { language } = useLanguage();
   if (!loyalty || !loyalty.enabled) return null;
 
   const copy = getCrewClubMemberCopy(language).booking;
+  const upgradesCopy = getCrewClubPhase2Copy(language).bookingUpgrades;
+  const showUpgrades = !loyalty.isNoiseFreeBooking && loyalty.availableUpgrades.length > 0 && !loyalty.blockedByOtherOffer;
   const showRedeemBox =
     loyalty.signedIn &&
-    (loyalty.maxRedeemableIls > 0 || (loyalty.blockedByOtherOffer && loyalty.balanceIls >= REDEEM_MIN_ILS));
-  const showEarnPreview = !loyalty.isNoiseFreeBooking && loyalty.estimatedEarnIls > 0 && !loyalty.applied;
+    (loyalty.maxRedeemableIls > 0 || showUpgrades || (loyalty.blockedByOtherOffer && loyalty.balanceIls >= REDEEM_MIN_ILS));
+  const showEarnPreview =
+    !loyalty.isNoiseFreeBooking && loyalty.estimatedEarnIls > 0 && !loyalty.applied && !loyalty.selectedUpgradeId;
 
   if (!showRedeemBox && !showEarnPreview) return null;
 
@@ -55,31 +66,77 @@ export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
               <BidiText text={copy.blockedByOtherOffer} />
             </p>
           ) : (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <p className="text-xs text-slate-300 leading-relaxed">
-                <BidiText
-                  text={copy.toggleSubtitle.replace('{amount}', maxAmountLabel).replace('{cap}', capLabel)}
-                />
-              </p>
-              <Button
-                type="button"
-                variant={loyalty.applied ? 'secondary' : 'outline'}
-                size="sm"
-                aria-pressed={loyalty.applied}
-                onClick={loyalty.toggleApplied}
-                className="whitespace-nowrap shrink-0"
-              >
-                {loyalty.applied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                    <span>
-                      <BidiText text={copy.appliedLabel.replace('{amount}', maxAmountLabel)} /> · {copy.removeLabel}
-                    </span>
-                  </>
-                ) : (
-                  copy.applyLabel
-                )}
-              </Button>
+            <div className="space-y-3">
+              {loyalty.maxRedeemableIls > 0 && (
+                <div className="space-y-1">
+                  {showUpgrades && (
+                    <p className="text-xs font-semibold text-slate-300">
+                      <BidiText text={upgradesCopy.cashModeLabel} />
+                    </p>
+                  )}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      <BidiText
+                        text={copy.toggleSubtitle.replace('{amount}', maxAmountLabel).replace('{cap}', capLabel)}
+                      />
+                    </p>
+                    <Button
+                      type="button"
+                      variant={loyalty.applied ? 'secondary' : 'outline'}
+                      size="sm"
+                      aria-pressed={loyalty.applied}
+                      onClick={loyalty.toggleApplied}
+                      className="whitespace-nowrap shrink-0"
+                    >
+                      {loyalty.applied ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                          <span>
+                            <BidiText text={copy.appliedLabel.replace('{amount}', maxAmountLabel)} /> · {copy.removeLabel}
+                          </span>
+                        </>
+                      ) : (
+                        copy.applyLabel
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {showUpgrades && (
+                <div className="border-t border-slate-800 pt-2.5 space-y-2" data-loyalty-upgrade-choices>
+                  <p className="text-xs font-semibold text-slate-300">
+                    <BidiText text={upgradesCopy.sectionTitle} />
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {loyalty.availableUpgrades.map((upgrade) => {
+                      const isSelected = loyalty.selectedUpgradeId === upgrade.id;
+                      const label = labelForUpgrade(upgrade.id, upgradesCopy);
+                      return (
+                        <Button
+                          key={upgrade.id}
+                          type="button"
+                          variant={isSelected ? 'secondary' : 'outline'}
+                          size="sm"
+                          aria-pressed={isSelected}
+                          onClick={() => loyalty.selectUpgrade(isSelected ? null : upgrade.id)}
+                          data-loyalty-upgrade-option={upgrade.id}
+                        >
+                          {isSelected && <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />}
+                          <span>
+                            <BidiText text={label} />
+                          </span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  {!loyalty.isOffPeak && (
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      <BidiText text={upgradesCopy.offPeakOnlyHint} />
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

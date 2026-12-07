@@ -4,3 +4,6 @@ export { CrewClubHero } from './CrewClubHero';
 export { CrewClubRanksSection } from './CrewClubRanksSection';
 export { CrewClubView } from './CrewClubView';
 export { MemberCrewClubPanel } from './MemberCrewClubPanel';
+export { MemberRankPerksBar } from './MemberRankPerksBar';
+export { MemberWingmanReferralCard } from './MemberWingmanReferralCard';
+export { WingmanFriendClaimCard } from './WingmanFriendClaimCard';

@@ -123,6 +123,7 @@ const BIRTHDAY_PROVIDER_FUZZ_ENV: Record<string, string> = {
 };
 
 const LOYALTY_RECONCILE_FUZZ_CRON_SECRET = 'fuzz-loyalty-reconcile-cron-secret-32-bytes-minimum';
+const LOYALTY_REFERRAL_FUZZ_SECRET = 'fuzz-loyalty-referral-signing-secret-32-bytes-minimum';
 
 const JSON_ENDPOINTS: JsonEndpoint[] = [
   { label: 'POST /api/checkout (gift voucher)', path: '/api/checkout', route: 'checkout', method: 'POST', valid: () => voucherCheckoutBody() },
@@ -255,6 +256,21 @@ const JSON_ENDPOINTS: JsonEndpoint[] = [
       redeemIls: 100,
       email: 'fuzz@corp.test',
       phone: '+972501234567',
+    }),
+  },
+  {
+    label: 'POST /api/loyalty/referral/claim',
+    path: '/api/loyalty/referral/claim',
+    load: () => import('@/app/api/loyalty/referral/claim/route'),
+    method: 'POST',
+    env: {
+      WIX_LOYALTY_ENABLED: 'true',
+      WIX_LOYALTY_REFERRAL_SECRET: LOYALTY_REFERRAL_FUZZ_SECRET,
+    },
+    valid: () => ({
+      referralCode: 'CREW-REF-fuzz.signature',
+      friendEmail: 'fuzz.friend@corp.test',
+      friendPhone: '+972521234567',
     }),
   },
   {

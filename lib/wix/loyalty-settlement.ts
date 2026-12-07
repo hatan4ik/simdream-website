@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { calculateFlightCreditsEarn, isEligibleLoyaltyPackage } from '@/lib/loyalty/loyalty-rules';
+import { calculateFlightCreditsEarn, isEligibleLoyaltyPackage, OFFPEAK_UPGRADES } from '@/lib/loyalty/loyalty-rules';
 import {
   verifyPromotionClaimForSettlement,
   type VerifiedPromotionClaim,
@@ -157,7 +157,13 @@ export async function reverseOrderLoyalty(
   const verifiedClaims = await extractVerifiedLineItemClaims(event, options.claimSecret);
   const spendToRestore = verifiedClaims
     .filter((claim) => claim.promoKind === 'loyalty' && (claim.discountIls ?? 0) > 0)
-    .reduce((sum, claim) => sum + (claim.discountIls ?? 0), 0);
+    .reduce((sum, claim) => {
+      if (claim.upgradeId) {
+        const spec = OFFPEAK_UPGRADES.find((item) => item.id === claim.upgradeId);
+        return sum + (spec ? spec.creditsCostIls : 0);
+      }
+      return sum + (claim.discountIls ?? 0);
+    }, 0);
 
   let currentBalance = account.balanceIls;
   let restoredIls = 0;
