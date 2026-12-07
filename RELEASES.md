@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.49.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.49.0) — 2026-12-07
+
+#### Features
+
+- **home:** add 90m 4th package card and 7-locale commercial copy polish (#495) (5e4d0ca)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.49.0).
+
 ### [v1.48.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.48.0) — 2026-12-07
 
 #### Features
