@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.52.0](https://github.com/hatan4ik/simdream-website/compare/v1.51.1...v1.52.0) (2026-12-07)
+
+
+### Features
+
+* **loyalty:** add Phase 1.5 Wix order webhooks, abandoned-hold reconciliation, and dual-metric 24m Crew Rank sync ([#506](https://github.com/hatan4ik/simdream-website/issues/506)) ([2088343](https://github.com/hatan4ik/simdream-website/commit/2088343b503ab300c62b9c6429e787a5d952820c))
+
 ## [1.51.1](https://github.com/hatan4ik/simdream-website/compare/v1.51.0...v1.51.1) (2026-12-07)
 
 

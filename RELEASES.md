@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.52.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.52.0) — 2026-12-07
+
+#### Features
+
+- **loyalty:** add Phase 1.5 Wix order webhooks, abandoned-hold reconciliation, and dual-metric 24m Crew Rank sync (#506) (2088343)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.52.0).
+
 ### [v1.51.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.51.1) — 2026-12-07
 
 #### Bug Fixes
