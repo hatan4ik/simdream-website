@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.47.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.47.0) — 2026-12-07
+
+#### Features
+
+- **seo:** optimize 7-language metadata, hreflang sitemap, JSON-LD and AI llms.txt (#490) (22e5c5b)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.47.0).
+
 ### [v1.46.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.46.2) — 2026-12-06
 
 #### Bug Fixes

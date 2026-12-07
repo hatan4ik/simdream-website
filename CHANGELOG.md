@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.47.0](https://github.com/hatan4ik/simdream-website/compare/v1.46.2...v1.47.0) (2026-12-07)
+
+
+### Features
+
+* **seo:** optimize 7-language metadata, hreflang sitemap, JSON-LD and AI llms.txt ([#490](https://github.com/hatan4ik/simdream-website/issues/490)) ([22e5c5b](https://github.com/hatan4ik/simdream-website/commit/22e5c5bb3cab85083fb7b7a9b90fd645ce7e34bf))
+
 ## [1.46.2](https://github.com/hatan4ik/simdream-website/compare/v1.46.1...v1.46.2) (2026-12-06)
 
 
