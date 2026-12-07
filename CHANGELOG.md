@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.51.0](https://github.com/hatan4ik/simdream-website/compare/v1.50.1...v1.51.0) (2026-12-07)
+
+
+### Features
+
+* **reviews:** support full-scroll Google Business Profile paginated reviews ([#497](https://github.com/hatan4ik/simdream-website/issues/497)) ([d958479](https://github.com/hatan4ik/simdream-website/commit/d958479d53b919a818c20db22e8b2fbe8c9e58b7))
+
 ## [1.50.1](https://github.com/hatan4ik/simdream-website/compare/v1.50.0...v1.50.1) (2026-12-07)
 
 
