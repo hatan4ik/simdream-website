@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.51.1](https://github.com/hatan4ik/simdream-website/compare/v1.51.0...v1.51.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **scheduler:** fix Wix capacity-preserving slot wipeouts, tight-window 2x packing, Blocked Time splits, and tight Kantorovich rescue ([#504](https://github.com/hatan4ik/simdream-website/issues/504)) ([053921d](https://github.com/hatan4ik/simdream-website/commit/053921d1dfae32b3391efd35d31270b49f047863))
+
 ## [1.51.0](https://github.com/hatan4ik/simdream-website/compare/v1.50.1...v1.51.0) (2026-12-07)
 
 
