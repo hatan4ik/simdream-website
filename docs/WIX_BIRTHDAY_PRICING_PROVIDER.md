@@ -13,7 +13,7 @@ This design avoids a second discounted service, preserves service duration/capac
 pricing claim and custom booking field free of birth date or birth year (the claim carries only month/day and keyed
 contact digests; Cart V2 customer prefill separately forwards optional `birthDate` to `_user_fields.form_field` for
 hosted checkout convenience, falling back without it if rejected). A birthday price and a promo coupon are intentionally
-non-stackable; native Gift Card credit remains allowed as tender.
+non-stackable (enforced in the UI and server-side via the RS256-verified Wix eCommerce Validations SPI `POST /api/wix/ecom-validations/v1/get-validation-violations` in `lib/wix/birthday-coupon-validation.ts` once registered on the Custom App); native Gift Card credit remains allowed as tender.
 
 ## Capacity enforcement
 
@@ -27,7 +27,7 @@ shared capacity-preserving list, not a fixed local timetable.
   them as RFC 3339 instants), converts them to the Israel wall clock and prices it only when that signed interval's
   start is a departure the calendar offers now: `offeredWixDepartureFor()` in `lib/wix/booking-grid-policy.ts`, which calls the same
   `getWixCapacityPreservingSlots()` policy as the calendar and checkout resolver. That policy combines Time Slots V2
-  with a narrow server-only Bookings Reader V2 projection of `CONFIRMED` intervals; it never infers bookings from
+  with a narrow server-only Bookings Reader V2 projection of `CONFIRMED` and `PENDING` (`$ne: 'CREATED'`) intervals; it never infers bookings from
   availability holes. Passing the signed end preserves a native add-on's real duration instead of recasting it as a
   shorter base service. The same Israel reading gives the flight date that a claim must match. The booking's `timezone`
   label is ignored because the browser sets it. A slot without an explicit UTC offset, a whole-minute boundary, or a

@@ -8,7 +8,7 @@ Seven languages: `he` (the master, default), `en`, `ru`, `fr`, `es`, `ar`, `de` 
 
 | URL | What it is |
 | :--- | :--- |
-| `/blog`, `/en/blog`, `/ru/blog`, ... | The index. The index list is client-rendered from `GET /api/blog?language=<code>`; the server HTML always carries the Hebrew title. The visible URL locale wins over the saved language (#187, #188). |
+| `/blog`, `/en/blog`, `/ru/blog`, ... | The index. The index list is client-rendered from `GET /api/blog?language=<code>`, while `generateMetadata()` emits localized title, description, self-referencing canonical, `hreflang` alternates, and `og:locale` per request locale (PR #490). The visible URL locale wins over the saved language (#187, #188). |
 | `/post/<shortSlug>` | The Hebrew article. `<shortSlug>` is ASCII, from `SHORT_SLUG_BY_TID` (`lib/data/blog-short-slugs.ts`). |
 | `/post/<lang>/<shortSlug>` | The translation. Legacy long slugs answer a 301 to the short URL (#183). |
 
@@ -31,6 +31,8 @@ Code: `lib/wix/blog.ts` (the Wix reads and the local fallback), `lib/wix/blog-sc
 | #324 | `slug $eq` in the post query |
 | #441, #442 | Localized related-articles aside canonical paths and heading |
 | Round 10 (`v1.42.x`) | Bounded per-isolate `wixBlogPostCache` (5m hit / 2m miss, max 200 entries) and 404 scanner-probe short-circuit in `lib/wix/blog.ts` |
+| #488, #491 (`v1.46.2`) | Cursor pagination in `listWixBlogPosts()` (`MAX_BLOG_PAGES = 10`, up to 500 posts / 20 s deadline) and Cloudflare `ASSETS` static-JSON fallback via `lib/data/static-json-loader.ts` (with warning logs) |
+| #490 | Localized `generateMetadata()` across `/blog` and all 15 core routes (`lib/seo/locales/*`, `lib/seo/request-locale.ts`) and localized `BreadcrumbList` URLs (`lib/seo/blog-structured-data.ts`) |
 
 ## Wix queries (verified on the live API, 2026-11-24)
 
@@ -93,4 +95,4 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 - The sandbox browser tests cannot see translated articles (the test sandbox blanks the Wix ids, `SANDBOX_ENV`). A real browser verifies them automatically in CI after every publish via `wix-release.yml` (`verify-deployed-tag` runs `npm run test:staging:content` + `npm run wix:check-blog-languages`, with `npm run test:staging:content:docker` available for local ad-hoc runs). The render itself is covered by `tests/unit/blog-translated-article.test.ts` (mocked English post) and the live data by the nightly check.
 - The proxy locale header (#187) is covered only by e2e.
 - An English article still shows the Hebrew JSON-LD author name by design of the author registry; the related-articles aside heading and canonical links are now localized (shipped in PR #441/#442).
-- The server HTML of the index and of non-article pages always carries the Hebrew title; only the article route resolves the language on the server. The article markup carries no `lang` attribute; the document language is set client-side by `LanguageProvider`.
+- Metadata (`<title>`, `<meta description>`, canonical, `hreflang`, `og:locale`, and JSON-LD `BreadcrumbList` URLs) is now localized on the server for `/blog` and all 15 core routes via `generateMetadata()` and `lib/seo/request-locale.ts` (PR #490); rendered page body copy on non-article routes still hydrates client-side in `LanguageProvider`, and article markup carries no `lang` attribute.

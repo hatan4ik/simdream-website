@@ -97,7 +97,7 @@ When you shrink one, lower its number in the same change.
 
 ## Inventory: every file over 400 lines
 
-Measured with `wc -l` on `app/`, `components/` and `lib/` (`.ts`, `.tsx`) on `v1.46.0` (`f224fb0`), reconciled with
+Measured with `wc -l` on `app/`, `components/` and `lib/` (`.ts`, `.tsx`) on `v1.47.0` (`d856c60`, post PR #491), reconciled with
 `DATA_FILES` and `SIZE_ALLOWLIST` in `tests/unit/module-size.test.ts`. Risk is the chance that a split changes
 behaviour or collides with other work; priority is the suggested order (P1 first). "Copy-out" means moving a
 per-language dictionary into a dedicated copy file, which is mechanical and low risk.
@@ -106,7 +106,7 @@ per-language dictionary into a dedicated copy file, which is mechanical and low 
 
 | File | Lines | Why it is data |
 | --- | ---: | --- |
-| `lib/i18n/translations.ts` | 4,515 | Seven-language UI dictionary (split to per-locale JSON under `public/data/i18n/*.json` for client loading). |
+| `lib/i18n/translations.ts` | 4,489 | Seven-language UI dictionary (split to per-locale JSON under `public/data/i18n/*.json` for client loading). |
 | `lib/i18n/de.ts` | 761 | German UI translation dictionary. |
 | `lib/data/experience-routes.ts` | 2,441 | World Trio and adventure catalogue with seven-language copy; two small helpers at the end. |
 | `lib/data/subscription-page-copy.ts` | 1,218 | Seven-language copy of the `/subscriptions` page. |
@@ -118,18 +118,15 @@ per-language dictionary into a dedicated copy file, which is mechanical and low 
 
 | File | Lines (cap) | Proposed split | Risk | Priority |
 | --- | ---: | --- | --- | --- |
-| `components/scheduler/AmazonFlightStorefront.tsx` | 1,455 (1,500) | The other half of `/book` and a source of duplicated pilot/voucher markup. Extract `StorefrontCalendarPanel` (calendar and departure slots), `StorefrontPackageCards`, `StorefrontAddonMarketplace` (filter pills and combos), `StorefrontBuyBox` (header, itemized cart, express pilot form, promo, notes, buy button), and derived-data hooks; reuse `PilotManifestForm` and `VoucherRedeem` from `components/booking`. Target: an orchestrator under 300 lines. | High: largest file, desktop e2e, a11y and visual suites hit it, many `data-*` hooks. | P1 (the next booking features must also land here) |
-| `components/scheduler/KantorovichCalendarScheduler.tsx` | 458 (460) | Already shrunk from 941 lines (`PackageInclusionsDialog` and copy extracted). Remaining split: `DurationPicker`, `WeekRibbon`, `MonthGrid`, `DepartureGrid`, and `ZeroSlotsRecovery` shared with the storefront through `components/scheduler/shared` (AGENTS.md section 4.4). | High: scheduling invariants (never hide durations, zero-slots recovery, open slots only), horizon and zero-slot e2e specs. | P1 (do together with the storefront) |
-| `app/(public)/vouchers/page.tsx` | 869 (898) | Hook `use-gift-purchase` (pure Wix Gift Cards purchase and balance check). Components: `GiftFormatSwitcher`, `CertificateTierPicker`, `CertificatePreview`, `GiftCardPreview`, `DeliveryDetailsForm`, `OccasionTemplates`, `BalanceCheckDrawer`, `PostCheckoutBanner`. Pure helpers (amount formatting, presets) to `lib/vouchers/`. | Medium: pure Wix Gift Cards checkout and printable previews; `gift-vouchers`, `gift-card-flow`, `gift-card-preview` specs and visual baselines. | P2 |
-| `app/(public)/contact/page.tsx` | 696 (918) | Preset localizations are extracted (`lib/contact/preset-localizations.ts`); remaining split: `CONTACT_COPY` to `lib/data/contact-copy.ts`, `RouteCalculator` + hook, `InquiryForm` + `use-inquiry-form`, `FacilityRulesRibbon`, `FacilityCards`, `MapEmbed`. | Medium: route calculator logic, form submit, `contact.spec.ts` and i18n suites. | P2 |
-| `components/pro/ProSessionsView.tsx` | 477 (481) | `PRO_COPY` is already extracted to `components/pro/pro-copy.ts`. Remaining split: one component per section (`ProHero`, `ProWhyPillars`, `ProSessionDepth`, `ProSpecsDrawer`, `ProTracks`, `ProBridge`). | Low: static presentation. `/pro` must keep the specs inside the disclosure drawer (AGENTS.md section 2) and its three tier links. | P2 (77 lines over) |
-| `lib/scheduler/kantorovich-engine.ts` | 749 (750) | Keep `kantorovich-engine.ts` as a barrel so imports are unchanged. Split into `operating-window.ts`, `pricing.ts`, `slot-generation.ts`, and `efficiency.ts`. | High: core scheduling invariants (KANTOROVICH_SCHEDULER_SPEC.md), property tests, `lib/scheduler/**` coverage thresholds. Pure moves only. | P3 (pure and well tested, nothing forces it) |
-| `lib/wix/backend-blueprint.ts` | 698 (732) | Split into `blueprint-specs.ts`, `provision-plan.ts`, `provision-safety.ts`, and `provision-payloads.ts`; barrel keeps the old path. | Low: pure, covered by `wix-backend-blueprint.test.ts`. The staging-site guard must stay intact. | P3 |
-| `lib/wix/booking-checkout-client.ts` | 458 (482) | Cart V2 transport already moved to `lib/wix/cart-v2-shared.ts`; remaining split: `wix-cart-price.ts` (Wix price interpretation) and `wix-booking-time.ts` (DST-safe time conversion); barrel keeps the old path. | Low: pure and covered by `wix-booking-checkout-client.test.ts`. | P3 (58 lines over) |
-| `app/(public)/subscriptions/page.tsx` | 490 (492) | One component per section (hero, tracks grid, flight deck, billing FAQ with its `FaqPageJsonLd`), plus a hook for the Wix member and checkout state. | Low-medium: the FAQ must keep matching its JSON-LD (AGENTS.md section 8). | P3 |
+| `components/pro/ProSessionsView.tsx` | 477 (481) | `PRO_COPY` is already extracted to `components/pro/pro-copy.ts`. Remaining split: one component per section (`ProHero`, `ProWhyPillars`, `ProSessionDepth`, `ProSpecsDrawer`, `ProTracks`, `ProBridge`). | Low: static presentation. `/pro` must keep the specs inside the disclosure drawer (AGENTS.md section 2) and its three tier links. | P1 (77 lines over) |
+| `lib/wix/booking-checkout-client.ts` | 458 (482) | Cart V2 transport already moved to `lib/wix/cart-v2-shared.ts`; remaining split: `wix-cart-price.ts` (Wix price interpretation) and `wix-booking-time.ts` (DST-safe time conversion); barrel keeps the old path. | Low: pure and covered by `wix-booking-checkout-client.test.ts`. | P2 (58 lines over) |
+| `app/(public)/subscriptions/page.tsx` | 490 (492) | One component per section (hero, tracks grid, flight deck, billing FAQ with its `FaqPageJsonLd`), plus a hook for the Wix member and checkout state. | Low-medium: the FAQ must keep matching its JSON-LD (AGENTS.md section 8). | P2 |
+| `lib/wix/backend-blueprint.ts` | 725 (732) | Split into `blueprint-specs.ts`, `provision-plan.ts`, `provision-safety.ts`, and `provision-payloads.ts`; barrel keeps the old path. | Low: pure, covered by `wix-backend-blueprint.test.ts`. The staging-site guard must stay intact. | P3 |
 
-Suggested order: P1 together (the two scheduler views share logic and the next booking features must be added to
-both), then the P2 wins (`ProSessionsView.tsx`, `contact/page.tsx`, `vouchers/page.tsx`), then P3 when the area is
-otherwise quiet. (Previously allowlisted files `AboutExperienceView.tsx`, `auth-context.tsx`, `RulesContentView.tsx`,
-`LiveMetarBar.tsx`, and `experiences/page.tsx` were split to ≤400 lines and removed from `SIZE_ALLOWLIST`; retired
-`lib/db/seed-data.ts`, `lib/db/store.ts`, and `app/admin/page.tsx` were deleted in PR #437.)
+Suggested order: `ProSessionsView.tsx` (P1, static presentation), then `booking-checkout-client.ts` and
+`subscriptions/page.tsx` (P2), then `backend-blueprint.ts` (P3) when the area is otherwise quiet. (Previously
+allowlisted files `AboutExperienceView.tsx`, `auth-context.tsx`, `RulesContentView.tsx`, `LiveMetarBar.tsx`,
+`experiences/page.tsx`, and PR #491's five splits — `AmazonFlightStorefront.tsx` (369),
+`KantorovichCalendarScheduler.tsx` (331), `app/(public)/vouchers/page.tsx` (339), `app/(public)/contact/page.tsx`
+(276), and `lib/scheduler/kantorovich-engine.ts` (368) — were split to ≤400 lines and removed from `SIZE_ALLOWLIST`;
+retired `lib/db/seed-data.ts`, `lib/db/store.ts`, and `app/admin/page.tsx` were deleted in PR #437.)

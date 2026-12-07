@@ -1,6 +1,6 @@
 # Cookie consent module (workstream A4)
 
-> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in **seven languages** (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; German (`de`) copy (`Cookie-Einstellungen`) and the phone reopen link (`components/layout/navbar/MobileAboutGroup.tsx`) are shipped, `lib/consent/gating.ts` and `clearConsent` are removed, and legacy Supabase/Stripe/`simdream_cached_voucher`/`simdream_demo_user` storage notes no longer apply.
+> **Historical workstream handoff (Nov 2026):** Superseded as live architecture truth by [`GENESIS.md`](../../GENESIS.md), [`AGENTS.md`](../../AGENTS.md), and [`docs/CURRENT_CODEBASE_MAP.md`](../CURRENT_CODEBASE_MAP.md). Live production runs pure Wix Headless + SendGrid in **seven languages** (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) with no Supabase, Stripe, or `/admin` routes; German (`de`) copy (`Cookie-Einstellungen`) and the phone reopen link (`components/layout/navbar/MobileAboutGroup.tsx`) are shipped, `lib/consent/gating.ts`, `lib/consent/wix-sync.ts`, `lib/consent/default-store.ts`, `NEXT_PUBLIC_CONSENT_WIX_SYNC`, `clearConsent`, `hasConsent`, `withdraw`, and `useConsentCategory` were removed (PR #491; `getDefaultConsentStore` now lives in `lib/consent/store.ts`), and legacy Supabase/Stripe/`simdream_cached_voucher`/`simdream_demo_user` storage notes no longer apply.
 
 Research answer plus a consent-management module that is useful whichever way the owner decides. The module adds no tracker
 and sets no cookie. Everything below was checked against the code in this branch (base `origin/main` 65fc3a5) and, for Wix,
@@ -13,8 +13,7 @@ research, not legal advice.
    (`window.consentPolicyManager`) only exists on a page that loads Wix's site script, and this project does not load it
    (Findings 4). Wix itself tells headless owners, in its Editor-to-headless checklist, that the Editor consent banner "doesn't
    carry over" and to "add a visible consent banner or cookie settings link if your legal requirements require it". A
-   first-party frontend consent module is the documented route. A small, flagged adapter is included for the day the site
-   script is added (`lib/consent/wix-sync.ts`).
+   first-party frontend consent module is the documented route. *(The speculative Wix site-script adapter was removed in PR #491 because this project does not load Wix's site script.)*
 2. **Frontend-only banner "with some language like Israeli law requires"?** Israeli law has no cookie statute. What applies is
    the Privacy Protection Law 1981 (as amended by Amendment 13, in force 14 August 2025): a notice duty when personal data is
    requested or collected, and informed consent for uses beyond the service, which the Privacy Protection Authority (PPA) says
@@ -197,7 +196,7 @@ run and need attribution.
 2. **Do not integrate with Wix's consent backend now.** There is nothing on the page to talk to, so the speculative `wix-sync.ts` adapter and `NEXT_PUBLIC_CONSENT_WIX_SYNC` flag were removed in Round-12 lean cleanup. If the Wix site script is ever added: first set a restrictive site default consent policy, then add the `window.consentPolicyManager` bridge.
 3. **If measurement is wanted, build option 2 first**, then option 5 only for ads.
 4. **Gate or remove the one real third party that is always on: the Google Maps iframe on `/contact`** (click-to-load
-   placeholder using `useConsentCategory` or a plain button). With that done the "Map on the contact page" line in the
+   placeholder using `getConsent()`/`subscribe()` or a plain button). With that done the "Map on the contact page" line in the
    dialog can go.
 5. Write `simdream_lang` only on an explicit language choice. *(The phone reopen link is now implemented inside `components/layout/navbar/MobileAboutGroup.tsx`, because the footer is `hidden md:block`.)*
 
@@ -222,13 +221,12 @@ run and need attribution.
 ### Files
 
 * `lib/consent/` (pure, no React): `types.ts` (categories, record), `config.ts` (constants, env), `record.ts` (build, parse,
-  validity, mode), `store.ts` (`createConsentStore`, injectable storage and clock), `default-store.ts`, `settings-ui.ts` (open/close state), `wix-sync.ts` (flagged
-  adapter), `index.ts` (single entry; bound `getConsent`, `hasConsent`, `subscribe`, `acceptAll`, `rejectNonEssential`,
-  `savePreferences`, `acknowledge`, `withdraw`). *(Unused `gating.ts` was deleted.)*
+  validity, mode), `store.ts` (`createConsentStore`, `getDefaultConsentStore`, injectable storage and clock), `settings-ui.ts` (open/close state), `index.ts` (single entry; bound `getConsent`, `subscribe`, `acceptAll`, `rejectNonEssential`,
+  `savePreferences`, `acknowledge`). *(Unused `gating.ts`, `wix-sync.ts`, `default-store.ts`, `hasConsent`, and `withdraw` were removed in PR #491.)*
 * `components/consent/` (UI): `ConsentManager` (single mount, tiny, loads the rest lazily with `ssr: false`), `ConsentBanner`,
   `ConsentDialog`, `ConsentCategoryRow`, `ConsentSettingsLink`, `consent-copy.ts` (seven languages), `link-label.ts` (the
   "Cookie settings" label, kept separate so the footer does not load the copy), `use-consent-state.ts`,
-  `index.ts` (public entry: `ConsentManager`, `ConsentSettingsLink`, `useConsentCategory`).
+  `index.ts` (public entry: `ConsentManager`, `ConsentSettingsLink`). *(Unused `useConsentCategory` was removed in PR #491.)*
 * Shared files edited, smallest diffs: `app/layout.tsx` (+2 lines: import and `<ConsentManager />` after `<SkipLink />`),
   `components/layout/Footer.tsx` (+2 lines: import and `<ConsentSettingsLink />` in the bottom bar after the Privacy link),
   `components/layout/navbar/MobileAboutGroup.tsx` (`<ConsentSettingsLink />` in the mobile About disclosure so phones have a reopen entry),
@@ -251,12 +249,10 @@ run and need attribution.
   `analytics,marketing`, default empty = `['necessary']`): empty means **notice** (one "Got it", a "Cookie settings" link,
   the dialog lists what is stored and shows analytics and marketing as "Not used on this site", no toggles); non-empty means
   **choice** ("Accept all" and "Reject non-essential" in the same component, variant and size, "Customize", a toggle only
-  for categories in use, nothing pre-ticked). When flipping it on, gate the tracker on `hasConsent()` / `useConsentCategory()` and bump `CONSENT_VERSION` in the same change.
+  for categories in use, nothing pre-ticked). When flipping it on, gate the tracker on `getConsent()` / `subscribe()` and bump `CONSENT_VERSION` in the same change.
 * **Reopen.** The footer "Cookie settings" button, the phone About menu (`components/layout/navbar/MobileAboutGroup.tsx`), `<ConsentSettingsLink />` anywhere, or
   `window.dispatchEvent(new Event('simdream:consent-open'))`.
-* **Wix sync.** `NEXT_PUBLIC_CONSENT_WIX_SYNC=true` makes `ConsentManager` call
-  `window.consentPolicyManager.setConsentPolicy({essential, functional: preferences, analytics, advertising: marketing,
-  dataToThirdParty: marketing})` (waiting for `consentPolicyManagerReady`). Default off; inert without Wix's site script.
+* **Wix sync (removed in PR #491).** No Wix site-script bridge (`wix-sync.ts` / `NEXT_PUBLIC_CONSENT_WIX_SYNC`) is shipped because the frontend never loads Wix's site script; if a site script is ever added, set a restrictive site default consent policy first and wire `window.consentPolicyManager.setConsentPolicy(...)`.
 
 ### Quality
 
@@ -334,16 +330,16 @@ eager label map is there). The measured effect on the worker is the coordinator'
 ### Exact lines for GENESIS.md and AGENTS.md (not edited here)
 
 GENESIS.md (module tree, library modules and components lists; already integrated):
-`lib/consent/{types,config,record,store,default-store,settings-ui,wix-sync,index}.ts`; components
+`lib/consent/{types,config,record,store,settings-ui,index}.ts` (`getDefaultConsentStore` lives in `store.ts`); components
 `ConsentManager`, `ConsentBanner`, `ConsentDialog`, `ConsentCategoryRow`, `ConsentSettingsLink`; env
-`NEXT_PUBLIC_CONSENT_CATEGORIES_IN_USE`, `NEXT_PUBLIC_CONSENT_WIX_SYNC`; Playwright pre-seed `tests/support/consent.ts`.
+`NEXT_PUBLIC_CONSENT_CATEGORIES_IN_USE`; Playwright pre-seed `tests/support/consent.ts`.
 Then run `npm run docs:genesis:stamp`.
 
 AGENTS.md, new subsection after §6 (or §8): "**Cookie consent (`lib/consent`, `components/consent`).** The site sets no cookie
 and runs no analytics or advertising. The consent record is one `localStorage` key (`simdream_consent`, versioned, renewed
 after 12 months), never a cookie. `CONSENT_CATEGORIES_IN_USE` decides the banner: nothing optional in use means an
 informational notice ('Got it' plus 'Cookie settings'), never a toggle that gates nothing; adding any tracker means adding its
-category there, gating it on `hasConsent()`/`useConsentCategory()`, bumping `CONSENT_VERSION`, allowing its hosts in
+category there, gating it on `getConsent()`/`subscribe()`, bumping `CONSENT_VERSION`, allowing its hosts in
 `proxy.ts`, and updating the privacy policy. 'Accept all' and 'Reject non-essential' stay identical in size and style. Copy lives in
 `components/consent/consent-copy.ts` in seven languages. Every Playwright project is pre-seeded with a current consent record
 (`tests/support/consent.ts`); only `tests/usability/cookie-consent.spec.ts` starts without one."

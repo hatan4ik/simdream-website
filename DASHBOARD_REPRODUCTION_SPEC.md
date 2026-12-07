@@ -21,7 +21,7 @@ This specification is the architectural blueprint for reproducing the **SimDream
 
 ```mermaid
 flowchart TD
-    Member(["Authenticated Wix Site Member"]) --> OAuth["Wix Site Members OAuth (PKCE)<br/>useAuth() • /wix/members/callback"]
+    Member(["Authenticated Wix Site Member"]) --> OAuth["Wix Site Members OAuth (PKCE)<br/>useAuth() • /wix/members/callback • lib/wix/member-callback-return.ts"]
     OAuth -->|Bearer Member Access Token| API["GET /api/my-bookings<br/>(Verified Wix Member + confirmed email)"]
     API --> Reader["Wix Bookings Reader V2<br/>(Member extended bookings)"]
     API --> Calendar["Wix Calendar V3<br/>(/events/memberId/me)"]
@@ -78,7 +78,7 @@ interface DashboardState {
 ```
 
 ### C. Security Invariants (Fail-Closed & Verified Wix Member Identity)
-1. **Verified Wix Site Members OAuth Only**: `GET /api/my-bookings` (`app/api/my-bookings/route.ts`) enforces per-IP rate limiting (`wix-my-bookings-ip`), validates the Bearer token via `requireAuthenticatedUser()` (`lib/auth/request-auth.ts`) against Wix Members' current-member endpoint, and requires `emailVerified === true` (returning `401` if unauthenticated, `403` if email is unconfirmed, `503` if Wix upstream is unavailable, all with `Cache-Control: private, no-store`).
+1. **Verified Wix Site Members OAuth Only**: `app/wix/members/callback/page.tsx` delegates the PKCE code exchange and return-path validation (`completeWixMemberCallback` + `safeWixCallbackReturnPath`) to `lib/wix/member-callback-return.ts`. `GET /api/my-bookings` (`app/api/my-bookings/route.ts`) enforces per-IP rate limiting (`wix-my-bookings-ip`), validates the Bearer token via `requireAuthenticatedUser()` (`lib/auth/request-auth.ts` → `lib/wix/member-auth.ts`) against Wix Members' current-member endpoint, and requires `emailVerified === true`. `lib/wix/member-auth.ts` returns `null` (`401`) only on malformed tokens or Wix `401`/`403`, and throws `WixMemberAuthUnavailableError` (`503`) on transient Wix 5xx/429/network/timeout errors so `/dashboard` never logs out members on transient Wix hiccups (returning `401` if unauthenticated, `403` if email is unconfirmed, `503` if Wix upstream is unavailable, all with `Cache-Control: private, no-store`).
 2. **Stale Session Cleanup on `401`**: When `GET /api/my-bookings` returns HTTP `401` and Wix browser client is configured, `app/dashboard/page.tsx` immediately calls `clearWixMemberSession()` and `notifyWixMemberSessionChanged()` so expired or revoked member tokens are cleared from `sessionStorage`.
 3. **Combined Wix Bookings Reader V2 + Calendar V3 Projection**: `listWixMemberBookings()` in `lib/wix/member-bookings.ts` queries Wix Bookings Reader V2 (when reader credentials are configured) alongside Wix Calendar V3 (`https://www.wixapis.com/calendar/v3/events/memberId/me`), strictly scoped to the verified member's immutable ID / contact / confirmed email — never a browser-supplied email or member ID.
 4. **No Price/Receipt Fabrication on Wix Projections**: For `booking.source === 'wix'` records, the dashboard displays status, reference, localized package title (plus any saved on-request route title), Israel date/time, and duration — hiding total price and omitting any Stripe receipt or local boarding-pass action because Wix Calendar/Reader projections are not statutory tax invoices.

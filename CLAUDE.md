@@ -9,7 +9,7 @@
 ## 1. Project and stack
 
 - **Project:** the SimDream LTD website (`simdream.co.il`), a Boeing 737 simulator and flight-training centre in Tel Aviv: eCommerce, smart flight scheduling, subscriptions, and a member area (Flight Deck) (all back-office operations run in Wix Dashboard; `/admin` routes are retired).
-- **Stack:** Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS v4, Wix Headless SDK (bookings, services, pricing plans, members), SendGrid v3 (public inquiry and refund emails); no Supabase/Postgres or Stripe. Deployed through OpenNext on Cloudflare. `proxy.ts` sets the CSP with nonces. Seven languages (`he`, `ar` RTL; `en`, `ru`, `fr`, `es`, `de` LTR) and three interface themes (`AGENTS.md` sections 1 and 5).
+- **Stack:** Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS v4, Wix Headless (`@wix/sdk`, `@wix/members`, `@wix/pricing-plans`, and `@wix/redirects` are installed; Bookings and eCommerce Cart V2 run over REST via `@wix/sdk` `fetchWithAuth`), SendGrid v3 (public inquiry and refund emails); no Supabase/Postgres or Stripe. Deployed through OpenNext on Cloudflare. `proxy.ts` sets the CSP with nonces. Seven languages (`he`, `ar` RTL; `en`, `ru`, `fr`, `es`, `de` LTR) and three interface themes (`AGENTS.md` sections 1 and 5).
 
 ## 2. Commands
 
