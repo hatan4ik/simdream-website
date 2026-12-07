@@ -147,6 +147,7 @@ describe('extended public & Wix API CSRF coverage', () => {
     ['POST /api/loyalty/convert-coupon', () => import('@/app/api/loyalty/convert-coupon/route'), '/api/loyalty/convert-coupon', { amountIls: 100 }],
     ['POST /api/wix/birthday/claim', () => import('@/app/api/wix/birthday/claim/route'), '/api/wix/birthday/claim', {}],
     ['POST /api/wix/loyalty/claim', () => import('@/app/api/wix/loyalty/claim/route'), '/api/wix/loyalty/claim', {}],
+    ['POST /api/wix/loyalty/reconcile-holds', () => import('@/app/api/wix/loyalty/reconcile-holds/route'), '/api/wix/loyalty/reconcile-holds', {}],
     ['POST /api/wix/bookings/checkout', () => import('@/app/api/wix/bookings/checkout/route'), '/api/wix/bookings/checkout', {}],
     ['POST /api/wix/vouchers/verify', () => import('@/app/api/wix/vouchers/verify/route'), '/api/wix/vouchers/verify', { code: 'TEST123' }],
   ])('blocks cross-origin browser requests on %s with 403', async (_label, loadRoute, path, body) => {

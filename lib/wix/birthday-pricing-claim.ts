@@ -282,7 +282,8 @@ export async function issuePromotionClaim(input: IssuePromotionClaimInput): Prom
 async function verifyRawClaim(
   token: string,
   secret: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  enforceExpiry = true
 ): Promise<WixBirthdayPricingClaimPayload | null> {
   const [encodedPayload, encodedSignature, ...rest] = token.split('.');
   if (!encodedPayload || !encodedSignature || rest.length > 0) return null;
@@ -303,18 +304,12 @@ async function verifyRawClaim(
     copyToArrayBuffer(signature),
     copyToArrayBuffer(new TextEncoder().encode(encodedPayload))
   );
-  if (!verified || payload.e <= Math.floor(now.getTime() / 1_000)) return null;
+  if (!verified) return null;
+  if (enforceExpiry && payload.e <= Math.floor(now.getTime() / 1_000)) return null;
   return payload;
 }
 
-/** Verifies any promotion claim (`birthday`, `loyalty`, or `prepaid`) and normalizes its fields. */
-export async function verifyPromotionClaim(
-  token: string,
-  secret: string,
-  now: Date = new Date()
-): Promise<VerifiedPromotionClaim | null> {
-  const payload = await verifyRawClaim(token, secret, now);
-  if (!payload) return null;
+function normalizeVerifiedClaim(payload: WixBirthdayPricingClaimPayload): VerifiedPromotionClaim {
   const promoKind: PromotionKind = payload.k ?? 'birthday';
   const discountPercent: PromotionDiscountPercent =
     payload.d ?? (promoKind === 'birthday' ? 15 : 0);
@@ -331,6 +326,29 @@ export async function verifyPromotionClaim(
     ...(payload.b ? { birthdayMonthDay: payload.b } : {}),
     ...(payload.i ? { identityKeys: payload.i } : {}),
   };
+}
+
+/** Verifies any promotion claim (`birthday`, `loyalty`, or `prepaid`) and normalizes its fields. */
+export async function verifyPromotionClaim(
+  token: string,
+  secret: string,
+  now: Date = new Date()
+): Promise<VerifiedPromotionClaim | null> {
+  const payload = await verifyRawClaim(token, secret, now, true);
+  return payload ? normalizeVerifiedClaim(payload) : null;
+}
+
+/**
+ * Verifies a promotion claim's schema and HMAC signature without enforcing the 10-minute
+ * checkout TTL, so post-payment order webhooks can still inspect claims when PayPlus clears
+ * after the checkout claim window.
+ */
+export async function verifyPromotionClaimForSettlement(
+  token: string,
+  secret: string
+): Promise<VerifiedPromotionClaim | null> {
+  const payload = await verifyRawClaim(token, secret, new Date(), false);
+  return payload ? normalizeVerifiedClaim(payload) : null;
 }
 
 /** Backwards-compatible birthday claim issuer. */

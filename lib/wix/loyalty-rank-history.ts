@@ -1,0 +1,228 @@
+import 'server-only';
+
+import { z } from 'zod';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { SUBSCRIPTION_PASSES, type SubscriptionPass } from '@/lib/data/subscription-passes';
+import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { RANK_ROLLING_MONTHS } from '@/lib/loyalty/loyalty-rules';
+import { queryWixExtendedBookings } from './bookings-reader';
+import { packageIdForWixService, subscriptionPassIdForWixPlan } from './catalog';
+import { getManagedWixAppCredentials, getManagedWixAppToken, invalidateManagedWixAppToken } from './managed-app-auth';
+
+const PRICING_PLANS_ORDERS_QUERY_URL = 'https://www.wixapis.com/pricing-plans/v2/orders/query';
+const QUALIFYING_PLAN_STATUSES = new Set(['ACTIVE', 'ENDED']);
+
+export interface Member24mRankHistory {
+  qualifyingFlights24m: number;
+  qualifyingSpendIls24m: number;
+  hasFivePackTrack: boolean;
+  hasTenPackTrack: boolean;
+}
+
+const EMPTY_HISTORY: Member24mRankHistory = {
+  qualifyingFlights24m: 0,
+  qualifyingSpendIls24m: 0,
+  hasFivePackTrack: false,
+  hasTenPackTrack: false,
+};
+
+const numericLike = z.union([z.number(), z.string()]);
+const moneyField = z.union([numericLike, z.object({ amount: numericLike.optional() }).loose()]);
+
+const bookingEntrySchema = z
+  .object({
+    booking: z
+      .object({
+        status: z.string().optional(),
+        startDate: z.string().optional(),
+        endDate: z.string().optional(),
+        bookedEntity: z.object({ slot: z.object({ serviceId: z.string().optional() }).loose().optional() }).loose().optional(),
+      })
+      .loose()
+      .optional(),
+  })
+  .loose();
+
+const planOrderSchema = z
+  .object({
+    planId: z.string().optional(),
+    planName: z.string().optional(),
+    status: z.string().optional(),
+    createdDate: z.string().optional(),
+    _createdDate: z.string().optional(),
+    planPrice: numericLike.optional(),
+    priceDetails: z.object({ subtotal: moneyField.optional(), total: moneyField.optional() }).loose().optional(),
+  })
+  .loose();
+
+const planOrdersResponseSchema = z.object({ orders: z.array(planOrderSchema).default([]) }).loose();
+
+function parsePositiveIls(value: z.infer<typeof moneyField> | undefined): number | null {
+  if (value === undefined) return null;
+  const raw = typeof value === 'object' ? value.amount : value;
+  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
+}
+
+function matchSubscriptionPass(order: z.infer<typeof planOrderSchema>, amountIls: number | null): SubscriptionPass | undefined {
+  if (order.planId?.trim()) {
+    const mapped = subscriptionPassIdForWixPlan(order.planId.trim());
+    if (mapped) return SUBSCRIPTION_PASSES.find((p) => p.id === mapped);
+  }
+  if (order.planName?.trim()) {
+    const clean = order.planName.toLowerCase().replace(/×/g, 'x').replace(/\s+/g, '');
+    const isPro = clean.includes('pro') || clean.includes('interview');
+    return (
+      SUBSCRIPTION_PASSES.find((p) => clean.includes(`${p.sessions}x${p.sessionMinutes}`) && (p.audience === 'pro') === isPro) ??
+      SUBSCRIPTION_PASSES.find((p) => clean.includes(`${p.sessions}x${p.sessionMinutes}`))
+    );
+  }
+  return amountIls !== null ? SUBSCRIPTION_PASSES.find((p) => p.priceIls === amountIls) : undefined;
+}
+
+function inferSessionsFromName(planName: string | undefined): 5 | 10 | null {
+  if (!planName) return null;
+  if (/\b10\s*[x×-]?\s*(?:60|90|pack|session|flight)/i.test(planName)) return 10;
+  if (/\b5\s*[x×-]?\s*(?:60|90|pack|session|flight)/i.test(planName)) return 5;
+  return null;
+}
+
+async function fetchCompletedBookings24m(
+  contactId: string,
+  cutoffIso: string,
+  cutoffMs: number,
+  nowMs: number
+): Promise<{ qualifyingFlights24m: number; qualifyingSpendIls24m: number }> {
+  try {
+    const { extendedBookings } = await queryWixExtendedBookings(
+      {
+        $and: [
+          { 'booking.contactDetails.contactId': { $eq: contactId } },
+          { 'booking.startDate': { $gte: cutoffIso } },
+          { 'booking.status': { $eq: 'CONFIRMED' } },
+        ],
+      },
+      100,
+      3
+    );
+
+    let qualifyingFlights24m = 0;
+    let qualifyingSpendIls24m = 0;
+    for (const raw of extendedBookings) {
+      const parsed = bookingEntrySchema.safeParse(raw);
+      const b = parsed.success ? parsed.data.booking : undefined;
+      if (!b || b.status?.toUpperCase() !== 'CONFIRMED') continue;
+
+      const completionMs = Date.parse(b.endDate ?? b.startDate ?? '');
+      if (!Number.isFinite(completionMs) || completionMs > nowMs) continue;
+      if (b.startDate && Number.isFinite(Date.parse(b.startDate)) && Date.parse(b.startDate) < cutoffMs) continue;
+
+      const pkgId = b.bookedEntity?.slot?.serviceId ? packageIdForWixService(b.bookedEntity.slot.serviceId.trim()) : null;
+      const pkg = pkgId ? SIMULATOR_PACKAGES.find((c) => c.id === pkgId) : undefined;
+      if (!pkg || pkg.category === 'corporate') continue;
+
+      qualifyingFlights24m += 1;
+      qualifyingSpendIls24m += pkg.priceIls;
+    }
+    return { qualifyingFlights24m, qualifyingSpendIls24m };
+  } catch {
+    return { qualifyingFlights24m: 0, qualifyingSpendIls24m: 0 };
+  }
+}
+
+async function postPricingPlansOrders(body: unknown, forceRefresh = false): Promise<Response | null> {
+  const creds = getManagedWixAppCredentials();
+  if (!creds) return null;
+  const token = await getManagedWixAppToken(creds, forceRefresh);
+  const response = await fetch(PRICING_PLANS_ORDERS_QUERY_URL, {
+    method: 'POST',
+    headers: { Authorization: token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
+  });
+  if (response.status === 401 && !forceRefresh) {
+    invalidateManagedWixAppToken();
+    return postPricingPlansOrders(body, true);
+  }
+  return response;
+}
+
+async function fetchPricingPlanTracks24m(
+  contactId: string,
+  cutoffIso: string,
+  cutoffMs: number,
+  nowMs: number
+): Promise<{ qualifyingSpendIls24m: number; hasFivePackTrack: boolean; hasTenPackTrack: boolean }> {
+  try {
+    const response = await postPricingPlansOrders({
+      query: {
+        filter: {
+          $and: [
+            { 'buyer.contactId': { $eq: contactId } },
+            { createdDate: { $gte: cutoffIso } },
+            { status: { $in: ['ACTIVE', 'ENDED'] } },
+          ],
+        },
+        paging: { limit: 100 },
+      },
+    });
+    if (!response || !response.ok) {
+      return { qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false };
+    }
+
+    const parsed = planOrdersResponseSchema.parse(await response.json());
+    let qualifyingSpendIls24m = 0;
+    let hasFivePackTrack = false;
+    let hasTenPackTrack = false;
+
+    for (const order of parsed.orders) {
+      const status = order.status?.trim().toUpperCase();
+      if (!status || !QUALIFYING_PLAN_STATUSES.has(status)) continue;
+      const createdIso = order.createdDate ?? order._createdDate;
+      if (createdIso) {
+        const createdMs = Date.parse(createdIso);
+        if (!Number.isFinite(createdMs) || createdMs < cutoffMs || createdMs > nowMs) continue;
+      }
+      const explicitAmount =
+        parsePositiveIls(order.priceDetails?.subtotal) ??
+        parsePositiveIls(order.priceDetails?.total) ??
+        parsePositiveIls(order.planPrice);
+      const matched = matchSubscriptionPass(order, explicitAmount);
+      const sessions = matched?.sessions ?? inferSessionsFromName(order.planName);
+      if (sessions === 5) hasFivePackTrack = true;
+      if (sessions === 10) hasTenPackTrack = true;
+      qualifyingSpendIls24m += explicitAmount ?? matched?.priceIls ?? 0;
+    }
+
+    return { qualifyingSpendIls24m, hasFivePackTrack, hasTenPackTrack };
+  } catch {
+    return { qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false };
+  }
+}
+
+/**
+ * Aggregates rolling 24-month completed single flights and active/ended Flight Track orders
+ * for dual-metric Crew Rank qualification (flights OR spend OR 5/10-pack shortcut).
+ */
+export async function fetchMember24mRankHistory(contactId: string, now: Date = new Date()): Promise<Member24mRankHistory> {
+  const trimmedContactId = contactId.trim();
+  if (!trimmedContactId) return { ...EMPTY_HISTORY };
+
+  const cutoff = new Date(now.getTime());
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - RANK_ROLLING_MONTHS);
+  const cutoffIso = cutoff.toISOString();
+  const cutoffMs = cutoff.getTime();
+  const nowMs = now.getTime();
+
+  const [bookings, plans] = await Promise.all([
+    fetchCompletedBookings24m(trimmedContactId, cutoffIso, cutoffMs, nowMs),
+    fetchPricingPlanTracks24m(trimmedContactId, cutoffIso, cutoffMs, nowMs),
+  ]);
+
+  return {
+    qualifyingFlights24m: bookings.qualifyingFlights24m,
+    qualifyingSpendIls24m: bookings.qualifyingSpendIls24m + plans.qualifyingSpendIls24m,
+    hasFivePackTrack: plans.hasFivePackTrack,
+    hasTenPackTrack: plans.hasTenPackTrack,
+  };
+}
