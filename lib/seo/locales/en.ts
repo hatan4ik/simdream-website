@@ -68,6 +68,18 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
       'birthday discount flight simulator Tel Aviv',
     ],
   },
+  crewClub: {
+    title: 'SimDream Crew Club | Flight Credits, Crew Ranks & Wingman Referrals | Tel Aviv',
+    description:
+      'Join SimDream Crew Club in Tel Aviv: earn Flight Credits at 1 Min = ₪1 that never expire, climb 4 Crew Ranks with a 90-day 2× currency bonus, and share Wingman Referrals (₪50 friend PromoCode, ₪100 referrer Gift Card).',
+    keywords: [
+      ...COMMON_EN_KEYWORDS,
+      'SimDream Crew Club',
+      'flight simulator loyalty program Tel Aviv',
+      'Flight Credits Boeing 737 simulator',
+      'Sim Dream Wingman referral',
+    ],
+  },
   blog: {
     title: 'Flight Deck Journal | Boeing 737 & Aviation Guides | Sim Dream Israel',
     description:

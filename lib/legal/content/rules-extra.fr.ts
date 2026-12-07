@@ -8,8 +8,9 @@ import {
 import type { LegalBody } from '../types';
 
 /**
- * Rules clauses 13 to 15 in French. Clause 14 translates the owner's Hebrew photo and video
- * "consent, release and waiver of rights" form faithfully. NEEDS LEGAL REVIEW: not checked by counsel.
+ * Rules clauses 13 to 16 in French. Clause 14 translates the owner's Hebrew photo and video
+ * "consent, release and waiver of rights" form faithfully; clause 16 governs the SimDream Crew Club
+ * loyalty and Wingman referral program. NEEDS LEGAL REVIEW: not checked by counsel.
  */
 const RULES_EXTRA_FR: LegalBody = {
   sections: [
@@ -114,6 +115,37 @@ const RULES_EXTRA_FR: LegalBody = {
           text: 'Cocher la case lors du paiement vaut accord à l’article 14 et remplace la signature d’un formulaire de consentement distinct.',
           added: true,
           needsLegalReview: true,
+        },
+      ],
+    },
+    {
+      id: 'loyalty',
+      clauses: [
+        {
+          number: '16.1',
+          text: 'Dans le SimDream Crew Club, 1 minute de vol = ₪1 en crédits de vol (Flight Credits), crédités après réalisation des vols éligibles au tarif plein. Les crédits de vol ne constituent pas des espèces, ne peuvent pas être retirés et n’expirent jamais ; seules la période glissante de 24 mois des rangs d’équipage (Crew Rank) et la prime de régularité 2× sur 90 jours utilisent des fenêtres glissantes.',
+          action: { href: '/crew-club', label: 'Découvrir le SimDream Crew Club' },
+          added: true,
+        },
+        {
+          number: '16.2',
+          text: 'Conformément à la règle de non-cumul de l’article 8.1, une seule offre s’applique par réservation : les crédits de vol ne peuvent être ni cumulés ni utilisés avec les remises d’anniversaire (10 %/15 %), les codes promo (Wix Coupons), l’offre de journée 45 minutes, les forfaits Flight Tracks, l’achat de cartes cadeaux (Gift Cards) ou les ateliers d’entreprise.',
+          added: true,
+        },
+        {
+          number: '16.3',
+          text: 'La déduction directe au paiement s’effectue en shekels entiers (minimum ₪25), plafonnée à 30 % du sous-total en heures pleines ou à 50 % en heures creuses (dim.–mar., 10:00–18:00). Les crédits acquis issus de vols effectués peuvent être convertis à 1:1 en codes promo (Wix Coupons) à usage unique, transférables et sans expiration, par paliers de ₪100, ₪200 ou ₪300 (commande minimale ₪450, non cumulables ; jamais convertis en cartes cadeaux monétaires).',
+          added: true,
+        },
+        {
+          number: '16.4',
+          text: 'Dans le cadre du parrainage Wingman, un nouveau pilote strictement inédit (vérifié par e-mail, téléphone et compte) reçoit un code promo de ₪50 sur son premier vol payé d’au moins 60 minutes. 24 heures après la réalisation de ce vol sans annulation ni remboursement, le parrain reçoit automatiquement une carte cadeau Wix Gift Card de ₪100 sans expiration, dans la limite de 10 parrainages récompensés par année civile ; l’auto-parrainage, les comptes multiples ou tout abus entraînent la révocation.',
+          added: true,
+        },
+        {
+          number: '16.5',
+          text: 'L’annulation ou le remboursement d’un vol annule les crédits en attente ou gagnés sur cette commande et restitue les crédits utilisés. SimDream peut mettre à jour les règles du programme pour l’avenir via /rules#loyalty et /crew-club sans révoquer les soldes déjà acquis.',
+          added: true,
         },
       ],
     },

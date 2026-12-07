@@ -13,6 +13,7 @@ import {
 } from '@/components/layout/navbar/navigation-model';
 import type { NavbarMobileMenu } from '@/components/layout/navbar/use-navbar-menus';
 import { LanguageProvider } from '@/lib/i18n/language-context';
+import { getCrewClubNavLabel } from '@/lib/loyalty/nav-label';
 import { getOffersNavLabel } from '@/lib/offers/nav-label';
 import { translations, type Language } from '@/lib/i18n/translations';
 
@@ -21,19 +22,21 @@ import { translations, type Language } from '@/lib/i18n/translations';
  * The flyouts, the drawer and the footer must never drift apart, and the cookie-settings entry the phone
  * drawer carries (phones have no footer) must exist, last, in every language.
  */
-const LANGUAGES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es'];
+const LANGUAGES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 const HEBREW = /[֐-׿]/;
 const ARABIC = /[؀-ۿ]/;
 
 const model = (language: Language) => {
   const t = translations[language];
   const offersLabel = getOffersNavLabel(language);
+  const crewClubLabel = getCrewClubNavLabel(language);
   return {
     t,
-    groups: buildNavigationGroups(t, offersLabel),
-    links: buildNavigationLinks(t, offersLabel),
+    groups: buildNavigationGroups(t, offersLabel, crewClubLabel),
+    links: buildNavigationLinks(t, offersLabel, crewClubLabel),
     about: buildAboutLinks(t),
     offersLabel,
+    crewClubLabel,
   };
 };
 
@@ -47,16 +50,17 @@ describe('navigation model: structure', () => {
 
   it('lists each group destination in order', () => {
     const hrefs = Object.fromEntries(groups.map((group) => [group.id, group.items.map((item) => item.href)]));
-    expect(hrefs.experiences).toEqual(['/experiences', '/offers', '/subscriptions', '/vouchers', '/fear-of-flying']);
+    expect(hrefs.experiences).toEqual(['/experiences', '/offers', '/crew-club', '/subscriptions', '/vouchers', '/fear-of-flying']);
     expect(hrefs.professional).toEqual(['/pro', '/ground-school', '/workshops']);
     expect(hrefs.visit).toEqual(['/contact', '/about', '/blog']);
     expect(hrefs.social).toHaveLength(3);
   });
 
-  it('keeps the drawer list in its order, with Offers second', () => {
+  it('keeps the drawer list in its order, with Offers second and Crew Club third', () => {
     expect(links.map((link) => link.href)).toEqual([
       '/experiences',
       '/offers',
+      '/crew-club',
       '/subscriptions',
       '/pro',
       '/ground-school',
@@ -96,15 +100,17 @@ describe('navigation model: structure', () => {
   });
 });
 
-describe('navigation model: copy in all six languages', () => {
+describe('navigation model: copy in all seven languages', () => {
   it.each(LANGUAGES)('labels every entry in %s from the dictionary', (language) => {
-    const { t, groups, links, about, offersLabel } = model(language);
+    const { t, groups, links, about, offersLabel, crewClubLabel } = model(language);
     expect(groups.map((group) => group.label)).toEqual([t.nav.experiences, t.nav.simulator, t.nav.contact, t.nav.socialMedia]);
     for (const entry of [...groups.flatMap((group) => group.items), ...links, ...about]) {
       expect(entry.name.trim(), `${language} ${entry.href}`).not.toBe('');
     }
     expect(links[1].name).toBe(offersLabel);
     expect(groups[0].items[1].name).toBe(offersLabel);
+    expect(links[2].name).toBe(crewClubLabel);
+    expect(groups[0].items[2].name).toBe(crewClubLabel);
   });
 
   it('never mixes Hebrew into Arabic or Arabic into Hebrew', () => {
@@ -135,6 +141,7 @@ describe('active route rules', () => {
   it('lights a group trigger while the visitor is on one of its destinations', () => {
     const byId = Object.fromEntries(groups.map((group) => [group.id, group]));
     expect(isNavGroupActive(byId.experiences, '/offers')).toBe(true);
+    expect(isNavGroupActive(byId.experiences, '/crew-club')).toBe(true);
     expect(isNavGroupActive(byId.experiences, '/pro')).toBe(false);
     expect(isNavGroupActive(byId.professional, '/simulator')).toBe(true);
     expect(isNavGroupActive(byId.visit, '/about')).toBe(true);

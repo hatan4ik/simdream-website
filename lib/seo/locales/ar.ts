@@ -60,6 +60,17 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
       'عروض Sim Dream تل أبيب',
     ],
   },
+  crewClub: {
+    title: 'نادي الطاقم SimDream Crew Club | أرصدة الطيران والرتب والإحالة | تل أبيب',
+    description:
+      'انضم إلى نادي الطاقم في Sim Dream تل أبيب: اكسب أرصدة طيران بلا انتهاء صلاحية (1 دقيقة = ₪1)، ارتقِ عبر 4 رتب طاقم مع مضاعف 2× خلال 90 يوماً، وشارك برنامج الإحالة (كود خصم ₪50 لصديقك وبطاقة هدية ₪100 لك).',
+    keywords: [
+      ...COMMON_AR_KEYWORDS,
+      'SimDream Crew Club',
+      'برنامج الولاء محاكي الطيران تل أبيب',
+      'برنامج إحالة الأصدقاء Sim Dream',
+    ],
+  },
   blog: {
     title: 'يومية قمرة القيادة | أدلة Boeing 737 والطيران | Sim Dream إسرائيل',
     description:

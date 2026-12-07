@@ -8,8 +8,9 @@ import {
 import type { LegalBody } from '../types';
 
 /**
- * Rules clauses 13 to 15 in Arabic. Clause 14 translates the owner's Hebrew photo and video
- * "consent, release and waiver of rights" form faithfully. NEEDS LEGAL REVIEW: not checked by counsel.
+ * Rules clauses 13 to 16 in Arabic. Clause 14 translates the owner's Hebrew photo and video
+ * "consent, release and waiver of rights" form faithfully; clause 16 governs the SimDream Crew Club
+ * loyalty and Wingman referral program. NEEDS LEGAL REVIEW: not checked by counsel.
  */
 const RULES_EXTRA_AR: LegalBody = {
   sections: [
@@ -114,6 +115,37 @@ const RULES_EXTRA_AR: LegalBody = {
           text: 'يُعدّ تحديد خانة الموافقة عند الدفع موافقةً على البند 14 ويحلّ محل التوقيع على نموذج موافقة منفصل.',
           added: true,
           needsLegalReview: true,
+        },
+      ],
+    },
+    {
+      id: 'loyalty',
+      clauses: [
+        {
+          number: '16.1',
+          text: 'في نادي طاقم SimDream (Crew Club)، كل دقيقة طيران تساوي ₪1 من رصيد الطيران (Flight Credits)، يُضاف بعد إتمام الرحلات المؤهلة بالسعر الكامل. رصيد الطيران غير نقدي وغير قابل للسحب ولا تنتهي صلاحيته أبداً؛ وتنطبق النوافذ الزمنية المتجددة فقط على تأهيل رتب الطاقم (24 شهراً) ومكافأة الاستمرارية 2× خلال 90 يوماً.',
+          action: { href: '/crew-club', label: 'الانتقال إلى صفحة SimDream Crew Club' },
+          added: true,
+        },
+        {
+          number: '16.2',
+          text: 'وفقاً لقاعدة عدم الجمع بين الخصومات في البند 8.1، يُطبّق عرض واحد فقط لكل حجز: لا يمكن كسب رصيد الطيران أو استبداله بالتزامن مع خصومات عيد الميلاد (10%/15%) أو رموز الخصم (Wix Coupons) أو عرض النهار لمدة 45 دقيقة أو باقات مسارات الطيران (Flight Tracks) أو شراء بطاقات الهدايا (Gift Cards) أو ورش العمل للشركات.',
+          added: true,
+        },
+        {
+          number: '16.3',
+          text: 'يُطبّق الخصم المباشر عند الدفع بشواكل صحيحة (بحد أدنى ₪25)، وبسقف 30% من المجموع الفرعي للطلب في أوقات الذروة أو 50% في الأوقات خارج الذروة (الأحد–الثلاثاء، 10:00–18:00). ويمكن تحويل الرصيد المؤكد من الرحلات المكتملة بنسبة 1:1 إلى قسائم Wix Coupons (رموز خصم) صالحة لاستخدام واحد وقابلة للتحويل وبلا تاريخ انتهاء بفئات ₪100 أو ₪200 أو ₪300 (حد أدنى للطلب ₪450، دون جمع خصومات، ولا يُحوّل أبداً إلى بطاقات هدايا نقدية).',
+          added: true,
+        },
+        {
+          number: '16.4',
+          text: 'في برنامج إحالة الأصدقاء (Wingman Referral)، يحصل الطيار الجديد تماماً المُحال (بعد التحقق عبر البريد الإلكتروني ورقم الهاتف والحساب) على رمز خصم بقيمة ₪50 لأول رحلة مدفوعة مدتها 60 دقيقة أو أكثر. وبعد 24 ساعة من إتمام تلك الرحلة دون إلغاء أو استرداد، يحصل المُحيل تلقائياً على بطاقة هدايا Wix Gift Card بقيمة ₪100 بلا تاريخ انتهاء، بحد أقصى 10 إحالات مستحقة للمكافأة في السنة الميلادية؛ وتؤدي الإحالة الذاتية أو الحسابات المكررة أو إساءة الاستخدام إلى إلغاء المكافأة.',
+          added: true,
+        },
+        {
+          number: '16.5',
+          text: 'يؤدي إلغاء الرحلة أو استرداد قيمتها إلى إلغاء رصيد الطيران غير المكتسب أو المكتسب من ذلك الطلب وإعادة الرصيد المستبدَل إلى الحساب. يحق لشركة SimDream تحديث قواعد البرنامج مستقبلاً عبر /rules#loyalty وصفحة /crew-club دون إلغاء الأرصدة المؤكدة مسبقاً.',
+          added: true,
         },
       ],
     },

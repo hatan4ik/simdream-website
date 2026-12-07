@@ -212,7 +212,10 @@ describe('FAQPage markup', () => {
       .filter((file) => !file.endsWith('FaqPageJsonLd.tsx'))
       .map((file) => [path.relative(REPO_ROOT, file), readFileSync(file, 'utf8')] as const)
       .filter(([, source]) => /FaqPageJsonLd|'FAQPage'/.test(source));
-    expect(consumers.map(([file]) => file)).toEqual(['app/(public)/subscriptions/page.tsx']);
+    expect(consumers.map(([file]) => file).sort()).toEqual([
+      'app/(public)/subscriptions/page.tsx',
+      'components/crew-club/CrewClubView.tsx',
+    ]);
     for (const [file, source] of consumers) {
       const faqsProp = /faqs=\{(\w+\.faqs)\}/.exec(source)?.[1];
       expect(faqsProp, `${file} must pass a rendered FAQ array to FaqPageJsonLd`).toBeDefined();
@@ -243,6 +246,16 @@ describe('7-language SEO metadata, canonicals, hreflang & OG images', () => {
     expect(description).toContain(`${FACILITY_INFO.hours.daily.open}-${FACILITY_INFO.hours.daily.close}`);
     expect(description).toContain(FACILITY_INFO.contact.phoneDisplay);
     expect(description).toContain(FACILITY_INFO.contact.email);
+  });
+
+  it('registers /crew-club with fact-locked Flight Credit and Wingman Referral figures in all 7 languages', () => {
+    expect(PAGE_SEO_PATHS.crewClub).toBe('/crew-club');
+    for (const language of LANGUAGE_CODES) {
+      const { description } = LOCALIZED_SEO_COPY[language].crewClub;
+      expect(description, `${language}.crewClub ₪1`).toContain('₪1');
+      expect(description, `${language}.crewClub ₪50`).toContain('₪50');
+      expect(description, `${language}.crewClub ₪100`).toContain('₪100');
+    }
   });
 
   it.each(LANGUAGE_CODES)('builds self-referencing canonical, all 7 hreflang alternates, OG image and clean copy for %s', (language) => {

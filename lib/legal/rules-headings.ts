@@ -25,6 +25,7 @@ export const RULES_HEADINGS: Record<LegalLanguage, Record<RulesSectionId, string
     refunds: 'בקשת החזר כספי',
     'media-release': 'הסכמה לצילום, שחרור מאחריות וויתור על זכויות',
     consent: 'תיעוד ההסכמה בעת התשלום',
+    loyalty: 'מועדון הצוות (SimDream Crew Club) והפניית חברים',
     'privacy-appendix': 'נספח: הצהרת פרטיות ושימוש במידע',
   },
   en: {
@@ -43,6 +44,7 @@ export const RULES_HEADINGS: Record<LegalLanguage, Record<RulesSectionId, string
     refunds: 'Refund requests',
     'media-release': 'Media release and waiver of claims',
     consent: 'Record of your acceptance at checkout',
+    loyalty: 'SimDream Crew Club & Wingman Referrals',
     'privacy-appendix': 'Appendix: Privacy statement and use of information',
   },
   ru: {
@@ -61,6 +63,7 @@ export const RULES_HEADINGS: Record<LegalLanguage, Record<RulesSectionId, string
     refunds: 'Запрос на возврат средств',
     'media-release': 'Согласие на съёмку и отказ от претензий',
     consent: 'Фиксация вашего согласия при оплате',
+    loyalty: 'Клуб пилотов SimDream (Crew Club) и реферальная программа',
     'privacy-appendix': 'Приложение: заявление о конфиденциальности и использовании информации',
   },
   fr: {
@@ -79,6 +82,7 @@ export const RULES_HEADINGS: Record<LegalLanguage, Record<RulesSectionId, string
     refunds: 'Demande de remboursement',
     'media-release': 'Autorisation de captation d’images et renonciation à toute réclamation',
     consent: 'Enregistrement de votre acceptation lors du paiement',
+    loyalty: 'SimDream Crew Club et parrainage Wingman',
     'privacy-appendix': 'Annexe : déclaration de confidentialité et utilisation des informations',
   },
   ar: {
@@ -97,6 +101,7 @@ export const RULES_HEADINGS: Record<LegalLanguage, Record<RulesSectionId, string
     refunds: 'طلب استرداد المبلغ',
     'media-release': 'الموافقة على التصوير والتنازل عن المطالبات',
     consent: 'تسجيل موافقتك عند الدفع',
+    loyalty: 'نادي طاقم SimDream (Crew Club) وبرنامج إحالة الأصدقاء',
     'privacy-appendix': 'ملحق: بيان الخصوصية واستخدام المعلومات',
   },
   es: {
@@ -115,6 +120,7 @@ export const RULES_HEADINGS: Record<LegalLanguage, Record<RulesSectionId, string
     refunds: 'Solicitud de reembolso',
     'media-release': 'Autorización de imagen y renuncia a reclamaciones',
     consent: 'Registro de tu aceptación al pagar',
+    loyalty: 'SimDream Crew Club y programa de referidos Wingman',
     'privacy-appendix': 'Anexo: declaración de privacidad y uso de la información',
   },
   de: {
@@ -133,6 +139,7 @@ export const RULES_HEADINGS: Record<LegalLanguage, Record<RulesSectionId, string
     refunds: 'Erstattungsanträge',
     'media-release': 'Medienfreigabe und Anspruchsverzicht',
     consent: 'Nachweis Ihrer Zustimmung beim Checkout',
+    loyalty: 'SimDream Crew Club & Wingman-Empfehlungen',
     'privacy-appendix': 'Anhang: Datenschutzerklärung und Informationsnutzung',
   },
 };

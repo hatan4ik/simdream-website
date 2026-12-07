@@ -8,7 +8,8 @@ import {
 import type { LegalBody } from '../types';
 
 /**
- * Rules clauses 13 to 15 in German. NEEDS LEGAL REVIEW: the translation has not been checked by counsel.
+ * Rules clauses 13 to 16 in German. Clause 16 governs the SimDream Crew Club loyalty and Wingman
+ * referral program. NEEDS LEGAL REVIEW: the translation has not been checked by counsel.
  */
 const RULES_EXTRA_DE: LegalBody = {
   sections: [
@@ -113,6 +114,37 @@ const RULES_EXTRA_DE: LegalBody = {
           text: 'Das Ankreuzen der Einwilligung beim Checkout stellt die Zustimmung zu Ziffer 14 dar und ersetzt die Unterschrift auf einem separaten Einwilligungsformular.',
           added: true,
           needsLegalReview: true,
+        },
+      ],
+    },
+    {
+      id: 'loyalty',
+      clauses: [
+        {
+          number: '16.1',
+          text: 'Im SimDream Crew Club entspricht 1 Flugminute = ₪1 an Flugguthaben (Flight Credits), das nach Abschluss berechtigter Vollpreisflüge gutgeschrieben wird. Flugguthaben ist kein Bargeld, nicht auszahlbar und verfällt niemals; rollierende Zeiträume gelten ausschließlich für das rollierende 24-Monats-Qualifikationsfenster der Crew-Ränge und den 90-Tage-2×-Aktualitätsbonus.',
+          action: { href: '/crew-club', label: 'SimDream Crew Club öffnen' },
+          added: true,
+        },
+        {
+          number: '16.2',
+          text: 'Gemäß dem Verbot von Doppelrabatten in Ziffer 8.1 gilt nur ein Angebot pro Buchung: Flugguthaben kann weder zusammen mit Geburtstagsrabatten (10 %/15 %), Aktionscodes (Wix Coupons), dem 45-Minuten-Tagesangebot, Flight-Tracks-Paketen, dem Kauf von Geschenkkarten (Gift Cards) noch mit Firmen-Workshops gesammelt oder eingelöst werden.',
+          added: true,
+        },
+        {
+          number: '16.3',
+          text: 'Die direkte Anrechnung beim Checkout erfolgt in ganzen Schekel (mindestens ₪25), begrenzt auf 30 % der Bestellzwischensumme in Spitzenzeiten bzw. 50 % in Nebenzeiten (So.–Di., 10:00–18:00). Bestätigtes Flugguthaben aus abgeschlossenen Flügen kann 1:1 in einmalig nutzbare, übertragbare, unbefristete Wix Coupons (Aktionscodes) in Stufen von ₪100, ₪200 oder ₪300 umgewandelt werden (Mindestbestellwert ₪450, nicht kombinierbar; niemals in bare Geschenkkarten umwandelbar).',
+          added: true,
+        },
+        {
+          number: '16.4',
+          text: 'Im Wingman-Empfehlungsprogramm erhält ein geworbener, strikt neuer Pilot (geprüft anhand von E-Mail, Telefonnummer und Konto) einen ₪50-Aktionscode für seinen ersten bezahlten Flug ab 60 Minuten. 24 Stunden nach Abschluss dieses Fluges ohne Stornierung oder Erstattung erhält der Werbende automatisch eine unbefristete Wix Gift Card über ₪100, bis zu 10 prämierte Empfehlungen pro Kalenderjahr; Selbstempfehlungen, doppelte Konten oder Missbrauch führen zum Widerruf.',
+          added: true,
+        },
+        {
+          number: '16.5',
+          text: 'Eine Stornierung oder Erstattung eines Fluges macht nicht gutgeschriebene oder gutgeschriebene Flugguthaben aus dieser Bestellung rückgängig und stellt eingelöstes Guthaben wieder her. SimDream kann die Programmregeln mit Wirkung für die Zukunft über /rules#loyalty und /crew-club aktualisieren, ohne bereits bestätigte Guthaben zu widerrufen.',
+          added: true,
         },
       ],
     },

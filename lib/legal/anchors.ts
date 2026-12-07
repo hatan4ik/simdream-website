@@ -21,19 +21,21 @@ export const RULES_SECTIONS = [
   { id: 'refunds', number: '13' },
   { id: 'media-release', number: '14' },
   { id: 'consent', number: '15' },
+  { id: 'loyalty', number: '16' },
   { id: 'privacy-appendix', number: '' },
 ] as const;
 
 export type RulesSectionId = (typeof RULES_SECTIONS)[number]['id'];
 
-/** Sections 1 to 12 and the appendix come from the long body; 13 to 15 from the per-language extras. */
-export const RULES_EXTRA_SECTION_IDS = ['refunds', 'media-release', 'consent'] as const;
+/** Sections 1 to 12 and the appendix come from the long body; 13 to 16 from the per-language extras. */
+export const RULES_EXTRA_SECTION_IDS = ['refunds', 'media-release', 'consent', 'loyalty'] as const;
 
 export const LEGAL_PATHS = {
   rules: '/rules',
   refunds: '/rules#refunds',
   mediaRelease: '/rules#media-release',
   consent: '/rules#consent',
+  loyalty: '/rules#loyalty',
   privacyPolicy: '/privacy-policy',
   /** The online refund request form. Deliberately unlisted: it is linked from clause 13 and checkout only. */
   refundForm: '/refund',

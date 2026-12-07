@@ -7,6 +7,7 @@ import {
   HomeHowItWorks,
   HomeWhyUs,
   HomeFeaturedPackages,
+  HomeCrewClubStrip,
   HomeCtaRibbon,
 } from '@/components/home';
 
@@ -18,6 +19,7 @@ export default function HomePage() {
       <HomeHowItWorks />
       <HomeWhyUs />
       <HomeFeaturedPackages />
+      <HomeCrewClubStrip />
       <HomeCtaRibbon />
     </div>
   );

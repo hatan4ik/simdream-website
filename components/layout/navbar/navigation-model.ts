@@ -6,7 +6,7 @@ import { SOCIAL_CHANNELS } from '../social-channels';
  * The header's destinations as plain data: the four desktop flyout groups, the flat list of the phone
  * drawer, the drawer's "About" group, and the active-route rules. No React and no I/O, so the whole
  * model is unit-tested in Node (tests/unit/navbar-navigation-model.test.ts). The labels come from the
- * i18n dictionary (and `getOffersNavLabel` for Offers); the destinations live only here.
+ * i18n dictionary (and `getOffersNavLabel` / `getCrewClubNavLabel`); the destinations live only here.
  */
 
 type Copy = (typeof translations)['en'];
@@ -34,10 +34,11 @@ export type NavigationLink = Pick<NavigationItem, 'name' | 'href'>;
 export const NAVIGATION_GROUP_IDS: NavigationGroupId[] = ['experiences', 'professional', 'visit', 'social'];
 
 /** The flat list shown first in the phone and tablet drawer. */
-export function buildNavigationLinks(t: Copy, offersLabel: string): NavigationLink[] {
+export function buildNavigationLinks(t: Copy, offersLabel: string, crewClubLabel: string): NavigationLink[] {
   return [
     { name: t.nav.experiences, href: '/experiences' },
     { name: offersLabel, href: '/offers' },
+    { name: crewClubLabel, href: '/crew-club' },
     { name: t.nav.subscriptions, href: '/subscriptions' },
     { name: t.nav.simulator, href: '/pro' },
     { name: t.nav.groundSchool, href: '/ground-school' },
@@ -50,7 +51,7 @@ export function buildNavigationLinks(t: Copy, offersLabel: string): NavigationLi
 }
 
 /** The desktop flyout groups: each trigger label with the destinations in its panel. */
-export function buildNavigationGroups(t: Copy, offersLabel: string): NavigationGroup[] {
+export function buildNavigationGroups(t: Copy, offersLabel: string, crewClubLabel: string): NavigationGroup[] {
   const socialLinks: NavigationItem[] = SOCIAL_CHANNELS.map(({ name, href, icon, iconClassName }) => ({
     name,
     href,
@@ -66,6 +67,7 @@ export function buildNavigationGroups(t: Copy, offersLabel: string): NavigationG
       items: [
         { name: t.nav.experiences, href: '/experiences' },
         { name: offersLabel, href: '/offers' },
+        { name: crewClubLabel, href: '/crew-club' },
         { name: t.nav.subscriptions, href: '/subscriptions' },
         { name: t.nav.vouchers, href: '/vouchers' },
         { name: t.nav.fearOfFlying, href: '/fear-of-flying' },
