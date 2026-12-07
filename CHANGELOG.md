@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.50.0](https://github.com/hatan4ik/simdream-website/compare/v1.49.0...v1.50.0) (2026-12-07)
+
+
+### Features
+
+* **loyalty:** implement Crew Club Phase 1 Wix Loyalty V2 backend, pricing claims, and member/booking flows ([#499](https://github.com/hatan4ik/simdream-website/issues/499)) ([75ebae0](https://github.com/hatan4ik/simdream-website/commit/75ebae06235b12379aae775ed6035d458dc6e3ff))
+
 ## [1.49.0](https://github.com/hatan4ik/simdream-website/compare/v1.48.0...v1.49.0) (2026-12-07)
 
 
