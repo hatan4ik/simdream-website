@@ -4,6 +4,7 @@ import type { WixTimeSlot } from './bookings';
 
 const NORMAL_CLEARANCE_MINUTES = 15;
 const SHORT_SESSION_CLEARANCE_MINUTES = 5;
+const MIN_NON_BOOKING_BLOCK_MINUTES = 30;
 const SHORT_SESSION_DURATIONS = new Set([30, 45]);
 const PROMO_45_PACKAGE_ID = 'pkg-promo-45';
 
@@ -59,6 +60,10 @@ function localTime(value: string): string | null {
   return matched?.[1] ?? null;
 }
 
+function byStartEnd(left: WixCapacityInterval, right: WixCapacityInterval): number {
+  return left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes;
+}
+
 /**
  * Turns Wix's local appointment payload into validated capacity candidates.
  * Invalid or non-bookable records are ignored: the policy must never invent a
@@ -75,19 +80,9 @@ export function normalizeWixAvailability(packageId: string, timeSlots: readonly 
       const startMinutes = start?.minutes;
       const endMinutes = start && end ? end.minutes + (end.dayIndex - start.dayIndex) * 24 * 60 : undefined;
       if (startMinutes === undefined || endMinutes === undefined || !startTime || !endTime || endMinutes <= startMinutes) return [];
-      return [
-        {
-          packageId,
-          startMinutes,
-          endMinutes,
-          startTime,
-          endTime,
-          durationMinutes: endMinutes - startMinutes,
-          timeSlot,
-        },
-      ];
+      return [{ packageId, startMinutes, endMinutes, startTime, endTime, durationMinutes: endMinutes - startMinutes, timeSlot }];
     })
-    .sort((left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes);
+    .sort(byStartEnd);
 }
 
 function durationOf(interval: WixCapacityInterval): number {
@@ -107,7 +102,7 @@ function hasRequiredClearance(left: WixCapacityInterval, right: WixCapacityInter
 function orderedBookings(bookings: readonly WixCapacityInterval[]): WixCapacityInterval[] {
   return [...bookings]
     .filter((booking) => Number.isFinite(booking.startMinutes) && Number.isFinite(booking.endMinutes) && booking.endMinutes > booking.startMinutes)
-    .sort((left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes);
+    .sort(byStartEnd);
 }
 
 function hasOverlap(candidate: WixCapacityInterval, booking: WixCapacityInterval): boolean {
@@ -155,9 +150,7 @@ function partitionFreeWindows(
   let trailingRightBooking: WixCapacityInterval | undefined;
   for (const booking of bookings) {
     if (booking.endMinutes <= dayOpenMinutes) {
-      if (!leftBooking || booking.endMinutes >= leftBooking.endMinutes) {
-        leftBooking = booking;
-      }
+      if (!leftBooking || booking.endMinutes >= leftBooking.endMinutes) leftBooking = booking;
       continue;
     }
     if (booking.startMinutes >= dayCloseMinutes) {
@@ -168,45 +161,83 @@ function partitionFreeWindows(
       windows.push({ startMinutes: cursor, endMinutes: booking.startMinutes, leftBooking, rightBooking: booking });
     }
     cursor = Math.max(cursor, booking.endMinutes);
-    if (!leftBooking || booking.endMinutes >= leftBooking.endMinutes) {
-      leftBooking = booking;
-    }
+    if (!leftBooking || booking.endMinutes >= leftBooking.endMinutes) leftBooking = booking;
   }
   if (cursor < dayCloseMinutes) {
-    windows.push({
-      startMinutes: cursor,
-      endMinutes: dayCloseMinutes,
-      leftBooking,
-      rightBooking: trailingRightBooking,
-    });
+    windows.push({ startMinutes: cursor, endMinutes: dayCloseMinutes, leftBooking, rightBooking: trailingRightBooking });
   }
   return windows;
+}
+
+function splitWindowsByNonBookingBlocks(
+  windows: readonly FreeWindow[],
+  openIntervals: readonly WixCapacityInterval[]
+): FreeWindow[] {
+  if (openIntervals.length === 0) return [...windows];
+  // Coalesce gaps shorter than the shortest sellable session (30m) so sparse
+  // mocks or sub-30m notches are not treated as Wix Blocked Time boundaries.
+  const mergedOpen: WixCapacityInterval[] = [];
+  for (const interval of openIntervals) {
+    const prev = mergedOpen[mergedOpen.length - 1];
+    if (prev && interval.startMinutes - prev.endMinutes < MIN_NON_BOOKING_BLOCK_MINUTES) {
+      prev.endMinutes = Math.max(prev.endMinutes, interval.endMinutes);
+    } else {
+      mergedOpen.push({ startMinutes: interval.startMinutes, endMinutes: interval.endMinutes });
+    }
+  }
+  const split: FreeWindow[] = [];
+  for (const window of windows) {
+    let matched = false;
+    for (const open of mergedOpen) {
+      const startMinutes = Math.max(window.startMinutes, open.startMinutes);
+      const endMinutes = Math.min(window.endMinutes, open.endMinutes);
+      if (endMinutes <= startMinutes) continue;
+      matched = true;
+      split.push({
+        startMinutes,
+        endMinutes,
+        leftBooking:
+          window.leftBooking && open.startMinutes - window.leftBooking.endMinutes < MIN_NON_BOOKING_BLOCK_MINUTES
+            ? window.leftBooking
+            : undefined,
+        rightBooking:
+          window.rightBooking && window.rightBooking.startMinutes - open.endMinutes < MIN_NON_BOOKING_BLOCK_MINUTES
+            ? window.rightBooking
+            : undefined,
+      });
+    }
+    if (!matched) split.push(window);
+  }
+  return split;
 }
 
 function preservesAdjacentCapacity(
   candidate: WixNormalizedAvailability,
   before: WixCapacityInterval | undefined,
   after: WixCapacityInterval | undefined,
-  availability: readonly WixNormalizedAvailability[]
+  availability: readonly WixNormalizedAvailability[],
+  baseEligible: readonly WixNormalizedAvailability[]
 ): boolean {
   // Shortest sellable session is 30m + 5m minimum clearance = 35m; smaller gaps cannot hold a filler.
   if (before && candidate.startMinutes - before.endMinutes >= 35) {
     const potentialBefore = availability.some((filler) =>
       fillerFitsBetween(filler, before.endMinutes, candidate.startMinutes, before)
     );
-    const preservedBefore = availability.some((filler) =>
-      fillerFitsBetween(filler, before.endMinutes, candidate.startMinutes, before, undefined, candidate)
-    );
-    if (potentialBefore && !preservedBefore) return false;
+    const fitsBefore = (target: WixNormalizedAvailability) =>
+      availability.some((filler) => fillerFitsBetween(filler, before.endMinutes, target.startMinutes, before, undefined, target));
+    if (potentialBefore && !fitsBefore(candidate) && baseEligible.some((alt) => alt.startMinutes > candidate.startMinutes && fitsBefore(alt))) {
+      return false;
+    }
   }
   if (after && after.startMinutes - candidate.endMinutes >= 35) {
     const potentialAfter = availability.some((filler) =>
       fillerFitsBetween(filler, candidate.endMinutes, after.startMinutes, undefined, after)
     );
-    const preservedAfter = availability.some((filler) =>
-      fillerFitsBetween(filler, candidate.endMinutes, after.startMinutes, undefined, after, candidate)
-    );
-    if (potentialAfter && !preservedAfter) return false;
+    const fitsAfter = (target: WixNormalizedAvailability) =>
+      availability.some((filler) => fillerFitsBetween(filler, target.endMinutes, after.startMinutes, undefined, after, target));
+    if (potentialAfter && !fitsAfter(candidate) && baseEligible.some((alt) => alt.endMinutes < candidate.endMinutes && fitsAfter(alt))) {
+      return false;
+    }
   }
   return true;
 }
@@ -214,47 +245,69 @@ function preservesAdjacentCapacity(
 function stepCadenceInWindows(
   candidates: readonly WixNormalizedAvailability[],
   bookings: readonly WixCapacityInterval[],
-  availability: readonly WixNormalizedAvailability[]
+  availability: readonly WixNormalizedAvailability[],
+  openIntervals: readonly WixCapacityInterval[]
 ): WixNormalizedAvailability[] {
   if (candidates.length === 0) return [];
   const dayOpen = candidates[0].startMinutes;
   const dayClose = candidates.reduce((max, item) => Math.max(max, item.endMinutes), 0);
-  const windows = partitionFreeWindows(dayOpen, dayClose, bookings);
+  const windows = splitWindowsByNonBookingBlocks(partitionFreeWindows(dayOpen, dayClose, bookings), openIntervals);
 
-  const pickInWindow = (window: FreeWindow, leftClearance: number, rightClearance: number): WixNormalizedAvailability[] => {
+  const pickInWindow = (
+    window: FreeWindow,
+    leftClearance: number,
+    rightClearance: number,
+    stepClearance: number
+  ): WixNormalizedAvailability[] => {
     const minStart = window.leftBooking
       ? Math.max(window.startMinutes, window.leftBooking.endMinutes + leftClearance)
       : window.startMinutes;
     const maxEnd = window.rightBooking
       ? Math.min(window.endMinutes, window.rightBooking.startMinutes - rightClearance)
       : window.endMinutes;
-    const eligible = candidates.filter(
+    const baseEligible = candidates.filter(
       (candidate) =>
         candidate.startMinutes >= minStart &&
         candidate.endMinutes <= maxEnd &&
-        !bookings.some((booking) => hasOverlap(candidate, booking)) &&
-        preservesAdjacentCapacity(candidate, window.leftBooking, window.rightBooking, availability)
+        !bookings.some((booking) => hasOverlap(candidate, booking))
     );
+    const preservingEligible = baseEligible.filter((candidate) =>
+      preservesAdjacentCapacity(candidate, window.leftBooking, window.rightBooking, availability, baseEligible)
+    );
+    const eligible = preservingEligible.length > 0 ? preservingEligible : baseEligible;
     const chosen: WixNormalizedAvailability[] = [];
     let nextAllowed = -Infinity;
     for (const candidate of eligible) {
       if (candidate.startMinutes >= nextAllowed) {
         chosen.push(candidate);
-        nextAllowed = candidate.endMinutes + NORMAL_CLEARANCE_MINUTES;
+        nextAllowed = candidate.endMinutes + stepClearance;
       }
     }
     return chosen;
   };
 
+  const pickShort = (window: FreeWindow, stepClearance: number) =>
+    pickInWindow(window, SHORT_SESSION_CLEARANCE_MINUTES, SHORT_SESSION_CLEARANCE_MINUTES, stepClearance).filter((candidate) =>
+      SHORT_SESSION_DURATIONS.has(candidate.durationMinutes)
+    );
+
+  const hasShortCandidates = candidates.some((candidate) => SHORT_SESSION_DURATIONS.has(candidate.durationMinutes));
   const offered: WixNormalizedAvailability[] = [];
   for (const window of windows) {
-    let picks = pickInWindow(window, NORMAL_CLEARANCE_MINUTES, NORMAL_CLEARANCE_MINUTES);
-    // Narrow 5-minute exception: only when normal 15-minute clearance loses every
-    // real 30- or 45-minute Wix slot inside a tight window (e.g. a 45m gap).
-    if (picks.length === 0 && candidates.some((candidate) => SHORT_SESSION_DURATIONS.has(candidate.durationMinutes))) {
-      picks = pickInWindow(window, SHORT_SESSION_CLEARANCE_MINUTES, SHORT_SESSION_CLEARANCE_MINUTES).filter((candidate) =>
-        SHORT_SESSION_DURATIONS.has(candidate.durationMinutes)
-      );
+    let picks = pickInWindow(window, NORMAL_CLEARANCE_MINUTES, NORMAL_CLEARANCE_MINUTES, NORMAL_CLEARANCE_MINUTES);
+    if (hasShortCandidates && picks.length === 0) {
+      // Narrow 5-minute exception when normal 15m clearance loses every real 30m/45m slot (e.g. 45m gap).
+      picks = pickShort(window, SHORT_SESSION_CLEARANCE_MINUTES);
+    } else if (hasShortCandidates && picks.length === 1 && window.leftBooking && window.rightBooking) {
+      // Bounded tight window (e.g. 120m gap for 2x45m): prefer 5m outer edge clearance with full 15m
+      // internal turnaround, falling back to 5m internal step only when needed to fit >=2 short sessions.
+      const tightEdgePicks = pickShort(window, NORMAL_CLEARANCE_MINUTES);
+      if (tightEdgePicks.length >= 2) {
+        picks = tightEdgePicks;
+      } else {
+        const tightFullPicks = pickShort(window, SHORT_SESSION_CLEARANCE_MINUTES);
+        if (tightFullPicks.length >= 2) picks = tightFullPicks;
+      }
     }
     offered.push(...picks);
   }
@@ -266,14 +319,9 @@ function stepCadenceInWindows(
  * simulator windows. Any mid-day Wix Blocked Time (where no service has slots) splits the
  * intervals so neither signed-slot validation nor `maxAvailableMinutes` extends across it.
  */
-export function mergeOpenIntervals(
-  slots: readonly WixCapacityInterval[]
-): WixCapacityInterval[] {
+export function mergeOpenIntervals(slots: readonly WixCapacityInterval[]): WixCapacityInterval[] {
   const openIntervals: WixCapacityInterval[] = [];
-  const allSorted = [...slots].sort(
-    (left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes
-  );
-  for (const slot of allSorted) {
+  for (const slot of [...slots].sort(byStartEnd)) {
     const prev = openIntervals[openIntervals.length - 1];
     if (prev && slot.startMinutes <= prev.endMinutes) {
       prev.endMinutes = Math.max(prev.endMinutes, slot.endMinutes);
@@ -285,11 +333,11 @@ export function mergeOpenIntervals(
 }
 
 /**
- * Steps raw Wix starts at `effectiveDuration + 15m` turnaround inside each free
- * window between confirmed Wix bookings, keeping only departures that exist in
- * Wix Time Slots and preserve adjacent real booking opportunities. The 5-minute
- * exception applies only when 15-minute clearance would lose every 30- or
- * 45-minute slot in a window. No candidate absent from Wix is ever introduced.
+ * Steps raw Wix starts at `effectiveDuration + 15m` turnaround inside each free window between
+ * confirmed Wix bookings and Wix non-booking blocks, keeping only departures that exist in Wix
+ * Time Slots and preserve adjacent real booking opportunities. The 5-minute short-session
+ * exception applies to 30m/45m flights when 15m clearance leaves 0 slots, or on a bounded window
+ * when it unlocks >=2 short sessions. No candidate absent from Wix is ever introduced.
  */
 export function filterCapacityPreservingStarts({
   selectedPackageId,
@@ -305,27 +353,21 @@ export function filterCapacityPreservingStarts({
   const sellableAvailability = availability.filter((candidate) =>
     isAllowedByPackageWindow(candidate.packageId, date, candidate)
   );
-  const baseSelected = sellableAvailability
-    .filter((candidate) => candidate.packageId === selectedPackageId)
-    .sort((left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes);
+  const baseSelected = sellableAvailability.filter((candidate) => candidate.packageId === selectedPackageId).sort(byStartEnd);
+  const openIntervals = mergeOpenIntervals(sellableAvailability);
 
   if (!selectedCandidates) {
     const activeCandidates = extendedSelectedAvailability
-      ? extendedSelectedAvailability
-          .filter((candidate) => isAllowedByPackageWindow(selectedPackageId, date, candidate))
-          .sort((left, right) => left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes)
+      ? extendedSelectedAvailability.filter((candidate) => isAllowedByPackageWindow(selectedPackageId, date, candidate)).sort(byStartEnd)
       : baseSelected;
-    return stepCadenceInWindows(activeCandidates, bookings, sellableAvailability);
+    const windowOpenIntervals = extendedSelectedAvailability
+      ? mergeOpenIntervals([...sellableAvailability, ...activeCandidates])
+      : openIntervals;
+    return stepCadenceInWindows(activeCandidates, bookings, sellableAvailability, windowOpenIntervals);
   }
 
-  // Signed pricing-provider validation: evaluate each signed interval against the
-  // exact same window cadence (projecting its effective duration across the base
-  // service's raw Wix starts when native duration add-ons extend the flight, without
-  // projecting across non-booking Wix blocks or instructor breaks).
-  // Merge across all sellable simulator services so promo windows like pkg-promo-45
-  // (starts <= 18:00) can still extend into open evening simulator hours while any
-  // Wix Blocked Time (where no service has slots) still splits the open interval.
-  const openIntervals = mergeOpenIntervals(sellableAvailability);
+  // Signed pricing-provider validation: project the signed duration across raw base starts inside
+  // merged sellable open intervals (never across Wix Blocked Time) and apply the same cadence.
   const fitsInOpenInterval = (startMinutes: number, endMinutes: number) =>
     openIntervals.some((interval) => startMinutes >= interval.startMinutes && endMinutes <= interval.endMinutes);
 
@@ -340,14 +382,10 @@ export function filterCapacityPreservingStarts({
       const endMinutes = base.startMinutes + signed.durationMinutes;
       if (!fitsInOpenInterval(base.startMinutes, endMinutes)) continue;
       seenStarts.add(base.startMinutes);
-      projected.push({
-        ...base,
-        endMinutes,
-        durationMinutes: signed.durationMinutes,
-      });
+      projected.push({ ...base, endMinutes, durationMinutes: signed.durationMinutes });
     }
     if (!seenStarts.has(signed.startMinutes)) return false;
-    const offered = stepCadenceInWindows(projected, bookings, sellableAvailability);
+    const offered = stepCadenceInWindows(projected, bookings, sellableAvailability, openIntervals);
     return offered.some((candidate) => candidate.startMinutes === signed.startMinutes && candidate.endMinutes === signed.endMinutes);
   });
 }

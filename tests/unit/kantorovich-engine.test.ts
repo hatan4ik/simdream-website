@@ -668,6 +668,59 @@ describe('Sunday–Thursday operating window', () => {
     expect(slotAt(slots, '22:00')).toMatchObject({ available: true, reservedEndTime: '23:45' });
     expect(slotAt(slots, '22:15')).not.toMatchObject({ available: true });
   });
+
+  it('rescues tight bounded windows in minSellableGaps mode while preserving strict zero-waste default mode', () => {
+    const date = WEEKDAY_DATES.monday;
+
+    // 105m bounded gap (10:45–12:30): 60m flight reserves 75m (75 + 45 = 120 > 105 -> no second flight can fit).
+    const gap105 = [
+      makeBooking({ bookingDate: date, startTime: '09:30', durationMinutes: 60 }), // reserves 09:30–10:45
+      makeBooking({ bookingDate: date, startTime: '12:30', durationMinutes: 60 }), // reserves 12:30–13:45
+    ];
+    expect(slotAt(generateKantorovichSlots(date, 60, gap105, { minSellableGaps: true }), '10:45')).toMatchObject({
+      available: true,
+      reservedEndTime: '12:00',
+    });
+    expect(slotAt(generateKantorovichSlots(date, 60, gap105, { minSellableGaps: true }), '11:15')).not.toMatchObject({
+      available: true,
+    });
+    expect(slotAt(generateKantorovichSlots(date, 60, gap105), '10:45')).toMatchObject({
+      available: false,
+      disabledReason: 'orphan_gap',
+    });
+
+    // 90m bounded gap (10:45–12:15): rescues both 45m (60m reserved) and 60m (75m reserved).
+    const gap90 = [
+      makeBooking({ bookingDate: date, startTime: '09:30', durationMinutes: 60 }), // reserves 09:30–10:45
+      makeBooking({ bookingDate: date, startTime: '12:15', durationMinutes: 60 }), // reserves 12:15–13:30
+    ];
+    expect(slotAt(generateKantorovichSlots(date, 45, gap90, { minSellableGaps: true }), '10:45')).toMatchObject({
+      available: true,
+      reservedEndTime: '11:45',
+    });
+    expect(slotAt(generateKantorovichSlots(date, 60, gap90, { minSellableGaps: true }), '10:45')).toMatchObject({
+      available: true,
+      reservedEndTime: '12:00',
+    });
+    expect(slotAt(generateKantorovichSlots(date, 45, gap90), '10:45')).toMatchObject({
+      available: false,
+      disabledReason: 'orphan_gap',
+    });
+
+    // 120m bounded gap (10:30–12:30): rescues 90m (105m reserved; 105 + 45 = 150 > 120).
+    const gap120 = [
+      makeBooking({ bookingDate: date, startTime: '09:30', durationMinutes: 45 }), // reserves 09:30–10:30
+      makeBooking({ bookingDate: date, startTime: '12:30', durationMinutes: 60 }), // reserves 12:30–13:45
+    ];
+    expect(slotAt(generateKantorovichSlots(date, 90, gap120, { minSellableGaps: true }), '10:30')).toMatchObject({
+      available: true,
+      reservedEndTime: '12:15',
+    });
+    expect(slotAt(generateKantorovichSlots(date, 90, gap120), '10:30')).toMatchObject({
+      available: false,
+      disabledReason: 'orphan_gap',
+    });
+  });
 });
 
 describe('scheduler known defects', () => {

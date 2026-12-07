@@ -288,9 +288,13 @@ export function generateKantorovichSlots(
         ? gap === 0 || gap >= 45
         : canTileIntervalZeroWaste(gap, config.isSaturday || startMinutes > 18 * 60, isPromoDay, startMinutes);
     const validBefore = gapOk(gapBefore, prevBoundary);
-    const closingTailFlush =
-      Boolean(options.minSellableGaps) && gapBefore === 0 && nextBoundary === config.closeMinutes && gapAfter > 0 && gapAfter < 45;
-    const validAfter = closingTailFlush || gapOk(gapAfter, reservedEndMin);
+    const tightWindowFlush =
+      Boolean(options.minSellableGaps) &&
+      gapBefore === 0 &&
+      gapAfter > 0 &&
+      gapAfter < 45 &&
+      (nextBoundary === config.closeMinutes || nextBoundary - prevBoundary < reservedDuration + 45);
+    const validAfter = tightWindowFlush || gapOk(gapAfter, reservedEndMin);
 
     if (!validBefore || !validAfter) {
       const badGap = !validBefore ? gapBefore : gapAfter;
