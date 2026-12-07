@@ -17,6 +17,7 @@ export const CREW_CLUB_PHASE2_COPY_HE: CrewClubPhase2Copy = {
     copyLinkCta: 'העתקת קישור',
     copiedLabel: 'הועתק',
     annualCapLabel: 'הפניות מתוגמלות השנה: {used} / {cap}',
+    pendingLabel: '{count} הפניות ממתינות · ₪{amount} ממתינים להשלמת הטיסה',
     friendGetsLabel: 'החבר מקבל (קוד הנחה לטיסת 60m+)',
     youGetLabel: 'אתם מקבלים (כרטיס מתנה 24 שעות לאחר הטיסה)',
   },
@@ -49,5 +50,12 @@ export const CREW_CLUB_PHASE2_COPY_HE: CrewClubPhase2Copy = {
     moduleLabel: 'מודול Cold & Dark או X-Wind/IFR (₪140 → ₪200 · א׳–ג׳ 10:00–18:00)',
     offPeakOnlyHint:
       'בחרו מועד בימים א׳–ג׳ בין 10:00–18:00 לפתיחת שדרוגי +30 דק׳ ומודולי תא טייס.',
+  },
+  ledger: {
+    title: 'פעילות אחרונה בנקודות טיסה',
+    empty: 'עדיין אין תנועות בנקודות טיסה — טיסות זכאיות שהושלמו יופיעו כאן.',
+    typeEarn: 'צבירה',
+    typeRedeem: 'מימוש',
+    typeAdjust: 'התאמה',
   },
 };

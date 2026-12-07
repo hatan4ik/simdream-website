@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Language } from '@/lib/i18n/translations';
-import { requestWixLoyaltyPricingClaim } from '@/lib/booking/client/wix-loyalty-claim';
+import {
+  clearWixLoyaltyClaimCache,
+  LOYALTY_CLAIM_REUSE_MS,
+  requestWixLoyaltyPricingClaim,
+} from '@/lib/booking/client/wix-loyalty-claim';
 import { WixBirthdayClaimContactError } from '@/lib/booking/client/wix-birthday-claim';
 import { isCrewClubOffPeakDeparture } from '@/lib/loyalty/loyalty-rules';
 import { CREW_CLUB_MEMBER_COPY, getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
@@ -103,6 +107,7 @@ function collectStrings(value: unknown, path = ''): Array<[string, string]> {
 }
 
 beforeEach(() => {
+  clearWixLoyaltyClaimCache();
   resetManagedWixAppAuthForTests();
   policy.offeredWixDepartureFor.mockReset();
   policy.offeredWixDepartureFor.mockImplementation(async (_packageId: string, startDate: string | undefined) =>
@@ -111,6 +116,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  clearWixLoyaltyClaimCache();
   resetManagedWixAppAuthForTests();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -1198,5 +1204,127 @@ describe('lib/booking/client/wix-loyalty-claim', () => {
       vi.stubGlobal('fetch', vi.fn(async () => badResponse));
       await expect(requestWixLoyaltyPricingClaim(BASE_INPUT, 'tok', 'Fallback msg')).rejects.toThrow('Fallback msg');
     }
+  });
+
+  it('reuses a cached claim for identical inputs within 5 minutes and busts on TTL, changed inputs, or clearWixLoyaltyClaimCache()', async () => {
+    let nowMs = Date.parse('2026-11-15T10:00:00.000Z');
+    vi.spyOn(Date, 'now').mockImplementation(() => nowMs);
+
+    let callSeq = 0;
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      callSeq += 1;
+      const body = JSON.parse(String(init?.body)) as { redeemIls?: number; upgradeId?: string };
+      return jsonResponse({
+        applied: true,
+        fieldId: CLAIM_FIELD_ID,
+        token: `signed.token.${callSeq}`,
+        discountIls: body.upgradeId === 'extra_jumpseat' ? 90 : (body.redeemIls ?? 150),
+        ...(body.upgradeId ? { upgradeId: body.upgradeId, creditsChargedIls: 60 } : {}),
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    // 1. Repeated identical calls (and equivalent email casing/whitespace) reuse the cached claim -> 1 fetch
+    const first = await requestWixLoyaltyPricingClaim(BASE_INPUT, 'tok', 'Fallback');
+    const second = await requestWixLoyaltyPricingClaim(
+      { ...BASE_INPUT, pilotEmail: 'captain@example.com', pilotPhone: '050-1234567' },
+      'tok',
+      'Fallback'
+    );
+    expect(first).toEqual(second);
+    expect(first?.token).toBe('signed.token.1');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // 2. Changed input (redeemIls) busts the cache key -> 2nd fetch
+    const changedAmount = await requestWixLoyaltyPricingClaim({ ...BASE_INPUT, redeemIls: 200 }, 'tok', 'Fallback');
+    expect(changedAmount?.token).toBe('signed.token.2');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    // 3. Upgrade claim with selectedAddonIds forwards selectedAddonIds and normalizes addon order in cache key
+    const upgA = await requestWixLoyaltyPricingClaim(
+      {
+        packageId: 'pkg-captain-60',
+        flightDate: '2026-11-15',
+        startTime: '11:00',
+        upgradeId: 'extra_jumpseat',
+        selectedAddonIds: ['addon-extra-seat', 'addon-cold-dark'],
+        pilotEmail: 'captain@example.com',
+        pilotPhone: '050-1234567',
+      },
+      'tok',
+      'Fallback'
+    );
+    const upgB = await requestWixLoyaltyPricingClaim(
+      {
+        packageId: 'pkg-captain-60',
+        flightDate: '2026-11-15',
+        startTime: '11:00',
+        upgradeId: 'extra_jumpseat',
+        selectedAddonIds: ['addon-cold-dark', 'addon-extra-seat'],
+        pilotEmail: 'captain@example.com',
+        pilotPhone: '050-1234567',
+      },
+      'tok',
+      'Fallback'
+    );
+    expect(upgA).toEqual(upgB);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const sentUpgBody = JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body)) as Record<string, unknown>;
+    expect(sentUpgBody.selectedAddonIds).toEqual(['addon-extra-seat', 'addon-cold-dark']);
+
+    // Different selectedAddonIds busts the cache
+    const upgDifferentAddons = await requestWixLoyaltyPricingClaim(
+      {
+        packageId: 'pkg-captain-60',
+        flightDate: '2026-11-15',
+        startTime: '11:00',
+        upgradeId: 'extra_jumpseat',
+        selectedAddonIds: ['addon-extra-seat'],
+        pilotEmail: 'captain@example.com',
+        pilotPhone: '050-1234567',
+      },
+      'tok',
+      'Fallback'
+    );
+    expect(upgDifferentAddons?.token).toBe('signed.token.4');
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    // 4. Explicit clearWixLoyaltyClaimCache() forces a fresh fetch
+    clearWixLoyaltyClaimCache();
+    const afterClear = await requestWixLoyaltyPricingClaim(BASE_INPUT, 'tok', 'Fallback');
+    expect(afterClear?.token).toBe('signed.token.5');
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+
+    // 5. Advancing past the 5-minute TTL (LOYALTY_CLAIM_REUSE_MS) expires the entry
+    nowMs += LOYALTY_CLAIM_REUSE_MS;
+    const afterTtl = await requestWixLoyaltyPricingClaim(BASE_INPUT, 'tok', 'Fallback');
+    expect(afterTtl?.token).toBe('signed.token.6');
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+  });
+
+  it('does not cache HTTP errors, network rejections, or { applied: false } responses', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ error: 'temporary' }, 503))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(jsonResponse({ applied: false }))
+      .mockResolvedValueOnce(
+        jsonResponse({ applied: true, fieldId: CLAIM_FIELD_ID, token: 'recovered.token', discountIls: 150 })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(requestWixLoyaltyPricingClaim(BASE_INPUT, 'tok', 'Fallback msg')).rejects.toThrow('Fallback msg');
+    await expect(requestWixLoyaltyPricingClaim(BASE_INPUT, 'tok', 'Fallback msg')).rejects.toThrow('offline');
+    await expect(requestWixLoyaltyPricingClaim(BASE_INPUT, 'tok', 'Fallback msg')).resolves.toBeNull();
+
+    // Subsequent call after errors and { applied: false } still hits fetch and caches the valid result
+    const ok = await requestWixLoyaltyPricingClaim(BASE_INPUT, 'tok', 'Fallback msg');
+    expect(ok).toEqual({ fieldId: CLAIM_FIELD_ID, token: 'recovered.token', discountIls: 150 });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    // Now the valid result IS cached
+    const cached = await requestWixLoyaltyPricingClaim(BASE_INPUT, 'tok', 'Fallback msg');
+    expect(cached).toEqual(ok);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 });

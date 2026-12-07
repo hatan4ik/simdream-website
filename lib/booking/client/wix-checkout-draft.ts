@@ -58,6 +58,8 @@ export interface WixCheckoutDraftInputs {
   birthdayDiscountApplied?: boolean;
   /** Invalidates an existing unpaid cart if Crew Club Flight Credits redemption changes. */
   loyaltyRedeemIls?: number;
+  /** Invalidates an existing unpaid cart if Crew Club cockpit upgrade selection changes. */
+  loyaltyUpgradeId?: string;
   addonIds?: readonly string[];
   requestedRouteId?: string;
   selectedAdventureId?: string;
@@ -79,6 +81,7 @@ export function buildWixCheckoutDraftKey(inputs: WixCheckoutDraftInputs): string
     inputs.birthdayValue,
     inputs.birthdayDiscountApplied ? '1' : '0',
     String(inputs.loyaltyRedeemIls ?? 0),
+    inputs.loyaltyUpgradeId ?? '',
     (inputs.addonIds ?? []).toSorted().join(','),
     inputs.requestedRouteId ?? '',
     inputs.selectedAdventureId ?? '',

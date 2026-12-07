@@ -99,6 +99,16 @@ async function checkApiSecurityMatrix(base, apiRequest, logResult) {
     settleStatus === 401 || settleStatus === 503,
     `HTTP ${settleStatus}`
   );
+
+  await sleep(PAUSE_MS);
+  const healthRes = await with429Retry(() => apiRequest.get(`${base}/api/wix/loyalty/health`));
+  const healthStatus = healthRes.status();
+  logResult(
+    'loyalty-api',
+    'GET /api/wix/loyalty/health (unauthenticated 401|503)',
+    healthStatus === 401 || healthStatus === 503,
+    `HTTP ${healthStatus}`
+  );
 }
 
 async function checkPublicPlacementAndLegal(base, browser, logResult) {
@@ -214,6 +224,41 @@ async function checkAuthenticatedMemberSmoke(base, apiRequest, logResult) {
   }
 }
 
+async function checkLiveBackendHealthProbe(base, apiRequest, logResult) {
+  const cronSecret = process.env.WIX_LOYALTY_CRON_SECRET?.trim();
+  if (!cronSecret) {
+    console.log('INFO  [loyalty-health] Skipping live Wix backend scope probe (WIX_LOYALTY_CRON_SECRET not set).');
+    return;
+  }
+
+  await sleep(PAUSE_MS);
+  const res = await with429Retry(() =>
+    apiRequest.get(`${base}/api/wix/loyalty/health`, {
+      headers: { Authorization: `Bearer ${cronSecret}` },
+    })
+  );
+  const raw = await res.text();
+  let body = null;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    body = null;
+  }
+  const clean = !SECRET_LEAK_RE.test(raw) && !raw.includes(cronSecret);
+  const probesSummary =
+    body && typeof body.probes === 'object' && body.probes
+      ? Object.entries(body.probes)
+          .map(([k, v]) => `${k}=${v?.ok ? 'ok' : `fail(${v?.status ?? 'err'})`}`)
+          .join(', ')
+      : 'no-probes';
+  logResult(
+    'loyalty-health',
+    'GET /api/wix/loyalty/health (live Wix backend scope & program probe)',
+    res.status() === 200 && body?.ok === true && clean,
+    `HTTP ${res.status()}, ok=${String(body?.ok)}, clean=${clean} [${probesSummary}]`
+  );
+}
+
 export async function runLoyaltyStagingSuite(browser, { baseUrl, record } = {}) {
   const base = resolveStagingBaseUrl(baseUrl).replace(/\/$/, '');
   const results = [];
@@ -229,6 +274,7 @@ export async function runLoyaltyStagingSuite(browser, { baseUrl, record } = {}) 
     await checkApiSecurityMatrix(base, apiContext.request, logResult);
     await checkPublicPlacementAndLegal(base, browser, logResult);
     await checkAuthenticatedMemberSmoke(base, apiContext.request, logResult);
+    await checkLiveBackendHealthProbe(base, apiContext.request, logResult);
   } finally {
     await apiContext.close();
   }

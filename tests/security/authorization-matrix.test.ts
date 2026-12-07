@@ -12,7 +12,7 @@ import {
   type Identity,
 } from './security-helpers';
 
-type Policy = 'public' | 'public-same-origin' | 'member';
+type Policy = 'public' | 'public-same-origin' | 'member' | 'cron';
 type RouteName = keyof TestApp['routes'];
 type Method = 'GET' | 'POST';
 
@@ -24,11 +24,23 @@ interface RouteCase {
   allowedStatus: number;
   path: string;
   body?: unknown;
+  env?: Record<string, string>;
 }
+
+const TEST_CRON_SECRET = 'test-cron-secret-0000000000000000';
 
 const ROUTES: RouteCase[] = [
   { label: 'GET /api/loyalty/account', route: 'loyaltyAccount', method: 'GET', policy: 'member', allowedStatus: 200, path: '/api/loyalty/account' },
   { label: 'GET /api/loyalty/referral', route: 'loyaltyReferral', method: 'GET', policy: 'member', allowedStatus: 200, path: '/api/loyalty/referral' },
+  {
+    label: 'GET /api/wix/loyalty/health',
+    route: 'wixLoyaltyHealth',
+    method: 'GET',
+    policy: 'cron',
+    allowedStatus: 200,
+    path: '/api/wix/loyalty/health',
+    env: { WIX_LOYALTY_CRON_SECRET: TEST_CRON_SECRET },
+  },
   { label: 'GET /api/my-bookings', route: 'myBookings', method: 'GET', policy: 'member', allowedStatus: 200, path: '/api/my-bookings' },
   { label: 'GET /api/packages', route: 'packages', method: 'GET', policy: 'public', allowedStatus: 200, path: '/api/packages' },
   { label: 'GET /api/reviews', route: 'reviews', method: 'GET', policy: 'public', allowedStatus: 200, path: '/api/reviews' },
@@ -77,6 +89,8 @@ function expectedOutcome(route: RouteCase, identity: Identity): Outcome {
     case 'member':
       if (identity === 'verified member') return { allowed: true };
       return { allowed: false, status: identity === 'unverified member' ? 403 : 401 };
+    case 'cron':
+      return { allowed: false, status: 401 };
   }
 }
 
@@ -91,7 +105,7 @@ const MATRIX = ROUTES.flatMap((route) =>
 describe('authorization matrix (route x method x identity)', () => {
   it.each(MATRIX)('$label as $identity', async ({ route, identity, outcome }) => {
     vi.doMock('@/lib/wix/member-bookings', () => ({ listWixMemberBookings: vi.fn().mockResolvedValue([]) }));
-    const app = await loadApp({ members: MEMBERS });
+    const app = await loadApp({ members: MEMBERS, ...(route.env ? { env: route.env } : {}) });
     const mod = (await app.routes[route.route]()) as Record<string, (req: Request) => Promise<Response>>;
     const response = await readRaw(
       await mod[route.method](apiRequest(route.path, { method: route.method, body: route.body, headers: IDENTITY_HEADERS[identity] }))

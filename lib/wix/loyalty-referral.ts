@@ -16,6 +16,7 @@ import { packageIdForWixService } from './catalog';
 import { issueWingmanReferrerGiftCard, queryWixGiftCardsSince, WixGiftCardIssueError } from './gift-card-issuer';
 import { getWixLoyaltyAccountByContactId, resolveMemberCrewClubSnapshot, type WixLoyaltyTransaction } from './loyalty';
 import { getWixLoyaltyReferralSecret } from './loyalty-config';
+import { sendWingmanGiftCardEmail } from './loyalty-referral-email';
 import { issueWingmanReferralCode, verifyWingmanReferralCode } from './loyalty-referral-token';
 import {
   callManagedWixReferralApi,
@@ -58,6 +59,7 @@ export interface MemberWingmanReferralStatus {
   unlocked: boolean;
   referralCode: string | null;
   annualRewardedCount: number;
+  pendingCount: number;
   annualCap: number;
   friendDiscountIls: number;
   referrerGiftCardIls: number;
@@ -113,11 +115,59 @@ export async function getMemberWingmanReferralStatus(input: {
   now?: Date;
 }): Promise<MemberWingmanReferralStatus> {
   const now = input.now ?? new Date();
+  const currentYear = now.getUTCFullYear();
   const snapshot = await resolveMemberCrewClubSnapshot({ id: input.memberId, contactId: input.contactId }, now);
   const unlocked = snapshot.qualifyingFlights24m >= 1 || snapshot.totalEarnedIls > 0;
-  const annualRewardedCount = countAnnualWingmanTransactions(snapshot.recentTransactions, now.getUTCFullYear());
+  const txAnnualCount = countAnnualWingmanTransactions(snapshot.recentTransactions, currentYear);
   const secret = getWixLoyaltyReferralSecret();
   const trimmedContactId = input.contactId?.trim();
+
+  let annualRewardedCount = txAnnualCount;
+  let pendingCount = 0;
+
+  if (unlocked && trimmedContactId) {
+    const yearStartIso = new Date(Date.UTC(currentYear, 0, 1)).toISOString();
+    const [existingCards, orders] = await Promise.all([
+      queryWixGiftCardsSince(yearStartIso).catch(() => []),
+      searchPaidWixOrders(upstreamError).catch(() => []),
+    ]);
+
+    const issuedOrderIds = new Set<string>();
+    const targetContactLower = trimmedContactId.toLowerCase();
+    let gcAnnualCount = 0;
+    for (const card of existingCards) {
+      const msg = card.personalizedMessage ?? '';
+      const orderMatch = WINGMAN_GC_ORDER_TAG_RE.exec(msg);
+      if (orderMatch?.[1]) issuedOrderIds.add(orderMatch[1]);
+      const refMatch = WINGMAN_GC_REF_TAG_RE.exec(msg);
+      if (refMatch?.[1]?.toLowerCase() === targetContactLower) gcAnnualCount += 1;
+    }
+    annualRewardedCount = Math.max(txAnnualCount, gcAnnualCount);
+
+    const seenPendingOrderIds = new Set<string>();
+    for (const order of orders) {
+      const orderId = (order.id ?? order._id ?? '').trim();
+      const status = order.status?.trim().toUpperCase();
+      const paymentStatus = order.paymentStatus?.trim().toUpperCase();
+      const ineligibleStatus =
+        status === 'CANCELED' || status === 'CANCELLED' || status === 'REFUNDED' || paymentStatus !== 'PAID';
+      if (
+        !orderId ||
+        ineligibleStatus ||
+        seenPendingOrderIds.has(orderId) ||
+        extractReferrerContactId(order) !== trimmedContactId ||
+        order.buyerInfo?.contactId?.trim() === trimmedContactId ||
+        !meetsMinFlightDuration(order) ||
+        issuedOrderIds.has(orderId) ||
+        snapshot.recentTransactions.some((tx) => tx.description.includes(`[wingman-gc:${orderId}]`))
+      ) {
+        continue;
+      }
+      seenPendingOrderIds.add(orderId);
+      pendingCount += 1;
+    }
+  }
+
   const referralCode =
     unlocked && trimmedContactId && secret
       ? await issueWingmanReferralCode({ contactId: trimmedContactId, memberId: input.memberId, secret })
@@ -126,6 +176,7 @@ export async function getMemberWingmanReferralStatus(input: {
     unlocked,
     referralCode,
     annualRewardedCount,
+    pendingCount,
     annualCap: WINGMAN_ANNUAL_CAP,
     friendDiscountIls: WINGMAN_FRIEND_PROMO_ILS,
     referrerGiftCardIls: WINGMAN_REFERRER_GIFTCARD_ILS,
@@ -314,6 +365,15 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
       });
       issuedOrderIds.add(orderId);
       annualGcCount.set(referrerContactId, effectiveAnnual + 1);
+      if (referrerContact?.primaryEmail) {
+        await sendWingmanGiftCardEmail({
+          recipientEmail: referrerContact.primaryEmail,
+          ...(referrerContact.fullName ? { recipientName: referrerContact.fullName } : {}),
+          code: minted.code,
+          amountIls: minted.amountIls,
+          friendOrderId: orderId,
+        }).catch(() => false);
+      }
       issued.push({ orderId, referrerContactId, ...minted });
     } catch (error) {
       if (error instanceof WixGiftCardIssueError) {

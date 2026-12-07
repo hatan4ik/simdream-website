@@ -21,6 +21,7 @@ interface UseWixCheckoutDraftArgs {
   birthdayValue: string;
   birthdayDiscountApplied?: boolean;
   loyaltyRedeemIls?: number;
+  loyaltyUpgradeId?: string;
   addonIds?: readonly string[];
   requestedRouteId?: string;
   selectedAdventureId?: string;
@@ -47,6 +48,7 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
     birthdayValue,
     birthdayDiscountApplied,
     loyaltyRedeemIls,
+    loyaltyUpgradeId,
     addonIds,
     requestedRouteId,
     selectedAdventureId,
@@ -67,6 +69,7 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
     birthdayValue,
     birthdayDiscountApplied,
     loyaltyRedeemIls,
+    loyaltyUpgradeId,
     addonIds,
     requestedRouteId,
     selectedAdventureId,

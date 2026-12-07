@@ -1,0 +1,79 @@
+name: Crew Club loyalty maintenance
+
+on:
+  schedule:
+    - cron: '23 */6 * * *' # Every 6 hours off the hour (00:23, 06:23, 12:23, 18:23 UTC)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: crew-club-loyalty-maintenance
+  cancel-in-progress: false
+
+jobs:
+  settle-and-check:
+    name: Settle Wingman referrals and check Wix loyalty health
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    env:
+      WIX_STAGING_URL: https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com
+    steps:
+      - name: Verify WIX_LOYALTY_CRON_SECRET is configured
+        id: check_secret
+        env:
+          WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WIX_LOYALTY_CRON_SECRET}" ]; then
+            echo "::notice::WIX_LOYALTY_CRON_SECRET is not set in GitHub Actions secrets; skipping scheduled Crew Club maintenance."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Run 24h post-flight Wingman referral settlement
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          status="$(curl -sS -o /tmp/settle.json -w '%{http_code}' \
+            -X POST "${WIX_STAGING_URL}/api/wix/loyalty/referrals/settle" \
+            -H "Authorization: Bearer ${WIX_LOYALTY_CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            -d '{}')"
+          echo "### Wingman Referral Settlement" >> "$GITHUB_STEP_SUMMARY"
+          echo "- HTTP status: \`${status}\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${status}" -eq 200 ]; then
+            inspected="$(jq -r '.inspectedCount // 0' /tmp/settle.json)"
+            issued="$(jq -r '.issuedCount // 0' /tmp/settle.json)"
+            skipped="$(jq -r '.skippedCount // 0' /tmp/settle.json)"
+            echo "- Inspected: \`${inspected}\`, Issued: \`${issued}\`, Skipped: \`${skipped}\`" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::Wingman referral settlement returned HTTP ${status}"
+            exit 1
+          fi
+
+      - name: Check live Wix loyalty backend health
+        if: steps.check_secret.outputs.configured == 'true'
+        env:
+          WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          status="$(curl -sS -o /tmp/health.json -w '%{http_code}' \
+            "${WIX_STAGING_URL}/api/wix/loyalty/health" \
+            -H "Authorization: Bearer ${WIX_LOYALTY_CRON_SECRET}")"
+          echo "### Wix Loyalty Backend Health" >> "$GITHUB_STEP_SUMMARY"
+          echo "- HTTP status: \`${status}\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${status}" -ne 200 ]; then
+            echo "::error::Wix loyalty health endpoint returned HTTP ${status}"
+            exit 1
+          fi
+          overall_ok="$(jq -r '.ok // false' /tmp/health.json)"
+          echo "- Overall ready: \`${overall_ok}\`" >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.probes | to_entries[] | "- \(.key): ok=\(.value.ok) status=\(.value.status // "err") \(.value.detail // "")"' /tmp/health.json >> "$GITHUB_STEP_SUMMARY"
+          if [ "${overall_ok}" != "true" ]; then
+            echo "::warning::One or more Wix loyalty backend probes reported ok=false; inspect the step summary."
+          fi

@@ -60,6 +60,7 @@ function BookContent() {
     paidDurationMinutes: upgradePromo?.isPromoActive ? upgradePromo.effectiveDurationMinutes : activePackage.durationMinutes,
     isNoiseFreeBooking,
     hasCouponApplied,
+    selectedAddonIds: selectedAddons,
   });
   const { wixDraft, voucher, manifest, displayManifest, displayTotalAmount } = useBookingPricing({
     manifestInput,

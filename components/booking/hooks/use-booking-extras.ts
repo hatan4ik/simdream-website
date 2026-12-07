@@ -28,6 +28,8 @@ interface UseBookingExtrasArgs {
   isNoiseFreeBooking?: boolean;
   /** True while a Wix coupon is active on the cart draft (No Double Discounts). */
   hasCouponApplied?: boolean;
+  /** Currently selected mission add-on IDs for Crew Club Burn Path #3 upgrade binding. */
+  selectedAddonIds?: readonly string[];
 }
 
 /**
@@ -61,6 +63,7 @@ export function useBookingExtras(args: UseBookingExtrasArgs) {
     birthdayDiscountApplied: birthday.discountIls > 0,
     hasCouponApplied: args.hasCouponApplied ?? false,
     isNoiseFreeBooking: args.isNoiseFreeBooking ?? false,
+    selectedAddonIds: args.selectedAddonIds,
   });
   const consent = useBookingConsent();
 

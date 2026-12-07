@@ -17,6 +17,7 @@ export const CREW_CLUB_PHASE2_COPY_FR: CrewClubPhase2Copy = {
     copyLinkCta: 'Copier le lien',
     copiedLabel: 'Copié',
     annualCapLabel: 'Parrainages récompensés cette année : {used} / {cap}',
+    pendingLabel: '{count} parrainage(s) en attente · ₪{amount} après le vol',
     friendGetsLabel: 'Votre ami reçoit (code promo 60m+)',
     youGetLabel: 'Vous recevez (carte cadeau 24h après le vol)',
   },
@@ -49,5 +50,12 @@ export const CREW_CLUB_PHASE2_COPY_FR: CrewClubPhase2Copy = {
     moduleLabel: 'Module Cold & Dark / X-Wind/IFR (₪140 → ₪200 · dim.–mar. 10:00–18:00)',
     offPeakOnlyHint:
       'Choisissez un créneau dim.–mar. 10:00–18:00 pour débloquer l’extension +30m et les modules cockpit.',
+  },
+  ledger: {
+    title: 'Activité récente des Flight Credits',
+    empty: 'Aucune opération Flight Credits pour le moment — vos vols éligibles effectués apparaîtront ici.',
+    typeEarn: 'Cumulés',
+    typeRedeem: 'Utilisés',
+    typeAdjust: 'Ajustement',
   },
 };

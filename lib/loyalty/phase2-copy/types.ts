@@ -14,6 +14,7 @@ export interface CrewClubReferralDashboardCopy {
   copyLinkCta: string;
   copiedLabel: string;
   annualCapLabel: string;
+  pendingLabel: string;
   friendGetsLabel: string;
   youGetLabel: string;
 }
@@ -45,9 +46,18 @@ export interface CrewClubBookingUpgradesCopy {
   offPeakOnlyHint: string;
 }
 
+export interface CrewClubLedgerCopy {
+  title: string;
+  empty: string;
+  typeEarn: string;
+  typeRedeem: string;
+  typeAdjust: string;
+}
+
 export interface CrewClubPhase2Copy {
   perks: CrewClubPerksCopy;
   referralDashboard: CrewClubReferralDashboardCopy;
   referralClaim: CrewClubReferralClaimCopy;
   bookingUpgrades: CrewClubBookingUpgradesCopy;
+  ledger: CrewClubLedgerCopy;
 }

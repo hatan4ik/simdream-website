@@ -94,6 +94,8 @@ export {
   type WixBirthdayClaimRequestInput,
 } from './wix-birthday-claim';
 export {
+  clearWixLoyaltyClaimCache,
+  LOYALTY_CLAIM_REUSE_MS,
   requestWixLoyaltyPricingClaim,
   type WixLoyaltyClaimRequestInput,
   type WixLoyaltyPricingClaimResult,

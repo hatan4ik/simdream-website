@@ -385,6 +385,34 @@ describe('Wix checkout draft', () => {
     expect(buildWixCheckoutDraftKey({ ...inputs, slotId: undefined })).toContain('\u001f\u001f');
   });
 
+  it('produces distinct draft keys when loyaltyUpgradeId changes even with identical loyaltyRedeemIls', () => {
+    const baseZero = buildWixCheckoutDraftKey({ ...inputs, loyaltyRedeemIls: 0 });
+    const jumpseatZero = buildWixCheckoutDraftKey({
+      ...inputs,
+      loyaltyRedeemIls: 0,
+      loyaltyUpgradeId: 'extra_jumpseat',
+    });
+    const moduleZero = buildWixCheckoutDraftKey({
+      ...inputs,
+      loyaltyRedeemIls: 0,
+      loyaltyUpgradeId: 'offpeak_module',
+    });
+    const plus30Zero = buildWixCheckoutDraftKey({
+      ...inputs,
+      loyaltyRedeemIls: 0,
+      loyaltyUpgradeId: 'offpeak_plus_30m',
+    });
+
+    expect(new Set([baseZero, jumpseatZero, moduleZero, plus30Zero]).size).toBe(4);
+    expect(
+      buildWixCheckoutDraftKey({ ...inputs, loyaltyRedeemIls: 100, loyaltyUpgradeId: 'extra_jumpseat' })
+    ).not.toBe(
+      buildWixCheckoutDraftKey({ ...inputs, loyaltyRedeemIls: 100, loyaltyUpgradeId: 'offpeak_module' })
+    );
+    expect(buildWixCheckoutDraftKey({ ...inputs, loyaltyRedeemIls: 100 })).not.toBe(baseZero);
+    expect(buildWixCheckoutDraftKey(inputs)).toBe(baseZero);
+  });
+
   it('formats mission notes and cart notes with selected add-ons and requested route', () => {
     const route = { id: 'route-test', airports: [{ icao: 'LLBG' }, { icao: 'LOWI' }, { icao: 'LSZH' }] };
     expect(buildWixMissionNotes('  Window seat ', ['addon-cold-dark'], route)).toBe(

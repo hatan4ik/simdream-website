@@ -37,6 +37,7 @@ interface UseBookingPricingArgs {
   /** Optional Crew Club Flight Credits offset (0 when disabled or not applied). */
   loyalty?: {
     discountIls: number;
+    selectedUpgradeId?: string | null;
     createWixLoyaltyPricingClaim: (pilot: WixBirthdayClaimPilot) => Promise<{ fieldId: string; token: string } | null>;
   };
   copy: (typeof translations)['en']['booking'];
@@ -86,6 +87,7 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
     birthdayValue: birthday.value,
     birthdayDiscountApplied: birthday.discountIls > 0,
     loyaltyRedeemIls: loyaltyDiscountIls,
+    loyaltyUpgradeId: loyalty?.selectedUpgradeId ?? undefined,
     addonIds: wixPaidAddonIds,
     requestedRouteId: activeRequestedRoute?.id,
     selectedAdventureId: activeAdventure?.id,

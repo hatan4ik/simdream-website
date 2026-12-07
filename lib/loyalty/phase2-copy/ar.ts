@@ -17,6 +17,7 @@ export const CREW_CLUB_PHASE2_COPY_AR: CrewClubPhase2Copy = {
     copyLinkCta: 'نسخ رابط الدعوة',
     copiedLabel: 'تم النسخ',
     annualCapLabel: 'الإحالات المكافَأة هذا العام: {used} / {cap}',
+    pendingLabel: '{count} إحالات قيد الانتظار · ₪{amount} بانتظار إتمام الرحلة',
     friendGetsLabel: 'يحصل صديقك على (رمز خصم لرحلة 60m+)',
     youGetLabel: 'تحصل أنت على (بطاقة هدية بعد 24 ساعة من الرحلة)',
   },
@@ -49,5 +50,12 @@ export const CREW_CLUB_PHASE2_COPY_AR: CrewClubPhase2Copy = {
     moduleLabel: 'وحدة Cold & Dark أو X-Wind/IFR (₪140 → ₪200 · الأحد–الثلاثاء 10:00–18:00)',
     offPeakOnlyHint:
       'اختر موعداً من الأحد إلى الثلاثاء 10:00–18:00 لفتح ترقية +30m ووحدات القمرة.',
+  },
+  ledger: {
+    title: 'النشاط الأخير لرصيد الطيران',
+    empty: 'لا توجد معاملات لرصيد الطيران بعد — ستظهر هنا الرحلات المؤهلة المكتملة.',
+    typeEarn: 'مكتسب',
+    typeRedeem: 'مستخدم',
+    typeAdjust: 'تعديل',
   },
 };
