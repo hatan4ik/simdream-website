@@ -14,7 +14,9 @@ const FEED = {
   overallRating: 5,
   totalReviewsCount: 422,
   directReviewsUrl: 'https://search.google.com/local/reviews?placeid=test',
-  reviews: [1, 2, 3].map((number) => ({
+  hasMore: true,
+  nextPage: 2,
+  reviews: [1, 2, 3, 4, 5, 6].map((number) => ({
     id: `review-${number}`,
     author: `Reviewer ${number}`,
     rating: number === 3 ? 4 : 5,

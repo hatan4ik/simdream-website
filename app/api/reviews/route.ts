@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getCachedGoogleReviews } from '@/lib/reviews/google-reviews-cache';
+import { getCachedGoogleReviews, parseReviewsPage } from '@/lib/reviews/google-reviews-cache';
 import { isReviewLanguage } from '@/lib/reviews/review-language';
 
 export const revalidate = 60; // Shared freshness: the data refreshes twice a day (06:00 and 17:00 Israel time).
@@ -7,13 +7,15 @@ export const revalidate = 60; // Shared freshness: the data refreshes twice a da
 /**
  * `?language=` selects the language Google translated the review texts into; it is part of the URL,
  * not a header, so the shared cache keeps one entry per language. `lang` is kept as a legacy alias.
+ * `?page=` (1-based, bounded) paginates full Google Business Profile reviews when configured.
  * `getCachedGoogleReviews` reads Google at most once per isolate per 06:00/17:00 Israel window.
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const requested = searchParams.get('language') ?? searchParams.get('lang');
   const language = isReviewLanguage(requested) ? requested : 'en';
-  const data = await getCachedGoogleReviews(language);
+  const page = parseReviewsPage(searchParams.get('page'));
+  const data = await getCachedGoogleReviews(language, page);
   const cacheControl =
     data.totalReviewsCount > 0
       ? 'public, s-maxage=1800, stale-while-revalidate=3600'

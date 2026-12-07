@@ -5,7 +5,7 @@ import { ChevronDown, ExternalLink, Star, X } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/translations';
 import { reviewDirection } from '@/lib/reviews/review-language';
-import { useGoogleReviews, type LiveGoogleReviewsSnapshot } from '@/lib/reviews/use-google-reviews';
+import { useGoogleReviewsFeed, type LiveGoogleReviewsSnapshot } from '@/lib/reviews/use-google-reviews';
 import { displayedReviewText, ReviewMeta } from '@/components/reviews/ReviewMeta';
 import { IntlText } from '@/components/ui/IntlText';
 import { LanguageSelector } from './LanguageSelector';
@@ -82,11 +82,15 @@ function localeFor(language: Language): string {
 export function LiveMetarBar() {
   const { language } = useLanguage();
   const copy = REVIEWS_BAR_COPY[language];
-  const snapshot = useGoogleReviews();
+  const { snapshot, loadingMore, loadMore } = useGoogleReviewsFeed();
   const [isOpen, setIsOpen] = useState(false);
   const [originals, setOriginals] = useState<Record<string, boolean>>({});
   const reviewsPanelId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const loadMoreSentinelRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef(loadMore);
+  loadMoreRef.current = loadMore;
   const reviews = snapshot.reviews;
   // All available Google reviews, presented in a scrollable panel.
   const dropdownReviews = reviews;
@@ -103,6 +107,23 @@ export function LiveMetarBar() {
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !snapshot.hasMore || loadingMore || typeof IntersectionObserver === 'undefined') return;
+    const root = scrollContainerRef.current;
+    const sentinel = loadMoreSentinelRef.current;
+    if (!root || !sentinel) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          loadMoreRef.current();
+        }
+      },
+      { root, rootMargin: '160px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [isOpen, snapshot.hasMore, snapshot.nextPage, loadingMore]);
 
   return (
     <aside
@@ -162,7 +183,10 @@ export function LiveMetarBar() {
               aria-label={copy.heading}
               className="absolute inset-x-0 top-full z-10 border-b border-slate-700 bg-slate-950 shadow-2xl sm:inset-x-auto sm:start-0 sm:w-[min(32rem,calc(100vw-2rem))] sm:rounded-b-2xl sm:border sm:border-t-0"
             >
-              <div className="max-h-[min(70svh,34rem)] overflow-y-auto overscroll-contain px-3 py-3 sm:px-4 sm:py-4">
+              <div
+                ref={scrollContainerRef}
+                className="max-h-[min(70svh,34rem)] overflow-y-auto overscroll-contain px-3 py-3 sm:px-4 sm:py-4"
+              >
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold text-white">{copy.heading}</h2>
@@ -220,6 +244,20 @@ export function LiveMetarBar() {
                     );
                   })}
                 </ol>
+
+                {snapshot.hasMore ? (
+                  <div ref={loadMoreSentinelRef} className="mt-3 flex justify-center">
+                    <button
+                      type="button"
+                      data-google-reviews-load-more
+                      disabled={loadingMore}
+                      onClick={loadMore}
+                      className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-sky-300 transition-colors hover:bg-slate-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-wait disabled:opacity-70 touch-manipulation"
+                    >
+                      {loadingMore ? copy.loadingMore : copy.loadMore}
+                    </button>
+                  </div>
+                ) : null}
 
                 <a
                   href={snapshot.directReviewsUrl}

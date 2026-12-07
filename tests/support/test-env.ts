@@ -32,7 +32,13 @@ export const SANDBOX_ENV: Record<string, string> = {
   STRIPE_SECRET_KEY: '',
   STRIPE_WEBHOOK_SECRET: '',
   SENDGRID_API_KEY: '',
+  GOOGLE_BUSINESS_PROFILE_CLIENT_ID: '',
+  GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET: '',
+  GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN: '',
+  GOOGLE_BUSINESS_PROFILE_ACCOUNT_ID: '',
+  GOOGLE_BUSINESS_PROFILE_LOCATION_ID: '',
   GOOGLE_PLACES_API_KEY: '',
+  GOOGLE_TRANSLATE_API_KEY: '',
   REVIEWS_REFRESH_TOKEN: '',
   // Tests must never use a developer's Wix client or turn a browser journey into
   // a live Wix Bookings checkout. Individual integration tests opt in explicitly.

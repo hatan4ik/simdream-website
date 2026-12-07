@@ -45,9 +45,12 @@ interface CloudTranslationResponse {
   error?: { status?: string; message?: string };
 }
 
+/** Cloud Translation Basic v2 allows at most 128 segments per POST; 50 matches one GBP page with generous headroom. */
+export const MAX_TRANSLATE_SEGMENTS_PER_REQUEST = 50;
+
 /**
- * Translates `texts` into `target` in one request (Google detects each segment's language and
- * reports it). Throws `ReviewTranslationError` with Google's status text, never the key.
+ * Translates `texts` into `target` in chunks of up to 50 segments (Google detects each segment's
+ * language and reports it). Throws `ReviewTranslationError` with Google's status text, never the key.
  */
 export async function translateTexts({
   key,
@@ -63,25 +66,43 @@ export async function translateTexts({
   if (texts.length === 0) return [];
   const url = new URL(CLOUD_TRANSLATION_URL);
   url.searchParams.set('key', key);
-  const response = await fetchImpl(url.toString(), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ q: texts, target, format: 'text' }),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
-  });
-  const payload = (await response.json().catch(() => ({}))) as CloudTranslationResponse;
-  if (!response.ok) {
-    throw new ReviewTranslationError(
-      `Cloud Translation returned ${response.status}${payload.error?.status ? ` ${payload.error.status}` : ''}${payload.error?.message ? `: ${payload.error.message}` : ''}.`
-    );
+  const endpoint = url.toString();
+
+  const output: Translation[] = [];
+  for (let offset = 0; offset < texts.length; offset += MAX_TRANSLATE_SEGMENTS_PER_REQUEST) {
+    const chunk = texts.slice(offset, offset + MAX_TRANSLATE_SEGMENTS_PER_REQUEST);
+    let response: Response;
+    try {
+      response = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: chunk, target, format: 'text' }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
+      });
+    } catch {
+      // Never propagate raw fetch errors: some runtimes include the full request URL with `?key=...`.
+      throw new ReviewTranslationError('Cloud Translation request failed.');
+    }
+    const payload = (await response.json().catch(() => ({}))) as CloudTranslationResponse;
+    if (!response.ok) {
+      throw new ReviewTranslationError(
+        `Cloud Translation returned ${response.status}${payload.error?.status ? ` ${payload.error.status}` : ''}${payload.error?.message ? `: ${payload.error.message}` : ''}.`
+      );
+    }
+    const translations = payload.data?.translations;
+    if (!Array.isArray(translations) || translations.length !== chunk.length) {
+      throw new ReviewTranslationError(
+        `Cloud Translation answered ${translations?.length ?? 0} translation(s) for ${chunk.length} text(s).`
+      );
+    }
+    for (let index = 0; index < translations.length; index += 1) {
+      const entry = translations[index];
+      output.push({
+        text: typeof entry.translatedText === 'string' && entry.translatedText.trim() ? entry.translatedText.trim() : chunk[index],
+        detectedLanguage: reviewLanguageFromGoogle(entry.detectedSourceLanguage),
+      });
+    }
   }
-  const translations = payload.data?.translations;
-  if (!Array.isArray(translations) || translations.length !== texts.length) {
-    throw new ReviewTranslationError(`Cloud Translation answered ${translations?.length ?? 0} translation(s) for ${texts.length} text(s).`);
-  }
-  return translations.map((entry, index) => ({
-    text: typeof entry.translatedText === 'string' && entry.translatedText.trim() ? entry.translatedText.trim() : texts[index],
-    detectedLanguage: reviewLanguageFromGoogle(entry.detectedSourceLanguage),
-  }));
+  return output;
 }

@@ -26,4 +26,17 @@ describe('GET /api/reviews', () => {
     expect(expectContract(reviewsSnapshot, hebrew.body).language).toBe('he');
     expect(expectContract(reviewsSnapshot, fallback.body).language).toBe('en');
   });
+
+  it('accepts optional pagination query parameters safely and defaults invalid pages to 1', async () => {
+    const app = await loadApp();
+    const { GET } = await app.routes.reviews();
+
+    for (const query of ['?language=he&page=2', '?language=en&page=0', '?language=en&page=abc']) {
+      const response = await readJson(await GET(apiRequest(`/api/reviews${query}`)));
+      expect(response.status).toBe(200);
+      const snapshot = expectContract(reviewsSnapshot, response.body);
+      expect(snapshot.hasMore).toBe(false);
+      expect(snapshot.nextPage).toBeNull();
+    }
+  });
 });

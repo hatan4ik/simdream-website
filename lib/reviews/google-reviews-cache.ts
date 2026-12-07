@@ -1,13 +1,22 @@
 import 'server-only';
 
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS } from '@/lib/http/timeouts';
+import {
+  configuredBusinessProfileConfig,
+  fetchBusinessProfileReviewsPage,
+  resetBusinessProfileAuthForTests,
+  type GoogleBusinessProfileConfig,
+} from './google-business-profile-source';
 import {
   configuredPlacesKey,
   configuredTranslationKey,
   fetchNewestGoogleReviews,
   GoogleReviewsSourceError,
+  translateWrittenReviewsForLanguage,
   type GoogleReview,
   type StoredReviewsSnapshot,
+  type WrittenGoogleReview,
 } from './google-reviews-source';
 import type { ReviewLanguage } from './review-language';
 import { snapshotWindowId } from './snapshot-window';
@@ -16,10 +25,15 @@ export type { GoogleReview, StoredReviewsSnapshot } from './google-reviews-sourc
 
 /**
  * `GET /api/reviews` reads Google at most once per process per 06:00/17:00 Israel window
- * (`snapshotWindowId()`), serving the cached translation until the next boundary and guarding
+ * (`snapshotWindowId()`), serving cached translations until the next boundary and guarding
  * boundary refreshes with a short cooldown so concurrent visitors serve the previous window
  * without sharing cross-request Promises (prohibited in Cloudflare `workerd`).
- * shortcut: per-isolate window cache, upgrade to Wix Data/KV if multi-isolate Google Places quota matters.
+ *
+ * When Google Business Profile OAuth credentials are configured, reviews paginate cleanly
+ * (`?page=1..25`, 50 GBP reviews per page) with lazy per-(page, language) Cloud Translation
+ * caching so visitors can scroll through every review without timing out cold workers.
+ * Otherwise it falls back to legacy Place Details (`GOOGLE_PLACES_API_KEY`, newest 5 reviews).
+ * shortcut: per-isolate window cache, upgrade to Wix Data/KV if multi-isolate quota matters.
  */
 export interface GoogleReviewsSnapshot {
   /** When Google was last read for this snapshot. */
@@ -31,15 +45,57 @@ export interface GoogleReviewsSnapshot {
   totalReviewsCount: number;
   directReviewsUrl: string;
   reviews: GoogleReview[];
+  /** True when another page of older reviews can be requested via `?page=<nextPage>`. */
+  hasMore: boolean;
+  /** Next 1-based page number to request, or null when all available reviews have been served. */
+  nextPage: number | null;
+}
+
+/** Upper bound on paginated GBP pages per window (25 × 50 = 1,250 reviews). */
+export const MAX_REVIEWS_PAGES = 25;
+
+/** Cooldown after a live Google API or Translation error so outages do not hammer Google on every visitor request. */
+const LIVE_ERROR_RETRY_BACKOFF_MS = 5 * 60_000;
+/** Short stampede guard while a boundary refresh is in progress (serves previous window to concurrent callers). */
+const LIVE_INFLIGHT_COOLDOWN_MS = 15_000;
+/** Skip at most 3 consecutive star-only GBP pages when assembling one logical page of written reviews. */
+const MAX_EMPTY_GBP_SKIPS = 3;
+
+interface RawGbpPage {
+  written: WrittenGoogleReview[];
+  nextPageToken: string | null;
+}
+
+interface TranslatedGbpPage {
+  reviews: GoogleReview[];
+  translationsComplete: boolean;
+  translationFailure: string | null;
+  retryAfterMs: number;
+}
+
+interface GbpWindowState {
+  windowId: string;
+  fetchedAt: string;
+  overallRating: number;
+  totalReviewsCount: number;
+  rawPages: RawGbpPage[];
+  exhausted: boolean;
+  translatedPages: Map<string, TranslatedGbpPage>;
 }
 
 let liveWindow: { windowId: string; sealed: boolean; snapshot: StoredReviewsSnapshot } | null = null;
 let liveRetryAfterMs = 0;
 
-/** Cooldown after a live Google Places or Translation error so outages do not hammer Google on every visitor request. */
-const LIVE_ERROR_RETRY_BACKOFF_MS = 5 * 60_000;
-/** Short stampede guard while a boundary refresh is in progress (serves previous window to concurrent callers). */
-const LIVE_INFLIGHT_COOLDOWN_MS = 15_000;
+let gbpWindow: GbpWindowState | null = null;
+let gbpRetryAfterMs = 0;
+
+/** Parses an optional `?page=` query parameter into a bounded 1-based page number. */
+export function parseReviewsPage(raw: string | null | undefined): number {
+  if (!raw || !/^\d{1,3}$/.test(raw.trim())) return 1;
+  const parsed = Number.parseInt(raw.trim(), 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+  return Math.min(parsed, MAX_REVIEWS_PAGES);
+}
 
 function unavailableSnapshot(now: number, language: ReviewLanguage, reason: string): GoogleReviewsSnapshot {
   return {
@@ -50,10 +106,12 @@ function unavailableSnapshot(now: number, language: ReviewLanguage, reason: stri
     totalReviewsCount: 0,
     directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl,
     reviews: [],
+    hasMore: false,
+    nextPage: null,
   };
 }
 
-function toSnapshot(stored: StoredReviewsSnapshot, language: ReviewLanguage): GoogleReviewsSnapshot {
+function toPlacesSnapshot(stored: StoredReviewsSnapshot, language: ReviewLanguage, page: number): GoogleReviewsSnapshot {
   return {
     lastUpdated: stored.fetchedAt,
     source: stored.source,
@@ -61,11 +119,166 @@ function toSnapshot(stored: StoredReviewsSnapshot, language: ReviewLanguage): Go
     overallRating: stored.overallRating,
     totalReviewsCount: stored.totalReviewsCount,
     directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl,
-    reviews: stored.reviewsByLanguage[language] ?? [],
+    reviews: page === 1 ? (stored.reviewsByLanguage[language] ?? []) : [],
+    hasMore: false,
+    nextPage: null,
   };
 }
 
-async function liveWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | null> {
+function errorDetail(error: unknown): string {
+  if (error instanceof GoogleReviewsSourceError) return error.message;
+  return error instanceof Error ? error.name : 'unknown';
+}
+
+async function fetchNextNonEmptyGbpPage(
+  config: GoogleBusinessProfileConfig,
+  startToken: string | null,
+  nowMs: number,
+  deadlineMs: number
+): Promise<{ overallRating: number; totalReviewsCount: number; page: RawGbpPage }> {
+  let token = startToken;
+  let overallRating = 0;
+  let totalReviewsCount = 0;
+  for (let skip = 0; skip <= MAX_EMPTY_GBP_SKIPS; skip += 1) {
+    if (Date.now() > deadlineMs) {
+      throw new GoogleReviewsSourceError('Google Business Profile pagination exceeded time budget.');
+    }
+    const fetched = await fetchBusinessProfileReviewsPage({ config, pageToken: token, now: new Date(nowMs) });
+    if (fetched.overallRating > 0) overallRating = fetched.overallRating;
+    if (fetched.totalReviewsCount > 0) totalReviewsCount = fetched.totalReviewsCount;
+    token = fetched.nextPageToken;
+    if (fetched.written.length > 0 || !token) {
+      return { overallRating, totalReviewsCount, page: { written: fetched.written, nextPageToken: token } };
+    }
+  }
+  return { overallRating, totalReviewsCount, page: { written: [], nextPageToken: token } };
+}
+
+async function ensureGbpPage(
+  config: GoogleBusinessProfileConfig,
+  windowId: string,
+  targetPage: number,
+  nowMs: number
+): Promise<GbpWindowState | null> {
+  const sameWindow = gbpWindow?.windowId === windowId;
+  if (sameWindow && gbpWindow) {
+    if (targetPage <= gbpWindow.rawPages.length || gbpWindow.exhausted) return gbpWindow;
+    if (gbpRetryAfterMs > nowMs) return gbpWindow;
+  } else {
+    if (gbpRetryAfterMs > nowMs) return gbpWindow;
+    if (gbpWindow) gbpRetryAfterMs = nowMs + LIVE_INFLIGHT_COOLDOWN_MS;
+  }
+
+  const deadlineMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
+  const working: GbpWindowState = sameWindow && gbpWindow
+    ? gbpWindow
+    : {
+        windowId,
+        fetchedAt: new Date(nowMs).toISOString(),
+        overallRating: 0,
+        totalReviewsCount: 0,
+        rawPages: [],
+        exhausted: false,
+        translatedPages: new Map(),
+      };
+
+  try {
+    let nextIndex = working.rawPages.length;
+    while (nextIndex < targetPage && !working.exhausted) {
+      const prevToken = nextIndex === 0 ? null : working.rawPages[nextIndex - 1]?.nextPageToken ?? null;
+      if (nextIndex > 0 && !prevToken) {
+        working.exhausted = true;
+        break;
+      }
+      const { overallRating, totalReviewsCount, page } = await fetchNextNonEmptyGbpPage(config, prevToken, nowMs, deadlineMs);
+      if (overallRating > 0) working.overallRating = overallRating;
+      if (totalReviewsCount > 0) working.totalReviewsCount = totalReviewsCount;
+      working.rawPages[nextIndex] = page;
+      nextIndex += 1;
+      if (!page.nextPageToken || working.rawPages.length >= MAX_REVIEWS_PAGES) {
+        working.exhausted = true;
+      }
+    }
+    gbpWindow = working;
+    gbpRetryAfterMs = 0;
+    return gbpWindow;
+  } catch (error: unknown) {
+    gbpRetryAfterMs = nowMs + LIVE_ERROR_RETRY_BACKOFF_MS;
+    console.warn('Google Business Profile reviews read failed; serving previous window if any', errorDetail(error));
+    return sameWindow ? working : gbpWindow;
+  }
+}
+
+async function resolveGbpSnapshot(
+  config: GoogleBusinessProfileConfig,
+  language: ReviewLanguage,
+  page: number,
+  nowMs: number
+): Promise<GoogleReviewsSnapshot | null> {
+  const windowId = snapshotWindowId(new Date(nowMs));
+  const state = await ensureGbpPage(config, windowId, page, nowMs);
+  if (!state || state.rawPages.length === 0) return null;
+
+  const rawPage = state.rawPages[page - 1];
+  const hasMore = Boolean(
+    rawPage &&
+      page < MAX_REVIEWS_PAGES &&
+      (page < state.rawPages.length || rawPage.nextPageToken !== null)
+  );
+  const nextPage = hasMore ? page + 1 : null;
+
+  if (!rawPage) {
+    return {
+      lastUpdated: state.fetchedAt,
+      source: `Google Business Profile API (${state.windowId} Israel window)`,
+      language,
+      overallRating: state.overallRating,
+      totalReviewsCount: state.totalReviewsCount,
+      directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl,
+      reviews: [],
+      hasMore: false,
+      nextPage: null,
+    };
+  }
+
+  const cacheKey = `${page}:${language}`;
+  let entry = state.translatedPages.get(cacheKey);
+  if (!entry || (!entry.translationsComplete && entry.retryAfterMs <= nowMs)) {
+    const translationKey = configuredTranslationKey();
+    const translated = await translateWrittenReviewsForLanguage({
+      written: rawPage.written,
+      language,
+      translationKey,
+    });
+    entry = {
+      reviews: translated.reviews,
+      translationsComplete: !translationKey || translated.translationsComplete,
+      translationFailure: translated.translationFailure,
+      retryAfterMs: translated.translationsComplete ? 0 : nowMs + LIVE_ERROR_RETRY_BACKOFF_MS,
+    };
+    state.translatedPages.set(cacheKey, entry);
+  }
+
+  const translationNote = configuredTranslationKey()
+    ? entry.translationFailure
+      ? '; originals only, Cloud Translation unavailable'
+      : '; translations by Google Cloud Translation'
+    : '';
+
+  return {
+    lastUpdated: state.fetchedAt,
+    source: `Google Business Profile API (Location: ${config.locationId})${translationNote} (${state.windowId} Israel window)`,
+    language,
+    overallRating: state.overallRating,
+    totalReviewsCount: state.totalReviewsCount,
+    directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl,
+    reviews: entry.reviews,
+    hasMore,
+    nextPage,
+  };
+}
+
+async function livePlacesWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | null> {
   const key = configuredPlacesKey();
   if (!key) return null;
   const windowId = snapshotWindowId(new Date(now));
@@ -87,27 +300,33 @@ async function liveWindowSnapshot(now: number): Promise<StoredReviewsSnapshot | 
     return liveWindow.snapshot;
   } catch (error: unknown) {
     liveRetryAfterMs = now + LIVE_ERROR_RETRY_BACKOFF_MS;
-    const detail =
-      error instanceof GoogleReviewsSourceError
-        ? error.message
-        : error instanceof Error
-          ? error.name
-          : 'unknown';
-    console.warn('Google reviews window read failed; serving the previous window if any', detail);
+    console.warn('Google reviews window read failed; serving the previous window if any', errorDetail(error));
     return liveWindow?.snapshot ?? null;
   }
 }
 
 /**
- * Serves the cached newest-first Google reviews in the page language. Only with no Places key,
- * or when Google refuses the very first read, does it report zeros and no reviews, and the
- * browser then shows its labelled last-known rating instead. Never throws.
+ * Serves cached newest-first Google reviews in the page language. Uses Google Business Profile API
+ * (full paginated reviews) when configured, falling back to legacy Place Details (newest 5) when
+ * GBP is unset or unavailable on a cold start. Never throws.
  */
-export async function getCachedGoogleReviews(language: ReviewLanguage = 'en'): Promise<GoogleReviewsSnapshot> {
+export async function getCachedGoogleReviews(
+  language: ReviewLanguage = 'en',
+  page = 1
+): Promise<GoogleReviewsSnapshot> {
   const now = Date.now();
-  const live = await liveWindowSnapshot(now);
-  if (live) return toSnapshot(live, language);
-  if (!configuredPlacesKey()) {
+  const safePage = Number.isInteger(page) && page >= 1 ? Math.min(page, MAX_REVIEWS_PAGES) : 1;
+
+  const gbpConfig = configuredBusinessProfileConfig();
+  if (gbpConfig) {
+    const gbpSnapshot = await resolveGbpSnapshot(gbpConfig, language, safePage, now);
+    if (gbpSnapshot) return gbpSnapshot;
+  }
+
+  const live = await livePlacesWindowSnapshot(now);
+  if (live) return toPlacesSnapshot(live, language, safePage);
+
+  if (!gbpConfig && !configuredPlacesKey()) {
     return unavailableSnapshot(
       now,
       language,
@@ -121,8 +340,11 @@ export async function getCachedGoogleReviews(language: ReviewLanguage = 'en'): P
   );
 }
 
-/** Test seam. Clears the in-process reviews window cache between unit tests. */
+/** Test seam. Clears the in-process reviews window and GBP OAuth caches between unit tests. */
 export function resetGoogleReviewsCacheForTests(): void {
   liveWindow = null;
   liveRetryAfterMs = 0;
+  gbpWindow = null;
+  gbpRetryAfterMs = 0;
+  resetBusinessProfileAuthForTests();
 }

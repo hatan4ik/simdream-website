@@ -25,7 +25,21 @@ const LEGACY_PLACE_DETAILS_URL = 'https://maps.googleapis.com/maps/api/place/det
 const PLACEHOLDER_VALUES = ['your_', 'your-', 'example', 'placeholder', '...'];
 
 /** Google Maps author photos are served from this host (allowed in the CSP img-src, proxy.ts). */
-const GOOGLE_AUTHOR_PHOTO_HOSTS = ['lh3.googleusercontent.com'];
+export const GOOGLE_AUTHOR_PHOTO_HOSTS = ['lh3.googleusercontent.com'] as const;
+
+/** An untranslated written review read from either Google Business Profile or Place Details. */
+export interface WrittenGoogleReview {
+  id: string;
+  author: string;
+  authorUrl: string | null;
+  authorPhotoUrl: string | null;
+  rating: number;
+  relativeTime: string;
+  publishedAt: string;
+  text: string;
+  /** Known language tag from Google when supplied, else null (detected by Cloud Translation / script). */
+  language: ReviewLanguage | null;
+}
 
 export interface GoogleReview {
   id: string;
@@ -95,18 +109,23 @@ export class GoogleReviewsSourceError extends Error {
   }
 }
 
+export function isPlaceholderEnvValue(value: string | undefined): boolean {
+  const trimmed = value?.trim();
+  return !trimmed || PLACEHOLDER_VALUES.some((placeholder) => trimmed.includes(placeholder));
+}
+
 export function configuredPlacesKey(): string | null {
   const key = process.env.GOOGLE_PLACES_API_KEY?.trim();
-  return key && !PLACEHOLDER_VALUES.some((placeholder) => key.includes(placeholder)) ? key : null;
+  return key && !isPlaceholderEnvValue(key) ? key : null;
 }
 
 /** `GOOGLE_TRANSLATE_API_KEY` when set, else the Places key (the same key may allow both APIs). */
 export function configuredTranslationKey(): string | null {
   const key = process.env.GOOGLE_TRANSLATE_API_KEY?.trim();
-  return key && !PLACEHOLDER_VALUES.some((placeholder) => key.includes(placeholder)) ? key : configuredPlacesKey();
+  return key && !isPlaceholderEnvValue(key) ? key : configuredPlacesKey();
 }
 
-function safeHttpsUrl(value: string | undefined, allowedHosts?: readonly string[]): string | null {
+export function safeHttpsUrl(value: string | undefined, allowedHosts?: readonly string[]): string | null {
   if (!value) return null;
   try {
     const url = new URL(value);
@@ -115,6 +134,79 @@ function safeHttpsUrl(value: string | undefined, allowedHosts?: readonly string[
     return url.toString();
   } catch {
     return null;
+  }
+}
+
+/** Lightweight script fallback so untranslated Hebrew/Arabic/Cyrillic reviews keep proper text direction. */
+export function inferScriptLanguage(text: string): ReviewLanguage | null {
+  if (/[\u0590-\u05FF]/.test(text)) return 'he';
+  if (/[\u0600-\u06FF]/.test(text)) return 'ar';
+  if (/[\u0400-\u04FF]/.test(text)) return 'ru';
+  return null;
+}
+
+/** Builds newest-first localized reviews from raw written reviews and an optional translation map. */
+export function buildLocalizedReviews(
+  written: readonly WrittenGoogleReview[],
+  language: ReviewLanguage,
+  translated: ReadonlyMap<string, { text: string; detectedLanguage: ReviewLanguage | null }>
+): GoogleReview[] {
+  return sortNewestFirst(
+    written.map(({ text, language: writtenLanguage, ...core }): GoogleReview => {
+      const translation = translated.get(core.id);
+      const originalLanguage = writtenLanguage ?? translation?.detectedLanguage ?? inferScriptLanguage(text) ?? language;
+      if (!translation || translation.text === text) {
+        return { ...core, quote: text, language: originalLanguage, original: null, characterCount: text.length };
+      }
+      return {
+        ...core,
+        quote: translation.text,
+        language,
+        original: { text, language: originalLanguage },
+        characterCount: translation.text.length,
+      };
+    })
+  );
+}
+
+/**
+ * Translates a single page of written reviews into one requested page language.
+ * When translation is unavailable or no key is configured, returns originals cleanly without throwing.
+ */
+export async function translateWrittenReviewsForLanguage({
+  written,
+  language,
+  translationKey,
+  fetchImpl = fetch,
+}: {
+  written: readonly WrittenGoogleReview[];
+  language: ReviewLanguage;
+  translationKey: string | null;
+  fetchImpl?: FetchLike;
+}): Promise<{ reviews: GoogleReview[]; translationsComplete: boolean; translationFailure: string | null }> {
+  const translated = new Map<string, { text: string; detectedLanguage: ReviewLanguage | null }>();
+  if (!translationKey) {
+    return { reviews: buildLocalizedReviews(written, language, translated), translationsComplete: true, translationFailure: null };
+  }
+  const foreign = written.filter((review) => (review.language ?? inferScriptLanguage(review.text)) !== language);
+  if (foreign.length === 0) {
+    return { reviews: buildLocalizedReviews(written, language, translated), translationsComplete: true, translationFailure: null };
+  }
+  try {
+    const results = await translateTexts({
+      key: translationKey,
+      texts: foreign.map((review) => review.text),
+      target: language,
+      fetchImpl,
+    });
+    for (let index = 0; index < foreign.length; index += 1) {
+      translated.set(foreign[index].id, results[index]);
+    }
+    return { reviews: buildLocalizedReviews(written, language, translated), translationsComplete: true, translationFailure: null };
+  } catch (error) {
+    const failure = error instanceof ReviewTranslationError ? error.message : 'Cloud Translation request failed.';
+    console.warn('Google reviews translation unavailable; serving originals', failure);
+    return { reviews: buildLocalizedReviews(written, language, translated), translationsComplete: false, translationFailure: failure };
   }
 }
 
@@ -264,22 +356,7 @@ export async function fetchNewestGoogleReviews({ key, translationKey = key, fetc
   const reviewsByLanguage = {} as Record<ReviewLanguage, GoogleReview[]>;
   for (const language of REVIEW_LANGUAGES) {
     const translated = translatedByLanguage.get(language) ?? new Map<string, { text: string; detectedLanguage: ReviewLanguage | null }>();
-    reviewsByLanguage[language] = sortNewestFirst(
-      written.map(({ text, language: writtenLanguage, ...core }): GoogleReview => {
-        const translation = translated.get(core.id);
-        const originalLanguage = writtenLanguage ?? translation?.detectedLanguage ?? language;
-        if (!translation || translation.text === text) {
-          return { ...core, quote: text, language: originalLanguage, original: null, characterCount: text.length };
-        }
-        return {
-          ...core,
-          quote: translation.text,
-          language,
-          original: { text, language: originalLanguage },
-          characterCount: translation.text.length,
-        };
-      })
-    );
+    reviewsByLanguage[language] = buildLocalizedReviews(written, language, translated);
   }
 
   return {

@@ -356,3 +356,52 @@ test('shows each review\u2019s date and lets the reader switch between Google\u2
   // A review Google did not translate offers no switch.
   await expect(panel.getByRole('article').nth(1).locator('[data-review-toggle-original]')).toHaveCount(0);
 });
+
+test('loads additional pages of older reviews inside the scrollable dropdown when paginated', async ({ page, baseURL }) => {
+  await isolateFromThirdParties(page, baseURL);
+  await page.route('**/api/reviews*', (route) => {
+    const url = new URL(route.request().url());
+    const pageNum = url.searchParams.get('page');
+    if (pageNum === '2') {
+      return route.fulfill({
+        json: {
+          overallRating: 5,
+          totalReviewsCount: 455,
+          directReviewsUrl: DIRECT_URL,
+          hasMore: false,
+          nextPage: null,
+          reviews: Array.from({ length: 4 }, (_, index) => ({
+            id: `review-p2-${index + 1}`,
+            author: `Older Reviewer ${index + 1}`,
+            rating: 5,
+            quote: `Older paginated review ${index + 1}.`,
+            publishedAt: `2026-10-0${index + 1}T10:00:00Z`,
+            original: null,
+            relativeTime: '',
+            language: 'en',
+          })),
+        },
+      });
+    }
+    return route.fulfill({
+      json: {
+        ...snapshot(455, 8, 5),
+        hasMore: true,
+        nextPage: 2,
+      },
+    });
+  });
+
+  await gotoSettled(page, '/');
+  await page.locator('[data-google-reviews-trigger]').click();
+  const panel = page.locator('[data-google-reviews-panel]');
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('article')).toHaveCount(8);
+
+  const loadMoreBtn = panel.locator('[data-google-reviews-load-more]');
+  await expect(loadMoreBtn).toBeVisible();
+  // Scrolling down into the sentinel automatically loads page 2 via IntersectionObserver.
+  await loadMoreBtn.scrollIntoViewIfNeeded();
+  await expect(panel.getByRole('article')).toHaveCount(12);
+  await expect(panel.locator('[data-google-reviews-load-more]')).toHaveCount(0);
+});
