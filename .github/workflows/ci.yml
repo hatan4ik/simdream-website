@@ -333,7 +333,7 @@ jobs:
       contains(github.event.pull_request.labels.*.name, 'cross-browser') &&
       needs.release-integrity.outputs.fast_path != 'true' &&
       needs.release-integrity.outputs.docs_only != 'true'
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false

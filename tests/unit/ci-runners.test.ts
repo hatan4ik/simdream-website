@@ -20,7 +20,9 @@ const EXPECTED: Record<string, Record<string, string>> = {
     build: ARM,
     'wix-bundle': ARM,
     e2e: ARM,
-    'e2e-cross-browser': ARM,
+    // WebKit timed out on scroll-clearance predicates on arm64 (nightly run 47933930563, webkit-1: 2 failed),
+    // so the Firefox/WebKit matrix stays on x64; it runs nightly and on `cross-browser` PRs only.
+    'e2e-cross-browser': X64,
     'web-quality': ARM,
     lighthouse: ARM,
     report: SLIM,
@@ -30,7 +32,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
   'nightly.yml': {
     'check-changes': SLIM,
     build: ARM,
-    'e2e-cross-browser': ARM,
+    'e2e-cross-browser': X64,
     lighthouse: ARM,
     // The ZAP baseline is a Docker action; ubuntu-slim has no Docker daemon.
     'zap-baseline': X64,

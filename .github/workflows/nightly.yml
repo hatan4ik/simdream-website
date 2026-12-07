@@ -85,7 +85,7 @@ jobs:
     name: Cross-browser E2E (${{ matrix.name }})
     needs: [check-changes, build]
     if: needs.check-changes.outputs.run_heavy == 'true'
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
