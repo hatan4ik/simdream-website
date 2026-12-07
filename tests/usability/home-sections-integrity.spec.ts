@@ -76,22 +76,24 @@ test.describe('home sections: packages, timeline and why-us integrity per langua
     }) => {
       await openHome(page, baseURL, language);
 
-      // 1. Packages: no English-only stamps and level three-column row across 768px to 1440px.
+      // 1. Packages: no English-only stamps, level 2x2 grid across 768px–1024px and 4-column row at 1280px–1440px.
       for (const width of [768, 820, 900, 1024, 1280, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         await afterNextPaint(page);
         const cards = await readPackageCards(page);
-        expect(cards, `${language} at ${width}px`).toHaveLength(3);
+        expect(cards, `${language} at ${width}px`).toHaveLength(4);
+        const columns = width >= 1280 ? 4 : 2;
         for (const [index, card] of cards.entries()) {
+          const rowLead = cards[Math.floor(index / columns) * columns];
           const label = `${language} card ${index + 1} at ${width}px`;
           expect(card.transforms.filter((value) => value !== 'none' && value !== 'matrix(1, 0, 0, 1, 0, 0)'), `${label} is not scaled or moved`).toEqual([]);
-          expect(near(card.top, cards[0].top), `${label}: tops level`).toBe(true);
-          expect(near(card.bottom, cards[0].bottom), `${label}: bottoms level`).toBe(true);
+          expect(near(card.top, rowLead.top), `${label}: tops level`).toBe(true);
+          expect(near(card.bottom, rowLead.bottom), `${label}: bottoms level`).toBe(true);
           expect(near(card.right - card.left, cards[0].right - cards[0].left), `${label}: equal widths`).toBe(true);
           expect(card.eyebrow, `${label} shows its duration line`).not.toBeNull();
           expect(card.title, `${label} shows its title`).not.toBeNull();
-          expect(near(card.eyebrow?.top ?? Number.NaN, cards[0].eyebrow?.top ?? Number.NaN), `${label}: duration line level with the first card`).toBe(true);
-          expect(near(card.title?.top ?? Number.NaN, cards[0].title?.top ?? Number.NaN), `${label}: title level with the first card`).toBe(true);
+          expect(near(card.eyebrow?.top ?? Number.NaN, rowLead.eyebrow?.top ?? Number.NaN), `${label}: duration line level with its row`).toBe(true);
+          expect(near(card.title?.top ?? Number.NaN, rowLead.title?.top ?? Number.NaN), `${label}: title level with its row`).toBe(true);
           if (width === 1440) {
             expect(card.stamps, `${label}: no English-only stamp`).toEqual([]);
             if (card.badge && card.eyebrow && card.title) {
@@ -111,7 +113,7 @@ test.describe('home sections: packages, timeline and why-us integrity per langua
       await page.setViewportSize({ width: 390, height: 900 });
       await afterNextPaint(page);
       const phoneCards = await readPackageCards(page);
-      expect(phoneCards, `${language} at 390px`).toHaveLength(3);
+      expect(phoneCards, `${language} at 390px`).toHaveLength(4);
       for (const [index, card] of phoneCards.entries()) {
         expect(card.eyebrow, `${language} 390px card ${index + 1} shows its duration line`).not.toBeNull();
         expect(card.title, `${language} 390px card ${index + 1} shows its title`).not.toBeNull();
@@ -223,7 +225,7 @@ test.describe('home packages: the featured card is marked in every theme', () =>
       );
       // Brand orange is #ff5500; a translucent border over the card still reads as orange.
       const isOrange = ([red, green, blue, alpha]: number[]) => alpha >= 120 && red >= 200 && green >= 40 && green <= 140 && blue <= 60;
-      expect(borders.map((border) => border.featured), name).toEqual(['false', 'false', 'true']);
+      expect(borders.map((border) => border.featured), name).toEqual(['false', 'false', 'true', 'false']);
       for (const border of borders) {
         expect(isOrange(border.rgba), `${name}: ${border.featured === 'true' ? 'featured' : 'ordinary'} card border ${border.rgba.join(',')}`).toBe(border.featured === 'true');
         if (border.featured === 'true') expect(border.width, `${name}: the border is painted`).toBeGreaterThanOrEqual(1);
