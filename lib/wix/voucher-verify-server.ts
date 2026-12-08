@@ -1,9 +1,8 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
-  getManagedWixAppAuthEpoch,
   getManagedWixAppCredentials,
   getManagedWixAppToken,
   invalidateManagedWixAppToken,
@@ -13,9 +12,7 @@ import type { VerifiedVoucherOrCodeResult } from './verify-voucher-or-code';
 
 const GIFT_CARDS_SEARCH_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards/search';
 const COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
-const COUPON_PAGE_LIMIT = 100;
-const MAX_COUPON_PAGES = 20;
-const COUPON_CACHE_TTL_MS = 60_000;
+const COUPON_QUERY_LIMIT = 10;
 
 const giftCardSearchResponseSchema = z
   .object({
@@ -182,61 +179,25 @@ async function lookupWixGiftCard(normalizedCode: string, nowMs: number): Promise
   return null;
 }
 
-type WixCouponRecord = z.infer<typeof couponsQueryResponseSchema>['coupons'][number];
-
-let couponCatalogCache: { epoch: number; expiresAtMs: number; coupons: WixCouponRecord[] } | null = null;
-
-async function fetchAllWixCoupons(): Promise<WixCouponRecord[]> {
-  const epoch = getManagedWixAppAuthEpoch();
-  const nowRealMs = Date.now();
-  if (couponCatalogCache && couponCatalogCache.epoch === epoch && nowRealMs < couponCatalogCache.expiresAtMs) {
-    return couponCatalogCache.coupons;
+async function lookupWixCoupon(
+  rawTrimmed: string,
+  normalizedCode: string,
+  nowMs: number
+): Promise<VerifiedVoucherOrCodeResult | null> {
+  const codeVariants = Array.from(
+    new Set([rawTrimmed, normalizedCode, rawTrimmed.toUpperCase(), rawTrimmed.toLowerCase()].filter(Boolean))
+  );
+  const response = await postReadOnlyWixJson(COUPONS_QUERY_URL, {
+    query: {
+      filter: JSON.stringify({ 'specification.code': { $hasSome: codeVariants } }),
+      paging: { limit: COUPON_QUERY_LIMIT },
+    },
+  });
+  if (!response.ok) {
+    throw new WixVoucherVerifyUnavailableError(`Wix Coupons query returned HTTP ${response.status}.`, response.status);
   }
-
-  const allCoupons: WixCouponRecord[] = [];
-  let offset = 0;
-  const startedAt = Date.now();
-  let completed = false;
-  for (let page = 0; page < MAX_COUPON_PAGES; page += 1) {
-    if (Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) {
-      throw new WixVoucherVerifyUnavailableError(
-        `Wix Coupons query took longer than ${AVAILABILITY_TOTAL_TIMEOUT_MS} ms across its pages.`,
-        504
-      );
-    }
-    const response = await postReadOnlyWixJson(COUPONS_QUERY_URL, {
-      query: { paging: { limit: COUPON_PAGE_LIMIT, offset } },
-    });
-    if (!response.ok) {
-      throw new WixVoucherVerifyUnavailableError(`Wix Coupons query returned HTTP ${response.status}.`, response.status);
-    }
-    const parsed = couponsQueryResponseSchema.parse(await response.json());
-    allCoupons.push(...parsed.coupons);
-    offset += parsed.coupons.length;
-    if (parsed.coupons.length < COUPON_PAGE_LIMIT || (typeof parsed.totalResults === 'number' && offset >= parsed.totalResults)) {
-      completed = true;
-      break;
-    }
-  }
-  if (!completed) {
-    throw new WixVoucherVerifyUnavailableError(
-      `Wix Coupons query exceeded the safe ${MAX_COUPON_PAGES}-page catalog limit.`,
-      502
-    );
-  }
-  if (getManagedWixAppAuthEpoch() === epoch) {
-    couponCatalogCache = {
-      epoch,
-      expiresAtMs: Date.now() + COUPON_CACHE_TTL_MS,
-      coupons: allCoupons,
-    };
-  }
-  return allCoupons;
-}
-
-async function lookupWixCoupon(normalizedCode: string, nowMs: number): Promise<VerifiedVoucherOrCodeResult | null> {
-  const coupons = await fetchAllWixCoupons();
-  for (const coupon of coupons) {
+  const parsed = couponsQueryResponseSchema.parse(await response.json());
+  for (const coupon of parsed.coupons) {
     const spec = coupon.specification;
     const rawCouponCode = (spec?.code ?? coupon.code ?? '').trim();
     if (!rawCouponCode || rawCouponCode.toUpperCase() !== normalizedCode) continue;
@@ -282,7 +243,8 @@ export async function verifyWixVoucherOrCouponCode(
   rawCode: string,
   now = new Date()
 ): Promise<VerifiedVoucherOrCodeResult | null> {
-  const normalizedCode = rawCode.trim().toUpperCase();
+  const rawTrimmed = rawCode.trim();
+  const normalizedCode = rawTrimmed.toUpperCase();
   if (!normalizedCode) return null;
   if (!getManagedWixAppCredentials()) {
     throw new WixVoucherVerifyUnavailableError(
@@ -292,7 +254,7 @@ export async function verifyWixVoucherOrCouponCode(
   }
 
   const nowMs = now.getTime();
-  // Query Gift Card first (single exact lookup) so valid gift cards skip the multi-page coupon scan.
+  // Query Gift Card first (single exact lookup), then indexed Coupon query if no active gift card matches.
   let giftCardError: unknown = null;
   try {
     const giftCard = await lookupWixGiftCard(normalizedCode, nowMs);
@@ -303,7 +265,7 @@ export async function verifyWixVoucherOrCouponCode(
 
   let couponError: unknown = null;
   try {
-    const coupon = await lookupWixCoupon(normalizedCode, nowMs);
+    const coupon = await lookupWixCoupon(rawTrimmed, normalizedCode, nowMs);
     if (coupon) return coupon;
   } catch (error) {
     couponError = error;

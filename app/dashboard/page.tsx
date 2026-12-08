@@ -22,7 +22,7 @@ import { ON_REQUEST_ROUTE_STATUS_COPY, getOnRequestRouteTitle } from '@/lib/data
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 import type { Booking } from '@/types';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatDate } from '@/lib/utils';
 
 /** Keys of `t.member.dashboard.errors`. Errors are held as keys so they re-render in the active language. */
 type DashboardErrorKey =
@@ -32,7 +32,7 @@ type DashboardErrorKey =
   | 'bookingDataUnavailable';
 
 /** Keys of `t.member.dashboard.status`. */
-type BookingStatusKey = 'cancelled' | 'refunded' | 'paymentPending' | 'completed' | 'confirmed';
+type BookingStatusKey = 'cancelled' | 'paymentPending' | 'confirmed';
 
 /**
  * The exact English messages returned by `/api/my-bookings`, mapped to localized copy. An unknown or
@@ -46,10 +46,11 @@ const BOOKINGS_API_ERRORS: ReadonlyMap<string, DashboardErrorKey> = new Map([
 
 function apiErrorKey(
   known: ReadonlyMap<string, DashboardErrorKey>,
-  message: unknown,
+  data: { error?: unknown; code?: unknown } | null,
   fallback: DashboardErrorKey
 ): DashboardErrorKey {
-  return (typeof message === 'string' && known.get(message)) || fallback;
+  if (data?.code === 'emailNotConfirmed') return 'emailNotConfirmed';
+  return (typeof data?.error === 'string' && known.get(data.error)) || fallback;
 }
 
 /** English keeps the shared `formatDate` output (en-GB); Arabic keeps Latin digits like the rest of the telemetry. */
@@ -77,27 +78,14 @@ function formatMissionDate(ymd: string, language: Language): string {
 }
 
 function bookingStatusKey(booking: Booking): BookingStatusKey {
-  if (booking.source === 'wix') {
-    if (booking.status === 'cancelled') return 'cancelled';
-    if (booking.status === 'pending') return 'paymentPending';
-    return 'confirmed';
-  }
   if (booking.status === 'cancelled') return 'cancelled';
-  if (booking.paymentStatus === 'refunded') return 'refunded';
-  if (booking.paymentStatus === 'pending') return 'paymentPending';
-  if (booking.status === 'completed') return 'completed';
+  if (booking.status === 'pending') return 'paymentPending';
   return 'confirmed';
 }
 
-function bookingStatusVariant(booking: Booking): 'sky' | 'emerald' | 'amber' | 'slate' {
-  if (booking.source === 'wix') {
-    if (booking.status === 'cancelled') return 'slate';
-    if (booking.status === 'pending') return 'amber';
-    return 'sky';
-  }
-  if (booking.status === 'cancelled' || booking.paymentStatus === 'refunded') return 'slate';
-  if (booking.paymentStatus === 'pending') return 'amber';
-  if (booking.status === 'completed') return 'emerald';
+function bookingStatusVariant(booking: Booking): 'sky' | 'amber' | 'slate' {
+  if (booking.status === 'cancelled') return 'slate';
+  if (booking.status === 'pending') return 'amber';
   return 'sky';
 }
 
@@ -132,23 +120,37 @@ export default function DashboardPage() {
       setLoadError(null);
       try {
         const headers: HeadersInit = {};
-        const { isWixBrowserClientConfigured, getWixMemberAccessToken } = await import('@/lib/wix/member-client');
+        const { isWixBrowserClientConfigured, getWixMemberAccessToken, notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
         if (isWixBrowserClientConfigured()) {
           const wixAccessToken = await getWixMemberAccessToken();
-          if (wixAccessToken) headers.Authorization = `Bearer ${wixAccessToken}`;
+          if (!wixAccessToken) {
+            const { hasStoredWixMemberSession } = await import('@/lib/wix/member-client-config');
+            if (!hasStoredWixMemberSession()) {
+              notifyWixMemberSessionChanged();
+              if (active) {
+                setBookings([]);
+                setLoadError('authRequired');
+              }
+            } else if (active) {
+              setBookings([]);
+              setLoadError('bookingDataUnavailable');
+            }
+            return;
+          }
+          headers.Authorization = `Bearer ${wixAccessToken}`;
         }
 
         const response = await fetch('/api/my-bookings', { headers, cache: 'no-store' });
         const data = await response.json().catch(() => null);
         if (!response.ok) {
           if (response.status === 401 && isWixBrowserClientConfigured()) {
-            const { clearWixMemberSession, notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
+            const { clearWixMemberSession } = await import('@/lib/wix/member-client');
             clearWixMemberSession();
             notifyWixMemberSessionChanged();
           }
           if (active) {
             setBookings([]);
-            setLoadError(apiErrorKey(BOOKINGS_API_ERRORS, data?.error, 'loadFailed'));
+            setLoadError(apiErrorKey(BOOKINGS_API_ERRORS, data, 'loadFailed'));
           }
           return;
         }
@@ -227,7 +229,6 @@ export default function DashboardPage() {
           <span>{formatMissionDate(booking.bookingDate, language)}</span>
           <span dir="ltr">{booking.startTime}–{booking.endTime} IST</span>
           <span>{copy.durationMinutes.replace('{minutes}', String(booking.durationMinutes))}</span>
-          {booking.source !== 'wix' && <span className="text-white font-bold" dir="ltr">{formatCurrency(booking.totalIls)}</span>}
         </div>
       </div>
     </article>

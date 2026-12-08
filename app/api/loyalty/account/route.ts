@@ -3,6 +3,7 @@ import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { resolveMemberCrewClubSnapshot } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
+import { getMemberWingmanReferralStatus } from '@/lib/wix/loyalty-referral';
 import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
 export const dynamic = 'force-dynamic';
@@ -60,8 +61,19 @@ export async function GET(request: Request) {
   }
 
   try {
+    const includeReferral = new URL(request.url).searchParams.get('include') === 'referral';
     const snapshot = await resolveMemberCrewClubSnapshot(authenticated);
-    return NextResponse.json({ enabled: true, ...snapshot }, { headers: PRIVATE_NO_STORE });
+    const referral = includeReferral
+      ? await getMemberWingmanReferralStatus({
+          memberId: authenticated.id,
+          contactId: authenticated.contactId,
+          snapshot,
+        }).catch(() => null)
+      : null;
+    return NextResponse.json(
+      { enabled: true, ...snapshot, ...(referral ? { referral } : {}) },
+      { headers: PRIVATE_NO_STORE }
+    );
   } catch (error) {
     console.error('Crew Club account lookup failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json(

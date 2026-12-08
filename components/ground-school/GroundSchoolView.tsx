@@ -26,6 +26,7 @@ import {
   type GroundSchoolModality,
   type GroundSchoolPathway,
 } from '@/lib/data/ground-school';
+import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import type { Language } from '@/lib/i18n/translations';
@@ -53,22 +54,21 @@ const initialFormState: FormState = {
 const advantageIcons = [MapPin, Headphones, UsersRound, BookOpenCheck] as const;
 const formatIcons = [Monitor, MapPin, CalendarDays] as const;
 
-const priceLocales: Record<Language, string> = {
-  he: 'he-IL',
-  en: 'en-IL',
-  ru: 'ru-IL',
-  fr: 'fr-IL',
-  ar: 'ar-IL-u-nu-latn',
-  es: 'es-IL',
-  de: 'de-IL',
-};
+const tuitionFormatters = new Map<Language, Intl.NumberFormat>();
 
 function publicTuition(language: Language): string {
-  return new Intl.NumberFormat(priceLocales[language], {
-    style: 'currency',
-    currency: 'ILS',
-    maximumFractionDigits: 0,
-  }).format(GROUND_SCHOOL_TUITION_ILS);
+  let formatter = tuitionFormatters.get(language);
+  if (!formatter) {
+    const baseLocale = CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en;
+    const locale = language === 'ar' ? `${baseLocale}-u-nu-latn` : baseLocale;
+    formatter = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: 'ILS',
+      maximumFractionDigits: 0,
+    });
+    tuitionFormatters.set(language, formatter);
+  }
+  return formatter.format(GROUND_SCHOOL_TUITION_ILS);
 }
 
 /**

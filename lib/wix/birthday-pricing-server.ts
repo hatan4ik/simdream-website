@@ -9,15 +9,18 @@ import {
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import {
   calculateMaxRedeemableIls,
+  EXTRA_JUMPSEAT_ADDON_ID,
   isCrewClubOffPeakDeparture,
   isEligibleLoyaltyPackage,
+  OFFPEAK_MODULE_ADDON_IDS,
   OFFPEAK_UPGRADES,
   REDEEM_MIN_ILS,
   type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
 import { israelToday } from '@/lib/scheduler/israel-clock';
-import { packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
-import { packageIdForWixService, wixServiceIdFor } from './catalog';
+import { packageAllowsAddons, packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
+import { packageIdForWixService, WIX_ADDON_PRODUCT_IDS, wixServiceIdFor } from './catalog';
+import { WIX_NATIVE_ADDON_ENTRIES } from './native-addons';
 import {
   createWixBirthdayPricingClaim,
   issuePromotionClaim,
@@ -99,6 +102,7 @@ export interface WixPricingProviderBooking {
   bookedEntity?: {
     slot?: { serviceId?: string; startDate?: string; endDate?: string; timezone?: string };
   };
+  bookedAddOns?: Array<{ id?: string; _id?: string; groupId?: string; quantity?: number }>;
   additionalFields?: Array<{ id?: string; _id?: string; value?: string }>;
   contactDetails?: WixPricingContactDetails;
 }
@@ -189,6 +193,25 @@ function standardPriceDecision(
   };
 }
 
+function bookingHasRequiredUpgradeAddOn(
+  booking: WixPricingProviderBooking,
+  upgradeId: OffPeakUpgradeId
+): boolean {
+  if (upgradeId === 'offpeak_plus_30m') return true;
+  const presentIds = new Set(
+    (booking.bookedAddOns ?? []).map((addon) => (addon.id ?? addon._id ?? '').trim()).filter(Boolean)
+  );
+  if (presentIds.size === 0) return false;
+  const hasAddon = (simdreamAddonId: string) => {
+    const storeProductId = WIX_ADDON_PRODUCT_IDS[simdreamAddonId];
+    const nativeAddonId = WIX_NATIVE_ADDON_ENTRIES[simdreamAddonId]?.id;
+    return Boolean((storeProductId && presentIds.has(storeProductId)) || (nativeAddonId && presentIds.has(nativeAddonId)));
+  };
+  if (upgradeId === 'extra_jumpseat') return hasAddon(EXTRA_JUMPSEAT_ADDON_ID);
+  if (upgradeId === 'offpeak_module') return OFFPEAK_MODULE_ADDON_IDS.some((addonId) => hasAddon(addonId));
+  return false;
+}
+
 function claimMatchesBooking(
   claim: VerifiedPromotionClaim,
   packageId: string,
@@ -269,8 +292,10 @@ export async function calculateWixBookingPrice(
         const spec = OFFPEAK_UPGRADES.find((item) => item.id === claim.upgradeId);
         if (
           !spec ||
+          !packageAllowsAddons(pkg) ||
           (spec.offPeakOnly && !isOffPeak) ||
-          (claim.upgradeId === 'offpeak_plus_30m' && packageId !== 'pkg-ultimate-90')
+          (claim.upgradeId === 'offpeak_plus_30m' && packageId !== 'pkg-ultimate-90') ||
+          !bookingHasRequiredUpgradeAddOn(booking, claim.upgradeId)
         ) {
           return standardPriceDecision(basePriceIls, 'loyalty');
         }

@@ -459,9 +459,56 @@ describe('blog fallbacks to the local articles are logged', () => {
       // Oldest entry (`evict-article-0`) was evicted when entry 200 was inserted.
       await resolveBlogPost('evict-article-0', 'en');
       expect(postSpy).toHaveBeenCalledTimes(202);
+
+      // Random 404 probes stay isolated in the negative cache and never evict valid cached articles.
+      resetWixBlogListCacheForTests();
+      postSpy.mockClear();
+      const valid = await resolveBlogPost('protected-valid-article', 'en');
+      expect(valid?.id).toBe('id-protected-valid-article');
+      for (let i = 0; i < 250; i += 1) {
+        expect(await resolveBlogPost(`missing-probe-${i}`, 'en')).toBeUndefined();
+      }
+      const callsBeforeRecheck = postSpy.mock.calls.length;
+      const stillCached = await resolveBlogPost('protected-valid-article', 'en');
+      expect(stillCached?.id).toBe('id-protected-valid-article');
+      expect(postSpy).toHaveBeenCalledTimes(callsBeforeRecheck);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('does not cache truncated listWixBlogPosts results when page 2 fails Zod parsing or times out', async () => {
+    resetWixBlogListCacheForTests();
+    vi.spyOn(wixConfig, 'isWixConfigured').mockReturnValue(true);
+    const makePost = (n: number) => ({
+      id: `trunc-${n}`,
+      slug: `trunc-slug-${n}`,
+      title: `Trunc ${n}`,
+      language: 'en',
+      firstPublishedDate: '2026-12-01T00:00:00.000Z',
+    });
+    const page1 = [makePost(1), makePost(2)];
+    const page2 = [makePost(3)];
+    const postSpy = vi
+      .spyOn(wixClient, 'wixPost')
+      // First call: page 1 succeeds with next cursor, page 2 returns invalid shape -> incomplete, not cached
+      .mockResolvedValueOnce({ posts: page1, pagingMetadata: { hasNext: true, cursors: { next: 'c2' } } })
+      .mockResolvedValueOnce({ posts: 'malformed-page-2' })
+      // Second call: page 1 succeeds, page 2 throws timeout -> incomplete, not cached
+      .mockResolvedValueOnce({ posts: page1, pagingMetadata: { hasNext: true, cursors: { next: 'c2' } } })
+      .mockRejectedValueOnce(new Error('page 2 timeout'))
+      // Third call: both pages succeed -> complete and cached
+      .mockResolvedValueOnce({ posts: page1, pagingMetadata: { hasNext: true, cursors: { next: 'c2' } } })
+      .mockResolvedValueOnce({ posts: page2, pagingMetadata: { hasNext: false, cursors: {} } });
+
+    expect(await listWixBlogPosts({ language: 'en' })).toHaveLength(2);
+    expect(await listWixBlogPosts({ language: 'en' })).toHaveLength(2);
+    expect(await listWixBlogPosts({ language: 'en' })).toHaveLength(3);
+    expect(postSpy).toHaveBeenCalledTimes(6);
+
+    // Fourth call hits the complete cache with 0 extra Wix calls.
+    expect(await listWixBlogPosts({ language: 'en' })).toHaveLength(3);
+    expect(postSpy).toHaveBeenCalledTimes(6);
   });
 
   it('provides localized BlogConversionCta copy across all 7 languages and 5 targets', async () => {

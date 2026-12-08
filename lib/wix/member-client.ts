@@ -97,12 +97,39 @@ export function clearWixMemberSession(): void {
   cachedClient?.auth.setTokens(EMPTY_TOKENS);
 }
 
+const AUTH_REJECTION_PATTERN = /\b(invalid_grant|invalid_token|unauthorized|unauthenticated|expired|revoked)\b/i;
+
+function errorHttpStatus(err: unknown): number | undefined {
+  if (typeof err !== 'object' || err === null) return undefined;
+  const candidate = err as { details?: { httpStatus?: unknown }; status?: unknown; statusCode?: unknown };
+  const raw = candidate.details?.httpStatus ?? candidate.status ?? candidate.statusCode;
+  return typeof raw === 'number' ? raw : undefined;
+}
+
+function isWixRefreshAuthRejection(err: unknown): boolean {
+  const status = errorHttpStatus(err);
+  if (status === 401 || status === 403) return true;
+  if (status !== undefined && (status === 429 || status >= 500)) return false;
+  const parts: string[] = [];
+  if (err instanceof Error && err.message) parts.push(err.message);
+  else if (typeof err === 'string') parts.push(err);
+  if (typeof err === 'object' && err !== null) {
+    const rec = err as {
+      error?: unknown;
+      code?: unknown;
+      message?: unknown;
+      details?: { applicationError?: { code?: unknown; description?: unknown } };
+    };
+    for (const field of [rec.error, rec.code, rec.message, rec.details?.applicationError?.code, rec.details?.applicationError?.description]) {
+      if (typeof field === 'string' && field) parts.push(field);
+    }
+  }
+  return parts.some((part) => AUTH_REJECTION_PATTERN.test(part));
+}
+
 /** Clears the stored Wix session when Wix itself rejects it with 401 or 403. Returns true when cleared. */
 export function clearIfWixSessionRejected(err: unknown): boolean {
-  const status =
-    typeof err === 'object' && err !== null && 'details' in err
-      ? (err as { details?: { httpStatus?: unknown } }).details?.httpStatus
-      : undefined;
+  const status = errorHttpStatus(err);
   if (status === 401 || status === 403) {
     clearWixMemberSession();
     return true;
@@ -136,8 +163,8 @@ export async function getWixMemberAccessToken(): Promise<string | null> {
       if (sessionGeneration !== startedGeneration) return null;
       client.auth.setTokens(refreshed);
       return refreshed.accessToken.value || null;
-    } catch {
-      if (sessionGeneration === startedGeneration) {
+    } catch (error) {
+      if (sessionGeneration === startedGeneration && isWixRefreshAuthRejection(error)) {
         clearWixMemberSession();
       }
       return null;

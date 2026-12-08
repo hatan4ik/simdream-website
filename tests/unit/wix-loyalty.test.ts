@@ -28,6 +28,7 @@ import { wixDepartureFromStartDate } from '@/lib/wix/booking-grid-policy';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import {
   adjustWixLoyaltyPoints,
+  formatTaggedLoyaltyDescription,
   getWixLoyaltyAccountByContactId,
   resolveMemberCrewClubSnapshot,
   WixLoyaltyUpstreamError,
@@ -41,6 +42,7 @@ import {
 import {
   convertWixLoyaltyCreditsToCoupon,
   WixLoyaltyConversionError,
+  WixLoyaltyDuplicateConversionError,
   WixLoyaltyInsufficientBalanceError,
 } from '@/lib/wix/loyalty-coupon-convert';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
@@ -742,20 +744,21 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       expect(adjustBodies).toHaveLength(1);
       expect(adjustBodies[0]).toEqual({
         amount: -200,
-        description: 'SimDream Crew Club ₪200 voucher conversion',
+        description: expect.stringMatching(/^SimDream Crew Club ₪200 voucher conversion \[conv:[0-9a-f]{12}\]$/),
         revision: 5,
       });
       expect(couponSpec).toMatchObject({
         name: 'SimDream Crew Club ₪200 Flight Voucher',
         code: res.code,
         moneyOffAmount: 200,
-        minimumSubtotal: 450,
         usageLimit: 1,
         limitPerCustomer: 1,
-        limitedToOneItem: false,
+        limitedToOneItem: true,
         active: true,
         scope: { namespace: 'bookings' },
       });
+      expect(String(couponSpec?.startTime)).toMatch(/^\d{13,}$/);
+      expect(couponSpec).not.toHaveProperty('minimumSubtotal');
       expect(couponSpec).not.toHaveProperty('expirationTime');
     }
   );
@@ -806,7 +809,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     expect(adjustBodies).toEqual([
       {
         amount: -800,
-        description: 'SimDream Crew Club ₪800 Flight Track voucher conversion',
+        description: expect.stringMatching(/^SimDream Crew Club ₪800 Flight Track voucher conversion \[conv:[0-9a-f]{12}\]$/),
         revision: 7,
       },
     ]);
@@ -814,13 +817,15 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       name: 'SimDream Crew Club ₪800 Flight Track Voucher',
       code: res.code,
       moneyOffAmount: 800,
-      minimumSubtotal: 2500,
       usageLimit: 1,
       limitPerCustomer: 1,
-      limitedToOneItem: false,
+      limitedToOneItem: true,
+      appliesToSubscriptions: true,
       active: true,
       scope: { namespace: 'pricingPlans' },
     });
+    expect(String(couponSpec?.startTime)).toMatch(/^\d{13,}$/);
+    expect(couponSpec).not.toHaveProperty('minimumSubtotal');
     expect(couponSpec).not.toHaveProperty('expirationTime');
 
     // Atomic rollback on coupon minting failure for scope: 'plan'
@@ -865,12 +870,12 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     expect(rollbackCalls).toEqual([
       {
         amount: -800,
-        description: 'SimDream Crew Club ₪800 Flight Track voucher conversion',
+        description: expect.stringMatching(/^SimDream Crew Club ₪800 Flight Track voucher conversion \[conv:[0-9a-f]{12}\]$/),
         revision: 4,
       },
       {
         amount: 800,
-        description: 'SimDream Crew Club ₪800 Flight Track voucher conversion rollback',
+        description: expect.stringMatching(/^SimDream Crew Club ₪800 Flight Track voucher conversion rollback \[conv:[0-9a-f]{12}\]$/),
         revision: 5,
       },
     ]);
@@ -1013,12 +1018,12 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       expect(adjustCalls).toHaveLength(2);
       expect(adjustCalls[0]).toEqual({
         amount: -200,
-        description: 'SimDream Crew Club ₪200 voucher conversion',
+        description: expect.stringMatching(/^SimDream Crew Club ₪200 voucher conversion \[conv:[0-9a-f]{12}\]$/),
         revision: 2,
       });
       expect(adjustCalls[1]).toEqual({
         amount: 200,
-        description: 'SimDream Crew Club ₪200 voucher conversion rollback',
+        description: expect.stringMatching(/^SimDream Crew Club ₪200 voucher conversion rollback \[conv:[0-9a-f]{12}\]$/),
         revision: 3,
       });
     }
@@ -1114,6 +1119,169 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       ).rejects.toBeInstanceOf(WixLoyaltyConversionError);
     }
     expect(errSpy).toHaveBeenCalled();
+  });
+
+  it('Bug #3 regression: accepts revision 0, allows optional idempotencyKey in adjust mode, and blocks duplicate conversion retries', async () => {
+    stubManagedAppEnv();
+    let getRevCalls = 0;
+    const adjustBodies: Array<Record<string, unknown>> = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rev0', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/acc-rev0') && init?.method === 'GET') {
+          getRevCalls += 1;
+          return jsonResponse({ account: { id: 'acc-rev0', revision: 99 } });
+        }
+        if (url.endsWith('/adjust-points')) {
+          adjustBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return jsonResponse({ account: { id: 'acc-rev0', revision: 1, points: { balance: 100 } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const res = await adjustWixLoyaltyPoints({
+      accountId: 'acc-rev0',
+      amount: -50,
+      description: 'Rev zero adjustment',
+      revision: '0',
+    });
+    expect(res).toEqual({ newBalanceIls: 100, revision: '1' });
+    expect(getRevCalls).toBe(0);
+    expect(adjustBodies).toEqual([{ amount: -50, description: 'Rev zero adjustment', revision: 0 }]);
+
+    // Earn mode still requires idempotencyKey
+    await expect(
+      adjustWixLoyaltyPoints({ accountId: 'acc-rev0', amount: 50, description: 'Earn', mode: 'earn' })
+    ).rejects.toMatchObject({ status: 400 });
+
+    // Duplicate conversion idempotencyKey already in ledger -> throws WixLoyaltyDuplicateConversionError (409) before deducting
+    const duplicateKey = 'retry-key-unique-42';
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(duplicateKey));
+    const expectedTag = `[conv:${Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('')}]`;
+    let mutatingCalls = 0;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-dup', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [{ id: 'acc-dup', contactId: 'c-dup', revision: '5', points: { balance: 500 } }],
+          });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({
+            loyaltyTransactions: [
+              { id: 'tx-prev', transactionType: 'ADJUST', amount: -200, description: `SimDream Crew Club ₪200 voucher conversion ${expectedTag}`, createdDate: '2026-11-01T10:00:00Z' },
+            ],
+          });
+        }
+        mutatingCalls += 1;
+        throw new Error(`Unexpected mutating call: ${url}`);
+      })
+    );
+
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({
+        memberId: 'mem-dup',
+        contactId: 'c-dup',
+        amountIls: 200,
+        idempotencyKey: duplicateKey,
+      })
+    ).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
+    expect(mutatingCalls).toBe(0);
+  });
+
+  it('Bug #7, #8 & #11 regression: preserves tags <=100 chars, paginates strict tx reads, and passes memberId buyerIds', async () => {
+    // Tag preservation under 100-char limit
+    const formatted = formatTaggedLoyaltyDescription(
+      'Crew Club flight earn (pkg-captain-60, pkg-ultimate-90, pkg-grand-120, pkg-assessment-prep-120)',
+      '[order:11111111-2222-3333-4444-555555555555]'
+    );
+    expect(formatted.length).toBeLessThanOrEqual(100);
+    expect(formatted.endsWith('[order:11111111-2222-3333-4444-555555555555]')).toBe(true);
+
+    // Multi-page transaction pagination & strict error propagation
+    stubManagedAppEnv();
+    const txOffsets: Array<number | undefined> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-pg', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-pg', contactId: 'c-pg', points: { balance: 300 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          const body = JSON.parse(String(init?.body)) as { query: { paging: { offset?: number } } };
+          txOffsets.push(body.query.paging.offset);
+          if (!body.query.paging.offset) {
+            return jsonResponse({
+              loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({
+                id: `tx-${i}`,
+                transactionType: 'EARN',
+                amount: 10,
+                description: `Item ${i}`,
+                createdDate: '2026-10-01T10:00:00Z',
+              })),
+            });
+          }
+          return jsonResponse({
+            loyaltyTransactions: [
+              { id: 'tx-25', transactionType: 'EARN', amount: 60, description: 'Older [order:ord-old]', createdDate: '2026-09-01T10:00:00Z' },
+            ],
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const acc = await getWixLoyaltyAccountByContactId('c-pg', { strict: true, maxPages: 5 });
+    expect(txOffsets).toEqual([undefined, 25]);
+    expect(acc?.transactions).toHaveLength(26);
+    expect(acc?.transactions[25]?.description).toContain('[order:ord-old]');
+
+    // Strict mode throws on HTTP 500 instead of silently returning []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-err', contactId: 'c-err', points: { balance: 100 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ error: 'tx down' }, 500);
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(getWixLoyaltyAccountByContactId('c-err', { strict: true })).rejects.toMatchObject({
+      name: 'WixLoyaltyUpstreamError',
+      status: 500,
+    });
+
+    // resolveMemberCrewClubSnapshot passes member.id as buyerIds to Pricing Plans
+    let capturedPlansUrl = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-m', contactId: 'c-m', points: { balance: 100 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) {
+          capturedPlansUrl = url;
+          return jsonResponse({ orders: [] });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await resolveMemberCrewClubSnapshot({ id: 'member-direct-42', contactId: 'c-m' }, NOW);
+    expect(capturedPlansUrl).toContain('buyerIds=member-direct-42');
   });
 });
 

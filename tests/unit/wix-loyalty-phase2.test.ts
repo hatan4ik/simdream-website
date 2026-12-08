@@ -27,7 +27,8 @@ import {
   type WixBirthdayPricingProviderConfig,
 } from '@/lib/wix/birthday-pricing-server';
 import { wixDepartureFromStartDate } from '@/lib/wix/booking-grid-policy';
-import { wixServiceIdFor } from '@/lib/wix/catalog';
+import { wixServiceIdFor, WIX_ADDON_PRODUCT_IDS } from '@/lib/wix/catalog';
+import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
 import {
   issueWingmanReferrerGiftCard,
   queryWixGiftCardsSince,
@@ -883,7 +884,7 @@ describe('lib/wix/loyalty-referral (getMemberWingmanReferralStatus)', () => {
 });
 
 describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () => {
-  it('mints a single-use never-expiring WINGMAN-XXXXXXXX ₪50 Bookings coupon on happy path (with 401 retry)', async () => {
+  it('mints a single-use 90-day WINGMAN-XXXXXXXX ₪50 Bookings coupon with hashed friend email tag on happy path (with 401 retry)', async () => {
     stubManagedAppEnv();
     const referralCode = await issueWingmanReferralCode({
       contactId: 'contact-referrer-1',
@@ -907,6 +908,12 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
         if (url.includes('/extended-bookings/query')) {
           return jsonResponse({ extendedBookings: [] });
         }
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
+        }
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [] });
+        }
         if (url.endsWith('/stores/v2/coupons')) {
           couponAttempt += 1;
           couponPayload = JSON.parse(String(init?.body)) as Record<string, unknown>;
@@ -922,6 +929,7 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
       friendEmail: 'new.friend@pilots.test',
       friendPhone: '052-999-8877',
       secret: REFERRAL_SECRET,
+      now: NOW,
     });
 
     expect(result.code).toMatch(/^WINGMAN-[A-Z2-9]{8}$/);
@@ -930,18 +938,19 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
     expect(couponAttempt).toBe(2);
 
     const spec = couponPayload?.specification as Record<string, unknown>;
-    expect(spec).toEqual({
-      name: 'Wingman ref:contact-referrer-1',
+    expect(spec).toMatchObject({
       code: result.code,
+      startTime: String(NOW.getTime()),
+      expirationTime: String(NOW.getTime() + 90 * 24 * 60 * 60 * 1000),
       moneyOffAmount: 50,
       minimumSubtotal: 690,
       usageLimit: 1,
       limitPerCustomer: 1,
-      limitedToOneItem: false,
+      limitedToOneItem: true,
       active: true,
-      scope: { namespace: 'bookings' },
     });
-    expect(spec.expirationTime).toBeUndefined();
+    expect(spec).not.toHaveProperty('scope');
+    expect(String(spec.name)).toMatch(/^Wingman ref:contact-referrer-1 \[friend:[0-9a-f]{12}\]$/);
   });
 
   it('rejects invalid/tampered code (400) and missing referrer contact (400)', async () => {
@@ -1085,6 +1094,8 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
           return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
         }
         if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
         if (url.endsWith('/stores/v2/coupons')) return jsonResponse({ error: 'coupon err' }, 500);
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -1107,6 +1118,8 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
           return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
         }
         if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
         if (url.endsWith('/stores/v2/coupons')) return new Response('not-json', { status: 200 });
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -1119,6 +1132,82 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
         secret: REFERRAL_SECRET,
       })
     ).rejects.toMatchObject({ code: 'upstream', status: 502 });
+  });
+
+  it('Bug #6 regression: blocks claim at WINGMAN_ANNUAL_CAP (409 annual-cap) and blocks repeat claim by same email (409 existing-customer)', async () => {
+    stubManagedAppEnv();
+    const referralCode = await issueWingmanReferralCode({
+      contactId: 'contact-capped-ref',
+      memberId: 'member-capped-ref',
+      secret: REFERRAL_SECRET,
+    });
+
+    // 1. Referrer already has 10 gift cards this year -> 409 annual-cap (never mints coupon)
+    let mintCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cap', expires_in: 3600 });
+        if (url.endsWith('/contacts/v4/contacts/contact-capped-ref')) {
+          return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
+        }
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          return jsonResponse({
+            giftCards: Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
+              id: `gc-${i}`,
+              createdDate: '2026-06-01T10:00:00Z',
+              notificationInfo: { personalizedMessage: `Reward [wingman-gc:o-${i}] [ref:contact-capped-ref]` },
+            })),
+          });
+        }
+        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
+        if (url.endsWith('/stores/v2/coupons')) {
+          mintCalls += 1;
+          return jsonResponse({ id: 'should-not-mint' });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(
+      claimWingmanFriendCoupon({
+        referralCode,
+        friendEmail: 'fresh@pilots.test',
+        friendPhone: '052-888-7777',
+        secret: REFERRAL_SECRET,
+        now: NOW,
+      })
+    ).rejects.toMatchObject({ code: 'annual-cap', status: 409 });
+    expect(mintCalls).toBe(0);
+
+    // 2. Friend email already has an existing Wingman coupon -> 409 existing-customer (never mints second coupon)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-dup', expires_in: 3600 });
+        if (url.endsWith('/contacts/v4/contacts/contact-capped-ref')) {
+          return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
+        }
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [{ id: 'cpn-already-claimed' }] });
+        if (url.endsWith('/stores/v2/coupons')) {
+          mintCalls += 1;
+          return jsonResponse({ id: 'should-not-mint' });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(
+      claimWingmanFriendCoupon({
+        referralCode,
+        friendEmail: 'fresh@pilots.test',
+        friendPhone: '052-888-7777',
+        secret: REFERRAL_SECRET,
+        now: NOW,
+      })
+    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    expect(mintCalls).toBe(0);
   });
 });
 
@@ -1486,6 +1575,111 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
     expect(resFailing.issued[0]?.code).toBe('GC-SG-1001');
     expect(failing.sendgridCalls).toHaveLength(1);
     expect(errSpy).toHaveBeenCalled();
+  });
+
+  it('Bug #1 & #11 regression: resolves bookingId catalogItemId for serviceId + endDate, fails closed on unknown duration, and throws on strict pagination truncation', async () => {
+    stubManagedAppEnv();
+    const BK_COMPLETED = '11111111-1111-4111-8111-111111111111';
+    const BK_FUTURE = '22222222-2222-4222-8222-222222222222';
+    const BK_UNKNOWN = '33333333-3333-4333-8333-333333333333';
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-bk', expires_in: 3600 });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          return jsonResponse({
+            orders: [
+              // 1. Booking completed >24h ago (60m) -> SHOULD ISSUE
+              {
+                id: 'ord-bk-completed',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-c' },
+                coupon: { name: 'Wingman ref:ref-bk' },
+                purchasedDate: '2026-11-01T10:00:00.000Z',
+                lineItems: [{ catalogReference: { catalogItemId: BK_COMPLETED } }],
+              },
+              // 2. Purchased >24h ago, BUT booking endDate is in the future -> MUST SKIP!
+              {
+                id: 'ord-bk-future',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-f' },
+                coupon: { name: 'Wingman ref:ref-bk' },
+                purchasedDate: '2026-11-01T10:00:00.000Z',
+                lineItems: [{ catalogReference: { catalogItemId: BK_FUTURE } }],
+              },
+              // 3. Unresolved / non-flight item (empty durations) -> MUST FAIL CLOSED (SKIP)!
+              {
+                id: 'ord-bk-unknown',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-u' },
+                coupon: { name: 'Wingman ref:ref-bk' },
+                purchasedDate: '2026-11-01T10:00:00.000Z',
+                lineItems: [{ catalogReference: { catalogItemId: BK_UNKNOWN } }],
+              },
+            ],
+          });
+        }
+        if (url.includes('/extended-bookings/query')) {
+          return jsonResponse({
+            extendedBookings: [
+              {
+                booking: {
+                  id: BK_COMPLETED,
+                  endDate: '2026-11-13T11:00:00.000Z',
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                },
+              },
+              {
+                booking: {
+                  id: BK_FUTURE,
+                  endDate: '2026-12-01T11:00:00.000Z',
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                },
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
+        if (url.endsWith('/contacts/v4/contacts/ref-bk')) return jsonResponse({}, 404);
+        if (url.endsWith('/gift-cards/v1/gift-cards')) {
+          return jsonResponse({ giftCard: { id: 'gc-bk-1', code: 'GC-BK-1' } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const settled = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(settled.issuedCount).toBe(1);
+    expect(settled.skippedCount).toBe(2);
+    expect(settled.issued[0]?.orderId).toBe('ord-bk-completed');
+
+    // Strict pagination truncation guard on queryWixGiftCardsSince & searchPaidWixOrders
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          return jsonResponse({
+            giftCards: [{ id: 'gc-p' }],
+            pagingMetadata: { hasNext: true, cursors: { next: 'more' } },
+          });
+        }
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          return jsonResponse({
+            orders: [{ id: 'ord-p' }],
+            metadata: { hasNext: true, cursors: { next: 'more' } },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(queryWixGiftCardsSince('2026-01-01T00:00:00Z', { maxPages: 1, strict: true })).rejects.toMatchObject({ status: 502 });
+    const mkErr = (s: number, m: string) => new WingmanReferralError('upstream', s, m);
+    await expect(searchPaidWixOrders(mkErr, { maxPages: 1, strict: true })).rejects.toMatchObject({ status: 502 });
   });
 });
 
@@ -2005,7 +2199,7 @@ describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, c
       promoKind: 'loyalty',
     });
 
-    // 4. extra_jumpseat (-₪90) allowed on BOTH peak (Wed 19:00) and off-peak
+    // 4. extra_jumpseat (-₪90) allowed on BOTH peak (Wed 19:00) and off-peak ONLY when matching add-on is in bookedAddOns
     const jumpseatPeak = await issueWixLoyaltyPricingClaimToken({
       packageId: 'pkg-captain-60',
       serviceId: CAPTAIN_60_SERVICE_ID,
@@ -2020,6 +2214,7 @@ describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, c
     const decJumpseatPeak = await calculateWixBookingPrice(
       {
         bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: peakWed } },
+        bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-extra-seat'] }],
         additionalFields: [{ id: CLAIM_FIELD_ID, value: jumpseatPeak.token }],
         contactDetails: PILOT_CONTACT,
       },
@@ -2035,7 +2230,25 @@ describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, c
       promoKind: 'loyalty',
     });
 
-    // 5. offpeak_module (-₪200) allowed off-peak, rejected on peak
+    // Bug #5 regression: extra_jumpseat WITHOUT bookedAddOns grants 0 discount (standard price ₪690)
+    const decJumpseatMissingAddon = await calculateWixBookingPrice(
+      {
+        bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: peakWed } },
+        additionalFields: [{ id: CLAIM_FIELD_ID, value: jumpseatPeak.token }],
+        contactDetails: PILOT_CONTACT,
+      },
+      { config: CONFIG, now: NOW }
+    );
+    expect(decJumpseatMissingAddon).toEqual({
+      ok: true,
+      calculatedPrice: 690,
+      birthdayApplied: false,
+      discountApplied: false,
+      discountPercent: 0,
+      promoKind: 'loyalty',
+    });
+
+    // 5. offpeak_module (-₪200) allowed off-peak with matching native or Stores add-on ID, rejected without add-on or on peak
     const modOffPeak = await issueWixLoyaltyPricingClaimToken({
       packageId: 'pkg-captain-60',
       serviceId: CAPTAIN_60_SERVICE_ID,
@@ -2050,6 +2263,7 @@ describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, c
     const decModOffPeak = await calculateWixBookingPrice(
       {
         bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: offPeakSun } },
+        bookedAddOns: [{ id: WIX_NATIVE_ADDON_ENTRIES['addon-cold-dark']!.id }],
         additionalFields: [{ id: CLAIM_FIELD_ID, value: modOffPeak.token }],
         contactDetails: PILOT_CONTACT,
       },
@@ -2062,6 +2276,24 @@ describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, c
       discountApplied: true,
       discountPercent: 0,
       discountIls: 200,
+      promoKind: 'loyalty',
+    });
+
+    const decModMissingAddon = await calculateWixBookingPrice(
+      {
+        bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: offPeakSun } },
+        bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-extra-seat'] }],
+        additionalFields: [{ id: CLAIM_FIELD_ID, value: modOffPeak.token }],
+        contactDetails: PILOT_CONTACT,
+      },
+      { config: CONFIG, now: NOW }
+    );
+    expect(decModMissingAddon).toEqual({
+      ok: true,
+      calculatedPrice: 690,
+      birthdayApplied: false,
+      discountApplied: false,
+      discountPercent: 0,
       promoKind: 'loyalty',
     });
 
@@ -2079,6 +2311,7 @@ describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, c
     const decModPeak = await calculateWixBookingPrice(
       {
         bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: peakWed } },
+        bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-cold-dark'] }],
         additionalFields: [{ id: CLAIM_FIELD_ID, value: modPeak.token }],
         contactDetails: PILOT_CONTACT,
       },

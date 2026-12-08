@@ -127,9 +127,15 @@ export async function issueWingmanReferrerGiftCard(
 }
 
 /** Queries Wix Gift Cards V1 created on or after `sinceIso` (read-only, bounded cursor pages). */
-export async function queryWixGiftCardsSince(sinceIso: string, maxPages = 5): Promise<WixGiftCardRecord[]> {
+export async function queryWixGiftCardsSince(
+  sinceIso: string,
+  optionsOrMaxPages: number | { maxPages?: number; strict?: boolean } = 20
+): Promise<WixGiftCardRecord[]> {
+  const maxPages = typeof optionsOrMaxPages === 'number' ? optionsOrMaxPages : (optionsOrMaxPages.maxPages ?? 20);
+  const strict = typeof optionsOrMaxPages === 'object' && optionsOrMaxPages.strict === true;
   const records: WixGiftCardRecord[] = [];
   let cursor: string | undefined;
+  let truncated = false;
   for (let page = 0; page < maxPages; page += 1) {
     const query = cursor
       ? { cursorPaging: { limit: 100, cursor } }
@@ -147,8 +153,19 @@ export async function queryWixGiftCardsSince(sinceIso: string, maxPages = 5): Pr
         ...(c.notificationInfo?.personalizedMessage ? { personalizedMessage: c.notificationInfo.personalizedMessage } : {}),
       });
     }
-    if (!parsed.pagingMetadata?.hasNext || !parsed.pagingMetadata.cursors?.next) break;
-    cursor = parsed.pagingMetadata.cursors.next;
+    const hasMore = Boolean(parsed.pagingMetadata?.hasNext && parsed.pagingMetadata.cursors?.next);
+    if (!hasMore) {
+      truncated = false;
+      break;
+    }
+    if (page === maxPages - 1) {
+      truncated = true;
+      break;
+    }
+    cursor = parsed.pagingMetadata?.cursors?.next;
+  }
+  if (truncated && strict) {
+    throw new WixGiftCardIssueError(`Wix Gift Cards query exceeded the safe ${maxPages}-page limit.`, 502);
   }
   return records;
 }

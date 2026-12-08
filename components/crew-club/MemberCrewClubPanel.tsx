@@ -14,7 +14,10 @@ import { BidiText } from './BidiText';
 import { MemberLedgerList, type MemberLedgerTransaction } from './MemberLedgerList';
 import { MemberRankPerksBar } from './MemberRankPerksBar';
 import { MemberVoucherConverter } from './MemberVoucherConverter';
-import { MemberWingmanReferralCard } from './MemberWingmanReferralCard';
+import {
+  MemberWingmanReferralCard,
+  type WingmanReferralStatusSummary,
+} from './MemberWingmanReferralCard';
 
 interface LoyaltyAccountResponse {
   enabled: true;
@@ -28,6 +31,7 @@ interface LoyaltyAccountResponse {
   withinCurrencyWindow: boolean;
   currencyWindowEndsAt: string | null;
   recentTransactions: MemberLedgerTransaction[];
+  referral?: WingmanReferralStatusSummary | null;
 }
 
 function parseRecentTransactions(raw: unknown): MemberLedgerTransaction[] {
@@ -105,7 +109,7 @@ export function MemberCrewClubPanel() {
       setLoading(true);
       try {
         const headers = await getMemberAuthHeaders();
-        const response = await fetch('/api/loyalty/account', { headers, cache: 'no-store' });
+        const response = await fetch('/api/loyalty/account?include=referral', { headers, cache: 'no-store' });
         const data: unknown = await response.json().catch(() => null);
         if (!response.ok) {
           if (response.status === 401) {
@@ -282,7 +286,7 @@ export function MemberCrewClubPanel() {
         }
       />
 
-      <MemberWingmanReferralCard language={language} />
+      <MemberWingmanReferralCard language={language} prefetchedStatus={account.referral ?? null} />
 
       <MemberLedgerList transactions={account.recentTransactions} language={language} />
     </section>

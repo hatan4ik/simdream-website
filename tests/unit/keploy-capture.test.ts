@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   KEPLOY_INGEST_ENDPOINT,
   buildKeployCaptureConfig,
@@ -7,6 +7,16 @@ import {
 } from '@/lib/testing/keploy-capture';
 
 describe('Keploy UI capture configuration', () => {
+  const originalIngestKey = process.env.NEXT_PUBLIC_KEPLOY_INGEST_KEY;
+  const originalEnableFlag = process.env.ENABLE_KEPLOY_CAPTURE;
+
+  afterEach(() => {
+    if (originalIngestKey === undefined) delete process.env.NEXT_PUBLIC_KEPLOY_INGEST_KEY;
+    else process.env.NEXT_PUBLIC_KEPLOY_INGEST_KEY = originalIngestKey;
+    if (originalEnableFlag === undefined) delete process.env.ENABLE_KEPLOY_CAPTURE;
+    else process.env.ENABLE_KEPLOY_CAPTURE = originalEnableFlag;
+    vi.resetModules();
+  });
   it('permits only local and staging/preview hosts, never production simdream.co.il', () => {
     expect(isAllowedKeployHost('localhost')).toBe(true);
     expect(isAllowedKeployHost('127.0.0.1')).toBe(true);
@@ -46,5 +56,29 @@ describe('Keploy UI capture configuration', () => {
     expect(email?.pattern.test('pilot@example.com')).toBe(true);
     expect(phone?.pattern.test('+972555071307')).toBe(true);
     expect(phone?.pattern.test('055-507-1307')).toBe(true);
+  });
+
+  it('aliases @keploy/capture-sdk to the disabled stub in next.config.mjs unless both ingest key and ENABLE_KEPLOY_CAPTURE=true are set', async () => {
+    process.env.NEXT_PUBLIC_KEPLOY_INGEST_KEY = 'kui_test_key';
+    process.env.ENABLE_KEPLOY_CAPTURE = '';
+    vi.resetModules();
+    const keyOnly = (await import('../../next.config.mjs')).default;
+    expect(keyOnly.turbopack?.resolveAlias).toEqual({
+      '@keploy/capture-sdk': './lib/testing/keploy-capture-disabled.ts',
+    });
+
+    process.env.NEXT_PUBLIC_KEPLOY_INGEST_KEY = '';
+    process.env.ENABLE_KEPLOY_CAPTURE = 'true';
+    vi.resetModules();
+    const flagOnly = (await import('../../next.config.mjs')).default;
+    expect(flagOnly.turbopack?.resolveAlias).toEqual({
+      '@keploy/capture-sdk': './lib/testing/keploy-capture-disabled.ts',
+    });
+
+    process.env.NEXT_PUBLIC_KEPLOY_INGEST_KEY = 'kui_test_key';
+    process.env.ENABLE_KEPLOY_CAPTURE = 'true';
+    vi.resetModules();
+    const bothEnabled = (await import('../../next.config.mjs')).default;
+    expect(bothEnabled.turbopack?.resolveAlias).toBeUndefined();
   });
 });

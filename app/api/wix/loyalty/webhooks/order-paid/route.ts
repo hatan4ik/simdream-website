@@ -39,6 +39,12 @@ export async function POST(request: Request) {
       { status: 401, headers: PRIVATE_NO_STORE }
     );
   }
+  if (event.eventType !== 'order_paid') {
+    return NextResponse.json(
+      { action: 'ignored-event-type', earnedIls: 0 },
+      { status: 200, headers: PRIVATE_NO_STORE }
+    );
+  }
 
   try {
     const result = await settlePaidOrderLoyalty(event, { claimSecret: pricingConfig?.claimSecret });

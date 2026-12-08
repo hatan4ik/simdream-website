@@ -15,8 +15,7 @@ import {
 import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
 import { BidiText } from './BidiText';
 
-interface ReferralStatusResponse {
-  enabled: true;
+export interface WingmanReferralStatusSummary {
   unlocked: boolean;
   referralCode: string | null;
   annualRewardedCount: number;
@@ -27,14 +26,17 @@ interface ReferralStatusResponse {
   minFlightMinutes: number;
 }
 
-interface MemberWingmanReferralCardProps {
-  language: Language;
+interface ReferralStatusResponse extends WingmanReferralStatusSummary {
+  enabled: true;
 }
 
-function parseReferralStatus(data: unknown): ReferralStatusResponse | null {
-  if (!data || typeof data !== 'object') return null;
-  const parsed = data as Record<string, unknown>;
-  if (parsed.enabled !== true) return null;
+interface MemberWingmanReferralCardProps {
+  language: Language;
+  /** Pre-fetched referral summary from `/api/loyalty/account?include=referral` to avoid a duplicate snapshot round-trip. */
+  prefetchedStatus?: WingmanReferralStatusSummary | null;
+}
+
+function normalizeReferralFields(parsed: Record<string, unknown>): ReferralStatusResponse {
   return {
     enabled: true,
     unlocked: parsed.unlocked === true,
@@ -66,15 +68,30 @@ function parseReferralStatus(data: unknown): ReferralStatusResponse | null {
   };
 }
 
-export function MemberWingmanReferralCard({ language }: MemberWingmanReferralCardProps) {
+function parseReferralStatus(data: unknown): ReferralStatusResponse | null {
+  if (!data || typeof data !== 'object') return null;
+  const parsed = data as Record<string, unknown>;
+  if (parsed.enabled !== true) return null;
+  return normalizeReferralFields(parsed);
+}
+
+export function MemberWingmanReferralCard({ language, prefetchedStatus }: MemberWingmanReferralCardProps) {
   const { user } = useAuth();
   const localHref = useLocalizedInternalHref();
   const copy = getCrewClubPhase2Copy(language).referralDashboard;
 
-  const [status, setStatus] = useState<ReferralStatusResponse | null>(null);
+  const [status, setStatus] = useState<ReferralStatusResponse | null>(() =>
+    prefetchedStatus ? normalizeReferralFields(prefetchedStatus as unknown as Record<string, unknown>) : null
+  );
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    if (prefetchedStatus !== undefined) {
+      setStatus(
+        prefetchedStatus ? normalizeReferralFields(prefetchedStatus as unknown as Record<string, unknown>) : null
+      );
+      return;
+    }
     if (!user) {
       setStatus(null);
       return;
@@ -100,7 +117,7 @@ export function MemberWingmanReferralCard({ language }: MemberWingmanReferralCar
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [user?.id, prefetchedStatus]);
 
   if (!status) return null;
 

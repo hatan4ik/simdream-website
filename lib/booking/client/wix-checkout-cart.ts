@@ -42,16 +42,21 @@ export interface PrepareWixDraftInput {
 
 /** Resolves the live Wix slot through the app endpoint, then creates and calculates the Wix cart. */
 export async function prepareWixCheckoutDraft(input: PrepareWixDraftInput): Promise<WixCheckoutDraftState> {
-  const wixSlotResponse = await fetch('/api/wix/bookings/checkout', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      packageId: input.packageId,
-      bookingDate: input.bookingDate,
-      startTime: input.startTime,
-      ...(input.addonIds && input.addonIds.length > 0 ? { addonIds: input.addonIds } : {}),
+  // Download the dynamic `@wix/sdk` member-client chunk in parallel with the server slot lookup
+  // so checkout does not wait serially for both roundtrips.
+  const [wixSlotResponse, memberClient] = await Promise.all([
+    fetch('/api/wix/bookings/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        packageId: input.packageId,
+        bookingDate: input.bookingDate,
+        startTime: input.startTime,
+        ...(input.addonIds && input.addonIds.length > 0 ? { addonIds: input.addonIds } : {}),
+      }),
     }),
-  });
+    loadWixMemberClient(),
+  ]);
   const wixSlot = (await wixSlotResponse.json().catch(() => ({}))) as Partial<WixNativeCheckoutCandidate> & { error?: string };
   if (!wixSlotResponse.ok || !wixSlot.slotAvailability || !wixSlot.timeZone || !wixSlot.location || !wixSlot.paymentOptions) {
     throw new WixDraftPrepareError(wixSlot.error || input.paymentStartFailed, wixSlotResponse.status);
@@ -73,7 +78,6 @@ export async function prepareWixCheckoutDraft(input: PrepareWixDraftInput): Prom
     addonIds: input.addonIds,
     birthdayPricingClaim: input.birthdayPricingClaim ?? undefined,
   };
-  const memberClient = await loadWixMemberClient();
   const runPrepare = async () => {
     try {
       return await prepareWixBookingCheckout(memberClient.getWixMemberClient(), checkoutInput);

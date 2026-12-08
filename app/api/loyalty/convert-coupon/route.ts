@@ -7,6 +7,7 @@ import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import {
   convertWixLoyaltyCreditsToCoupon,
+  WixLoyaltyDuplicateConversionError,
   WixLoyaltyInsufficientBalanceError,
 } from '@/lib/wix/loyalty-coupon-convert';
 import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
@@ -129,6 +130,12 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(result, { headers: PRIVATE_NO_STORE });
   } catch (error) {
+    if (error instanceof WixLoyaltyDuplicateConversionError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: 409, headers: PRIVATE_NO_STORE }
+      );
+    }
     if (error instanceof WixLoyaltyInsufficientBalanceError) {
       return NextResponse.json(
         { error: 'Insufficient Flight Credits for this voucher tier.' },

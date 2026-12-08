@@ -1,7 +1,9 @@
 import { NextRequest } from 'next/server';
 import { describe, expect, it } from 'vitest';
 import { config as proxyConfig, proxy } from '@/proxy';
+import * as apiRoot from '@/app/api/route';
 import * as apiCatchAll from '@/app/api/[...slug]/route';
+import { GET as getPackages } from '@/app/api/packages/route';
 
 const REQUEST_LANGUAGE_HEADER = 'x-simdream-locale';
 
@@ -66,12 +68,25 @@ describe('proxy locale rewriting, CSP, and preview indexing headers', () => {
     expect(pageRes.headers.get('content-security-policy')).not.toContain("'unsafe-eval'");
   });
 
-  it('returns JSON 404 with no-store from the /api/[...slug] catch-all route for every HTTP method', async () => {
-    for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const) {
-      const response = apiCatchAll[method]();
-      expect(response.status).toBe(404);
-      expect(response.headers.get('cache-control')).toBe('no-store');
-      expect(await response.json()).toEqual({ error: 'Not found.' });
+  it('returns JSON 404 with no-store from both /api and /api/[...slug] for every HTTP method', async () => {
+    expect(apiRoot.dynamic).toBe('force-dynamic');
+    for (const handler of [apiRoot, apiCatchAll]) {
+      for (const method of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const) {
+        const response = handler[method]();
+        expect(response.status).toBe(404);
+        expect(response.headers.get('cache-control')).toBe('no-store');
+        expect(await response.json()).toEqual({ error: 'Not found.' });
+      }
     }
+  });
+
+  it('sets public CDN Cache-Control headers on GET /api/packages responses and no-store on 404', async () => {
+    const listRes = await getPackages(new Request('https://simdream.co.il/api/packages'));
+    expect(listRes.status).toBe(200);
+    expect(listRes.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=3600');
+
+    const missingRes = await getPackages(new Request('https://simdream.co.il/api/packages?slug=does-not-exist'));
+    expect(missingRes.status).toBe(404);
+    expect(missingRes.headers.get('cache-control')).toBe('no-store');
   });
 });

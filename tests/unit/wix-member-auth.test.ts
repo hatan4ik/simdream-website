@@ -127,4 +127,61 @@ describe('Wix member identity verification', () => {
       provider: 'wix',
     });
   });
+
+  it('preserves an email-less authenticated Wix member so /api/my-bookings returns 403 emailNotConfirmed instead of 401, and logs only error.name', async () => {
+    const { resetInMemoryRateLimitsForTests } = await import('@/lib/security/rate-limit');
+    resetInMemoryRateLimitsForTests();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          member: {
+            _id: 'wix-no-email-1',
+            profile: { nickname: 'Phone Only Pilot' },
+          },
+        })
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          member: {
+            _id: 'wix-no-email-1',
+            profile: { nickname: 'Phone Only Pilot' },
+          },
+        })
+      )
+      .mockRejectedValueOnce(new TypeError('sensitive-token-leak-details'));
+    vi.stubGlobal('fetch', fetchMock);
+    const { getWixMemberIdentity } = await import('@/lib/wix/member-auth');
+
+    await expect(getWixMemberIdentity(VALID_MEMBER_TOKEN)).resolves.toEqual({
+      id: 'wix-no-email-1',
+      email: '',
+      emailVerified: false,
+      fullName: 'Phone Only Pilot',
+      provider: 'wix',
+    });
+
+    const { GET } = await import('@/app/api/my-bookings/route');
+    const req = () =>
+      new Request('https://simdream.co.il/api/my-bookings', {
+        headers: {
+          authorization: `Bearer ${VALID_MEMBER_TOKEN}`,
+          'x-forwarded-for': '203.0.113.89',
+        },
+      });
+
+    const forbidden = await GET(req());
+    expect(forbidden.status).toBe(403);
+    expect(forbidden.headers.get('cache-control')).toBe('private, no-store');
+    expect(await forbidden.json()).toEqual({
+      error: 'Confirm your email address to access member purchases.',
+      code: 'emailNotConfirmed',
+    });
+
+    const failed = await GET(req());
+    expect(failed.status).toBe(503);
+    expect(errorSpy).toHaveBeenCalledWith('My booking lookup failed', 'WixMemberAuthUnavailableError');
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('sensitive-token-leak-details');
+  });
 });

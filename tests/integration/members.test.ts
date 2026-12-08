@@ -52,13 +52,23 @@ describe('GET /api/my-bookings (Wix Site Members)', () => {
     expect(response.body).toEqual(sample);
   });
 
-  it('refuses an unverified member with 403', async () => {
-    const app = await loadApp({ members: MEMBERS });
+  it('refuses an unverified or email-less member with 403 emailNotConfirmed', async () => {
+    const app = await loadApp({
+      members: {
+        ...MEMBERS,
+        'token-no-email': { id: 'member-no-email', email: '', emailVerified: false },
+      },
+    });
 
-    const response = await myBookings(app, bearer('token-unverified'));
-
-    expect(response.status).toBe(403);
-    expect(expectContract(errorBody, response.body).error).toBe('Confirm your email address to access member purchases.');
+    for (const token of ['token-unverified', 'token-no-email']) {
+      const response = await myBookings(app, bearer(token));
+      expect(response.status).toBe(403);
+      expect(response.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+      expect(response.body).toEqual({
+        error: 'Confirm your email address to access member purchases.',
+        code: 'emailNotConfirmed',
+      });
+    }
   });
 
   it.each([

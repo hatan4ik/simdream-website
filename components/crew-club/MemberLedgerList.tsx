@@ -2,6 +2,7 @@
 
 import { History } from 'lucide-react';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
+import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
 import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
 import { BidiText } from './BidiText';
@@ -22,15 +23,7 @@ interface MemberLedgerListProps {
 const MAX_VISIBLE_TRANSACTIONS = 8;
 const INTERNAL_TAG_PATTERN = /\s*\[(?:hold|hold-release|wingman-gc|ref):[^\]]+\]/gi;
 
-const DATE_LOCALES: Record<Language, string> = {
-  en: 'en-GB',
-  he: 'he-IL',
-  ru: 'ru-RU',
-  fr: 'fr-FR',
-  ar: 'ar-u-nu-latn',
-  es: 'es-ES',
-  de: 'de-DE',
-};
+const ledgerDateFormatters = new Map<Language, Intl.DateTimeFormat>();
 
 export function stripInternalLedgerTags(description: string): string {
   return description.replace(INTERNAL_TAG_PATTERN, '').trim();
@@ -40,11 +33,18 @@ function formatTransactionDate(iso: string, language: Language): string {
   if (!iso) return '';
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
-  return new Intl.DateTimeFormat(DATE_LOCALES[language] ?? DATE_LOCALES.en, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(parsed);
+  let formatter = ledgerDateFormatters.get(language);
+  if (!formatter) {
+    const baseLocale = CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en;
+    const locale = language === 'ar' ? `${baseLocale}-u-nu-latn` : baseLocale;
+    formatter = new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    ledgerDateFormatters.set(language, formatter);
+  }
+  return formatter.format(parsed);
 }
 
 function badgeMetaFor(

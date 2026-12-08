@@ -1,3 +1,4 @@
+import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
 
 /** The site's seven languages, which are also the languages review texts can be requested in. */
@@ -14,19 +15,19 @@ export function reviewDirection(language: ReviewLanguage): 'rtl' | 'ltr' {
   return language === 'he' || language === 'ar' ? 'rtl' : 'ltr';
 }
 
-const DATE_LOCALES: Record<ReviewLanguage, string> = {
-  en: 'en-GB',
-  he: 'he-IL',
-  ru: 'ru-RU',
-  fr: 'fr-FR',
-  ar: 'ar-IL',
-  es: 'es-ES',
-  de: 'de-DE',
-};
+const reviewDateFormatters = new Map<ReviewLanguage, Intl.DateTimeFormat>();
 
 /** "3 Nov 2026" in the visitor's language, or an empty string when Google supplied no publish time. */
 export function formatReviewDate(publishedAt: string, language: ReviewLanguage): string {
   const time = Date.parse(publishedAt);
   if (!Number.isFinite(time)) return '';
-  return new Intl.DateTimeFormat(DATE_LOCALES[language], { dateStyle: 'medium', timeZone: 'Asia/Jerusalem' }).format(time);
+  let formatter = reviewDateFormatters.get(language);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en, {
+      dateStyle: 'medium',
+      timeZone: 'Asia/Jerusalem',
+    });
+    reviewDateFormatters.set(language, formatter);
+  }
+  return formatter.format(time);
 }

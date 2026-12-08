@@ -1,9 +1,14 @@
 'use client';
 
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { fillCopy, refundCopyFor, formatSessionDate } from '@/lib/refund';
+import { fillCopy } from '@/lib/refund/copy/fill-copy';
+import { HE as REFUND_COPY_HE } from '@/lib/refund/copy/he';
+import { loadRefundCopy, type RefundCopy } from '@/lib/refund/copy';
+import { formatSessionDate } from '@/lib/refund/refund-format';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ExpectationPanel } from './ExpectationPanel';
 import { OrderStep } from './OrderStep';
@@ -14,14 +19,42 @@ import { RefundUnavailable } from './RefundUnavailable';
 import { ReviewStep } from './ReviewStep';
 import { useRefundForm } from './use-refund-form';
 
+export interface RefundRequestViewProps {
+  initialLanguage?: Language;
+  initialCopy?: RefundCopy;
+  includeHeader?: boolean;
+}
+
 /**
  * The refund request page body: three steps (your order, what happened, review and send), a live
  * "what to expect" panel from the policy module, and an honest success or unavailable ending.
  * The page is unlisted: nothing in the navigation or the sitemap points here.
  */
-export function RefundRequestView() {
+export function RefundRequestView({
+  initialLanguage,
+  initialCopy,
+  includeHeader = false,
+}: RefundRequestViewProps = {}) {
   const { language } = useLanguage();
-  const copy = refundCopyFor(language);
+  const [copyByLang, setCopyByLang] = useState<Partial<Record<Language, RefundCopy>>>(() => ({
+    he: REFUND_COPY_HE,
+    ...(initialLanguage && initialCopy ? { [initialLanguage]: initialCopy } : {}),
+  }));
+
+  useEffect(() => {
+    if (copyByLang[language]) return;
+    let cancelled = false;
+    void loadRefundCopy(language).then((loaded) => {
+      if (!cancelled) {
+        setCopyByLang((prev) => (prev[language] === loaded ? prev : { ...prev, [language]: loaded }));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [copyByLang, language]);
+
+  const copy = copyByLang[language] ?? initialCopy ?? REFUND_COPY_HE;
   const form = useRefundForm(language);
   const idBase = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -45,10 +78,30 @@ export function RefundRequestView() {
     formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]')?.focus();
   }, [form.focusTick]);
 
+  const header = includeHeader ? (
+    <header className="max-w-3xl space-y-3">
+      <Badge variant="sky">{copy.header.eyebrow}</Badge>
+      <h1 className="text-4xl font-black tracking-tight text-white sm:text-5xl">{copy.header.title}</h1>
+      <p className="text-lg leading-relaxed text-slate-300">{copy.header.intro}</p>
+    </header>
+  ) : null;
+
   if (submit.phase === 'done') {
-    return <RefundSuccess receipt={submit.receipt} values={form.values} copy={copy} language={language} onAnother={form.reset} />;
+    return (
+      <>
+        {header}
+        <RefundSuccess receipt={submit.receipt} values={form.values} copy={copy} language={language} onAnother={form.reset} />
+      </>
+    );
   }
-  if (submit.phase === 'unavailable') return <RefundUnavailable copy={copy} onBack={form.backToForm} />;
+  if (submit.phase === 'unavailable') {
+    return (
+      <>
+        {header}
+        <RefundUnavailable copy={copy} onBack={form.backToForm} />
+      </>
+    );
+  }
 
   const titles = [copy.order.title, copy.reason.title, copy.review.title];
   const intros = [copy.order.intro, copy.reason.intro, copy.review.intro];
@@ -57,7 +110,9 @@ export function RefundRequestView() {
   const bannerText = banner ? copy.errors[banner] : null;
 
   return (
-    <form
+    <>
+      {header}
+      <form
       ref={formRef}
       noValidate
       data-refund-form
@@ -142,5 +197,6 @@ export function RefundRequestView() {
         <ExpectationPanel evaluation={form.evaluation} copy={copy} language={language} idBase={idBase} />
       </div>
     </form>
+    </>
   );
 }

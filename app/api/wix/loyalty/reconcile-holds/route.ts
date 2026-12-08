@@ -6,6 +6,7 @@ import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { getWixLoyaltyAccountByContactId } from '@/lib/wix/loyalty';
 import { getWixLoyaltyCronSecret, isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
+import { isAuthorizedLoyaltyCronRequest } from '@/lib/wix/loyalty-cron-auth';
 import { reconcileExpiredLoyaltyHolds } from '@/lib/wix/loyalty-hold-reconcile';
 import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
@@ -17,32 +18,6 @@ const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 const cronReconcileBodySchema = z.object({
   contactId: z.string().trim().min(1).max(128),
 });
-
-function extractBearerToken(request: Request): string | null {
-  const header = request.headers.get('authorization')?.trim();
-  if (!header) return null;
-  const match = /^Bearer\s+(.+)$/i.exec(header);
-  return match?.[1]?.trim() || null;
-}
-
-/**
- * Constant-time string comparison via SHA-256 digests and XOR accumulation so
- * secret length and prefix mismatches cannot leak via response timing.
- */
-async function constantTimeSecretEqual(candidate: string, expected: string): Promise<boolean> {
-  const encoder = new TextEncoder();
-  const [digestA, digestB] = await Promise.all([
-    crypto.subtle.digest('SHA-256', encoder.encode(candidate)),
-    crypto.subtle.digest('SHA-256', encoder.encode(expected)),
-  ]);
-  const bytesA = new Uint8Array(digestA);
-  const bytesB = new Uint8Array(digestB);
-  let diff = bytesA.length ^ bytesB.length;
-  for (let i = 0; i < bytesA.length; i += 1) {
-    diff |= bytesA[i]! ^ bytesB[i]!;
-  }
-  return diff === 0;
-}
 
 /**
  * Releases abandoned Crew Club Flight Credit checkout holds past the 20-minute TTL.
@@ -64,9 +39,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const cronSecret = getWixLoyaltyCronSecret();
-  const bearer = extractBearerToken(request);
-  const isCronAuthorized = Boolean(cronSecret && bearer && (await constantTimeSecretEqual(bearer, cronSecret)));
+  const isCronAuthorized = await isAuthorizedLoyaltyCronRequest(request, getWixLoyaltyCronSecret());
 
   let targetContactId: string;
 

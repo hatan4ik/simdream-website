@@ -22,10 +22,12 @@ interface WixMemberApiResponse {
  * member record. This is the server boundary for Wix identity: browser-supplied
  * email and member IDs are intentionally ignored.
  *
- * Returns `null` only when the token is malformed or Wix explicitly rejects it
- * with 401/403 (or no email is present). Transient 5xx/429/network/timeout
- * failures throw `WixMemberAuthUnavailableError` so callers return 503 instead
- * of logging the member out with a bogus 401.
+ * Returns `null` only when the token is malformed, Wix explicitly rejects it
+ * with 401/403, or the response carries no immutable member `id`. Members with
+ * an immutable `id` but no email are returned with `email: ''` and
+ * `emailVerified: false` so routes return 403 instead of logging them out with
+ * a bogus 401. Transient 5xx/429/network/timeout failures throw
+ * `WixMemberAuthUnavailableError` so callers return 503.
  */
 export async function getWixMemberIdentity(accessToken: string): Promise<WixMemberIdentity | null> {
   // OAuth member tokens are signed credentials, not short user identifiers.
@@ -46,12 +48,13 @@ export async function getWixMemberIdentity(accessToken: string): Promise<WixMemb
     }
     const payload = (await response.json()) as WixMemberApiResponse;
     const member = readWixMemberProfile(payload.member);
-    if (!member?.email) return null;
+    if (!member) return null;
+    const email = member.email ?? '';
     return {
       id: member.id,
       ...(member.contactId ? { contactId: member.contactId } : {}),
-      email: member.email,
-      emailVerified: member.emailVerified,
+      email,
+      emailVerified: Boolean(email) && member.emailVerified,
       fullName: member.fullName,
       provider: 'wix',
     };

@@ -6,6 +6,7 @@ import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService } from './catalog';
 import {
   adjustWixLoyaltyPoints,
+  formatTaggedLoyaltyDescription,
   type WixLoyaltyAccountSummary,
   type WixLoyaltyTransaction,
 } from './loyalty';
@@ -51,7 +52,7 @@ export interface ReconcileLoyaltyHoldsResult {
 
 /** Formats the canonical checkout hold ledger description parsed during reconciliation. */
 export function formatLoyaltyHoldDescription(packageId: string, flightDate: string, holdId: string): string {
-  return `Crew Club checkout hold (${packageId} ${flightDate}) [hold:${holdId}]`;
+  return formatTaggedLoyaltyDescription(`Crew Club checkout hold (${packageId} ${flightDate})`, `[hold:${holdId}]`);
 }
 
 /** Parses a negative checkout hold transaction into its hold metadata, or null if unrelated. */
@@ -87,12 +88,20 @@ export function extractResolvedHoldIds(transactions: readonly WixLoyaltyTransact
   return resolved;
 }
 
-async function fetchConfirmedPackageDatePairs(contactId: string): Promise<Set<string>> {
+function startDateLowerBoundIso(oldestHoldDate: string): string {
+  const utcMidnightMs = Date.parse(`${oldestHoldDate}T00:00:00.000Z`);
+  if (!Number.isFinite(utcMidnightMs)) return `${oldestHoldDate}T00:00:00.000Z`;
+  // Subtract 1 day so early-morning Israel-clock flights (UTC+2/+3) on `oldestHoldDate` are never excluded.
+  return new Date(utcMidnightMs - 24 * 60 * 60 * 1000).toISOString();
+}
+
+async function fetchConfirmedPackageDatePairs(contactId: string, oldestHoldDate: string): Promise<Set<string>> {
   const { extendedBookings } = await queryWixExtendedBookings(
     {
       $and: [
         { 'booking.contactDetails.contactId': { $eq: contactId } },
         { 'booking.status': { $eq: 'CONFIRMED' } },
+        { 'booking.startDate': { $gte: startDateLowerBoundIso(oldestHoldDate) } },
       ],
     },
     100,
@@ -144,23 +153,30 @@ export async function reconcileExpiredLoyaltyHolds(
     };
   }
 
-  const confirmedPairs = await fetchConfirmedPackageDatePairs(account.contactId);
+  const oldestHoldDate = expiredHolds.map((hold) => hold.flightDate).sort()[0]!;
+  const confirmedPairs = await fetchConfirmedPackageDatePairs(account.contactId, oldestHoldDate);
 
   let releasedCount = 0;
   let releasedIls = 0;
   let updatedBalanceIls = account.balanceIls;
+  let currentRevision = account.revision;
 
   for (const hold of expiredHolds) {
     if (confirmedPairs.has(`${hold.packageId}|${hold.flightDate}`)) continue;
     const adjusted = await adjustWixLoyaltyPoints({
       accountId: account.accountId,
       amount: hold.amountIls,
-      description: `Crew Club expired hold release (${hold.packageId} ${hold.flightDate}) [hold-release:${hold.holdId}]`,
+      description: formatTaggedLoyaltyDescription(
+        `Crew Club expired hold release (${hold.packageId} ${hold.flightDate})`,
+        `[hold-release:${hold.holdId}]`
+      ),
       idempotencyKey: `hold-release:${hold.holdId}`,
+      ...(currentRevision !== undefined ? { revision: currentRevision } : {}),
     });
     releasedCount += 1;
     releasedIls += hold.amountIls;
     updatedBalanceIls = adjusted.newBalanceIls;
+    if (adjusted.revision !== undefined) currentRevision = adjusted.revision;
   }
 
   return {
