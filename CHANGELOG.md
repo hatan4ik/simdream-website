@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.55.1](https://github.com/hatan4ik/simdream-website/compare/v1.55.0...v1.55.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **loyalty:** use GET /pricing-plans/v2/orders for rank history and health probe ([#518](https://github.com/hatan4ik/simdream-website/issues/518)) ([eaca4cc](https://github.com/hatan4ik/simdream-website/commit/eaca4cc1ce02b2a86c5efa9cd018d193dcb2169d))
+
 ## [1.55.0](https://github.com/hatan4ik/simdream-website/compare/v1.54.1...v1.55.0) (2026-12-08)
 
 
