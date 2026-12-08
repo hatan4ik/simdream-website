@@ -20,6 +20,7 @@ export { wixBlogPostSchema };
 export type { WixBlogPost };
 
 const WIX_BLOG_QUERY_POSTS_URL = 'https://www.wixapis.com/blog/v3/posts/query';
+const DEFAULT_BLOG_COVER = 'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp';
 
 interface BlogSlugMapEntry { translationId: string; language: string; }
 interface BlogGroupMeta {
@@ -40,14 +41,9 @@ function extractSiblingSlugs(group: BlogGroupMeta | undefined): Record<string, s
   const result: Record<string, string> = {};
   for (const lang of ['he', 'en', 'ru', 'fr', 'es', 'ar', 'de'] as const) {
     const s = group[lang];
-    if (typeof s === 'string' && s) {
-      result[lang] = s;
-    }
+    if (typeof s === 'string' && s) result[lang] = s;
   }
-  // Ensure Hebrew alias fallback if needed
-  if (!result.he && group.localSlug) {
-    result.he = group.localSlug;
-  }
+  if (!result.he && group.localSlug) result.he = group.localSlug;
   return result;
 }
 
@@ -61,26 +57,18 @@ interface WixContainerNode {
 function convertWixRichContentNodes(wixNodes: unknown): BlogContentNode[] {
   if (!Array.isArray(wixNodes)) return [];
   const result: BlogContentNode[] = [];
-
   for (const item of wixNodes) {
     if (!item || typeof item !== 'object') continue;
     const node = item as WixContainerNode;
-    const type = node.type;
     const subNodes = Array.isArray(node.nodes) ? node.nodes : [];
-
-    if (type === 'HEADING') {
-      const headingData = node.headingData || {};
-      const level = headingData.level === 3 ? 3 : 2;
+    if (node.type === 'HEADING') {
+      const level = node.headingData?.level === 3 ? 3 : 2;
       const text = collectNodeText(node).trim();
-      if (text) {
-        result.push({ type: 'heading', level, text });
-      }
-    } else if (type === 'PARAGRAPH') {
+      if (text) result.push({ type: 'heading', level, text });
+    } else if (node.type === 'PARAGRAPH') {
       const text = collectNodeText(node);
-      if (text.trim()) {
-        result.push({ type: 'paragraph', text });
-      }
-    } else if (type === 'BULLETED_LIST' || type === 'ORDERED_LIST') {
+      if (text.trim()) result.push({ type: 'paragraph', text });
+    } else if (node.type === 'BULLETED_LIST' || node.type === 'ORDERED_LIST') {
       const items: string[] = [];
       for (const li of subNodes) {
         if (!li || typeof li !== 'object') continue;
@@ -88,12 +76,9 @@ function convertWixRichContentNodes(wixNodes: unknown): BlogContentNode[] {
         const itemText = collectNodeText(li).trim();
         if (itemText) items.push(itemText);
       }
-      if (items.length > 0) {
-        result.push({ type: 'list', items });
-      }
+      if (items.length > 0) result.push({ type: 'list', items });
     }
   }
-
   return result;
 }
 
@@ -106,11 +91,7 @@ function collectNodeText(node: unknown): string {
 }
 
 function safeDecodeURIComponent(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
+  try { return decodeURIComponent(value); } catch { return value; }
 }
 
 function extractWixSeo(
@@ -133,25 +114,38 @@ function extractWixSeo(
 const WIX_BLOG_LIST_CACHE_TTL_MS = 5 * 60 * 1000;
 const WIX_BLOG_POST_MISS_TTL_MS = 2 * 60 * 1000;
 const WIX_BLOG_POST_CACHE_MAX = 200;
+const MAX_NEGATIVE_BLOG_SLUGS = 500;
 const WIX_BLOG_PAGE_LIMIT = 50;
 const MAX_BLOG_PAGES = 10;
 const wixBlogListCache = new Map<string, { posts: readonly BlogPost[]; expiresAt: number }>();
-const wixBlogPostCache = new Map<string, { post: BlogPost | undefined; expiresAt: number }>();
+const wixBlogPostCache = new Map<string, { post: BlogPost; expiresAt: number }>();
+const wixBlogNegativeSlugs = new Map<string, number>();
 
 /** Test seam: clears the per-isolate Wix blog caches. */
 export function resetWixBlogListCacheForTests(): void {
   wixBlogListCache.clear();
   wixBlogPostCache.clear();
+  wixBlogNegativeSlugs.clear();
 }
 
-function cacheBlogPost(key: string, post: BlogPost | undefined, ttlMs: number): void {
+function evictIfAtCapacity<V>(cache: Map<string, V>, max: number, isExpired: (value: V) => boolean): void {
+  if (cache.size < max) return;
+  for (const [k, value] of cache) if (isExpired(value)) cache.delete(k);
+  const oldest = cache.size >= max ? cache.keys().next().value : undefined;
+  if (oldest !== undefined) cache.delete(oldest);
+}
+
+function cacheBlogPost(key: string, post: BlogPost, ttlMs: number): void {
   const now = Date.now();
-  if (wixBlogPostCache.size >= WIX_BLOG_POST_CACHE_MAX) {
-    for (const [k, entry] of wixBlogPostCache) if (entry.expiresAt <= now) wixBlogPostCache.delete(k);
-    const oldest = wixBlogPostCache.size >= WIX_BLOG_POST_CACHE_MAX ? wixBlogPostCache.keys().next().value : undefined;
-    if (oldest !== undefined) wixBlogPostCache.delete(oldest);
-  }
+  wixBlogNegativeSlugs.delete(key);
+  evictIfAtCapacity(wixBlogPostCache, WIX_BLOG_POST_CACHE_MAX, (entry) => entry.expiresAt <= now);
   wixBlogPostCache.set(key, { post, expiresAt: now + ttlMs });
+}
+
+function cacheNegativeBlogSlug(key: string): void {
+  const now = Date.now();
+  evictIfAtCapacity(wixBlogNegativeSlugs, MAX_NEGATIVE_BLOG_SLUGS, (expiresAt) => expiresAt <= now);
+  wixBlogNegativeSlugs.set(key, now + WIX_BLOG_POST_MISS_TTL_MS);
 }
 
 /**
@@ -178,17 +172,31 @@ export async function listWixBlogPosts(
       const collected: WixBlogPost[] = [];
       let cursor: string | undefined;
       let parseFailed = false;
+      let incomplete = false;
       const startedAt = Date.now();
       for (let page = 0; page < maxPages; page += 1) {
-        if (page > 0 && Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) break;
-        const raw = await wixPost<unknown>(
-          WIX_BLOG_QUERY_POSTS_URL,
-          { query: { filter: { language: { $eq: targetLang } }, cursorPaging: { limit: pageLimit, ...(cursor ? { cursor } : {}) } } },
-          { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
-        );
+        if (page > 0 && Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) {
+          incomplete = true;
+          break;
+        }
+        let raw: unknown;
+        try {
+          raw = await wixPost<unknown>(
+            WIX_BLOG_QUERY_POSTS_URL,
+            { query: { filter: { language: { $eq: targetLang } }, cursorPaging: { limit: pageLimit, ...(cursor ? { cursor } : {}) } } },
+            { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
+          );
+        } catch (error) {
+          if (page > 0 && collected.length > 0) {
+            incomplete = true;
+            break;
+          }
+          throw error;
+        }
         const parsed = queryBlogPostsResponseSchema.safeParse(raw);
         if (!parsed.success) {
           parseFailed = true;
+          incomplete = true;
           break;
         }
         for (const post of parsed.data.posts) {
@@ -200,6 +208,10 @@ export async function listWixBlogPosts(
         if (explicitLimit !== undefined && collected.length >= explicitLimit) break;
         const nextCursor = parsed.data.pagingMetadata?.cursors?.next ?? undefined;
         if (!nextCursor || parsed.data.pagingMetadata?.hasNext === false || parsed.data.posts.length === 0) break;
+        if (page === maxPages - 1) {
+          incomplete = true;
+          break;
+        }
         cursor = nextCursor;
       }
       const posts = explicitLimit !== undefined ? collected.slice(0, explicitLimit) : collected;
@@ -217,10 +229,7 @@ export async function listWixBlogPosts(
         const sortedPosts = posts.map((p) => {
           const groupMeta = p.translationId ? blogSlugMap.byTranslationId[p.translationId] : undefined;
           const localFallback = groupMeta?.localSlug && localBySlug ? localBySlug.get(groupMeta.localSlug) : undefined;
-          const coverImage =
-            groupMeta?.coverImage ||
-            localFallback?.coverImage ||
-            'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp';
+          const coverImage = groupMeta?.coverImage || localFallback?.coverImage || DEFAULT_BLOG_COVER;
           const lang = p.language || targetLang;
           const shortSlug = resolveShortSlug(p.translationId || p.slug);
           const seo = extractWixSeo(p);
@@ -237,7 +246,9 @@ export async function listWixBlogPosts(
             hasTranslatedBody: true,
           };
         }).toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
-        wixBlogListCache.set(cacheKey, { posts: sortedPosts, expiresAt: Date.now() + WIX_BLOG_LIST_CACHE_TTL_MS });
+        if (!incomplete) {
+          wixBlogListCache.set(cacheKey, { posts: sortedPosts, expiresAt: Date.now() + WIX_BLOG_LIST_CACHE_TTL_MS });
+        }
         return sortedPosts;
       }
       fallbackReason = parseFailed ? FALLBACK_REASON_SHAPE : FALLBACK_REASON_NO_POST;
@@ -281,8 +292,14 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
     return undefined;
   }
   const postCacheKey = `${targetLang}:${decoded}`;
+  const now = Date.now();
   const cachedPost = wixBlogPostCache.get(postCacheKey);
-  if (cachedPost && cachedPost.expiresAt > Date.now()) return cachedPost.post;
+  if (cachedPost && cachedPost.expiresAt > now) return cachedPost.post;
+  const negativeExpiry = wixBlogNegativeSlugs.get(postCacheKey);
+  if (negativeExpiry !== undefined) {
+    if (negativeExpiry > now) return undefined;
+    wixBlogNegativeSlugs.delete(postCacheKey);
+  }
   const wixQuerySlug =
     (matchedGroup && typeof matchedGroup[targetLang] === 'string' && matchedGroup[targetLang]) ||
     (targetLang === 'he' && matchedGroup?.localSlug) ||
@@ -312,22 +329,10 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
         const groupMeta = p.translationId ? blogSlugMap.byTranslationId[p.translationId] : matchedGroup;
         const needsLocalFallback = Boolean(
           groupMeta?.localSlug &&
-            (!groupMeta.coverImage ||
-              !p.excerpt ||
-              !p.firstPublishedDate ||
-              !p.minutesToRead ||
-              !groupMeta.category ||
-              !groupMeta.ctaTarget ||
-              contentNodes.length === 0)
+            (!groupMeta.coverImage || !p.excerpt || !p.firstPublishedDate || !p.minutesToRead || !groupMeta.category || !groupMeta.ctaTarget || contentNodes.length === 0)
         );
-        const localFallback =
-          needsLocalFallback && groupMeta?.localSlug
-            ? getBlogPostBySlug(groupMeta.localSlug, await loadBlogPosts())
-            : undefined;
-        const coverImage =
-          groupMeta?.coverImage ||
-          localFallback?.coverImage ||
-          'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp';
+        const localFallback = needsLocalFallback && groupMeta?.localSlug ? getBlogPostBySlug(groupMeta.localSlug, await loadBlogPosts()) : undefined;
+        const coverImage = groupMeta?.coverImage || localFallback?.coverImage || DEFAULT_BLOG_COVER;
         const lang = p.language || targetLang;
         const shortSlug = resolveShortSlug(p.translationId || matchedTid || p.slug);
         const seo = extractWixSeo(p);
@@ -381,7 +386,7 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
   }
 
   if (wixFallbackReason === FALLBACK_REASON_NO_SLUG) {
-    cacheBlogPost(postCacheKey, undefined, WIX_BLOG_POST_MISS_TTL_MS);
+    cacheNegativeBlogSlug(postCacheKey);
   }
   return undefined;
 }

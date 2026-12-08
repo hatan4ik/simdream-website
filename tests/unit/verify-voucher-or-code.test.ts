@@ -216,87 +216,51 @@ describe('verifyWixVoucherOrCouponCode (read-only server verifier)', () => {
     expect(tokenCount).toBe(2);
   });
 
-  it('paginates across multi-page Wix coupon catalogs using offset', async () => {
+  it('queries Wix Coupons with a single indexed JSON filter and limit 10 instead of scanning pages', async () => {
     stubManagedAppEnv();
-    const offsets: number[] = [];
+    const couponBodies: Array<{ query?: { filter?: string; paging?: { limit?: number; offset?: number } } }> = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
-        if (url === OAUTH_TOKEN_URL) return Response.json({ access_token: 'app-token-pages', expires_in: 14400 });
+        if (url === OAUTH_TOKEN_URL) return Response.json({ access_token: 'app-token-indexed', expires_in: 14400 });
         if (url === GIFT_CARDS_SEARCH_URL) return Response.json({ giftCards: [] });
         if (url === COUPONS_QUERY_URL) {
-          const parsed = JSON.parse(String(init?.body ?? '{}')) as { query?: { paging?: { offset?: number } } };
-          const offset = parsed.query?.paging?.offset ?? 0;
-          offsets.push(offset);
-          if (offset === 0) {
-            const page1 = Array.from({ length: 100 }, (_, i) => ({
-              specification: { code: `OTHER-${i}`, percentOffRate: 5, active: true },
-              expired: false,
-            }));
-            return Response.json({ coupons: page1, totalResults: 102 });
-          }
+          const parsed = JSON.parse(String(init?.body ?? '{}')) as {
+            query?: { filter?: string; paging?: { limit?: number; offset?: number } };
+          };
+          couponBodies.push(parsed);
           return Response.json({
             coupons: [
-              { specification: { code: 'PAGE2-COUPON', percentOffRate: 30, active: true }, expired: false },
-              { specification: { code: 'PAGE2-EXTRA', moneyOffAmount: 50, active: true }, expired: false },
+              { specification: { code: 'OTHER-COUPON', percentOffRate: 5, active: true }, expired: false },
+              { specification: { code: 'SAVE30', percentOffRate: 30, active: true }, expired: false },
             ],
-            totalResults: 102,
+            totalResults: 2,
           });
         }
         return new Response('Not found', { status: 404 });
       })
     );
 
-    await expect(verifyWixVoucherOrCouponCode('page2-coupon')).resolves.toMatchObject({
+    await expect(verifyWixVoucherOrCouponCode('Save30')).resolves.toMatchObject({
       kind: 'wix-coupon',
-      code: 'PAGE2-COUPON',
+      code: 'SAVE30',
       percentageOff: 30,
       isActive: true,
     });
-    expect(offsets).toEqual([0, 100]);
-  });
+    expect(couponBodies).toHaveLength(1);
+    expect(couponBodies[0]).toEqual({
+      query: {
+        filter: JSON.stringify({ 'specification.code': { $hasSome: ['Save30', 'SAVE30', 'save30'] } }),
+        paging: { limit: 10 },
+      },
+    });
 
-  it('caches coupon catalog for 60s, refreshes on expiry, and invalidates on authEpoch bump', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T10:00:00.000Z') });
-    stubManagedAppEnv();
-    let couponFetches = 0;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL) => {
-        const url = String(input);
-        if (url === OAUTH_TOKEN_URL) return Response.json({ access_token: 'app-token-cache', expires_in: 14400 });
-        if (url === GIFT_CARDS_SEARCH_URL) return Response.json({ giftCards: [] });
-        if (url === COUPONS_QUERY_URL) {
-          couponFetches += 1;
-          return Response.json({
-            coupons: [{ specification: { code: 'CACHED-10', percentOffRate: 10, active: true }, expired: false }],
-            totalResults: 1,
-          });
-        }
-        return new Response('Not found', { status: 404 });
-      })
+    // Deduplicates case variants when input is already uppercase.
+    await expect(verifyWixVoucherOrCouponCode('SAVE30')).resolves.toMatchObject({ code: 'SAVE30' });
+    expect(couponBodies[1]?.query?.filter).toBe(
+      JSON.stringify({ 'specification.code': { $hasSome: ['SAVE30', 'save30'] } })
     );
-
-    // 1. Cold fetch
-    await expect(verifyWixVoucherOrCouponCode('CACHED-10', new Date())).resolves.toMatchObject({ code: 'CACHED-10' });
-    expect(couponFetches).toBe(1);
-
-    // 2. Within 60s TTL -> cache hit (no second coupons fetch)
-    vi.setSystemTime(new Date('2026-12-01T10:00:30.000Z'));
-    await expect(verifyWixVoucherOrCouponCode('CACHED-10', new Date())).resolves.toMatchObject({ code: 'CACHED-10' });
-    expect(couponFetches).toBe(1);
-
-    // 3. Past 60s TTL -> cache expired and refetched
-    vi.setSystemTime(new Date('2026-12-01T10:01:05.000Z'));
-    await expect(verifyWixVoucherOrCouponCode('CACHED-10', new Date())).resolves.toMatchObject({ code: 'CACHED-10' });
-    expect(couponFetches).toBe(2);
-
-    // 4. Auth epoch bump invalidates cache immediately even within TTL
-    vi.setSystemTime(new Date('2026-12-01T10:01:15.000Z'));
-    resetManagedWixAppAuthForTests();
-    await expect(verifyWixVoucherOrCouponCode('CACHED-10', new Date())).resolves.toMatchObject({ code: 'CACHED-10' });
-    expect(couponFetches).toBe(3);
   });
 
   it('falls back to a matching coupon when Gift Cards search returns 5xx, and rethrows when neither matches', async () => {

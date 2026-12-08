@@ -9,6 +9,7 @@ import {
   type GoogleBusinessProfileConfig,
 } from './google-business-profile-source';
 import {
+  buildLocalizedReviews,
   configuredPlacesKey,
   configuredTranslationKey,
   fetchNewestGoogleReviews,
@@ -81,6 +82,7 @@ interface GbpWindowState {
   rawPages: RawGbpPage[];
   exhausted: boolean;
   translatedPages: Map<string, TranslatedGbpPage>;
+  translationCooldownUntilMs: Map<string, number>;
 }
 
 let liveWindow: { windowId: string; sealed: boolean; snapshot: StoredReviewsSnapshot } | null = null;
@@ -164,10 +166,11 @@ async function ensureGbpPage(
   if (sameWindow && gbpWindow) {
     if (targetPage <= gbpWindow.rawPages.length || gbpWindow.exhausted) return gbpWindow;
     if (gbpRetryAfterMs > nowMs) return gbpWindow;
-  } else {
-    if (gbpRetryAfterMs > nowMs) return gbpWindow;
-    if (gbpWindow) gbpRetryAfterMs = nowMs + LIVE_INFLIGHT_COOLDOWN_MS;
+  } else if (gbpRetryAfterMs > nowMs) {
+    return gbpWindow;
   }
+  // Guard cold starts, boundary refreshes, and same-window pagination against concurrent stampedes.
+  gbpRetryAfterMs = nowMs + LIVE_INFLIGHT_COOLDOWN_MS;
 
   const deadlineMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
   const working: GbpWindowState = sameWindow && gbpWindow
@@ -180,6 +183,7 @@ async function ensureGbpPage(
         rawPages: [],
         exhausted: false,
         translatedPages: new Map(),
+        translationCooldownUntilMs: new Map(),
       };
 
   try {
@@ -241,22 +245,36 @@ async function resolveGbpSnapshot(
     };
   }
 
-  const cacheKey = `${page}:${language}`;
+  const cacheKey = `${language}:${page}`;
   let entry = state.translatedPages.get(cacheKey);
   if (!entry || (!entry.translationsComplete && entry.retryAfterMs <= nowMs)) {
     const translationKey = configuredTranslationKey();
-    const translated = await translateWrittenReviewsForLanguage({
-      written: rawPage.written,
-      language,
-      translationKey,
-    });
-    entry = {
-      reviews: translated.reviews,
-      translationsComplete: !translationKey || translated.translationsComplete,
-      translationFailure: translated.translationFailure,
-      retryAfterMs: translated.translationsComplete ? 0 : nowMs + LIVE_ERROR_RETRY_BACKOFF_MS,
-    };
-    state.translatedPages.set(cacheKey, entry);
+    const cooldownUntil = state.translationCooldownUntilMs.get(cacheKey) ?? 0;
+    if (translationKey && cooldownUntil > nowMs) {
+      entry = entry ?? {
+        reviews: buildLocalizedReviews(rawPage.written, language, new Map()),
+        translationsComplete: false,
+        translationFailure: 'Cloud Translation refresh in progress.',
+        retryAfterMs: cooldownUntil,
+      };
+    } else {
+      if (translationKey) {
+        state.translationCooldownUntilMs.set(cacheKey, nowMs + LIVE_INFLIGHT_COOLDOWN_MS);
+      }
+      const translated = await translateWrittenReviewsForLanguage({
+        written: rawPage.written,
+        language,
+        translationKey,
+      });
+      entry = {
+        reviews: translated.reviews,
+        translationsComplete: !translationKey || translated.translationsComplete,
+        translationFailure: translated.translationFailure,
+        retryAfterMs: translated.translationsComplete ? 0 : nowMs + LIVE_ERROR_RETRY_BACKOFF_MS,
+      };
+      state.translatedPages.set(cacheKey, entry);
+      state.translationCooldownUntilMs.delete(cacheKey);
+    }
   }
 
   const translationNote = configuredTranslationKey()
@@ -284,9 +302,7 @@ async function livePlacesWindowSnapshot(now: number): Promise<StoredReviewsSnaps
   const windowId = snapshotWindowId(new Date(now));
   if (liveWindow?.windowId === windowId && liveWindow.sealed) return liveWindow.snapshot;
   if (liveRetryAfterMs > now) return liveWindow?.snapshot ?? null;
-  if (liveWindow) {
-    liveRetryAfterMs = now + LIVE_INFLIGHT_COOLDOWN_MS;
-  }
+  liveRetryAfterMs = now + LIVE_INFLIGHT_COOLDOWN_MS;
   const translationKey = configuredTranslationKey();
   try {
     const snapshot = await fetchNewestGoogleReviews({ key, translationKey, now: new Date(now) });

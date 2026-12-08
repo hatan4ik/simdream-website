@@ -19,11 +19,15 @@ import {
   REDEEM_MIN_ILS,
   type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
-import { packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
+import { packageAllowsAddons, packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
-import { adjustWixLoyaltyPoints, getWixLoyaltyAccountByContactId } from '@/lib/wix/loyalty';
+import {
+  adjustWixLoyaltyPoints,
+  formatTaggedLoyaltyDescription,
+  getWixLoyaltyAccountByContactId,
+} from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { formatLoyaltyHoldDescription } from '@/lib/wix/loyalty-hold-reconcile';
 import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
@@ -80,6 +84,20 @@ export async function POST(request: Request) {
     return crossOrigin;
   }
 
+  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-claim-ip');
+  if (!throttle.allowed) {
+    return NextResponse.json(
+      { error: 'Too many Crew Club redemption requests. Please wait and try again.' },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(throttle.retryAfterSeconds),
+          ...PRIVATE_NO_STORE,
+        },
+      }
+    );
+  }
+
   let authenticated;
   try {
     authenticated = await requireAuthenticatedUser(request);
@@ -104,20 +122,6 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: 'Confirm your email address to redeem Flight Credits.' },
       { status: 403, headers: PRIVATE_NO_STORE }
-    );
-  }
-
-  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-claim-ip');
-  if (!throttle.allowed) {
-    return NextResponse.json(
-      { error: 'Too many Crew Club redemption requests. Please wait and try again.' },
-      {
-        status: 429,
-        headers: {
-          'Retry-After': String(throttle.retryAfterSeconds),
-          ...PRIVATE_NO_STORE,
-        },
-      }
     );
   }
 
@@ -163,6 +167,7 @@ export async function POST(request: Request) {
   if (
     upgradeId &&
     (!upgradeSpec ||
+      !packageAllowsAddons(pkg) ||
       !isUpgradeEligibleForSelection({
         upgradeId,
         packageId,
@@ -243,7 +248,7 @@ export async function POST(request: Request) {
       amount: -creditsToHoldIls,
       description: formatLoyaltyHoldDescription(packageId, flightDate, holdId),
       idempotencyKey: `loyalty-claim:${authenticated.id}:${holdId}`,
-      ...(account.revision ? { revision: account.revision } : {}),
+      ...(account.revision !== undefined ? { revision: account.revision } : {}),
     });
   } catch (error) {
     console.error('Crew Club claim point hold failed', error instanceof Error ? error.name : 'unknown');
@@ -283,9 +288,12 @@ export async function POST(request: Request) {
       await adjustWixLoyaltyPoints({
         accountId: account.accountId,
         amount: creditsToHoldIls,
-        description: `Crew Club hold rollback (${packageId} ${flightDate}) [hold-release:${holdId}]`,
+        description: formatTaggedLoyaltyDescription(
+          `Crew Club hold rollback (${packageId} ${flightDate})`,
+          `[hold-release:${holdId}]`
+        ),
         idempotencyKey: `loyalty-claim-rollback:${authenticated.id}:${holdId}`,
-        ...(adjusted.revision ? { revision: adjusted.revision } : {}),
+        ...(adjusted.revision !== undefined ? { revision: adjusted.revision } : {}),
       });
     } catch (rollbackError) {
       console.error(

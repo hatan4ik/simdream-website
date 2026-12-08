@@ -16,9 +16,9 @@ export async function GET(request: Request) {
     if (!authenticated) {
       return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE });
     }
-    if (!authenticated.emailVerified) {
+    if (!authenticated.emailVerified || !authenticated.email) {
       return NextResponse.json(
-        { error: 'Confirm your email address to access member purchases.' },
+        { error: 'Confirm your email address to access member purchases.', code: 'emailNotConfirmed' },
         { status: 403, headers: PRIVATE_NO_STORE }
       );
     }
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
       headers: PRIVATE_NO_STORE,
     });
   } catch (error) {
-    console.error('My booking lookup failed', error);
+    console.error('My booking lookup failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json(
       { error: 'Booking data is temporarily unavailable.' },
       { status: 503, headers: PRIVATE_NO_STORE }

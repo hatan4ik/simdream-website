@@ -98,14 +98,19 @@ describe('POST /api/refund-requests', () => {
   });
 
   describe('rejects what it should', () => {
-    it('answers 400 for a filled honeypot', async () => {
-      await loadApp();
+    it('rejects a filled honeypot with a generic 400 without emailing the desk or leaking the field name', async () => {
+      mockMail();
+      await loadApp({ env: MAIL_ENV });
       const api = await routes();
 
       const response = await api.post(submission({ [HONEYPOT_FIELD]: 'https://spam.example' }));
 
       expect(response.status).toBe(400);
-      expect(Object.keys(response.body.fields as object)).toEqual([HONEYPOT_FIELD]);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.body.error).toBe('Invalid request.');
+      expect(response.body.fields).toBeUndefined();
+      expect(JSON.stringify(response.body)).not.toContain(HONEYPOT_FIELD);
+      expect(sent).toEqual([]);
     });
 
     it.each([

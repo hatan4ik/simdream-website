@@ -73,7 +73,8 @@ export async function readTextBody(request: Request, options: { maxBytes: number
 
 export async function readJsonBody(request: Request, options: ReadJsonBodyOptions): Promise<ReadJsonBodyResult> {
   const { maxBytes, requireJsonContentType = false } = options;
-  if (requireJsonContentType && !(request.headers.get('content-type') ?? '').toLowerCase().includes('application/json')) {
+  const mediaType = (request.headers.get('content-type') ?? '').split(';', 1)[0].trim().toLowerCase();
+  if (requireJsonContentType && mediaType !== 'application/json') {
     return refuse('Send the request as application/json.', 415);
   }
 

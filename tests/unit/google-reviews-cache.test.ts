@@ -470,6 +470,38 @@ describe('Google reviews cache (stored snapshot)', () => {
     expect(refreshed.source).toMatch(/2026-11-09T17 Israel window/);
     vi.useRealTimers();
   });
+
+  it('guards live Places cold starts against concurrent stampedes', async () => {
+    vi.useFakeTimers({ now: new Date('2026-11-09T09:00:00Z') });
+    const baseFetch = googleFetch();
+    let releaseColdFetch: (() => void) | null = null;
+    let placesCalls = 0;
+    const fetchSpy = vi.fn().mockImplementation((input: string | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/place/details/json')) {
+        placesCalls += 1;
+        if (placesCalls === 1) {
+          return new Promise<Response>((resolve) => {
+            releaseColdFetch = () => resolve(baseFetch(input, init));
+          });
+        }
+      }
+      return baseFetch(input, init);
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+    const { getCachedGoogleReviews } = await loadCache();
+
+    const firstReq = getCachedGoogleReviews('en');
+    const secondConcurrent = await getCachedGoogleReviews('en');
+
+    expect(placesCalls).toBe(1);
+    expect(secondConcurrent.reviews).toEqual([]);
+
+    releaseColdFetch!();
+    const populated = await firstReq;
+    expect(populated.totalReviewsCount).toBe(127);
+    vi.useRealTimers();
+  });
 });
 
 describe('Google Business Profile paginated reviews', () => {
@@ -723,5 +755,128 @@ describe('Google Business Profile paginated reviews', () => {
     expect(results).toHaveLength(texts.length);
     expect(results[0].text).toBe('[en] ביקורת 1');
     expect(results[results.length - 1].text).toBe(`[en] ביקורת ${texts.length}`);
+  });
+
+  it('guards GBP cold starts, concurrent page-2 pagination, and per-(language:page) Cloud Translation calls', async () => {
+    vi.useFakeTimers({ now: new Date('2026-11-10T09:00:00Z') });
+    try {
+      stubGbpEnv();
+      const baseFetch = gbpFetch([
+        {
+          averageRating: 5,
+          totalReviewCount: 455,
+          nextPageToken: 'page-1',
+          reviews: [
+            {
+              reviewId: 'r-p1',
+              reviewer: { displayName: 'Yael' },
+              starRating: 'FIVE',
+              comment: 'טיסה מדהימה!',
+              updateTime: '2026-11-10T10:00:00Z',
+            },
+          ],
+        },
+        {
+          averageRating: 5,
+          totalReviewCount: 455,
+          reviews: [
+            {
+              reviewId: 'r-p2',
+              reviewer: { displayName: 'Dan' },
+              starRating: 'FIVE',
+              comment: 'חוויה מעולה!',
+              updateTime: '2026-11-09T10:00:00Z',
+            },
+          ],
+        },
+      ]);
+
+      let releasePage1: (() => void) | null = null;
+      let releasePage2: (() => void) | null = null;
+      let releaseDeTranslate: (() => void) | null = null;
+      let gbpPage1Calls = 0;
+      let gbpPage2Calls = 0;
+      let deTranslateCalls = 0;
+
+      const fetchSpy = vi.fn().mockImplementation((input: string | URL, init?: RequestInit) => {
+        const url = new URL(String(input));
+        if (url.hostname === 'mybusiness.googleapis.com') {
+          const token = url.searchParams.get('pageToken');
+          if (!token) {
+            gbpPage1Calls += 1;
+            if (gbpPage1Calls === 1) {
+              return new Promise<Response>((resolve) => {
+                releasePage1 = () => resolve(baseFetch(input, init));
+              });
+            }
+          } else if (token === 'page-1') {
+            gbpPage2Calls += 1;
+            if (gbpPage2Calls === 1) {
+              return new Promise<Response>((resolve) => {
+                releasePage2 = () => resolve(baseFetch(input, init));
+              });
+            }
+          }
+        }
+        if (url.hostname === 'translation.googleapis.com') {
+          const body = JSON.parse(String(init?.body)) as { target: string };
+          if (body.target === 'de') {
+            deTranslateCalls += 1;
+            if (deTranslateCalls === 1) {
+              return new Promise<Response>((resolve) => {
+                releaseDeTranslate = () => resolve(baseFetch(input, init));
+              });
+            }
+          }
+        }
+        return baseFetch(input, init);
+      });
+
+      vi.stubGlobal('fetch', fetchSpy);
+      vi.resetModules();
+      const { getCachedGoogleReviews, resetGoogleReviewsCacheForTests } = await import('@/lib/reviews/google-reviews-cache');
+      resetGoogleReviewsCacheForTests();
+
+      // 1. Cold start stampede guard
+      const p1First = getCachedGoogleReviews('he', 1);
+      await Promise.resolve();
+      await Promise.resolve();
+      const p1Concurrent = await getCachedGoogleReviews('he', 1);
+      expect(p1Concurrent.reviews).toEqual([]);
+      expect(gbpPage1Calls).toBe(1);
+      releasePage1!();
+      expect((await p1First).reviews).toHaveLength(1);
+
+      // 2. Concurrent pagination (page 2) stampede guard
+      const p2First = getCachedGoogleReviews('he', 2);
+      await Promise.resolve();
+      await Promise.resolve();
+      const p2Concurrent = await getCachedGoogleReviews('he', 2);
+      expect(p2Concurrent.reviews).toEqual([]);
+      expect(p2Concurrent.totalReviewsCount).toBe(455);
+      expect(gbpPage2Calls).toBe(1);
+      releasePage2!();
+      expect((await p2First).reviews).toHaveLength(1);
+
+      // 3. Concurrent per-(language:page) Cloud Translation guard
+      const deFirst = getCachedGoogleReviews('de', 2);
+      await Promise.resolve();
+      const deConcurrent = await getCachedGoogleReviews('de', 2);
+      expect(deTranslateCalls).toBe(1);
+      expect(deConcurrent.reviews[0]?.quote).toBe('חוויה מעולה!');
+      expect(deConcurrent.source).toMatch(/originals only/);
+
+      releaseDeTranslate!();
+      const deTranslated = await deFirst;
+      expect(deTranslated.reviews[0]?.quote).toBe('[de] חוויה מעולה!');
+      expect(deTranslated.source).toMatch(/Cloud Translation/);
+
+      // Subsequent request hits cached German translation without calling Google Translation again
+      const deCached = await getCachedGoogleReviews('de', 2);
+      expect(deCached.reviews[0]?.quote).toBe('[de] חוויה מעולה!');
+      expect(deTranslateCalls).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

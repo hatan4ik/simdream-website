@@ -17,6 +17,44 @@ export function cn(...inputs: ClassNameValue[]) {
   return twMerge(...inputs);
 }
 
+const MAX_INTL_CACHE_ENTRIES = 32;
+const numberFormatterCache = new Map<string, Intl.NumberFormat>();
+const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+function getCachedNumberFormatter(
+  key: string,
+  locale: string,
+  options?: Intl.NumberFormatOptions
+): Intl.NumberFormat {
+  let cached = numberFormatterCache.get(key);
+  if (!cached) {
+    if (numberFormatterCache.size >= MAX_INTL_CACHE_ENTRIES) {
+      const oldestKey = numberFormatterCache.keys().next().value;
+      if (oldestKey !== undefined) numberFormatterCache.delete(oldestKey);
+    }
+    cached = new Intl.NumberFormat(locale, options);
+    numberFormatterCache.set(key, cached);
+  }
+  return cached;
+}
+
+function getCachedDateFormatter(
+  key: string,
+  locale: string,
+  options: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat {
+  let cached = dateFormatterCache.get(key);
+  if (!cached) {
+    if (dateFormatterCache.size >= MAX_INTL_CACHE_ENTRIES) {
+      const oldestKey = dateFormatterCache.keys().next().value;
+      if (oldestKey !== undefined) dateFormatterCache.delete(oldestKey);
+    }
+    cached = new Intl.DateTimeFormat(locale, options);
+    dateFormatterCache.set(key, cached);
+  }
+  return cached;
+}
+
 export function formatCurrency(amount: number, currency: 'ILS' | 'USD' = 'ILS'): string {
   const rounded = Math.round(amount * 100) / 100;
   const hasFraction = !Number.isInteger(rounded);
@@ -25,18 +63,20 @@ export function formatCurrency(amount: number, currency: 'ILS' | 'USD' = 'ILS'):
     : { maximumFractionDigits: 0 };
 
   if (currency === 'USD') {
-    return new Intl.NumberFormat('en-US', {
+    const formatter = getCachedNumberFormatter(`USD:${hasFraction ? 'frac' : 'int'}`, 'en-US', {
       style: 'currency',
       currency: 'USD',
       ...fractionOptions,
-    }).format(rounded);
+    });
+    return formatter.format(rounded);
   }
 
-  return new Intl.NumberFormat('he-IL', {
+  const formatter = getCachedNumberFormatter(`ILS:${hasFraction ? 'frac' : 'int'}`, 'he-IL', {
     style: 'currency',
     currency: 'ILS',
     ...fractionOptions,
-  }).format(rounded).replace('ILS', '₪');
+  });
+  return formatter.format(rounded).replace('ILS', '₪');
 }
 
 /**
@@ -66,30 +106,29 @@ export function fillTemplate(template: string, values: Record<string, string | n
 
 /** Whole shekels formatted as printed across offers and SEO copy (e.g. `₪1,290`). */
 export function formatWholeIls(amount: number): string {
-  return `₪${amount.toLocaleString('en-US')}`;
+  const formatter = getCachedNumberFormatter('en-US:whole', 'en-US');
+  return `₪${formatter.format(amount)}`;
 }
+
+const DEFAULT_DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+};
 
 export function formatDate(dateString: string): string {
   try {
+    const formatter = getCachedDateFormatter('en-GB:default', 'en-GB', DEFAULT_DATE_FORMAT_OPTIONS);
     // Parse YYYY-MM-DD in local time rather than UTC midnight to prevent timezone day-shift bugs
     if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
       const [y, m, d] = dateString.split('-').map(Number);
       const localDate = new Date(y, (m || 1) - 1, d || 1);
-      return new Intl.DateTimeFormat('en-GB', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }).format(localDate);
+      return formatter.format(localDate);
     }
 
     const date = new Date(dateString);
-    return new Intl.DateTimeFormat('en-GB', {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    }).format(date);
+    return formatter.format(date);
   } catch {
     return dateString;
   }

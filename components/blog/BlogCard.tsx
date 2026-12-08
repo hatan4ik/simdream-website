@@ -43,6 +43,23 @@ const LOCALE_BY_LANG: Record<string, string> = {
   de: 'de-DE',
 };
 
+const blogDateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatBlogDate(datePublished: string, lang: string): string {
+  const locale = LOCALE_BY_LANG[lang] || 'he-IL';
+  let formatter = blogDateFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    blogDateFormatters.set(locale, formatter);
+  }
+  return formatter.format(new Date(datePublished));
+}
+
 export function BlogCard({ post, featured = false }: BlogCardProps) {
   const lang = post.language || 'he';
   const isRTL = lang === 'he' || lang === 'ar';
@@ -50,13 +67,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
     BLOG_CATEGORIES.find((c) => c.id === post.category) ?? BLOG_CATEGORIES[0]!;
   const categoryLabel = getBlogCategoryLabel(post.category, lang);
 
-  const locale = LOCALE_BY_LANG[lang] || 'he-IL';
-  const formattedDate = new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(post.datePublished));
+  const formattedDate = formatBlogDate(post.datePublished, lang);
 
   const postUrl = post.canonicalPath || `/post/${encodeURIComponent(post.shortSlug || post.slug)}`;
   const readTimeLabel = READ_TIME_LABELS[lang] || READ_TIME_LABELS.he!;

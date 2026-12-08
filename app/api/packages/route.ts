@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 
+const CATALOG_CACHE_HEADERS = { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600' };
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const category = searchParams.get('category');
@@ -9,11 +12,11 @@ export async function GET(request: Request) {
   if (slug) {
     const pkg = SIMULATOR_PACKAGES.find((item) => item.slug === slug);
     if (!pkg) {
-      return NextResponse.json({ error: 'Package not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Package not found' }, { status: 404, headers: NO_STORE });
     }
-    return NextResponse.json(pkg);
+    return NextResponse.json(pkg, { headers: CATALOG_CACHE_HEADERS });
   }
 
   const packages = category ? SIMULATOR_PACKAGES.filter((p) => p.category === category) : [...SIMULATOR_PACKAGES];
-  return NextResponse.json(packages);
+  return NextResponse.json(packages, { headers: CATALOG_CACHE_HEADERS });
 }

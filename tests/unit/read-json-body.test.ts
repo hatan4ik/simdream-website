@@ -78,8 +78,15 @@ describe('readJsonBody', () => {
       expect(result).toEqual({ ok: true, body: { a: 1 } });
     });
 
-    it('answers 415 without application/json when it is required', async () => {
-      for (const headers of [{}, { 'content-type': 'text/plain' }, { 'content-type': 'application/x-www-form-urlencoded' }] as Array<Record<string, string>>) {
+    it('answers 415 without application/json when it is required, including disguised MIME parameters', async () => {
+      for (const headers of [
+        {},
+        { 'content-type': 'text/plain' },
+        { 'content-type': 'text/plain; x=application/json' },
+        { 'content-type': 'text/plain; charset=application/json' },
+        { 'content-type': 'application/json+extra' },
+        { 'content-type': 'application/x-www-form-urlencoded' },
+      ] as Array<Record<string, string>>) {
         const refused = await failure(await readJsonBody(jsonRequest('{"a":1}', headers), { maxBytes: MAX, requireJsonContentType: true }));
         expect(refused).toEqual({ status: 415, cacheControl: 'no-store', body: { error: 'Send the request as application/json.' } });
       }

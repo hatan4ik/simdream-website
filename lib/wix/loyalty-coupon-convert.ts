@@ -7,7 +7,11 @@ import {
   PROMOCODE_CONVERSION_TIERS,
   PROMOCODE_MIN_ORDER_ILS,
 } from '@/lib/loyalty/loyalty-rules';
-import { adjustWixLoyaltyPoints, getWixLoyaltyAccountByContactId } from './loyalty';
+import {
+  adjustWixLoyaltyPoints,
+  formatTaggedLoyaltyDescription,
+  getWixLoyaltyAccountByContactId,
+} from './loyalty';
 import {
   getManagedWixAppCredentials,
   getManagedWixAppToken,
@@ -61,6 +65,20 @@ export class WixLoyaltyConversionError extends Error {
     super(message);
     this.name = 'WixLoyaltyConversionError';
   }
+}
+
+export class WixLoyaltyDuplicateConversionError extends WixLoyaltyConversionError {
+  readonly code = 'duplicate-request' as const;
+  constructor(message = 'This voucher conversion request has already been processed.') {
+    super(message, 409);
+    this.name = 'WixLoyaltyDuplicateConversionError';
+  }
+}
+
+async function conversionIdempotencyTag(reqKey: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(reqKey));
+  const shortHex = Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `[conv:${shortHex}]`;
 }
 
 function resolveVoucherSpec(scope: LoyaltyVoucherScope, amountIls: number): ResolvedVoucherSpec {
@@ -137,11 +155,15 @@ async function createWixLoyaltyCoupon(
         specification: {
           name: spec.couponName,
           code,
+          // Wix Coupons V2 requires `startTime` (epoch ms string) and strictly allows EITHER
+          // `scope` OR `minimumSubtotal` (never both). Every SimDream booking is >= ₪450 and
+          // every Flight Track plan is >= ₪2,565, so scoping by namespace enforces both floors.
+          startTime: String(Date.now()),
           moneyOffAmount: spec.amountIls,
-          minimumSubtotal: spec.minOrderIls,
           usageLimit: 1,
           limitPerCustomer: 1,
-          limitedToOneItem: false,
+          limitedToOneItem: true,
+          ...(spec.scope === 'plan' ? { appliesToSubscriptions: true } : {}),
           active: true,
           scope: { namespace: spec.wixNamespace },
         },
@@ -182,18 +204,23 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
 }): Promise<ConvertLoyaltyCouponResult> {
   const spec = resolveVoucherSpec(input.scope ?? 'flight', input.amountIls);
 
-  const account = await getWixLoyaltyAccountByContactId(input.contactId);
+  const account = await getWixLoyaltyAccountByContactId(input.contactId, { strict: true, maxPages: 4 });
   if (!account || account.balanceIls < spec.amountIls) {
     throw new WixLoyaltyInsufficientBalanceError();
   }
 
   const reqKey = input.idempotencyKey?.trim() || crypto.randomUUID();
+  const convTag = await conversionIdempotencyTag(reqKey);
+  if (input.idempotencyKey?.trim() && account.transactions.some((tx) => tx.description.includes(convTag))) {
+    throw new WixLoyaltyDuplicateConversionError();
+  }
+
   const adjusted = await adjustWixLoyaltyPoints({
     accountId: account.accountId,
     amount: -spec.amountIls,
-    description: `${spec.ledgerLabel} conversion`,
+    description: formatTaggedLoyaltyDescription(`${spec.ledgerLabel} conversion`, convTag),
     idempotencyKey: `convert-coupon:${input.memberId}:${reqKey}`,
-    ...(account.revision ? { revision: account.revision } : {}),
+    ...(account.revision !== undefined ? { revision: account.revision } : {}),
   });
 
   const code = generateCrewCouponCode(spec.codePrefix);
@@ -204,9 +231,9 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
       await adjustWixLoyaltyPoints({
         accountId: account.accountId,
         amount: spec.amountIls,
-        description: `${spec.ledgerLabel} conversion rollback`,
+        description: formatTaggedLoyaltyDescription(`${spec.ledgerLabel} conversion rollback`, convTag),
         idempotencyKey: `convert-coupon-rollback:${input.memberId}:${reqKey}`,
-        ...(adjusted.revision ? { revision: adjusted.revision } : {}),
+        ...(adjusted.revision !== undefined ? { revision: adjusted.revision } : {}),
       });
     } catch (rollbackError) {
       console.error(

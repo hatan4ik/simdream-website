@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isHoneypotFilled } from '@/lib/security/honeypot';
 import { validationError } from '@/lib/validation';
 import {
   readRefundJson,
@@ -26,6 +27,10 @@ export async function POST(request: Request) {
 
   const read = await readRefundJson(request);
   if ('error' in read) return read.error;
+
+  if (isHoneypotFilled(read.body)) {
+    return NextResponse.json({ error: 'Invalid request.' }, { status: 400, headers: NO_STORE });
+  }
 
   const parsed = refundSubmissionSchema.safeParse(read.body);
   if (!parsed.success) return NextResponse.json(validationError(parsed.error), { status: 400, headers: NO_STORE });

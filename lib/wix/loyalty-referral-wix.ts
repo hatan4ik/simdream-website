@@ -2,7 +2,11 @@ import 'server-only';
 
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { WINGMAN_REFERRAL_MIN_DURATION_MINUTES } from '@/lib/loyalty/loyalty-rules';
+import { queryWixExtendedBookings } from './bookings-reader';
+import { packageIdForWixService } from './catalog';
 import {
   getManagedWixAppCredentials,
   getManagedWixAppToken,
@@ -12,6 +16,10 @@ import {
 
 const WIX_CONTACTS_BASE_URL = 'https://www.wixapis.com/contacts/v4/contacts';
 const WIX_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
+const WIX_COUPONS_CREATE_URL = 'https://www.wixapis.com/stores/v2/coupons';
+const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
+const WINGMAN_COUPON_NAME_RE = /Wingman ref:([A-Za-z0-9_-]+)/i;
+const createCouponResponseSchema = z.object({ id: z.string().optional(), coupon: z.unknown().optional() }).loose();
 
 export interface ParsedWixContact {
   emails: string[];
@@ -168,12 +176,109 @@ export async function fetchWixReferralContact(
   return { emails: [...emails], phones: [...phones], ...(primaryEmail ? { primaryEmail } : {}), ...(fullName ? { fullName } : {}) };
 }
 
+const couponsQueryResponseSchema = z.object({ coupons: z.array(z.unknown()).default([]) }).loose();
+
+const referralBookingEntrySchema = z
+  .object({
+    booking: z
+      .object({
+        id: z.string().optional(),
+        endDate: z.string().optional(),
+        startDate: z.string().optional(),
+        bookedEntity: z.object({ slot: z.object({ serviceId: z.string().optional() }).loose().optional() }).loose().optional(),
+      })
+      .loose()
+      .optional(),
+  })
+  .loose();
+
+export interface ResolvedReferralBooking {
+  serviceId?: string;
+  endDate?: string;
+}
+
+export async function sha256Hex12(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function hasExistingWingmanCouponForEmailTag(
+  emailTag: string,
+  onError: (status: number, message: string) => Error
+): Promise<boolean> {
+  const filter = JSON.stringify({ 'specification.name': { $contains: `[friend:${emailTag}]` } });
+  const res = await callManagedWixReferralApi(
+    WIX_COUPONS_QUERY_URL,
+    'POST',
+    { query: { filter, paging: { limit: 1 } } },
+    true,
+    onError
+  );
+  if (!res.ok) throw onError(res.status, `Wix Coupons query returned HTTP ${res.status}.`);
+  const parsed = couponsQueryResponseSchema.parse(await res.json());
+  return parsed.coupons.length > 0;
+}
+
+export async function createWixWingmanCoupon(
+  specification: Record<string, unknown>,
+  onError: (status: number, message: string) => Error
+): Promise<void> {
+  const response = await callManagedWixReferralApi(
+    WIX_COUPONS_CREATE_URL,
+    'POST',
+    { specification },
+    false,
+    onError
+  );
+  if (!response.ok) throw onError(response.status, `Wix coupon creation returned HTTP ${response.status}.`);
+  try {
+    createCouponResponseSchema.parse(await response.json());
+  } catch {
+    throw onError(502, 'Wix coupon creation returned a malformed payload.');
+  }
+}
+
+export async function resolveReferralOrderBookings(
+  orders: readonly WixReferralOrder[]
+): Promise<Map<string, ResolvedReferralBooking>> {
+  const unresolved = new Set<string>();
+  for (const order of orders) {
+    for (const item of order.lineItems) {
+      const itemId = item.catalogReference?.catalogItemId?.trim() || item.serviceId?.trim();
+      if (itemId && !packageIdForWixService(itemId)) {
+        unresolved.add(itemId);
+      }
+    }
+  }
+  const ids = [...unresolved];
+  const resolved = new Map<string, ResolvedReferralBooking>();
+  if (ids.length === 0) return resolved;
+
+  for (let i = 0; i < ids.length; i += 100) {
+    const chunk = ids.slice(i, i + 100);
+    const { extendedBookings } = await queryWixExtendedBookings({ 'booking.id': { $in: chunk } }, 100, 1);
+    for (const raw of extendedBookings) {
+      const parsed = referralBookingEntrySchema.safeParse(raw);
+      const b = parsed.success ? parsed.data.booking : undefined;
+      const id = b?.id?.trim();
+      if (!id) continue;
+      const serviceId = b?.bookedEntity?.slot?.serviceId?.trim();
+      const endDate = b?.endDate?.trim() || b?.startDate?.trim();
+      resolved.set(id, { ...(serviceId ? { serviceId } : {}), ...(endDate ? { endDate } : {}) });
+    }
+  }
+  return resolved;
+}
+
 export async function searchPaidWixOrders(
   onError: (status: number, message: string) => Error,
-  maxPages = 5
+  optionsOrMaxPages: number | { maxPages?: number; strict?: boolean } = 20
 ): Promise<WixReferralOrder[]> {
+  const maxPages = typeof optionsOrMaxPages === 'number' ? optionsOrMaxPages : (optionsOrMaxPages.maxPages ?? 20);
+  const strict = typeof optionsOrMaxPages === 'object' && optionsOrMaxPages.strict === true;
   const collected: WixReferralOrder[] = [];
   let cursor: string | undefined;
+  let truncated = false;
   for (let page = 0; page < maxPages; page += 1) {
     const search = cursor
       ? { cursorPaging: { limit: 100, cursor } }
@@ -183,8 +288,73 @@ export async function searchPaidWixOrders(
     const parsed = ordersSearchResponseSchema.parse(await res.json());
     collected.push(...parsed.orders);
     const paging = parsed.metadata ?? parsed.pagingMetadata;
-    if (!paging?.hasNext || !paging.cursors?.next) break;
-    cursor = paging.cursors.next;
+    const hasMore = Boolean(paging?.hasNext && paging.cursors?.next);
+    if (!hasMore) {
+      truncated = false;
+      break;
+    }
+    if (page === maxPages - 1) {
+      truncated = true;
+      break;
+    }
+    cursor = paging?.cursors?.next;
+  }
+  if (truncated && strict) {
+    throw onError(502, `Wix Orders search exceeded the safe ${maxPages}-page limit.`);
   }
   return collected;
+}
+
+export function extractReferrerContactId(order: WixReferralOrder): string | null {
+  const candidates = [order.coupon?.name, ...order.appliedDiscounts.flatMap((d) => [d.coupon?.name, d.name])];
+  for (const name of candidates) {
+    const match = name ? WINGMAN_COUPON_NAME_RE.exec(name) : null;
+    if (match?.[1]) return match[1].trim();
+  }
+  return null;
+}
+
+export function isIneligibleReferralOrderStatus(order: WixReferralOrder): boolean {
+  const status = order.status?.trim().toUpperCase();
+  const paymentStatus = order.paymentStatus?.trim().toUpperCase();
+  return status === 'CANCELED' || status === 'CANCELLED' || status === 'REFUNDED' || paymentStatus !== 'PAID';
+}
+
+export function resolveReferralOrderCompletionMs(
+  order: WixReferralOrder,
+  resolvedBookings: ReadonlyMap<string, ResolvedReferralBooking>
+): number {
+  let latestSlotEnd = NaN;
+  for (const item of order.lineItems) {
+    const itemId = item.catalogReference?.catalogItemId?.trim() || item.serviceId?.trim();
+    const raw =
+      item.catalogReference?.options?.slot?.endDate ??
+      item.catalogReference?.options?.bookingEndDate ??
+      item.catalogReference?.options?.endDate ??
+      item.slot?.endDate ??
+      item.bookingEndDate ??
+      item.endDate ??
+      (itemId ? resolvedBookings.get(itemId)?.endDate : undefined);
+    const ms = raw ? Date.parse(raw) : NaN;
+    if (Number.isFinite(ms) && (!Number.isFinite(latestSlotEnd) || ms > latestSlotEnd)) latestSlotEnd = ms;
+  }
+  return Number.isFinite(latestSlotEnd)
+    ? latestSlotEnd
+    : Date.parse(order.purchasedDate ?? order.createdDate ?? order._createdDate ?? '');
+}
+
+export function meetsWingmanMinFlightDuration(
+  order: WixReferralOrder,
+  resolvedBookings: ReadonlyMap<string, ResolvedReferralBooking>
+): boolean {
+  const durations: number[] = [];
+  for (const item of order.lineItems) {
+    const rawId = item.catalogReference?.catalogItemId?.trim() || item.serviceId?.trim();
+    const directPkgId = rawId ? packageIdForWixService(rawId) : null;
+    const resolvedServiceId = !directPkgId && rawId ? resolvedBookings.get(rawId)?.serviceId : undefined;
+    const pkgId = directPkgId ?? (resolvedServiceId ? packageIdForWixService(resolvedServiceId) : null);
+    const pkg = pkgId ? SIMULATOR_PACKAGES.find((p) => p.id === pkgId) : undefined;
+    if (pkg) durations.push(pkg.durationMinutes);
+  }
+  return durations.length > 0 && durations.some((mins) => mins >= WINGMAN_REFERRAL_MIN_DURATION_MINUTES);
 }

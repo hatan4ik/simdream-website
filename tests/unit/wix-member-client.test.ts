@@ -97,6 +97,50 @@ describe('Wix member browser session', () => {
     expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).toBeNull();
   });
 
+  it('preserves the stored member session on transient renewToken failures (network, 5xx, 429) and clears on 401/403/invalid_grant', async () => {
+    const renewed = {
+      accessToken: { value: 'recovered-access-token', expiresAt: Math.floor(Date.now() / 1_000) + 600 },
+      refreshToken: { value: 'member-refresh-token', role: 'member' },
+    };
+    const renewToken = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockRejectedValueOnce({ details: { httpStatus: 503 } })
+      .mockRejectedValueOnce({ details: { httpStatus: 429 } })
+      .mockResolvedValueOnce(renewed)
+      .mockRejectedValueOnce({ details: { httpStatus: 401 } })
+      .mockRejectedValueOnce(new Error('invalid_grant'));
+    const { browser, memberClient } = await loadMemberClient(renewToken);
+    const client = memberClient.getWixMemberClient();
+    const expiredTokens = {
+      ...VALID_TOKENS,
+      accessToken: { value: 'expired-token', expiresAt: 1 },
+    };
+    client.auth.setTokens(expiredTokens as never);
+
+    // Transient network / 503 / 429 errors return null WITHOUT wiping sessionStorage.
+    await expect(memberClient.getWixMemberAccessToken()).resolves.toBeNull();
+    expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).not.toBeNull();
+
+    await expect(memberClient.getWixMemberAccessToken()).resolves.toBeNull();
+    expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).not.toBeNull();
+
+    await expect(memberClient.getWixMemberAccessToken()).resolves.toBeNull();
+    expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).not.toBeNull();
+
+    // When the network recovers, renewal succeeds with the preserved refresh token.
+    await expect(memberClient.getWixMemberAccessToken()).resolves.toBe(renewed.accessToken.value);
+
+    // Explicit auth rejections (HTTP 401 and invalid_grant) DO clear the session.
+    client.auth.setTokens(expiredTokens as never);
+    await expect(memberClient.getWixMemberAccessToken()).resolves.toBeNull();
+    expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).toBeNull();
+
+    client.auth.setTokens(expiredTokens as never);
+    await expect(memberClient.getWixMemberAccessToken()).resolves.toBeNull();
+    expect(browser.sessionStorage.getItem('simdream_wix_member_tokens')).toBeNull();
+  });
+
   it('notifies shared auth state and clears OAuth state on explicit sign-out', async () => {
     const { browser, memberClient } = await loadMemberClient();
     const listener = vi.fn();
