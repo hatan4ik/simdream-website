@@ -162,7 +162,7 @@ describe('GET /api/loyalty/account', () => {
           });
         }
         if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.includes('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -965,7 +965,7 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
             return jsonResponse({ account: { id: 'acc-wh-1', contactId: 'contact-wh-1', revision: 1, points: { balance: 0 } } });
           }
           if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.includes('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
           if (url.endsWith('/loyalty-accounts/v1/accounts/acc-wh-1/earn-points')) {
             return jsonResponse({ account: { id: 'acc-wh-1', revision: 2, points: { balance: 60 } } });
           }
@@ -1589,7 +1589,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
             });
           }
           if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.includes('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
             return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
           }
@@ -2359,7 +2359,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
           if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
-          if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+          if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
           if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
             return jsonResponse({ extendedBookings: [] });
           }
@@ -2413,7 +2413,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ error: 'no-permission' }, 403);
           if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ error: 'upstream-500' }, 500);
-          if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+          if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
           if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
             return jsonResponse({ extendedBookings: [] });
           }

@@ -329,7 +329,7 @@ describe('lib/wix/loyalty-rank-history', () => {
             ],
           });
         }
-        if (url.includes('/pricing-plans/v2/orders/query')) {
+        if (url.includes('/pricing-plans/v2/orders?')) {
           plansCalls += 1;
           if (plansCalls === 1) return jsonResponse({ error: 'expired' }, 401);
           return jsonResponse({
@@ -338,6 +338,7 @@ describe('lib/wix/loyalty-rank-history', () => {
               {
                 planId: 'wix-plan-5x60',
                 status: 'ACTIVE',
+                buyer: { contactId: 'contact-rank-1' },
                 createdDate: '2026-08-01T10:00:00Z',
                 priceDetails: { subtotal: { amount: '2750' } },
               },
@@ -345,13 +346,23 @@ describe('lib/wix/loyalty-rank-history', () => {
               {
                 planName: 'Captains Course 10 × 90 min',
                 status: 'ENDED',
+                buyer: { contactId: 'contact-rank-1' },
                 _createdDate: '2026-03-01T10:00:00Z',
                 priceDetails: { subtotal: { amount: 0 }, total: 'not-num' },
+              },
+              // Excluded: different buyer contactId
+              {
+                planId: 'wix-plan-5x60',
+                status: 'ACTIVE',
+                buyer: { contactId: 'other-contact' },
+                createdDate: '2026-08-15T10:00:00Z',
+                planPrice: 2750,
               },
               // Excluded: CANCELED status
               {
                 planId: 'wix-plan-5x60',
                 status: 'CANCELED',
+                buyer: { contactId: 'contact-rank-1' },
                 createdDate: '2026-07-01T10:00:00Z',
                 planPrice: 2750,
               },
@@ -359,6 +370,7 @@ describe('lib/wix/loyalty-rank-history', () => {
               {
                 planName: 'Flight Foundations 5x60',
                 status: 'ENDED',
+                buyer: { contactId: 'contact-rank-1' },
                 createdDate: '2023-01-01T10:00:00Z',
                 planPrice: 2750,
               },
@@ -366,6 +378,7 @@ describe('lib/wix/loyalty-rank-history', () => {
               {
                 planName: 'Flight Foundations 5x60',
                 status: 'ACTIVE',
+                buyer: { contactId: 'contact-rank-1' },
                 createdDate: '2027-01-01T10:00:00Z',
                 planPrice: 2750,
               },
@@ -393,19 +406,19 @@ describe('lib/wix/loyalty-rank-history', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-plan', expires_in: 3600 });
         if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.includes('/pricing-plans/v2/orders/query')) {
+        if (url.includes('/pricing-plans/v2/orders?')) {
           return jsonResponse({
             orders: [
               // Matched via explicit priceDetails.total -> advanced-captain-5x90 (3390)
-              { status: 'ACTIVE', priceDetails: { total: 3390 } },
+              { status: 'ACTIVE', buyer: { contactId: 'contact-plans' }, priceDetails: { total: 3390 } },
               // Matched via PRO planName (pro-interview-5x60)
-              { status: 'ACTIVE', planName: 'Interview Prep 5x60 PRO', planPrice: '4100' },
+              { status: 'ACTIVE', buyer: { contactId: 'contact-plans' }, planName: 'Interview Prep 5x60 PRO', planPrice: '4100' },
               // Fallback to inferSessionsFromName (10-pack) with no catalog match
-              { status: 'ENDED', planName: 'VIP 10-pack special', planPrice: 5000 },
+              { status: 'ENDED', buyer: { memberId: 'contact-plans' }, planName: 'VIP 10-pack special', planPrice: 5000 },
               // Fallback to inferSessionsFromName (5-pack) with no catalog match
-              { status: 'ACTIVE', planName: 'Custom 5 flights', planPrice: 2000 },
+              { status: 'ACTIVE', buyer: { contactId: 'contact-plans' }, planName: 'Custom 5 flights', planPrice: 2000 },
               // Unrecognized name and unmapped price -> spend still counted, neither shortcut
-              { status: 'ACTIVE', planName: 'Intro 3 sessions', planPrice: 999 },
+              { status: 'ACTIVE', buyer: { contactId: 'contact-plans' }, planName: 'Intro 3 sessions', planPrice: 999 },
             ],
           });
         }
@@ -440,9 +453,9 @@ describe('lib/wix/loyalty-rank-history', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-part', expires_in: 3600 });
         if (url.includes('/extended-bookings/query')) throw new Error('bookings network down');
-        if (url.includes('/pricing-plans/v2/orders/query')) {
+        if (url.includes('/pricing-plans/v2/orders?')) {
           return jsonResponse({
-            orders: [{ status: 'ACTIVE', planName: 'Flight Foundations 5x60', planPrice: 2750 }],
+            orders: [{ status: 'ACTIVE', buyer: { contactId: 'contact-partial' }, planName: 'Flight Foundations 5x60', planPrice: 2750 }],
           });
         }
         throw new Error(`Unexpected URL: ${url}`);
@@ -461,7 +474,7 @@ describe('lib/wix/loyalty-rank-history', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-500', expires_in: 3600 });
         if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.includes('/pricing-plans/v2/orders/query')) return jsonResponse({ error: 'plans down' }, 500);
+        if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ error: 'plans down' }, 500);
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -477,7 +490,7 @@ describe('lib/wix/loyalty-rank-history', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-throw', expires_in: 3600 });
         if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.includes('/pricing-plans/v2/orders/query')) throw new Error('plans socket reset');
+        if (url.includes('/pricing-plans/v2/orders?')) throw new Error('plans socket reset');
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -867,9 +880,9 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
         if (url.endsWith('/adjust-points')) {
           return jsonResponse({ account: { id: 'acc-snap', revision: 2, points: { balance: 220 } } });
         }
-        if (url.includes('/pricing-plans/v2/orders/query')) {
+        if (url.includes('/pricing-plans/v2/orders?')) {
           return jsonResponse({
-            orders: [{ status: 'ACTIVE', planName: 'Flight Foundations 5x60', planPrice: 2750 }],
+            orders: [{ status: 'ACTIVE', buyer: { contactId: 'c-snap' }, planName: 'Flight Foundations 5x60', planPrice: 2750 }],
           });
         }
         throw new Error(`Unexpected URL: ${url}`);
@@ -916,7 +929,7 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
           });
         }
         if (url.includes('/extended-bookings/query')) return jsonResponse({ error: 'bookings down' }, 500);
-        if (url.includes('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -1229,7 +1242,7 @@ describe('lib/wix/loyalty-settlement', () => {
         if (url.includes('/extended-bookings/query')) {
           return jsonResponse({ extendedBookings: options.extendedBookings ?? [] });
         }
-        if (url.includes('/pricing-plans/v2/orders/query')) {
+        if (url.includes('/pricing-plans/v2/orders?')) {
           return jsonResponse({ orders: options.planOrders ?? [] });
         }
         if (url.endsWith('/earn-points')) {
@@ -1299,7 +1312,7 @@ describe('lib/wix/loyalty-settlement', () => {
     resetManagedWixAppAuthForTests();
     mockSettlementFetch({
       existingAccount: { id: 'acc-cap', balance: 100 },
-      planOrders: [{ status: 'ACTIVE', planName: 'Flight Foundations 5x60', planPrice: 2750 }],
+      planOrders: [{ status: 'ACTIVE', buyer: { contactId: 'contact-pilot-1' }, planName: 'Flight Foundations 5x60', planPrice: 2750 }],
     });
     expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-cap' }), { now: NOW })).toEqual({
       action: 'earned',
@@ -1313,7 +1326,7 @@ describe('lib/wix/loyalty-settlement', () => {
     resetManagedWixAppAuthForTests();
     mockSettlementFetch({
       existingAccount: { id: 'acc-curr', balance: 200 },
-      planOrders: [{ status: 'ACTIVE', planName: 'Flight Foundations 5x60', planPrice: 2750 }],
+      planOrders: [{ status: 'ACTIVE', buyer: { contactId: 'contact-pilot-1' }, planName: 'Flight Foundations 5x60', planPrice: 2750 }],
       transactions: [
         { id: 'e-recent', transactionType: 'EARN', amount: 60, description: 'Prior [order:ord-prev]', createdDate: '2026-10-20T10:00:00Z' },
       ],

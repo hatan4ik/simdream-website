@@ -73,7 +73,8 @@ jobs:
           fi
           overall_ok="$(jq -r '.ok // false' /tmp/health.json)"
           echo "- Overall ready: \`${overall_ok}\`" >> "$GITHUB_STEP_SUMMARY"
-          jq -r '.probes | to_entries[] | "- \(.key): ok=\(.value.ok) status=\(.value.status // "err") \(.value.detail // "")"' /tmp/health.json >> "$GITHUB_STEP_SUMMARY"
+          echo "Overall ready: ${overall_ok}"
+          jq -r '.probes | to_entries[] | "- \(.key): ok=\(.value.ok) status=\(.value.status // "err") \(.value.detail // "")"' /tmp/health.json | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "${overall_ok}" != "true" ]; then
             echo "::warning::One or more Wix loyalty backend probes reported ok=false; inspect the step summary."
           fi

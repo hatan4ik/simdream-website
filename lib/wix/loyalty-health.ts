@@ -21,7 +21,7 @@ const WIX_LOYALTY_PROGRAMS_URL = 'https://www.wixapis.com/loyalty-programs/v1/pr
 const WIX_LOYALTY_ACCOUNTS_QUERY_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query';
 const WIX_GIFT_CARDS_QUERY_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards/query';
 const WIX_ECOM_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
-const WIX_PRICING_PLANS_ORDERS_QUERY_URL = 'https://www.wixapis.com/pricing-plans/v2/orders/query';
+const WIX_PRICING_PLANS_ORDERS_LIST_URL = 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1';
 const WIX_BOOKINGS_READER_QUERY_URL = 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query';
 
 export interface WixLoyaltyHealthConfig {
@@ -189,7 +189,7 @@ export async function runWixLoyaltyHealthCheck(now = new Date()): Promise<WixLoy
     probeEndpoint(creds, token, WIX_LOYALTY_ACCOUNTS_QUERY_URL, 'POST', { query: { paging: { limit: 1 } } }),
     probeEndpoint(creds, token, WIX_GIFT_CARDS_QUERY_URL, 'POST', { query: { cursorPaging: { limit: 1 } } }),
     probeEndpoint(creds, token, WIX_ECOM_ORDERS_SEARCH_URL, 'POST', { search: { cursorPaging: { limit: 1 } } }),
-    probeEndpoint(creds, token, WIX_PRICING_PLANS_ORDERS_QUERY_URL, 'POST', { query: { paging: { limit: 1 } } }),
+    probeEndpoint(creds, token, WIX_PRICING_PLANS_ORDERS_LIST_URL, 'GET'),
     probeEndpoint(creds, token, WIX_BOOKINGS_READER_QUERY_URL, 'POST', { query: { paging: { limit: 1 } } }),
   ]);
 
