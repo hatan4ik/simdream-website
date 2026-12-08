@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.56.1](https://github.com/hatan4ik/simdream-website/compare/v1.56.0...v1.56.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **loyalty,security,perf:** resolve Round-13 ponytail-audit money, scale, auth, and bundle findings ([#522](https://github.com/hatan4ik/simdream-website/issues/522)) ([98fbdb7](https://github.com/hatan4ik/simdream-website/commit/98fbdb72c4ec4046dc75fdb9e217f59683b33638))
+
 ## [1.56.0](https://github.com/hatan4ik/simdream-website/compare/v1.55.1...v1.56.0) (2026-12-08)
 
 
