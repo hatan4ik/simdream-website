@@ -124,18 +124,18 @@ const RULES_EXTRA_EN: LegalBody = {
       clauses: [
         {
           number: '16.1',
-          text: 'In the SimDream Crew Club, 1 flight minute = ₪1 in Flight Credits, credited upon completion of eligible full-price flights. Flight Credits are non-cash, non-withdrawable, and never expire; only Crew Rank 24-month rolling qualification windows and the 90-day 2× Currency Bonus use rolling time windows.',
+          text: 'In the SimDream Crew Club, 1 ₪ spent = 1 Flight Point, credited upon completion of eligible full-price single flights and full-price Flight Track plans (plus optional account-engagement bonuses: +50 pts on sign-up, +50 pts per followed social channel up to +150 pts, and +150 to +600 annual birthday bonus points by Crew Rank). Flight Points are non-cash, non-withdrawable, and never expire; only Crew Rank 24-month rolling qualification windows (1,500 / 3,500 / 6,000 pts or qualifying flights/tracks) and the 90-day 2× Currency Bonus (single flights only) use rolling time windows.',
           action: { href: '/crew-club', label: 'Open SimDream Crew Club' },
           added: true,
         },
         {
           number: '16.2',
-          text: 'Full-price Flight Track plan orders earn a flat 1 Flight Credit per ₪1 paid (1×, without multipliers); discounted or coupon plan orders earn ₪0. In accordance with the no-double-discounts rule in clause 8.1, only one offer applies per booking: Flight Credits cannot be earned or redeemed alongside Birthday discounts (10%/15%), PromoCodes (Wix Coupons), vouchers, the 45-minute Daytime Special, Gift Card purchases, or corporate workshops, and offers cannot be stacked.',
+          text: 'Full-price Flight Track plan orders earn a flat 1 Flight Point per ₪1 paid (1×, without multipliers); discounted or coupon plan orders earn 0 points. In accordance with the no-double-discounts rule in clause 8.1, only one offer applies per booking: Flight Points cannot be earned or redeemed alongside Birthday discounts (10%/15%), PromoCodes (Wix Coupons), vouchers, the 45-minute Daytime Special, Gift Card purchases, or corporate workshops, and offers cannot be stacked.',
           added: true,
         },
         {
           number: '16.3',
-          text: 'Direct checkout redemption on eligible single flights applies in whole shekels (minimum ₪25), capped at 30% of the order subtotal during peak hours or 50% during off-peak hours (Sun–Tue 10:00–18:00), up to a maximum of ₪300 per single flight. Settled Flight Credits may be converted 1:1 into single-use, transferable, non-stackable, never-expiring Wix Coupons (max 1 per order; never converted into cash Gift Cards): in ₪200 chunks for eligible single flights of ₪450 or more, or as an ₪800 Flight Track Plan Voucher for eligible Flight Track plan purchases of ₪2,500 or more.',
+          text: 'Direct checkout redemption on eligible single flights applies at 10 pts = ₪1 in whole-shekel steps (minimum 250 pts = ₪25), capped at 30% of the order subtotal during peak hours or 50% during off-peak hours (Sun–Tue 10:00–18:00), up to a maximum of ₪300 (3,000 pts) per single flight, or toward Cockpit Perks (450 pts Extra Jumpseat, 900 pts Off-Peak +30m Upgrade, 1,100 pts Off-Peak Cold & Dark or X-Wind/IFR Module). Settled Flight Points may also be converted into single-use, transferable, non-stackable, never-expiring Wix Loyalty Coupons (max 1 per order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 on eligible single flights of ₪450+) or Flight Track Plan Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 on eligible Flight Tracks of ₪2,500+), or converted into a Bookings-only ₪200 Friend Gift Card (2,200 pts, limit 1 per 30 days, never expires).',
           added: true,
         },
         {
@@ -145,7 +145,7 @@ const RULES_EXTRA_EN: LegalBody = {
         },
         {
           number: '16.5',
-          text: 'Cancelling or refunding a flight reverses unearned or earned Flight Credits from that order and restores any redeemed credits. SimDream may update program rules prospectively via /rules#loyalty and /crew-club without revoking already-settled balances.',
+          text: 'Cancelling or refunding a flight or Flight Track reverses unearned or earned Flight Points from that order and restores any redeemed points. SimDream may update program rules prospectively via /rules#loyalty and /crew-club without revoking already-settled balances.',
           added: true,
         },
       ],

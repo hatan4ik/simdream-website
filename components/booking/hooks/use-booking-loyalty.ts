@@ -157,6 +157,7 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
   const estimatedEarnIls = loyaltyEnabled
     ? calculateFlightCreditsEarn({
         packageId,
+        paidAmountIls: tierPriceIls,
         paidDurationMinutes,
         rankId: snapshot.rankId,
         withinCurrencyWindow: snapshot.withinCurrencyWindow,

@@ -2,12 +2,14 @@
 
 import React from 'react';
 import { Gift, Plane, Sparkles, Ticket, Users, Zap } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n/language-context';
 import type { CrewClubCopy, RedeemPathCopy } from '@/lib/loyalty/crew-club-copy';
 import {
   CURRENCY_BONUS_MULTIPLIER,
   OFFPEAK_UPGRADES,
   WINGMAN_ANNUAL_CAP,
 } from '@/lib/loyalty/loyalty-rules';
+import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import { BidiText } from './BidiText';
 
 const REDEEM_ICONS: Record<
@@ -20,6 +22,8 @@ const REDEEM_ICONS: Record<
 };
 
 export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
+  const { language } = useLanguage();
+  const { ptsUnit } = getPointsGuideCopy(language);
   return (
     <div className="space-y-16">
       {/* 1. HOW EARN WORKS */}
@@ -185,7 +189,9 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
                         <BidiText text={upgradeCopy.title} />
                       </td>
                       <td className="px-4 sm:px-5 py-3.5 sm:py-4 font-bold text-sky-400 tabular-nums whitespace-nowrap">
-                        <bdi dir="ltr">₪{spec.creditsCostIls}</bdi>
+                        <bdi dir="ltr">
+                          {spec.creditsCostIls.toLocaleString('en-US')} {ptsUnit}
+                        </bdi>
                       </td>
                       <td className="px-4 sm:px-5 py-3.5 sm:py-4 text-slate-300 tabular-nums whitespace-nowrap">
                         <bdi dir="ltr">{upgradeCopy.valueLabel}</bdi>

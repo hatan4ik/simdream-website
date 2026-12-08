@@ -56,7 +56,7 @@ export interface DashboardVouchersCopy {
 export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   en: {
     giftCardTitle: '₪200 Friend Gift Card (Bookings Only)',
-    giftCardSubtitle: 'Convert ₪200 in Flight Credits into an official Sim Dream Bookings Gift Card — limit 1 per 30 days.',
+    giftCardSubtitle: 'Convert 2,200 Flight Points into an official ₪200 Sim Dream Bookings Gift Card — limit 1 per 30 days.',
     giftCardCta: 'Send ₪200 Friend Gift Card',
     friendNameLabel: 'Friend’s name (optional)', friendNamePlaceholder: 'e.g. Dana',
     friendEmailLabel: 'Friend’s email (optional — sends official Gift Card)', friendEmailPlaceholder: 'friend@example.com',
@@ -88,7 +88,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   he: {
     giftCardTitle: 'כרטיס מתנה לחבר ב-₪200 (לטיסות בלבד)',
-    giftCardSubtitle: 'המירו ₪200 מנקודות הטיסה לכרטיס מתנה רשמי להזמנת טיסה ב-Sim Dream — מוגבל לכרטיס 1 בכל 30 יום.',
+    giftCardSubtitle: 'המירו 2,200 נקודות טיסה לכרטיס מתנה רשמי ב-₪200 להזמנת טיסה ב-Sim Dream — מוגבל לכרטיס 1 בכל 30 יום.',
     giftCardCta: 'שליחת כרטיס מתנה לחבר ב-₪200',
     friendNameLabel: 'שם החבר/ה (אופציונלי)', friendNamePlaceholder: 'לדוגמה: דנה',
     friendEmailLabel: 'אימייל החבר/ה (אופציונלי — שולח כרטיס מתנה רשמי)', friendEmailPlaceholder: 'friend@example.com',
@@ -120,7 +120,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   ru: {
     giftCardTitle: 'Подарочная карта другу на ₪200 (только бронирования)',
-    giftCardSubtitle: 'Обменяйте ₪200 Flight Credits на официальную подарочную карту Sim Dream для бронирования полёта — не более 1 за 30 дней.',
+    giftCardSubtitle: 'Обменяйте 2,200 Flight Points на официальную подарочную карту Sim Dream на ₪200 для бронирования полёта — не более 1 за 30 дней.',
     giftCardCta: 'Отправить другу карту на ₪200',
     friendNameLabel: 'Имя друга (необязательно)', friendNamePlaceholder: 'Например, Анна',
     friendEmailLabel: 'Email друга (необязательно — отправит официальную карту)', friendEmailPlaceholder: 'friend@example.com',
@@ -152,7 +152,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   fr: {
     giftCardTitle: 'Carte cadeau ami de ₪200 (réservations uniquement)',
-    giftCardSubtitle: 'Convertissez ₪200 de Flight Credits en carte cadeau officielle Sim Dream pour une réservation de vol — limite 1 tous les 30 jours.',
+    giftCardSubtitle: 'Convertissez 2,200 Flight Points en carte cadeau officielle Sim Dream de ₪200 pour une réservation de vol — limite 1 tous les 30 jours.',
     giftCardCta: 'Envoyer une carte cadeau de ₪200',
     friendNameLabel: 'Prénom de votre ami (facultatif)', friendNamePlaceholder: 'ex. Claire',
     friendEmailLabel: 'E-mail de votre ami (facultatif — envoie la carte officielle)', friendEmailPlaceholder: 'ami@exemple.com',
@@ -184,7 +184,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   ar: {
     giftCardTitle: 'بطاقة هدية لصديق بقيمة ₪200 (لحجوزات الطيران فقط)',
-    giftCardSubtitle: 'حوّل ₪200 من رصيد الطيران إلى بطاقة هدية رسمية لحجز رحلة في Sim Dream — بحد أقصى بطاقة 1 كل 30 يوماً.',
+    giftCardSubtitle: 'حوّل 2,200 نقطة طيران إلى بطاقة هدية رسمية بقيمة ₪200 لحجز رحلة في Sim Dream — بحد أقصى بطاقة 1 كل 30 يوماً.',
     giftCardCta: 'إرسال بطاقة هدية لصديق بقيمة ₪200',
     friendNameLabel: 'اسم الصديق (اختياري)', friendNamePlaceholder: 'مثال: سارة',
     friendEmailLabel: 'البريد الإلكتروني للصديق (اختياري — يرسل البطاقة الرسمية)', friendEmailPlaceholder: 'friend@example.com',
@@ -216,7 +216,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   es: {
     giftCardTitle: 'Tarjeta regalo para amigo de ₪200 (solo reservas)',
-    giftCardSubtitle: 'Convierte ₪200 en Flight Credits en una tarjeta regalo oficial de Sim Dream para reservas de vuelo — límite 1 cada 30 días.',
+    giftCardSubtitle: 'Convierte 2,200 Flight Points en una tarjeta regalo oficial de Sim Dream de ₪200 para reservas de vuelo — límite 1 cada 30 días.',
     giftCardCta: 'Enviar tarjeta regalo de ₪200',
     friendNameLabel: 'Nombre de tu amigo (opcional)', friendNamePlaceholder: 'p. ej. Ana',
     friendEmailLabel: 'Email de tu amigo (opcional — envía la tarjeta oficial)', friendEmailPlaceholder: 'amigo@ejemplo.com',
@@ -248,7 +248,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   de: {
     giftCardTitle: '₪200 Freunde-Geschenkkarte (nur Flugbuchungen)',
-    giftCardSubtitle: 'Wandeln Sie ₪200 Flight Credits in eine offizielle Sim Dream Geschenkkarte für Flugbuchungen um — maximal 1 pro 30 Tage.',
+    giftCardSubtitle: 'Wandeln Sie 2,200 Flight Points in eine offizielle ₪200 Sim Dream Geschenkkarte für Flugbuchungen um — maximal 1 pro 30 Tage.',
     giftCardCta: '₪200 Freunde-Geschenkkarte senden',
     friendNameLabel: 'Name des Empfängers (optional)', friendNamePlaceholder: 'z. B. Max',
     friendEmailLabel: 'E-Mail des Empfängers (optional — sendet offizielle Karte)', friendEmailPlaceholder: 'freund@beispiel.de',

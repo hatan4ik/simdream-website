@@ -125,7 +125,7 @@ describe('computeNextGiftCardEligibleAt', () => {
 });
 
 describe('convertWixLoyaltyCreditsToGiftCard', () => {
-  it('omits code so Wix auto-generates it, deducts ₪200, and calls send-email when friendEmail is provided', async () => {
+  it('omits code so Wix auto-generates it, deducts 2,200 points for ₪200, and calls send-email when friendEmail is provided', async () => {
     stubManagedEnv();
     let gcBody: Record<string, unknown> | undefined;
     let emailBody: Record<string, unknown> | undefined;
@@ -138,7 +138,7 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
         if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-gc-1', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonRes({
-            loyaltyAccounts: [{ id: 'acc-gc', contactId: 'c-gc', revision: 4, points: { balance: 450 } }],
+            loyaltyAccounts: [{ id: 'acc-gc', contactId: 'c-gc', revision: 4, points: { balance: 2500 } }],
           });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
@@ -146,7 +146,7 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
         }
         if (url.endsWith('/adjust-points')) {
           adjustBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-          return jsonRes({ account: { id: 'acc-gc', revision: 5, points: { balance: 250 } } });
+          return jsonRes({ account: { id: 'acc-gc', revision: 5, points: { balance: 300 } } });
         }
         if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
           gcBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
@@ -179,12 +179,13 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       code: 'AUTO-WIX-9876',
       codeSuffix: '9876',
       amountIls: 200,
+      pointsSpent: 2200,
       emailSent: true,
-      remainingBalanceIls: 250,
+      remainingBalanceIls: 300,
       nextEligibleAt: new Date(NOW_MS + 30 * DAY_MS).toISOString(),
     });
     expect(adjustBodies).toEqual([
-      { amount: -200, description: `Friend Gift Card ₪200 ${tag}`, revision: 4 },
+      { amount: -2200, description: `Friend Gift Card ₪200 ${tag}`, revision: 4 },
     ]);
     const cardPayload = gcBody?.giftCard as Record<string, unknown>;
     expect(cardPayload).not.toHaveProperty('code');
@@ -212,13 +213,13 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-gc-em', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonRes({ loyaltyAccounts: [{ id: 'acc-em', revision: 1, points: { balance: 300 } }] });
+            return jsonRes({ loyaltyAccounts: [{ id: 'acc-em', revision: 1, points: { balance: 2500 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonRes({ loyaltyTransactions: [] });
           }
           if (url.endsWith('/adjust-points')) {
-            return jsonRes({ account: { id: 'acc-em', revision: 2, points: { balance: 100 } } });
+            return jsonRes({ account: { id: 'acc-em', revision: 2, points: { balance: 300 } } });
           }
           if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
             return jsonRes({ giftCard: { id: 'gc-em-1', code: 'WIX-CARD-4321' } });
@@ -241,6 +242,7 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
 
       expect(res.giftCardId).toBe('gc-em-1');
       expect(res.code).toBe('WIX-CARD-4321');
+      expect(res.pointsSpent).toBe(2200);
       expect(res.emailSent).toBe(false);
       expect(emailCalled).toBe(mode !== 'no-email');
     }
@@ -257,12 +259,12 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-dup', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-dup', points: { balance: 500 } }] });
+          return jsonRes({ loyaltyAccounts: [{ id: 'acc-dup', points: { balance: 2500 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonRes({
             loyaltyTransactions: [
-              { id: 't1', transactionType: 'ADJUST', amount: -200, description: `Friend Gift Card ₪200 ${dupTag}`, createdDate: new Date(NOW_MS - 40 * DAY_MS).toISOString() },
+              { id: 't1', transactionType: 'ADJUST', amount: -2200, description: `Friend Gift Card ₪200 ${dupTag}`, createdDate: new Date(NOW_MS - 40 * DAY_MS).toISOString() },
             ],
           });
         }
@@ -279,12 +281,12 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-cd', points: { balance: 500 } }] });
+          return jsonRes({ loyaltyAccounts: [{ id: 'acc-cd', points: { balance: 2500 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonRes({
             loyaltyTransactions: [
-              { id: 't-cd', transactionType: 'ADJUST', amount: -200, description: 'Friend Gift Card ₪200 [gc-conv:aa11bb22cc33]', createdDate: recentIso },
+              { id: 't-cd', transactionType: 'ADJUST', amount: -2200, description: 'Friend Gift Card ₪200 [gc-conv:aa11bb22cc33]', createdDate: recentIso },
             ],
           });
         }
@@ -302,12 +304,12 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
     expect(new WixGiftCardCooldownError('2026-12-01T00:00:00.000Z')).toBeInstanceOf(Error);
     expect(new WixGiftCardDuplicateError()).toBeInstanceOf(Error);
 
-    // 3. Insufficient balance (< 200) and missing account
+    // 3. Insufficient balance (< 2,200) and missing account
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 199 } }] });
+          return jsonRes({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 2199 } }] });
         }
         return jsonRes({ loyaltyTransactions: [] });
       })
@@ -328,7 +330,7 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
     ).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
   });
 
-  it('atomically rolls back +200 points when Gift Card creation returns 500, throws, or omits id/code', async () => {
+  it('atomically rolls back +2,200 points when Gift Card creation returns 500, throws, or omits id/code', async () => {
     stubManagedEnv();
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
@@ -340,7 +342,7 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-rb', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonRes({ loyaltyAccounts: [{ id: 'acc-rb', revision: 3, points: { balance: 400 } }] });
+            return jsonRes({ loyaltyAccounts: [{ id: 'acc-rb', revision: 3, points: { balance: 2600 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonRes({ loyaltyTransactions: [] });
@@ -348,14 +350,14 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
           if (url.endsWith('/adjust-points')) {
             const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
             adjustCalls.push(body);
-            if (body.amount === 200 && mode === 'rollback-also-fails') {
+            if (body.amount === 2200 && mode === 'rollback-also-fails') {
               return jsonRes({ error: 'rollback boom' }, 500);
             }
             return jsonRes({
               account: {
                 id: 'acc-rb',
-                revision: body.amount === -200 ? 4 : 5,
-                points: { balance: body.amount === -200 ? 200 : 400 },
+                revision: body.amount === -2200 ? 4 : 5,
+                points: { balance: body.amount === -2200 ? 400 : 2600 },
               },
             });
           }
@@ -379,8 +381,8 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
 
       const tag = await expectedGcTag(`retry-gc-${mode}`);
       expect(adjustCalls).toEqual([
-        { amount: -200, description: `Friend Gift Card ₪200 ${tag}`, revision: 3 },
-        { amount: 200, description: `Friend Gift Card ₪200 rollback ${tag}`, revision: 4 },
+        { amount: -2200, description: `Friend Gift Card ₪200 ${tag}`, revision: 3 },
+        { amount: 2200, description: `Friend Gift Card ₪200 rollback ${tag}`, revision: 4 },
       ]);
     }
     expect(errSpy).toHaveBeenCalledTimes(1);

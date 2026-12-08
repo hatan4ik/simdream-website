@@ -5,6 +5,7 @@ import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
 import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
+import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import { BidiText } from './BidiText';
 
 export interface MemberLedgerTransaction {
@@ -58,6 +59,7 @@ function badgeMetaFor(
 
 export function MemberLedgerList({ transactions, language }: MemberLedgerListProps) {
   const copy = getCrewClubPhase2Copy(language).ledger;
+  const { ptsUnit } = getPointsGuideCopy(language);
   const visible = transactions.slice(0, MAX_VISIBLE_TRANSACTIONS);
 
   return (
@@ -82,7 +84,7 @@ export function MemberLedgerList({ transactions, language }: MemberLedgerListPro
             const formattedDate = formatTransactionDate(tx.createdAt, language);
             const signedAmount = tx.type === 'REDEEM' ? -Math.abs(tx.amountIls) : tx.amountIls;
             const isPositive = signedAmount >= 0;
-            const amountText = `${isPositive ? '+' : '-'}₪${Math.abs(signedAmount).toLocaleString('en-US')}`;
+            const amountText = `${isPositive ? '+' : '-'}${Math.abs(signedAmount).toLocaleString('en-US')} ${ptsUnit}`;
 
             return (
               <li
@@ -104,7 +106,7 @@ export function MemberLedgerList({ transactions, language }: MemberLedgerListPro
                   </p>
                 </div>
                 <span
-                  className={`text-sm font-bold font-mono whitespace-nowrap shrink-0 ${
+                  className={`text-sm font-bold font-mono tabular-nums whitespace-nowrap shrink-0 ${
                     isPositive ? 'text-emerald-400' : 'text-amber-400'
                   }`}
                 >

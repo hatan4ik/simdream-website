@@ -17,6 +17,7 @@ import { siteUrl } from '@/lib/seo/site-routes';
 import { BidiText } from './BidiText';
 import { CrewClubEarnBurnSection } from './CrewClubEarnBurnSection';
 import { CrewClubHero } from './CrewClubHero';
+import { CrewClubPointsGuideSection } from './CrewClubPointsGuideSection';
 import { CrewClubRanksSection } from './CrewClubRanksSection';
 import { WingmanFriendClaimCard } from './WingmanFriendClaimCard';
 
@@ -62,6 +63,8 @@ export function CrewClubView({ initialLanguage, initialCopy }: CrewClubViewProps
       <Suspense fallback={null}>
         <WingmanFriendClaimCard />
       </Suspense>
+
+      <CrewClubPointsGuideSection />
 
       <CrewClubEarnBurnSection copy={copy} />
 

@@ -6,23 +6,33 @@
  * these exact constants and bounds server-side.
  */
 
+/** Option 1 ("1 ₪ Spent = 1 Flight Point") earn rate. */
+export const POINTS_PER_ILS_SPENT = 1;
+/** Direct checkout redemption ratio: 10 Flight Points = ₪1 off at /book checkout. */
+export const DIRECT_REDEEM_POINTS_PER_ILS = 10;
+/** @deprecated Legacy 1 credit/min constant retained for compatibility; Option 1 earns 1 pt per ₪1 spent. */
 export const FLIGHT_CREDIT_PER_MINUTE_ILS = 1;
 export const CURRENCY_BONUS_DAYS = 90;
 export const CURRENCY_BONUS_MULTIPLIER = 2;
 export const RANK_ROLLING_MONTHS = 24;
 
 export const REDEEM_MIN_ILS = 25;
+export const REDEEM_MIN_POINTS = REDEEM_MIN_ILS * DIRECT_REDEEM_POINTS_PER_ILS;
 export const REDEEM_CAP_PEAK_PERCENT = 30;
 export const REDEEM_CAP_OFFPEAK_PERCENT = 50;
 export const REDEEM_MAX_SINGLE_FLIGHT_ILS = 300;
 export const REDEEM_MAX_PLAN_ILS = 800;
 
-export const PROMOCODE_CONVERSION_TIERS = [200] as const;
+export const PROMOCODE_CONVERSION_TIERS = [50, 100, 150, 200] as const;
 export const PROMOCODE_MIN_ORDER_ILS = 450;
-export const PLAN_VOUCHER_CONVERSION_TIERS = [800] as const;
+export const PLAN_VOUCHER_CONVERSION_TIERS = [200, 400, 650, 800] as const;
 export const PLAN_VOUCHER_MIN_ORDER_ILS = 2500;
 export const FRIEND_GIFTCARD_CONVERSION_ILS = 200;
+export const FRIEND_GIFTCARD_CONVERSION_POINTS = 2200;
 export const FRIEND_GIFTCARD_COOLDOWN_DAYS = 30;
+
+export const ENGAGEMENT_SIGNUP_POINTS = 50;
+export const ENGAGEMENT_SOCIAL_FOLLOW_POINTS = 50;
 
 export const WINGMAN_FRIEND_PROMO_ILS = 50;
 export const WINGMAN_REFERRER_GIFTCARD_ILS = 100;
@@ -33,6 +43,32 @@ export const WINGMAN_ANNUAL_CAP = 10;
 export const WELCOME_JUMPSEAT_MIN_ORDER_ILS = 690;
 
 export type CrewRankId = 'cadet' | 'first_officer' | 'captain' | 'fleet_captain';
+
+export const ENGAGEMENT_BIRTHDAY_POINTS_BY_RANK: Record<CrewRankId, number> = {
+  cadet: 150,
+  first_officer: 250,
+  captain: 400,
+  fleet_captain: 600,
+};
+
+export interface TierVoucherSpec {
+  pointsCost: number;
+  amountIls: number;
+}
+
+export const FLIGHT_VOUCHER_BY_RANK: Record<CrewRankId, TierVoucherSpec> = {
+  cadet: { pointsCost: 600, amountIls: 50 },
+  first_officer: { pointsCost: 1000, amountIls: 100 },
+  captain: { pointsCost: 1400, amountIls: 150 },
+  fleet_captain: { pointsCost: 1800, amountIls: 200 },
+};
+
+export const PLAN_VOUCHER_BY_RANK: Record<CrewRankId, TierVoucherSpec> = {
+  cadet: { pointsCost: 1500, amountIls: 200 },
+  first_officer: { pointsCost: 2700, amountIls: 400 },
+  captain: { pointsCost: 4200, amountIls: 650 },
+  fleet_captain: { pointsCost: 5200, amountIls: 800 },
+};
 
 export interface CrewRankSpec {
   id: CrewRankId;
@@ -99,21 +135,21 @@ export interface OffPeakUpgradeSpec {
 export const OFFPEAK_UPGRADES: readonly OffPeakUpgradeSpec[] = [
   {
     id: 'extra_jumpseat',
-    creditsCostIls: 60,
+    creditsCostIls: 450,
     retailValueMinIls: 90,
     retailValueMaxIls: 90,
     offPeakOnly: false,
   },
   {
     id: 'offpeak_plus_30m',
-    creditsCostIls: 110,
+    creditsCostIls: 900,
     retailValueMinIls: 160,
     retailValueMaxIls: 160,
     offPeakOnly: true,
   },
   {
     id: 'offpeak_module',
-    creditsCostIls: 140,
+    creditsCostIls: 1100,
     retailValueMinIls: 200,
     retailValueMaxIls: 250,
     offPeakOnly: true,
@@ -206,7 +242,8 @@ export function isWithinCurrencyWindow(lastCompletedFlightAt: Date | null, now: 
 
 export interface FlightCreditsEarnInput {
   packageId: string;
-  paidDurationMinutes: number;
+  paidAmountIls?: number;
+  paidDurationMinutes?: number;
   rankId: CrewRankId;
   withinCurrencyWindow: boolean;
   hasAnyDiscountApplied: boolean;
@@ -215,13 +252,15 @@ export interface FlightCreditsEarnInput {
 export function calculateFlightCreditsEarn(input: FlightCreditsEarnInput): number {
   if (input.hasAnyDiscountApplied) return 0;
   if (!isEligibleLoyaltyPackage(input.packageId)) return 0;
-  if (!Number.isFinite(input.paidDurationMinutes) || input.paidDurationMinutes <= 0) return 0;
+  const baseAmount =
+    input.paidAmountIls !== undefined ? input.paidAmountIls : (input.paidDurationMinutes ?? 0);
+  if (!Number.isFinite(baseAmount) || baseAmount <= 0) return 0;
 
   const rank = CREW_RANKS.find((candidate) => candidate.id === input.rankId) ?? CREW_RANKS[0];
   const rawMultiplier = input.withinCurrencyWindow ? CURRENCY_BONUS_MULTIPLIER : rank.multiplier;
   const effectiveMultiplier = Math.min(CURRENCY_BONUS_MULTIPLIER, rawMultiplier);
 
-  return Math.round(input.paidDurationMinutes * FLIGHT_CREDIT_PER_MINUTE_ILS * effectiveMultiplier);
+  return Math.round(baseAmount * POINTS_PER_ILS_SPENT * effectiveMultiplier);
 }
 
 export interface PlanOrderCreditsEarnInput {
@@ -230,14 +269,19 @@ export interface PlanOrderCreditsEarnInput {
 }
 
 /**
- * Plan B Flight Track earn rule: full-price Flight Track / Pricing Plan orders earn
- * 1 Flight Credit per ₪1 paid (flat 1.0×, never multiplied by 2×). Orders with any
- * discount, coupon, or voucher earn 0 credits (strict No Double Discounts).
+ * Flight Track earn rule: full-price Flight Track / Pricing Plan orders earn
+ * 1 Flight Point per ₪1 paid (flat 1.0×, never multiplied by 2×). Orders with any
+ * discount, coupon, or voucher earn 0 points (strict No Double Discounts).
  */
 export function calculatePlanOrderCreditsEarn(input: PlanOrderCreditsEarnInput): number {
   if (input.hasAnyDiscountApplied) return 0;
   if (!Number.isFinite(input.paidAmountIls) || input.paidAmountIls <= 0) return 0;
-  return Math.round(input.paidAmountIls);
+  return Math.round(input.paidAmountIls * POINTS_PER_ILS_SPENT);
+}
+
+export function pointsRequiredForDirectRedeemIls(discountIls: number): number {
+  if (!Number.isFinite(discountIls) || discountIls <= 0) return 0;
+  return Math.max(0, Math.round(discountIls) * DIRECT_REDEEM_POINTS_PER_ILS);
 }
 
 export interface MaxRedeemableInput {
@@ -254,9 +298,10 @@ export function calculateMaxRedeemableIls(input: MaxRedeemableInput): number {
   if (!Number.isFinite(input.subtotalIls) || input.subtotalIls <= 0) return 0;
   if (!Number.isFinite(input.availableBalanceIls) || input.availableBalanceIls <= 0) return 0;
 
+  const pointsCapIls = Math.floor(input.availableBalanceIls / DIRECT_REDEEM_POINTS_PER_ILS);
   const capPercent = input.isOffPeak ? REDEEM_CAP_OFFPEAK_PERCENT : REDEEM_CAP_PEAK_PERCENT;
   const orderCapIls = Math.floor((input.subtotalIls * capPercent) / 100);
-  const maxWholeIls = Math.floor(Math.min(input.availableBalanceIls, orderCapIls, REDEEM_MAX_SINGLE_FLIGHT_ILS));
+  const maxWholeIls = Math.floor(Math.min(pointsCapIls, orderCapIls, REDEEM_MAX_SINGLE_FLIGHT_ILS));
 
   return maxWholeIls >= REDEEM_MIN_ILS ? maxWholeIls : 0;
 }

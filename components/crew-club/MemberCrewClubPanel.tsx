@@ -9,8 +9,9 @@ import { buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
-import type { CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
+import { DIRECT_REDEEM_POINTS_PER_ILS, type CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
+import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import { BidiText } from './BidiText';
 import { MemberLedgerList, type MemberLedgerTransaction } from './MemberLedgerList';
 import { MemberRankPerksBar } from './MemberRankPerksBar';
@@ -131,6 +132,7 @@ export function MemberCrewClubPanel() {
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = getCrewClubMemberCopy(language).dashboard;
+  const pointsCopy = getPointsGuideCopy(language);
 
   const [loading, setLoading] = useState(true);
   const [account, setAccount] = useState<LoyaltyAccountResponse | null>(null);
@@ -231,7 +233,7 @@ export function MemberCrewClubPanel() {
     : null;
   const [currencyBefore, currencyAfter = ''] = copy.currencyActive.split('{date}');
 
-  const handleVoucherCreated = (voucher: { id?: string; code: string; amountIls: 200 | 800; scope: 'flight' | 'plan' }) =>
+  const handleVoucherCreated = (voucher: { id?: string; code: string; amountIls: number; scope: 'flight' | 'plan' }) =>
     setAccount((prev) => {
       if (!prev) return prev;
       const nextItem: MemberVoucherItem = {
@@ -276,7 +278,19 @@ export function MemberCrewClubPanel() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-1 sd-card-lift">
           <span className="text-xs font-semibold text-slate-400">{copy.balanceLabel}</span>
-          <p className="text-2xl font-black text-sky-400 font-mono tabular-nums"><bdi dir="ltr">₪{account.balanceIls.toLocaleString('en-US')}</bdi></p>
+          <p className="text-2xl font-black text-sky-400 font-mono tabular-nums">
+            <bdi dir="ltr">
+              {account.balanceIls.toLocaleString('en-US')} {pointsCopy.ptsUnit}
+            </bdi>
+          </p>
+          <p className="text-xs font-mono text-slate-300 tabular-nums">
+            <BidiText
+              text={pointsCopy.checkoutValueHint.replace(
+                '{ils}',
+                Math.floor(account.balanceIls / DIRECT_REDEEM_POINTS_PER_ILS).toLocaleString('en-US')
+              )}
+            />
+          </p>
           <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={copy.neverExpiresHint} /></p>
         </div>
 
@@ -317,6 +331,7 @@ export function MemberCrewClubPanel() {
       <MemberVoucherConverter
         language={language}
         balanceIls={account.balanceIls}
+        rankId={account.rank.id}
         copy={copy}
         nextGiftCardEligibleAt={account.nextGiftCardEligibleAt ?? null}
         getAuthHeaders={getMemberAuthHeaders}

@@ -2,7 +2,11 @@ import 'server-only';
 
 import { z } from 'zod';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import { FRIEND_GIFTCARD_COOLDOWN_DAYS, FRIEND_GIFTCARD_CONVERSION_ILS } from '@/lib/loyalty/loyalty-rules';
+import {
+  FRIEND_GIFTCARD_COOLDOWN_DAYS,
+  FRIEND_GIFTCARD_CONVERSION_ILS,
+  FRIEND_GIFTCARD_CONVERSION_POINTS,
+} from '@/lib/loyalty/loyalty-rules';
 import { adjustWixLoyaltyPoints, formatTaggedLoyaltyDescription, getWixLoyaltyAccountByContactId, type WixLoyaltyTransaction } from './loyalty';
 import { WixLoyaltyInsufficientBalanceError } from './loyalty-coupon-convert';
 import { getManagedWixAppCredentials, getManagedWixAppToken, invalidateManagedWixAppToken, WixManagedAppAuthError } from './managed-app-auth';
@@ -32,6 +36,7 @@ export interface ConvertLoyaltyGiftCardResult {
   code: string;
   codeSuffix: string;
   amountIls: typeof FRIEND_GIFTCARD_CONVERSION_ILS;
+  pointsSpent: typeof FRIEND_GIFTCARD_CONVERSION_POINTS;
   emailSent: boolean;
   remainingBalanceIls: number;
   nextEligibleAt: string;
@@ -127,7 +132,7 @@ export function computeNextGiftCardEligibleAt(transactions: readonly WixLoyaltyT
   return Number.isFinite(mostRecentMs) ? new Date(mostRecentMs + COOLDOWN_MS).toISOString() : null;
 }
 
-/** Atomically converts ₪200 of Flight Credits into a never-expiring Wix Friend Gift Card (max 1 per 30 days). */
+/** Atomically converts 2,200 Flight Points into a never-expiring ₪200 Wix Friend Gift Card (max 1 per 30 days). */
 export async function convertWixLoyaltyCreditsToGiftCard(input: {
   memberId: string;
   contactId: string;
@@ -141,7 +146,7 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
 }): Promise<ConvertLoyaltyGiftCardResult> {
   const nowMs = input.nowMs ?? Date.now();
   const account = await getWixLoyaltyAccountByContactId(input.contactId, { strict: true, maxPages: 4 });
-  if (!account) throw new WixLoyaltyInsufficientBalanceError('Insufficient Flight Credits for a ₪200 Friend Gift Card.');
+  if (!account) throw new WixLoyaltyInsufficientBalanceError('Insufficient Flight Points for a ₪200 Friend Gift Card.');
 
   const reqKey = input.idempotencyKey?.trim() || crypto.randomUUID();
   const gcTag = await giftCardIdempotencyTag(reqKey);
@@ -150,13 +155,13 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
   }
   const blockedUntil = computeNextGiftCardEligibleAt(account.transactions, nowMs);
   if (blockedUntil) throw new WixGiftCardCooldownError(blockedUntil);
-  if (account.balanceIls < FRIEND_GIFTCARD_CONVERSION_ILS) {
-    throw new WixLoyaltyInsufficientBalanceError('Insufficient Flight Credits for a ₪200 Friend Gift Card.');
+  if (account.balanceIls < FRIEND_GIFTCARD_CONVERSION_POINTS) {
+    throw new WixLoyaltyInsufficientBalanceError('Insufficient Flight Points for a ₪200 Friend Gift Card.');
   }
 
   const adjusted = await adjustWixLoyaltyPoints({
     accountId: account.accountId,
-    amount: -FRIEND_GIFTCARD_CONVERSION_ILS,
+    amount: -FRIEND_GIFTCARD_CONVERSION_POINTS,
     description: formatTaggedLoyaltyDescription(`Friend Gift Card ₪${FRIEND_GIFTCARD_CONVERSION_ILS}`, gcTag),
     idempotencyKey: `convert-gc:${input.memberId}:${reqKey}`,
     ...(account.revision !== undefined ? { revision: account.revision } : {}),
@@ -194,7 +199,7 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
     try {
       await adjustWixLoyaltyPoints({
         accountId: account.accountId,
-        amount: FRIEND_GIFTCARD_CONVERSION_ILS,
+        amount: FRIEND_GIFTCARD_CONVERSION_POINTS,
         description: formatTaggedLoyaltyDescription(`Friend Gift Card ₪${FRIEND_GIFTCARD_CONVERSION_ILS} rollback`, gcTag),
         idempotencyKey: `convert-gc-rollback:${input.memberId}:${reqKey}`,
         ...(adjusted.revision !== undefined ? { revision: adjusted.revision } : {}),
@@ -220,6 +225,7 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
     code,
     codeSuffix: code.slice(-4),
     amountIls: FRIEND_GIFTCARD_CONVERSION_ILS,
+    pointsSpent: FRIEND_GIFTCARD_CONVERSION_POINTS,
     emailSent,
     remainingBalanceIls: adjusted.newBalanceIls,
     nextEligibleAt: new Date(nowMs + COOLDOWN_MS).toISOString(),

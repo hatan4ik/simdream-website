@@ -37,8 +37,8 @@ const convertGiftCardSchema = z.object({
 });
 
 /**
- * Converts ₪200 of a verified member's Crew Club Flight Credits into a never-expiring
- * Wix Friend Gift Card (Bookings-only, max 1 per 30 days).
+ * Converts 2,200 of a verified member's Crew Club Flight Points into a never-expiring
+ * ₪200 Wix Friend Gift Card (Bookings-only, max 1 per 30 days).
  */
 export async function POST(request: Request) {
   const crossOrigin = rejectCrossOrigin(request);
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   }
   if (!authenticated.emailVerified) {
     return NextResponse.json(
-      { error: 'Confirm your email address to convert Flight Credits.' },
+      { error: 'Confirm your email address to convert Flight Points.' },
       { status: 403, headers: PRIVATE_NO_STORE }
     );
   }
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
 
   if (!authenticated.contactId) {
     return NextResponse.json(
-      { error: 'Insufficient Flight Credits for a ₪200 Friend Gift Card.', code: 'insufficient-balance' },
+      { error: 'Insufficient Flight Points for a ₪200 Friend Gift Card.', code: 'insufficient-balance' },
       { status: 409, headers: PRIVATE_NO_STORE }
     );
   }

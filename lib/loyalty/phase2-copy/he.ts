@@ -44,16 +44,16 @@ export const CREW_CLUB_PHASE2_COPY_HE: CrewClubPhase2Copy = {
   },
   bookingUpgrades: {
     sectionTitle: 'או המירו לשדרוג בתא הטייס',
-    cashModeLabel: 'קיזוז 1:1 בנקודות טיסה',
-    extraJumpseatLabel: 'מושב משקיף נוסף (₪60 → ₪90)',
-    plus30mLabel: 'שדרוג +30 דק׳ בשעות היום (₪110 → ₪160 · א׳–ג׳ 10:00–18:00)',
-    moduleLabel: 'מודול Cold & Dark או X-Wind/IFR (₪140 → ₪200 · א׳–ג׳ 10:00–18:00)',
+    cashModeLabel: 'קיזוז נקודות טיסה (10 נק׳ = ₪1)',
+    extraJumpseatLabel: 'מושב משקיף נוסף (450 נק׳ → ₪90)',
+    plus30mLabel: 'שדרוג +30 דק׳ בשעות היום (900 נק׳ → ₪160 · א׳–ג׳ 10:00–18:00)',
+    moduleLabel: 'מודול Cold & Dark או X-Wind/IFR (1,100 נק׳ → ₪200 · א׳–ג׳ 10:00–18:00)',
     offPeakOnlyHint:
       'בחרו מועד בימים א׳–ג׳ בין 10:00–18:00 לפתיחת שדרוגי +30 דק׳ ומודולי תא טייס.',
   },
   ledger: {
     title: 'פעילות אחרונה בנקודות טיסה',
-    empty: 'עדיין אין תנועות בנקודות טיסה — טיסות זכאיות שהושלמו יופיעו כאן.',
+    empty: 'עדיין אין תנועות בנקודות טיסה — טיסות זכאיות שהושלמו ובונוסים יופיעו כאן.',
     typeEarn: 'צבירה',
     typeRedeem: 'מימוש',
     typeAdjust: 'התאמה',

@@ -308,15 +308,16 @@ describe('POST /api/loyalty/convert-coupon', () => {
     );
     expect(badJson.status).toBe(400);
 
-    // Retired tiers (100, 300), invalid tier (150), and mismatched scope/amount pairs -> 400
+    // Unsupported tiers and mismatched scope/amount pairs -> 400
     for (const invalidPayload of [
-      { amountIls: 100 },
-      { amountIls: 150 },
+      { amountIls: 25 },
+      { amountIls: 75 },
       { amountIls: 300 },
-      { scope: 'flight', amountIls: 100 },
+      { scope: 'flight', amountIls: 75 },
       { scope: 'flight', amountIls: 300 },
       { scope: 'flight', amountIls: 800 },
-      { scope: 'plan', amountIls: 200 },
+      { scope: 'plan', amountIls: 100 },
+      { scope: 'plan', amountIls: 500 },
       { scope: 'other', amountIls: 200 },
     ]) {
       const bad = await postConvert(POST, invalidPayload, bearer('tok-captain'));
@@ -371,7 +372,7 @@ describe('POST /api/loyalty/convert-coupon', () => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-c', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, points: { balance: 350 } }],
+            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, points: { balance: 2500 } }],
           });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
@@ -398,8 +399,9 @@ describe('POST /api/loyalty/convert-coupon', () => {
       code: 'WIX-FLT200',
       scope: 'flight',
       amountIls: 200,
+      pointsSpent: 1800,
       minOrderIls: 450,
-      remainingBalanceIls: 150,
+      remainingBalanceIls: 700,
     });
     expect(memberRedeemAuth).toBe('Bearer tok-captain');
     expect(memberRedeemBody).toEqual({ rewardId: 'rwd-int-flight-200' });
@@ -412,7 +414,7 @@ describe('POST /api/loyalty/convert-coupon', () => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-c', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 4, points: { balance: 2750 } }],
+            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 4, points: { balance: 6000 } }],
           });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
@@ -445,8 +447,9 @@ describe('POST /api/loyalty/convert-coupon', () => {
       code: 'WIX-PLN800',
       scope: 'plan',
       amountIls: 800,
+      pointsSpent: 5200,
       minOrderIls: 2500,
-      remainingBalanceIls: 1950,
+      remainingBalanceIls: 800,
     });
     expect(managedCreateBody).toEqual({ rewardId: 'rwd-int-plan-800', loyaltyAccountId: 'acc-c' });
 
@@ -631,8 +634,8 @@ describe('POST /api/wix/loyalty/claim', () => {
     );
     expect((await postClaim(POST, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(409);
 
-    // Exceeds 30% peak cap (Wed 19:00 on ₪690 = max ₪207; requesting ₪250 with ₪500 balance -> 409)
-    // Exceeds 50% off-peak cap (Sun 11:00 on ₪690 = max ₪345; requesting ₪350 with ₪500 balance -> 409)
+    // Exceeds 30% peak cap (Wed 19:00 on ₪690 = max ₪207; requesting ₪250 with 5,000 pts balance -> 409)
+    // Exceeds 50% off-peak cap (Sun 11:00 on ₪690 = max ₪300; requesting ₪350 with 5,000 pts balance -> 409)
     const app = await loadApp({
       members: LOYALTY_MEMBERS,
       env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
@@ -643,7 +646,7 @@ describe('POST /api/wix/loyalty/claim', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cap', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-cap', points: { balance: 500 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-cap', points: { balance: 5000 } }] });
         }
         return jsonResponse({ loyaltyTransactions: [] });
       })
@@ -670,7 +673,7 @@ describe('POST /api/wix/loyalty/claim', () => {
     });
     const { POST } = await import('@/app/api/wix/loyalty/claim/route');
 
-    // Happy path: atomic hold + signed HMAC claim + remainingBalanceIls
+    // Happy path: atomic hold (200 ILS * 10 = 2,000 pts) + signed HMAC claim + remainingBalanceIls
     const adjustBodies: Array<Record<string, unknown>> = [];
     vi.stubGlobal(
       'fetch',
@@ -678,7 +681,7 @@ describe('POST /api/wix/loyalty/claim', () => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ok', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-ok', contactId: 'contact-captain-1', revision: '9', points: { balance: 400 } }],
+            loyaltyAccounts: [{ id: 'acc-ok', contactId: 'contact-captain-1', revision: '9', points: { balance: 4000 } }],
           });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
@@ -686,7 +689,7 @@ describe('POST /api/wix/loyalty/claim', () => {
         }
         if (url.endsWith('/adjust-points')) {
           adjustBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-          return jsonResponse({ account: { id: 'acc-ok', revision: 10, points: { balance: 200 } } });
+          return jsonResponse({ account: { id: 'acc-ok', revision: 10, points: { balance: 2000 } } });
         }
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -699,10 +702,11 @@ describe('POST /api/wix/loyalty/claim', () => {
       applied: true,
       fieldId: CLAIM_FIELD_ID,
       discountIls: 200,
-      remainingBalanceIls: 200,
+      creditsChargedIls: 2000,
+      remainingBalanceIls: 2000,
     });
     expect(adjustBodies).toHaveLength(1);
-    expect(adjustBodies[0]).toMatchObject({ amount: -200, revision: 9 });
+    expect(adjustBodies[0]).toMatchObject({ amount: -2000, revision: 9 });
 
     const verified = await verifyPromotionClaim(String(ok.body.token), CLAIM_SECRET, new Date('2026-11-01T08:00:00+02:00'));
     expect(verified).toMatchObject({
@@ -720,7 +724,7 @@ describe('POST /api/wix/loyalty/claim', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-ok', revision: 9, points: { balance: 400 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-ok', revision: 9, points: { balance: 4000 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
@@ -731,7 +735,7 @@ describe('POST /api/wix/loyalty/claim', () => {
     );
     expect((await postClaim(POST, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
 
-    // Token minting throws -> rolls back point hold with +redeemIls and returns 503
+    // Token minting throws -> rolls back point hold with +redeemIls*10 and returns 503
     await loadApp({
       members: LOYALTY_MEMBERS,
       env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
@@ -751,7 +755,7 @@ describe('POST /api/wix/loyalty/claim', () => {
       vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rb', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-rb', revision: 4, points: { balance: 400 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-rb', revision: 4, points: { balance: 4000 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
@@ -759,14 +763,14 @@ describe('POST /api/wix/loyalty/claim', () => {
         if (url.endsWith('/adjust-points')) {
           const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
           rollbackAdjusts.push(payload);
-          if (payload.amount === 200 && rollbackShouldFail) {
+          if (payload.amount === 2000 && rollbackShouldFail) {
             return jsonResponse({ error: 'rollback down' }, 500);
           }
           return jsonResponse({
             account: {
               id: 'acc-rb',
-              revision: payload.amount === -200 ? 5 : 6,
-              points: { balance: payload.amount === -200 ? 200 : 400 },
+              revision: payload.amount === -2000 ? 5 : 6,
+              points: { balance: payload.amount === -2000 ? 2000 : 4000 },
             },
           });
         }
@@ -778,8 +782,8 @@ describe('POST /api/wix/loyalty/claim', () => {
     const failedMint = await postClaim(postMintFail, noPhoneClaim, bearer('tok-captain'));
     expect(failedMint.status).toBe(503);
     expect(rollbackAdjusts).toHaveLength(2);
-    expect(rollbackAdjusts[0]).toMatchObject({ amount: -200, revision: 4 });
-    expect(rollbackAdjusts[1]).toMatchObject({ amount: 200, revision: 5 });
+    expect(rollbackAdjusts[0]).toMatchObject({ amount: -2000, revision: 4 });
+    expect(rollbackAdjusts[1]).toMatchObject({ amount: 2000, revision: 5 });
     expect(String(rollbackAdjusts[1]?.description)).toMatch(/^Crew Club hold rollback \(pkg-captain-60 2026-11-15\) \[hold-release:/);
 
     // Also covers rollback catch branch when rollback itself fails and non-Error throws
@@ -797,11 +801,11 @@ describe('POST /api/wix/loyalty/claim', () => {
       getWixLoyaltyAccountByContactId: vi
         .fn()
         .mockRejectedValueOnce('raw-read-err')
-        .mockResolvedValue({ accountId: 'acc-raw', contactId: 'contact-captain-1', balanceIls: 300, totalEarnedIls: 300, lastActivityAt: null, transactions: [] }),
+        .mockResolvedValue({ accountId: 'acc-raw', contactId: 'contact-captain-1', balanceIls: 3000, totalEarnedIls: 3000, lastActivityAt: null, transactions: [] }),
       adjustWixLoyaltyPoints: vi
         .fn()
         .mockRejectedValueOnce('raw-hold-err')
-        .mockResolvedValueOnce({ newBalanceIls: 100 })
+        .mockResolvedValueOnce({ newBalanceIls: 1000 })
         .mockRejectedValueOnce('raw-rb-err'),
     }));
     vi.doMock('@/lib/wix/birthday-pricing-server', async (importOriginal) => ({
@@ -991,13 +995,13 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
           if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
           if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
           if (url.endsWith('/loyalty-accounts/v1/accounts/acc-wh-1/earn-points')) {
-            return jsonResponse({ account: { id: 'acc-wh-1', revision: 2, points: { balance: 60 } } });
+            return jsonResponse({ account: { id: 'acc-wh-1', revision: 2, points: { balance: 690 } } });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })
       );
 
-      // 1. Valid RS256 full-price earn -> 200
+      // 1. Valid RS256 full-price earn -> 200 (₪690 -> 690 pts)
       const earnJwt = await signOrderWebhook({
         eventType: 'ORDER_PAID',
         entity: {
@@ -1013,8 +1017,8 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
       expect(earnRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
       expect(earnRes.body).toEqual({
         action: 'earned',
-        earnedIls: 60,
-        newBalanceIls: 60,
+        earnedIls: 690,
+        newBalanceIls: 690,
         accountId: 'acc-wh-1',
       });
 
@@ -1206,9 +1210,9 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
       expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
       expect(ok.body).toEqual({
         action: 'reversed',
-        restoredIls: 100,
+        restoredIls: 1000,
         revokedIls: 60,
-        newBalanceIls: 240,
+        newBalanceIls: 1140,
       });
 
       // Upstream error -> 503 (Error and non-Error)
@@ -2045,7 +2049,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         )
       );
 
-    it('deducts -110 credits and returns discountIls=160, creditsChargedIls=110, upgradeId on off-peak 90m; rejects peak/wrong-pkg (400), low balance (409), and rolls back -110 -> +110 on mint failure', async () => {
+    it('deducts -900 points and returns discountIls=160, creditsChargedIls=900, upgradeId on off-peak 90m; rejects peak/wrong-pkg (400), low balance (409), and rolls back -900 -> +900 on mint failure', async () => {
       await loadApp({
         members: LOYALTY_MEMBERS,
         env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
@@ -2060,7 +2064,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-upg', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-upg', contactId: 'contact-captain-1', revision: '5', points: { balance: 250 } }],
+              loyaltyAccounts: [{ id: 'acc-upg', contactId: 'contact-captain-1', revision: '5', points: { balance: 1200 } }],
             });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
@@ -2069,7 +2073,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url.endsWith('/adjust-points')) {
             const payload = JSON.parse(String(init?.body)) as { amount: number };
             adjustAmounts.push(payload.amount);
-            return jsonResponse({ account: { id: 'acc-upg', revision: 6, points: { balance: 250 + payload.amount } } });
+            return jsonResponse({ account: { id: 'acc-upg', revision: 6, points: { balance: 1200 + payload.amount } } });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })
@@ -2082,11 +2086,11 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         applied: true,
         fieldId: CLAIM_FIELD_ID,
         discountIls: 160,
-        creditsChargedIls: 110,
+        creditsChargedIls: 900,
         upgradeId: 'offpeak_plus_30m',
-        remainingBalanceIls: 140,
+        remainingBalanceIls: 300,
       });
-      expect(adjustAmounts).toEqual([-110]);
+      expect(adjustAmounts).toEqual([-900]);
 
       const verified = await verifyPromotionClaim(
         String(ok.body.token),
@@ -2117,13 +2121,13 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       );
       expect(wrongPkg.status).toBe(400);
 
-      // 4. Insufficient balance (< 110 credits) -> 409
+      // 4. Insufficient balance (< 900 points) -> 409
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-low', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 100 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 899 } }] });
           }
           return jsonResponse({ loyaltyTransactions: [] });
         })
@@ -2131,7 +2135,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       const lowBal = await postUpgradeClaim(POST, VALID_UPGRADE_CLAIM, bearer('tok-captain'));
       expect(lowBal.status).toBe(409);
 
-      // 5. Claim mint error rolls back -110 -> +110 and returns 503
+      // 5. Claim mint error rolls back -900 -> +900 and returns 503
       await loadApp({
         members: LOYALTY_MEMBERS,
         env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
@@ -2147,7 +2151,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rb', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-rb', revision: 1, points: { balance: 300 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-rb', revision: 1, points: { balance: 1200 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({ loyaltyTransactions: [] });
@@ -2156,7 +2160,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
             const payload = JSON.parse(String(init?.body)) as { amount: number };
             rollbackAmounts.push(payload.amount);
             return jsonResponse({
-              account: { id: 'acc-rb', revision: payload.amount < 0 ? 2 : 3, points: { balance: 300 + payload.amount } },
+              account: { id: 'acc-rb', revision: payload.amount < 0 ? 2 : 3, points: { balance: 1200 + payload.amount } },
             });
           }
           throw new Error(`Unexpected URL: ${url}`);
@@ -2165,7 +2169,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       const { POST: postMintFail } = await import('@/app/api/wix/loyalty/claim/route');
       const rbRes = await postUpgradeClaim(postMintFail, VALID_UPGRADE_CLAIM, bearer('tok-captain'));
       expect(rbRes.status).toBe(503);
-      expect(rollbackAmounts).toEqual([-110, 110]);
+      expect(rollbackAmounts).toEqual([-900, 900]);
     });
 
     it('enforces selectedAddonIds for extra_jumpseat and offpeak_module (400 when missing, 200 when matching add-on is present)', async () => {
@@ -2182,7 +2186,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-addon-upg', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-addon', contactId: 'contact-captain-1', revision: '2', points: { balance: 400 } }],
+              loyaltyAccounts: [{ id: 'acc-addon', contactId: 'contact-captain-1', revision: '2', points: { balance: 2000 } }],
             });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
@@ -2191,7 +2195,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url.endsWith('/adjust-points')) {
             const payload = JSON.parse(String(init?.body)) as { amount: number };
             adjustAmounts.push(payload.amount);
-            return jsonResponse({ account: { id: 'acc-addon', revision: 3, points: { balance: 400 + payload.amount } } });
+            return jsonResponse({ account: { id: 'acc-addon', revision: 3, points: { balance: 2000 + payload.amount } } });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })
@@ -2226,7 +2230,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       );
       expect(jsWrongAddon.status).toBe(400);
 
-      // extra_jumpseat WITH addon-extra-seat (allowed even on peak Wed 19:00) -> 200 (-60 credits, ₪90 discount)
+      // extra_jumpseat WITH addon-extra-seat (allowed even on peak Wed 19:00) -> 200 (-450 pts, ₪90 discount)
       const jsOk = await postUpgradeClaim(
         POST,
         {
@@ -2244,9 +2248,9 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         applied: true,
         fieldId: CLAIM_FIELD_ID,
         discountIls: 90,
-        creditsChargedIls: 60,
+        creditsChargedIls: 450,
         upgradeId: 'extra_jumpseat',
-        remainingBalanceIls: 340,
+        remainingBalanceIls: 1550,
       });
 
       // offpeak_module without addon-cold-dark / addon-xwind-ifr -> 400
@@ -2279,7 +2283,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       );
       expect(modPeak.status).toBe(400);
 
-      // offpeak_module off-peak WITH addon-cold-dark -> 200 (-140 credits, ₪200 discount)
+      // offpeak_module off-peak WITH addon-cold-dark -> 200 (-1,100 pts, ₪200 discount)
       const modOkCold = await postUpgradeClaim(
         POST,
         {
@@ -2297,12 +2301,12 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         applied: true,
         fieldId: CLAIM_FIELD_ID,
         discountIls: 200,
-        creditsChargedIls: 140,
+        creditsChargedIls: 1100,
         upgradeId: 'offpeak_module',
-        remainingBalanceIls: 260,
+        remainingBalanceIls: 900,
       });
 
-      // offpeak_module off-peak WITH addon-xwind-ifr -> 200 (-140 credits, ₪200 discount)
+      // offpeak_module off-peak WITH addon-xwind-ifr -> 200 (-1,100 pts, ₪200 discount)
       await app.resetRateLimits();
       const modOkIfr = await postUpgradeClaim(
         POST,
@@ -2320,10 +2324,10 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       expect(modOkIfr.body).toMatchObject({
         applied: true,
         discountIls: 200,
-        creditsChargedIls: 140,
+        creditsChargedIls: 1100,
         upgradeId: 'offpeak_module',
       });
-      expect(adjustAmounts).toEqual([-60, -140, -140]);
+      expect(adjustAmounts).toEqual([-450, -1100, -1100]);
     });
   });
 
@@ -2557,11 +2561,11 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-dup', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-1', revision: 2, points: { balance: 400 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-1', revision: 2, points: { balance: 2500 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({
-              loyaltyTransactions: [{ id: 't-1', transactionType: 'ADJUST', amount: -200, description: `Conversion ${tag}`, createdDate: '2026-11-01T10:00:00Z' }],
+              loyaltyTransactions: [{ id: 't-1', transactionType: 'ADJUST', amount: -1800, description: `Conversion ${tag}`, createdDate: '2026-11-01T10:00:00Z' }],
             });
           }
           throw new Error(`Unexpected URL: ${url}`);
@@ -2787,21 +2791,21 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       });
       const { POST } = await import('@/app/api/loyalty/convert-gift-card/route');
 
-      // 1. Happy path -> 200 with giftCardId, code, emailSent, nextEligibleAt
+      // 1. Happy path -> 200 with giftCardId, code, pointsSpent (2,200), emailSent, nextEligibleAt
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-gc-int', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-gc', contactId: 'contact-captain-1', revision: 2, points: { balance: 450 } }],
+              loyaltyAccounts: [{ id: 'acc-gc', contactId: 'contact-captain-1', revision: 2, points: { balance: 2500 } }],
             });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({ loyaltyTransactions: [] });
           }
           if (url.endsWith('/adjust-points')) {
-            return jsonResponse({ account: { id: 'acc-gc', revision: 3, points: { balance: 250 } } });
+            return jsonResponse({ account: { id: 'acc-gc', revision: 3, points: { balance: 300 } } });
           }
           if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
             return jsonResponse({ giftCard: { id: 'gc-int-1', code: 'WIX-GC-2026' } });
@@ -2831,8 +2835,9 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         code: 'WIX-GC-2026',
         codeSuffix: '2026',
         amountIls: 200,
+        pointsSpent: 2200,
         emailSent: true,
-        remainingBalanceIls: 250,
+        remainingBalanceIls: 300,
         nextEligibleAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
       });
 
@@ -2851,12 +2856,12 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', points: { balance: 450 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', points: { balance: 2500 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({
               loyaltyTransactions: [
-                { id: 't-cd', transactionType: 'ADJUST', amount: -200, description: 'Friend Gift Card ₪200 [gc-conv:aa11bb22cc33]', createdDate: tenDaysAgoIso },
+                { id: 't-cd', transactionType: 'ADJUST', amount: -2200, description: 'Friend Gift Card ₪200 [gc-conv:aa11bb22cc33]', createdDate: tenDaysAgoIso },
               ],
             });
           }
@@ -2878,12 +2883,12 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', points: { balance: 450 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', points: { balance: 2500 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({
               loyaltyTransactions: [
-                { id: 't-dup', transactionType: 'ADJUST', amount: -200, description: `Friend Gift Card ₪200 ${dupTag}`, createdDate: '2026-01-01T00:00:00Z' },
+                { id: 't-dup', transactionType: 'ADJUST', amount: -2200, description: `Friend Gift Card ₪200 ${dupTag}`, createdDate: '2026-01-01T00:00:00Z' },
               ],
             });
           }
@@ -2894,12 +2899,12 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       expect(dupRes.status).toBe(409);
       expect(dupRes.body.code).toBe('duplicate-request');
 
-      // 4. 409 insufficient-balance
+      // 4. 409 insufficient-balance (< 2,200 pts)
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', points: { balance: 100 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', points: { balance: 2199 } }] });
           }
           return jsonResponse({ loyaltyTransactions: [] });
         })

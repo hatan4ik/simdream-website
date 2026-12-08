@@ -122,18 +122,18 @@ const RULES_EXTRA_DE: LegalBody = {
       clauses: [
         {
           number: '16.1',
-          text: 'Im SimDream Crew Club entspricht 1 Flugminute = ₪1 an Flugguthaben (Flight Credits), das nach Abschluss berechtigter Vollpreisflüge gutgeschrieben wird. Flugguthaben ist kein Bargeld, nicht auszahlbar und verfällt niemals; rollierende Zeiträume gelten ausschließlich für das rollierende 24-Monats-Qualifikationsfenster der Crew-Ränge und den 90-Tage-2×-Aktualitätsbonus.',
+          text: 'Im SimDream Crew Club entspricht 1 ausgegebener ₪ = 1 Flight Point, der nach Abschluss berechtigter Vollpreisflüge und regulärer Flight-Tracks-Pakete gutgeschrieben wird (zuzüglich optionaler Aktivitätsboni: +50 pts bei Registrierung, +50 pts je Social-Follow bis +150 pts sowie +150 bis +600 jährliche Geburtstags-Bonuspunkte je nach Crew-Rang). Flight Points sind kein Bargeld, nicht auszahlbar und verfallen niemals; rollierende Zeiträume gelten ausschließlich für das rollierende 24-Monats-Qualifikationsfenster der Crew-Ränge (1,500 / 3,500 / 6,000 pts oder Flüge/Pakete) und den 90-Tage-2×-Aktualitätsbonus (nur Einzelflüge).',
           action: { href: '/crew-club', label: 'SimDream Crew Club öffnen' },
           added: true,
         },
         {
           number: '16.2',
-          text: 'Vollpreisbestellungen von Flight-Tracks-Paketen bringen pauschal 1 Flugguthaben-Credit pro bezahltem ₪1 (1×, ohne Multiplikatoren); rabattierte oder mit Coupon gekaufte Paketbestellungen bringen ₪0. Gemäß dem Verbot von Doppelrabatten in Ziffer 8.1 gilt nur ein Angebot pro Buchung: Flugguthaben kann weder zusammen mit Geburtstagsrabatten (10 %/15 %), Aktionscodes (Wix Coupons), Gutscheinen, dem 45-Minuten-Tagesangebot, dem Kauf von Geschenkkarten (Gift Cards) noch mit Firmen-Workshops gesammelt oder eingelöst werden.',
+          text: 'Vollpreisbestellungen von Flight-Tracks-Paketen bringen pauschal 1 Flight Point pro bezahltem ₪1 (1×, ohne Multiplikatoren); rabattierte oder mit Coupon gekaufte Paketbestellungen bringen 0 Punkte. Gemäß dem Verbot von Doppelrabatten in Ziffer 8.1 gilt nur ein Angebot pro Buchung: Flight Points können weder zusammen mit Geburtstagsrabatten (10 %/15 %), Aktionscodes (Wix Coupons), Gutscheinen, dem 45-Minuten-Tagesangebot, dem Kauf von Geschenkkarten (Gift Cards) noch mit Firmen-Workshops gesammelt oder eingelöst werden.',
           added: true,
         },
         {
           number: '16.3',
-          text: 'Die direkte Anrechnung beim Checkout für berechtigte Einzelflüge erfolgt in ganzen Schekel (mindestens ₪25), begrenzt auf 30 % der Bestellzwischensumme in Spitzenzeiten bzw. 50 % in Nebenzeiten (So.–Di., 10:00–18:00), bis höchstens ₪300 pro Einzelflug. Bestätigtes Flugguthaben kann 1:1 in einmalig nutzbare, übertragbare, nicht kombinierbare und unbefristete Wix Coupons umgewandelt werden (maximal 1 pro Bestellung; niemals in bare Geschenkkarten umwandelbar): in ₪200-Schritten für berechtigte Einzelflüge ab ₪450 oder als ₪800 Flight-Track-Paketvoucher für berechtigte Flight-Tracks-Käufe ab ₪2,500.',
+          text: 'Die direkte Anrechnung beim Checkout für berechtigte Einzelflüge erfolgt zu 10 pts = ₪1 in ganzen Schekel (mindestens 250 pts = ₪25), begrenzt auf 30 % der Bestellzwischensumme in Spitzenzeiten bzw. 50 % in Nebenzeiten (So.–Di., 10:00–18:00), bis höchstens ₪300 (3,000 pts) pro Einzelflug, oder für Cockpit-Vorteile (450 pts zusätzlicher Jumpseat, 900 pts Off-Peak-+30m-Upgrade, 1,100 pts Off-Peak-Cold-&-Dark- oder X-Wind/IFR-Modul). Bestätigte Flight Points können zudem in einmalig nutzbare, übertragbare, nicht kombinierbare und unbefristete Wix Loyalty Coupons umgewandelt werden (maximal 1 pro Bestellung): Flugvoucher (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 für Einzelflüge ab ₪450) oder Flight-Track-Paketvoucher (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 für Flight Tracks ab ₪2,500), oder in eine reine Buchungs-Freunde-Geschenkkarte über ₪200 (2,200 pts, maximal 1 pro 30 Tage, ohne Verfall).',
           added: true,
         },
         {
@@ -143,7 +143,7 @@ const RULES_EXTRA_DE: LegalBody = {
         },
         {
           number: '16.5',
-          text: 'Eine Stornierung oder Erstattung eines Fluges macht nicht gutgeschriebene oder gutgeschriebene Flugguthaben aus dieser Bestellung rückgängig und stellt eingelöstes Guthaben wieder her. SimDream kann die Programmregeln mit Wirkung für die Zukunft über /rules#loyalty und /crew-club aktualisieren, ohne bereits bestätigte Guthaben zu widerrufen.',
+          text: 'Eine Stornierung oder Erstattung eines Fluges oder Flight-Tracks-Pakets macht nicht gutgeschriebene oder gutgeschriebene Flight Points aus dieser Bestellung rückgängig und stellt eingelöste Punkte wieder her. SimDream kann die Programmregeln mit Wirkung für die Zukunft über /rules#loyalty und /crew-club aktualisieren, ohne bereits bestätigte Guthaben zu widerrufen.',
           added: true,
         },
       ],
