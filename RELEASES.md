@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.55.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.55.0) — 2026-12-08
+
+#### Features
+
+- **loyalty:** implement Plan B Flight Track 1:1 earn, ₪300 flight cap, and non-stackable ₪200/₪800 vouchers across 7 locales (#516) (c0f42a2)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.55.0).
+
 ### [v1.54.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.54.1) — 2026-12-08
 
 #### Bug Fixes
