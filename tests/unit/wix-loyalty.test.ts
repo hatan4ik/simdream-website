@@ -691,9 +691,12 @@ describe('lib/wix/loyalty', () => {
 });
 
 describe('lib/wix/loyalty-coupon-convert', () => {
-  it.each([100, 200, 300] as const)(
-    'atomically deducts ₪%d and mints a single-use never-expiring CREW-... bookings coupon (min ₪450)',
-    async (tier) => {
+  it.each([
+    { label: 'omitted scope (defaults to flight)', scope: undefined },
+    { label: 'explicit flight scope', scope: 'flight' as const },
+  ])(
+    'atomically deducts ₪200 and mints a single-use never-expiring CREW-... bookings coupon (min ₪450) with $label',
+    async ({ scope }) => {
       stubManagedAppEnv();
       const adjustBodies: Array<Record<string, unknown>> = [];
       let couponSpec: Record<string, unknown> | undefined;
@@ -712,7 +715,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
           }
           if (url.endsWith('/adjust-points')) {
             adjustBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-            return jsonResponse({ account: { id: 'acc-conv', revision: 6, points: { balance: 500 - tier } } });
+            return jsonResponse({ account: { id: 'acc-conv', revision: 6, points: { balance: 300 } } });
           }
           if (url.endsWith('/stores/v2/coupons')) {
             const parsed = JSON.parse(String(init?.body)) as { specification: Record<string, unknown> };
@@ -726,23 +729,26 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       const res = await convertWixLoyaltyCreditsToCoupon({
         memberId: 'mem-1',
         contactId: 'c-conv',
-        amountIls: tier,
-        idempotencyKey: tier === 100 ? 'req-tier-100' : undefined,
+        amountIls: 200,
+        ...(scope ? { scope } : {}),
+        idempotencyKey: scope ? 'req-tier-200-flight' : undefined,
       });
 
       expect(res.code).toMatch(/^CREW-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
-      expect(res.amountIls).toBe(tier);
+      expect(res.amountIls).toBe(200);
+      expect(res.scope).toBe('flight');
       expect(res.minOrderIls).toBe(450);
-      expect(res.remainingBalanceIls).toBe(500 - tier);
+      expect(res.remainingBalanceIls).toBe(300);
       expect(adjustBodies).toHaveLength(1);
       expect(adjustBodies[0]).toEqual({
-        amount: -tier,
-        description: `SimDream Crew Club ₪${tier} voucher conversion`,
+        amount: -200,
+        description: 'SimDream Crew Club ₪200 voucher conversion',
         revision: 5,
       });
       expect(couponSpec).toMatchObject({
+        name: 'SimDream Crew Club ₪200 Flight Voucher',
         code: res.code,
-        moneyOffAmount: tier,
+        moneyOffAmount: 200,
         minimumSubtotal: 450,
         usageLimit: 1,
         limitPerCustomer: 1,
@@ -754,12 +760,148 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     }
   );
 
-  it('rejects unsupported tiers and throws WixLoyaltyInsufficientBalanceError for missing account or low balance', async () => {
+  it('atomically deducts ₪800 and mints a single-use never-expiring CREW-PLAN-... pricingPlans coupon (min ₪2,500) + rolls back on failure', async () => {
+    stubManagedAppEnv();
+    const adjustBodies: Array<Record<string, unknown>> = [];
+    let couponSpec: Record<string, unknown> | undefined;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-plan', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [{ id: 'acc-plan', contactId: 'c-plan', revision: '7', points: { balance: 2750 } }],
+          });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url.endsWith('/adjust-points')) {
+          adjustBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return jsonResponse({ account: { id: 'acc-plan', revision: 8, points: { balance: 1950 } } });
+        }
+        if (url.endsWith('/stores/v2/coupons')) {
+          const parsed = JSON.parse(String(init?.body)) as { specification: Record<string, unknown> };
+          couponSpec = parsed.specification;
+          return jsonResponse({ id: 'coupon-plan-800' });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const res = await convertWixLoyaltyCreditsToCoupon({
+      memberId: 'mem-plan',
+      contactId: 'c-plan',
+      scope: 'plan',
+      amountIls: 800,
+      idempotencyKey: 'req-plan-800',
+    });
+
+    expect(res.code).toMatch(/^CREW-PLAN-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
+    expect(res.amountIls).toBe(800);
+    expect(res.scope).toBe('plan');
+    expect(res.minOrderIls).toBe(2500);
+    expect(res.remainingBalanceIls).toBe(1950);
+    expect(adjustBodies).toEqual([
+      {
+        amount: -800,
+        description: 'SimDream Crew Club ₪800 Flight Track voucher conversion',
+        revision: 7,
+      },
+    ]);
+    expect(couponSpec).toMatchObject({
+      name: 'SimDream Crew Club ₪800 Flight Track Voucher',
+      code: res.code,
+      moneyOffAmount: 800,
+      minimumSubtotal: 2500,
+      usageLimit: 1,
+      limitPerCustomer: 1,
+      limitedToOneItem: false,
+      active: true,
+      scope: { namespace: 'pricingPlans' },
+    });
+    expect(couponSpec).not.toHaveProperty('expirationTime');
+
+    // Atomic rollback on coupon minting failure for scope: 'plan'
+    resetManagedWixAppAuthForTests();
+    const rollbackCalls: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-plan-rb', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [{ id: 'acc-plan-rb', contactId: 'c-plan-rb', revision: 4, points: { balance: 1200 } }],
+          });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url.endsWith('/adjust-points')) {
+          const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          rollbackCalls.push(payload);
+          const nextBal = payload.amount === -800 ? 400 : 1200;
+          const nextRev = payload.amount === -800 ? 5 : 6;
+          return jsonResponse({ account: { id: 'acc-plan-rb', revision: nextRev, points: { balance: nextBal } } });
+        }
+        if (url.endsWith('/stores/v2/coupons')) {
+          return jsonResponse({ error: 'pricingPlans coupon mint failed' }, 500);
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({
+        memberId: 'mem-plan-rb',
+        contactId: 'c-plan-rb',
+        scope: 'plan',
+        amountIls: 800,
+        idempotencyKey: 'req-plan-rb-800',
+      })
+    ).rejects.toMatchObject({ name: 'WixLoyaltyConversionError', status: 500 });
+
+    expect(rollbackCalls).toEqual([
+      {
+        amount: -800,
+        description: 'SimDream Crew Club ₪800 Flight Track voucher conversion',
+        revision: 4,
+      },
+      {
+        amount: 800,
+        description: 'SimDream Crew Club ₪800 Flight Track voucher conversion rollback',
+        revision: 5,
+      },
+    ]);
+  });
+
+  it('rejects retired/unsupported tiers and mismatched scopes and throws WixLoyaltyInsufficientBalanceError for missing account or low balance', async () => {
+    const invalidInputs: Array<{ scope?: 'flight' | 'plan'; amountIls: number }> = [
+      { amountIls: 100 },
+      { amountIls: 150 },
+      { amountIls: 300 },
+      { scope: 'flight', amountIls: 100 },
+      { scope: 'flight', amountIls: 300 },
+      { scope: 'flight', amountIls: 800 },
+      { scope: 'plan', amountIls: 200 },
+      { scope: 'plan', amountIls: 400 },
+    ];
+    for (const invalid of invalidInputs) {
+      await expect(
+        convertWixLoyaltyCreditsToCoupon({
+          memberId: 'mem-1',
+          contactId: 'c-1',
+          ...invalid,
+        })
+      ).rejects.toMatchObject({ name: 'WixLoyaltyConversionError', status: 400 });
+    }
     await expect(
       convertWixLoyaltyCreditsToCoupon({
         memberId: 'mem-1',
         contactId: 'c-1',
-        amountIls: 150 as 100,
+        scope: 'invalid' as 'flight',
+        amountIls: 200,
       })
     ).rejects.toMatchObject({ name: 'WixLoyaltyConversionError', status: 400 });
 
@@ -772,18 +914,29 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [] }))
     );
     await expect(
-      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-none', amountIls: 100 })
+      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-none', amountIls: 200 })
     ).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
 
     vi.stubGlobal(
       'fetch',
       vi
         .fn()
-        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 99 } }] }))
+        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 199 } }] }))
         .mockResolvedValueOnce(jsonResponse({ loyaltyTransactions: [] }))
     );
     await expect(
-      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-low', amountIls: 100 })
+      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-low', amountIls: 200 })
+    ).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
+
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [{ id: 'acc-low-plan', points: { balance: 799 } }] }))
+        .mockResolvedValueOnce(jsonResponse({ loyaltyTransactions: [] }))
+    );
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-low-plan', scope: 'plan', amountIls: 800 })
     ).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
   });
 
@@ -795,7 +948,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-401', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-401', revision: 1, points: { balance: 250 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-401', revision: 1, points: { balance: 350 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
@@ -811,7 +964,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       })
     );
 
-    const res = await convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-401', amountIls: 100 });
+    const res = await convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-401', amountIls: 200 });
     expect(couponCalls).toBe(2);
     expect(res.remainingBalanceIls).toBe(150);
   });
@@ -897,7 +1050,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     );
 
     await expect(
-      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-both', contactId: 'c-both', amountIls: 100 })
+      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-both', contactId: 'c-both', amountIls: 200 })
     ).rejects.toBeInstanceOf(WixLoyaltyConversionError);
     expect(adjustCount).toBe(2);
     expect(errSpy).toHaveBeenCalledTimes(1);
@@ -906,14 +1059,14 @@ describe('lib/wix/loyalty-coupon-convert', () => {
   it('rolls back when coupon creation lacks credentials or OAuth token refresh fails', async () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    // Case 1: credentials disappear between adjust-points and createWixBookingsCoupon
+    // Case 1: credentials disappear between adjust-points and createWixLoyaltyCoupon
     stubManagedAppEnv();
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-creds', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-cr', revision: 1, points: { balance: 200 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-cr', revision: 1, points: { balance: 300 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
@@ -926,7 +1079,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       })
     );
     await expect(
-      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-cr', contactId: 'c-cr', amountIls: 100 })
+      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-cr', contactId: 'c-cr', amountIls: 200 })
     ).rejects.toMatchObject({ name: 'WixLoyaltyConversionError', status: 503 });
 
     // Case 2: OAuth token endpoint returns 500 or throws network error when coupon POST refreshes token
@@ -944,7 +1097,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
             throw new Error('oauth socket reset');
           }
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-oa', revision: 1, points: { balance: 200 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-oa', revision: 1, points: { balance: 300 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({ loyaltyTransactions: [] });
@@ -957,7 +1110,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         })
       );
       await expect(
-        convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-oa', contactId: 'c-oa', amountIls: 100 })
+        convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-oa', contactId: 'c-oa', amountIls: 200 })
       ).rejects.toBeInstanceOf(WixLoyaltyConversionError);
     }
     expect(errSpy).toHaveBeenCalled();
@@ -1088,7 +1241,7 @@ describe('Fixed-shekel Crew Club loyalty claims, pricing provider & coupon non-s
       promoKind: 'loyalty',
     });
 
-    // Over-cap off-peak claim (₪400 > 50% of ₪690 = ₪345) is clamped server-side to ₪345
+    // Over-cap off-peak claim (₪400 > REDEEM_MAX_SINGLE_FLIGHT_ILS ₪300 and 50% of ₪690 = ₪345) is clamped server-side to ₪300
     const overOffPeak = await issueWixLoyaltyPricingClaimToken({
       packageId: 'pkg-captain-60',
       serviceId: CAPTAIN_60,
@@ -1107,7 +1260,29 @@ describe('Fixed-shekel Crew Club loyalty claims, pricing provider & coupon non-s
         },
         { config: CONFIG, now: NOW }
       )
-    ).resolves.toMatchObject({ ok: true, calculatedPrice: 345, discountApplied: true, discountIls: 345 });
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 390, discountApplied: true, discountIls: 300 });
+
+    // pkg-grand-120 (₪1,200) off-peak 50% = ₪600 is also hard-capped server-side at REDEEM_MAX_SINGLE_FLIGHT_ILS (₪300)
+    const GRAND_120 = wixServiceIdFor('pkg-grand-120')!;
+    const grandOffPeak = await issueWixLoyaltyPricingClaimToken({
+      packageId: 'pkg-grand-120',
+      serviceId: GRAND_120,
+      flightDate: '2026-11-15',
+      discountIls: 600,
+      identityContacts: [{ email: 'captain@example.com' }],
+      config: CONFIG,
+      now: NOW,
+    });
+    await expect(
+      calculateWixBookingPrice(
+        {
+          bookedEntity: { slot: { serviceId: GRAND_120, startDate: '2026-11-15T09:00:00.000Z' } },
+          additionalFields: [{ id: grandOffPeak.fieldId, value: grandOffPeak.token }],
+          contactDetails: PILOT_CONTACT,
+        },
+        { config: CONFIG, now: NOW }
+      )
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 900, discountApplied: true, discountIls: 300 });
 
     // Wed 2026-11-18 19:00 Israel (UTC+2 -> 17:00Z): peak (30% cap on ₪690 = ₪207)
     const overPeak = await issueWixLoyaltyPricingClaimToken({
@@ -1285,13 +1460,16 @@ describe('Fixed-shekel Crew Club loyalty claims, pricing provider & coupon non-s
 describe('lib/loyalty/member-copy', () => {
   const LOCALES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 
-  it('ships complete non-empty member copy across all 7 languages and falls back to English', () => {
+  it('ships complete non-empty member copy (including convertPlanCta) across all 7 languages and falls back to English', () => {
     expect(Object.keys(CREW_CLUB_MEMBER_COPY).sort()).toEqual([...LOCALES].sort());
     for (const lang of LOCALES) {
       const copy = getCrewClubMemberCopy(lang);
       const leaves = collectStrings(copy, lang);
       expect(leaves.length).toBeGreaterThan(20);
       expect(leaves.filter(([, text]) => text.trim() === '')).toEqual([]);
+      expect(copy.dashboard.convertPlanCta.trim().length, `${lang}.dashboard.convertPlanCta`).toBeGreaterThan(0);
+      expect(copy.dashboard.convertPlanCta, `${lang}.dashboard.convertPlanCta placeholder`).toContain('{amount}');
+      expect(copy.dashboard.convertTierCta, `${lang}.dashboard.convertTierCta placeholder`).toContain('{amount}');
     }
     expect(getCrewClubMemberCopy('xx' as Language)).toEqual(CREW_CLUB_MEMBER_COPY.en);
   });

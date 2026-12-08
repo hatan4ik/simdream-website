@@ -252,8 +252,8 @@ describe('POST /api/loyalty/convert-coupon', () => {
     expect(crossOrigin.status).toBe(403);
     expect(crossOrigin.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
 
-    expect((await postConvert(POST, { amountIls: 100 })).status).toBe(401);
-    expect((await postConvert(POST, { amountIls: 100 }, bearer('tok-unverified'))).status).toBe(403);
+    expect((await postConvert(POST, { amountIls: 200 })).status).toBe(401);
+    expect((await postConvert(POST, { amountIls: 200 }, bearer('tok-unverified'))).status).toBe(403);
 
     await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
     const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
@@ -266,20 +266,20 @@ describe('POST /api/loyalty/convert-coupon', () => {
     }));
     const convertAuthErrSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { POST: POSTAuthErr } = await import('@/app/api/loyalty/convert-coupon/route');
-    const authUnavail = await postConvert(POSTAuthErr, { amountIls: 100 }, bearer('tok-captain'));
+    const authUnavail = await postConvert(POSTAuthErr, { amountIls: 200 }, bearer('tok-captain'));
     expect(authUnavail.status).toBe(503);
     expect(authUnavail.body.error).toBe('Member authentication is temporarily unavailable.');
-    const authUnexpected = await postConvert(POSTAuthErr, { amountIls: 100 }, bearer('tok-captain'));
+    const authUnexpected = await postConvert(POSTAuthErr, { amountIls: 200 }, bearer('tok-captain'));
     expect(authUnexpected.status).toBe(503);
     expect(authUnexpected.body.error).toBe('Crew Club voucher conversion is temporarily unavailable.');
-    expect((await postConvert(POSTAuthErr, { amountIls: 100 }, bearer('tok-captain'))).status).toBe(503);
+    expect((await postConvert(POSTAuthErr, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
     expect(convertAuthErrSpy).toHaveBeenCalledTimes(2);
   });
 
   it('returns 503 when flag is off, 400/415 on invalid payload or tier, and 409 on missing contactId', async () => {
     await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'false' } });
     const { POST: flagOffPost } = await import('@/app/api/loyalty/convert-coupon/route');
-    expect((await postConvert(flagOffPost, { amountIls: 100 }, bearer('tok-captain'))).status).toBe(503);
+    expect((await postConvert(flagOffPost, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
 
     const app = await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
     const { POST } = await import('@/app/api/loyalty/convert-coupon/route');
@@ -304,36 +304,48 @@ describe('POST /api/loyalty/convert-coupon', () => {
     );
     expect(badJson.status).toBe(400);
 
-    // Invalid tier (150) -> 400
-    const badTier = await postConvert(POST, { amountIls: 150 }, bearer('tok-captain'));
-    expect(badTier.status).toBe(400);
+    // Retired tiers (100, 300), invalid tier (150), and mismatched scope/amount pairs -> 400
+    for (const invalidPayload of [
+      { amountIls: 100 },
+      { amountIls: 150 },
+      { amountIls: 300 },
+      { scope: 'flight', amountIls: 100 },
+      { scope: 'flight', amountIls: 300 },
+      { scope: 'flight', amountIls: 800 },
+      { scope: 'plan', amountIls: 200 },
+      { scope: 'other', amountIls: 200 },
+    ]) {
+      const bad = await postConvert(POST, invalidPayload, bearer('tok-captain'));
+      expect(bad.status, JSON.stringify(invalidPayload)).toBe(400);
+    }
 
     // Verified member without contactId -> 409
-    const noContact = await postConvert(POST, { amountIls: 100 }, bearer('tok-nocontact'));
+    const noContact = await postConvert(POST, { amountIls: 200 }, bearer('tok-nocontact'));
     expect(noContact.status).toBe(409);
 
     // Rate-limit check (10 per IP)
     await app.resetRateLimits();
     const rlHeaders = { ...bearer('tok-nocontact'), 'x-forwarded-for': '203.0.113.55' };
     for (let i = 0; i < 10; i += 1) {
-      expect((await postConvert(POST, { amountIls: 100 }, rlHeaders)).status).toBe(409);
+      expect((await postConvert(POST, { amountIls: 200 }, rlHeaders)).status).toBe(409);
     }
-    const throttled = await postConvert(POST, { amountIls: 100 }, rlHeaders);
+    const throttled = await postConvert(POST, { amountIls: 200 }, rlHeaders);
     expect(throttled.status).toBe(429);
     expect(Number(throttled.headers.get('retry-after'))).toBeGreaterThan(0);
   });
 
-  it('converts valid tier (200), returns 409 on insufficient balance, and 503 on upstream failure', async () => {
+  it('converts valid flight (₪200) and plan (₪800) tiers (200), returns 409 on insufficient balance, and 503 on upstream failure', async () => {
     await loadApp({
       members: LOYALTY_MEMBERS,
       env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
     });
     const { POST } = await import('@/app/api/loyalty/convert-coupon/route');
 
-    // Happy path
+    // Happy path 1: Flight voucher (omitted scope defaults to 'flight', ₪200 -> bookings coupon min ₪450)
+    const mintedSpecs: Array<Record<string, unknown>> = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
+      vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-c', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
@@ -346,7 +358,11 @@ describe('POST /api/loyalty/convert-coupon', () => {
         if (url.endsWith('/adjust-points')) {
           return jsonResponse({ account: { id: 'acc-c', revision: 4, points: { balance: 150 } } });
         }
-        if (url.endsWith('/stores/v2/coupons')) return jsonResponse({ id: 'cpn-200' });
+        if (url.endsWith('/stores/v2/coupons')) {
+          const parsed = JSON.parse(String(init?.body)) as { specification: Record<string, unknown> };
+          mintedSpecs.push(parsed.specification);
+          return jsonResponse({ id: 'cpn-200' });
+        }
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -354,18 +370,68 @@ describe('POST /api/loyalty/convert-coupon', () => {
     expect(ok.status).toBe(200);
     expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     expect(ok.body).toMatchObject({
+      scope: 'flight',
       amountIls: 200,
       minOrderIls: 450,
       remainingBalanceIls: 150,
     });
     expect(String(ok.body.code)).toMatch(/^CREW-[A-Z2-9]{8}$/);
+    expect(mintedSpecs[0]).toMatchObject({
+      moneyOffAmount: 200,
+      minimumSubtotal: 450,
+      scope: { namespace: 'bookings' },
+    });
 
-    // Insufficient balance -> 409
+    // Happy path 2: Plan voucher (scope: 'plan', ₪800 -> pricingPlans coupon min ₪2,500)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-c', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 4, points: { balance: 2750 } }],
+          });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url.endsWith('/adjust-points')) {
+          return jsonResponse({ account: { id: 'acc-c', revision: 5, points: { balance: 1950 } } });
+        }
+        if (url.endsWith('/stores/v2/coupons')) {
+          const parsed = JSON.parse(String(init?.body)) as { specification: Record<string, unknown> };
+          mintedSpecs.push(parsed.specification);
+          return jsonResponse({ id: 'cpn-plan-800' });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const okPlan = await postConvert(
+      POST,
+      { scope: 'plan', amountIls: 800, idempotencyKey: 'convert-plan-001' },
+      bearer('tok-captain')
+    );
+    expect(okPlan.status).toBe(200);
+    expect(okPlan.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(okPlan.body).toMatchObject({
+      scope: 'plan',
+      amountIls: 800,
+      minOrderIls: 2500,
+      remainingBalanceIls: 1950,
+    });
+    expect(String(okPlan.body.code)).toMatch(/^CREW-PLAN-[A-Z2-9]{8}$/);
+    expect(mintedSpecs[1]).toMatchObject({
+      moneyOffAmount: 800,
+      minimumSubtotal: 2500,
+      scope: { namespace: 'pricingPlans' },
+    });
+
+    // Insufficient balance -> 409 (both flight ₪200 and plan ₪800)
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-c', points: { balance: 50 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-c', points: { balance: 150 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
@@ -373,12 +439,13 @@ describe('POST /api/loyalty/convert-coupon', () => {
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
-    expect((await postConvert(POST, { amountIls: 100 }, bearer('tok-captain'))).status).toBe(409);
+    expect((await postConvert(POST, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(409);
+    expect((await postConvert(POST, { scope: 'plan', amountIls: 800 }, bearer('tok-captain'))).status).toBe(409);
 
     // Upstream failure -> 503 (Error and non-Error)
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'boom' }, 500)));
-    expect((await postConvert(POST, { amountIls: 100 }, bearer('tok-captain'))).status).toBe(503);
+    expect((await postConvert(POST, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
 
     await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
     vi.doMock('@/lib/wix/loyalty-coupon-convert', async (importOriginal) => ({
@@ -386,7 +453,7 @@ describe('POST /api/loyalty/convert-coupon', () => {
       convertWixLoyaltyCreditsToCoupon: vi.fn().mockRejectedValueOnce('raw-convert-err'),
     }));
     const { POST: postConvertRawErr } = await import('@/app/api/loyalty/convert-coupon/route');
-    expect((await postConvert(postConvertRawErr, { amountIls: 100 }, bearer('tok-captain'))).status).toBe(503);
+    expect((await postConvert(postConvertRawErr, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
   });
 });
 

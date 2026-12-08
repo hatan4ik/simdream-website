@@ -16,20 +16,32 @@ export const dynamic = 'force-dynamic';
 const MAX_BODY_BYTES = 4 * 1024;
 const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
-const convertCouponSchema = z.object({
-  amountIls: z.union([z.literal(100), z.literal(200), z.literal(300)]),
-  idempotencyKey: z
-    .string()
-    .trim()
-    .min(8)
-    .max(64)
-    .regex(/^[A-Za-z0-9:_-]+$/)
-    .optional(),
-});
+const idempotencyKeySchema = z
+  .string()
+  .trim()
+  .min(8)
+  .max(64)
+  .regex(/^[A-Za-z0-9:_-]+$/)
+  .optional();
+
+const convertCouponSchema = z.union([
+  z.object({
+    scope: z.literal('flight').optional(),
+    amountIls: z.literal(200),
+    idempotencyKey: idempotencyKeySchema,
+  }),
+  z.object({
+    scope: z.literal('plan'),
+    amountIls: z.literal(800),
+    idempotencyKey: idempotencyKeySchema,
+  }),
+]);
 
 /**
- * Converts a verified member's Crew Club Flight Credits (₪100 / ₪200 / ₪300) into a
- * single-use, transferable Wix Bookings promo coupon (`CREW-XXXXXXXX`).
+ * Converts a verified member's Crew Club Flight Credits into a single-use,
+ * transferable Wix promo coupon:
+ * - ₪200 Flight Voucher (`scope: 'flight'`, `CREW-XXXXXXXX`, Bookings, min ₪450)
+ * - ₪800 Flight Track Voucher (`scope: 'plan'`, `CREW-PLAN-XXXXXXXX`, Pricing Plans, min ₪2,500)
  */
 export async function POST(request: Request) {
   const crossOrigin = rejectCrossOrigin(request);
@@ -95,7 +107,7 @@ export async function POST(request: Request) {
   const parsed = convertCouponSchema.safeParse(body.body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: 'Choose a valid voucher tier (₪100, ₪200, or ₪300).' },
+      { error: 'Choose a valid voucher option (₪200 Flight Voucher or ₪800 Plan Voucher).' },
       { status: 400, headers: PRIVATE_NO_STORE }
     );
   }
@@ -111,6 +123,7 @@ export async function POST(request: Request) {
     const result = await convertWixLoyaltyCreditsToCoupon({
       memberId: authenticated.id,
       contactId: authenticated.contactId,
+      scope: parsed.data.scope ?? 'flight',
       amountIls: parsed.data.amountIls,
       ...(parsed.data.idempotencyKey ? { idempotencyKey: parsed.data.idempotencyKey } : {}),
     });

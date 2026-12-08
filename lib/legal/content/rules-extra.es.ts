@@ -129,12 +129,12 @@ const RULES_EXTRA_ES: LegalBody = {
         },
         {
           number: '16.2',
-          text: 'Conforme a la regla de no acumulación de descuentos de la cláusula 8.1, solo se aplica una oferta por reserva: los créditos de vuelo no pueden acumularse ni canjearse junto con descuentos de cumpleaños (10 %/15 %), códigos promocionales (Wix Coupons), la oferta diurna de 45 minutos, paquetes Flight Tracks, compras de tarjetas regalo (Gift Cards) ni talleres corporativos.',
+          text: 'Los pedidos de paquetes Flight Tracks a precio completo acumulan una tasa fija de 1 crédito de vuelo por cada ₪1 pagado (1×, sin multiplicadores); los pedidos de paquetes con descuento o cupón acumulan ₪0. Conforme a la regla de no acumulación de descuentos de la cláusula 8.1, solo se aplica una oferta por reserva: los créditos de vuelo no pueden acumularse ni canjearse junto con descuentos de cumpleaños (10 %/15 %), códigos promocionales (Wix Coupons), bonos, la oferta diurna de 45 minutos, compras de tarjetas regalo (Gift Cards) ni talleres corporativos.',
           added: true,
         },
         {
           number: '16.3',
-          text: 'El descuento directo al pagar se aplica en shéquels enteros (mínimo ₪25), con un tope del 30 % del subtotal del pedido en horario punta o del 50 % en horario valle (dom.–mar., 10:00–18:00). Los créditos consolidados de vuelos completados pueden convertirse 1:1 en cupones Wix Coupons (códigos promocionales) de un solo uso, transferibles y sin caducidad en niveles de ₪100, ₪200 o ₪300 (pedido mínimo ₪450, no acumulables; nunca se convierten en tarjetas regalo monetarias).',
+          text: 'El descuento directo al pagar en vuelos individuales elegibles se aplica en shéquels enteros (mínimo ₪25), con un tope del 30 % del subtotal del pedido en horario punta o del 50 % en horario valle (dom.–mar., 10:00–18:00), hasta un máximo de ₪300 por vuelo individual. Los créditos consolidados pueden convertirse 1:1 en cupones Wix Coupons de un solo uso, transferibles, no acumulables y sin caducidad (máximo 1 por pedido; nunca se convierten en tarjetas regalo monetarias): en tramos de ₪200 para vuelos individuales elegibles de ₪450 o más, o como bono de paquete Flight Track de ₪800 para compras elegibles de Flight Tracks de ₪2,500 o más.',
           added: true,
         },
         {

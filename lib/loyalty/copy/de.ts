@@ -4,7 +4,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
   heroEyebrow: 'Sim Dream Tel Aviv • Treueprogramm & Empfehlungen',
   heroTitle: 'SimDream Crew Club',
   heroLead:
-    'Klare, transparente Vorteile für wiederkehrende Boeing 737 MAX Piloten: Jede bezahlte Flugminute zum regulären Preis bringt ₪1 in Flight Credits — dauerhaft ohne Verfall.',
+    'Klare, transparente Vorteile für wiederkehrende Boeing 737 MAX Piloten: Sammeln Sie ₪1 pro Flugminute bei regulären Einzelflügen und ₪1 pro bezahltem ₪1 bei regulären Flugpaketen — dauerhaft ohne Verfall.',
   neverExpireBadge: 'Flight Credits verfallen nie',
   neverExpireNote:
     'Keine Abzüge bei Pausen und kein Ablaufdatum für gesammelte Flight Credits, umgewandelte Flugvoucher oder Empfehlungs-Geschenkkarten.',
@@ -19,7 +19,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
   earnEyebrow: 'Klare Rechnung',
   earnTitle: '1 Flugminute = ₪1 in Flight Credits',
   earnLead:
-    'Fliegen Sie eine beliebige berechtigte Einzelsession zum regulären Preis — Erlebnisflug, Flugangst-Coaching oder PRO — und sammeln Sie Flight Credits 1:1 pro bezahlter Flugminute.',
+    'Fliegen Sie eine beliebige berechtigte Einzelsession zum regulären Preis — Erlebnisflug, Flugangst-Coaching oder PRO — und sammeln Sie Flight Credits 1:1 pro bezahlter Flugminute. Reguläre Flugpakete (5er-Paket, 10er-Paket oder PRO-Tracks) bringen pauschal 1 Flight Credit pro bezahltem ₪1 (z. B. bringt ein Flight Foundations Paket für ₪2,750 genau ₪2,750 in Flight Credits; rabattierte oder Coupon-Bestellungen bringen ₪0).',
   earnEquationLabel: 'Flight Credits (1 Flugminute = ₪1)',
   earnBaseColumnLabel: 'Basis 1×',
   earnCurrencyColumnLabel: '90-Tage-Bonus (2×)',
@@ -32,7 +32,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
   currencyBonusTitle: '90-Tage-„Stay Current“-Beschleuniger — 2× Flight Credits',
   currencyBonusBadge: 'Bis zu 2× Flight Credits',
   currencyBonusBody:
-    'Absolvieren Sie Ihren nächsten berechtigten Flug zum regulären Preis innerhalb von 90 Tagen nach Ihrem letzten abgeschlossenen Flug und erhalten Sie 2× Flight Credits. Der 2×-Bonus ersetzt den Rang-Multiplikator (festes Maximum 2×, keine Addition).',
+    'Absolvieren Sie Ihren nächsten berechtigten Einzelflug zum regulären Preis innerhalb von 90 Tagen nach Ihrem letzten abgeschlossenen Flug und erhalten Sie 2× Flight Credits. Der 2×-Bonus ersetzt den Rang-Multiplikator (festes Maximum 2×, keine Addition; reguläre Flugpakete sammeln pauschal 1×).',
 
   ranksEyebrow: 'Rollierendes 24-Monats-Fenster',
   ranksTitle: 'Vier Crew-Ränge für echte Vielflieger und Gelegenheitspiloten',
@@ -93,25 +93,25 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
     {
       id: 'checkout_offset',
       title: '1-Klick-Abzug bei der Buchung',
-      badge: 'Bis zu 30% regulär • 50% Off-Peak',
+      badge: 'Bis zu 30% regulär • 50% Off-Peak (max. ₪300)',
       summary:
-        'Lösen Sie Flight Credits in ganzen Schekel-Schritten direkt im Checkout ein (Mindestbetrag ₪25). Die Obergrenze gilt für die Bestellsumme — nie für Ihr Restguthaben — damit kein Rest stecken bleibt.',
+        'Lösen Sie Flight Credits in ganzen Schekel-Schritten direkt im Checkout ein (Mindestbetrag ₪25) — bis zu 30% regulär oder 50% Off-Peak, begrenzt auf maximal ₪300 pro Einzelflug. Die Obergrenze gilt für die Bestellung, nie für Ihr Restguthaben.',
       highlights: [
-        'Bis zu 30% der Flugsumme zu jeder Tageszeit',
-        'Bis zu 50% der Flugsumme in Off-Peak-Zeiten (So–Di 10:00–18:00)',
-        'Mindesteinlösung ₪25 bei berechtigten regulären Einzelflügen',
+        'Bis zu 30% der Flugsumme zu jeder Tageszeit (Obergrenze max. ₪300 pro Einzelflug)',
+        'Bis zu 50% der Flugsumme in Off-Peak-Zeiten (So–Di 10:00–18:00), max. ₪300 pro Einzelflug',
+        'Mindesteinlösung ₪25 in ganzen Schekel bei berechtigten regulären Einzelflügen',
       ],
     },
     {
       id: 'shareable_voucher',
-      title: 'Übertragbarer 1:1 Flugvoucher',
-      badge: '₪100 • ₪200 • ₪300',
+      title: 'Übertragbare 1:1 Flug- & Paketvoucher',
+      badge: '₪200 Flugvoucher · ₪800 Paketvoucher',
       summary:
-        'Wandeln Sie freigegebene Flight Credits aus absolvierten Flügen 1:1 in einen einmalig nutzbaren, übertragbaren PromoCode zum Weitergeben um.',
+        'Wandeln Sie freigegebene Flight Credits 1:1 in einen einmaligen, übertragbaren, nicht kombinierbaren Wix Coupon ohne Ablaufdatum um — in ₪200-Schritten für Einzelflüge oder als ₪800-Voucher für ein Flugpaket.',
       highlights: [
-        'Feste 1:1 Stufen: ₪100, ₪200 oder ₪300',
-        'Gültig für berechtigte Flüge ab ₪450 und ohne Ablaufdatum',
-        'Einmaliger PromoCode gemäß der Regel „Ein Angebot pro Buchung“',
+        '₪200 Flugvoucher: Umwandlung nur in ₪200-Schritten für berechtigte Einzelflüge ab ₪450 (max. 1/Bestellung, übertragbar)',
+        '₪800 Paketvoucher: 800 Credits umwandeln für ein berechtigtes Flugpaket ab ₪2,500 (max. 1/Bestellung)',
+        'Einmalige Wix Coupons verfallen nie und folgen der Regel „Ein Angebot pro Buchung“ (nicht kombinierbar)',
       ],
     },
     {
@@ -158,9 +158,9 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
 
   finePrintTitle: 'Ein Angebot pro Buchung & wichtige Regeln',
   finePrintItems: [
-    'Ein Angebot pro Buchung (keine Doppelrabatte): Flight Credits, umgewandelte Voucher, Wingman ₪50 PromoCodes, Geburtstagsrabatt (10%/15%), 45m Tagesangebot und Flugpakete sind nicht miteinander kombinierbar.',
-    'Bestellungen mit Rabatt, PromoCode, Credit-Einlösung, 45m Tagesangebot, Flugpaket, Geschenkkartenkauf oder Firmen-Workshop sammeln ₪0 neue Flight Credits (Flugpakete zählen weiterhin für den 24-Monats-Rang).',
-    'Flight Credits, umgewandelte Voucher und Empfehlungs-Geschenkkarten verfallen nie. Flight Credits sind kein Bargeld und nicht auszahlbar.',
+    'Ein Angebot pro Buchung (keine Doppelrabatte): Flight Credits, umgewandelte ₪200 Flugvoucher oder ₪800 Paketvoucher (max. 1 pro Bestellung), Wingman ₪50 PromoCodes, Geburtstagsrabatt (10%/15%), 45m Tagesangebot und Flugpakete sind nicht miteinander kombinierbar.',
+    'Reguläre Flugpakete sammeln pauschal 1 Flight Credit pro bezahltem ₪1 (z. B. ₪2,750 → ₪2,750) und zählen für den 24-Monats-Rang. Bestellungen mit Rabatt, PromoCode, Voucher, Credit-Einlösung, 45m Tagesangebot, Geschenkkartenkauf oder Firmen-Workshop sammeln ₪0 neue Flight Credits.',
+    'Flight Credits, ₪200 Flugvoucher, ₪800 Paketvoucher und Empfehlungs-Geschenkkarten verfallen nie. Die direkte Einlösung bei Einzelflügen ist auf max. ₪300 pro Flug begrenzt; Flight Credits sind kein Bargeld und nicht auszahlbar.',
     'Die ₪100 Wingman-Geschenkkarte wird erst 24h nach Abschluss des ersten bezahlten 60m+-Flugs des geworbenen Freundes ohne Stornierung oder Erstattung ausgestellt (maximal 10 pro Kalenderjahr).',
     'Sim Dream kann Programmbedingungen mit Vorankündigung in den AGB anpassen. Die vollständigen verbindlichen Bedingungen stehen im Abschnitt Crew Club der Regeln.',
   ],
@@ -174,22 +174,22 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
     {
       question: 'Verfallen SimDream Flight Credits irgendwann?',
       answer:
-        'Nein. Gesammelte Flight Credits, umgewandelte Flugvoucher und Wingman-Geschenkkarten haben kein Ablaufdatum. Nur der Crew-Rang (24 rollierende Monate) und der 2×-Bonus (90 Tage) nutzen Aktivitätsfenster.',
+        'Nein. Gesammelte Flight Credits, umgewandelte ₪200 Flugvoucher, ₪800 Paketvoucher und Wingman-Geschenkkarten haben kein Ablaufdatum. Nur der Crew-Rang (24 rollierende Monate) und der 2×-Bonus (90 Tage) nutzen Aktivitätsfenster.',
     },
     {
-      question: 'Wie funktioniert 1 Flugminute = ₪1?',
+      question: 'Wie sammle ich Flight Credits bei Einzelflügen und Flugpaketen?',
       answer:
-        'Jeder berechtigte reguläre Einzelflug bringt ₪1 in Flight Credits pro bezahlter Flugminute: 30m bringen ₪30, 60m bringen ₪60, 90m bringen ₪90 und 120m bringen ₪120. Ein weiterer Flug innerhalb von 90 Tagen verdoppelt die Gutschrift auf 2× (festes Maximum 2×).',
+        'Jeder berechtigte reguläre Einzelflug bringt ₪1 pro bezahlter Flugminute: 30m bringen ₪30, 60m bringen ₪60, 90m bringen ₪90 und 120m bringen ₪120 (bis zu 1.5× je nach Crew-Rang oder 2× bei erneutem Flug innerhalb von 90 Tagen). Reguläre Flugpakete (5er-, 10er- oder PRO-Tracks) bringen pauschal 1 Flight Credit pro bezahltem ₪1 — z. B. bringt Flight Foundations für ₪2,750 genau ₪2,750. Rabattierte oder Coupon-Bestellungen bringen ₪0.',
     },
     {
       question: 'Kann ich Flight Credits mit dem Geburtstagsrabatt oder einem PromoCode kombinieren?',
       answer:
-        'Nein. Bei Sim Dream gilt ein Angebot pro Buchung: Sie wählen entweder Flight Credits, den Geburtstagsrabatt, einen PromoCode, das 45m Tagesangebot oder ein Flugpaket. Rabattierte Buchungen sammeln keine neuen Flight Credits.',
+        'Nein. Bei Sim Dream gilt ein Angebot pro Buchung: Die direkte Einlösung bei Einzelflügen ist auf 30% regulär oder 50% Off-Peak bis maximal ₪300 pro Flug begrenzt und nicht mit Geburtstagsrabatt, PromoCode, Voucher oder dem 45m Tagesangebot kombinierbar. Rabattierte Buchungen sammeln ₪0 neue Flight Credits.',
     },
     {
-      question: 'Kann ich meine Flight Credits mit Freunden oder Familie teilen?',
+      question: 'Kann ich Flight Credits in übertragbare Voucher umwandeln oder für ein Flugpaket nutzen?',
       answer:
-        'Ja. Sobald Flight Credits nach einem abgeschlossenen Flug freigegeben sind, können Sie sie im Flight Deck 1:1 in einen einmaligen, übertragbaren Flugvoucher (PromoCode) über ₪100, ₪200 oder ₪300 umwandeln — gültig ab ₪450 und ohne Verfall.',
+        'Ja. Bestätigte Flight Credits lassen sich im Flight Deck 1:1 in einmalige, übertragbare, nicht kombinierbare Wix Coupons ohne Verfall umwandeln: in ₪200-Schritten für berechtigte Einzelflüge ab ₪450 (max. 1 pro Bestellung) oder als ₪800 Flugpaket-Voucher für berechtigte Flugpakete ab ₪2,500 (max. 1 pro Bestellung).',
     },
     {
       question: 'Wann erhalte ich meine ₪100 Wingman-Geschenkkarte?',

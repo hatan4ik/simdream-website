@@ -130,12 +130,12 @@ const RULES_EXTRA_EN: LegalBody = {
         },
         {
           number: '16.2',
-          text: 'In accordance with the no-double-discounts rule in clause 8.1, only one offer applies per booking: Flight Credits cannot be earned or redeemed alongside Birthday discounts (10%/15%), PromoCodes (Wix Coupons), the 45-minute Daytime Special, Flight Tracks, Gift Card purchases, or corporate workshops.',
+          text: 'Full-price Flight Track plan orders earn a flat 1 Flight Credit per ₪1 paid (1×, without multipliers); discounted or coupon plan orders earn ₪0. In accordance with the no-double-discounts rule in clause 8.1, only one offer applies per booking: Flight Credits cannot be earned or redeemed alongside Birthday discounts (10%/15%), PromoCodes (Wix Coupons), vouchers, the 45-minute Daytime Special, Gift Card purchases, or corporate workshops, and offers cannot be stacked.',
           added: true,
         },
         {
           number: '16.3',
-          text: 'Direct checkout redemption applies in whole shekels (minimum ₪25), capped at 30% of the order subtotal during peak hours or 50% during off-peak hours (Sun–Tue 10:00–18:00). Settled Flight Credits from completed flights may be converted 1:1 into single-use, transferable, never-expiring Wix Coupons (PromoCodes) in ₪100, ₪200, or ₪300 tiers (minimum order ₪450, non-stackable; never converted into cash Gift Cards).',
+          text: 'Direct checkout redemption on eligible single flights applies in whole shekels (minimum ₪25), capped at 30% of the order subtotal during peak hours or 50% during off-peak hours (Sun–Tue 10:00–18:00), up to a maximum of ₪300 per single flight. Settled Flight Credits may be converted 1:1 into single-use, transferable, non-stackable, never-expiring Wix Coupons (max 1 per order; never converted into cash Gift Cards): in ₪200 chunks for eligible single flights of ₪450 or more, or as an ₪800 Flight Track Plan Voucher for eligible Flight Track plan purchases of ₪2,500 or more.',
           added: true,
         },
         {

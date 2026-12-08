@@ -1,11 +1,19 @@
 import 'server-only';
 
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { calculateFlightCreditsEarn, isEligibleLoyaltyPackage, OFFPEAK_UPGRADES } from '@/lib/loyalty/loyalty-rules';
+import { SUBSCRIPTION_PASSES, type SubscriptionPass } from '@/lib/data/subscription-passes';
+import {
+  calculateFlightCreditsEarn,
+  calculatePlanOrderCreditsEarn,
+  isEligibleLoyaltyPackage,
+  OFFPEAK_UPGRADES,
+} from '@/lib/loyalty/loyalty-rules';
+import type { SimulatorPackage } from '@/types';
 import {
   verifyPromotionClaimForSettlement,
   type VerifiedPromotionClaim,
 } from './birthday-pricing-claim';
+import { packageIdForWixService, subscriptionPassIdForWixPlan } from './catalog';
 import {
   adjustWixLoyaltyPoints,
   computeCrewClubRankState,
@@ -13,7 +21,7 @@ import {
   getWixLoyaltyAccountByContactId,
 } from './loyalty';
 import { fetchMember24mRankHistory } from './loyalty-rank-history';
-import type { WixOrderWebhookEvent } from './loyalty-webhooks';
+import type { WixOrderWebhookEvent, WixOrderWebhookLineItem } from './loyalty-webhooks';
 
 const MINIMUM_CLAIM_SECRET_BYTES = 32;
 
@@ -53,11 +61,21 @@ async function extractVerifiedLineItemClaims(
   return claims;
 }
 
+function resolveEligiblePlanPass(serviceId: string | undefined): SubscriptionPass | undefined {
+  if (!serviceId) return undefined;
+  const passId = subscriptionPassIdForWixPlan(serviceId);
+  if (passId) {
+    return SUBSCRIPTION_PASSES.find((candidate) => candidate.id === passId);
+  }
+  return SUBSCRIPTION_PASSES.find((candidate) => candidate.id === serviceId);
+}
+
 /**
  * Settles a paid Wix eCommerce order against SimDream Crew Club:
  * - Recognizes loyalty redemption holds (`settled-hold`, zero earn).
- * - Enforces strict No Double Discounts (0 earn on birthday claims, coupons, or any discount).
+ * - Enforces strict No Double Discounts (0 earn on birthday/prepaid claims, coupons, or any discount).
  * - Credits full-price eligible single-flight packages using live 24m Crew Rank & 90-day 2× window.
+ * - Credits full-price eligible Flight Track / Pricing Plan orders at flat 1.0× (1 Flight Credit per ₪1 paid).
  */
 export async function settlePaidOrderLoyalty(
   event: WixOrderWebhookEvent,
@@ -77,45 +95,72 @@ export async function settlePaidOrderLoyalty(
     };
   }
 
-  const hasBirthdayClaim = verifiedClaims.some((claim) => claim.promoKind === 'birthday');
-  if (hasBirthdayClaim || event.hasAnyDiscount || event.appliedCouponCodes.length > 0) {
+  const hasOtherPromotionClaim = verifiedClaims.length > 0;
+  if (hasOtherPromotionClaim || event.hasAnyDiscount || event.appliedCouponCodes.length > 0) {
     return { action: 'ineligible-discounted', earnedIls: 0 };
   }
 
-  const eligibleItems = event.lineItems
-    .map((item) => {
-      const pkg = item.packageId ? SIMULATOR_PACKAGES.find((candidate) => candidate.id === item.packageId) : undefined;
-      return pkg && isEligibleLoyaltyPackage(pkg.id) ? { item, pkg } : null;
-    })
-    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+  const eligibleFlightItems: Array<{ item: WixOrderWebhookLineItem; pkg: SimulatorPackage }> = [];
+  const eligiblePlanItems: Array<{ item: WixOrderWebhookLineItem; pass: SubscriptionPass }> = [];
 
-  if (eligibleItems.length === 0) {
+  for (const item of event.lineItems) {
+    const resolvedPackageId = item.packageId ?? (item.serviceId ? packageIdForWixService(item.serviceId) : null);
+    const pkg = resolvedPackageId ? SIMULATOR_PACKAGES.find((candidate) => candidate.id === resolvedPackageId) : undefined;
+    if (pkg && isEligibleLoyaltyPackage(pkg.id)) {
+      eligibleFlightItems.push({ item, pkg });
+      continue;
+    }
+
+    const pass = resolveEligiblePlanPass(item.serviceId);
+    if (pass) {
+      eligiblePlanItems.push({ item, pass });
+    }
+  }
+
+  if (eligibleFlightItems.length === 0 && eligiblePlanItems.length === 0) {
     return { action: 'ineligible-package', earnedIls: 0 };
   }
 
   const now = options.now ?? new Date();
-  const [account, history] = await Promise.all([
-    getOrCreateWixLoyaltyAccountByContactId(contactId),
-    fetchMember24mRankHistory(contactId, now),
-  ]);
+  const [account, history] =
+    eligibleFlightItems.length > 0
+      ? await Promise.all([
+          getOrCreateWixLoyaltyAccountByContactId(contactId),
+          fetchMember24mRankHistory(contactId, now),
+        ])
+      : [await getOrCreateWixLoyaltyAccountByContactId(contactId), null];
 
   const orderTag = `[order:${event.orderId}]`;
-  const priorTransactions = account.transactions.filter((tx) => !tx.description.includes(orderTag));
-  const rankState = computeCrewClubRankState(priorTransactions, history, now);
-
   let earnedIls = 0;
-  const packageIds: string[] = [];
-  for (const { item, pkg } of eligibleItems) {
-    const perFlightEarn = calculateFlightCreditsEarn({
-      packageId: pkg.id,
-      paidDurationMinutes: pkg.durationMinutes,
-      rankId: rankState.rank.id,
-      withinCurrencyWindow: rankState.withinCurrencyWindow,
+  const earnedIds: string[] = [];
+
+  if (eligibleFlightItems.length > 0 && history) {
+    const priorTransactions = account.transactions.filter((tx) => !tx.description.includes(orderTag));
+    const rankState = computeCrewClubRankState(priorTransactions, history, now);
+
+    for (const { item, pkg } of eligibleFlightItems) {
+      const perFlightEarn = calculateFlightCreditsEarn({
+        packageId: pkg.id,
+        paidDurationMinutes: pkg.durationMinutes,
+        rankId: rankState.rank.id,
+        withinCurrencyWindow: rankState.withinCurrencyWindow,
+        hasAnyDiscountApplied: false,
+      });
+      if (perFlightEarn > 0) {
+        earnedIls += perFlightEarn * item.quantity;
+        earnedIds.push(pkg.id);
+      }
+    }
+  }
+
+  for (const { item, pass } of eligiblePlanItems) {
+    const perPlanEarn = calculatePlanOrderCreditsEarn({
+      paidAmountIls: pass.priceIls,
       hasAnyDiscountApplied: false,
     });
-    if (perFlightEarn > 0) {
-      earnedIls += perFlightEarn * item.quantity;
-      packageIds.push(pkg.id);
+    if (perPlanEarn > 0) {
+      earnedIls += perPlanEarn * item.quantity;
+      earnedIds.push(pass.id);
     }
   }
 
@@ -123,11 +168,18 @@ export async function settlePaidOrderLoyalty(
     return { action: 'zero-earn', earnedIls: 0 };
   }
 
-  const packageSummary = [...new Set(packageIds)].join(', ');
+  const summary = [...new Set(earnedIds)].join(', ');
+  const earnLabel =
+    eligibleFlightItems.length > 0 && eligiblePlanItems.length > 0
+      ? 'Crew Club earn'
+      : eligiblePlanItems.length > 0
+        ? 'Crew Club plan earn'
+        : 'Crew Club flight earn';
+
   const adjusted = await adjustWixLoyaltyPoints({
     accountId: account.accountId,
     amount: earnedIls,
-    description: `Crew Club flight earn (${packageSummary}) [order:${event.orderId}]`,
+    description: `${earnLabel} (${summary}) [order:${event.orderId}]`,
     idempotencyKey: `earn:${event.orderId}`,
     mode: 'earn',
   });

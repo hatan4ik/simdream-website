@@ -12,6 +12,6 @@
  * `tests/unit/legal-versions.test.ts` pins a digest of the wording and fails when the text changes
  * without these constants being bumped.
  */
-export const LEGAL_DOCUMENT_VERSION = '2026-12-07';
+export const LEGAL_DOCUMENT_VERSION = '2026-12-08';
 
-export const CONSENT_VERSION = '2026-12-07.1';
+export const CONSENT_VERSION = '2026-12-08.1';

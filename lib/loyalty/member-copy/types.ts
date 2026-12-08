@@ -17,6 +17,7 @@ export interface CrewClubDashboardCopy {
   convertTitle: string;
   convertSubtitle: string;
   convertTierCta: string;
+  convertPlanCta: string;
   convertingLabel: string;
   convertMinOrderHint: string;
   convertedCodeTitle: string;

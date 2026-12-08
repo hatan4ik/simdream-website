@@ -129,12 +129,12 @@ const RULES_EXTRA_FR: LegalBody = {
         },
         {
           number: '16.2',
-          text: 'Conformément à la règle de non-cumul de l’article 8.1, une seule offre s’applique par réservation : les crédits de vol ne peuvent être ni cumulés ni utilisés avec les remises d’anniversaire (10 %/15 %), les codes promo (Wix Coupons), l’offre de journée 45 minutes, les forfaits Flight Tracks, l’achat de cartes cadeaux (Gift Cards) ou les ateliers d’entreprise.',
+          text: 'Les commandes de forfaits Flight Tracks au tarif plein rapportent un taux fixe de 1 crédit de vol par ₪1 payé (1×, sans multiplicateur) ; les commandes de forfaits avec remise ou coupon rapportent ₪0. Conformément à la règle de non-cumul de l’article 8.1, une seule offre s’applique par réservation : les crédits de vol ne peuvent être ni cumulés ni utilisés avec les remises d’anniversaire (10 %/15 %), les codes promo (Wix Coupons), les bons, l’offre de journée 45 minutes, l’achat de cartes cadeaux (Gift Cards) ou les ateliers d’entreprise.',
           added: true,
         },
         {
           number: '16.3',
-          text: 'La déduction directe au paiement s’effectue en shekels entiers (minimum ₪25), plafonnée à 30 % du sous-total en heures pleines ou à 50 % en heures creuses (dim.–mar., 10:00–18:00). Les crédits acquis issus de vols effectués peuvent être convertis à 1:1 en codes promo (Wix Coupons) à usage unique, transférables et sans expiration, par paliers de ₪100, ₪200 ou ₪300 (commande minimale ₪450, non cumulables ; jamais convertis en cartes cadeaux monétaires).',
+          text: 'La déduction directe au paiement sur les vols individuels éligibles s’effectue en shekels entiers (minimum ₪25), plafonnée à 30 % du sous-total en heures pleines ou à 50 % en heures creuses (dim.–mar., 10:00–18:00), dans la limite maximale de ₪300 par vol individuel. Les crédits acquis peuvent être convertis à 1:1 en Wix Coupons à usage unique, transférables, non cumulables et sans expiration (max 1 par commande ; jamais convertis en cartes cadeaux monétaires) : par tranches de ₪200 pour les vols individuels éligibles dès ₪450, ou en bon forfait Flight Track de ₪800 pour les achats de forfaits Flight Tracks éligibles dès ₪2,500.',
           added: true,
         },
         {

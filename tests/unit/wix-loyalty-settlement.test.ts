@@ -1560,4 +1560,191 @@ describe('lib/wix/loyalty-settlement', () => {
     expect(skipped).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 0, newBalanceIls: 300 });
     expect(dupCalls).toHaveLength(0);
   });
+
+  it('Plan B: full-price Flight Track plans earn flat 1× (never 2× even inside 90d), discounted plans earn 0, and plan refunds revoke earned credits', async () => {
+    // 1. Direct SubscriptionPassId (flight-foundations-5x60, ₪2,750) with recent EARN inside 90d window -> flat 1× (2,750, NEVER 5,500)
+    const directEarnCalls: Array<Record<string, unknown>> = [];
+    mockSettlementFetch({
+      existingAccount: { id: 'acc-plan-1', balance: 200 },
+      transactions: [
+        { id: 'e-recent', transactionType: 'EARN', amount: 60, description: 'Prior flight [order:ord-prev]', createdDate: '2026-11-01T10:00:00Z' },
+      ],
+      onEarn: (b) => directEarnCalls.push(b),
+    });
+
+    const directPlanRes = await settlePaidOrderLoyalty(
+      basePaidEvent({
+        orderId: 'ord-plan-direct-1',
+        lineItems: [{ serviceId: 'flight-foundations-5x60', quantity: 1, priceIls: 2750 }],
+      }),
+      { now: NOW }
+    );
+    expect(directPlanRes).toEqual({
+      action: 'earned',
+      earnedIls: 2750,
+      newBalanceIls: 2950,
+      accountId: 'acc-plan-1',
+    });
+    expect(directEarnCalls).toEqual([
+      {
+        amount: 2750,
+        description: 'Crew Club plan earn (flight-foundations-5x60) [order:ord-plan-direct-1]',
+        appId: MANAGED_APP_ENV.WIX_CLIENT_ID,
+        idempotencyKey: 'earn:ord-plan-direct-1',
+      },
+    ]);
+
+    // 2. Mapped Wix Pricing Plan ID (WIX_PLAN_ID_FOUNDATIONS_5X60 & WIX_PLAN_ID_AIRLINE_10X90) -> flat 1×
+    vi.stubEnv('WIX_PLAN_ID_FOUNDATIONS_5X60', 'wix-plan-foundations-uuid');
+    vi.stubEnv('WIX_PLAN_ID_AIRLINE_10X90', 'wix-plan-airline-10x90-uuid');
+    const mappedEarnCalls: Array<Record<string, unknown>> = [];
+    resetManagedWixAppAuthForTests();
+    mockSettlementFetch({
+      existingAccount: { id: 'acc-plan-2', balance: 0 },
+      transactions: [
+        { id: 'e-recent-2', transactionType: 'EARN', amount: 120, description: 'Prior [order:ord-prev-2]', createdDate: '2026-11-10T10:00:00Z' },
+      ],
+      onEarn: (b) => mappedEarnCalls.push(b),
+    });
+
+    const mappedPlanRes = await settlePaidOrderLoyalty(
+      basePaidEvent({
+        orderId: 'ord-plan-mapped-1',
+        lineItems: [{ serviceId: 'wix-plan-foundations-uuid', quantity: 1, priceIls: 2750 }],
+      }),
+      { now: NOW }
+    );
+    expect(mappedPlanRes).toEqual({
+      action: 'earned',
+      earnedIls: 2750,
+      newBalanceIls: 2750,
+      accountId: 'acc-plan-2',
+    });
+    expect(mappedEarnCalls[0]).toMatchObject({
+      amount: 2750,
+      description: 'Crew Club plan earn (flight-foundations-5x60) [order:ord-plan-mapped-1]',
+      idempotencyKey: 'earn:ord-plan-mapped-1',
+    });
+
+    resetManagedWixAppAuthForTests();
+    mockSettlementFetch({
+      existingAccount: { id: 'acc-plan-10x90', balance: 100 },
+    });
+    const tenPackRes = await settlePaidOrderLoyalty(
+      basePaidEvent({
+        orderId: 'ord-plan-10x90',
+        lineItems: [{ serviceId: 'wix-plan-airline-10x90-uuid', quantity: 1, priceIls: 5950 }],
+      }),
+      { now: NOW }
+    );
+    expect(tenPackRes).toEqual({
+      action: 'earned',
+      earnedIls: 5950,
+      newBalanceIls: 6050,
+      accountId: 'acc-plan-10x90',
+    });
+
+    // 3. Discounted / coupon plan purchase earns 0 (strict No Double Discounts)
+    const noopFetch = vi.fn();
+    vi.stubGlobal('fetch', noopFetch);
+    expect(
+      await settlePaidOrderLoyalty(
+        basePaidEvent({
+          orderId: 'ord-plan-coupon',
+          appliedCouponCodes: ['CREW-PLAN-ABCD2345'],
+          lineItems: [{ serviceId: 'flight-foundations-5x60', quantity: 1, priceIls: 1950 }],
+        }),
+        { now: NOW }
+      )
+    ).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+    expect(
+      await settlePaidOrderLoyalty(
+        basePaidEvent({
+          orderId: 'ord-plan-disc',
+          hasAnyDiscount: true,
+          lineItems: [{ serviceId: 'wix-plan-foundations-uuid', quantity: 1, priceIls: 2500 }],
+        }),
+        { now: NOW }
+      )
+    ).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+    expect(noopFetch).not.toHaveBeenCalled();
+
+    // 4. Refunding a Flight Track plan order automatically revokes the earned credits
+    const planRevokeCalls: Array<Record<string, unknown>> = [];
+    resetManagedWixAppAuthForTests();
+    mockSettlementFetch({
+      existingAccount: { id: 'acc-plan-ref', balance: 3000 },
+      transactions: [
+        {
+          id: 'tx-plan-earn-1',
+          transactionType: 'EARN',
+          amount: 2750,
+          description: 'Crew Club plan earn (flight-foundations-5x60) [order:ord-plan-refund]',
+          createdDate: '2026-11-12T10:00:00Z',
+        },
+      ],
+      onAdjust: (b) => planRevokeCalls.push(b),
+    });
+
+    const planReversed = await reverseOrderLoyalty(
+      basePaidEvent({
+        eventType: 'order_refunded',
+        orderId: 'ord-plan-refund',
+        lineItems: [{ serviceId: 'flight-foundations-5x60', quantity: 1, priceIls: 2750 }],
+      }),
+      { claimSecret: CLAIM_SECRET }
+    );
+    expect(planReversed).toEqual({
+      action: 'reversed',
+      restoredIls: 0,
+      revokedIls: 2750,
+      newBalanceIls: 250,
+    });
+    expect(planRevokeCalls).toEqual([
+      {
+        amount: -2750,
+        description: 'Crew Club order reversal revoke [revoke:ord-plan-refund]',
+        revision: 1,
+      },
+    ]);
+
+    // 5. Partial-spend plan refund clamps revocation to remaining balance (never goes negative)
+    const clampedPlanRevokeCalls: Array<Record<string, unknown>> = [];
+    resetManagedWixAppAuthForTests();
+    mockSettlementFetch({
+      existingAccount: { id: 'acc-plan-ref-clamp', balance: 1200 },
+      transactions: [
+        {
+          id: 'tx-plan-earn-2',
+          transactionType: 'EARN',
+          amount: 2750,
+          description: 'Crew Club plan earn (flight-foundations-5x60) [order:ord-plan-refund-clamp]',
+          createdDate: '2026-11-12T10:00:00Z',
+        },
+      ],
+      onAdjust: (b) => clampedPlanRevokeCalls.push(b),
+    });
+
+    const clampedPlanReversed = await reverseOrderLoyalty(
+      basePaidEvent({
+        eventType: 'order_refunded',
+        orderId: 'ord-plan-refund-clamp',
+        lineItems: [{ serviceId: 'flight-foundations-5x60', quantity: 1, priceIls: 2750 }],
+      }),
+      { claimSecret: CLAIM_SECRET }
+    );
+    expect(clampedPlanReversed).toEqual({
+      action: 'reversed',
+      restoredIls: 0,
+      revokedIls: 1200,
+      newBalanceIls: 0,
+    });
+    expect(clampedPlanRevokeCalls).toEqual([
+      {
+        amount: -1200,
+        description: 'Crew Club order reversal revoke [revoke:ord-plan-refund-clamp]',
+        revision: 1,
+      },
+    ]);
+  });
 });
