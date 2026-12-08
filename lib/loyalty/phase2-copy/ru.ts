@@ -36,6 +36,12 @@ export const CREW_CLUB_PHASE2_COPY_RU: CrewClubPhase2Copy = {
     copyCodeLabel: 'Скопировать код',
     copiedLabel: 'Скопировано',
     bookNowCta: 'Забронировать полёт',
+    errorSelfReferral:
+      'Нельзя активировать собственное приглашение Wingman. Поделитесь ссылкой с другом, который ещё не летал в Sim Dream.',
+    errorExistingCustomer:
+      'Этот e-mail или телефон уже связан с прошлым полётом в Sim Dream. Приглашение Wingman действует только для новых клиентов.',
+    errorAnnualCap:
+      'Эта ссылка-приглашение Wingman достигла годового лимита вознаграждений. Вы можете забронировать полёт напрямую в Sim Dream.',
     errorSelfOrExisting:
       'Приглашение действует только для новых клиентов Sim Dream (саморефералы и действующие клиенты исключены).',
     errorInvalid: 'Проверьте e-mail, номер телефона и актуальность ссылки-приглашения.',

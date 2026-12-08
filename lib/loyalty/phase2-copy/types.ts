@@ -32,6 +32,9 @@ export interface CrewClubReferralClaimCopy {
   copyCodeLabel: string;
   copiedLabel: string;
   bookNowCta: string;
+  errorSelfReferral: string;
+  errorExistingCustomer: string;
+  errorAnnualCap: string;
   errorSelfOrExisting: string;
   errorInvalid: string;
   errorUnavailable: string;

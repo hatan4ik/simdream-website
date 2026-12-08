@@ -61,9 +61,9 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
     ],
   },
   crewClub: {
-    title: 'SimDream Crew Club | Crédits de vol, rangs d’équipage et parrainage | Tel-Aviv',
+    title: 'SimDream Crew Club | Flight Points, rangs d’équipage et parrainage | Tel-Aviv',
     description:
-      'Rejoignez le SimDream Crew Club à Tel-Aviv : cumulez des crédits de vol sans expiration (1 min = ₪1), progressez sur 4 rangs avec bonus 2× sous 90 jours et parrainez un proche (code promo ₪50 pour l’ami, carte cadeau ₪100 pour vous).',
+      'Rejoignez le SimDream Crew Club à Tel-Aviv : cumulez des Flight Points sans expiration (₪1 dépensé = 1 pt, déduction 10 pts = ₪1 ou bons vol et parcours), progressez sur 4 rangs avec bonus 2× sous 90 jours et parrainez un proche (code promo ₪50 pour l’ami, carte cadeau ₪100 pour vous).',
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'SimDream Crew Club',

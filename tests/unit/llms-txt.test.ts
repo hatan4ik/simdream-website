@@ -105,7 +105,7 @@ describe('public/llms.txt is generated from the registries', () => {
       ...SUBSCRIPTION_PASSES.flatMap((p) => [p.priceIls, getSubscriptionPassFinancials(p).savingsIls]),
       ...GIFT_CARD_DESIGNS.map((d) => d.amountIls),
       RESCHEDULE_FEE_ILS,
-      1, // SimDream Crew Club 1 flight minute = ₪1 Flight Credit rate
+      1, // SimDream Crew Club ₪1 spent = 1 Flight Point & 10 pts = ₪1 rate
     ]);
     const printedPrices = [...generated.matchAll(/₪([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
     expect(printedPrices.filter((price) => !knownPrices.has(price))).toEqual([]);
@@ -123,7 +123,8 @@ describe('public/llms.txt is generated from the registries', () => {
     expect(generated).toContain(`${REFUND_WINDOW_DAYS} days`);
     expect(generated).toContain('## SimDream Crew Club (Loyalty & Referrals)');
     expect(generated).toContain(`${base}/crew-club`);
-    expect(generated).toContain('1 flight minute = ₪1');
+    expect(generated).toContain('₪1 spent = 1 Flight Point');
+    expect(generated).toContain('10 pts = ₪1');
     expect(generated).toContain('never expire');
     expect(generated).toContain('₪50 PromoCode');
     expect(generated).toContain('₪100 Gift Card');

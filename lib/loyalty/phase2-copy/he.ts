@@ -36,6 +36,12 @@ export const CREW_CLUB_PHASE2_COPY_HE: CrewClubPhase2Copy = {
     copyCodeLabel: 'העתקת קוד',
     copiedLabel: 'הועתק',
     bookNowCta: 'להזמנת טיסה',
+    errorSelfReferral:
+      'לא ניתן לממש הזמנת Wingman ששלחתם לעצמכם. שתפו את הקישור עם חבר שטרם טס ב-Sim Dream.',
+    errorExistingCustomer:
+      'כתובת האימייל או הטלפון כבר רשומים בטיסה קודמת ב-Sim Dream. הזמנת Wingman מיועדת לטייסים חדשים בטיסתם הראשונה.',
+    errorAnnualCap:
+      'קישור ההזמנה הזה הגיע למכסת ההפניות השנתית שלו. ניתן להזמין טיסה ישירות באתר Sim Dream.',
     errorSelfOrExisting:
       'ההזמנה מיועדת ללקוחות חדשים לחלוטין ב-Sim Dream בלבד (הפניה עצמית ולקוחות קיימים אינם זכאים).',
     errorInvalid: 'יש להזין אימייל וטלפון תקינים דרך קישור הפניה פעיל.',
