@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.57.0](https://github.com/hatan4ik/simdream-website/compare/v1.56.1...v1.57.0) (2026-12-08)
+
+
+### Features
+
+* **loyalty:** native Wix Loyalty Coupons, Option B gift card, Referral V1 & Hero callout ([#524](https://github.com/hatan4ik/simdream-website/issues/524)) ([db96d5b](https://github.com/hatan4ik/simdream-website/commit/db96d5b6525e20bc5c53aac060b663e714264850))
+
 ## [1.56.1](https://github.com/hatan4ik/simdream-website/compare/v1.56.0...v1.56.1) (2026-12-08)
 
 
