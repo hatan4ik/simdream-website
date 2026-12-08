@@ -1,0 +1,285 @@
+import type { LocalizedRecord, SupportedLanguage } from '@/lib/i18n/languages';
+
+export interface DashboardVouchersCopy {
+  // Option B Capped ₪200 Friend Gift Card Converter
+  giftCardTitle: string;
+  giftCardSubtitle: string;
+  giftCardCta: string;
+  friendNameLabel: string;
+  friendNamePlaceholder: string;
+  friendEmailLabel: string;
+  friendEmailPlaceholder: string;
+  personalMessageLabel: string;
+  personalMessagePlaceholder: string;
+  sendGiftCardSubmit: string;
+  sendingLabel: string;
+  cooldownNotice: string;
+  giftCardSuccessTitle: string;
+  giftCardEmailSentNote: string;
+  giftCardManualShareNote: string;
+  giftCardError: string;
+  // Persistent "My Vouchers & Gift Cards" Tracker
+  myVouchersTitle: string;
+  myVouchersSubtitle: string;
+  emptyVouchers: string;
+  flightVoucherLabel: string;
+  planVoucherLabel: string;
+  statusActive: string;
+  statusUsed: string;
+  statusPending: string;
+  statusArchived: string;
+  shareWhatsappCta: string;
+  shareEmailCta: string;
+  copyCodeCta: string;
+  copiedCta: string;
+  myGiftCardsTitle: string;
+  balanceRemainingLabel: string;
+  sentToLabel: string;
+  giftCardDisabledBadge: string;
+  voucherShareMessage: string;
+  // Wingman Direct WhatsApp & Email Invite Composer
+  inviteComposerTitle: string;
+  inviteComposerHint: string;
+  friendNameInputLabel: string;
+  friendNameInputPlaceholder: string;
+  whatsappLabel: string;
+  whatsappPlaceholder: string;
+  whatsappSendCta: string;
+  emailLabel: string;
+  emailPlaceholder: string;
+  emailSendCta: string;
+  nativeShareCta: string;
+  inviteMessageTemplate: string;
+  inviteEmailSubject: string;
+}
+
+export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
+  en: {
+    giftCardTitle: '₪200 Friend Gift Card (Bookings Only)',
+    giftCardSubtitle: 'Convert ₪200 in Flight Credits into an official Sim Dream Bookings Gift Card — limit 1 per 30 days.',
+    giftCardCta: 'Send ₪200 Friend Gift Card',
+    friendNameLabel: 'Friend’s name (optional)', friendNamePlaceholder: 'e.g. Dana',
+    friendEmailLabel: 'Friend’s email (optional — sends official Gift Card)', friendEmailPlaceholder: 'friend@example.com',
+    personalMessageLabel: 'Personal note (optional, max 300 chars)', personalMessagePlaceholder: 'Enjoy your Boeing 737 MAX flight in Tel Aviv!',
+    sendGiftCardSubmit: 'Issue ₪200 Gift Card', sendingLabel: 'Issuing Gift Card…',
+    cooldownNotice: 'Limit 1 Friend Gift Card per 30 days. Next eligible date: {date}.',
+    giftCardSuccessTitle: 'Your ₪200 Friend Gift Card is ready',
+    giftCardEmailSentNote: 'Official Gift Card email sent directly to your friend.',
+    giftCardManualShareNote: 'Copy and share this Gift Card code with your friend.',
+    giftCardError: 'Could not issue the Gift Card right now. Please try again.',
+    myVouchersTitle: 'My Vouchers & Gift Cards',
+    myVouchersSubtitle: 'Every Flight Voucher, Plan Voucher, and Gift Card linked to your Crew Club account.',
+    emptyVouchers: 'No vouchers or Gift Cards issued yet — converted codes appear here automatically.',
+    flightVoucherLabel: 'Flight Voucher', planVoucherLabel: 'Flight Track Voucher',
+    statusActive: 'Active', statusUsed: 'Used', statusPending: 'Pending', statusArchived: 'Archived',
+    shareWhatsappCta: 'WhatsApp', shareEmailCta: 'Email', copyCodeCta: 'Copy', copiedCta: 'Copied',
+    myGiftCardsTitle: 'My Gift Cards',
+    balanceRemainingLabel: '{balance} / {initial} remaining',
+    sentToLabel: 'Sent to {recipient}', giftCardDisabledBadge: 'Disabled',
+    voucherShareMessage: 'Here is a {amount} Sim Dream voucher for the Boeing 737 MAX simulator in Tel Aviv. Use code {code} at checkout: {url}',
+    inviteComposerTitle: 'Send a Personal Wingman Invite',
+    inviteComposerHint: 'Opens directly in your own WhatsApp or Email app — Sim Dream never texts or emails your friends.',
+    friendNameInputLabel: 'Friend’s name (optional)', friendNameInputPlaceholder: 'e.g. Dana',
+    whatsappLabel: 'WhatsApp number (optional)', whatsappPlaceholder: '050-123-4567', whatsappSendCta: 'Send via WhatsApp',
+    emailLabel: 'Friend’s email (optional)', emailPlaceholder: 'friend@example.com', emailSendCta: 'Send via Email',
+    nativeShareCta: 'Share',
+    inviteMessageTemplate: 'Hey{name}! Come fly the Boeing 737 MAX simulator in Tel Aviv — here is {discount} off your first 60m+ flight at Sim Dream: {url}',
+    inviteEmailSubject: 'Fly a Boeing 737 MAX in Tel Aviv — ₪50 Wingman Invite',
+  },
+  he: {
+    giftCardTitle: 'כרטיס מתנה לחבר ב-₪200 (לטיסות בלבד)',
+    giftCardSubtitle: 'המירו ₪200 מנקודות הטיסה לכרטיס מתנה רשמי להזמנת טיסה ב-Sim Dream — מוגבל לכרטיס 1 בכל 30 יום.',
+    giftCardCta: 'שליחת כרטיס מתנה לחבר ב-₪200',
+    friendNameLabel: 'שם החבר/ה (אופציונלי)', friendNamePlaceholder: 'לדוגמה: דנה',
+    friendEmailLabel: 'אימייל החבר/ה (אופציונלי — שולח כרטיס מתנה רשמי)', friendEmailPlaceholder: 'friend@example.com',
+    personalMessageLabel: 'הקדשה אישית (אופציונלי, עד 300 תווים)', personalMessagePlaceholder: 'טיסה מהנה ב-Boeing 737 MAX בתל אביב!',
+    sendGiftCardSubmit: 'הנפקת כרטיס מתנה ב-₪200', sendingLabel: 'מנפיק כרטיס מתנה…',
+    cooldownNotice: 'מגבלה של כרטיס מתנה 1 לחבר בכל 30 יום. מועד הזכאות הבא: {date}.',
+    giftCardSuccessTitle: 'כרטיס המתנה שלכם ב-₪200 מוכן',
+    giftCardEmailSentNote: 'כרטיס המתנה הרשמי נשלח ישירות למייל של החבר/ה.',
+    giftCardManualShareNote: 'העתיקו ושתפו את קוד כרטיס המתנה עם החבר/ה.',
+    giftCardError: 'לא ניתן להנפיק כרטיס מתנה כרגע. נסו שוב.',
+    myVouchersTitle: 'השוברים וכרטיסי המתנה שלי',
+    myVouchersSubtitle: 'כל שוברי הטיסה, שוברי המסלול וכרטיסי המתנה שמשויכים לחשבון מועדון הצוות שלכם.',
+    emptyVouchers: 'עדיין לא הונפקו שוברים או כרטיסי מתנה — קודים שתמירו יופיעו כאן אוטומטית.',
+    flightVoucherLabel: 'שובר טיסה', planVoucherLabel: 'שובר מסלול טיסה',
+    statusActive: 'פעיל', statusUsed: 'מומש', statusPending: 'ממתין', statusArchived: 'בארכיון',
+    shareWhatsappCta: 'WhatsApp', shareEmailCta: 'אימייל', copyCodeCta: 'העתקה', copiedCta: 'הועתק',
+    myGiftCardsTitle: 'כרטיסי המתנה שלי',
+    balanceRemainingLabel: 'יתרה: {balance} מתוך {initial}',
+    sentToLabel: 'נשלח אל {recipient}', giftCardDisabledBadge: 'מושבת',
+    voucherShareMessage: 'מצורף שובר של Sim Dream על סך {amount} לסימולטור Boeing 737 MAX בתל אביב. הזינו את הקוד {code} בעמוד ההזמנה: {url}',
+    inviteComposerTitle: 'שליחת הזמנת Wingman אישית',
+    inviteComposerHint: 'נפתח ישירות באפליקציית ה-WhatsApp או המייל שלכם — Sim Dream לעולם לא שולחת הודעות לחברים שלכם במקומכם.',
+    friendNameInputLabel: 'שם החבר/ה (אופציונלי)', friendNameInputPlaceholder: 'לדוגמה: דנה',
+    whatsappLabel: 'מספר WhatsApp (אופציונלי)', whatsappPlaceholder: '050-123-4567', whatsappSendCta: 'שליחה ב-WhatsApp',
+    emailLabel: 'אימייל החבר/ה (אופציונלי)', emailPlaceholder: 'friend@example.com', emailSendCta: 'שליחה באימייל',
+    nativeShareCta: 'שיתוף',
+    inviteMessageTemplate: 'היי{name}, מזמינים אותך לטוס בסימולטור Boeing 737 MAX בתל אביב — הנה {discount} הנחה לטיסה הראשונה (60m+) ב-Sim Dream: {url}',
+    inviteEmailSubject: 'הזמנת Wingman לטיסת Boeing 737 MAX בתל אביב — ₪50 הנחה',
+  },
+  ru: {
+    giftCardTitle: 'Подарочная карта другу на ₪200 (только бронирования)',
+    giftCardSubtitle: 'Обменяйте ₪200 Flight Credits на официальную подарочную карту Sim Dream для бронирования полёта — не более 1 за 30 дней.',
+    giftCardCta: 'Отправить другу карту на ₪200',
+    friendNameLabel: 'Имя друга (необязательно)', friendNamePlaceholder: 'Например, Анна',
+    friendEmailLabel: 'Email друга (необязательно — отправит официальную карту)', friendEmailPlaceholder: 'friend@example.com',
+    personalMessageLabel: 'Личное сообщение (необязательно, до 300 симв.)', personalMessagePlaceholder: 'Удачного полёта на Boeing 737 MAX в Тель-Авиве!',
+    sendGiftCardSubmit: 'Выпустить карту на ₪200', sendingLabel: 'Выпуск карты…',
+    cooldownNotice: 'Лимит: 1 подарочная карта другу за 30 дней. Следующая доступная дата: {date}.',
+    giftCardSuccessTitle: 'Подарочная карта на ₪200 готова',
+    giftCardEmailSentNote: 'Официальная подарочная карта отправлена на email друга.',
+    giftCardManualShareNote: 'Скопируйте и передайте этот код карты вашему другу.',
+    giftCardError: 'Сейчас не удалось выпустить подарочную карту. Попробуйте ещё раз.',
+    myVouchersTitle: 'Мои ваучеры и подарочные карты',
+    myVouchersSubtitle: 'Все ваучеры на полёты, ваучеры на пакеты и подарочные карты вашего аккаунта Клуба пилотов.',
+    emptyVouchers: 'Выпущенных ваучеров и карт пока нет — все созданные коды появятся здесь.',
+    flightVoucherLabel: 'Ваучер на полёт', planVoucherLabel: 'Ваучер на пакет',
+    statusActive: 'Активен', statusUsed: 'Использован', statusPending: 'Ожидает', statusArchived: 'В архиве',
+    shareWhatsappCta: 'WhatsApp', shareEmailCta: 'Email', copyCodeCta: 'Копировать', copiedCta: 'Скопировано',
+    myGiftCardsTitle: 'Мои подарочные карты',
+    balanceRemainingLabel: 'Остаток: {balance} из {initial}',
+    sentToLabel: 'Получатель: {recipient}', giftCardDisabledBadge: 'Отключена',
+    voucherShareMessage: 'Дарю ваучер Sim Dream на {amount} в тренажёр Boeing 737 MAX в Тель-Авиве. Введите код {code} при бронировании: {url}',
+    inviteComposerTitle: 'Отправить личное приглашение Wingman',
+    inviteComposerHint: 'Откроется в вашем WhatsApp или почтовом клиенте — Sim Dream не отправляет рассылки вашим друзьям.',
+    friendNameInputLabel: 'Имя друга (необязательно)', friendNameInputPlaceholder: 'Например, Анна',
+    whatsappLabel: 'Номер WhatsApp (необязательно)', whatsappPlaceholder: '050-123-4567', whatsappSendCta: 'Отправить в WhatsApp',
+    emailLabel: 'Email друга (необязательно)', emailPlaceholder: 'friend@example.com', emailSendCta: 'Отправить по Email',
+    nativeShareCta: 'Поделиться',
+    inviteMessageTemplate: 'Привет{name}! Попробуй тренажёр Boeing 737 MAX в Тель-Авиве — вот скидка {discount} на первый полёт от 60m+ в Sim Dream: {url}',
+    inviteEmailSubject: 'Полетай на Boeing 737 MAX в Тель-Авиве — скидка ₪50 от друга',
+  },
+  fr: {
+    giftCardTitle: 'Carte cadeau ami de ₪200 (réservations uniquement)',
+    giftCardSubtitle: 'Convertissez ₪200 de Flight Credits en carte cadeau officielle Sim Dream pour une réservation de vol — limite 1 tous les 30 jours.',
+    giftCardCta: 'Envoyer une carte cadeau de ₪200',
+    friendNameLabel: 'Prénom de votre ami (facultatif)', friendNamePlaceholder: 'ex. Claire',
+    friendEmailLabel: 'E-mail de votre ami (facultatif — envoie la carte officielle)', friendEmailPlaceholder: 'ami@exemple.com',
+    personalMessageLabel: 'Message personnel (facultatif, 300 car. max)', personalMessagePlaceholder: 'Bon vol en Boeing 737 MAX à Tel-Aviv !',
+    sendGiftCardSubmit: 'Émettre la carte de ₪200', sendingLabel: 'Émission en cours…',
+    cooldownNotice: 'Limite : 1 carte cadeau ami tous les 30 jours. Prochaine date disponible : {date}.',
+    giftCardSuccessTitle: 'Votre carte cadeau de ₪200 est prête',
+    giftCardEmailSentNote: 'La carte cadeau officielle a été envoyée par e-mail à votre ami.',
+    giftCardManualShareNote: 'Copiez et partagez ce code de carte cadeau avec votre ami.',
+    giftCardError: 'Impossible d’émettre la carte cadeau pour le moment. Veuillez réessayer.',
+    myVouchersTitle: 'Mes bons & cartes cadeaux',
+    myVouchersSubtitle: 'Tous les bons de vol, bons forfait et cartes cadeaux associés à votre compte Crew Club.',
+    emptyVouchers: 'Aucun bon ni carte cadeau émis pour l’instant — vos codes convertis apparaîtront ici.',
+    flightVoucherLabel: 'Bon de vol', planVoucherLabel: 'Bon forfait',
+    statusActive: 'Actif', statusUsed: 'Utilisé', statusPending: 'En attente', statusArchived: 'Archivé',
+    shareWhatsappCta: 'WhatsApp', shareEmailCta: 'E-mail', copyCodeCta: 'Copier', copiedCta: 'Copié',
+    myGiftCardsTitle: 'Mes cartes cadeaux',
+    balanceRemainingLabel: 'Solde : {balance} / {initial}',
+    sentToLabel: 'Envoyée à {recipient}', giftCardDisabledBadge: 'Désactivée',
+    voucherShareMessage: 'Voici un bon Sim Dream de {amount} pour le simulateur Boeing 737 MAX à Tel-Aviv. Utilise le code {code} lors de la réservation : {url}',
+    inviteComposerTitle: 'Envoyer une invitation Wingman personnelle',
+    inviteComposerHint: 'S’ouvre directement dans votre propre WhatsApp ou messagerie — Sim Dream n’envoie jamais de messages à vos amis.',
+    friendNameInputLabel: 'Prénom de votre ami (facultatif)', friendNameInputPlaceholder: 'ex. Claire',
+    whatsappLabel: 'Numéro WhatsApp (facultatif)', whatsappPlaceholder: '050-123-4567', whatsappSendCta: 'Envoyer par WhatsApp',
+    emailLabel: 'E-mail de votre ami (facultatif)', emailPlaceholder: 'ami@exemple.com', emailSendCta: 'Envoyer par e-mail',
+    nativeShareCta: 'Partager',
+    inviteMessageTemplate: 'Salut{name} ! Viens piloter le simulateur Boeing 737 MAX à Tel-Aviv — voici {discount} offerts sur ton premier vol 60m+ chez Sim Dream : {url}',
+    inviteEmailSubject: 'Pilote un Boeing 737 MAX à Tel-Aviv — ₪50 offerts (Wingman)',
+  },
+  ar: {
+    giftCardTitle: 'بطاقة هدية لصديق بقيمة ₪200 (لحجوزات الطيران فقط)',
+    giftCardSubtitle: 'حوّل ₪200 من رصيد الطيران إلى بطاقة هدية رسمية لحجز رحلة في Sim Dream — بحد أقصى بطاقة 1 كل 30 يوماً.',
+    giftCardCta: 'إرسال بطاقة هدية لصديق بقيمة ₪200',
+    friendNameLabel: 'اسم الصديق (اختياري)', friendNamePlaceholder: 'مثال: سارة',
+    friendEmailLabel: 'البريد الإلكتروني للصديق (اختياري — يرسل البطاقة الرسمية)', friendEmailPlaceholder: 'friend@example.com',
+    personalMessageLabel: 'رسالة شخصية (اختياري، حتى 300 حرف)', personalMessagePlaceholder: 'رحلة ممتعة في محاكي Boeing 737 MAX في تل أبيب!',
+    sendGiftCardSubmit: 'إصدار بطاقة هدية بقيمة ₪200', sendingLabel: 'جارٍ إصدار البطاقة…',
+    cooldownNotice: 'الحد المسموح هو بطاقة هدية 1 كل 30 يوماً. تاريخ الاستحقاق التالي: {date}.',
+    giftCardSuccessTitle: 'بطاقة الهدية بقيمة ₪200 جاهزة',
+    giftCardEmailSentNote: 'تم إرسال بطاقة الهدية الرسمية مباشرة إلى بريد صديقك.',
+    giftCardManualShareNote: 'انسخ رمز بطاقة الهدية وشاركه مع صديقك.',
+    giftCardError: 'تعذّر إصدار بطاقة الهدية حالياً. يرجى المحاولة مجدداً.',
+    myVouchersTitle: 'قسائمي وبطاقات الهدايا',
+    myVouchersSubtitle: 'جميع قسائم الطيران وقسائم المسارات وبطاقات الهدايا المرتبطة بحسابك في نادي الطاقم.',
+    emptyVouchers: 'لا توجد قسائم أو بطاقات هدايا صادرة بعد — ستظهر الأكواد المحوّلة هنا تلقائياً.',
+    flightVoucherLabel: 'قسيمة رحلة', planVoucherLabel: 'قسيمة مسار طيران',
+    statusActive: 'فعّالة', statusUsed: 'مُستخدمة', statusPending: 'قيد الانتظار', statusArchived: 'مؤرشفة',
+    shareWhatsappCta: 'WhatsApp', shareEmailCta: 'البريد', copyCodeCta: 'نسخ', copiedCta: 'تم النسخ',
+    myGiftCardsTitle: 'بطاقات الهدايا الخاصة بي',
+    balanceRemainingLabel: 'المتبقي: {balance} من {initial}',
+    sentToLabel: 'أُرسلت إلى {recipient}', giftCardDisabledBadge: 'معطّلة',
+    voucherShareMessage: 'إليك قسيمة Sim Dream بقيمة {amount} لمحاكي Boeing 737 MAX في تل أبيب. استخدم الرمز {code} عند الحجز: {url}',
+    inviteComposerTitle: 'إرسال دعوة Wingman شخصية',
+    inviteComposerHint: 'يفتح مباشرة في تطبيق WhatsApp أو البريد الخاص بك — لا ترسل Sim Dream رسائل لأصدقائك نيابةً عنك.',
+    friendNameInputLabel: 'اسم الصديق (اختياري)', friendNameInputPlaceholder: 'مثال: سارة',
+    whatsappLabel: 'رقم WhatsApp (اختياري)', whatsappPlaceholder: '050-123-4567', whatsappSendCta: 'إرسال عبر WhatsApp',
+    emailLabel: 'البريد الإلكتروني للصديق (اختياري)', emailPlaceholder: 'friend@example.com', emailSendCta: 'إرسال عبر البريد',
+    nativeShareCta: 'مشاركة',
+    inviteMessageTemplate: 'مرحباً{name}، جرّب قيادة محاكي Boeing 737 MAX في تل أبيب — إليك خصم {discount} على أول رحلة (60m+) في Sim Dream: {url}',
+    inviteEmailSubject: 'دعوة Wingman لقيادة Boeing 737 MAX في تل أبيب — خصم ₪50',
+  },
+  es: {
+    giftCardTitle: 'Tarjeta regalo para amigo de ₪200 (solo reservas)',
+    giftCardSubtitle: 'Convierte ₪200 en Flight Credits en una tarjeta regalo oficial de Sim Dream para reservas de vuelo — límite 1 cada 30 días.',
+    giftCardCta: 'Enviar tarjeta regalo de ₪200',
+    friendNameLabel: 'Nombre de tu amigo (opcional)', friendNamePlaceholder: 'p. ej. Ana',
+    friendEmailLabel: 'Email de tu amigo (opcional — envía la tarjeta oficial)', friendEmailPlaceholder: 'amigo@ejemplo.com',
+    personalMessageLabel: 'Mensaje personal (opcional, máx. 300 car.)', personalMessagePlaceholder: '¡Disfruta tu vuelo en Boeing 737 MAX en Tel Aviv!',
+    sendGiftCardSubmit: 'Emitir tarjeta de ₪200', sendingLabel: 'Emitiendo tarjeta…',
+    cooldownNotice: 'Límite: 1 tarjeta regalo para amigo cada 30 días. Próxima fecha disponible: {date}.',
+    giftCardSuccessTitle: 'Tu tarjeta regalo de ₪200 está lista',
+    giftCardEmailSentNote: 'Se envió el correo oficial de la tarjeta regalo directamente a tu amigo.',
+    giftCardManualShareNote: 'Copia y comparte este código de tarjeta regalo con tu amigo.',
+    giftCardError: 'No se pudo emitir la tarjeta regalo ahora. Inténtalo de nuevo.',
+    myVouchersTitle: 'Mis bonos y tarjetas regalo',
+    myVouchersSubtitle: 'Todos los bonos de vuelo, bonos de pack y tarjetas regalo vinculados a tu cuenta Crew Club.',
+    emptyVouchers: 'Aún no hay bonos ni tarjetas regalo emitidos — los códigos que conviertas aparecerán aquí.',
+    flightVoucherLabel: 'Bono de vuelo', planVoucherLabel: 'Bono de pack',
+    statusActive: 'Activo', statusUsed: 'Usado', statusPending: 'Pendiente', statusArchived: 'Archivado',
+    shareWhatsappCta: 'WhatsApp', shareEmailCta: 'Email', copyCodeCta: 'Copiar', copiedCta: 'Copiado',
+    myGiftCardsTitle: 'Mis tarjetas regalo',
+    balanceRemainingLabel: 'Saldo: {balance} / {initial}',
+    sentToLabel: 'Enviada a {recipient}', giftCardDisabledBadge: 'Desactivada',
+    voucherShareMessage: 'Te comparto un bono Sim Dream de {amount} para el simulador Boeing 737 MAX en Tel Aviv. Usa el código {code} al reservar: {url}',
+    inviteComposerTitle: 'Enviar invitación personal Wingman',
+    inviteComposerHint: 'Se abre directamente en tu propio WhatsApp o correo — Sim Dream nunca escribe a tus amigos.',
+    friendNameInputLabel: 'Nombre de tu amigo (opcional)', friendNameInputPlaceholder: 'p. ej. Ana',
+    whatsappLabel: 'Número de WhatsApp (opcional)', whatsappPlaceholder: '050-123-4567', whatsappSendCta: 'Enviar por WhatsApp',
+    emailLabel: 'Email de tu amigo (opcional)', emailPlaceholder: 'amigo@ejemplo.com', emailSendCta: 'Enviar por Email',
+    nativeShareCta: 'Compartir',
+    inviteMessageTemplate: '¡Hola{name}! Ven a volar el simulador Boeing 737 MAX en Tel Aviv — aquí tienes {discount} de descuento en tu primer vuelo de 60m+ en Sim Dream: {url}',
+    inviteEmailSubject: 'Vuela un Boeing 737 MAX en Tel Aviv — ₪50 de regalo (Wingman)',
+  },
+  de: {
+    giftCardTitle: '₪200 Freunde-Geschenkkarte (nur Flugbuchungen)',
+    giftCardSubtitle: 'Wandeln Sie ₪200 Flight Credits in eine offizielle Sim Dream Geschenkkarte für Flugbuchungen um — maximal 1 pro 30 Tage.',
+    giftCardCta: '₪200 Freunde-Geschenkkarte senden',
+    friendNameLabel: 'Name des Empfängers (optional)', friendNamePlaceholder: 'z. B. Max',
+    friendEmailLabel: 'E-Mail des Empfängers (optional — sendet offizielle Karte)', friendEmailPlaceholder: 'freund@beispiel.de',
+    personalMessageLabel: 'Persönliche Nachricht (optional, max. 300 Zeichen)', personalMessagePlaceholder: 'Viel Spaß im Boeing 737 MAX Simulator in Tel Aviv!',
+    sendGiftCardSubmit: '₪200 Geschenkkarte ausstellen', sendingLabel: 'Geschenkkarte wird erstellt…',
+    cooldownNotice: 'Limit: 1 Freunde-Geschenkkarte alle 30 Tage. Nächstes mögliches Datum: {date}.',
+    giftCardSuccessTitle: 'Ihre ₪200 Freunde-Geschenkkarte ist bereit',
+    giftCardEmailSentNote: 'Die offizielle Geschenkkarte wurde direkt per E-Mail versendet.',
+    giftCardManualShareNote: 'Kopieren Sie diesen Geschenkkarten-Code und teilen Sie ihn direkt.',
+    giftCardError: 'Geschenkkarte konnte gerade nicht erstellt werden. Bitte erneut versuchen.',
+    myVouchersTitle: 'Meine Gutscheine & Geschenkkarten',
+    myVouchersSubtitle: 'Alle Flugvoucher, Paketvoucher und Geschenkkarten in Ihrem Crew-Club-Konto.',
+    emptyVouchers: 'Noch keine Gutscheine oder Geschenkkarten erstellt — umgewandelte Codes erscheinen hier automatisch.',
+    flightVoucherLabel: 'Flugvoucher', planVoucherLabel: 'Flugpaket-Voucher',
+    statusActive: 'Aktiv', statusUsed: 'Eingelöst', statusPending: 'Ausstehend', statusArchived: 'Archiviert',
+    shareWhatsappCta: 'WhatsApp', shareEmailCta: 'E-Mail', copyCodeCta: 'Kopieren', copiedCta: 'Kopiert',
+    myGiftCardsTitle: 'Meine Geschenkkarten',
+    balanceRemainingLabel: 'Restguthaben: {balance} / {initial}',
+    sentToLabel: 'Gesendet an {recipient}', giftCardDisabledBadge: 'Deaktiviert',
+    voucherShareMessage: 'Hier ist ein Sim Dream Gutschein über {amount} für den Boeing 737 MAX Simulator in Tel Aviv. Code {code} beim Buchen eingeben: {url}',
+    inviteComposerTitle: 'Persönliche Wingman-Einladung senden',
+    inviteComposerHint: 'Öffnet direkt Ihr eigenes WhatsApp oder E-Mail-Programm — Sim Dream kontaktiert Ihre Freunde niemals.',
+    friendNameInputLabel: 'Name (optional)', friendNameInputPlaceholder: 'z. B. Max',
+    whatsappLabel: 'WhatsApp-Nummer (optional)', whatsappPlaceholder: '050-123-4567', whatsappSendCta: 'Per WhatsApp senden',
+    emailLabel: 'E-Mail des Freundes (optional)', emailPlaceholder: 'freund@beispiel.de', emailSendCta: 'Per E-Mail senden',
+    nativeShareCta: 'Teilen',
+    inviteMessageTemplate: 'Hallo{name}! Probier den Boeing 737 MAX Simulator in Tel Aviv aus — hier sind {discount} Rabatt auf deinen ersten Flug ab 60m+ bei Sim Dream: {url}',
+    inviteEmailSubject: 'Boeing 737 MAX Simulator in Tel Aviv — ₪50 Wingman-Einladung',
+  },
+};
+
+export function getDashboardVouchersCopy(language: SupportedLanguage): DashboardVouchersCopy {
+  return DASHBOARD_VOUCHERS_COPY[language] ?? DASHBOARD_VOUCHERS_COPY.en;
+}

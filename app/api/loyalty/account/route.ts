@@ -3,12 +3,23 @@ import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { resolveMemberCrewClubSnapshot } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
+import { listMemberWixLoyaltyCoupons } from '@/lib/wix/loyalty-coupon-convert';
+import {
+  computeNextGiftCardEligibleAt,
+  listMemberLoyaltyGiftCards,
+} from '@/lib/wix/loyalty-gift-card-convert';
 import { getMemberWingmanReferralStatus } from '@/lib/wix/loyalty-referral';
 import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
 export const dynamic = 'force-dynamic';
 
 const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
+
+function extractBearerToken(request: Request): string | null {
+  const auth = request.headers.get('authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length).trim() : '';
+  return token || null;
+}
 
 /**
  * Returns the authenticated member's SimDream Crew Club Flight Credits balance,
@@ -61,17 +72,43 @@ export async function GET(request: Request) {
   }
 
   try {
-    const includeReferral = new URL(request.url).searchParams.get('include') === 'referral';
+    const includeParam = new URL(request.url).searchParams.get('include') ?? '';
+    const includes = new Set(includeParam.split(',').map((part) => part.trim().toLowerCase()).filter(Boolean));
+    const includeReferral = includes.has('referral');
+    const includeVouchers = includes.has('vouchers');
+    const memberAccessToken = extractBearerToken(request);
+
     const snapshot = await resolveMemberCrewClubSnapshot(authenticated);
-    const referral = includeReferral
-      ? await getMemberWingmanReferralStatus({
-          memberId: authenticated.id,
-          contactId: authenticated.contactId,
-          snapshot,
-        }).catch(() => null)
+    const [referral, vouchers, giftCards] = await Promise.all([
+      includeReferral
+        ? getMemberWingmanReferralStatus({
+            memberId: authenticated.id,
+            contactId: authenticated.contactId,
+            snapshot,
+          }).catch(() => null)
+        : Promise.resolve(null),
+      includeVouchers
+        ? listMemberWixLoyaltyCoupons({
+            accountId: snapshot.accountId,
+            memberId: authenticated.id,
+            memberAccessToken,
+          }).catch(() => [])
+        : Promise.resolve([]),
+      includeVouchers && authenticated.email
+        ? listMemberLoyaltyGiftCards(authenticated.email).catch(() => [])
+        : Promise.resolve([]),
+    ]);
+    const nextGiftCardEligibleAt = includeVouchers
+      ? computeNextGiftCardEligibleAt(snapshot.recentTransactions)
       : null;
+
     return NextResponse.json(
-      { enabled: true, ...snapshot, ...(referral ? { referral } : {}) },
+      {
+        enabled: true,
+        ...snapshot,
+        ...(referral ? { referral } : {}),
+        ...(includeVouchers ? { vouchers, giftCards, nextGiftCardEligibleAt } : {}),
+      },
       { headers: PRIVATE_NO_STORE }
     );
   } catch (error) {

@@ -2,43 +2,20 @@ import 'server-only';
 
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import {
-  WELCOME_JUMPSEAT_MIN_ORDER_ILS,
-  WINGMAN_ANNUAL_CAP,
-  WINGMAN_FRIEND_PROMO_ILS,
-  WINGMAN_REFERRAL_MIN_DURATION_MINUTES,
-  WINGMAN_REFERRER_GIFTCARD_ILS,
-  WINGMAN_SETTLEMENT_DELAY_HOURS,
+  WELCOME_JUMPSEAT_MIN_ORDER_ILS, WINGMAN_ANNUAL_CAP, WINGMAN_FRIEND_PROMO_ILS,
+  WINGMAN_REFERRAL_MIN_DURATION_MINUTES, WINGMAN_REFERRER_GIFTCARD_ILS, WINGMAN_SETTLEMENT_DELAY_HOURS,
 } from '@/lib/loyalty/loyalty-rules';
 import { queryWixExtendedBookings } from './bookings-reader';
-import {
-  issueWingmanReferrerGiftCard,
-  queryWixGiftCardsSince,
-  WixGiftCardIssueError,
-  type WixGiftCardRecord,
-} from './gift-card-issuer';
-import {
-  getWixLoyaltyAccountByContactId,
-  resolveMemberCrewClubSnapshot,
-  type MemberCrewClubAccountSnapshot,
-  type WixLoyaltyTransaction,
-} from './loyalty';
+import { issueWingmanReferrerGiftCard, queryWixGiftCardsSince, WixGiftCardIssueError, type WixGiftCardRecord } from './gift-card-issuer';
+import { getWixLoyaltyAccountByContactId, resolveMemberCrewClubSnapshot, type MemberCrewClubAccountSnapshot, type WixLoyaltyTransaction } from './loyalty';
 import { getWixLoyaltyReferralSecret } from './loyalty-config';
 import { sendWingmanGiftCardEmail } from './loyalty-referral-email';
 import { issueWingmanReferralCode, verifyWingmanReferralCode } from './loyalty-referral-token';
+import { getOrCreateWixReferringCustomer, isWixNativeReferralCode, lookupWixReferringCustomerByCode, registerWixReferredFriend } from './wix-referral-program';
 import {
-  createWixWingmanCoupon,
-  extractReferrerContactId,
-  fetchWixReferralContact,
-  hasExistingWingmanCouponForEmailTag,
-  isIneligibleReferralOrderStatus,
-  meetsWingmanMinFlightDuration,
-  phoneDigitVariants,
-  resolveReferralOrderBookings,
-  resolveReferralOrderCompletionMs,
-  searchPaidWixOrders,
-  sha256Hex12,
-  type ParsedWixContact,
-  type ResolvedReferralBooking,
+  createWixWingmanCoupon, extractReferrerContactId, fetchWixReferralContact, hasExistingWingmanCouponForEmailTag,
+  isIneligibleReferralOrderStatus, meetsWingmanMinFlightDuration, phoneDigitVariants, resolveReferralOrderBookings,
+  resolveReferralOrderCompletionMs, searchPaidWixOrders, sha256Hex12, type ParsedWixContact, type ResolvedReferralBooking,
 } from './loyalty-referral-wix';
 
 const COUPON_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -157,13 +134,16 @@ export async function getMemberWingmanReferralStatus(input: {
 
   let annualRewardedCount = txAnnualCount;
   let pendingCount = 0;
+  let nativeReferralCode: string | null = null;
 
   if (unlocked && trimmedContactId) {
     const yearStartIso = new Date(Date.UTC(currentYear, 0, 1)).toISOString();
-    const [existingCards, orders] = await Promise.all([
+    const [existingCards, orders, nativeCustomer] = await Promise.all([
       queryWixGiftCardsSince(yearStartIso).catch(() => []),
       searchPaidWixOrders(upstreamError).catch(() => []),
+      getOrCreateWixReferringCustomer(trimmedContactId).catch(() => null),
     ]);
+    nativeReferralCode = nativeCustomer?.referralCode ?? null;
 
     const { issuedOrderIds, annualCountByRefLower } = indexWingmanGiftCards(existingCards);
     annualRewardedCount = Math.max(txAnnualCount, annualCountByRefLower.get(trimmedContactId.toLowerCase()) ?? 0);
@@ -193,8 +173,9 @@ export async function getMemberWingmanReferralStatus(input: {
   }
 
   const referralCode =
-    unlocked && trimmedContactId && secret
-      ? await issueWingmanReferralCode({ contactId: trimmedContactId, memberId: input.memberId, secret })
+    unlocked && trimmedContactId
+      ? (nativeReferralCode ??
+        (secret ? await issueWingmanReferralCode({ contactId: trimmedContactId, memberId: input.memberId, secret }) : null))
       : null;
   return {
     unlocked,
@@ -213,14 +194,22 @@ export async function claimWingmanFriendCoupon(input: {
   referralCode: string;
   friendEmail: string;
   friendPhone: string;
-  secret: string;
+  secret?: string | null;
+  memberAccessToken?: string | null;
   now?: Date;
 }): Promise<ClaimWingmanFriendCouponResult> {
   const now = input.now ?? new Date();
-  const verified = await verifyWingmanReferralCode(input.referralCode, input.secret);
-  if (!verified) throw new WingmanReferralError('invalid-code', 400);
+  const trimmedCode = input.referralCode.trim();
+  const isNativeWixReferral = isWixNativeReferralCode(trimmedCode);
+  let referrerContactId: string | null = null;
+  if (isNativeWixReferral) {
+    referrerContactId = (await lookupWixReferringCustomerByCode(trimmedCode))?.contactId ?? null;
+  } else if (input.secret) {
+    referrerContactId = (await verifyWingmanReferralCode(trimmedCode, input.secret))?.contactId ?? null;
+  }
+  if (!referrerContactId) throw new WingmanReferralError('invalid-code', 400);
 
-  const referrerContact = await fetchWixReferralContact(verified.contactId, upstreamError);
+  const referrerContact = await fetchWixReferralContact(referrerContactId, upstreamError);
   if (!referrerContact) throw new WingmanReferralError('invalid-code', 400);
 
   const normalizedFriendEmail = normalizeMemberEmail(input.friendEmail);
@@ -260,7 +249,7 @@ export async function claimWingmanFriendCoupon(input: {
   }
 
   const { annualCountByRefLower } = indexWingmanGiftCards(annualGiftCards);
-  if ((annualCountByRefLower.get(verified.contactId.toLowerCase()) ?? 0) >= WINGMAN_ANNUAL_CAP) {
+  if ((annualCountByRefLower.get(referrerContactId.toLowerCase()) ?? 0) >= WINGMAN_ANNUAL_CAP) {
     throw new WingmanReferralError('annual-cap', 409);
   }
   if (alreadyClaimedCoupon) throw new WingmanReferralError('existing-customer', 409);
@@ -270,7 +259,7 @@ export async function claimWingmanFriendCoupon(input: {
   const expirationTime = String(now.getTime() + WINGMAN_COUPON_TTL_MS);
   await createWixWingmanCoupon(
     {
-      name: `Wingman ref:${verified.contactId} [friend:${emailTag}]`,
+      name: `Wingman ref:${referrerContactId} [friend:${emailTag}]`,
       code,
       // Wix Coupons V2 requires `startTime` and `expirationTime` as epoch-ms strings and allows
       // EITHER `minimumSubtotal` OR `scope` (never both); `minimumSubtotal: 690` enforces the
@@ -286,6 +275,9 @@ export async function claimWingmanFriendCoupon(input: {
     },
     upstreamError
   );
+  if (isNativeWixReferral && input.memberAccessToken?.trim()) {
+    await registerWixReferredFriend(input.memberAccessToken, trimmedCode).catch(() => false);
+  }
   return { code, discountIls: WINGMAN_FRIEND_PROMO_ILS, minOrderIls: WELCOME_JUMPSEAT_MIN_ORDER_ILS };
 }
 

@@ -10,6 +10,8 @@ import {
   ELIGIBLE_LOYALTY_PACKAGE_IDS,
   EXTRA_JUMPSEAT_ADDON_ID,
   FLIGHT_CREDIT_PER_MINUTE_ILS,
+  FRIEND_GIFTCARD_COOLDOWN_DAYS,
+  FRIEND_GIFTCARD_CONVERSION_ILS,
   OFFPEAK_MODULE_ADDON_IDS,
   OFFPEAK_UPGRADES,
   PLAN_VOUCHER_CONVERSION_TIERS,
@@ -38,6 +40,11 @@ import {
   isWithinCurrencyWindow,
   resolveCrewRank,
 } from '@/lib/loyalty';
+import {
+  DASHBOARD_VOUCHERS_COPY,
+  getDashboardVouchersCopy,
+  type DashboardVouchersCopy,
+} from '@/lib/loyalty/dashboard-vouchers-copy';
 
 const LOCALES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 const HEBREW_SCRIPT = /[\u0590-\u05FF]/;
@@ -86,6 +93,8 @@ describe('SimDream Crew Club — authoritative constants', () => {
     expect(PROMOCODE_MIN_ORDER_ILS).toBe(450);
     expect(PLAN_VOUCHER_CONVERSION_TIERS).toEqual([800]);
     expect(PLAN_VOUCHER_MIN_ORDER_ILS).toBe(2500);
+    expect(FRIEND_GIFTCARD_CONVERSION_ILS).toBe(200);
+    expect(FRIEND_GIFTCARD_COOLDOWN_DAYS).toBe(30);
     expect(WINGMAN_FRIEND_PROMO_ILS).toBe(50);
     expect(WINGMAN_REFERRER_GIFTCARD_ILS).toBe(100);
     expect(WINGMAN_REFERRAL_MIN_DURATION_MINUTES).toBe(60);
@@ -534,10 +543,22 @@ describe('Crew Club 7-locale copy parity, RTL hygiene & fact-lock', () => {
     expect(Object.keys(CREW_CLUB_COPY).sort()).toEqual([...LOCALES].sort());
     expect(Object.keys(CREW_CLUB_PROMO_COPY).sort()).toEqual([...LOCALES].sort());
     expect(Object.keys(CREW_CLUB_NAV_LABEL).sort()).toEqual([...LOCALES].sort());
+    expect(Object.keys(DASHBOARD_VOUCHERS_COPY).sort()).toEqual([...LOCALES].sort());
+
+    const enVouchers = DASHBOARD_VOUCHERS_COPY.en;
+    const enVoucherKeys = Object.keys(enVouchers).sort() as Array<keyof DashboardVouchersCopy>;
+    const sharedAcrossLocales = new Set<keyof DashboardVouchersCopy>([
+      'shareWhatsappCta',
+      'shareEmailCta',
+      'whatsappPlaceholder',
+      'friendEmailPlaceholder',
+      'emailPlaceholder',
+    ]);
 
     for (const lang of LOCALES) {
       const pageCopy = getCrewClubCopy(lang);
       const promoCopy = getCrewClubPromoCopy(lang);
+      const vouchersCopy = getDashboardVouchersCopy(lang);
       expect(getCrewClubNavLabel(lang).trim().length).toBeGreaterThan(0);
 
       expect(pageCopy.earnExamples).toHaveLength(4);
@@ -547,7 +568,22 @@ describe('Crew Club 7-locale copy parity, RTL hygiene & fact-lock', () => {
       expect(pageCopy.finePrintItems).toHaveLength(5);
       expect(pageCopy.faqs).toHaveLength(5);
 
-      const allLeaves = [...collectStrings(pageCopy, `${lang}.page`), ...collectStrings(promoCopy, `${lang}.promo`)];
+      expect(Object.keys(vouchersCopy).sort()).toEqual(enVoucherKeys);
+      if (lang !== 'en') {
+        for (const key of enVoucherKeys) {
+          if (sharedAcrossLocales.has(key)) continue;
+          expect(
+            vouchersCopy[key],
+            `${lang}.vouchers.${key} leaked untranslated English copy`
+          ).not.toBe(enVouchers[key]);
+        }
+      }
+
+      const allLeaves = [
+        ...collectStrings(pageCopy, `${lang}.page`),
+        ...collectStrings(promoCopy, `${lang}.promo`),
+        ...collectStrings(vouchersCopy, `${lang}.vouchers`),
+      ];
       expect(allLeaves.filter(([, text]) => text.trim() === '')).toEqual([]);
     }
   });
@@ -556,6 +592,7 @@ describe('Crew Club 7-locale copy parity, RTL hygiene & fact-lock', () => {
     const leaves = [
       ...collectStrings(CREW_CLUB_COPY[lang], `${lang}.page`),
       ...collectStrings(CREW_CLUB_PROMO_COPY[lang], `${lang}.promo`),
+      ...collectStrings(DASHBOARD_VOUCHERS_COPY[lang], `${lang}.vouchers`),
       [`${lang}.nav`, CREW_CLUB_NAV_LABEL[lang]],
     ];
 
