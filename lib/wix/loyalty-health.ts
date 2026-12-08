@@ -17,12 +17,12 @@ import {
   type ManagedWixAppCredentials,
 } from './managed-app-auth';
 
-const WIX_LOYALTY_PROGRAMS_URL = 'https://www.wixapis.com/loyalty/v2/programs';
-const WIX_LOYALTY_ACCOUNTS_QUERY_URL = 'https://www.wixapis.com/loyalty/v2/accounts/query';
+const WIX_LOYALTY_PROGRAMS_URL = 'https://www.wixapis.com/loyalty-programs/v1/program';
+const WIX_LOYALTY_ACCOUNTS_QUERY_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query';
 const WIX_GIFT_CARDS_QUERY_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards/query';
 const WIX_ECOM_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
 const WIX_PRICING_PLANS_ORDERS_QUERY_URL = 'https://www.wixapis.com/pricing-plans/v2/orders/query';
-const WIX_BOOKINGS_READER_QUERY_URL = 'https://www.wixapis.com/bookings/v2/extended-bookings/query';
+const WIX_BOOKINGS_READER_QUERY_URL = 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query';
 
 export interface WixLoyaltyHealthConfig {
   loyaltyEnabled: boolean;
@@ -63,6 +63,9 @@ function extractLoyaltyProgramInfo(json: unknown): Partial<WixLoyaltyProgramProb
   if (!json || typeof json !== 'object') return {};
   const record = json as Record<string, unknown>;
   const candidate =
+    (record.loyaltyProgram && typeof record.loyaltyProgram === 'object'
+      ? (record.loyaltyProgram as Record<string, unknown>)
+      : null) ??
     (record.program && typeof record.program === 'object' ? (record.program as Record<string, unknown>) : null) ??
     (Array.isArray(record.programs) && record.programs[0] && typeof record.programs[0] === 'object'
       ? (record.programs[0] as Record<string, unknown>)

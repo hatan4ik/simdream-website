@@ -4,7 +4,14 @@ import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { SUBSCRIPTION_PASSES, type SubscriptionPass } from '@/lib/data/subscription-passes';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import { RANK_ROLLING_MONTHS } from '@/lib/loyalty/loyalty-rules';
+import {
+  CREW_RANKS,
+  CURRENCY_BONUS_DAYS,
+  RANK_ROLLING_MONTHS,
+  isWithinCurrencyWindow,
+  resolveCrewRank,
+  type CrewRankSpec,
+} from '@/lib/loyalty/loyalty-rules';
 import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService, subscriptionPassIdForWixPlan } from './catalog';
 import { getManagedWixAppCredentials, getManagedWixAppToken, invalidateManagedWixAppToken } from './managed-app-auth';
@@ -198,6 +205,58 @@ async function fetchPricingPlanTracks24m(
   } catch {
     return { qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false };
   }
+}
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export interface CrewClubRankState {
+  rank: CrewRankSpec;
+  nextRank: CrewRankSpec | null;
+  qualifyingFlights24m: number;
+  qualifyingSpendIls24m: number;
+  withinCurrencyWindow: boolean;
+  currencyWindowEndsAt: string | null;
+}
+
+/** Pure rank & 90-day currency window computation shared by dashboard snapshots and order settlement. */
+export function computeCrewClubRankState(
+  transactions: readonly { type: string; amountIls: number; createdAt: string }[],
+  history: Member24mRankHistory,
+  now: Date = new Date()
+): CrewClubRankState {
+  const cutoff = new Date(now.getTime());
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - RANK_ROLLING_MONTHS);
+  const cutoffMs = cutoff.getTime();
+  const nowMs = now.getTime();
+
+  let txEarnCount24m = 0;
+  let lastEarnMs: number | null = null;
+  for (const tx of transactions) {
+    if (tx.type !== 'EARN' || tx.amountIls <= 0) continue;
+    const createdMs = Date.parse(tx.createdAt);
+    if (!Number.isFinite(createdMs) || createdMs > nowMs) continue;
+    if (createdMs >= cutoffMs) txEarnCount24m += 1;
+    if (lastEarnMs === null || createdMs > lastEarnMs) lastEarnMs = createdMs;
+  }
+
+  const qualifyingFlights24m = Math.max(txEarnCount24m, history.qualifyingFlights24m);
+  const qualifyingSpendIls24m = history.qualifyingSpendIls24m;
+  const rank = resolveCrewRank({
+    qualifyingFlights24m,
+    qualifyingSpendIls24m,
+    hasFivePackTrack: history.hasFivePackTrack,
+    hasTenPackTrack: history.hasTenPackTrack,
+  });
+  const rankIndex = CREW_RANKS.findIndex((candidate) => candidate.id === rank.id);
+  const nextRank = rankIndex >= 0 && rankIndex + 1 < CREW_RANKS.length ? CREW_RANKS[rankIndex + 1] : null;
+  const lastEarnDate = lastEarnMs !== null ? new Date(lastEarnMs) : null;
+  const withinCurrencyWindow = isWithinCurrencyWindow(lastEarnDate, now);
+  const currencyWindowEndsAt =
+    withinCurrencyWindow && lastEarnDate
+      ? new Date(lastEarnDate.getTime() + CURRENCY_BONUS_DAYS * MS_PER_DAY).toISOString().slice(0, 10)
+      : null;
+
+  return { rank, nextRank, qualifyingFlights24m, qualifyingSpendIls24m, withinCurrencyWindow, currencyWindowEndsAt };
 }
 
 /**

@@ -148,19 +148,21 @@ describe('GET /api/loyalty/account', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-acc', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            accounts: [{ id: 'acc-1', contactId: 'contact-captain-1', points: { balance: 240, totalEarned: 360 } }],
+            loyaltyAccounts: [{ id: 'acc-1', contactId: 'contact-captain-1', points: { balance: 240, earned: 360 } }],
           });
         }
-        if (url.endsWith('/transactions/query')) {
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({
-            transactions: [
-              { id: 't1', type: 'EARN', amount: 60, description: 'Flight 1', createdDate: '2026-10-20T10:00:00Z' },
-              { id: 't2', type: 'EARN', amount: 120, description: 'Flight 2', createdDate: '2026-09-15T10:00:00Z' },
+            loyaltyTransactions: [
+              { id: 't1', transactionType: 'EARN', amount: 60, description: 'Flight 1', createdDate: '2026-10-20T10:00:00Z' },
+              { id: 't2', transactionType: 'EARN', amount: 120, description: 'Flight 2', createdDate: '2026-09-15T10:00:00Z' },
             ],
           });
         }
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.includes('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -333,12 +335,16 @@ describe('POST /api/loyalty/convert-coupon', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-c', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
-          return jsonResponse({ accounts: [{ id: 'acc-c', contactId: 'contact-captain-1', points: { balance: 350 } }] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, points: { balance: 350 } }],
+          });
         }
-        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
         if (url.endsWith('/adjust-points')) {
-          return jsonResponse({ account: { id: 'acc-c', points: { balance: 150 } } });
+          return jsonResponse({ account: { id: 'acc-c', revision: 4, points: { balance: 150 } } });
         }
         if (url.endsWith('/stores/v2/coupons')) return jsonResponse({ id: 'cpn-200' });
         throw new Error(`Unexpected URL: ${url}`);
@@ -358,10 +364,12 @@ describe('POST /api/loyalty/convert-coupon', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.endsWith('/accounts/query')) {
-          return jsonResponse({ accounts: [{ id: 'acc-c', points: { balance: 50 } }] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-c', points: { balance: 50 } }] });
         }
-        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -524,10 +532,10 @@ describe('POST /api/wix/loyalty/claim', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-low', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
-          return jsonResponse({ accounts: [{ id: 'acc-low', points: { balance: 20 } }] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 20 } }] });
         }
-        return jsonResponse({ transactions: [] });
+        return jsonResponse({ loyaltyTransactions: [] });
       })
     );
     expect((await postClaim(POST, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(409);
@@ -543,10 +551,10 @@ describe('POST /api/wix/loyalty/claim', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cap', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
-          return jsonResponse({ accounts: [{ id: 'acc-cap', points: { balance: 500 } }] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-cap', points: { balance: 500 } }] });
         }
-        return jsonResponse({ transactions: [] });
+        return jsonResponse({ loyaltyTransactions: [] });
       })
     );
     await app.resetRateLimits();
@@ -577,15 +585,17 @@ describe('POST /api/wix/loyalty/claim', () => {
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ok', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            accounts: [{ id: 'acc-ok', contactId: 'contact-captain-1', revision: '9', points: { balance: 400 } }],
+            loyaltyAccounts: [{ id: 'acc-ok', contactId: 'contact-captain-1', revision: '9', points: { balance: 400 } }],
           });
         }
-        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
         if (url.endsWith('/adjust-points')) {
           adjustBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-          return jsonResponse({ account: { id: 'acc-ok', points: { balance: 200 } } });
+          return jsonResponse({ account: { id: 'acc-ok', revision: 10, points: { balance: 200 } } });
         }
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -601,7 +611,7 @@ describe('POST /api/wix/loyalty/claim', () => {
       remainingBalanceIls: 200,
     });
     expect(adjustBodies).toHaveLength(1);
-    expect(adjustBodies[0]).toMatchObject({ amount: -200, revision: '9' });
+    expect(adjustBodies[0]).toMatchObject({ amount: -200, revision: 9 });
 
     const verified = await verifyPromotionClaim(String(ok.body.token), CLAIM_SECRET, new Date('2026-11-01T08:00:00+02:00'));
     expect(verified).toMatchObject({
@@ -618,10 +628,12 @@ describe('POST /api/wix/loyalty/claim', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.endsWith('/accounts/query')) {
-          return jsonResponse({ accounts: [{ id: 'acc-ok', points: { balance: 400 } }] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-ok', revision: 9, points: { balance: 400 } }] });
         }
-        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
         if (url.endsWith('/adjust-points')) return jsonResponse({ error: 'hold fail' }, 500);
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -647,17 +659,25 @@ describe('POST /api/wix/loyalty/claim', () => {
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rb', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
-          return jsonResponse({ accounts: [{ id: 'acc-rb', points: { balance: 400 } }] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-rb', revision: 4, points: { balance: 400 } }] });
         }
-        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
         if (url.endsWith('/adjust-points')) {
           const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
           rollbackAdjusts.push(payload);
           if (payload.amount === 200 && rollbackShouldFail) {
             return jsonResponse({ error: 'rollback down' }, 500);
           }
-          return jsonResponse({ account: { id: 'acc-rb', points: { balance: payload.amount === -200 ? 200 : 400 } } });
+          return jsonResponse({
+            account: {
+              id: 'acc-rb',
+              revision: payload.amount === -200 ? 5 : 6,
+              points: { balance: payload.amount === -200 ? 200 : 400 },
+            },
+          });
         }
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -667,9 +687,9 @@ describe('POST /api/wix/loyalty/claim', () => {
     const failedMint = await postClaim(postMintFail, noPhoneClaim, bearer('tok-captain'));
     expect(failedMint.status).toBe(503);
     expect(rollbackAdjusts).toHaveLength(2);
-    expect(rollbackAdjusts[0]?.amount).toBe(-200);
-    expect(rollbackAdjusts[1]?.amount).toBe(200);
-    expect(String(rollbackAdjusts[1]?.idempotencyKey)).toMatch(/^loyalty-claim-rollback:member-captain-1:/);
+    expect(rollbackAdjusts[0]).toMatchObject({ amount: -200, revision: 4 });
+    expect(rollbackAdjusts[1]).toMatchObject({ amount: 200, revision: 5 });
+    expect(String(rollbackAdjusts[1]?.description)).toMatch(/^Crew Club hold rollback \(pkg-captain-60 2026-11-15\) \[hold-release:/);
 
     // Also covers rollback catch branch when rollback itself fails and non-Error throws
     rollbackShouldFail = true;
@@ -873,14 +893,14 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-wh', expires_in: 3600 });
-          if (url.endsWith('/loyalty/v2/accounts/query')) return jsonResponse({ accounts: [] });
-          if (url.endsWith('/loyalty/v2/accounts')) {
-            return jsonResponse({ account: { id: 'acc-wh-1', contactId: 'contact-wh-1', points: { balance: 0 } } });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
+          if (url.endsWith('/loyalty-accounts/v1/accounts')) {
+            return jsonResponse({ account: { id: 'acc-wh-1', contactId: 'contact-wh-1', revision: 1, points: { balance: 0 } } });
           }
           if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
           if (url.includes('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
-          if (url.endsWith('/adjust-points')) {
-            return jsonResponse({ account: { id: 'acc-wh-1', points: { balance: 60 } } });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/acc-wh-1/earn-points')) {
+            return jsonResponse({ account: { id: 'acc-wh-1', revision: 2, points: { balance: 60 } } });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })
@@ -1038,21 +1058,22 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
       });
 
       let balance = 200;
+      let revision = 2;
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rev', expires_in: 3600 });
-          if (url.endsWith('/loyalty/v2/accounts/query')) {
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({
-              accounts: [{ id: 'acc-rev-int', contactId: 'contact-wh-1', points: { balance } }],
+              loyaltyAccounts: [{ id: 'acc-rev-int', contactId: 'contact-wh-1', revision, points: { balance } }],
             });
           }
-          if (url.endsWith('/transactions/query')) {
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({
-              transactions: [
+              loyaltyTransactions: [
                 {
                   id: 'tx-e1',
-                  type: 'EARN',
+                  transactionType: 'EARN',
                   amount: 60,
                   description: 'Crew Club flight earn (pkg-captain-60) [order:ord-rev-int-1]',
                   createdDate: '2026-10-25T10:00:00Z',
@@ -1063,7 +1084,8 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
           if (url.endsWith('/adjust-points')) {
             const payload = JSON.parse(String(init?.body)) as { amount: number };
             balance += payload.amount;
-            return jsonResponse({ account: { id: 'acc-rev-int', points: { balance } } });
+            revision += 1;
+            return jsonResponse({ account: { id: 'acc-rev-int', revision, points: { balance } } });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })
@@ -1133,19 +1155,19 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
         'fetch',
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cron', expires_in: 3600 });
-          if (url.endsWith('/loyalty/v2/accounts/query')) {
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             const parsed = JSON.parse(String(init?.body)) as { query: { filter: { contactId: { $eq: string } } } };
             queriedContacts.push(parsed.query.filter.contactId.$eq);
             return jsonResponse({
-              accounts: [{ id: 'acc-cron', contactId: parsed.query.filter.contactId.$eq, points: { balance: 100 } }],
+              loyaltyAccounts: [{ id: 'acc-cron', contactId: parsed.query.filter.contactId.$eq, revision: 1, points: { balance: 100 } }],
             });
           }
-          if (url.endsWith('/transactions/query')) {
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({
-              transactions: [
+              loyaltyTransactions: [
                 {
                   id: 'tx-h',
-                  type: 'ADJUST',
+                  transactionType: 'ADJUST',
                   amount: -125,
                   description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-cron-1'),
                   createdDate: expiredAt,
@@ -1153,9 +1175,12 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
               ],
             });
           }
+          if (url.endsWith('/loyalty-accounts/v1/accounts/acc-cron') && init?.method === 'GET') {
+            return jsonResponse({ account: { id: 'acc-cron', revision: 1 } });
+          }
           if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
           if (url.endsWith('/adjust-points')) {
-            return jsonResponse({ account: { id: 'acc-cron', points: { balance: 225 } } });
+            return jsonResponse({ account: { id: 'acc-cron', revision: 2, points: { balance: 225 } } });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })
@@ -1302,10 +1327,10 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
         'fetch',
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-self', expires_in: 3600 });
-          if (url.endsWith('/loyalty/v2/accounts/query')) {
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             const parsed = JSON.parse(String(init?.body)) as { query: { filter: { contactId: { $eq: string } } } };
             queriedContacts.push(parsed.query.filter.contactId.$eq);
-            return jsonResponse({ accounts: [] });
+            return jsonResponse({ loyaltyAccounts: [] });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })
@@ -1483,19 +1508,21 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ref', expires_in: 3600 });
-          if (url.endsWith('/accounts/query')) {
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({
-              accounts: [{ id: 'acc-ref', contactId: 'contact-captain-1', points: { balance: 120, totalEarned: 180 } }],
+              loyaltyAccounts: [{ id: 'acc-ref', contactId: 'contact-captain-1', points: { balance: 120, earned: 180 } }],
             });
           }
-          if (url.endsWith('/transactions/query')) {
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({
-              transactions: [
-                { id: 't1', type: 'EARN', amount: 60, description: 'Flight 1', createdDate: '2026-10-10T10:00:00Z' },
-                { id: 't2', type: 'ADJUST', amount: 0, description: 'Wingman [wingman-gc:o1]', createdDate: '2026-10-12T10:00:00Z' },
+              loyaltyTransactions: [
+                { id: 't1', transactionType: 'EARN', amount: 60, description: 'Flight 1', createdDate: '2026-10-10T10:00:00Z' },
+                { id: 't2', transactionType: 'ADJUST', amount: 0, description: 'Wingman [wingman-gc:o1]', createdDate: '2026-10-12T10:00:00Z' },
               ],
             });
           }
+          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+          if (url.includes('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
             return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
           }
@@ -1830,7 +1857,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
               ],
             });
           }
-          if (url.endsWith('/loyalty/v2/accounts/query')) return jsonResponse({ accounts: [] });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
           if (url.endsWith('/contacts/v4/contacts/ref-int-1')) {
             return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test' } } });
           }
@@ -1938,16 +1965,18 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         'fetch',
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-upg', expires_in: 3600 });
-          if (url.endsWith('/accounts/query')) {
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({
-              accounts: [{ id: 'acc-upg', contactId: 'contact-captain-1', revision: '5', points: { balance: 250 } }],
+              loyaltyAccounts: [{ id: 'acc-upg', contactId: 'contact-captain-1', revision: '5', points: { balance: 250 } }],
             });
           }
-          if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({ loyaltyTransactions: [] });
+          }
           if (url.endsWith('/adjust-points')) {
             const payload = JSON.parse(String(init?.body)) as { amount: number };
             adjustAmounts.push(payload.amount);
-            return jsonResponse({ account: { id: 'acc-upg', points: { balance: 250 + payload.amount } } });
+            return jsonResponse({ account: { id: 'acc-upg', revision: 6, points: { balance: 250 + payload.amount } } });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })
@@ -2000,10 +2029,10 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-low', expires_in: 3600 });
-          if (url.endsWith('/accounts/query')) {
-            return jsonResponse({ accounts: [{ id: 'acc-low', points: { balance: 100 } }] });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 100 } }] });
           }
-          return jsonResponse({ transactions: [] });
+          return jsonResponse({ loyaltyTransactions: [] });
         })
       );
       const lowBal = await postUpgradeClaim(POST, VALID_UPGRADE_CLAIM, bearer('tok-captain'));
@@ -2024,14 +2053,18 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         'fetch',
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rb', expires_in: 3600 });
-          if (url.endsWith('/accounts/query')) {
-            return jsonResponse({ accounts: [{ id: 'acc-rb', points: { balance: 300 } }] });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-rb', revision: 1, points: { balance: 300 } }] });
           }
-          if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({ loyaltyTransactions: [] });
+          }
           if (url.endsWith('/adjust-points')) {
             const payload = JSON.parse(String(init?.body)) as { amount: number };
             rollbackAmounts.push(payload.amount);
-            return jsonResponse({ account: { id: 'acc-rb', points: { balance: 300 + payload.amount } } });
+            return jsonResponse({
+              account: { id: 'acc-rb', revision: payload.amount < 0 ? 2 : 3, points: { balance: 300 + payload.amount } },
+            });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })
@@ -2054,16 +2087,18 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         'fetch',
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-addon-upg', expires_in: 3600 });
-          if (url.endsWith('/accounts/query')) {
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({
-              accounts: [{ id: 'acc-addon', contactId: 'contact-captain-1', revision: '2', points: { balance: 400 } }],
+              loyaltyAccounts: [{ id: 'acc-addon', contactId: 'contact-captain-1', revision: '2', points: { balance: 400 } }],
             });
           }
-          if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({ loyaltyTransactions: [] });
+          }
           if (url.endsWith('/adjust-points')) {
             const payload = JSON.parse(String(init?.body)) as { amount: number };
             adjustAmounts.push(payload.amount);
-            return jsonResponse({ account: { id: 'acc-addon', points: { balance: 400 + payload.amount } } });
+            return jsonResponse({ account: { id: 'acc-addon', revision: 3, points: { balance: 400 + payload.amount } } });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })
@@ -2245,14 +2280,22 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: HEALTH_OAUTH_TOKEN, expires_in: 3600 });
-          if (url.endsWith('/loyalty/v2/programs')) {
-            return jsonResponse({ program: { status: 'ACTIVE', name: 'SimDream Crew Club' } });
+          if (url === 'https://www.wixapis.com/loyalty-programs/v1/program') {
+            return jsonResponse({
+              loyaltyProgram: {
+                status: 'ACTIVE',
+                name: 'SimDream Crew Club',
+                pointDefinition: { customName: 'Flight Credits' },
+              },
+            });
           }
-          if (url.endsWith('/loyalty/v2/accounts/query')) return jsonResponse({ accounts: [] });
+          if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
           if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
           if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
-          if (url.endsWith('/bookings/v2/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+          if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
+            return jsonResponse({ extendedBookings: [] });
+          }
           throw new Error(`Unexpected URL: ${url}`);
         })
       );
@@ -2297,12 +2340,16 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: HEALTH_OAUTH_TOKEN, expires_in: 3600 });
-          if (url.endsWith('/loyalty/v2/programs')) return jsonResponse({ program: { status: 'ACTIVE' } });
-          if (url.endsWith('/loyalty/v2/accounts/query')) return jsonResponse({ accounts: [] });
+          if (url === 'https://www.wixapis.com/loyalty-programs/v1/program') {
+            return jsonResponse({ loyaltyProgram: { status: 'ACTIVE' } });
+          }
+          if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ error: 'no-permission' }, 403);
           if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ error: 'upstream-500' }, 500);
           if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
-          if (url.endsWith('/bookings/v2/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+          if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
+            return jsonResponse({ extendedBookings: [] });
+          }
           throw new Error(`Unexpected URL: ${url}`);
         })
       );

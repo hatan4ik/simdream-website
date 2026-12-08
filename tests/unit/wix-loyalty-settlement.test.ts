@@ -626,11 +626,14 @@ describe('lib/wix/loyalty-hold-reconcile', () => {
             ],
           });
         }
-        if (url.endsWith('/loyalty/v2/accounts/acc-rec/adjust-points')) {
+        if (url.endsWith('/loyalty-accounts/v1/accounts/acc-rec') && init?.method === 'GET') {
+          return jsonResponse({ account: { id: 'acc-rec', revision: 2 } });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/acc-rec/adjust-points')) {
           const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
           adjustBodies.push(body);
           return jsonResponse({
-            account: { id: 'acc-rec', points: { balance: 150 + Number(body.amount) } },
+            account: { id: 'acc-rec', revision: 3, points: { balance: 150 + Number(body.amount) } },
           });
         }
         throw new Error(`Unexpected URL: ${url}`);
@@ -680,7 +683,7 @@ describe('lib/wix/loyalty-hold-reconcile', () => {
     expect(adjustBodies[0]).toEqual({
       amount: 175,
       description: 'Crew Club expired hold release (pkg-ultimate-90 2026-11-25) [hold-release:hold-abandoned]',
-      idempotencyKey: 'hold-release:hold-abandoned',
+      revision: 2,
     });
   });
 });
@@ -698,16 +701,16 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: `tok-${createCalls}`, expires_in: 3600 });
-        if (url.endsWith('/loyalty/v2/accounts')) {
+        if (url.endsWith('/loyalty-accounts/v1/accounts')) {
           createCalls += 1;
           if (createCalls === 1) return jsonResponse({ error: 'expired' }, 401);
           if (createCalls === 2) {
             return jsonResponse({
-              account: { id: 'acc-created', contactId: 'c-new', revision: '1', points: { balance: 0, totalEarned: 0 } },
+              account: { id: 'acc-created', contactId: 'c-new', revision: '1', points: { balance: 0, earned: 0 } },
             });
           }
           // Direct (unwrapped) account object
-          return jsonResponse({ id: 'acc-direct', points: { balance: 50, totalEarned: 50 } });
+          return jsonResponse({ id: 'acc-direct', points: { balance: 50, earned: 50 } });
         }
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -758,10 +761,12 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
     // 1. Existing account -> never calls POST /accounts
     const fetchExisting = vi.fn(async (url: string) => {
       if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ex', expires_in: 3600 });
-      if (url.endsWith('/accounts/query')) {
-        return jsonResponse({ accounts: [{ id: 'acc-ex', contactId: 'c-ex', points: { balance: 120 } }] });
+      if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+        return jsonResponse({ loyaltyAccounts: [{ id: 'acc-ex', contactId: 'c-ex', points: { balance: 120 } }] });
       }
-      if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+      if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+        return jsonResponse({ loyaltyTransactions: [] });
+      }
       throw new Error(`Unexpected URL: ${url}`);
     });
     vi.stubGlobal('fetch', fetchExisting);
@@ -771,8 +776,8 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.endsWith('/accounts/query')) return jsonResponse({ accounts: [] });
-        if (url.endsWith('/loyalty/v2/accounts')) {
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts')) {
           return jsonResponse({ account: { id: 'acc-fresh', contactId: 'c-fresh', points: { balance: 0 } } });
         }
         throw new Error(`Unexpected URL: ${url}`);
@@ -785,13 +790,15 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.endsWith('/accounts/query')) {
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           queryCount += 1;
-          if (queryCount === 1) return jsonResponse({ accounts: [] });
-          return jsonResponse({ accounts: [{ id: 'acc-raced', contactId: 'c-race', points: { balance: 10 } }] });
+          if (queryCount === 1) return jsonResponse({ loyaltyAccounts: [] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-raced', contactId: 'c-race', points: { balance: 10 } }] });
         }
-        if (url.endsWith('/loyalty/v2/accounts')) return jsonResponse({ error: 'already exists' }, 409);
-        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts')) return jsonResponse({ error: 'already exists' }, 409);
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -803,8 +810,8 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.endsWith('/accounts/query')) return jsonResponse({ accounts: [] });
-        if (url.endsWith('/loyalty/v2/accounts')) return jsonResponse({ error: 'conflict' }, 409);
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts')) return jsonResponse({ error: 'conflict' }, 409);
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -817,8 +824,8 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
-        if (url.endsWith('/accounts/query')) return jsonResponse({ accounts: [] });
-        if (url.endsWith('/loyalty/v2/accounts')) return jsonResponse({ error: 'server err' }, 500);
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts')) return jsonResponse({ error: 'server err' }, 500);
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -831,19 +838,19 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
 
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
+      vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-snap', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            accounts: [{ id: 'acc-snap', contactId: 'c-snap', points: { balance: 100, totalEarned: 300 } }],
+            loyaltyAccounts: [{ id: 'acc-snap', contactId: 'c-snap', revision: 1, points: { balance: 100, earned: 300 } }],
           });
         }
-        if (url.endsWith('/transactions/query')) {
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({
-            transactions: [
+            loyaltyTransactions: [
               {
                 id: 'tx-hold',
-                type: 'ADJUST',
+                transactionType: 'ADJUST',
                 amount: -120,
                 description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-28', 'h-exp-1'),
                 createdDate: expiredAt,
@@ -851,11 +858,14 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
             ],
           });
         }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/acc-snap') && init?.method === 'GET') {
+          return jsonResponse({ account: { id: 'acc-snap', revision: 1 } });
+        }
         if (url.includes('/extended-bookings/query')) {
           return jsonResponse({ extendedBookings: [] });
         }
         if (url.endsWith('/adjust-points')) {
-          return jsonResponse({ account: { id: 'acc-snap', points: { balance: 220 } } });
+          return jsonResponse({ account: { id: 'acc-snap', revision: 2, points: { balance: 220 } } });
         }
         if (url.includes('/pricing-plans/v2/orders/query')) {
           return jsonResponse({
@@ -887,17 +897,17 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-snap-err', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            accounts: [{ id: 'acc-snap-err', contactId: 'c-snap-err', points: { balance: 180, totalEarned: 180 } }],
+            loyaltyAccounts: [{ id: 'acc-snap-err', contactId: 'c-snap-err', points: { balance: 180, earned: 180 } }],
           });
         }
-        if (url.endsWith('/transactions/query')) {
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({
-            transactions: [
+            loyaltyTransactions: [
               {
                 id: 'tx-h-err',
-                type: 'ADJUST',
+                transactionType: 'ADJUST',
                 amount: -60,
                 description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-28', 'h-err-1'),
                 createdDate: expiredAt,
@@ -1172,44 +1182,49 @@ describe('lib/wix/loyalty-settlement', () => {
   }
 
   function mockSettlementFetch(options: {
-    existingAccount?: { id: string; balance: number; totalEarned?: number } | null;
+    existingAccount?: { id: string; balance: number; totalEarned?: number; revision?: number } | null;
     transactions?: Array<Record<string, unknown>>;
     extendedBookings?: unknown[];
     planOrders?: unknown[];
     onAdjust?: (body: Record<string, unknown>) => void;
+    onEarn?: (body: Record<string, unknown>) => void;
     onCreate?: (body: Record<string, unknown>) => void;
   }) {
     stubManagedAppEnv();
     let balance = options.existingAccount?.balance ?? 0;
+    let revision = options.existingAccount?.revision ?? 1;
     const accId = options.existingAccount?.id ?? 'acc-created-1';
 
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-settle', expires_in: 3600 });
-        if (url.endsWith('/loyalty/v2/accounts/query')) {
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            accounts: options.existingAccount
+            loyaltyAccounts: options.existingAccount
               ? [
                   {
                     id: options.existingAccount.id,
                     contactId: 'contact-pilot-1',
+                    revision,
                     points: {
                       balance: options.existingAccount.balance,
-                      totalEarned: options.existingAccount.totalEarned ?? options.existingAccount.balance,
+                      earned: options.existingAccount.totalEarned ?? options.existingAccount.balance,
                     },
                   },
                 ]
               : [],
           });
         }
-        if (url.endsWith('/loyalty/v2/accounts')) {
+        if (url.endsWith('/loyalty-accounts/v1/accounts')) {
           const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
           options.onCreate?.(body);
-          return jsonResponse({ account: { id: accId, contactId: body.contactId, points: { balance: 0, totalEarned: 0 } } });
+          return jsonResponse({
+            account: { id: accId, contactId: body.contactId, revision: 1, points: { balance: 0, earned: 0 } },
+          });
         }
-        if (url.endsWith('/transactions/query')) {
-          return jsonResponse({ transactions: options.transactions ?? [] });
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: options.transactions ?? [] });
         }
         if (url.includes('/extended-bookings/query')) {
           return jsonResponse({ extendedBookings: options.extendedBookings ?? [] });
@@ -1217,11 +1232,19 @@ describe('lib/wix/loyalty-settlement', () => {
         if (url.includes('/pricing-plans/v2/orders/query')) {
           return jsonResponse({ orders: options.planOrders ?? [] });
         }
+        if (url.endsWith('/earn-points')) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          options.onEarn?.(body);
+          balance = Math.max(0, balance + Number(body.amount));
+          revision += 1;
+          return jsonResponse({ account: { id: accId, revision, points: { balance } } });
+        }
         if (url.endsWith('/adjust-points')) {
           const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
           options.onAdjust?.(body);
           balance = Math.max(0, balance + Number(body.amount));
-          return jsonResponse({ account: { id: accId, points: { balance } } });
+          revision += 1;
+          return jsonResponse({ account: { id: accId, revision, points: { balance } } });
         }
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -1230,12 +1253,12 @@ describe('lib/wix/loyalty-settlement', () => {
 
   it('creates missing loyalty account and awards 1× Cadet Flight Credits with idempotent earn:<orderId>', async () => {
     const createCalls: Array<Record<string, unknown>> = [];
-    const adjustCalls: Array<Record<string, unknown>> = [];
+    const earnCalls: Array<Record<string, unknown>> = [];
 
     mockSettlementFetch({
       existingAccount: null,
       onCreate: (b) => createCalls.push(b),
-      onAdjust: (b) => adjustCalls.push(b),
+      onEarn: (b) => earnCalls.push(b),
     });
 
     const result = await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-cadet-1' }), { now: NOW });
@@ -1246,10 +1269,11 @@ describe('lib/wix/loyalty-settlement', () => {
       accountId: 'acc-created-1',
     });
     expect(createCalls).toEqual([{ contactId: 'contact-pilot-1' }]);
-    expect(adjustCalls).toEqual([
+    expect(earnCalls).toEqual([
       {
         amount: 60,
         description: 'Crew Club flight earn (pkg-captain-60) [order:ord-cadet-1]',
+        appId: MANAGED_APP_ENV.WIX_CLIENT_ID,
         idempotencyKey: 'earn:ord-cadet-1',
       },
     ]);
@@ -1260,8 +1284,8 @@ describe('lib/wix/loyalty-settlement', () => {
     mockSettlementFetch({
       existingAccount: { id: 'acc-fo', balance: 100 },
       transactions: [
-        { id: 'e1', type: 'EARN', amount: 60, description: 'Old 1', createdDate: '2026-04-01T10:00:00Z' },
-        { id: 'e2', type: 'EARN', amount: 60, description: 'Old 2', createdDate: '2026-06-01T10:00:00Z' },
+        { id: 'e1', transactionType: 'EARN', amount: 60, description: 'Old 1', createdDate: '2026-04-01T10:00:00Z' },
+        { id: 'e2', transactionType: 'EARN', amount: 60, description: 'Old 2', createdDate: '2026-06-01T10:00:00Z' },
       ],
     });
     expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-fo' }), { now: NOW })).toEqual({
@@ -1291,7 +1315,7 @@ describe('lib/wix/loyalty-settlement', () => {
       existingAccount: { id: 'acc-curr', balance: 200 },
       planOrders: [{ status: 'ACTIVE', planName: 'Flight Foundations 5x60', planPrice: 2750 }],
       transactions: [
-        { id: 'e-recent', type: 'EARN', amount: 60, description: 'Prior [order:ord-prev]', createdDate: '2026-10-20T10:00:00Z' },
+        { id: 'e-recent', transactionType: 'EARN', amount: 60, description: 'Prior [order:ord-prev]', createdDate: '2026-10-20T10:00:00Z' },
       ],
     });
     expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-curr' }), { now: NOW })).toEqual({
@@ -1306,7 +1330,7 @@ describe('lib/wix/loyalty-settlement', () => {
     mockSettlementFetch({
       existingAccount: { id: 'acc-rep', balance: 60 },
       transactions: [
-        { id: 'e-self', type: 'EARN', amount: 60, description: 'Crew Club flight earn (pkg-captain-60) [order:ord-replay]', createdDate: '2026-11-15T11:55:00Z' },
+        { id: 'e-self', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn (pkg-captain-60) [order:ord-replay]', createdDate: '2026-11-15T11:55:00Z' },
       ],
     });
     expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-replay' }), { now: NOW })).toMatchObject({
@@ -1480,7 +1504,7 @@ describe('lib/wix/loyalty-settlement', () => {
       {
         amount: 150,
         description: 'Crew Club order reversal restore [restore:ord-rev-1]',
-        idempotencyKey: 'restore:ord-rev-1',
+        revision: 1,
       },
     ]);
 
@@ -1492,7 +1516,7 @@ describe('lib/wix/loyalty-settlement', () => {
       transactions: [
         {
           id: 'tx-earn-1',
-          type: 'EARN',
+          transactionType: 'EARN',
           amount: 120,
           description: 'Crew Club flight earn (pkg-captain-60) [order:ord-rev-2]',
           createdDate: '2026-11-10T10:00:00Z',
@@ -1509,7 +1533,7 @@ describe('lib/wix/loyalty-settlement', () => {
       {
         amount: -40,
         description: 'Crew Club order reversal revoke [revoke:ord-rev-2]',
-        idempotencyKey: 'revoke:ord-rev-2',
+        revision: 1,
       },
     ]);
 
@@ -1519,9 +1543,9 @@ describe('lib/wix/loyalty-settlement', () => {
     mockSettlementFetch({
       existingAccount: { id: 'acc-dup', balance: 300 },
       transactions: [
-        { id: 't1', type: 'EARN', amount: 60, description: 'Earn [order:ord-dup]', createdDate: '2026-11-10T10:00:00Z' },
-        { id: 't2', type: 'ADJUST', amount: 150, description: 'Restore [restore:ord-dup]', createdDate: '2026-11-11T10:00:00Z' },
-        { id: 't3', type: 'ADJUST', amount: -60, description: 'Revoke [revoke:ord-dup]', createdDate: '2026-11-11T10:00:00Z' },
+        { id: 't1', transactionType: 'EARN', amount: 60, description: 'Earn [order:ord-dup]', createdDate: '2026-11-10T10:00:00Z' },
+        { id: 't2', transactionType: 'ADJUST', amount: 150, description: 'Restore [restore:ord-dup]', createdDate: '2026-11-11T10:00:00Z' },
+        { id: 't3', transactionType: 'ADJUST', amount: -60, description: 'Revoke [revoke:ord-dup]', createdDate: '2026-11-11T10:00:00Z' },
       ],
       onAdjust: (b) => dupCalls.push(b),
     });
