@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.54.1](https://github.com/hatan4ik/simdream-website/compare/v1.54.0...v1.54.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **loyalty:** migrate Wix Loyalty REST calls to live V1 endpoints and schemas ([#514](https://github.com/hatan4ik/simdream-website/issues/514)) ([95f1b19](https://github.com/hatan4ik/simdream-website/commit/95f1b1950b20f1a27c95a1820c6596863a0b9ac5))
+
 ## [1.54.0](https://github.com/hatan4ik/simdream-website/compare/v1.53.0...v1.54.0) (2026-12-07)
 
 
