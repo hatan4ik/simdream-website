@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.58.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.0) — 2026-12-08
+
+#### Features
+
+- **loyalty:** Option 1 Flight Points economy, Crew Club guide table & psychology docs (#526) (0dae94a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.0).
+
 ### [v1.57.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.57.0) — 2026-12-08
 
 #### Features
