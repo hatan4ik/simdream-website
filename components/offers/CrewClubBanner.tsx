@@ -22,7 +22,7 @@ export function CrewClubBanner({ language }: CrewClubBannerProps) {
       id="crew-club"
       aria-labelledby="offers-crew-club-title"
       data-offers-crew-club
-      className="scroll-mt-28 rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8"
+      className="scroll-mt-28 rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8 sd-panel-lift"
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-3 max-w-2xl">

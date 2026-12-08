@@ -89,22 +89,22 @@ export default function SubscriptionsPage() {
 
         {/* Quick Stats Ribbon (4 metric pills) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 pt-4 max-w-4xl mx-auto">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1">
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1 sd-card-lift">
             <CreditCard className="w-5 h-5 text-sky-400 mx-auto mb-1" />
             <p className="text-sm font-bold text-white">{pageCopy.stats.paymentValue}</p>
             <p className="text-xs text-slate-400">{pageCopy.stats.paymentLabel}</p>
           </div>
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1">
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1 sd-card-lift">
             <Calendar className="w-5 h-5 text-orange-400 mx-auto mb-1" />
             <p className="text-sm font-bold text-white">{pageCopy.stats.paceValue}</p>
             <p className="text-xs text-slate-400">{pageCopy.stats.paceLabel}</p>
           </div>
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1">
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1 sd-card-lift">
             <ShieldCheck className="w-5 h-5 text-sky-400 mx-auto mb-1" />
             <p className="text-sm font-bold text-white">{pageCopy.stats.mentorshipValue}</p>
             <p className="text-xs text-slate-400">{pageCopy.stats.mentorshipLabel}</p>
           </div>
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1">
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1 sd-card-lift">
             <TrendingUp className="w-5 h-5 text-emerald-400 mx-auto mb-1" />
             <p className="text-sm font-bold text-white">{pageCopy.stats.savingsValue}</p>
             <p className="text-xs text-slate-400">{pageCopy.stats.savingsLabel}</p>
@@ -132,7 +132,7 @@ export default function SubscriptionsPage() {
             return (
               <Card
                 key={idx}
-                className="p-6 flex flex-col justify-between border-slate-800/80 bg-gradient-to-b from-slate-900/60 to-slate-950"
+                className="p-6 flex flex-col justify-between border-slate-800/80 bg-gradient-to-b from-slate-900/60 to-slate-950 sd-card-lift"
               >
                 <div className="space-y-3">
                   <div className="h-10 w-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
@@ -209,7 +209,7 @@ export default function SubscriptionsPage() {
               <Card
                 key={pass.id}
                 borderAccent={isRecommended ? 'sky' : 'none'}
-                className={`flex flex-col gap-6 relative ${
+                className={`flex flex-col gap-6 relative sd-card-lift ${
                   isRecommended
                     ? 'ring-1 ring-sky-500/50 bg-gradient-to-b from-sky-950/20 via-slate-950 to-slate-950'
                     : 'bg-slate-950'
@@ -224,7 +224,7 @@ export default function SubscriptionsPage() {
                         {pass.sessions} × {pass.sessionMinutes} {pageCopy.minutesLabel}
                       </Badge>
                       {isRecommended && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
                           <Sparkles className="w-3 h-3" />
                           {pageCopy.recommendedBadge}
                         </span>
@@ -301,7 +301,7 @@ export default function SubscriptionsPage() {
 
                 {/* Action CTA */}
                 <div className="mt-auto pt-4 space-y-3">
-                  <p className="text-[11px] leading-relaxed text-slate-400">
+                  <p className="text-xs leading-relaxed text-slate-400">
                     {sectionCopy.educationalDisclosure}
                   </p>
                   <Button
@@ -325,7 +325,7 @@ export default function SubscriptionsPage() {
                   </Button>
                   <Link
                     href={localHref(`/contact?subject=subscription&plan=${pass.id}`)}
-                    className="text-[11px] text-slate-400 hover:text-sky-400 text-center block pt-1 underline"
+                    className="text-xs text-slate-400 hover:text-sky-400 text-center block pt-1 underline"
                   >
                     <span>{sectionCopy.consultDispatch}</span>
                   </Link>
@@ -349,7 +349,7 @@ export default function SubscriptionsPage() {
           {pageCopy.stages.map((stage, idx) => (
             <div
               key={idx}
-              className="relative rounded-2xl border border-slate-800 bg-slate-900/50 p-5 flex flex-col justify-between space-y-3 hover:border-slate-700 transition-colors"
+              className="relative rounded-2xl border border-slate-800 bg-slate-900/50 p-5 flex flex-col justify-between space-y-3 hover:border-slate-700 sd-card-lift"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-mono font-bold tracking-wider text-sky-400 uppercase">
@@ -451,7 +451,7 @@ export default function SubscriptionsPage() {
       </section>
 
       {/* 7. BOTTOM CONVERSION CTA BANNER */}
-      <section className="rounded-3xl border border-sky-500/30 bg-gradient-to-br from-sky-950/40 via-slate-900 to-slate-950 p-8 sm:p-12 text-center space-y-6 shadow-2xl">
+      <section className="rounded-3xl border border-sky-500/30 bg-gradient-to-br from-sky-950/40 via-slate-900 to-slate-950 p-8 sm:p-12 text-center space-y-6 shadow-2xl sd-panel-lift">
         <div className="max-w-2xl mx-auto space-y-3">
           <Badge variant="sky">{pageCopy.bottomCtaBadge}</Badge>
           <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">

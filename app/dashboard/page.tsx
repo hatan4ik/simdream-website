@@ -206,7 +206,7 @@ export default function DashboardPage() {
   const renderBooking = (booking: Booking) => (
     <article
       key={booking.id}
-      className="p-5 rounded-xl border border-slate-800 bg-slate-900/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      className="p-5 rounded-xl border border-slate-800 bg-slate-900/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sd-card-lift"
     >
       <div className="space-y-2 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
@@ -235,7 +235,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div className="rounded-2xl border border-slate-800 bg-gradient-to-r from-sky-950/40 via-slate-900 to-slate-900 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-slate-800 bg-gradient-to-r from-sky-950/40 via-slate-900 to-slate-900 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sd-panel-lift">
         <div>
           <span className="text-xs font-mono text-sky-400 uppercase font-semibold">{copy.secureBadge}</span>
           <h1 className="text-2xl font-black text-white mt-1">{copy.welcomeBack.replace('{name}', () => user.fullName || copy.defaultPilotName)}</h1>
@@ -253,15 +253,15 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Card className="p-4 space-y-1">
-          <span className="text-[10px] font-mono text-slate-400 uppercase">{copy.stats.upcomingLabel}</span>
-          <p className="text-2xl font-black text-sky-400 font-mono">{upcomingBookings.length}</p>
-          <p className="text-[10px] text-slate-400">{copy.stats.upcomingHint}</p>
+        <Card className="p-4 space-y-1 sd-card-lift">
+          <span className="text-xs font-semibold text-slate-400 uppercase">{copy.stats.upcomingLabel}</span>
+          <p className="text-2xl font-black text-sky-400 font-mono tabular-nums">{upcomingBookings.length}</p>
+          <p className="text-xs leading-relaxed text-slate-400">{copy.stats.upcomingHint}</p>
         </Card>
-        <Card className="p-4 space-y-1">
-          <span className="text-[10px] font-mono text-slate-400 uppercase">{copy.stats.recordsLabel}</span>
-          <p className="text-2xl font-black text-white font-mono">{bookings.length}</p>
-          <p className="text-[10px] text-slate-400">{copy.stats.recordsHint}</p>
+        <Card className="p-4 space-y-1 sd-card-lift">
+          <span className="text-xs font-semibold text-slate-400 uppercase">{copy.stats.recordsLabel}</span>
+          <p className="text-2xl font-black text-white font-mono tabular-nums">{bookings.length}</p>
+          <p className="text-xs leading-relaxed text-slate-400">{copy.stats.recordsHint}</p>
         </Card>
       </div>
 

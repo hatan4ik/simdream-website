@@ -118,24 +118,25 @@ export default function ExperiencesPage() {
               glow={pkg.featured}
               borderAccent={pkg.featured ? 'sky' : 'none'}
               // backdrop-blur-none: this page stacks ~30 cards; software-rendered WebKit cannot repaint that many blurs.
-              className="flex flex-col justify-between relative overflow-hidden backdrop-blur-none"
+              className="flex flex-col justify-between relative overflow-hidden backdrop-blur-none sd-card-lift"
             >
-              {pkg.badge && (
-                <div className="absolute top-4 right-4 rtl:right-auto rtl:left-4">
-                  <Badge variant={pkg.featured ? 'sky' : 'slate'}>{pkg.badge}</Badge>
-                </div>
-              )}
-
               <div className="space-y-5">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs font-mono text-sky-400">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span>{pkg.durationMinutes} {t.experiences.minutesTime}</span>
+                <div className="space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-sky-400 pt-0.5">
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
+                      <span>{pkg.durationMinutes} {t.experiences.minutesTime}</span>
+                    </div>
+                    {pkg.badge && (
+                      <Badge variant={pkg.featured ? 'sky' : 'slate'} className="shrink-0">
+                        {pkg.badge}
+                      </Badge>
+                    )}
                   </div>
                   <h2 className="text-2xl font-bold text-white">{pkg.title}</h2>
                 </div>
 
-                <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">{pkg.description}</p>
+                <p className="text-slate-400 text-sm leading-relaxed">{pkg.description}</p>
 
                 {/* Price */}
                 <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80">
@@ -146,7 +147,7 @@ export default function ExperiencesPage() {
                     </div>
                     <span className="text-xs font-mono text-slate-400">{t.experiences.approxUsd} ${pkg.priceUsd} USD</span>
                   </div>
-                  <div className="flex items-center gap-4 mt-2 text-[11px] text-slate-400">
+                  <div className="flex items-center gap-4 mt-2 text-xs text-slate-400">
                     <span className="flex items-center gap-1">
                       <Users className="w-3.5 h-3.5 text-sky-400" />
                       <span>{pkg.guestSeats} {t.experiences.jumpseatGuests}</span>
@@ -224,7 +225,7 @@ export default function ExperiencesPage() {
               <Card
                 key={pass.id}
                 borderAccent={pass.sessions === 10 ? 'sky' : 'none'}
-                className="flex flex-col gap-6 backdrop-blur-none"
+                className="flex flex-col gap-6 backdrop-blur-none sd-card-lift"
                 data-subscription-pass={pass.id}
               >
                 <div className="space-y-3">
@@ -310,7 +311,7 @@ export default function ExperiencesPage() {
                   </Button>
                   <Link
                     href={localHref(`/contact?subject=subscription&plan=${pass.id}`)}
-                    className="text-[11px] text-slate-400 hover:text-sky-400 text-center block pt-1 underline"
+                    className="text-xs text-slate-400 hover:text-sky-400 text-center block pt-1 underline"
                   >
                     <span>{subscriptionCopy.consultDispatch}</span>
                   </Link>
@@ -322,7 +323,7 @@ export default function ExperiencesPage() {
       )}
 
       {/* 3. Professional Pilot Assessment Bridge Banner */}
-      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/40 via-slate-900 to-slate-950 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
+      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/40 via-slate-900 to-slate-950 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl sd-panel-lift">
         <div className="space-y-2 text-center md:text-left rtl:md:text-right">
           <Badge variant="amber">{t.experiences.proBridgeBadge}</Badge>
           <h3 className="text-xl sm:text-2xl font-bold text-white">
@@ -344,7 +345,7 @@ export default function ExperiencesPage() {
       </div>
 
       {/* 4. B2B / Corporate Aviation Workshops Dedicated Bridge Card */}
-      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/40 via-slate-900 to-amber-950/40 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
+      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/40 via-slate-900 to-amber-950/40 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl sd-panel-lift">
         <div className="space-y-2 text-center md:text-left rtl:md:text-right">
           <Badge variant="amber">{t.experiences.b2bBadge}</Badge>
           <h3 className="text-xl sm:text-2xl font-bold text-white">
@@ -366,7 +367,7 @@ export default function ExperiencesPage() {
       </div>
 
       {/* 5. Gift Voucher Teaser Banner */}
-      <div className="rounded-2xl border border-sky-500/30 bg-gradient-to-r from-sky-950/60 via-slate-900 to-sky-950/60 p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-glow">
+      <div className="rounded-2xl border border-sky-500/30 bg-gradient-to-r from-sky-950/60 via-slate-900 to-sky-950/60 p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-glow sd-panel-lift">
         <div className="space-y-2 text-center md:text-left rtl:md:text-right">
           <div className="inline-flex items-center gap-2 text-xs font-mono text-sky-400 font-bold uppercase">
             <Gift className="w-4 h-4" />

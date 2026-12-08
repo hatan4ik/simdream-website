@@ -22,7 +22,7 @@ interface OfferCardProps {
 
 function OfferCard({ icon: Icon, title, badge, body, href, cta, id }: OfferCardProps) {
   return (
-    <article className="flex flex-col justify-between gap-5 rounded-2xl border border-slate-800 bg-slate-900/60 p-6" data-offer-card={id}>
+    <article className="flex flex-col justify-between gap-5 rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sd-card-lift" data-offer-card={id}>
       <div className="space-y-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/20 bg-sky-500/10 text-sky-400">
           <Icon className="h-5 w-5" aria-hidden="true" />

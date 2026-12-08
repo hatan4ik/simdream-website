@@ -60,7 +60,7 @@ export function FearOfFlyingView() {
           {copy.reassurance.map((item) => (
             <li
               key={item}
-              className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5 text-xs sm:text-sm text-slate-200 font-semibold leading-tight"
+              className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5 text-xs sm:text-sm text-slate-200 font-semibold leading-tight sd-card-lift"
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{item}</span>
@@ -93,7 +93,7 @@ export function FearOfFlyingView() {
             const Icon = STEP_ICONS[index] ?? ShieldCheck;
             return (
               <li key={step.title}>
-                <Card className="h-full p-5 sm:p-6 space-y-3">
+                <Card className="h-full p-5 sm:p-6 space-y-3 sd-card-lift">
                   <div className="flex items-center gap-3">
                     <span className="w-9 h-9 rounded-full bg-sky-500/15 border border-sky-500/40 text-sky-300 font-mono font-bold flex items-center justify-center text-sm">
                       {index + 1}
@@ -112,7 +112,7 @@ export function FearOfFlyingView() {
       {/* 3. THE ONE PACKAGE: catalogue-authoritative price, duration and inclusions */}
       {pkg && (
         <section className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
-          <Card className="lg:col-span-3 p-6 sm:p-8 space-y-5">
+          <Card className="lg:col-span-3 p-6 sm:p-8 space-y-5 sd-card-lift">
             <div className="space-y-2">
               <h2 className="text-2xl sm:text-3xl font-bold text-white">{pkg.title}</h2>
               <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{pkg.description}</p>
@@ -128,7 +128,7 @@ export function FearOfFlyingView() {
             </ul>
           </Card>
 
-          <Card className="lg:col-span-2 p-6 sm:p-8 space-y-5 border-sky-500/30">
+          <Card className="lg:col-span-2 p-6 sm:p-8 space-y-5 border-sky-500/30 sd-card-lift">
             <div className="flex items-baseline gap-2">
               <span className="text-4xl font-black text-white" dir="ltr">
                 {formatCurrency(pkg.priceIls)}
@@ -159,18 +159,18 @@ export function FearOfFlyingView() {
 
       {/* 4. WHO GUIDES YOU + HONEST SCOPE */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card className="p-6 sm:p-8 space-y-3">
+        <Card className="p-6 sm:p-8 space-y-3 sd-card-lift">
           <h2 className="text-xl sm:text-2xl font-bold text-white">{copy.guideTitle}</h2>
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{copy.guideDesc}</p>
         </Card>
-        <Card className="p-6 sm:p-8 space-y-3 border-slate-700">
+        <Card className="p-6 sm:p-8 space-y-3 border-slate-700 sd-card-lift">
           <ShieldCheck className="w-5 h-5 text-emerald-400" aria-hidden="true" />
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{copy.honesty}</p>
         </Card>
       </section>
 
       {/* 5. FINAL CTA */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
         <div className="space-y-1 text-center md:text-left rtl:md:text-right">
           <h2 className="text-xl sm:text-2xl font-bold text-white">{copy.finalTitle}</h2>
           <p className="text-slate-400 text-sm">{copy.finalDesc}</p>

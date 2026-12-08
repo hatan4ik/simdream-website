@@ -45,7 +45,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
           {copy.earnExamples.map((item) => (
             <article
               key={item.durationLabel}
-              className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3"
+              className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3 sd-card-lift"
               data-crew-earn-card
             >
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -74,7 +74,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
           ))}
         </div>
 
-        <div className="rounded-3xl border border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-6 sm:p-8">
+        <div className="rounded-3xl border border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-6 sm:p-8 sd-panel-lift">
           <div className="grid gap-5 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-8">
             <p
               aria-hidden="true"
@@ -117,7 +117,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
               <article
                 key={pathItem.id}
                 data-crew-redeem-path={pathItem.id}
-                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 flex flex-col gap-4"
+                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 flex flex-col gap-4 sd-card-lift"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/20 bg-sky-500/10 text-sky-400">
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -153,39 +153,44 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
           <div className="border-b border-slate-800 px-5 py-4">
             <h3 className="text-base sm:text-lg font-bold text-white">{copy.upgradesTableTitle}</h3>
           </div>
-          <div className="overflow-x-auto">
+          <div
+            className="overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            tabIndex={0}
+            role="region"
+            aria-label={copy.upgradesTableTitle}
+          >
             <table className="w-full text-start text-sm">
               <thead>
                 <tr className="border-b border-slate-800 bg-slate-950/60 text-xs uppercase tracking-wider text-slate-400">
-                  <th scope="col" className="px-5 py-3 text-start font-semibold">
+                  <th scope="col" className="px-4 sm:px-5 py-3.5 text-start font-semibold">
                     {copy.upgradesColReward}
                   </th>
-                  <th scope="col" className="px-5 py-3 text-start font-semibold">
+                  <th scope="col" className="px-4 sm:px-5 py-3.5 text-start font-semibold whitespace-nowrap">
                     {copy.upgradesColCredits}
                   </th>
-                  <th scope="col" className="px-5 py-3 text-start font-semibold">
+                  <th scope="col" className="px-4 sm:px-5 py-3.5 text-start font-semibold whitespace-nowrap">
                     {copy.upgradesColValue}
                   </th>
-                  <th scope="col" className="px-5 py-3 text-start font-semibold">
+                  <th scope="col" className="px-4 sm:px-5 py-3.5 text-start font-semibold">
                     {copy.upgradesColWindow}
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800">
+              <tbody className="divide-y divide-slate-800 text-sm">
                 {copy.upgrades.map((upgradeCopy) => {
                   const spec = OFFPEAK_UPGRADES.find((item) => item.id === upgradeCopy.id) ?? OFFPEAK_UPGRADES[0];
                   return (
                     <tr key={upgradeCopy.id} data-crew-upgrade={upgradeCopy.id}>
-                      <td className="px-5 py-4 font-semibold text-white">
+                      <td className="px-4 sm:px-5 py-3.5 sm:py-4 font-semibold text-white">
                         <BidiText text={upgradeCopy.title} />
                       </td>
-                      <td className="px-5 py-4 font-bold text-sky-400 tabular-nums">
+                      <td className="px-4 sm:px-5 py-3.5 sm:py-4 font-bold text-sky-400 tabular-nums whitespace-nowrap">
                         <bdi dir="ltr">₪{spec.creditsCostIls}</bdi>
                       </td>
-                      <td className="px-5 py-4 text-slate-300 tabular-nums">
+                      <td className="px-4 sm:px-5 py-3.5 sm:py-4 text-slate-300 tabular-nums whitespace-nowrap">
                         <bdi dir="ltr">{upgradeCopy.valueLabel}</bdi>
                       </td>
-                      <td className="px-5 py-4 text-slate-300">
+                      <td className="px-4 sm:px-5 py-3.5 sm:py-4 text-slate-300">
                         <BidiText text={upgradeCopy.windowLabel} />
                       </td>
                     </tr>
@@ -210,7 +215,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
         </div>
 
         <div className="grid gap-5 md:grid-cols-2">
-          <article className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-3">
+          <article className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-3 sd-card-lift">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/20 bg-sky-500/10 text-sky-400">
               <Ticket className="h-5 w-5" aria-hidden="true" />
             </div>
@@ -223,7 +228,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
             </p>
           </article>
 
-          <article className="rounded-2xl border border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-6 space-y-3">
+          <article className="rounded-2xl border border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-6 space-y-3 sd-card-lift">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-500">
               <Gift className="h-5 w-5" aria-hidden="true" />
             </div>
@@ -241,7 +246,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
           <BidiText text={copy.wingmanCapNote} />
         </p>
 
-        <div className="rounded-2xl border border-sky-500/20 bg-slate-900/60 p-6 flex items-start gap-4">
+        <div className="rounded-2xl border border-sky-500/20 bg-slate-900/60 p-6 flex items-start gap-4 sd-panel-lift">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-500/20 bg-sky-500/10 text-sky-400">
             <Users className="h-5 w-5" aria-hidden="true" />
           </div>

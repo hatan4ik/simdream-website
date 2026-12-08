@@ -67,7 +67,7 @@ export function WorldRoutesSection() {
       </div>
 
       {/* Captain's introduction */}
-      <figure className="mx-auto max-w-3xl rounded-2xl border border-orange-500/30 bg-slate-900/60 p-5 sm:p-6 flex gap-4 items-start">
+      <figure className="mx-auto max-w-3xl rounded-2xl border border-orange-500/30 bg-slate-900/60 p-5 sm:p-6 flex gap-4 items-start sd-panel-lift">
         <div className="shrink-0 flex h-11 w-11 items-center justify-center rounded-full border border-orange-500/40 bg-orange-500/10 text-orange-500">
           <Plane className="h-5 w-5" aria-hidden="true" />
         </div>
@@ -81,8 +81,8 @@ export function WorldRoutesSection() {
           { value: String(airportCount), label: copy.statsAirports },
           { value: '24,000+', label: copy.statsWorldwide },
         ].map((stat) => (
-          <div key={stat.label} className="rounded-xl border border-slate-800 bg-slate-900/60 px-2 py-3 sm:py-4">
-            <dt className="order-2 text-[11px] sm:text-xs uppercase tracking-wider text-slate-400 leading-tight">{stat.label}</dt>
+          <div key={stat.label} className="rounded-xl border border-slate-800 bg-slate-900/60 px-2 py-3 sm:py-4 sd-card-lift">
+            <dt className="order-2 text-xs uppercase tracking-wider text-slate-400 leading-tight">{stat.label}</dt>
             <dd className="text-xl sm:text-3xl font-black text-sky-400 font-mono" dir="ltr">
               {stat.value}
             </dd>
@@ -116,7 +116,7 @@ export function WorldRoutesSection() {
       </div>
 
       {/* Visual Explainer: Included Routes vs. Extended Missions */}
-      <div className="max-w-4xl mx-auto rounded-2xl border border-sky-500/20 bg-gradient-to-b from-sky-950/20 via-slate-900/60 to-slate-950/80 p-5 sm:p-6 space-y-4">
+      <div className="max-w-4xl mx-auto rounded-2xl border border-sky-500/20 bg-gradient-to-b from-sky-950/20 via-slate-900/60 to-slate-950/80 p-5 sm:p-6 space-y-4 sd-panel-lift">
         <div className="text-center space-y-1">
           <h3 className="text-base sm:text-lg font-bold text-white flex items-center justify-center gap-2">
             <Compass className="w-4 h-4 text-sky-400" />
@@ -178,7 +178,7 @@ export function WorldRoutesSection() {
                 borderAccent={addon ? 'sky' : 'none'}
                 // No backdrop blur: with 22 cards on a 7,000px section, WebKit without a GPU
                 // (the CI runner) rasterises each blur per repaint, stalls, and crashes.
-                className="h-full flex flex-col gap-5 backdrop-blur-none"
+                className="h-full flex flex-col gap-5 backdrop-blur-none sd-card-lift"
                 data-world-route={route.id}
                 data-route-status={addon ? 'bookable' : 'on_request'}
               >
@@ -211,14 +211,14 @@ export function WorldRoutesSection() {
                       <li key={airport.icao} className="flex gap-3 items-start">
                         <span
                           dir="ltr"
-                          className="shrink-0 mt-0.5 inline-flex items-center rounded-md border border-slate-700 bg-slate-950/70 px-1.5 py-0.5 font-mono text-[11px] font-bold text-sky-300 tracking-wider"
+                          className="shrink-0 mt-0.5 inline-flex items-center rounded-md border border-slate-700 bg-slate-950/70 px-1.5 py-0.5 font-mono text-xs font-bold text-sky-300 tracking-wider"
                         >
                           {airport.icao}
                         </span>
                         <div className="min-w-0">
                           <div className="text-sm font-semibold text-slate-100 leading-snug">
                             {airportText.name}{' '}
-                            <span className="font-mono text-[11px] text-slate-400" dir="ltr">
+                            <span className="font-mono text-xs text-slate-400" dir="ltr">
                               {airport.iata}
                             </span>
                           </div>
@@ -250,7 +250,7 @@ export function WorldRoutesSection() {
 
                 {/* Captain's note */}
                 <figure className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 space-y-2">
-                  <figcaption className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-orange-500">
+                  <figcaption className="flex items-center gap-2 text-xs uppercase tracking-wider text-orange-500">
                     <Quote className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{copy.pilotNoteLabel}</span>
                   </figcaption>
@@ -327,7 +327,7 @@ export function WorldRoutesSection() {
             const Icon = ICONS[adventure.icon];
             return (
               <li key={adventure.id} className="min-w-0">
-                <Card borderAccent="amber" className="h-full flex flex-col gap-4 backdrop-blur-none" data-adventure={adventure.id}>
+                <Card borderAccent="amber" className="h-full flex flex-col gap-4 backdrop-blur-none sd-card-lift" data-adventure={adventure.id}>
                   <div className="flex items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400">
                       <Icon className="h-5 w-5" aria-hidden="true" />
@@ -355,7 +355,7 @@ export function WorldRoutesSection() {
                     </Link>
                     <Link
                       href={localHref(adventureInquiryHref(adventure.id))}
-                      className="text-[11px] text-slate-400 hover:text-amber-300 text-center block underline"
+                      className="text-xs text-slate-400 hover:text-amber-300 text-center block underline"
                     >
                       <span>{copy.askCaptainCta}</span>
                     </Link>

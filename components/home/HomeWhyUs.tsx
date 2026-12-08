@@ -104,14 +104,14 @@ export function HomeWhyUs() {
                   data-why-card
                   glow
                   borderAccent={pillar.accent}
-                  className="p-8 space-y-6 flex flex-col justify-between relative overflow-hidden"
+                  className="p-8 space-y-6 flex flex-col justify-between relative overflow-hidden sd-card-lift"
                 >
                   <div className="space-y-5">
                     <div className="flex items-center justify-between">
                       <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${pillar.colorClass}`}>
                         <Icon className="w-7 h-7" />
                       </div>
-                      <span className={`text-[11px] font-mono uppercase tracking-wider rtl:tracking-normal font-bold border px-3 py-1 rounded-full ${pillar.colorClass}`}>
+                      <span className={`text-xs uppercase tracking-wider rtl:tracking-normal font-bold border px-3 py-1 rounded-full ${pillar.colorClass}`}>
                         {pillar.badge}
                       </span>
                     </div>
@@ -145,23 +145,23 @@ export function HomeWhyUs() {
                   data-why-card
                   glow={false}
                   borderAccent={pillar.accent}
-                  className="p-6 space-y-4 flex flex-col justify-between bg-slate-900/50"
+                  className="p-6 space-y-4 flex flex-col justify-between bg-slate-900/50 sd-card-lift"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <div className={`w-12 h-12 rounded-xl border flex items-center justify-center ${pillar.colorClass}`}>
                         <Icon className="w-6 h-6" />
                       </div>
-                      <span className={`text-[10px] font-mono uppercase tracking-wider rtl:tracking-normal font-bold border px-2.5 py-1 rounded-full ${pillar.colorClass}`}>
+                      <span className={`text-xs uppercase tracking-wider rtl:tracking-normal font-bold border px-2.5 py-1 rounded-full ${pillar.colorClass}`}>
                         {pillar.badge}
                       </span>
                     </div>
                     <h3 className="text-xl font-bold text-white">{pillar.title}</h3>
-                    <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
+                    <p className="text-slate-400 text-sm leading-relaxed">
                       {pillar.desc}
                     </p>
                   </div>
-                  <ul className="text-xs sm:text-sm text-slate-300 leading-relaxed space-y-2 pt-3.5 border-t border-slate-800">
+                  <ul className="text-sm text-slate-300 leading-relaxed space-y-2 pt-3.5 border-t border-slate-800">
                     {pillar.points.map((point, pIdx) => (
                       <li key={pIdx} className="flex items-start gap-2">
                         <span className={`w-1.5 h-1.5 rounded-full ${pillar.dotColor} shrink-0 mt-1.5`} aria-hidden="true" />
@@ -179,7 +179,7 @@ export function HomeWhyUs() {
         <div className="text-center pt-2">
           <Link
             href={localHref('/pro')}
-            className="inline-flex items-center gap-2 text-xs font-mono text-slate-400 hover:text-sky-400 transition-colors"
+            className="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-sky-400 transition-colors"
           >
             <span>{wu.proTrainingSpecs}</span>
             <ChevronRight className={`w-3.5 h-3.5 ${isRTL ? 'rotate-180' : ''}`} />

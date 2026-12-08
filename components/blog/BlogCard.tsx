@@ -69,7 +69,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
     return (
       <article
         dir={isRTL ? 'rtl' : 'ltr'}
-        className="group relative rounded-3xl bg-slate-900/80 border border-slate-800 hover:border-sky-500/50 transition-all duration-300 overflow-hidden shadow-xl grid grid-cols-1 lg:grid-cols-12"
+        className="group relative rounded-3xl bg-slate-900/80 border border-slate-800 hover:border-sky-500/50 overflow-hidden shadow-xl grid grid-cols-1 lg:grid-cols-12 sd-panel-lift"
       >
         <div className="relative aspect-[16/9] lg:aspect-auto lg:col-span-7 overflow-hidden min-h-[260px]">
           <Image
@@ -131,7 +131,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
   return (
     <article
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="group relative rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-sky-500/40 transition-all duration-300 overflow-hidden flex flex-col h-full shadow-lg hover:shadow-sky-500/5"
+      className="group relative rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-sky-500/40 overflow-hidden flex flex-col h-full shadow-lg hover:shadow-sky-500/5 sd-card-lift"
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-950">
         <Image
@@ -143,7 +143,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
         />
         <div className={`absolute top-3 ${isRTL ? 'right-3' : 'left-3'}`}>
           <span
-            className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider border backdrop-blur-md shadow ${categoryMeta.badgeColor}`}
+            className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border backdrop-blur-md shadow ${categoryMeta.badgeColor}`}
           >
             {categoryLabel}
           </span>
@@ -172,7 +172,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
             </Link>
           </h3>
 
-          <p className="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed mb-4">
+          <p className="text-sm text-slate-300 line-clamp-2 leading-relaxed mb-4">
             {post.excerpt}
           </p>
         </div>

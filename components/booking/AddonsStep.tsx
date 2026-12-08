@@ -101,46 +101,46 @@ export function AddonsStep({
         })}
       </div>
 
-      <div className="sticky bottom-safe-area-3 z-30 p-3.5 sm:p-4 rounded-2xl border border-slate-800 bg-slate-950/95 backdrop-blur-md shadow-2xl flex flex-wrap justify-between items-center gap-3">
-        <Button variant="secondary" onClick={onBack}>
-          <ChevronLeft className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-          <span>{t.booking.back}</span>
-        </Button>
-
-        <div className="flex items-center gap-4">
-          <div className="text-right rtl:text-left">
-            <div className="text-[11px] font-mono text-slate-300 flex flex-wrap items-center justify-end gap-1.5">
-              <span className="text-sky-400 font-bold">
-                {totalDurationMinutes} {t.booking.minutesShort}
+      <div className="sticky bottom-safe-area-3 z-30 p-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 rounded-2xl border border-slate-800 bg-slate-950/95 backdrop-blur-md shadow-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center justify-between gap-2 sm:order-2 sm:ms-auto sm:flex-col sm:items-end sm:gap-0.5">
+          <div className="text-xs font-mono text-slate-300 flex flex-wrap items-center gap-1.5 sm:justify-end">
+            <span className="text-sky-400 font-bold tabular-nums">
+              {totalDurationMinutes} {t.booking.minutesShort}
+            </span>
+            {upgradePromo?.isPromoActive ? (
+              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+                {promoCopy.promoFooterBadge(upgradePromo.effectiveDurationMinutes, upgradePromo.discountPercent)}
               </span>
-              {upgradePromo?.isPromoActive ? (
-                <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold">
-                  {promoCopy.promoFooterBadge(upgradePromo.effectiveDurationMinutes, upgradePromo.discountPercent)}
-                </span>
-              ) : addonsDuration > 0 ? (
-                <span className="text-slate-400">
-                  ({formatBookingTemplate(t.booking.baseAndAddons, { base: baseDuration, addons: addonsDuration })})
-                </span>
-              ) : null}
-              {selectedSlot && (
-                <span className="text-slate-400" dir="ltr">
-                  {' '}• {selectedSlot.startTime}–{effectiveEndTime}
-                </span>
-              )}
-            </div>
-            <div className="flex items-baseline justify-end gap-2 font-mono">
-              {upgradePromo?.isPromoActive && upgradePromo.savingsIls > 0 && (
-                <span className="text-xs line-through text-slate-400">
-                  {formatCurrency(upgradePromo.strikeOutAnchorSubtotalIls)}
-                </span>
-              )}
-              <span className="text-sm sm:text-base font-black text-emerald-400">
-                {formatCurrency(subtotal)}
+            ) : addonsDuration > 0 ? (
+              <span className="text-slate-400">
+                ({formatBookingTemplate(t.booking.baseAndAddons, { base: baseDuration, addons: addonsDuration })})
               </span>
-            </div>
+            ) : null}
+            {selectedSlot && (
+              <span className="text-slate-400 tabular-nums" dir="ltr">
+                {' '}• {selectedSlot.startTime}–{effectiveEndTime}
+              </span>
+            )}
           </div>
+          <div className="flex items-baseline justify-end gap-2 font-mono tabular-nums shrink-0">
+            {upgradePromo?.isPromoActive && upgradePromo.savingsIls > 0 && (
+              <span className="text-xs line-through text-slate-400">
+                {formatCurrency(upgradePromo.strikeOutAnchorSubtotalIls)}
+              </span>
+            )}
+            <span className="text-sm sm:text-base font-black text-emerald-400">
+              {formatCurrency(subtotal)}
+            </span>
+          </div>
+        </div>
 
-          <Button size="lg" onClick={onContinue} className="font-bold">
+        <div className="flex items-center gap-2.5 sm:contents">
+          <Button variant="secondary" onClick={onBack} className="shrink-0 sm:order-1">
+            <ChevronLeft className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+            <span>{t.booking.back}</span>
+          </Button>
+
+          <Button size="lg" onClick={onContinue} className="flex-1 sm:flex-none sm:order-3">
             <span>{t.booking.continueToPilot}</span>
             <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
           </Button>

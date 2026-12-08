@@ -93,25 +93,25 @@ export function ProSessionsView() {
         <div className="pt-4 grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5 max-w-4xl mx-auto text-left rtl:text-right">
           <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
             <Compass className="w-4 h-4 text-sky-400 shrink-0" />
-            <span className="text-[11px] sm:text-xs font-mono text-slate-200 font-semibold leading-tight">
+            <span className="text-xs text-slate-200 font-semibold leading-tight">
               {copy.trustFMC}
             </span>
           </div>
           <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
             <Users className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="text-[11px] sm:text-xs font-mono text-slate-200 font-semibold leading-tight">
+            <span className="text-xs text-slate-200 font-semibold leading-tight">
               {copy.trustMentors}
             </span>
           </div>
           <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
             <Radio className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span className="text-[11px] sm:text-xs font-mono text-slate-200 font-semibold leading-tight">
+            <span className="text-xs text-slate-200 font-semibold leading-tight">
               {copy.trustIOS}
             </span>
           </div>
           <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
             <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0" />
-            <span className="text-[11px] sm:text-xs font-mono text-slate-200 font-semibold leading-tight">
+            <span className="text-xs text-slate-200 font-semibold leading-tight">
               {copy.trustZeroNoise}
             </span>
           </div>
@@ -131,7 +131,7 @@ export function ProSessionsView() {
         </div>
 
         {/* Screening Reality Callout Box */}
-        <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/30 via-slate-900/90 to-slate-950 p-6 sm:p-7 flex flex-col sm:flex-row items-start gap-4">
+        <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/30 via-slate-900/90 to-slate-950 p-6 sm:p-7 flex flex-col sm:flex-row items-start gap-4 sd-panel-lift">
           <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
             <ShieldCheck className="w-6 h-6" />
           </div>
@@ -154,7 +154,7 @@ export function ProSessionsView() {
                 key={idx}
                 glow
                 borderAccent="amber"
-                className="p-6 sm:p-7 space-y-3.5 flex flex-col justify-between"
+                className="p-6 sm:p-7 space-y-3.5 flex flex-col justify-between sd-card-lift"
               >
                 <div className="space-y-3">
                   <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -173,7 +173,7 @@ export function ProSessionsView() {
         </div>
 
         {/* Direct Booking Call-To-Action Banner */}
-        <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950 p-6 sm:p-8 text-center space-y-5 shadow-2xl">
+        <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950 p-6 sm:p-8 text-center space-y-5 shadow-2xl sd-panel-lift">
           <div className="max-w-2xl mx-auto space-y-1.5">
             <h3 className="text-xl sm:text-2xl font-black text-white">
               {copy.bookDirectTitle}
@@ -244,7 +244,7 @@ export function ProSessionsView() {
             return (
               <div
                 key={pkg.slug}
-                className={`rounded-2xl border p-6 flex flex-col justify-between space-y-5 transition-all ${
+                className={`rounded-2xl border p-6 flex flex-col justify-between space-y-5 sd-card-lift ${
                   isRecommended
                     ? 'border-amber-400/80 bg-gradient-to-b from-amber-500/15 via-slate-950/90 to-slate-950 shadow-glowAmber'
                     : 'border-slate-800 bg-slate-950/70'
@@ -257,7 +257,7 @@ export function ProSessionsView() {
                       <span>{pkg.duration}</span>
                     </div>
                     {isRecommended && (
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                      <span className="text-xs font-bold uppercase tracking-wider text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
                         {copy.recommendedBadge}
                       </span>
                     )}
@@ -310,7 +310,7 @@ export function ProSessionsView() {
                       }
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-400 hover:text-amber-300 transition-colors"
+                      className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-amber-300 transition-colors"
                     >
                       <span>{copy.officialServicePage}</span>
                       <ExternalLink className="w-3.5 h-3.5 text-amber-400/80" />
@@ -329,29 +329,29 @@ export function ProSessionsView() {
 
       {/* 4. FACILITY & BOEING 737 MAX COCKPIT SPECIFICATIONS (CLEAN DISCLOSURE DRAWER) */}
       <section className="pt-4 border-t border-slate-900">
-        <details className="group rounded-xl border border-slate-800/80 bg-slate-950/60 px-4 py-3 text-[11px] text-slate-400">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-2 font-mono text-xs text-slate-400 hover:text-slate-200">
+        <details className="group rounded-xl border border-slate-800/80 bg-slate-950/60 px-4 py-3 text-xs text-slate-400">
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-semibold text-slate-400 hover:text-slate-200">
             <span>{copy.techSpecsSummary}</span>
             <ChevronDown
               aria-hidden="true"
               className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0"
             />
           </summary>
-          <div className="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-4 text-[11px] leading-relaxed text-slate-400">
+          <div className="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs leading-relaxed text-slate-400">
             <div>
-              <p className="font-mono text-slate-300 font-semibold mb-1">
+              <p className="text-slate-300 font-semibold mb-1">
                 {copy.techSpecsVisualsTitle}
               </p>
               <p>{copy.techSpecsVisualsDesc}</p>
             </div>
             <div>
-              <p className="font-mono text-slate-300 font-semibold mb-1">
+              <p className="text-slate-300 font-semibold mb-1">
                 {copy.techSpecsControlsTitle}
               </p>
               <p>{copy.techSpecsControlsDesc}</p>
             </div>
             <div>
-              <p className="font-mono text-slate-300 font-semibold mb-1">
+              <p className="text-slate-300 font-semibold mb-1">
                 {copy.techSpecsLocationTitle}
               </p>
               <p>{copy.techSpecsLocationDesc}</p>
@@ -373,7 +373,7 @@ export function ProSessionsView() {
             <Card
               key={track.id}
               borderAccent="amber"
-              className="flex flex-col gap-6 bg-slate-950"
+              className="flex flex-col gap-6 bg-slate-950 sd-card-lift"
               data-subscription-pass={track.id}
             >
               <div className="space-y-3">
@@ -420,7 +420,7 @@ export function ProSessionsView() {
               </ul>
 
               <div className="mt-auto pt-2 space-y-3">
-                <p className="text-[11px] leading-relaxed text-slate-400">{copy.proTracksDisclosure}</p>
+                <p className="text-xs leading-relaxed text-slate-400">{copy.proTracksDisclosure}</p>
                 <Button
                   variant="primary"
                   className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300"
@@ -442,7 +442,7 @@ export function ProSessionsView() {
                 </Button>
                 <Link
                   href={localHref(`/contact?subject=subscription&plan=${track.id}`)}
-                  className="text-[11px] text-slate-400 hover:text-amber-300 text-center block pt-1 underline"
+                  className="text-xs text-slate-400 hover:text-amber-300 text-center block pt-1 underline"
                 >
                   <span>{copy.proTracksDispatch}</span>
                 </Link>
@@ -453,7 +453,7 @@ export function ProSessionsView() {
       </section>
 
       {/* 5. BOTTOM BRIDGE TO RECREATIONAL PACKAGES & B2B WORKSHOPS */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
         <div className="space-y-1 text-center md:text-left rtl:md:text-right">
           <div className="inline-flex items-center gap-1.5 text-xs font-mono text-sky-400 font-bold uppercase">
             <Sparkles className="w-4 h-4" />

@@ -133,7 +133,7 @@ export function HomeRouteGate() {
         href={localHref(item.href)}
         data-route-card="anchor"
         data-testid={`home-route-${item.href.slice(1)}`}
-        className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl transition-transform duration-200 motion-safe:hover:-translate-y-1 h-full"
+        className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl sd-card-lift h-full"
       >
         <Card
           glow
@@ -151,7 +151,7 @@ export function HomeRouteGate() {
               <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
                 <Icon className="w-7 h-7" />
               </div>
-              <span className={`text-[11px] font-mono uppercase tracking-wider rtl:tracking-normal font-bold border px-3 py-1 rounded-full ${item.badgeClass}`}>
+              <span className={`text-xs uppercase tracking-wider rtl:tracking-normal font-bold border px-3 py-1 rounded-full ${item.badgeClass}`}>
                 {item.badge}
               </span>
             </div>
@@ -172,13 +172,13 @@ export function HomeRouteGate() {
             {item.readouts && (
               <div
                 data-route-telemetry
-                className="mt-auto grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 lg:gap-x-6 lg:gap-y-4 p-3.5 lg:p-5 rounded-xl bg-slate-950/70 border border-slate-800/90 font-mono text-[11px] lg:text-[13px]"
+                className="mt-auto grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 lg:gap-x-6 lg:gap-y-4 p-3.5 lg:p-5 rounded-xl bg-slate-950/70 border border-slate-800/90 font-mono text-xs lg:text-[13px]"
               >
                 {item.readouts.map((readout, index) => (
                   <div key={index} data-readout className="space-y-0.5">
                     <span
                       data-readout-label
-                      className="text-slate-400 text-[9px] lg:text-[10px] uppercase tracking-wider rtl:tracking-normal block font-semibold"
+                      className="text-slate-400 text-xs uppercase tracking-wider rtl:tracking-normal break-words block font-semibold"
                     >
                       {readout.label}
                     </span>
@@ -210,7 +210,7 @@ export function HomeRouteGate() {
         href={localHref(item.href)}
         data-route-card="secondary"
         data-testid={`home-route-${item.href.slice(1)}`}
-        className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl transition-transform duration-200 motion-safe:hover:-translate-y-1 h-full"
+        className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl sd-card-lift h-full"
       >
         <Card
           glow={false}
@@ -222,7 +222,7 @@ export function HomeRouteGate() {
               <div className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
                 <Icon className="w-6 h-6" />
               </div>
-              <span className={`text-[10px] font-mono uppercase tracking-wider rtl:tracking-normal font-bold border px-2.5 py-1 rounded-full ${item.badgeClass}`}>
+              <span className={`text-xs uppercase tracking-wider rtl:tracking-normal font-bold border px-2.5 py-1 rounded-full ${item.badgeClass}`}>
                 {item.badge}
               </span>
             </div>

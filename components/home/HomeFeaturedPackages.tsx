@@ -51,7 +51,7 @@ export function HomeFeaturedPackages() {
                 data-featured={isFlagship ? 'true' : 'false'}
                 glow={isFlagship}
                 borderAccent={isFlagship ? 'orange' : 'none'}
-                className={`flex flex-col justify-between relative overflow-hidden transition-all duration-200 ${
+                className={`flex flex-col justify-between relative overflow-hidden sd-card-lift ${
                   isFlagship
                     ? 'border-orange-500/80 ring-2 ring-orange-500/30 bg-slate-900/90 shadow-2xl'
                     : 'border-slate-800/80 bg-slate-900/50 hover:border-slate-700/80'
@@ -95,7 +95,7 @@ export function HomeFeaturedPackages() {
                     </div>
                   </div>
 
-                  <ul className="space-y-2.5 pt-2 border-t border-slate-800 text-xs text-slate-300">
+                  <ul className="space-y-2.5 pt-2 border-t border-slate-800 text-sm leading-relaxed text-slate-300">
                     {pkg.features.slice(0, 4).map((feat, idx) => (
                       <li key={idx} className="flex items-start gap-2.5">
                         <Check className={`w-4 h-4 shrink-0 mt-0.5 ${

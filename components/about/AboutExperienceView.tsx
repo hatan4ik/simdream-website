@@ -109,16 +109,16 @@ export function AboutExperienceView() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {copy.missionSteps.map((item) => (
-            <Card key={item.step} glow borderAccent="sky" className="flex flex-col justify-between space-y-4">
+            <Card key={item.step} glow borderAccent="sky" className="flex flex-col justify-between space-y-4 sd-card-lift">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-2xl font-black font-mono text-sky-400">{item.step}</span>
-                  <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 font-semibold">
+                  <span className="text-2xl font-black font-mono tabular-nums text-sky-400">{item.step}</span>
+                  <span className="text-xs uppercase px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 font-semibold">
                     {item.badge}
                   </span>
                 </div>
                 <h3 className="text-lg font-bold text-white leading-snug">{item.title}</h3>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{item.desc}</p>
+                <p className="text-sm text-slate-300 leading-relaxed">{item.desc}</p>
               </div>
             </Card>
           ))}
@@ -139,13 +139,13 @@ export function AboutExperienceView() {
             const IconComponent = profileIcons[idx] || Users;
             const accent = profileAccents[idx] || 'sky';
             return (
-              <Card key={idx} borderAccent={accent} className="flex items-start gap-4 p-6">
+              <Card key={idx} borderAccent={accent} className="flex items-start gap-4 p-6 sd-card-lift">
                 <div className="w-12 h-12 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center justify-center text-sky-400 shrink-0">
                   <IconComponent className="w-6 h-6" />
                 </div>
                 <div className="space-y-2">
                   <h3 className="text-lg font-bold text-white">{profile.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{profile.desc}</p>
+                  <p className="text-sm text-slate-300 leading-relaxed">{profile.desc}</p>
                 </div>
               </Card>
             );
@@ -154,7 +154,7 @@ export function AboutExperienceView() {
       </section>
 
       {/* 4. ESSENTIAL VISITOR & BOOKING HIGHLIGHTS */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8 sd-panel-lift">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-amber-400 font-mono text-xs uppercase font-bold">
@@ -186,7 +186,7 @@ export function AboutExperienceView() {
       </section>
 
       {/* 5. Official Social Channels & External Reel Poster Teasers (no social iframes) */}
-      <section aria-labelledby="official-socials" className="rounded-2xl border border-sky-500/30 bg-sky-950/20 p-6 sm:p-8 text-center space-y-6">
+      <section aria-labelledby="official-socials" className="rounded-2xl border border-sky-500/30 bg-sky-950/20 p-6 sm:p-8 text-center space-y-6 sd-panel-lift">
         <div className="max-w-2xl mx-auto space-y-2">
           <h2 id="official-socials" className="text-2xl sm:text-3xl font-black text-white">
             {copy.socialTitle}
@@ -261,7 +261,7 @@ export function AboutExperienceView() {
       </section>
 
       {/* 6. CTA BOX */}
-      <section className="text-center bg-gradient-to-r from-sky-900/30 via-slate-900/80 to-sky-900/30 border border-sky-500/30 rounded-2xl p-8 sm:p-10 space-y-6">
+      <section className="text-center bg-gradient-to-r from-sky-900/30 via-slate-900/80 to-sky-900/30 border border-sky-500/30 rounded-2xl p-8 sm:p-10 space-y-6 sd-panel-lift">
         <h2 className="text-2xl sm:text-3xl font-black text-white">{t.cta.title}</h2>
         <p className="text-slate-300 max-w-xl mx-auto text-sm">{t.cta.subtitle}</p>
         <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
@@ -286,29 +286,29 @@ export function AboutExperienceView() {
 
       {/* 7. SMALL-PRINT TECHNICAL SPECIFICATIONS (COMPACT COLLAPSIBLE <details> FOOTNOTE) */}
       <section className="pt-4 border-t border-slate-900">
-        <details className="group rounded-xl border border-slate-800/80 bg-slate-950/60 px-4 py-3 text-[11px] text-slate-400">
-          <summary className="cursor-pointer list-none flex items-center justify-between gap-2 font-mono text-xs text-slate-400 hover:text-slate-200">
+        <details className="group rounded-xl border border-slate-800/80 bg-slate-950/60 px-4 py-3 text-xs text-slate-400">
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-semibold text-slate-400 hover:text-slate-200">
             <span>{copy.specsSummary}</span>
             <ChevronDown
               aria-hidden="true"
               className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0"
             />
           </summary>
-          <div className="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-4 text-[11px] leading-relaxed text-slate-400">
+          <div className="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs leading-relaxed text-slate-400">
             <div>
-              <p className="font-mono text-slate-300 font-semibold mb-1">
+              <p className="text-slate-300 font-semibold mb-1">
                 {copy.specsVisualsTitle}
               </p>
               <p>{copy.specsVisualsDesc}</p>
             </div>
             <div>
-              <p className="font-mono text-slate-300 font-semibold mb-1">
+              <p className="text-slate-300 font-semibold mb-1">
                 {copy.specsControlsTitle}
               </p>
               <p>{copy.specsControlsDesc}</p>
             </div>
             <div>
-              <p className="font-mono text-slate-300 font-semibold mb-1">
+              <p className="text-slate-300 font-semibold mb-1">
                 {copy.specsNoticeTitle}
               </p>
               <p>{copy.specsNoticeDesc}</p>

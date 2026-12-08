@@ -170,7 +170,7 @@ export default function GiftVouchersPage() {
                       <Mail className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                       <span>{t.vouchers.deliveryDirectTitle}</span>
                     </div>
-                    <p className="text-[11px] text-slate-400">{t.vouchers.deliveryDirectDesc}</p>
+                    <p className="text-xs leading-relaxed text-slate-400">{t.vouchers.deliveryDirectDesc}</p>
                   </button>
 
                   <button
@@ -187,7 +187,7 @@ export default function GiftVouchersPage() {
                       <Printer className="w-3.5 h-3.5 text-orange-400 shrink-0" />
                       <span>{t.vouchers.deliveryPrintTitle}</span>
                     </div>
-                    <p className="text-[11px] text-slate-400">{t.vouchers.deliveryPrintDesc}</p>
+                    <p className="text-xs leading-relaxed text-slate-400">{t.vouchers.deliveryPrintDesc}</p>
                   </button>
                 </div>
               </div>
@@ -198,7 +198,7 @@ export default function GiftVouchersPage() {
                     {t.vouchers.recipientNameLabel}
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
+                    <User className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="voucher-recipient-name"
                       name="recipientName"
@@ -209,7 +209,7 @@ export default function GiftVouchersPage() {
                       onChange={(e) => setRecipientName(e.target.value)}
                       onBlur={syncAriaInvalid}
                       placeholder={t.vouchers.recipientNamePlaceholder}
-                      className="w-full max-sm:min-h-11 pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500"
+                      className="w-full max-sm:min-h-11 ps-10 pe-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500"
                     />
                   </div>
                 </div>
@@ -218,7 +218,7 @@ export default function GiftVouchersPage() {
                     {t.vouchers.recipientEmailLabel}
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
+                    <Mail className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="voucher-recipient-email"
                       name="recipientEmail"
@@ -231,11 +231,11 @@ export default function GiftVouchersPage() {
                       onChange={(e) => setRecipientEmail(e.target.value)}
                       onBlur={syncAriaInvalid}
                       placeholder={t.vouchers.recipientEmailPlaceholder}
-                      className="w-full max-sm:min-h-11 pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500"
+                      className="w-full max-sm:min-h-11 ps-10 pe-4 rtl:pe-10 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 text-left rtl:text-right"
                       dir="ltr"
                     />
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">{t.vouchers.recipientEmailHint}</p>
+                  <p className="text-xs leading-relaxed text-slate-400 mt-1">{t.vouchers.recipientEmailHint}</p>
                 </div>
               </div>
 
@@ -297,7 +297,7 @@ export default function GiftVouchersPage() {
                   maxLength={200}
                   value={personalMessage}
                   onChange={(e) => setPersonalMessage(e.target.value)}
-                  className="w-full max-sm:min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-sky-500"
+                  className="w-full max-sm:min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500"
                 />
               </div>
             </div>
