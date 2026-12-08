@@ -12,11 +12,15 @@ import {
   FLIGHT_CREDIT_PER_MINUTE_ILS,
   OFFPEAK_MODULE_ADDON_IDS,
   OFFPEAK_UPGRADES,
+  PLAN_VOUCHER_CONVERSION_TIERS,
+  PLAN_VOUCHER_MIN_ORDER_ILS,
   PROMOCODE_CONVERSION_TIERS,
   PROMOCODE_MIN_ORDER_ILS,
   RANK_ROLLING_MONTHS,
   REDEEM_CAP_OFFPEAK_PERCENT,
   REDEEM_CAP_PEAK_PERCENT,
+  REDEEM_MAX_PLAN_ILS,
+  REDEEM_MAX_SINGLE_FLIGHT_ILS,
   REDEEM_MIN_ILS,
   WELCOME_JUMPSEAT_MIN_ORDER_ILS,
   WINGMAN_ANNUAL_CAP,
@@ -26,6 +30,7 @@ import {
   WINGMAN_SETTLEMENT_DELAY_HOURS,
   calculateFlightCreditsEarn,
   calculateMaxRedeemableIls,
+  calculatePlanOrderCreditsEarn,
   getCrewClubCopy,
   getCrewClubNavLabel,
   getCrewClubPromoCopy,
@@ -75,8 +80,12 @@ describe('SimDream Crew Club — authoritative constants', () => {
     expect(REDEEM_MIN_ILS).toBe(25);
     expect(REDEEM_CAP_PEAK_PERCENT).toBe(30);
     expect(REDEEM_CAP_OFFPEAK_PERCENT).toBe(50);
-    expect(PROMOCODE_CONVERSION_TIERS).toEqual([100, 200, 300]);
+    expect(REDEEM_MAX_SINGLE_FLIGHT_ILS).toBe(300);
+    expect(REDEEM_MAX_PLAN_ILS).toBe(800);
+    expect(PROMOCODE_CONVERSION_TIERS).toEqual([200]);
     expect(PROMOCODE_MIN_ORDER_ILS).toBe(450);
+    expect(PLAN_VOUCHER_CONVERSION_TIERS).toEqual([800]);
+    expect(PLAN_VOUCHER_MIN_ORDER_ILS).toBe(2500);
     expect(WINGMAN_FRIEND_PROMO_ILS).toBe(50);
     expect(WINGMAN_REFERRER_GIFTCARD_ILS).toBe(100);
     expect(WINGMAN_REFERRAL_MIN_DURATION_MINUTES).toBe(60);
@@ -404,7 +413,17 @@ describe('calculateMaxRedeemableIls', () => {
         hasOtherOfferApplied: false,
       })
     ).toBe(207);
-    // ₪690 off-peak 50% = ₪345
+    // ₪450 off-peak 50% = ₪225 (below ₪300 single-flight hard cap)
+    expect(
+      calculateMaxRedeemableIls({
+        subtotalIls: 450,
+        availableBalanceIls: 500,
+        isOffPeak: true,
+        packageId: 'pkg-discovery-30',
+        hasOtherOfferApplied: false,
+      })
+    ).toBe(225);
+    // ₪690 off-peak 50% = ₪345 -> clamped to REDEEM_MAX_SINGLE_FLIGHT_ILS (₪300)
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 690,
@@ -413,7 +432,37 @@ describe('calculateMaxRedeemableIls', () => {
         packageId: 'pkg-captain-60',
         hasOtherOfferApplied: false,
       })
-    ).toBe(345);
+    ).toBe(300);
+    // pkg-grand-120 ₪1,200 off-peak (50% = ₪600) with ₪2,750 balance -> hard-capped at ₪300, not ₪600
+    expect(
+      calculateMaxRedeemableIls({
+        subtotalIls: 1200,
+        availableBalanceIls: 2750,
+        isOffPeak: true,
+        packageId: 'pkg-grand-120',
+        hasOtherOfferApplied: false,
+      })
+    ).toBe(300);
+    // pkg-grand-120 ₪1,200 peak (30% = ₪360) with ₪2,750 balance -> hard-capped at ₪300, not ₪360
+    expect(
+      calculateMaxRedeemableIls({
+        subtotalIls: 1200,
+        availableBalanceIls: 2750,
+        isOffPeak: false,
+        packageId: 'pkg-grand-120',
+        hasOtherOfferApplied: false,
+      })
+    ).toBe(300);
+    // Balance below both percentage cap and ₪300 cap stays uncapped at available balance
+    expect(
+      calculateMaxRedeemableIls({
+        subtotalIls: 1200,
+        availableBalanceIls: 250,
+        isOffPeak: true,
+        packageId: 'pkg-grand-120',
+        hasOtherOfferApplied: false,
+      })
+    ).toBe(250);
   });
 
   it('enforces the ₪25 minimum whole-shekel floor', () => {
@@ -459,6 +508,24 @@ describe('calculateMaxRedeemableIls', () => {
         })
       ).toBe(0);
     }
+  });
+});
+
+describe('calculatePlanOrderCreditsEarn', () => {
+  it('earns flat 1× Flight Credits per ₪1 paid on full-price Flight Track plans', () => {
+    expect(calculatePlanOrderCreditsEarn({ paidAmountIls: 2750, hasAnyDiscountApplied: false })).toBe(2750);
+    expect(calculatePlanOrderCreditsEarn({ paidAmountIls: 5950, hasAnyDiscountApplied: false })).toBe(5950);
+    expect(calculatePlanOrderCreditsEarn({ paidAmountIls: 2565, hasAnyDiscountApplied: false })).toBe(2565);
+    expect(calculatePlanOrderCreditsEarn({ paidAmountIls: 2750.4, hasAnyDiscountApplied: false })).toBe(2750);
+  });
+
+  it('returns 0 for discounted plans or non-positive/non-finite amounts', () => {
+    expect(calculatePlanOrderCreditsEarn({ paidAmountIls: 2750, hasAnyDiscountApplied: true })).toBe(0);
+    expect(calculatePlanOrderCreditsEarn({ paidAmountIls: 5950, hasAnyDiscountApplied: true })).toBe(0);
+    expect(calculatePlanOrderCreditsEarn({ paidAmountIls: 0, hasAnyDiscountApplied: false })).toBe(0);
+    expect(calculatePlanOrderCreditsEarn({ paidAmountIls: -2750, hasAnyDiscountApplied: false })).toBe(0);
+    expect(calculatePlanOrderCreditsEarn({ paidAmountIls: Number.NaN, hasAnyDiscountApplied: false })).toBe(0);
+    expect(calculatePlanOrderCreditsEarn({ paidAmountIls: Number.POSITIVE_INFINITY, hasAnyDiscountApplied: false })).toBe(0);
   });
 });
 

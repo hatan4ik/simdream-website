@@ -4,7 +4,7 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
   heroEyebrow: 'Sim Dream Tel Aviv • Fidélité et parrainage',
   heroTitle: 'SimDream Crew Club',
   heroLead:
-    'Un programme simple et transparent pour les pilotes réguliers sur Boeing 737 MAX : chaque minute de vol au plein tarif rapporte ₪1 en Flight Credits, sans jamais expirer.',
+    'Un programme simple et transparent pour les pilotes réguliers sur Boeing 737 MAX : gagnez ₪1 par minute sur les vols individuels au plein tarif et ₪1 par ₪1 payé sur les parcours de vol au plein tarif — sans jamais expirer.',
   neverExpireBadge: 'Vos Flight Credits n’expirent jamais',
   neverExpireNote:
     'Aucune perte pour inactivité et aucune date limite sur les Flight Credits gagnés, les bons convertis ou les cartes cadeaux de parrainage.',
@@ -19,7 +19,7 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
   earnEyebrow: 'Calcul transparent',
   earnTitle: '1 minute de vol = ₪1 en Flight Credits',
   earnLead:
-    'Effectuez n’importe quelle séance individuelle éligible au plein tarif — loisir, peur de l’avion ou PRO — et cumulez des Flight Credits à 1:1 selon vos minutes de vol payées.',
+    'Effectuez n’importe quelle séance individuelle éligible au plein tarif — loisir, peur de l’avion ou PRO — et cumulez des Flight Credits à 1:1 par minute payée. Les parcours de vol au plein tarif (packs 5 ou 10 séances, ou parcours PRO) rapportent un taux fixe de 1 Flight Credit par ₪1 payé (par exemple, un parcours Flight Foundations à ₪2,750 rapporte ₪2,750 en Flight Credits ; les commandes remisées ou avec coupon rapportent ₪0).',
   earnEquationLabel: 'Flight Credits (1 min de vol = ₪1)',
   earnBaseColumnLabel: 'Cumul de base 1×',
   earnCurrencyColumnLabel: 'Bonus 90 jours (2×)',
@@ -32,7 +32,7 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
   currencyBonusTitle: 'Accélérateur « Maintien de compétence » 90 jours — 2×',
   currencyBonusBadge: 'Jusqu’à 2× Flight Credits',
   currencyBonusBody:
-    'Effectuez votre prochain vol éligible au plein tarif dans les 90 jours suivant votre vol terminé précédent pour recevoir 2× Flight Credits. Le bonus 2× remplace le multiplicateur de rang (plafond strict 2×, jamais cumulé).',
+    'Effectuez votre prochain vol individuel éligible au plein tarif dans les 90 jours suivant votre vol terminé précédent pour recevoir 2× Flight Credits. Le bonus 2× remplace le multiplicateur de rang (plafond strict 2×, jamais cumulé ; les parcours au plein tarif restent au taux fixe 1×).',
 
   ranksEyebrow: 'Fenêtre glissante de 24 mois',
   ranksTitle: 'Quatre rangs d’équipage pensés pour les vrais pilotes',
@@ -93,25 +93,25 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
     {
       id: 'checkout_offset',
       title: 'Déduction en 1 clic sur votre vol',
-      badge: 'Jusqu’à 30% en pointe • 50% hors pointe',
+      badge: 'Jusqu’à 30% en pointe • 50% hors pointe (max ₪300)',
       summary:
-        'Appliquez vos Flight Credits par shekels entiers au paiement (minimum ₪25). Le plafond porte sur le sous-total de la commande — jamais sur le solde restant — pour utiliser chaque shekel.',
+        'Appliquez vos Flight Credits par shekels entiers au paiement (minimum ₪25), jusqu’à 30% en pointe ou 50% hors pointe, plafonné à ₪300 max par vol individuel. Le plafond porte sur la commande — jamais sur votre solde restant.',
       highlights: [
-        'Jusqu’à 30% du sous-total de votre vol à tout moment',
-        'Jusqu’à 50% du sous-total en heures creuses (dim.–mar. 10:00–18:00)',
-        'Minimum ₪25 sur les vols individuels éligibles au plein tarif',
+        'Jusqu’à 30% du sous-total de votre vol à tout moment (plafonné à ₪300 max par vol individuel)',
+        'Jusqu’à 50% du sous-total en heures creuses (dim.–mar. 10:00–18:00), plafonné à ₪300 max par vol individuel',
+        'Minimum ₪25 par shekels entiers sur les vols individuels éligibles au plein tarif',
       ],
     },
     {
       id: 'shareable_voucher',
-      title: 'Bon de vol partageable 1:1',
-      badge: '₪100 • ₪200 • ₪300',
+      title: 'Bons partageables 1:1 vol & parcours',
+      badge: 'Bon vol ₪200 · Bon parcours ₪800',
       summary:
-        'Convertissez vos Flight Credits acquis après des vols effectués en code promotionnel unique et transférable à offrir à un proche.',
+        'Convertissez vos Flight Credits acquis à 1:1 en coupon Wix à usage unique, transférable et non cumulable — par tranches de ₪200 pour les vols individuels ou en bon de ₪800 pour un parcours de vol, sans expiration.',
       highlights: [
-        'Paliers fixes à 1:1 : ₪100, ₪200 ou ₪300',
-        'Valable sur tout vol éligible dès ₪450, sans date d’expiration',
-        'Code promo à usage unique soumis à la règle d’une seule offre par réservation',
+        'Bon vol ₪200 : conversion par tranches de ₪200 pour tout vol individuel éligible dès ₪450 (max 1/commande, transférable)',
+        'Bon parcours ₪800 : convertissez 800 crédits sur tout parcours de vol éligible dès ₪2,500 (max 1/commande)',
+        'Coupons Wix à usage unique sans date d’expiration, soumis à la règle d’une seule offre par réservation',
       ],
     },
     {
@@ -158,9 +158,9 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
 
   finePrintTitle: 'Une seule offre par réservation et règles clés',
   finePrintItems: [
-    'Une seule offre par réservation (pas de cumul) : Flight Credits, bons convertis, code Wingman de ₪50, offre anniversaire (10%/15%), vol journée 45m et parcours de vol ne se cumulent pas sur une même commande.',
-    'Les commandes bénéficiant d’une remise, d’un code promo, d’une utilisation de crédits, du vol journée 45m, d’un parcours de vol, d’un achat de carte cadeau ou d’un atelier entreprise rapportent ₪0 de nouveaux Flight Credits (les parcours comptent pour le rang sur 24 mois).',
-    'Les Flight Credits, bons convertis et cartes cadeaux de parrainage n’expirent jamais. Les Flight Credits ne sont pas remboursables en espèces.',
+    'Une seule offre par réservation (pas de cumul) : Flight Credits, bons vol ₪200 ou parcours ₪800 (max 1/commande), code Wingman de ₪50, offre anniversaire (10%/15%), vol journée 45m et parcours de vol ne se cumulent pas sur une même commande.',
+    'Les parcours de vol au plein tarif rapportent un taux fixe de 1 Flight Credit par ₪1 payé (ex. ₪2,750 → ₪2,750) et comptent pour le rang sur 24 mois. Toute commande avec remise, code promo, bon, utilisation de crédits, vol journée 45m, achat de carte cadeau ou atelier entreprise rapporte ₪0 de nouveaux Flight Credits.',
+    'Les Flight Credits, bons vol ₪200, bons parcours ₪800 et cartes cadeaux de parrainage n’expirent jamais. La déduction directe sur vol individuel est plafonnée à ₪300 max par vol ; les Flight Credits ne sont pas remboursables en espèces.',
     'La carte cadeau Wingman de ₪100 est émise strictement 24h après la fin du premier vol payé de 60m+ du filleul, hors annulation ou remboursement (plafond de 10 par année civile).',
     'Sim Dream peut ajuster les modalités avec préavis dans les Conditions générales. Les règles complètes figurent dans la section Crew Club de notre règlement.',
   ],
@@ -174,22 +174,22 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
     {
       question: 'Les Flight Credits SimDream expirent-ils un jour ?',
       answer:
-        'Non. Les Flight Credits acquis, les bons de vol partageables convertis et les cartes cadeaux de parrainage Wingman n’expirent jamais. Seuls le rang d’équipage (24 mois glissants) et le bonus 2× (90 jours) reposent sur des fenêtres d’activité.',
+        'Non. Les Flight Credits acquis, les bons vol ₪200, les bons parcours ₪800 et les cartes cadeaux de parrainage Wingman n’expirent jamais. Seuls le rang d’équipage (24 mois glissants) et le bonus 2× (90 jours) reposent sur des fenêtres d’activité.',
     },
     {
-      question: 'Comment fonctionne la règle 1 minute de vol = ₪1 ?',
+      question: 'Comment cumuler des Flight Credits sur les vols individuels et les parcours ?',
       answer:
-        'Chaque vol individuel éligible au plein tarif rapporte ₪1 en Flight Credits par minute payée : 30m rapportent ₪30, 60m rapportent ₪60, 90m rapportent ₪90 et 120m rapportent ₪120. Revoler sous 90 jours double le cumul à 2× (plafond strict 2×).',
+        'Chaque vol individuel éligible au plein tarif rapporte ₪1 par minute payée : 30m rapportent ₪30, 60m rapportent ₪60, 90m rapportent ₪90 et 120m rapportent ₪120 (jusqu’à 1.5× selon le rang, ou 2× en revolant sous 90 jours). Les parcours de vol au plein tarif (5 ou 10 séances, ou PRO) rapportent un taux fixe de 1 Flight Credit par ₪1 payé — par exemple, Flight Foundations à ₪2,750 rapporte ₪2,750. Les commandes remisées ou avec coupon rapportent ₪0.',
     },
     {
       question: 'Puis-je cumuler les Flight Credits avec l’offre anniversaire ou un code promo ?',
       answer:
-        'Non. Sim Dream applique la règle d’une seule offre par réservation : vous choisissez les Flight Credits, la remise anniversaire, un code promo, le vol journée 45m ou un parcours de vol. Les commandes remisées ne génèrent pas de nouveaux Flight Credits.',
+        'Non. Sim Dream applique une seule offre par réservation : la déduction directe sur vol individuel est plafonnée à 30% en pointe ou 50% hors pointe jusqu’à ₪300 max par vol, et ne se cumule pas avec la remise anniversaire, un code promo, un bon ou le vol journée 45m. Les commandes remisées génèrent ₪0 de nouveaux Flight Credits.',
     },
     {
-      question: 'Puis-je partager mes Flight Credits avec un proche ?',
+      question: 'Puis-je convertir mes Flight Credits en bons partageables ou pour un parcours de vol ?',
       answer:
-        'Oui. Une fois vos crédits validés après un vol effectué, vous pouvez les convertir à 1:1 dans le Flight Deck en bon de vol transférable à usage unique de ₪100, ₪200 ou ₪300, valable dès ₪450 sans expiration.',
+        'Oui. Une fois acquis, vos Flight Credits se convertissent à 1:1 dans le Flight Deck en coupons Wix à usage unique, transférables, non cumulables et sans expiration : par tranches de ₪200 pour tout vol individuel éligible dès ₪450 (max 1/commande), ou en bon parcours de ₪800 pour tout parcours de vol éligible dès ₪2,500 (max 1/commande).',
     },
     {
       question: 'Quand vais-je recevoir ma carte cadeau Wingman de ₪100 ?',

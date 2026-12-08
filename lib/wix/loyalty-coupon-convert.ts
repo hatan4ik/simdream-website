@@ -1,7 +1,12 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { PROMOCODE_CONVERSION_TIERS, PROMOCODE_MIN_ORDER_ILS } from '@/lib/loyalty/loyalty-rules';
+import {
+  PLAN_VOUCHER_CONVERSION_TIERS,
+  PLAN_VOUCHER_MIN_ORDER_ILS,
+  PROMOCODE_CONVERSION_TIERS,
+  PROMOCODE_MIN_ORDER_ILS,
+} from '@/lib/loyalty/loyalty-rules';
 import { adjustWixLoyaltyPoints, getWixLoyaltyAccountByContactId } from './loyalty';
 import {
   getManagedWixAppCredentials,
@@ -21,11 +26,24 @@ const createCouponResponseSchema = z
   })
   .loose();
 
+export type LoyaltyVoucherScope = 'flight' | 'plan';
+
 export interface ConvertLoyaltyCouponResult {
   code: string;
-  amountIls: 100 | 200 | 300;
+  amountIls: 200 | 800;
+  scope: LoyaltyVoucherScope;
   minOrderIls: number;
   remainingBalanceIls: number;
+}
+
+interface ResolvedVoucherSpec {
+  scope: LoyaltyVoucherScope;
+  amountIls: 200 | 800;
+  codePrefix: 'CREW-' | 'CREW-PLAN-';
+  couponName: string;
+  minOrderIls: number;
+  wixNamespace: 'bookings' | 'pricingPlans';
+  ledgerLabel: string;
 }
 
 export class WixLoyaltyInsufficientBalanceError extends Error {
@@ -45,19 +63,51 @@ export class WixLoyaltyConversionError extends Error {
   }
 }
 
-function generateCrewCouponCode(): string {
+function resolveVoucherSpec(scope: LoyaltyVoucherScope, amountIls: number): ResolvedVoucherSpec {
+  if (scope === 'plan') {
+    if (!(PLAN_VOUCHER_CONVERSION_TIERS as readonly number[]).includes(amountIls)) {
+      throw new WixLoyaltyConversionError('Unsupported Crew Club Flight Track voucher conversion tier.', 400);
+    }
+    return {
+      scope: 'plan',
+      amountIls: amountIls as 800,
+      codePrefix: 'CREW-PLAN-',
+      couponName: `SimDream Crew Club ₪${amountIls} Flight Track Voucher`,
+      minOrderIls: PLAN_VOUCHER_MIN_ORDER_ILS,
+      wixNamespace: 'pricingPlans',
+      ledgerLabel: `SimDream Crew Club ₪${amountIls} Flight Track voucher`,
+    };
+  }
+  if (scope === 'flight') {
+    if (!(PROMOCODE_CONVERSION_TIERS as readonly number[]).includes(amountIls)) {
+      throw new WixLoyaltyConversionError('Unsupported Crew Club Flight voucher conversion tier.', 400);
+    }
+    return {
+      scope: 'flight',
+      amountIls: amountIls as 200,
+      codePrefix: 'CREW-',
+      couponName: `SimDream Crew Club ₪${amountIls} Flight Voucher`,
+      minOrderIls: PROMOCODE_MIN_ORDER_ILS,
+      wixNamespace: 'bookings',
+      ledgerLabel: `SimDream Crew Club ₪${amountIls} voucher`,
+    };
+  }
+  throw new WixLoyaltyConversionError('Unsupported Crew Club voucher scope.', 400);
+}
+
+function generateCrewCouponCode(prefix: 'CREW-' | 'CREW-PLAN-'): string {
   const bytes = new Uint8Array(COUPON_RANDOM_LENGTH);
   crypto.getRandomValues(bytes);
   let suffix = '';
   for (const byte of bytes) {
     suffix += COUPON_ALPHABET[byte & 31];
   }
-  return `CREW-${suffix}`;
+  return `${prefix}${suffix}`;
 }
 
-async function createWixBookingsCoupon(
+async function createWixLoyaltyCoupon(
   code: string,
-  amountIls: 100 | 200 | 300,
+  spec: ResolvedVoucherSpec,
   forceRefresh = false
 ): Promise<void> {
   const creds = getManagedWixAppCredentials();
@@ -85,15 +135,15 @@ async function createWixBookingsCoupon(
       },
       body: JSON.stringify({
         specification: {
-          name: `SimDream Crew Club ₪${amountIls} Flight Voucher`,
+          name: spec.couponName,
           code,
-          moneyOffAmount: amountIls,
-          minimumSubtotal: PROMOCODE_MIN_ORDER_ILS,
+          moneyOffAmount: spec.amountIls,
+          minimumSubtotal: spec.minOrderIls,
           usageLimit: 1,
           limitPerCustomer: 1,
           limitedToOneItem: false,
           active: true,
-          scope: { namespace: 'bookings' },
+          scope: { namespace: spec.wixNamespace },
         },
       }),
     });
@@ -103,7 +153,7 @@ async function createWixBookingsCoupon(
 
   if (response.status === 401 && !forceRefresh) {
     invalidateManagedWixAppToken();
-    return createWixBookingsCoupon(code, amountIls, true);
+    return createWixLoyaltyCoupon(code, spec, true);
   }
   if (!response.ok) {
     throw new WixLoyaltyConversionError(`Wix coupon creation returned HTTP ${response.status}.`, response.status);
@@ -117,43 +167,44 @@ async function createWixBookingsCoupon(
 }
 
 /**
- * Atomically converts Crew Club Flight Credits (₪100 / ₪200 / ₪300) into a single-use,
- * transferable, never-expiring Wix Bookings coupon (`CREW-XXXXXXXX`).
+ * Atomically converts Crew Club Flight Credits into a single-use, transferable,
+ * never-expiring Wix coupon:
+ * - `scope: 'flight'` (default): ₪200 Wix Bookings coupon (`CREW-XXXXXXXX`, min ₪450).
+ * - `scope: 'plan'`: ₪800 Wix Pricing Plans coupon (`CREW-PLAN-XXXXXXXX`, min ₪2,500).
  * Rolls back deducted points if coupon minting fails for any reason.
  */
 export async function convertWixLoyaltyCreditsToCoupon(input: {
   memberId: string;
   contactId: string;
-  amountIls: 100 | 200 | 300;
+  amountIls: number;
+  scope?: LoyaltyVoucherScope;
   idempotencyKey?: string;
 }): Promise<ConvertLoyaltyCouponResult> {
-  if (!(PROMOCODE_CONVERSION_TIERS as readonly number[]).includes(input.amountIls)) {
-    throw new WixLoyaltyConversionError('Unsupported Crew Club voucher conversion tier.', 400);
-  }
+  const spec = resolveVoucherSpec(input.scope ?? 'flight', input.amountIls);
 
   const account = await getWixLoyaltyAccountByContactId(input.contactId);
-  if (!account || account.balanceIls < input.amountIls) {
+  if (!account || account.balanceIls < spec.amountIls) {
     throw new WixLoyaltyInsufficientBalanceError();
   }
 
   const reqKey = input.idempotencyKey?.trim() || crypto.randomUUID();
   const adjusted = await adjustWixLoyaltyPoints({
     accountId: account.accountId,
-    amount: -input.amountIls,
-    description: `SimDream Crew Club ₪${input.amountIls} voucher conversion`,
+    amount: -spec.amountIls,
+    description: `${spec.ledgerLabel} conversion`,
     idempotencyKey: `convert-coupon:${input.memberId}:${reqKey}`,
     ...(account.revision ? { revision: account.revision } : {}),
   });
 
-  const code = generateCrewCouponCode();
+  const code = generateCrewCouponCode(spec.codePrefix);
   try {
-    await createWixBookingsCoupon(code, input.amountIls);
+    await createWixLoyaltyCoupon(code, spec);
   } catch (error) {
     try {
       await adjustWixLoyaltyPoints({
         accountId: account.accountId,
-        amount: input.amountIls,
-        description: `SimDream Crew Club ₪${input.amountIls} voucher conversion rollback`,
+        amount: spec.amountIls,
+        description: `${spec.ledgerLabel} conversion rollback`,
         idempotencyKey: `convert-coupon-rollback:${input.memberId}:${reqKey}`,
         ...(adjusted.revision ? { revision: adjusted.revision } : {}),
       });
@@ -169,8 +220,9 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
 
   return {
     code,
-    amountIls: input.amountIls,
-    minOrderIls: PROMOCODE_MIN_ORDER_ILS,
+    amountIls: spec.amountIls,
+    scope: spec.scope,
+    minOrderIls: spec.minOrderIls,
     remainingBalanceIls: adjusted.newBalanceIls,
   };
 }

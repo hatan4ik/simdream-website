@@ -128,12 +128,12 @@ const RULES_EXTRA_DE: LegalBody = {
         },
         {
           number: '16.2',
-          text: 'Gemäß dem Verbot von Doppelrabatten in Ziffer 8.1 gilt nur ein Angebot pro Buchung: Flugguthaben kann weder zusammen mit Geburtstagsrabatten (10 %/15 %), Aktionscodes (Wix Coupons), dem 45-Minuten-Tagesangebot, Flight-Tracks-Paketen, dem Kauf von Geschenkkarten (Gift Cards) noch mit Firmen-Workshops gesammelt oder eingelöst werden.',
+          text: 'Vollpreisbestellungen von Flight-Tracks-Paketen bringen pauschal 1 Flugguthaben-Credit pro bezahltem ₪1 (1×, ohne Multiplikatoren); rabattierte oder mit Coupon gekaufte Paketbestellungen bringen ₪0. Gemäß dem Verbot von Doppelrabatten in Ziffer 8.1 gilt nur ein Angebot pro Buchung: Flugguthaben kann weder zusammen mit Geburtstagsrabatten (10 %/15 %), Aktionscodes (Wix Coupons), Gutscheinen, dem 45-Minuten-Tagesangebot, dem Kauf von Geschenkkarten (Gift Cards) noch mit Firmen-Workshops gesammelt oder eingelöst werden.',
           added: true,
         },
         {
           number: '16.3',
-          text: 'Die direkte Anrechnung beim Checkout erfolgt in ganzen Schekel (mindestens ₪25), begrenzt auf 30 % der Bestellzwischensumme in Spitzenzeiten bzw. 50 % in Nebenzeiten (So.–Di., 10:00–18:00). Bestätigtes Flugguthaben aus abgeschlossenen Flügen kann 1:1 in einmalig nutzbare, übertragbare, unbefristete Wix Coupons (Aktionscodes) in Stufen von ₪100, ₪200 oder ₪300 umgewandelt werden (Mindestbestellwert ₪450, nicht kombinierbar; niemals in bare Geschenkkarten umwandelbar).',
+          text: 'Die direkte Anrechnung beim Checkout für berechtigte Einzelflüge erfolgt in ganzen Schekel (mindestens ₪25), begrenzt auf 30 % der Bestellzwischensumme in Spitzenzeiten bzw. 50 % in Nebenzeiten (So.–Di., 10:00–18:00), bis höchstens ₪300 pro Einzelflug. Bestätigtes Flugguthaben kann 1:1 in einmalig nutzbare, übertragbare, nicht kombinierbare und unbefristete Wix Coupons umgewandelt werden (maximal 1 pro Bestellung; niemals in bare Geschenkkarten umwandelbar): in ₪200-Schritten für berechtigte Einzelflüge ab ₪450 oder als ₪800 Flight-Track-Paketvoucher für berechtigte Flight-Tracks-Käufe ab ₪2,500.',
           added: true,
         },
         {

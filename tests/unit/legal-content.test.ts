@@ -163,7 +163,7 @@ describe('rules: new clauses 13 to 16 in seven languages', () => {
     expect(clauseText(RULES_EXTRA[language], '16.1')).toContain('90');
     expect(clauseText(RULES_EXTRA[language], '16.2')).toContain('8.1');
     const c3 = clauseText(RULES_EXTRA[language], '16.3');
-    for (const figure of ['25', '30', '50', '100', '200', '300', '450']) expect(c3).toContain(figure);
+    for (const figure of ['25', '30', '50', '200', '300', '450', '800', '2,500']) expect(c3).toContain(figure);
     const c4 = clauseText(RULES_EXTRA[language], '16.4');
     for (const figure of ['50', '60', '24', '100', '10']) expect(c4).toContain(figure);
     const c5 = clauseText(RULES_EXTRA[language], '16.5');

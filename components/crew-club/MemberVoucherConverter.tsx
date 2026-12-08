@@ -3,15 +3,25 @@
 import { useState } from 'react';
 import { Check, Copy, Gift } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { PROMOCODE_CONVERSION_TIERS } from '@/lib/loyalty/loyalty-rules';
+import { PLAN_VOUCHER_CONVERSION_TIERS, PROMOCODE_CONVERSION_TIERS } from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy';
 import { BidiText } from './BidiText';
 
-type ConversionTier = (typeof PROMOCODE_CONVERSION_TIERS)[number];
+type VoucherScope = 'flight' | 'plan';
+type FlightConversionTier = (typeof PROMOCODE_CONVERSION_TIERS)[number];
+type PlanConversionTier = (typeof PLAN_VOUCHER_CONVERSION_TIERS)[number];
+type ConversionTier = FlightConversionTier | PlanConversionTier;
+
+interface ConversionOption {
+  scope: VoucherScope;
+  tier: ConversionTier;
+  label: string;
+}
 
 interface ConvertedVoucher {
   code: string;
   amountIls: ConversionTier;
+  scope: VoucherScope;
 }
 
 interface MemberVoucherConverterProps {
@@ -34,14 +44,28 @@ export function MemberVoucherConverter({
   getAuthHeaders,
   onBalanceUpdated,
 }: MemberVoucherConverterProps) {
-  const [convertingTier, setConvertingTier] = useState<ConversionTier | null>(null);
+  const [convertingKey, setConvertingKey] = useState<string | null>(null);
   const [convertError, setConvertError] = useState<string | null>(null);
   const [convertedVoucher, setConvertedVoucher] = useState<ConvertedVoucher | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const handleConvert = async (tier: ConversionTier) => {
-    if (balanceIls < tier || convertingTier !== null) return;
-    setConvertingTier(tier);
+  const options: ConversionOption[] = [
+    ...PROMOCODE_CONVERSION_TIERS.map((tier) => ({
+      scope: 'flight' as const,
+      tier,
+      label: copy.convertTierCta.replace('{amount}', String(tier)),
+    })),
+    ...PLAN_VOUCHER_CONVERSION_TIERS.map((tier) => ({
+      scope: 'plan' as const,
+      tier,
+      label: copy.convertPlanCta.replace('{amount}', String(tier)),
+    })),
+  ];
+
+  const handleConvert = async (tier: ConversionTier, scope: VoucherScope) => {
+    const optionKey = `${scope}:${tier}`;
+    if (balanceIls < tier || convertingKey !== null) return;
+    setConvertingKey(optionKey);
     setConvertError(null);
     setCopied(false);
     try {
@@ -49,7 +73,7 @@ export function MemberVoucherConverter({
       const response = await fetch('/api/loyalty/convert-coupon', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({ amountIls: tier, idempotencyKey: makeIdempotencyKey() }),
+        body: JSON.stringify({ amountIls: tier, scope, idempotencyKey: makeIdempotencyKey() }),
       });
       const data: unknown = await response.json().catch(() => null);
       if (response.status === 409) {
@@ -65,12 +89,12 @@ export function MemberVoucherConverter({
         setConvertError(copy.convertError);
         return;
       }
-      setConvertedVoucher({ code: parsed.code, amountIls: tier });
+      setConvertedVoucher({ code: parsed.code, amountIls: tier, scope });
       onBalanceUpdated(parsed.remainingBalanceIls);
     } catch {
       setConvertError(copy.convertError);
     } finally {
-      setConvertingTier(null);
+      setConvertingKey(null);
     }
   };
 
@@ -95,20 +119,23 @@ export function MemberVoucherConverter({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {PROMOCODE_CONVERSION_TIERS.map((tier) => (
-          <Button
-            key={tier}
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={balanceIls < tier || convertingTier !== null}
-            onClick={() => void handleConvert(tier)}
-          >
-            {convertingTier === tier
-              ? copy.convertingLabel
-              : <BidiText text={copy.convertTierCta.replace('{amount}', String(tier))} />}
-          </Button>
-        ))}
+        {options.map(({ scope, tier, label }) => {
+          const optionKey = `${scope}:${tier}`;
+          return (
+            <Button
+              key={optionKey}
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={balanceIls < tier || convertingKey !== null}
+              onClick={() => void handleConvert(tier, scope)}
+            >
+              {convertingKey === optionKey
+                ? copy.convertingLabel
+                : <BidiText text={label} />}
+            </Button>
+          );
+        })}
       </div>
 
       <p className="text-xs text-slate-400"><BidiText text={copy.convertMinOrderHint} /></p>

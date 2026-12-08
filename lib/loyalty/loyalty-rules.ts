@@ -14,9 +14,13 @@ export const RANK_ROLLING_MONTHS = 24;
 export const REDEEM_MIN_ILS = 25;
 export const REDEEM_CAP_PEAK_PERCENT = 30;
 export const REDEEM_CAP_OFFPEAK_PERCENT = 50;
+export const REDEEM_MAX_SINGLE_FLIGHT_ILS = 300;
+export const REDEEM_MAX_PLAN_ILS = 800;
 
-export const PROMOCODE_CONVERSION_TIERS = [100, 200, 300] as const;
+export const PROMOCODE_CONVERSION_TIERS = [200] as const;
 export const PROMOCODE_MIN_ORDER_ILS = 450;
+export const PLAN_VOUCHER_CONVERSION_TIERS = [800] as const;
+export const PLAN_VOUCHER_MIN_ORDER_ILS = 2500;
 
 export const WINGMAN_FRIEND_PROMO_ILS = 50;
 export const WINGMAN_REFERRER_GIFTCARD_ILS = 100;
@@ -218,6 +222,22 @@ export function calculateFlightCreditsEarn(input: FlightCreditsEarnInput): numbe
   return Math.round(input.paidDurationMinutes * FLIGHT_CREDIT_PER_MINUTE_ILS * effectiveMultiplier);
 }
 
+export interface PlanOrderCreditsEarnInput {
+  paidAmountIls: number;
+  hasAnyDiscountApplied: boolean;
+}
+
+/**
+ * Plan B Flight Track earn rule: full-price Flight Track / Pricing Plan orders earn
+ * 1 Flight Credit per ₪1 paid (flat 1.0×, never multiplied by 2×). Orders with any
+ * discount, coupon, or voucher earn 0 credits (strict No Double Discounts).
+ */
+export function calculatePlanOrderCreditsEarn(input: PlanOrderCreditsEarnInput): number {
+  if (input.hasAnyDiscountApplied) return 0;
+  if (!Number.isFinite(input.paidAmountIls) || input.paidAmountIls <= 0) return 0;
+  return Math.round(input.paidAmountIls);
+}
+
 export interface MaxRedeemableInput {
   subtotalIls: number;
   availableBalanceIls: number;
@@ -234,7 +254,7 @@ export function calculateMaxRedeemableIls(input: MaxRedeemableInput): number {
 
   const capPercent = input.isOffPeak ? REDEEM_CAP_OFFPEAK_PERCENT : REDEEM_CAP_PEAK_PERCENT;
   const orderCapIls = Math.floor((input.subtotalIls * capPercent) / 100);
-  const maxWholeIls = Math.floor(Math.min(input.availableBalanceIls, orderCapIls));
+  const maxWholeIls = Math.floor(Math.min(input.availableBalanceIls, orderCapIls, REDEEM_MAX_SINGLE_FLIGHT_ILS));
 
   return maxWholeIls >= REDEEM_MIN_ILS ? maxWholeIls : 0;
 }
