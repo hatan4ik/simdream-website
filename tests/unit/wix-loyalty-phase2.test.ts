@@ -1643,7 +1643,7 @@ describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
         }
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
         if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
-        if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+        if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
         if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
           return jsonResponse({ extendedBookings: [] });
         }
@@ -1690,7 +1690,7 @@ describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
         if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ error: 'forbidden-raw-body' }, 403);
         if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ error: 'internal-raw-body' }, 500);
-        if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+        if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
         if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
           return jsonResponse({ extendedBookings: [] });
         }
@@ -1727,7 +1727,7 @@ describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
         if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
         if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
-        if (url.endsWith('/pricing-plans/v2/orders/query')) return jsonResponse({ orders: [] });
+        if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
         if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
           return jsonResponse({ extendedBookings: [] });
         }

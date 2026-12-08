@@ -16,7 +16,9 @@ import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService, subscriptionPassIdForWixPlan } from './catalog';
 import { getManagedWixAppCredentials, getManagedWixAppToken, invalidateManagedWixAppToken } from './managed-app-auth';
 
-const PRICING_PLANS_ORDERS_QUERY_URL = 'https://www.wixapis.com/pricing-plans/v2/orders/query';
+const PRICING_PLANS_ORDERS_LIST_URL = 'https://www.wixapis.com/pricing-plans/v2/orders';
+const PRICING_PLANS_PAGE_SIZE = 50;
+const PRICING_PLANS_MAX_PAGES = 10;
 const QUALIFYING_PLAN_STATUSES = new Set(['ACTIVE', 'ENDED']);
 
 export interface Member24mRankHistory {
@@ -58,6 +60,13 @@ const planOrderSchema = z
     createdDate: z.string().optional(),
     _createdDate: z.string().optional(),
     planPrice: numericLike.optional(),
+    buyer: z
+      .object({
+        contactId: z.string().optional(),
+        memberId: z.string().optional(),
+      })
+      .loose()
+      .optional(),
     priceDetails: z.object({ subtotal: moneyField.optional(), total: moneyField.optional() }).loose().optional(),
   })
   .loose();
@@ -137,68 +146,72 @@ async function fetchCompletedBookings24m(
   }
 }
 
-async function postPricingPlansOrders(body: unknown, forceRefresh = false): Promise<Response | null> {
+async function getPricingPlansOrdersPage(offset: number, forceRefresh = false): Promise<Response | null> {
   const creds = getManagedWixAppCredentials();
   if (!creds) return null;
   const token = await getManagedWixAppToken(creds, forceRefresh);
-  const response = await fetch(PRICING_PLANS_ORDERS_QUERY_URL, {
-    method: 'POST',
-    headers: { Authorization: token, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+  const url = `${PRICING_PLANS_ORDERS_LIST_URL}?orderStatuses=ACTIVE&orderStatuses=ENDED&limit=${PRICING_PLANS_PAGE_SIZE}&offset=${offset}&sorting.fieldName=createdDate&sorting.order=DESC`;
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { Authorization: token },
     signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
   });
   if (response.status === 401 && !forceRefresh) {
     invalidateManagedWixAppToken();
-    return postPricingPlansOrders(body, true);
+    return getPricingPlansOrdersPage(offset, true);
   }
   return response;
 }
 
 async function fetchPricingPlanTracks24m(
   contactId: string,
-  cutoffIso: string,
+  _cutoffIso: string,
   cutoffMs: number,
   nowMs: number
 ): Promise<{ qualifyingSpendIls24m: number; hasFivePackTrack: boolean; hasTenPackTrack: boolean }> {
   try {
-    const response = await postPricingPlansOrders({
-      query: {
-        filter: {
-          $and: [
-            { 'buyer.contactId': { $eq: contactId } },
-            { createdDate: { $gte: cutoffIso } },
-            { status: { $in: ['ACTIVE', 'ENDED'] } },
-          ],
-        },
-        paging: { limit: 100 },
-      },
-    });
-    if (!response || !response.ok) {
-      return { qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false };
-    }
-
-    const parsed = planOrdersResponseSchema.parse(await response.json());
     let qualifyingSpendIls24m = 0;
     let hasFivePackTrack = false;
     let hasTenPackTrack = false;
 
-    for (const order of parsed.orders) {
-      const status = order.status?.trim().toUpperCase();
-      if (!status || !QUALIFYING_PLAN_STATUSES.has(status)) continue;
-      const createdIso = order.createdDate ?? order._createdDate;
-      if (createdIso) {
-        const createdMs = Date.parse(createdIso);
-        if (!Number.isFinite(createdMs) || createdMs < cutoffMs || createdMs > nowMs) continue;
+    for (let page = 0; page < PRICING_PLANS_MAX_PAGES; page += 1) {
+      const response = await getPricingPlansOrdersPage(page * PRICING_PLANS_PAGE_SIZE);
+      if (!response || !response.ok) {
+        return { qualifyingSpendIls24m, hasFivePackTrack, hasTenPackTrack };
       }
-      const explicitAmount =
-        parsePositiveIls(order.priceDetails?.subtotal) ??
-        parsePositiveIls(order.priceDetails?.total) ??
-        parsePositiveIls(order.planPrice);
-      const matched = matchSubscriptionPass(order, explicitAmount);
-      const sessions = matched?.sessions ?? inferSessionsFromName(order.planName);
-      if (sessions === 5) hasFivePackTrack = true;
-      if (sessions === 10) hasTenPackTrack = true;
-      qualifyingSpendIls24m += explicitAmount ?? matched?.priceIls ?? 0;
+
+      const parsed = planOrdersResponseSchema.parse(await response.json());
+      let reachedOlderThanCutoff = false;
+
+      for (const order of parsed.orders) {
+        const createdIso = order.createdDate ?? order._createdDate;
+        if (createdIso) {
+          const createdMs = Date.parse(createdIso);
+          if (!Number.isFinite(createdMs) || createdMs > nowMs) continue;
+          if (createdMs < cutoffMs) {
+            reachedOlderThanCutoff = true;
+            continue;
+          }
+        }
+        const buyerContactId = order.buyer?.contactId?.trim();
+        const buyerMemberId = order.buyer?.memberId?.trim();
+        if (buyerContactId !== contactId && buyerMemberId !== contactId) continue;
+
+        const status = order.status?.trim().toUpperCase();
+        if (!status || !QUALIFYING_PLAN_STATUSES.has(status)) continue;
+
+        const explicitAmount =
+          parsePositiveIls(order.priceDetails?.subtotal) ??
+          parsePositiveIls(order.priceDetails?.total) ??
+          parsePositiveIls(order.planPrice);
+        const matched = matchSubscriptionPass(order, explicitAmount);
+        const sessions = matched?.sessions ?? inferSessionsFromName(order.planName);
+        if (sessions === 5) hasFivePackTrack = true;
+        if (sessions === 10) hasTenPackTrack = true;
+        qualifyingSpendIls24m += explicitAmount ?? matched?.priceIls ?? 0;
+      }
+
+      if (parsed.orders.length < PRICING_PLANS_PAGE_SIZE || reachedOlderThanCutoff) break;
     }
 
     return { qualifyingSpendIls24m, hasFivePackTrack, hasTenPackTrack };
