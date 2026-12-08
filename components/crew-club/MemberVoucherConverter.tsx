@@ -1,73 +1,114 @@
 'use client';
 
-import { useState } from 'react';
-import { Check, Copy, Gift } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Check, Clock, Copy, Gift, Mail, Send } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
+import type { Language } from '@/lib/i18n/translations';
+import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { PLAN_VOUCHER_CONVERSION_TIERS, PROMOCODE_CONVERSION_TIERS } from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy';
 import { BidiText } from './BidiText';
 
 type VoucherScope = 'flight' | 'plan';
-type FlightConversionTier = (typeof PROMOCODE_CONVERSION_TIERS)[number];
-type PlanConversionTier = (typeof PLAN_VOUCHER_CONVERSION_TIERS)[number];
-type ConversionTier = FlightConversionTier | PlanConversionTier;
+type ConversionTier = (typeof PROMOCODE_CONVERSION_TIERS)[number] | (typeof PLAN_VOUCHER_CONVERSION_TIERS)[number];
 
-interface ConversionOption {
+const GIFT_CARD_AMOUNT_ILS = 200;
+const INPUT_CLASS =
+  'w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-base sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-500';
+
+export interface CreatedVoucherResult {
+  id?: string;
+  code: string;
+  amountIls: 200 | 800;
   scope: VoucherScope;
-  tier: ConversionTier;
-  label: string;
 }
 
-interface ConvertedVoucher {
+export interface CreatedGiftCardResult {
+  id: string;
   code: string;
-  amountIls: ConversionTier;
-  scope: VoucherScope;
+  codeSuffix: string;
+  amountIls: number;
+  recipientEmail?: string;
+  recipientName?: string;
+  emailSent: boolean;
+  nextEligibleAt: string;
 }
 
 interface MemberVoucherConverterProps {
+  language: Language;
   balanceIls: number;
   copy: CrewClubDashboardCopy;
+  nextGiftCardEligibleAt?: string | null;
   getAuthHeaders: () => Promise<HeadersInit>;
   onBalanceUpdated: (remainingBalanceIls: number) => void;
+  onVoucherCreated?: (voucher: CreatedVoucherResult) => void;
+  onGiftCardCreated?: (gc: CreatedGiftCardResult) => void;
 }
 
 function makeIdempotencyKey(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `crew-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `crew-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function formatEligibleDate(iso: string, language: Language): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
+  const base = CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en;
+  return new Intl.DateTimeFormat(language === 'ar' ? `${base}-u-nu-latn` : base, { day: 'numeric', month: 'short', year: 'numeric' }).format(parsed);
+}
+
+function isFutureIso(iso: string | null | undefined): iso is string {
+  if (!iso) return false;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) && ms > Date.now();
 }
 
 export function MemberVoucherConverter({
-  balanceIls,
-  copy,
-  getAuthHeaders,
-  onBalanceUpdated,
+  language, balanceIls, copy, nextGiftCardEligibleAt, getAuthHeaders, onBalanceUpdated, onVoucherCreated, onGiftCardCreated,
 }: MemberVoucherConverterProps) {
+  const vCopy = getDashboardVouchersCopy(language);
   const [convertingKey, setConvertingKey] = useState<string | null>(null);
   const [convertError, setConvertError] = useState<string | null>(null);
-  const [convertedVoucher, setConvertedVoucher] = useState<ConvertedVoucher | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [convertedVoucher, setConvertedVoucher] = useState<CreatedVoucherResult | null>(null);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [giftCardOpen, setGiftCardOpen] = useState(false);
+  const [friendName, setFriendName] = useState('');
+  const [friendEmail, setFriendEmail] = useState('');
+  const [personalMessage, setPersonalMessage] = useState('');
+  const [issuingGiftCard, setIssuingGiftCard] = useState(false);
+  const [giftCardError, setGiftCardError] = useState<string | null>(null);
+  const [createdGiftCard, setCreatedGiftCard] = useState<CreatedGiftCardResult | null>(null);
+  const [localCooldownAt, setLocalCooldownAt] = useState<string | null>(null);
 
-  const options: ConversionOption[] = [
-    ...PROMOCODE_CONVERSION_TIERS.map((tier) => ({
-      scope: 'flight' as const,
-      tier,
-      label: copy.convertTierCta.replace('{amount}', String(tier)),
-    })),
-    ...PLAN_VOUCHER_CONVERSION_TIERS.map((tier) => ({
-      scope: 'plan' as const,
-      tier,
-      label: copy.convertPlanCta.replace('{amount}', String(tier)),
-    })),
+  const effectiveCooldownAt = isFutureIso(localCooldownAt)
+    ? localCooldownAt
+    : isFutureIso(nextGiftCardEligibleAt) ? nextGiftCardEligibleAt : null;
+  const canStartGiftCard = balanceIls >= GIFT_CARD_AMOUNT_ILS && !effectiveCooldownAt && !issuingGiftCard;
+
+  const options: Array<{ scope: VoucherScope; tier: ConversionTier; label: string }> = [
+    ...PROMOCODE_CONVERSION_TIERS.map((tier) => ({ scope: 'flight' as const, tier, label: copy.convertTierCta.replace('{amount}', String(tier)) })),
+    ...PLAN_VOUCHER_CONVERSION_TIERS.map((tier) => ({ scope: 'plan' as const, tier, label: copy.convertPlanCta.replace('{amount}', String(tier)) })),
   ];
+
+  const handleCopy = async (code: string) => {
+    if (!code || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(code);
+    } catch {
+      // Clipboard may be unavailable; the code stays visible for manual copy.
+    }
+  };
 
   const handleConvert = async (tier: ConversionTier, scope: VoucherScope) => {
     const optionKey = `${scope}:${tier}`;
     if (balanceIls < tier || convertingKey !== null) return;
     setConvertingKey(optionKey);
     setConvertError(null);
-    setCopied(false);
+    setCopiedCode(null);
     try {
       const authHeaders = await getAuthHeaders();
       const response = await fetch('/api/loyalty/convert-coupon', {
@@ -76,21 +117,16 @@ export function MemberVoucherConverter({
         body: JSON.stringify({ amountIls: tier, scope, idempotencyKey: makeIdempotencyKey() }),
       });
       const data: unknown = await response.json().catch(() => null);
-      if (response.status === 409) {
-        setConvertError(copy.insufficientBalanceError);
-        return;
+      if (response.status === 409) return setConvertError(copy.insufficientBalanceError);
+      const parsed = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
+      if (!response.ok || !parsed || typeof parsed.code !== 'string' || typeof parsed.remainingBalanceIls !== 'number') {
+        return setConvertError(copy.convertError);
       }
-      if (!response.ok || !data || typeof data !== 'object') {
-        setConvertError(copy.convertError);
-        return;
-      }
-      const parsed = data as { code?: unknown; remainingBalanceIls?: unknown };
-      if (typeof parsed.code !== 'string' || typeof parsed.remainingBalanceIls !== 'number') {
-        setConvertError(copy.convertError);
-        return;
-      }
-      setConvertedVoucher({ code: parsed.code, amountIls: tier, scope });
+      const id = typeof parsed.id === 'string' ? parsed.id : typeof parsed.couponId === 'string' ? parsed.couponId : undefined;
+      const voucher: CreatedVoucherResult = { ...(id ? { id } : {}), code: parsed.code, amountIls: tier, scope };
+      setConvertedVoucher(voucher);
       onBalanceUpdated(parsed.remainingBalanceIls);
+      onVoucherCreated?.(voucher);
     } catch {
       setConvertError(copy.convertError);
     } finally {
@@ -98,71 +134,177 @@ export function MemberVoucherConverter({
     }
   };
 
-  const handleCopyCode = async () => {
-    if (!convertedVoucher || typeof navigator === 'undefined' || !navigator.clipboard) return;
+  const handleIssueGiftCard = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!canStartGiftCard) return;
+    setIssuingGiftCard(true);
+    setGiftCardError(null);
+    setCopiedCode(null);
     try {
-      await navigator.clipboard.writeText(convertedVoucher.code);
-      setCopied(true);
+      const authHeaders = await getAuthHeaders();
+      const payload = {
+        idempotencyKey: makeIdempotencyKey(),
+        ...(friendName.trim() ? { recipientName: friendName.trim() } : {}),
+        ...(friendEmail.trim() ? { recipientEmail: friendEmail.trim() } : {}),
+        ...(personalMessage.trim() ? { personalMessage: personalMessage.trim() } : {}),
+      };
+      const response = await fetch('/api/loyalty/convert-gift-card', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
+        body: JSON.stringify(payload),
+      });
+      const data: unknown = await response.json().catch(() => null);
+      const parsed = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
+      if (response.status === 409) {
+        if (typeof parsed?.nextEligibleAt === 'string' && parsed.nextEligibleAt) {
+          setLocalCooldownAt(parsed.nextEligibleAt);
+          setGiftCardOpen(false);
+          return setGiftCardError(vCopy.cooldownNotice.replace('{date}', formatEligibleDate(parsed.nextEligibleAt, language)));
+        }
+        return setGiftCardError(copy.insufficientBalanceError);
+      }
+      if (!response.ok || !parsed || typeof parsed.code !== 'string' || typeof parsed.remainingBalanceIls !== 'number') {
+        return setGiftCardError(vCopy.giftCardError);
+      }
+      const result: CreatedGiftCardResult = {
+        id: typeof parsed.id === 'string' ? parsed.id : `gc-${Date.now()}`,
+        code: parsed.code,
+        codeSuffix: typeof parsed.codeSuffix === 'string' ? parsed.codeSuffix : parsed.code.slice(-4),
+        amountIls: typeof parsed.amountIls === 'number' ? parsed.amountIls : GIFT_CARD_AMOUNT_ILS,
+        ...(typeof parsed.recipientEmail === 'string' && parsed.recipientEmail ? { recipientEmail: parsed.recipientEmail } : {}),
+        ...(typeof parsed.recipientName === 'string' && parsed.recipientName ? { recipientName: parsed.recipientName } : {}),
+        emailSent: parsed.emailSent === true,
+        nextEligibleAt: typeof parsed.nextEligibleAt === 'string' ? parsed.nextEligibleAt : '',
+      };
+      setCreatedGiftCard(result);
+      if (result.nextEligibleAt) setLocalCooldownAt(result.nextEligibleAt);
+      setGiftCardOpen(false);
+      setFriendName('');
+      setFriendEmail('');
+      setPersonalMessage('');
+      onBalanceUpdated(parsed.remainingBalanceIls);
+      onGiftCardCreated?.(result);
     } catch {
-      // Clipboard may be unavailable; the code stays visible for manual copy.
+      setGiftCardError(vCopy.giftCardError);
+    } finally {
+      setIssuingGiftCard(false);
     }
   };
 
+  const [cooldownBefore, cooldownAfter = ''] = vCopy.cooldownNotice.split('{date}');
+
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-3">
-      <div className="space-y-1">
-        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-          <Gift className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
-          <span><BidiText text={copy.convertTitle} /></span>
-        </h3>
-        <p className="text-xs text-slate-400"><BidiText text={copy.convertSubtitle} /></p>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {options.map(({ scope, tier, label }) => {
-          const optionKey = `${scope}:${tier}`;
-          return (
-            <Button
-              key={optionKey}
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={balanceIls < tier || convertingKey !== null}
-              onClick={() => void handleConvert(tier, scope)}
-            >
-              {convertingKey === optionKey
-                ? copy.convertingLabel
-                : <BidiText text={label} />}
+    <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-4">
+      <div className="space-y-3">
+        <div className="space-y-1">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <Gift className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+            <span><BidiText text={copy.convertTitle} /></span>
+          </h3>
+          <p className="text-xs text-slate-400"><BidiText text={copy.convertSubtitle} /></p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {options.map(({ scope, tier, label }) => {
+            const optionKey = `${scope}:${tier}`;
+            return (
+              <Button key={optionKey} type="button" variant="outline" size="sm" disabled={balanceIls < tier || convertingKey !== null} onClick={() => void handleConvert(tier, scope)}>
+                {convertingKey === optionKey ? copy.convertingLabel : <BidiText text={label} />}
+              </Button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-slate-400"><BidiText text={copy.convertMinOrderHint} /></p>
+        {convertError && <p role="alert" className="text-xs font-semibold text-red-300">{convertError}</p>}
+        {convertedVoucher && (
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-0.5 min-w-0">
+              <p className="text-xs text-emerald-400 font-semibold">{copy.convertedCodeTitle}</p>
+              <p className="text-sm font-mono font-bold text-white">
+                <bdi dir="ltr">{convertedVoucher.code}</bdi>{' '}
+                <span className="text-xs text-slate-300 font-normal">(<bdi dir="ltr">₪{convertedVoucher.amountIls}</bdi>)</span>
+              </p>
+            </div>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopy(convertedVoucher.code)}>
+              {copiedCode === convertedVoucher.code ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+              <span>{copiedCode === convertedVoucher.code ? copy.copiedLabel : copy.copyCodeLabel}</span>
             </Button>
-          );
-        })}
+          </div>
+        )}
       </div>
 
-      <p className="text-xs text-slate-400"><BidiText text={copy.convertMinOrderHint} /></p>
-
-      {convertError && (
-        <p role="alert" className="text-xs font-semibold text-red-300">{convertError}</p>
-      )}
-
-      {convertedVoucher && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="pt-3 border-t border-slate-800 space-y-3" data-gift-card-converter>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="space-y-0.5 min-w-0">
-            <p className="text-xs text-emerald-400 font-semibold">{copy.convertedCodeTitle}</p>
-            <p className="text-sm font-mono font-bold text-white">
-              <bdi dir="ltr">{convertedVoucher.code}</bdi>{' '}
-              <span className="text-xs text-slate-300 font-normal">
-                (<bdi dir="ltr">₪{convertedVoucher.amountIls}</bdi>)
-              </span>
-            </p>
+            <h4 className="text-sm font-bold text-white flex items-center gap-2">
+              <Send className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
+              <span><BidiText text={vCopy.giftCardTitle} /></span>
+            </h4>
+            <p className="text-xs text-slate-400"><BidiText text={vCopy.giftCardSubtitle} /></p>
           </div>
-          <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopyCode()}>
-            {copied
-              ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-              : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-            <span>{copied ? copy.copiedLabel : copy.copyCodeLabel}</span>
+          <Button type="button" variant="outline" size="sm" aria-expanded={giftCardOpen} disabled={!canStartGiftCard} onClick={() => { setGiftCardError(null); setGiftCardOpen((prev) => !prev); }} className="shrink-0 self-start sm:self-center">
+            <BidiText text={vCopy.giftCardCta} />
           </Button>
         </div>
-      )}
+
+        {effectiveCooldownAt && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 flex items-center gap-2 text-xs text-amber-300" data-gift-card-cooldown>
+            <Clock className="w-3.5 h-3.5 shrink-0 text-amber-400" aria-hidden="true" />
+            <span>
+              <BidiText text={cooldownBefore} />
+              <bdi dir="ltr" className="font-semibold">{formatEligibleDate(effectiveCooldownAt, language)}</bdi>
+              <BidiText text={cooldownAfter} />
+            </span>
+          </div>
+        )}
+
+        {giftCardOpen && canStartGiftCard && (
+          <form onSubmit={(event) => void handleIssueGiftCard(event)} className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5 space-y-3" data-gift-card-form noValidate>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label htmlFor="crew-gc-friend-name" className="block text-xs font-semibold text-slate-300">{vCopy.friendNameLabel}</label>
+                <input id="crew-gc-friend-name" type="text" maxLength={80} value={friendName} onChange={(e) => setFriendName(e.target.value)} placeholder={vCopy.friendNamePlaceholder} className={INPUT_CLASS} />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="crew-gc-friend-email" className="block text-xs font-semibold text-slate-300">{vCopy.friendEmailLabel}</label>
+                <input id="crew-gc-friend-email" type="email" dir="ltr" maxLength={120} value={friendEmail} onChange={(e) => setFriendEmail(e.target.value)} placeholder={vCopy.friendEmailPlaceholder} className={INPUT_CLASS} />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="crew-gc-message" className="block text-xs font-semibold text-slate-300">{vCopy.personalMessageLabel}</label>
+              <textarea id="crew-gc-message" rows={2} maxLength={300} value={personalMessage} onChange={(e) => setPersonalMessage(e.target.value)} placeholder={vCopy.personalMessagePlaceholder} className={INPUT_CLASS} />
+            </div>
+            <Button type="submit" variant="primary" size="sm" disabled={issuingGiftCard}>
+              <BidiText text={issuingGiftCard ? vCopy.sendingLabel : vCopy.sendGiftCardSubmit} />
+            </Button>
+          </form>
+        )}
+
+        {giftCardError && <p role="alert" className="text-xs font-semibold text-red-300"><BidiText text={giftCardError} /></p>}
+
+        {createdGiftCard && (
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 flex flex-wrap items-center justify-between gap-3" data-gift-card-created>
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-xs text-emerald-400 font-semibold"><BidiText text={vCopy.giftCardSuccessTitle} /></p>
+                {createdGiftCard.emailSent && (
+                  <Badge variant="emerald"><Mail className="w-3 h-3" aria-hidden="true" /><span>{vCopy.shareEmailCta}</span></Badge>
+                )}
+              </div>
+              <p className="text-sm font-mono font-bold text-white">
+                <bdi dir="ltr">{createdGiftCard.code}</bdi>{' '}
+                <span className="text-xs text-slate-300 font-normal">(<bdi dir="ltr">₪{createdGiftCard.amountIls}</bdi>)</span>
+              </p>
+              <p className="text-xs text-slate-300">
+                <BidiText text={createdGiftCard.emailSent ? vCopy.giftCardEmailSentNote : vCopy.giftCardManualShareNote} />
+              </p>
+            </div>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopy(createdGiftCard.code)}>
+              {copiedCode === createdGiftCard.code ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+              <span>{copiedCode === createdGiftCard.code ? vCopy.copiedCta : vCopy.copyCodeCta}</span>
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

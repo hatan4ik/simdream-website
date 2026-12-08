@@ -2,15 +2,20 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Award, ChevronLeft, ChevronRight } from 'lucide-react';
+import { BidiText } from '@/components/crew-club/BidiText';
 import { buttonClassName } from '@/components/ui/Button';
 import { CockpitMediaFrame } from '@/components/ui/CockpitMediaFrame';
 import { HOME_HERO_MEDIA, pickLocalizedMediaText } from '@/lib/media/cockpit-media';
+import { CREW_CLUB_PROMO_COPY } from '@/lib/loyalty/crew-club-promo-copy';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 
 export function HomeHero() {
-  const { t, language } = useLanguage();
+  const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
+  const crewClub = CREW_CLUB_PROMO_COPY[language] ?? CREW_CLUB_PROMO_COPY.en;
+  const ArrowIcon = isRTL ? ChevronLeft : ChevronRight;
 
   return (
     <section className="relative overflow-hidden px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(var(--consent-banner-offset,0px)+3rem)] sm:pt-12 sm:pb-16 lg:py-12 xl:py-12 short-desktop:py-6 hud-grid">
@@ -67,6 +72,24 @@ export function HomeHero() {
               {t.cta.buyVoucher}
             </Link>
           </div>
+
+          {/* Compact Crew Club hero callout */}
+          <Link
+            href={localHref('/crew-club')}
+            data-home-crew-club
+            className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 px-3.5 py-2.5 text-start transition-colors hover:border-sky-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 max-w-2xl mx-auto lg:mx-0"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Award className="h-4 w-4 text-orange-400 shrink-0" aria-hidden="true" />
+              <span className="text-xs sm:text-sm font-medium text-slate-200 leading-snug">
+                <BidiText text={crewClub.title} />
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1 shrink-0 text-xs sm:text-sm font-semibold text-sky-400 whitespace-nowrap">
+              <span>{crewClub.cta}</span>
+              <ArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </span>
+          </Link>
         </div>
 
         {/* Authentic Tel Aviv 737 MAX visual anchor (poster-first static WebP, zero entrance delay) */}

@@ -14,6 +14,7 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
 import { BidiText } from './BidiText';
+import { WingmanInviteComposer } from './WingmanInviteComposer';
 
 export interface WingmanReferralStatusSummary {
   unlocked: boolean;
@@ -188,6 +189,12 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
               </Button>
             </div>
           </div>
+
+          <WingmanInviteComposer
+            language={language}
+            shareUrl={shareUrl}
+            friendDiscountIls={status.friendDiscountIls}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 space-y-0.5">

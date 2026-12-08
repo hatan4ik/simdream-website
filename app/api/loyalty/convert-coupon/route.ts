@@ -17,6 +17,12 @@ export const dynamic = 'force-dynamic';
 const MAX_BODY_BYTES = 4 * 1024;
 const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
+function extractBearerToken(request: Request): string | null {
+  const auth = request.headers.get('authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length).trim() : '';
+  return token || null;
+}
+
 const idempotencyKeySchema = z
   .string()
   .trim()
@@ -120,6 +126,7 @@ export async function POST(request: Request) {
     );
   }
 
+  const memberAccessToken = extractBearerToken(request);
   try {
     const result = await convertWixLoyaltyCreditsToCoupon({
       memberId: authenticated.id,
@@ -127,6 +134,7 @@ export async function POST(request: Request) {
       scope: parsed.data.scope ?? 'flight',
       amountIls: parsed.data.amountIls,
       ...(parsed.data.idempotencyKey ? { idempotencyKey: parsed.data.idempotencyKey } : {}),
+      ...(memberAccessToken ? { memberAccessToken } : {}),
     });
     return NextResponse.json(result, { headers: PRIVATE_NO_STORE });
   } catch (error) {

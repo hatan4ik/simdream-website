@@ -5,11 +5,18 @@ import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { getWixLoyaltyReferralSecret, isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { claimWingmanFriendCoupon, WingmanReferralError } from '@/lib/wix/loyalty-referral';
+import { isWixNativeReferralCode } from '@/lib/wix/wix-referral-program';
 
 export const dynamic = 'force-dynamic';
 
 const MAX_BODY_BYTES = 4 * 1024;
 const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
+
+function extractBearerToken(request: Request): string | null {
+  const auth = request.headers.get('authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length).trim() : '';
+  return token || null;
+}
 
 const claimReferralSchema = z.object({
   referralCode: z.string().trim().min(1).max(256),
@@ -55,8 +62,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const secret = getWixLoyaltyReferralSecret();
-  if (!isWixLoyaltyFlagEnabled() || !secret) {
+  if (!isWixLoyaltyFlagEnabled()) {
     return NextResponse.json(
       { error: 'Wingman referrals are temporarily unavailable.' },
       { status: 503, headers: PRIVATE_NO_STORE }
@@ -77,12 +83,22 @@ export async function POST(request: Request) {
     );
   }
 
+  const secret = getWixLoyaltyReferralSecret();
+  if (!isWixNativeReferralCode(parsed.data.referralCode) && !secret) {
+    return NextResponse.json(
+      { error: 'Wingman referrals are temporarily unavailable.' },
+      { status: 503, headers: PRIVATE_NO_STORE }
+    );
+  }
+
+  const memberAccessToken = extractBearerToken(request);
   try {
     const result = await claimWingmanFriendCoupon({
       referralCode: parsed.data.referralCode,
       friendEmail: parsed.data.friendEmail,
       friendPhone: parsed.data.friendPhone,
-      secret,
+      ...(secret ? { secret } : {}),
+      ...(memberAccessToken ? { memberAccessToken } : {}),
     });
     return NextResponse.json(result, { headers: PRIVATE_NO_STORE });
   } catch (error) {
