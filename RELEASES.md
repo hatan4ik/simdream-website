@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.54.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.54.0) — 2026-12-07
+
+#### Features
+
+- **loyalty:** harden Burn Path #3 add-on binding, claim cache, dashboard ledger, SendGrid referral email, live Wix health probe, and maintenance cron (#512) (2db52b5)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.54.0).
+
 ### [v1.53.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.53.0) — 2026-12-07
 
 #### Features

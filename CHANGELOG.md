@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.54.0](https://github.com/hatan4ik/simdream-website/compare/v1.53.0...v1.54.0) (2026-12-07)
+
+
+### Features
+
+* **loyalty:** harden Burn Path [#3](https://github.com/hatan4ik/simdream-website/issues/3) add-on binding, claim cache, dashboard ledger, SendGrid referral email, live Wix health probe, and maintenance cron ([#512](https://github.com/hatan4ik/simdream-website/issues/512)) ([2db52b5](https://github.com/hatan4ik/simdream-website/commit/2db52b5026550f7212221d1ac9459fe053b500ec))
+
 ## [1.53.0](https://github.com/hatan4ik/simdream-website/compare/v1.52.0...v1.53.0) (2026-12-07)
 
 
