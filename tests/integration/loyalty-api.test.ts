@@ -406,6 +406,49 @@ describe('POST /api/loyalty/convert-coupon', () => {
     expect(memberRedeemAuth).toBe('Bearer tok-captain');
     expect(memberRedeemBody).toEqual({ rewardId: 'rwd-int-flight-200' });
 
+    // Happy path 1b: Omitting amountIls resolves member rank from Crew Club snapshot (and degrades cleanly on snapshot error)
+    let snapshotFailFirst = false;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-c', expires_in: 3600 });
+        if (url.includes('extended-bookings/query')) {
+          if (snapshotFailFirst) return jsonResponse({ message: 'err' }, 500);
+          return jsonResponse({ extendedBookings: [] });
+        }
+        if (url.includes('/pricing-plans/v2/orders')) return jsonResponse({ orders: [] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, points: { balance: 1200 } }],
+          });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
+          return jsonResponse(rewardsPayload);
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/redeem-my-coupon') {
+          return jsonResponse({
+            coupon: {
+              id: 'cpn-50',
+              status: 'ACTIVE',
+              couponReference: { code: 'WIX-FLT50', specification: { moneyOffAmount: 50 } },
+            },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const rankResolved = await postConvert(POST, { scope: 'flight' }, bearer('tok-captain'));
+    expect(rankResolved.status).toBe(200);
+    expect(rankResolved.body).toMatchObject({ code: 'WIX-FLT50', amountIls: 50, pointsSpent: 600 });
+
+    snapshotFailFirst = true;
+    const rankFallback = await postConvert(POST, { scope: 'flight' }, bearer('tok-captain'));
+    expect(rankFallback.status).toBe(200);
+    expect(rankFallback.body).toMatchObject({ code: 'WIX-FLT50', amountIls: 50, pointsSpent: 600 });
+
     // Happy path 2: Plan voucher (scope: 'plan', ₪800) falls back to managed POST /loyalty-coupons/v1/coupons on member 403
     let managedCreateBody: Record<string, unknown> | undefined;
     vi.stubGlobal(

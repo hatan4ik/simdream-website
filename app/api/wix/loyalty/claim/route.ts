@@ -239,12 +239,6 @@ export async function POST(request: Request) {
       );
     }
     pointsToHold = pointsRequiredForDirectRedeemIls(redeemIls!);
-    if (account.balanceIls < pointsToHold) {
-      return NextResponse.json(
-        { error: 'Insufficient Flight Points balance.' },
-        { status: 409, headers: PRIVATE_NO_STORE }
-      );
-    }
     discountIls = redeemIls!;
   }
 
