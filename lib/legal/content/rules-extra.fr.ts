@@ -123,18 +123,18 @@ const RULES_EXTRA_FR: LegalBody = {
       clauses: [
         {
           number: '16.1',
-          text: 'Dans le SimDream Crew Club, 1 minute de vol = ₪1 en crédits de vol (Flight Credits), crédités après réalisation des vols éligibles au tarif plein. Les crédits de vol ne constituent pas des espèces, ne peuvent pas être retirés et n’expirent jamais ; seules la période glissante de 24 mois des rangs d’équipage (Crew Rank) et la prime de régularité 2× sur 90 jours utilisent des fenêtres glissantes.',
+          text: 'Dans le SimDream Crew Club, 1 ₪ dépensé = 1 Flight Point, crédité après réalisation des vols individuels éligibles et parcours Flight Tracks au tarif plein (plus les bonus d’engagement facultatifs : +50 pts à l’inscription, +50 pts par réseau social suivi jusqu’à +150 pts, et +150 à +600 pts annuels d’anniversaire selon le rang). Les Flight Points ne constituent pas des espèces, ne peuvent pas être retirés et n’expirent jamais ; seules la période glissante de 24 mois des rangs d’équipage (1,500 / 3,500 / 6,000 pts ou vols/parcours) et la prime de régularité 2× sur 90 jours (vols individuels uniquement) utilisent des fenêtres glissantes.',
           action: { href: '/crew-club', label: 'Découvrir le SimDream Crew Club' },
           added: true,
         },
         {
           number: '16.2',
-          text: 'Les commandes de forfaits Flight Tracks au tarif plein rapportent un taux fixe de 1 crédit de vol par ₪1 payé (1×, sans multiplicateur) ; les commandes de forfaits avec remise ou coupon rapportent ₪0. Conformément à la règle de non-cumul de l’article 8.1, une seule offre s’applique par réservation : les crédits de vol ne peuvent être ni cumulés ni utilisés avec les remises d’anniversaire (10 %/15 %), les codes promo (Wix Coupons), les bons, l’offre de journée 45 minutes, l’achat de cartes cadeaux (Gift Cards) ou les ateliers d’entreprise.',
+          text: 'Les commandes de forfaits Flight Tracks au tarif plein rapportent un taux fixe de 1 Flight Point par ₪1 payé (1×, sans multiplicateur) ; les commandes de forfaits avec remise ou coupon rapportent 0 point. Conformément à la règle de non-cumul de l’article 8.1, une seule offre s’applique par réservation : les Flight Points ne peuvent être ni cumulés ni utilisés avec les remises d’anniversaire (10 %/15 %), les codes promo (Wix Coupons), les bons, l’offre de journée 45 minutes, l’achat de cartes cadeaux (Gift Cards) ou les ateliers d’entreprise.',
           added: true,
         },
         {
           number: '16.3',
-          text: 'La déduction directe au paiement sur les vols individuels éligibles s’effectue en shekels entiers (minimum ₪25), plafonnée à 30 % du sous-total en heures pleines ou à 50 % en heures creuses (dim.–mar., 10:00–18:00), dans la limite maximale de ₪300 par vol individuel. Les crédits acquis peuvent être convertis à 1:1 en Wix Coupons à usage unique, transférables, non cumulables et sans expiration (max 1 par commande ; jamais convertis en cartes cadeaux monétaires) : par tranches de ₪200 pour les vols individuels éligibles dès ₪450, ou en bon forfait Flight Track de ₪800 pour les achats de forfaits Flight Tracks éligibles dès ₪2,500.',
+          text: 'La déduction directe au paiement sur les vols individuels éligibles s’effectue à raison de 10 pts = ₪1 par shekels entiers (minimum 250 pts = ₪25), plafonnée à 30 % du sous-total en heures pleines ou à 50 % en heures creuses (dim.–mar., 10:00–18:00), dans la limite maximale de ₪300 (3,000 pts) par vol individuel, ou contre des avantages cockpit (450 pts siège observateur supplémentaire, 900 pts extension hors pointe +30m, 1,100 pts module Cold & Dark ou X-Wind/IFR hors pointe). Les points acquis peuvent également être convertis en Wix Loyalty Coupons à usage unique, transférables, non cumulables et sans expiration (max 1 par commande) : bons vol (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 dès ₪450) ou bons parcours Flight Track (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 dès ₪2,500), ou en carte cadeau ami de ₪200 réservée aux réservations de vol (2,200 pts, limite 1 tous les 30 jours, sans expiration).',
           added: true,
         },
         {
@@ -144,7 +144,7 @@ const RULES_EXTRA_FR: LegalBody = {
         },
         {
           number: '16.5',
-          text: 'L’annulation ou le remboursement d’un vol annule les crédits en attente ou gagnés sur cette commande et restitue les crédits utilisés. SimDream peut mettre à jour les règles du programme pour l’avenir via /rules#loyalty et /crew-club sans révoquer les soldes déjà acquis.',
+          text: 'L’annulation ou le remboursement d’un vol ou d’un parcours Flight Track annule les Flight Points en attente ou gagnés sur cette commande et restitue les points utilisés. SimDream peut mettre à jour les règles du programme pour l’avenir via /rules#loyalty et /crew-club sans révoquer les soldes déjà acquis.',
           added: true,
         },
       ],

@@ -123,18 +123,18 @@ const RULES_EXTRA_ES: LegalBody = {
       clauses: [
         {
           number: '16.1',
-          text: 'En SimDream Crew Club, 1 minuto de vuelo = ₪1 en créditos de vuelo (Flight Credits), acreditados tras completar vuelos elegibles a precio completo. Los créditos de vuelo no son dinero en efectivo, no son retirables y nunca caducan; solo las ventanas móviles de 24 meses de los rangos de tripulación (Crew Rank) y la bonificación de vigencia 2× de 90 días utilizan ventanas temporales móviles.',
+          text: 'En SimDream Crew Club, 1 ₪ gastado = 1 Flight Point, acreditado tras completar vuelos individuales elegibles y paquetes Flight Tracks a precio completo (más bonos de actividad opcionales: +50 pts al registrarse, +50 pts por red social seguida hasta +150 pts y entre +150 y +600 pts anuales de cumpleaños según el rango). Los Flight Points no son dinero en efectivo, no son retirables y nunca caducan; solo las ventanas móviles de 24 meses de los rangos de tripulación (1,500 / 3,500 / 6,000 pts o vuelos/packs) y la bonificación de vigencia 2× de 90 días (solo vuelos individuales) utilizan ventanas temporales móviles.',
           action: { href: '/crew-club', label: 'Abrir SimDream Crew Club' },
           added: true,
         },
         {
           number: '16.2',
-          text: 'Los pedidos de paquetes Flight Tracks a precio completo acumulan una tasa fija de 1 crédito de vuelo por cada ₪1 pagado (1×, sin multiplicadores); los pedidos de paquetes con descuento o cupón acumulan ₪0. Conforme a la regla de no acumulación de descuentos de la cláusula 8.1, solo se aplica una oferta por reserva: los créditos de vuelo no pueden acumularse ni canjearse junto con descuentos de cumpleaños (10 %/15 %), códigos promocionales (Wix Coupons), bonos, la oferta diurna de 45 minutos, compras de tarjetas regalo (Gift Cards) ni talleres corporativos.',
+          text: 'Los pedidos de paquetes Flight Tracks a precio completo acumulan una tasa fija de 1 Flight Point por cada ₪1 pagado (1×, sin multiplicadores); los pedidos de paquetes con descuento o cupón acumulan 0 puntos. Conforme a la regla de no acumulación de descuentos de la cláusula 8.1, solo se aplica una oferta por reserva: los Flight Points no pueden acumularse ni canjearse junto con descuentos de cumpleaños (10 %/15 %), códigos promocionales (Wix Coupons), bonos, la oferta diurna de 45 minutos, compras de tarjetas regalo (Gift Cards) ni talleres corporativos.',
           added: true,
         },
         {
           number: '16.3',
-          text: 'El descuento directo al pagar en vuelos individuales elegibles se aplica en shéquels enteros (mínimo ₪25), con un tope del 30 % del subtotal del pedido en horario punta o del 50 % en horario valle (dom.–mar., 10:00–18:00), hasta un máximo de ₪300 por vuelo individual. Los créditos consolidados pueden convertirse 1:1 en cupones Wix Coupons de un solo uso, transferibles, no acumulables y sin caducidad (máximo 1 por pedido; nunca se convierten en tarjetas regalo monetarias): en tramos de ₪200 para vuelos individuales elegibles de ₪450 o más, o como bono de paquete Flight Track de ₪800 para compras elegibles de Flight Tracks de ₪2,500 o más.',
+          text: 'El descuento directo al pagar en vuelos individuales elegibles se aplica a razón de 10 pts = ₪1 en shéquels enteros (mínimo 250 pts = ₪25), con un tope del 30 % del subtotal del pedido en horario punta o del 50 % en horario valle (dom.–mar., 10:00–18:00), hasta un máximo de ₪300 (3,000 pts) por vuelo individual, o en ventajas de cabina (450 pts asiento observador extra, 900 pts ampliación +30m en horario valle, 1,100 pts módulo Cold & Dark o X-Wind/IFR en horario valle). Los puntos consolidados también pueden convertirse en cupones Wix Loyalty Coupons de un solo uso, transferibles, no acumulables y sin caducidad (máximo 1 por pedido): bonos de vuelo (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 para vuelos de ₪450+) o bonos de recorrido Flight Track (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 para packs de ₪2,500+), o convertirse en una tarjeta regalo para amigo de ₪200 solo para reservas (2,200 pts, límite 1 cada 30 días, sin caducidad).',
           added: true,
         },
         {
@@ -144,7 +144,7 @@ const RULES_EXTRA_ES: LegalBody = {
         },
         {
           number: '16.5',
-          text: 'Cancelar o reembolsar un vuelo revierte los créditos pendientes o ganados de ese pedido y restituye los créditos canjeados. SimDream puede actualizar las reglas del programa de forma prospectiva mediante /rules#loyalty y /crew-club sin revocar los saldos ya consolidados.',
+          text: 'Cancelar o reembolsar un vuelo o un recorrido Flight Track revierte los Flight Points pendientes o ganados de ese pedido y restituye los puntos canjeados. SimDream puede actualizar las reglas del programa de forma prospectiva mediante /rules#loyalty y /crew-club sin revocar los saldos ya consolidados.',
           added: true,
         },
       ],

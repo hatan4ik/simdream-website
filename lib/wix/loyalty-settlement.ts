@@ -8,6 +8,7 @@ import {
   calculatePlanOrderCreditsEarn,
   isEligibleLoyaltyPackage,
   OFFPEAK_UPGRADES,
+  pointsRequiredForDirectRedeemIls,
 } from '@/lib/loyalty/loyalty-rules';
 import type { SimulatorPackage } from '@/types';
 import {
@@ -205,6 +206,7 @@ export async function settlePaidOrderLoyalty(
     for (const { item, pkg } of eligibleFlightItems) {
       const perFlightEarn = calculateFlightCreditsEarn({
         packageId: pkg.id,
+        paidAmountIls: pkg.priceIls,
         paidDurationMinutes: pkg.durationMinutes,
         rankId: rankState.rank.id,
         withinCurrencyWindow: rankState.withinCurrencyWindow,
@@ -277,11 +279,18 @@ export async function reverseOrderLoyalty(
   const spendToRestore = loyaltyClaims
     .filter((claim) => (claim.discountIls ?? 0) > 0)
     .reduce((sum, claim) => {
+      if (claim.holdId) {
+        const holdTag = `[hold:${claim.holdId}]`;
+        const holdTx = account.transactions.find(
+          (tx) => tx.amountIls < 0 && tx.description.includes(holdTag)
+        );
+        if (holdTx) return sum + Math.abs(holdTx.amountIls);
+      }
       if (claim.upgradeId) {
         const spec = OFFPEAK_UPGRADES.find((item) => item.id === claim.upgradeId);
         return sum + (spec ? spec.creditsCostIls : 0);
       }
-      return sum + (claim.discountIls ?? 0);
+      return sum + pointsRequiredForDirectRedeemIls(claim.discountIls ?? 0);
     }, 0);
   const loyaltyHoldIds = [
     ...new Set(loyaltyClaims.map((claim) => claim.holdId?.trim()).filter((id): id is string => Boolean(id))),

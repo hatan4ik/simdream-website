@@ -7,21 +7,27 @@ import { Button } from '@/components/ui/Button';
 import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
 import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
-import { PLAN_VOUCHER_CONVERSION_TIERS, PROMOCODE_CONVERSION_TIERS } from '@/lib/loyalty/loyalty-rules';
+import {
+  FLIGHT_VOUCHER_BY_RANK,
+  FRIEND_GIFTCARD_CONVERSION_ILS,
+  FRIEND_GIFTCARD_CONVERSION_POINTS,
+  PLAN_VOUCHER_BY_RANK,
+  type CrewRankId,
+  type TierVoucherSpec,
+} from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy';
+import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import { BidiText } from './BidiText';
 
 type VoucherScope = 'flight' | 'plan';
-type ConversionTier = (typeof PROMOCODE_CONVERSION_TIERS)[number] | (typeof PLAN_VOUCHER_CONVERSION_TIERS)[number];
 
-const GIFT_CARD_AMOUNT_ILS = 200;
 const INPUT_CLASS =
   'w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-base sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-sky-500';
 
 export interface CreatedVoucherResult {
   id?: string;
   code: string;
-  amountIls: 200 | 800;
+  amountIls: number;
   scope: VoucherScope;
 }
 
@@ -39,6 +45,7 @@ export interface CreatedGiftCardResult {
 interface MemberVoucherConverterProps {
   language: Language;
   balanceIls: number;
+  rankId?: CrewRankId;
   copy: CrewClubDashboardCopy;
   nextGiftCardEligibleAt?: string | null;
   getAuthHeaders: () => Promise<HeadersInit>;
@@ -67,9 +74,10 @@ function isFutureIso(iso: string | null | undefined): iso is string {
 }
 
 export function MemberVoucherConverter({
-  language, balanceIls, copy, nextGiftCardEligibleAt, getAuthHeaders, onBalanceUpdated, onVoucherCreated, onGiftCardCreated,
+  language, balanceIls, rankId = 'cadet', copy, nextGiftCardEligibleAt, getAuthHeaders, onBalanceUpdated, onVoucherCreated, onGiftCardCreated,
 }: MemberVoucherConverterProps) {
   const vCopy = getDashboardVouchersCopy(language);
+  const pointsCopy = getPointsGuideCopy(language);
   const [convertingKey, setConvertingKey] = useState<string | null>(null);
   const [convertError, setConvertError] = useState<string | null>(null);
   const [convertedVoucher, setConvertedVoucher] = useState<CreatedVoucherResult | null>(null);
@@ -86,12 +94,32 @@ export function MemberVoucherConverter({
   const effectiveCooldownAt = isFutureIso(localCooldownAt)
     ? localCooldownAt
     : isFutureIso(nextGiftCardEligibleAt) ? nextGiftCardEligibleAt : null;
-  const canStartGiftCard = balanceIls >= GIFT_CARD_AMOUNT_ILS && !effectiveCooldownAt && !issuingGiftCard;
+  const canStartGiftCard = balanceIls >= FRIEND_GIFTCARD_CONVERSION_POINTS && !effectiveCooldownAt && !issuingGiftCard;
 
-  const options: Array<{ scope: VoucherScope; tier: ConversionTier; label: string }> = [
-    ...PROMOCODE_CONVERSION_TIERS.map((tier) => ({ scope: 'flight' as const, tier, label: copy.convertTierCta.replace('{amount}', String(tier)) })),
-    ...PLAN_VOUCHER_CONVERSION_TIERS.map((tier) => ({ scope: 'plan' as const, tier, label: copy.convertPlanCta.replace('{amount}', String(tier)) })),
+  const flightSpec = FLIGHT_VOUCHER_BY_RANK[rankId] ?? FLIGHT_VOUCHER_BY_RANK.cadet;
+  const planSpec = PLAN_VOUCHER_BY_RANK[rankId] ?? PLAN_VOUCHER_BY_RANK.cadet;
+  const formatPts = (pts: number) => `${pts.toLocaleString('en-US')} ${pointsCopy.ptsUnit}`;
+
+  const options: Array<{ scope: VoucherScope; spec: TierVoucherSpec; label: string }> = [
+    {
+      scope: 'flight',
+      spec: flightSpec,
+      label: pointsCopy.flightVoucherCta
+        .replace('{pts}', formatPts(flightSpec.pointsCost))
+        .replace('{ils}', flightSpec.amountIls.toLocaleString('en-US')),
+    },
+    {
+      scope: 'plan',
+      spec: planSpec,
+      label: pointsCopy.planVoucherCta
+        .replace('{pts}', formatPts(planSpec.pointsCost))
+        .replace('{ils}', planSpec.amountIls.toLocaleString('en-US')),
+    },
   ];
+  const friendGiftCardButtonLabel = pointsCopy.friendGiftCardCta.replace(
+    '{pts}',
+    formatPts(FRIEND_GIFTCARD_CONVERSION_POINTS)
+  );
 
   const handleCopy = async (code: string) => {
     if (!code || typeof navigator === 'undefined' || !navigator.clipboard) return;
@@ -103,9 +131,9 @@ export function MemberVoucherConverter({
     }
   };
 
-  const handleConvert = async (tier: ConversionTier, scope: VoucherScope) => {
-    const optionKey = `${scope}:${tier}`;
-    if (balanceIls < tier || convertingKey !== null) return;
+  const handleConvert = async (spec: TierVoucherSpec, scope: VoucherScope) => {
+    const optionKey = `${scope}:${spec.amountIls}`;
+    if (balanceIls < spec.pointsCost || convertingKey !== null) return;
     setConvertingKey(optionKey);
     setConvertError(null);
     setCopiedCode(null);
@@ -114,7 +142,7 @@ export function MemberVoucherConverter({
       const response = await fetch('/api/loyalty/convert-coupon', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({ amountIls: tier, scope, idempotencyKey: makeIdempotencyKey() }),
+        body: JSON.stringify({ amountIls: spec.amountIls, scope, idempotencyKey: makeIdempotencyKey() }),
       });
       const data: unknown = await response.json().catch(() => null);
       if (response.status === 409) return setConvertError(copy.insufficientBalanceError);
@@ -123,7 +151,8 @@ export function MemberVoucherConverter({
         return setConvertError(copy.convertError);
       }
       const id = typeof parsed.id === 'string' ? parsed.id : typeof parsed.couponId === 'string' ? parsed.couponId : undefined;
-      const voucher: CreatedVoucherResult = { ...(id ? { id } : {}), code: parsed.code, amountIls: tier, scope };
+      const amountIls = typeof parsed.amountIls === 'number' && Number.isFinite(parsed.amountIls) ? parsed.amountIls : spec.amountIls;
+      const voucher: CreatedVoucherResult = { ...(id ? { id } : {}), code: parsed.code, amountIls, scope };
       setConvertedVoucher(voucher);
       onBalanceUpdated(parsed.remainingBalanceIls);
       onVoucherCreated?.(voucher);
@@ -170,7 +199,7 @@ export function MemberVoucherConverter({
         id: typeof parsed.id === 'string' ? parsed.id : `gc-${Date.now()}`,
         code: parsed.code,
         codeSuffix: typeof parsed.codeSuffix === 'string' ? parsed.codeSuffix : parsed.code.slice(-4),
-        amountIls: typeof parsed.amountIls === 'number' ? parsed.amountIls : GIFT_CARD_AMOUNT_ILS,
+        amountIls: typeof parsed.amountIls === 'number' ? parsed.amountIls : FRIEND_GIFTCARD_CONVERSION_ILS,
         ...(typeof parsed.recipientEmail === 'string' && parsed.recipientEmail ? { recipientEmail: parsed.recipientEmail } : {}),
         ...(typeof parsed.recipientName === 'string' && parsed.recipientName ? { recipientName: parsed.recipientName } : {}),
         emailSent: parsed.emailSent === true,
@@ -204,10 +233,10 @@ export function MemberVoucherConverter({
           <p className="text-xs text-slate-400"><BidiText text={copy.convertSubtitle} /></p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {options.map(({ scope, tier, label }) => {
-            const optionKey = `${scope}:${tier}`;
+          {options.map(({ scope, spec, label }) => {
+            const optionKey = `${scope}:${spec.amountIls}`;
             return (
-              <Button key={optionKey} type="button" variant="outline" size="sm" disabled={balanceIls < tier || convertingKey !== null} onClick={() => void handleConvert(tier, scope)}>
+              <Button key={optionKey} type="button" variant="outline" size="sm" disabled={balanceIls < spec.pointsCost || convertingKey !== null} onClick={() => void handleConvert(spec, scope)}>
                 {convertingKey === optionKey ? copy.convertingLabel : <BidiText text={label} />}
               </Button>
             );
@@ -242,7 +271,7 @@ export function MemberVoucherConverter({
             <p className="text-xs text-slate-400"><BidiText text={vCopy.giftCardSubtitle} /></p>
           </div>
           <Button type="button" variant="outline" size="sm" aria-expanded={giftCardOpen} disabled={!canStartGiftCard} onClick={() => { setGiftCardError(null); setGiftCardOpen((prev) => !prev); }} className="shrink-0 self-start sm:self-center">
-            <BidiText text={vCopy.giftCardCta} />
+            <BidiText text={friendGiftCardButtonLabel} />
           </Button>
         </div>
 

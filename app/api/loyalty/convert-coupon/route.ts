@@ -2,8 +2,10 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { PLAN_VOUCHER_CONVERSION_TIERS, PROMOCODE_CONVERSION_TIERS } from '@/lib/loyalty/loyalty-rules';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
+import { resolveMemberCrewClubSnapshot } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import {
   convertWixLoyaltyCreditsToCoupon,
@@ -31,24 +33,33 @@ const idempotencyKeySchema = z
   .regex(/^[A-Za-z0-9:_-]+$/)
   .optional();
 
+const flightAmountSchema = z.number().int().refine(
+  (value) => (PROMOCODE_CONVERSION_TIERS as readonly number[]).includes(value),
+  'Unsupported flight voucher tier'
+);
+const planAmountSchema = z.number().int().refine(
+  (value) => (PLAN_VOUCHER_CONVERSION_TIERS as readonly number[]).includes(value),
+  'Unsupported flight track voucher tier'
+);
+
 const convertCouponSchema = z.union([
   z.object({
     scope: z.literal('flight').optional(),
-    amountIls: z.literal(200),
+    amountIls: flightAmountSchema.optional(),
     idempotencyKey: idempotencyKeySchema,
   }),
   z.object({
     scope: z.literal('plan'),
-    amountIls: z.literal(800),
+    amountIls: planAmountSchema.optional(),
     idempotencyKey: idempotencyKeySchema,
   }),
 ]);
 
 /**
- * Converts a verified member's Crew Club Flight Credits into a single-use,
- * transferable Wix promo coupon:
- * - ₪200 Flight Voucher (`scope: 'flight'`, `CREW-XXXXXXXX`, Bookings, min ₪450)
- * - ₪800 Flight Track Voucher (`scope: 'plan'`, `CREW-PLAN-XXXXXXXX`, Pricing Plans, min ₪2,500)
+ * Converts a verified member's Crew Club Flight Points into a single-use,
+ * transferable native Wix Loyalty Coupon:
+ * - Tiered Flight Voucher (`scope: 'flight'`, ₪50/₪100/₪150/₪200, Bookings, min ₪450)
+ * - Tiered Flight Track Voucher (`scope: 'plan'`, ₪200/₪400/₪650/₪800, Pricing Plans, min ₪2,500)
  */
 export async function POST(request: Request) {
   const crossOrigin = rejectCrossOrigin(request);
@@ -114,25 +125,30 @@ export async function POST(request: Request) {
   const parsed = convertCouponSchema.safeParse(body.body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: 'Choose a valid voucher option (₪200 Flight Voucher or ₪800 Plan Voucher).' },
+      { error: 'Choose a valid Crew Club Flight Voucher or Flight Track Voucher option.' },
       { status: 400, headers: PRIVATE_NO_STORE }
     );
   }
 
   if (!authenticated.contactId) {
     return NextResponse.json(
-      { error: 'Insufficient Flight Credits for this voucher tier.' },
+      { error: 'Insufficient Flight Points for this voucher tier.' },
       { status: 409, headers: PRIVATE_NO_STORE }
     );
   }
 
   const memberAccessToken = extractBearerToken(request);
+  const rankId =
+    parsed.data.amountIls === undefined
+      ? (await resolveMemberCrewClubSnapshot(authenticated).catch(() => null))?.rank.id
+      : undefined;
   try {
     const result = await convertWixLoyaltyCreditsToCoupon({
       memberId: authenticated.id,
       contactId: authenticated.contactId,
       scope: parsed.data.scope ?? 'flight',
-      amountIls: parsed.data.amountIls,
+      ...(parsed.data.amountIls !== undefined ? { amountIls: parsed.data.amountIls } : {}),
+      ...(rankId ? { rankId } : {}),
       ...(parsed.data.idempotencyKey ? { idempotencyKey: parsed.data.idempotencyKey } : {}),
       ...(memberAccessToken ? { memberAccessToken } : {}),
     });
@@ -146,7 +162,7 @@ export async function POST(request: Request) {
     }
     if (error instanceof WixLoyaltyInsufficientBalanceError) {
       return NextResponse.json(
-        { error: 'Insufficient Flight Credits for this voucher tier.' },
+        { error: 'Insufficient Flight Points for this voucher tier.' },
         { status: 409, headers: PRIVATE_NO_STORE }
       );
     }

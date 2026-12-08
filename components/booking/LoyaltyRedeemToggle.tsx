@@ -7,11 +7,12 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import {
   REDEEM_CAP_OFFPEAK_PERCENT,
   REDEEM_CAP_PEAK_PERCENT,
-  REDEEM_MIN_ILS,
+  REDEEM_MIN_POINTS,
   type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
 import { getCrewClubPhase2Copy, type CrewClubBookingUpgradesCopy } from '@/lib/loyalty/phase2-copy';
+import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import { formatCurrency } from '@/lib/utils';
 import type { BookingLoyalty } from './hooks/use-booking-loyalty';
 
@@ -31,10 +32,11 @@ export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
 
   const copy = getCrewClubMemberCopy(language).booking;
   const upgradesCopy = getCrewClubPhase2Copy(language).bookingUpgrades;
+  const { ptsUnit } = getPointsGuideCopy(language);
   const showUpgrades = !loyalty.isNoiseFreeBooking && loyalty.availableUpgrades.length > 0 && !loyalty.blockedByOtherOffer;
   const showRedeemBox =
     loyalty.signedIn &&
-    (loyalty.maxRedeemableIls > 0 || showUpgrades || (loyalty.blockedByOtherOffer && loyalty.balanceIls >= REDEEM_MIN_ILS));
+    (loyalty.maxRedeemableIls > 0 || showUpgrades || (loyalty.blockedByOtherOffer && loyalty.balanceIls >= REDEEM_MIN_POINTS));
   const showEarnPreview =
     !loyalty.isNoiseFreeBooking && loyalty.estimatedEarnIls > 0 && !loyalty.applied && !loyalty.selectedUpgradeId;
 
@@ -42,7 +44,8 @@ export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
 
   const capLabel = `${loyalty.isOffPeak ? REDEEM_CAP_OFFPEAK_PERCENT : REDEEM_CAP_PEAK_PERCENT}%`;
   const maxAmountLabel = `₪${loyalty.maxRedeemableIls.toLocaleString('en-US')}`;
-  const balanceLabel = `₪${loyalty.balanceIls.toLocaleString('en-US')}`;
+  const balanceLabel = `${loyalty.balanceIls.toLocaleString('en-US')} ${ptsUnit}`;
+  const earnLabel = `${loyalty.estimatedEarnIls.toLocaleString('en-US')} ${ptsUnit}`;
 
   return (
     <div className="space-y-2 pt-1" data-loyalty-booking-block>
@@ -147,7 +150,7 @@ export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
           <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
           <span>
             <BidiText
-              text={copy.earnPreview.replace('{amount}', `₪${loyalty.estimatedEarnIls.toLocaleString('en-US')}`)}
+              text={copy.earnPreview.replace('{amount}', earnLabel)}
             />
           </span>
         </p>

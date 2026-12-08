@@ -14,6 +14,7 @@ import {
   isEligibleLoyaltyPackage,
   OFFPEAK_MODULE_ADDON_IDS,
   OFFPEAK_UPGRADES,
+  pointsRequiredForDirectRedeemIls,
   REDEEM_MIN_ILS,
   type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
@@ -312,7 +313,7 @@ export async function calculateWixBookingPrice(
       }
       const maxAllowed = calculateMaxRedeemableIls({
         subtotalIls: basePriceIls,
-        availableBalanceIls: claim.discountIls,
+        availableBalanceIls: pointsRequiredForDirectRedeemIls(claim.discountIls),
         isOffPeak,
         packageId,
         hasOtherOfferApplied: false,

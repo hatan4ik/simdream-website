@@ -4,10 +4,10 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
   heroEyebrow: 'Sim Dream Tel Aviv • Loyalty & Referrals',
   heroTitle: 'SimDream Crew Club',
   heroLead:
-    'Simple, transparent rewards for returning Boeing 737 MAX pilots: earn ₪1 per flight minute on full-price single flights and ₪1 per ₪1 paid on full-price Flight Tracks — and your balance never expires.',
-  neverExpireBadge: 'Flight Credits Never Expire',
+    'Simple, rewarding Flight Points for returning Boeing 737 MAX pilots: earn 1 Flight Point for every ₪1 spent on full-price single flights and Flight Tracks — plus signup, social, and birthday bonus points — and your points never expire.',
+  neverExpireBadge: 'Flight Points Never Expire',
   neverExpireNote:
-    'No inactivity clawbacks and no expiry deadlines on earned Flight Credits, converted Flight Vouchers, or Referral Gift Cards.',
+    'No inactivity clawbacks and no expiry deadlines on earned Flight Points, converted Flight or Track Vouchers, Friend Gift Cards, or Wingman Referral Gift Cards.',
   bookCta: 'Book a flight',
   dashboardCta: 'Open Flight Deck',
   jumpEarn: 'How you earn',
@@ -17,27 +17,27 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
   jumpFaq: 'FAQ',
 
   earnEyebrow: 'Transparent Math',
-  earnTitle: '1 Flight Minute = ₪1 in Flight Credits',
+  earnTitle: '1 ₪ Spent = 1 Flight Point',
   earnLead:
-    'Fly any eligible full-price single session — recreational, Fear of Flying, or PRO — to earn 1:1 Flight Credits per paid minute. Full-price Flight Track plans (5-pack, 10-pack, or PRO tracks) earn a flat 1 Flight Credit per ₪1 paid (for example, a ₪2,750 Flight Foundations plan earns ₪2,750 in Flight Credits; discounted or coupon orders earn ₪0).',
-  earnEquationLabel: 'Flight Credits (1 Min Flown = ₪1)',
+    'Fly any eligible full-price single session — recreational, Fear of Flying, or PRO — or enroll in a full-price Flight Track to earn 1 Flight Point per ₪1 paid (Flight Tracks earn flat 1×; discounted or coupon orders earn 0 pts). Kick-start your balance with +50 pts on sign-up, +50 pts each for following Instagram, Facebook, and TikTok (+150 pts total), and +150 to +600 birthday bonus points by Crew Rank.',
+  earnEquationLabel: 'Flight Points (1 ₪ Spent = 1 pt)',
   earnBaseColumnLabel: 'Base 1× Earn',
   earnCurrencyColumnLabel: '90-Day 2× Currency',
   earnExamples: [
-    { durationLabel: '30m', creditsLabel: '₪30', currencyCreditsLabel: '₪60', packageHint: 'Discovery 30m (₪450)' },
-    { durationLabel: '60m', creditsLabel: '₪60', currencyCreditsLabel: '₪120', packageHint: "Captain's Command / PRO / Calm Flight" },
-    { durationLabel: '90m', creditsLabel: '₪90', currencyCreditsLabel: '₪180', packageHint: 'Ultimate Aviator 90m / PRO 90m' },
-    { durationLabel: '120m', creditsLabel: '₪120', currencyCreditsLabel: '₪240', packageHint: 'Grand Odyssey 120m / PRO 120m' },
+    { durationLabel: '30m (₪450)', creditsLabel: '450 pts', currencyCreditsLabel: '900 pts', packageHint: 'Discovery 30m (₪450)' },
+    { durationLabel: '60m (₪690)', creditsLabel: '690 pts', currencyCreditsLabel: '1,380 pts', packageHint: "Captain's Command / PRO (950 pts) / Calm Flight" },
+    { durationLabel: '90m (₪850)', creditsLabel: '850 pts', currencyCreditsLabel: '1,700 pts', packageHint: 'Ultimate Aviator 90m / PRO 90m (1,285 pts)' },
+    { durationLabel: 'Flight Tracks', creditsLabel: '2,750–5,950 pts', currencyCreditsLabel: 'Flat 1×', packageHint: '5×60 Track ₪2,750 → 2,750 pts · 10×90 Track ₪5,950 → 5,950 pts' },
   ],
   currencyBonusTitle: '90-Day “Stay Current” 2× Accelerator',
-  currencyBonusBadge: 'Up to 2× Flight Credits',
+  currencyBonusBadge: 'Up to 2× Flight Points',
   currencyBonusBody:
-    'Complete your next eligible full-price single flight within 90 days of your previous completed flight to earn 2× Flight Credits. The 2× currency rate replaces your Crew Rank multiplier (hard ceiling 2× — multipliers never stack; full-price Flight Tracks earn a flat 1×).',
+    'Complete your next eligible full-price single flight within 90 days of your previous completed flight to earn 2× Flight Points. The 2× currency rate replaces your Crew Rank multiplier (hard ceiling 2× — multipliers never stack; full-price Flight Tracks earn flat 1×).',
 
   ranksEyebrow: 'Rolling 24-Month Status',
   ranksTitle: 'Four Crew Ranks Built for Real Flyers',
   ranksLead:
-    'Status is measured over a 24-month rolling window so occasional pilots never hit a 12-month cliff. Both full-price flights and prepaid Flight Tracks count toward rank qualification.',
+    'Status is measured over a 24-month rolling window with spend-matched thresholds so occasional pilots never hit a 12-month cliff. Both full-price single flights and prepaid Flight Tracks count toward rank qualification.',
   ranksMultiplierLabel: 'Standard Earn',
   ranksQualificationLabel: 'Qualification (24m)',
   ranks: [
@@ -45,97 +45,95 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
       id: 'cadet',
       name: 'Cadet',
       qualification: 'Free enrollment (0–1 flights)',
-      multiplierNote: '1.0× base earn (1m = ₪1)',
+      multiplierNote: '1.0× base earn (1 ₪ = 1 pt)',
       perks: [
-        'Welcome perk: 1 free Extra Jumpseat Guest (₪90 value) on your first paid flight of ₪690 or more',
-        'Flight Credits balance tracked in your Member Flight Deck with zero expiration',
+        'Welcome perks: +50 pts on sign-up, up to +150 pts for social follows, and 1 free Extra Jumpseat Guest (₪90 value) on your first paid flight of ₪690+',
+        '+150 pts annual Birthday Bonus and a never-expiring Flight Points balance in your Member Flight Deck',
       ],
     },
     {
       id: 'first_officer',
       name: 'First Officer',
-      qualification: '2 flights or ₪1,500',
+      qualification: '2 flights or ₪1,500 (1,500 pts)',
       multiplierNote: '1.25× standard earn (2× within 90 days)',
       perks: [
-        '1 free Extra Jumpseat Guest on every flight',
-        'Digital Flight Deck Logbook Summary of your completed missions',
+        '1 free Extra Jumpseat Guest on every flight + Digital Flight Deck Logbook Summary',
+        '+250 pts annual Birthday Bonus',
       ],
     },
     {
       id: 'captain',
       name: 'Captain',
-      qualification: '4 flights, ₪3,500, or any 5-Pack Track',
+      qualification: '4 flights, ₪3,500 (3,500 pts), or any 5-Pack Track',
       multiplierNote: '1.5× standard earn (2× within 90 days)',
       perks: [
-        'All First Officer perks included',
-        '1 annual Off-Peak Upgrade Credit (60m→90m, Sun–Tue 10:00–18:00)',
-        'Priority Captain instructor request when scheduling',
+        'All First Officer perks + 1 annual Off-Peak Upgrade Credit (60m→90m, Sun–Tue 10:00–18:00)',
+        'Priority Captain instructor request + +400 pts annual Birthday Bonus',
       ],
     },
     {
       id: 'fleet_captain',
       name: 'Fleet Captain',
-      qualification: '7 flights, ₪6,000, or any 10-Pack Track',
+      qualification: '7 flights, ₪6,000 (6,000 pts), or any 10-Pack Track',
       multiplierNote: '1.5× standard earn (2× within 90 days)',
       perks: [
-        'All Captain perks included',
-        '2 annual Off-Peak Upgrade Credits (60m→90m, Sun–Tue 10:00–18:00)',
-        '48h early access to Friday and Saturday peak simulator slots',
+        'All Captain perks + 2 annual Off-Peak Upgrade Credits (60m→90m, Sun–Tue 10:00–18:00)',
+        '48h early access to Friday/Saturday peak slots + +600 pts annual Birthday Bonus',
       ],
     },
   ],
 
   redeemEyebrow: 'Three Clean Burn Paths',
-  redeemTitle: 'Spend Your Flight Credits Your Way',
+  redeemTitle: 'Spend Your Flight Points Your Way',
   redeemLead:
-    'Every Flight Credit holds a clear 1:1 shekel value toward your next mission, a shareable voucher for someone else, or high-value off-peak cockpit upgrades.',
+    'Redeem directly at /book (10 pts = ₪1), stretch points up to +45% further on tiered Flight Track Vouchers, gift a friend a ₪200 Bookings Gift Card, or unlock high-value cockpit perks.',
   redeemPaths: [
     {
       id: 'checkout_offset',
-      title: '1-Click Sum Off Your Flight',
-      badge: 'Up to 30% peak • 50% off-peak (max ₪300)',
+      title: '1-Click Offset at /book (10 pts = ₪1)',
+      badge: '10 pts = ₪1 • Up to 30% peak / 50% off-peak (max ₪300)',
       summary:
-        'Apply whole-shekel Flight Credits directly at checkout (minimum ₪25), up to 30% peak or 50% off-peak, capped at ₪300 max per single flight. Caps apply to the order — never to your remaining balance.',
+        'Apply Flight Points directly at checkout at 10 pts = ₪1 (minimum 250 pts = ₪25), up to 30% peak or 50% off-peak, capped at ₪300 (3,000 pts) per single flight. Caps apply to the order — never to your remaining balance.',
       highlights: [
-        'Up to 30% of your flight subtotal at any time (capped at ₪300 max per single flight)',
-        'Up to 50% of your flight subtotal Off-Peak (Sun–Tue 10:00–18:00), capped at ₪300 max per single flight',
-        'Minimum redemption ₪25 in whole shekels on eligible full-price single flights',
+        'Up to 30% of your flight subtotal at any time, capped at ₪300 (3,000 pts) per single flight',
+        'Up to 50% off-peak (Sun–Tue 10:00–18:00), capped at ₪300 (3,000 pts) per single flight',
+        'Minimum 250 pts (₪25) in 10-point whole-shekel steps on eligible full-price single flights',
       ],
     },
     {
       id: 'shareable_voucher',
-      title: '1:1 Shareable Flight & Plan Vouchers',
-      badge: '₪200 Flight Voucher · ₪800 Plan Voucher',
+      title: 'Tiered Flight, Track Vouchers & Friend Gift Card',
+      badge: 'Up to +45% bonus value on Flight Tracks',
       summary:
-        'Convert settled Flight Credits 1:1 into a single-use, transferable, non-stackable Wix Coupon — in ₪200 chunks for single flights or an ₪800 voucher toward a Flight Track plan, with zero expiry.',
+        'Convert settled Flight Points in your Flight Deck into single-use, transferable, non-stackable Wix Vouchers with zero expiry — or issue an official ₪200 Bookings-only Friend Gift Card (max 1 per 30 days).',
       highlights: [
-        '₪200 Flight Voucher: convert in ₪200 chunks for eligible single flights of ₪450+ (max 1 per order, transferable)',
-        '₪800 Plan Voucher: convert 800 credits toward an eligible Flight Track plan of ₪2,500+ (max 1 per order)',
-        'Single-use Wix Coupons never expire and follow One Offer Per Booking (no stacking)',
+        'Flight Vouchers (eligible flights ₪450+): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,800 pts → ₪200 (max 1/order)',
+        'Flight Track Plan Vouchers (tracks ₪2,500+, up to +45% bonus value): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 5,200 pts → ₪800',
+        'Capped Friend Gift Card: 2,200 pts → ₪200 official Sim Dream Bookings Gift Card (limit 1 per 30 days, never expires)',
       ],
     },
     {
       id: 'offpeak_upgrades',
-      title: 'Off-Peak Cockpit Upgrades',
-      badge: 'Up to +79% bonus value',
+      title: 'High-Value Cockpit Perks & Off-Peak Upgrades',
+      badge: 'Up to +127% bonus value per point',
       summary:
-        'Stretch your Flight Credits further by trading them for an extra cockpit observer seat or daytime Sun–Tue 10:00–18:00 mission upgrades.',
+        'Get the highest value per point by redeeming for an Extra Jumpseat passenger on any recreational slot or daytime Sun–Tue 10:00–18:00 cockpit upgrades.',
       highlights: [
-        'Extra Jumpseat Passenger for ₪60 credits (₪90 retail value)',
-        'Off-Peak +30m Upgrade (60m→90m) for ₪110 credits (₪160 retail value)',
-        'Off-Peak Cold & Dark or X-Wind/IFR Module for ₪140 credits (₪200–₪250 value)',
+        'Extra Jumpseat Passenger for 450 pts (₪90 retail value — any recreational slot)',
+        'Off-Peak +30m Upgrade (60m→90m) for 900 pts (₪160 retail value · Sun–Tue 10:00–18:00)',
+        'Off-Peak Cold & Dark or X-Wind/IFR Module for 1,100 pts (₪200–₪250 value · Sun–Tue 10:00–18:00)',
       ],
     },
   ],
-  upgradesTableTitle: 'Upgrade Redemption Chart',
+  upgradesTableTitle: 'Cockpit Perks Redemption Chart',
   upgradesColReward: 'Cockpit Upgrade',
-  upgradesColCredits: 'Flight Credits',
+  upgradesColCredits: 'Flight Points',
   upgradesColValue: 'Retail Value',
   upgradesColWindow: 'Eligible Window',
   upgrades: [
-    { id: 'extra_jumpseat', title: 'Extra Jumpseat Passenger', valueLabel: '₪90', windowLabel: 'Any recreational slot' },
-    { id: 'offpeak_plus_30m', title: 'Off-Peak +30m Upgrade (60m→90m)', valueLabel: '₪160', windowLabel: 'Sun–Tue 10:00–18:00' },
-    { id: 'offpeak_module', title: 'Cold & Dark or X-Wind/IFR Module', valueLabel: '₪200–₪250', windowLabel: 'Sun–Tue 10:00–18:00' },
+    { id: 'extra_jumpseat', title: 'Extra Jumpseat Passenger (450 pts)', valueLabel: '₪90', windowLabel: 'Any recreational slot' },
+    { id: 'offpeak_plus_30m', title: 'Off-Peak +30m Upgrade (60m→90m · 900 pts)', valueLabel: '₪160', windowLabel: 'Sun–Tue 10:00–18:00' },
+    { id: 'offpeak_module', title: 'Cold & Dark or X-Wind/IFR Module (1,100 pts)', valueLabel: '₪200–₪250', windowLabel: 'Sun–Tue 10:00–18:00' },
   ],
 
   wingmanEyebrow: 'Wingman Referral & Welcome Perk',
@@ -152,17 +150,17 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
     'Issued automatically by email 24h after your friend’s paid 60m+ flight is completed without cancellation or refund — real stored NIS value with no expiration date.',
   wingmanCapNote: 'Up to 10 rewarded referrals per calendar year (up to ₪1,000/yr). Self-referrals and duplicate accounts are excluded.',
   welcomePerkEyebrow: 'Verified Sign-Up Perk',
-  welcomePerkTitle: 'Free Extra Jumpseat Guest (₪90 Value) on Your First Flight',
+  welcomePerkTitle: '+50 Bonus Points & Free Extra Jumpseat Guest (₪90 Value)',
   welcomePerkBody:
-    'Create a verified Member Flight Deck account and bring an extra cockpit observer at no charge on your first paid flight of ₪690 or more.',
+    'Create a verified Member Flight Deck account for +50 Flight Points right away (plus up to +150 pts for following our socials) and bring an extra cockpit observer at no charge on your first paid flight of ₪690 or more.',
 
   finePrintTitle: 'One Offer Per Booking & Program Rules',
   finePrintItems: [
-    'One offer per booking (No Double Discounts): Flight Credits, converted ₪200 Flight Vouchers or ₪800 Plan Vouchers (max 1 per order), Wingman ₪50 PromoCodes, Birthday discounts (10%/15%), Daytime 45m Promo, and Flight Tracks cannot be combined on the same order.',
-    'Full-price Flight Track plans earn flat 1 Flight Credit per ₪1 paid (e.g., ₪2,750 → ₪2,750) and count toward your 24-month Crew Rank. Any order using a discount, PromoCode, voucher, Flight Credits redemption, Daytime 45m Promo, Gift Card purchase, or Corporate Workshop earns ₪0 in new Flight Credits.',
-    'Flight Credits, converted ₪200 Flight Vouchers, ₪800 Plan Vouchers, and Referral Gift Cards never expire. Direct single-flight redemption is capped at ₪300 max per flight; Flight Credits are non-cash loyalty value and cannot be exchanged for cash.',
+    'One offer per booking (No Double Discounts): Flight Points redemptions, converted Flight Vouchers (₪50/₪100/₪200) or Track Plan Vouchers (₪200/₪400/₪800, max 1 per order), Wingman ₪50 PromoCodes, Birthday discounts (10%/15%), Daytime 45m Promo, and Flight Tracks cannot be combined on the same order.',
+    'Full-price eligible single flights and Flight Track plans earn 1 Flight Point per ₪1 paid (Flight Tracks earn flat 1× without multipliers; single flights earn up to 1.5× by rank or 2× within 90 days) and count toward your 24-month Crew Rank. Any order using a discount, PromoCode, voucher, Flight Points redemption, Daytime 45m Promo, Gift Card purchase, or Corporate Workshop earns 0 new Flight Points.',
+    'Flight Points, converted Flight & Track Vouchers, capped ₪200 Friend Gift Cards (2,200 pts, Bookings-only, max 1 per 30 days), and Wingman Referral Gift Cards never expire. Direct checkout redemption at 10 pts = ₪1 is capped at ₪300 (3,000 pts) max per single flight; Flight Points are non-cash loyalty value.',
     'Wingman Referral ₪100 Gift Cards are issued strictly 24h after the referred friend’s first completed paid 60m+ flight (cancelled or refunded bookings do not qualify; cap of 10 per calendar year).',
-    'Sim Dream may update program mechanics with advance notice in the Terms & Conditions. Full binding terms live in the Crew Club section of our Rules.',
+    'Sim Dream may update program mechanics with advance notice in the Terms & Conditions. Full binding terms live in Clause 16 (/rules#loyalty).',
   ],
   finePrintRulesLink: 'Read full Crew Club Terms',
   finePrintOffersLink: 'Compare all current offers',
@@ -172,24 +170,24 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
   faqLead: 'Clear answers on earning, redeeming, Crew Ranks, and referrals.',
   faqs: [
     {
-      question: 'Do SimDream Flight Credits ever expire?',
+      question: 'Do SimDream Flight Points ever expire?',
       answer:
-        'No. Earned Flight Credits, converted ₪200 Flight Vouchers, ₪800 Plan Vouchers, and Wingman Referral Gift Cards never expire. Only Crew Rank status (24-month rolling window) and the 2× Currency Bonus (90-day window) use rolling activity windows.',
+        'No. Earned Flight Points, converted Flight & Track Vouchers, Friend Gift Cards, and Wingman Referral Gift Cards never expire. Only Crew Rank status (24-month rolling window) and the 2× Currency Bonus (90-day window) use rolling activity windows.',
     },
     {
-      question: 'How do I earn Flight Credits on single flights and Flight Tracks?',
+      question: 'How do I earn Flight Points on flights, Flight Tracks, and bonuses?',
       answer:
-        'Eligible full-price single flights earn ₪1 per paid minute: 30m earns ₪30, 60m earns ₪60, 90m earns ₪90, and 120m earns ₪120 (up to 1.5× by Crew Rank, or 2× when flying again within 90 days). Full-price Flight Track plans (5-pack, 10-pack, or PRO tracks) earn a flat 1 Flight Credit per ₪1 paid — for example, a ₪2,750 Flight Foundations plan earns ₪2,750 in Flight Credits. Discounted or coupon orders earn ₪0.',
+        'Every ₪1 spent on eligible full-price single flights and Flight Track plans earns 1 Flight Point: 30m (₪450) earns 450 pts, 60m (₪690) earns 690 pts, 90m (₪850) earns 850 pts, 5×60 Track (₪2,750) earns 2,750 pts, and 10×90 Track (₪5,950) earns 5,950 pts (up to 1.5× by Crew Rank or 2× within 90 days on single flights; flat 1× on Flight Tracks). You can also earn +50 pts on sign-up, +50 pts × 3 for social follows, and +150 to +600 birthday bonus points by rank. Discounted or coupon orders earn 0 pts.',
     },
     {
-      question: 'Can I combine Flight Credits with the Birthday discount or a PromoCode?',
+      question: 'Can I combine Flight Points with the Birthday discount or a PromoCode?',
       answer:
-        'No. Sim Dream enforces one offer per booking: direct checkout redemption on single flights is capped at 30% peak or 50% off-peak up to ₪300 max per flight, and cannot be stacked with Birthday discounts, PromoCodes, vouchers, the Daytime 45m Promo, or another offer. Discounted orders earn ₪0 in new Flight Credits.',
+        'No. Sim Dream enforces one offer per booking: direct checkout redemption (10 pts = ₪1, min 250 pts = ₪25) is capped at 30% peak or 50% off-peak up to ₪300 (3,000 pts) max per single flight, and cannot be stacked with Birthday discounts, PromoCodes, vouchers, or the Daytime 45m Promo. Discounted orders earn 0 new Flight Points.',
     },
     {
-      question: 'Can I convert Flight Credits into shareable vouchers or use them toward a Flight Track?',
+      question: 'How do tiered Flight Vouchers, Track Vouchers, and Friend Gift Cards work?',
       answer:
-        'Yes. Once settled, you can convert Flight Credits 1:1 in your Flight Deck into single-use, transferable, non-stackable Wix Coupons with no expiry: ₪200 chunks for eligible single flights of ₪450+ (max 1 per order), or an ₪800 Flight Track Plan Voucher toward eligible Flight Track orders of ₪2,500+ (max 1 per order).',
+        'In your Flight Deck you can convert settled points into never-expiring, non-stackable Wix Coupons (max 1/order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 on flights ₪450+) or high-value Flight Track Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 on tracks ₪2,500+ — up to +45% higher value per point). You can also convert 2,200 pts into an official ₪200 Bookings-only Friend Gift Card (limit 1 per 30 days).',
     },
     {
       question: 'When is my ₪100 Wingman Referral Gift Card issued?',
@@ -198,7 +196,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
     },
   ],
 
-  ctaTitle: 'Ready to Start Logging Flight Credits?',
+  ctaTitle: 'Ready to Start Earning Flight Points?',
   ctaBody: 'Book your next Boeing 737 MAX session or sign in to your Member Flight Deck.',
   ctaPrimary: 'Book a flight',
   ctaSecondary: 'Open Flight Deck',

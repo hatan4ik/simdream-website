@@ -7,15 +7,23 @@ import {
   CREW_RANKS,
   CURRENCY_BONUS_DAYS,
   CURRENCY_BONUS_MULTIPLIER,
+  DIRECT_REDEEM_POINTS_PER_ILS,
   ELIGIBLE_LOYALTY_PACKAGE_IDS,
+  ENGAGEMENT_BIRTHDAY_POINTS_BY_RANK,
+  ENGAGEMENT_SIGNUP_POINTS,
+  ENGAGEMENT_SOCIAL_FOLLOW_POINTS,
   EXTRA_JUMPSEAT_ADDON_ID,
   FLIGHT_CREDIT_PER_MINUTE_ILS,
+  FLIGHT_VOUCHER_BY_RANK,
   FRIEND_GIFTCARD_COOLDOWN_DAYS,
   FRIEND_GIFTCARD_CONVERSION_ILS,
+  FRIEND_GIFTCARD_CONVERSION_POINTS,
   OFFPEAK_MODULE_ADDON_IDS,
   OFFPEAK_UPGRADES,
+  PLAN_VOUCHER_BY_RANK,
   PLAN_VOUCHER_CONVERSION_TIERS,
   PLAN_VOUCHER_MIN_ORDER_ILS,
+  POINTS_PER_ILS_SPENT,
   PROMOCODE_CONVERSION_TIERS,
   PROMOCODE_MIN_ORDER_ILS,
   RANK_ROLLING_MONTHS,
@@ -24,6 +32,7 @@ import {
   REDEEM_MAX_PLAN_ILS,
   REDEEM_MAX_SINGLE_FLIGHT_ILS,
   REDEEM_MIN_ILS,
+  REDEEM_MIN_POINTS,
   WELCOME_JUMPSEAT_MIN_ORDER_ILS,
   WINGMAN_ANNUAL_CAP,
   WINGMAN_FRIEND_PROMO_ILS,
@@ -38,6 +47,7 @@ import {
   getCrewClubPromoCopy,
   isUpgradeEligibleForSelection,
   isWithinCurrencyWindow,
+  pointsRequiredForDirectRedeemIls,
   resolveCrewRank,
 } from '@/lib/loyalty';
 import {
@@ -45,6 +55,11 @@ import {
   getDashboardVouchersCopy,
   type DashboardVouchersCopy,
 } from '@/lib/loyalty/dashboard-vouchers-copy';
+import {
+  POINTS_GUIDE_COPY,
+  getPointsGuideCopy,
+  type PointsGuideCopy,
+} from '@/lib/loyalty/points-guide-copy';
 
 const LOCALES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 const HEBREW_SCRIPT = /[\u0590-\u05FF]/;
@@ -80,21 +95,45 @@ function collectStrings(value: unknown, path = ''): Array<[string, string]> {
 
 describe('SimDream Crew Club — authoritative constants', () => {
   it('matches all owner-approved values from LOYALTY_PROGRAM_SPEC.md', () => {
+    expect(POINTS_PER_ILS_SPENT).toBe(1);
+    expect(DIRECT_REDEEM_POINTS_PER_ILS).toBe(10);
     expect(FLIGHT_CREDIT_PER_MINUTE_ILS).toBe(1);
     expect(CURRENCY_BONUS_DAYS).toBe(90);
     expect(CURRENCY_BONUS_MULTIPLIER).toBe(2);
     expect(RANK_ROLLING_MONTHS).toBe(24);
     expect(REDEEM_MIN_ILS).toBe(25);
+    expect(REDEEM_MIN_POINTS).toBe(250);
     expect(REDEEM_CAP_PEAK_PERCENT).toBe(30);
     expect(REDEEM_CAP_OFFPEAK_PERCENT).toBe(50);
     expect(REDEEM_MAX_SINGLE_FLIGHT_ILS).toBe(300);
     expect(REDEEM_MAX_PLAN_ILS).toBe(800);
-    expect(PROMOCODE_CONVERSION_TIERS).toEqual([200]);
+    expect(PROMOCODE_CONVERSION_TIERS).toEqual([50, 100, 150, 200]);
     expect(PROMOCODE_MIN_ORDER_ILS).toBe(450);
-    expect(PLAN_VOUCHER_CONVERSION_TIERS).toEqual([800]);
+    expect(PLAN_VOUCHER_CONVERSION_TIERS).toEqual([200, 400, 650, 800]);
     expect(PLAN_VOUCHER_MIN_ORDER_ILS).toBe(2500);
     expect(FRIEND_GIFTCARD_CONVERSION_ILS).toBe(200);
+    expect(FRIEND_GIFTCARD_CONVERSION_POINTS).toBe(2200);
     expect(FRIEND_GIFTCARD_COOLDOWN_DAYS).toBe(30);
+    expect(ENGAGEMENT_SIGNUP_POINTS).toBe(50);
+    expect(ENGAGEMENT_SOCIAL_FOLLOW_POINTS).toBe(50);
+    expect(ENGAGEMENT_BIRTHDAY_POINTS_BY_RANK).toEqual({
+      cadet: 150,
+      first_officer: 250,
+      captain: 400,
+      fleet_captain: 600,
+    });
+    expect(FLIGHT_VOUCHER_BY_RANK).toEqual({
+      cadet: { pointsCost: 600, amountIls: 50 },
+      first_officer: { pointsCost: 1000, amountIls: 100 },
+      captain: { pointsCost: 1400, amountIls: 150 },
+      fleet_captain: { pointsCost: 1800, amountIls: 200 },
+    });
+    expect(PLAN_VOUCHER_BY_RANK).toEqual({
+      cadet: { pointsCost: 1500, amountIls: 200 },
+      first_officer: { pointsCost: 2700, amountIls: 400 },
+      captain: { pointsCost: 4200, amountIls: 650 },
+      fleet_captain: { pointsCost: 5200, amountIls: 800 },
+    });
     expect(WINGMAN_FRIEND_PROMO_ILS).toBe(50);
     expect(WINGMAN_REFERRER_GIFTCARD_ILS).toBe(100);
     expect(WINGMAN_REFERRAL_MIN_DURATION_MINUTES).toBe(60);
@@ -111,9 +150,9 @@ describe('SimDream Crew Club — authoritative constants', () => {
       ['fleet_captain', 1.5],
     ]);
     expect(OFFPEAK_UPGRADES).toEqual([
-      { id: 'extra_jumpseat', creditsCostIls: 60, retailValueMinIls: 90, retailValueMaxIls: 90, offPeakOnly: false },
-      { id: 'offpeak_plus_30m', creditsCostIls: 110, retailValueMinIls: 160, retailValueMaxIls: 160, offPeakOnly: true },
-      { id: 'offpeak_module', creditsCostIls: 140, retailValueMinIls: 200, retailValueMaxIls: 250, offPeakOnly: true },
+      { id: 'extra_jumpseat', creditsCostIls: 450, retailValueMinIls: 90, retailValueMaxIls: 90, offPeakOnly: false },
+      { id: 'offpeak_plus_30m', creditsCostIls: 900, retailValueMinIls: 160, retailValueMaxIls: 160, offPeakOnly: true },
+      { id: 'offpeak_module', creditsCostIls: 1100, retailValueMinIls: 200, retailValueMaxIls: 250, offPeakOnly: true },
     ]);
     expect(EXTRA_JUMPSEAT_ADDON_ID).toBe('addon-extra-seat');
     expect(OFFPEAK_MODULE_ADDON_IDS).toEqual(['addon-cold-dark', 'addon-xwind-ifr']);
@@ -402,12 +441,12 @@ describe('calculateFlightCreditsEarn', () => {
 });
 
 describe('calculateMaxRedeemableIls', () => {
-  it('caps at 30% peak and 50% off-peak of the order subtotal without Zeno paradox', () => {
-    // ₪690 peak 30% = ₪207; a pilot with ₪120 can spend all ₪120
+  it('caps at 30% peak and 50% off-peak of the order subtotal at 10 pts = ₪1 without Zeno paradox', () => {
+    // ₪690 peak 30% = ₪207; a pilot with 1,200 pts (₪120) can spend all ₪120
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 690,
-        availableBalanceIls: 120,
+        availableBalanceIls: 1200,
         isOffPeak: false,
         packageId: 'pkg-captain-60',
         hasOtherOfferApplied: false,
@@ -416,7 +455,7 @@ describe('calculateMaxRedeemableIls', () => {
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 690,
-        availableBalanceIls: 500,
+        availableBalanceIls: 5000,
         isOffPeak: false,
         packageId: 'pkg-captain-60',
         hasOtherOfferApplied: false,
@@ -426,7 +465,7 @@ describe('calculateMaxRedeemableIls', () => {
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 450,
-        availableBalanceIls: 500,
+        availableBalanceIls: 5000,
         isOffPeak: true,
         packageId: 'pkg-discovery-30',
         hasOtherOfferApplied: false,
@@ -436,49 +475,53 @@ describe('calculateMaxRedeemableIls', () => {
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 690,
-        availableBalanceIls: 500,
+        availableBalanceIls: 5000,
         isOffPeak: true,
         packageId: 'pkg-captain-60',
         hasOtherOfferApplied: false,
       })
     ).toBe(300);
-    // pkg-grand-120 ₪1,200 off-peak (50% = ₪600) with ₪2,750 balance -> hard-capped at ₪300, not ₪600
+    // pkg-grand-120 ₪1,200 off-peak (50% = ₪600) with 27,500 pts balance -> hard-capped at ₪300, not ₪600
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 1200,
-        availableBalanceIls: 2750,
+        availableBalanceIls: 27500,
         isOffPeak: true,
         packageId: 'pkg-grand-120',
         hasOtherOfferApplied: false,
       })
     ).toBe(300);
-    // pkg-grand-120 ₪1,200 peak (30% = ₪360) with ₪2,750 balance -> hard-capped at ₪300, not ₪360
+    // pkg-grand-120 ₪1,200 peak (30% = ₪360) with 27,500 pts balance -> hard-capped at ₪300, not ₪360
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 1200,
-        availableBalanceIls: 2750,
+        availableBalanceIls: 27500,
         isOffPeak: false,
         packageId: 'pkg-grand-120',
         hasOtherOfferApplied: false,
       })
     ).toBe(300);
-    // Balance below both percentage cap and ₪300 cap stays uncapped at available balance
+    // Balance below both percentage cap and ₪300 cap stays uncapped at whole-shekel points value
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 1200,
-        availableBalanceIls: 250,
+        availableBalanceIls: 2500,
         isOffPeak: true,
         packageId: 'pkg-grand-120',
         hasOtherOfferApplied: false,
       })
     ).toBe(250);
+    expect(pointsRequiredForDirectRedeemIls(25)).toBe(250);
+    expect(pointsRequiredForDirectRedeemIls(200)).toBe(2000);
+    expect(pointsRequiredForDirectRedeemIls(0)).toBe(0);
+    expect(pointsRequiredForDirectRedeemIls(-50)).toBe(0);
   });
 
-  it('enforces the ₪25 minimum whole-shekel floor', () => {
+  it('enforces the 250 pts (₪25) minimum whole-shekel floor', () => {
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 690,
-        availableBalanceIls: 24.9,
+        availableBalanceIls: 249,
         isOffPeak: false,
         packageId: 'pkg-captain-60',
         hasOtherOfferApplied: false,
@@ -487,7 +530,16 @@ describe('calculateMaxRedeemableIls', () => {
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 690,
-        availableBalanceIls: 25,
+        availableBalanceIls: 250,
+        isOffPeak: false,
+        packageId: 'pkg-captain-60',
+        hasOtherOfferApplied: false,
+      })
+    ).toBe(25);
+    expect(
+      calculateMaxRedeemableIls({
+        subtotalIls: 690,
+        availableBalanceIls: 259,
         isOffPeak: false,
         packageId: 'pkg-captain-60',
         hasOtherOfferApplied: false,
@@ -499,7 +551,7 @@ describe('calculateMaxRedeemableIls', () => {
     expect(
       calculateMaxRedeemableIls({
         subtotalIls: 850,
-        availableBalanceIls: 300,
+        availableBalanceIls: 3000,
         isOffPeak: true,
         packageId: 'pkg-ultimate-90',
         hasOtherOfferApplied: true,
@@ -510,7 +562,7 @@ describe('calculateMaxRedeemableIls', () => {
       expect(
         calculateMaxRedeemableIls({
           subtotalIls: 690,
-          availableBalanceIls: 200,
+          availableBalanceIls: 2000,
           isOffPeak: true,
           packageId: ineligibleId,
           hasOtherOfferApplied: false,
@@ -544,6 +596,7 @@ describe('Crew Club 7-locale copy parity, RTL hygiene & fact-lock', () => {
     expect(Object.keys(CREW_CLUB_PROMO_COPY).sort()).toEqual([...LOCALES].sort());
     expect(Object.keys(CREW_CLUB_NAV_LABEL).sort()).toEqual([...LOCALES].sort());
     expect(Object.keys(DASHBOARD_VOUCHERS_COPY).sort()).toEqual([...LOCALES].sort());
+    expect(Object.keys(POINTS_GUIDE_COPY).sort()).toEqual([...LOCALES].sort());
 
     const enVouchers = DASHBOARD_VOUCHERS_COPY.en;
     const enVoucherKeys = Object.keys(enVouchers).sort() as Array<keyof DashboardVouchersCopy>;
@@ -554,11 +607,16 @@ describe('Crew Club 7-locale copy parity, RTL hygiene & fact-lock', () => {
       'friendEmailPlaceholder',
       'emailPlaceholder',
     ]);
+    const enPointsGuide = POINTS_GUIDE_COPY.en;
+    const enPointsGuideKeys = Object.keys(enPointsGuide).sort() as Array<keyof PointsGuideCopy>;
+    const expectedTriggerIds = enPointsGuide.triggers.map((t) => t.id);
+    const expectedHighlightIds = enPointsGuide.highlights.map((h) => h.id);
 
     for (const lang of LOCALES) {
       const pageCopy = getCrewClubCopy(lang);
       const promoCopy = getCrewClubPromoCopy(lang);
       const vouchersCopy = getDashboardVouchersCopy(lang);
+      const guideCopy = getPointsGuideCopy(lang);
       expect(getCrewClubNavLabel(lang).trim().length).toBeGreaterThan(0);
 
       expect(pageCopy.earnExamples).toHaveLength(4);
@@ -579,13 +637,26 @@ describe('Crew Club 7-locale copy parity, RTL hygiene & fact-lock', () => {
         }
       }
 
+      expect(Object.keys(guideCopy).sort()).toEqual(enPointsGuideKeys);
+      expect(guideCopy.triggers.map((t) => t.id)).toEqual(expectedTriggerIds);
+      expect(guideCopy.highlights.map((h) => h.id)).toEqual(expectedHighlightIds);
+      expect(Object.keys(guideCopy.rankNames).sort()).toEqual(CREW_RANKS.map((r) => r.id).sort());
+      expect(guideCopy.checkoutValueHint, `${lang}.pointsGuide.checkoutValueHint`).toContain('{ils}');
+      expect(guideCopy.flightVoucherCta, `${lang}.pointsGuide.flightVoucherCta`).toContain('{pts}');
+      expect(guideCopy.flightVoucherCta, `${lang}.pointsGuide.flightVoucherCta`).toContain('{ils}');
+      expect(guideCopy.planVoucherCta, `${lang}.pointsGuide.planVoucherCta`).toContain('{pts}');
+      expect(guideCopy.planVoucherCta, `${lang}.pointsGuide.planVoucherCta`).toContain('{ils}');
+      expect(guideCopy.friendGiftCardCta, `${lang}.pointsGuide.friendGiftCardCta`).toContain('{pts}');
+
       const allLeaves = [
         ...collectStrings(pageCopy, `${lang}.page`),
         ...collectStrings(promoCopy, `${lang}.promo`),
         ...collectStrings(vouchersCopy, `${lang}.vouchers`),
+        ...collectStrings(guideCopy, `${lang}.pointsGuide`),
       ];
       expect(allLeaves.filter(([, text]) => text.trim() === '')).toEqual([]);
     }
+    expect(getPointsGuideCopy('xx' as Language)).toBe(POINTS_GUIDE_COPY.en);
   });
 
   it.each(LOCALES)('keeps %s copy free of foreign scripts, forbidden claims, and anti-slop errors', (lang) => {
@@ -593,6 +664,7 @@ describe('Crew Club 7-locale copy parity, RTL hygiene & fact-lock', () => {
       ...collectStrings(CREW_CLUB_COPY[lang], `${lang}.page`),
       ...collectStrings(CREW_CLUB_PROMO_COPY[lang], `${lang}.promo`),
       ...collectStrings(DASHBOARD_VOUCHERS_COPY[lang], `${lang}.vouchers`),
+      ...collectStrings(POINTS_GUIDE_COPY[lang], `${lang}.pointsGuide`),
       [`${lang}.nav`, CREW_CLUB_NAV_LABEL[lang]],
     ];
 

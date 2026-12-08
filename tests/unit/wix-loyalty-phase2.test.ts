@@ -2003,8 +2003,8 @@ describe('components/crew-club/MemberLedgerList & stripInternalLedgerTags', () =
     expect(plainText).toContain('Captain 60m flight');
     expect(plainText).toContain('Crew Club checkout hold');
     expect(plainText).toContain(CREW_CLUB_PHASE2_COPY.he.ledger.typeAdjust);
-    expect(plainText).toContain('+₪120');
-    expect(plainText).toContain('-₪60');
+    expect(plainText).toContain('+120 נק׳');
+    expect(plainText).toContain('-60 נק׳');
     // Capped at MAX_VISIBLE_TRANSACTIONS (8)
     expect(html.match(/data-crew-club-ledger-row/g)).toHaveLength(8);
   });
@@ -2327,7 +2327,7 @@ describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, c
     });
   });
 
-  it('reverseOrderLoyalty restores 110 credits (creditsCostIls) for offpeak_plus_30m — NOT 160 retail discount', async () => {
+  it('reverseOrderLoyalty restores 900 points (creditsCostIls) for offpeak_plus_30m — NOT 160 retail discount', async () => {
     stubManagedAppEnv();
     const keys = await birthdayClaimIdentityKeys(PILOT_CONTACT, REFERRAL_SECRET);
     const upgradeToken = await issuePromotionClaim({
@@ -2386,11 +2386,11 @@ describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, c
     const result = await reverseOrderLoyalty(event, { claimSecret: REFERRAL_SECRET, now: NOW });
     expect(result).toEqual({
       action: 'reversed',
-      restoredIls: 110,
+      restoredIls: 900,
       revokedIls: 0,
-      newBalanceIls: 150,
+      newBalanceIls: 940,
     });
-    expect(adjustedAmounts).toEqual([110]);
+    expect(adjustedAmounts).toEqual([900]);
   });
 
   it('requestWixLoyaltyPricingClaim sends { upgradeId } and parses creditsChargedIls and upgradeId from response', async () => {

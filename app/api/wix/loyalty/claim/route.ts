@@ -16,7 +16,9 @@ import {
   isEligibleLoyaltyPackage,
   isUpgradeEligibleForSelection,
   OFFPEAK_UPGRADES,
+  pointsRequiredForDirectRedeemIls,
   REDEEM_MIN_ILS,
+  REDEEM_MIN_POINTS,
   type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
 import { packageAllowsAddons, packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
@@ -201,21 +203,21 @@ export async function POST(request: Request) {
     );
   }
 
-  let creditsToHoldIls: number;
+  let pointsToHold: number;
   let discountIls: number;
   if (upgradeSpec) {
     if (!account || account.balanceIls < upgradeSpec.creditsCostIls) {
       return NextResponse.json(
-        { error: 'Insufficient Flight Credits balance.' },
+        { error: 'Insufficient Flight Points balance.' },
         { status: 409, headers: PRIVATE_NO_STORE }
       );
     }
-    creditsToHoldIls = upgradeSpec.creditsCostIls;
+    pointsToHold = upgradeSpec.creditsCostIls;
     discountIls = upgradeSpec.retailValueMinIls;
   } else {
-    if (!account || account.balanceIls < REDEEM_MIN_ILS) {
+    if (!account || account.balanceIls < REDEEM_MIN_POINTS) {
       return NextResponse.json(
-        { error: 'Insufficient Flight Credits balance.' },
+        { error: 'Insufficient Flight Points balance.' },
         { status: 409, headers: PRIVATE_NO_STORE }
       );
     }
@@ -232,11 +234,11 @@ export async function POST(request: Request) {
     }
     if ((redeemIls ?? 0) > maxRedeemable) {
       return NextResponse.json(
-        { error: 'Requested Flight Credits exceed available balance or order cap.' },
+        { error: 'Requested Flight Points exceed available balance or order cap.' },
         { status: 409, headers: PRIVATE_NO_STORE }
       );
     }
-    creditsToHoldIls = redeemIls!;
+    pointsToHold = pointsRequiredForDirectRedeemIls(redeemIls!);
     discountIls = redeemIls!;
   }
 
@@ -245,7 +247,7 @@ export async function POST(request: Request) {
   try {
     adjusted = await adjustWixLoyaltyPoints({
       accountId: account.accountId,
-      amount: -creditsToHoldIls,
+      amount: -pointsToHold,
       description: formatLoyaltyHoldDescription(packageId, flightDate, holdId),
       idempotencyKey: `loyalty-claim:${authenticated.id}:${holdId}`,
       ...(account.revision !== undefined ? { revision: account.revision } : {}),
@@ -278,7 +280,8 @@ export async function POST(request: Request) {
         fieldId,
         token,
         discountIls,
-        ...(upgradeId ? { creditsChargedIls: creditsToHoldIls, upgradeId } : {}),
+        creditsChargedIls: pointsToHold,
+        ...(upgradeId ? { upgradeId } : {}),
         remainingBalanceIls: adjusted.newBalanceIls,
       },
       { headers: PRIVATE_NO_STORE }
@@ -287,7 +290,7 @@ export async function POST(request: Request) {
     try {
       await adjustWixLoyaltyPoints({
         accountId: account.accountId,
-        amount: creditsToHoldIls,
+        amount: pointsToHold,
         description: formatTaggedLoyaltyDescription(
           `Crew Club hold rollback (${packageId} ${flightDate})`,
           `[hold-release:${holdId}]`

@@ -1264,7 +1264,7 @@ describe('lib/wix/loyalty-settlement', () => {
     );
   }
 
-  it('creates missing loyalty account and awards 1× Cadet Flight Credits with idempotent earn:<orderId>', async () => {
+  it('creates missing loyalty account and awards 1× Cadet Flight Points with idempotent earn:<orderId>', async () => {
     const createCalls: Array<Record<string, unknown>> = [];
     const earnCalls: Array<Record<string, unknown>> = [];
 
@@ -1277,14 +1277,14 @@ describe('lib/wix/loyalty-settlement', () => {
     const result = await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-cadet-1' }), { now: NOW });
     expect(result).toEqual({
       action: 'earned',
-      earnedIls: 60,
-      newBalanceIls: 60,
+      earnedIls: 690,
+      newBalanceIls: 690,
       accountId: 'acc-created-1',
     });
     expect(createCalls).toEqual([{ contactId: 'contact-pilot-1' }]);
     expect(earnCalls).toEqual([
       {
-        amount: 60,
+        amount: 690,
         description: 'Crew Club flight earn (pkg-captain-60) [order:ord-cadet-1]',
         appId: MANAGED_APP_ENV.WIX_CLIENT_ID,
         idempotencyKey: 'earn:ord-cadet-1',
@@ -1293,22 +1293,22 @@ describe('lib/wix/loyalty-settlement', () => {
   });
 
   it('applies First Officer (1.25×), Captain (1.5×), and 90-day Currency (2× cap, never stacked) multipliers', async () => {
-    // 1. First Officer (2 prior completed flights > 90d ago -> 1.25× of 60m = ₪75)
+    // 1. First Officer (2 prior completed flights > 90d ago -> 1.25× of ₪690 = 863 pts)
     mockSettlementFetch({
       existingAccount: { id: 'acc-fo', balance: 100 },
       transactions: [
-        { id: 'e1', transactionType: 'EARN', amount: 60, description: 'Old 1', createdDate: '2026-04-01T10:00:00Z' },
-        { id: 'e2', transactionType: 'EARN', amount: 60, description: 'Old 2', createdDate: '2026-06-01T10:00:00Z' },
+        { id: 'e1', transactionType: 'EARN', amount: 690, description: 'Old 1', createdDate: '2026-04-01T10:00:00Z' },
+        { id: 'e2', transactionType: 'EARN', amount: 690, description: 'Old 2', createdDate: '2026-06-01T10:00:00Z' },
       ],
     });
     expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-fo' }), { now: NOW })).toEqual({
       action: 'earned',
-      earnedIls: 75,
-      newBalanceIls: 175,
+      earnedIls: 863,
+      newBalanceIls: 963,
       accountId: 'acc-fo',
     });
 
-    // 2. Captain via 5-pack track (no earn within 90d -> 1.5× of 60m = ₪90)
+    // 2. Captain via 5-pack track (no earn within 90d -> 1.5× of ₪690 = 1,035 pts)
     resetManagedWixAppAuthForTests();
     mockSettlementFetch({
       existingAccount: { id: 'acc-cap', balance: 100 },
@@ -1316,39 +1316,39 @@ describe('lib/wix/loyalty-settlement', () => {
     });
     expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-cap' }), { now: NOW })).toEqual({
       action: 'earned',
-      earnedIls: 90,
-      newBalanceIls: 190,
+      earnedIls: 1035,
+      newBalanceIls: 1135,
       accountId: 'acc-cap',
     });
 
-    // 3. Captain + within 90-day currency window -> capped at 2× (60m × 2 = ₪120, never 3×)
+    // 3. Captain + within 90-day currency window -> capped at 2× (₪690 × 2 = 1,380 pts, never 3×)
     // Also verifies same-order `[order:ord-curr]` transaction is excluded from prior currency check!
     resetManagedWixAppAuthForTests();
     mockSettlementFetch({
       existingAccount: { id: 'acc-curr', balance: 200 },
       planOrders: [{ status: 'ACTIVE', buyer: { contactId: 'contact-pilot-1' }, planName: 'Flight Foundations 5x60', planPrice: 2750 }],
       transactions: [
-        { id: 'e-recent', transactionType: 'EARN', amount: 60, description: 'Prior [order:ord-prev]', createdDate: '2026-10-20T10:00:00Z' },
+        { id: 'e-recent', transactionType: 'EARN', amount: 690, description: 'Prior [order:ord-prev]', createdDate: '2026-10-20T10:00:00Z' },
       ],
     });
     expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-curr' }), { now: NOW })).toEqual({
       action: 'earned',
-      earnedIls: 120,
-      newBalanceIls: 320,
+      earnedIls: 1380,
+      newBalanceIls: 1580,
       accountId: 'acc-curr',
     });
 
     // 4. Replay of same order with only its own `[order:ord-replay]` tx does NOT trigger 2× currency window
     resetManagedWixAppAuthForTests();
     mockSettlementFetch({
-      existingAccount: { id: 'acc-rep', balance: 60 },
+      existingAccount: { id: 'acc-rep', balance: 690 },
       transactions: [
-        { id: 'e-self', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn (pkg-captain-60) [order:ord-replay]', createdDate: '2026-11-15T11:55:00Z' },
+        { id: 'e-self', transactionType: 'EARN', amount: 690, description: 'Crew Club flight earn (pkg-captain-60) [order:ord-replay]', createdDate: '2026-11-15T11:55:00Z' },
       ],
     });
     expect(await settlePaidOrderLoyalty(basePaidEvent({ orderId: 'ord-replay' }), { now: NOW })).toMatchObject({
       action: 'earned',
-      earnedIls: 60,
+      earnedIls: 690,
     });
   });
 
@@ -1512,10 +1512,10 @@ describe('lib/wix/loyalty-settlement', () => {
       }),
       { claimSecret: CLAIM_SECRET }
     );
-    expect(restored).toEqual({ action: 'reversed', restoredIls: 150, revokedIls: 0, newBalanceIls: 200 });
+    expect(restored).toEqual({ action: 'reversed', restoredIls: 1500, revokedIls: 0, newBalanceIls: 1550 });
     expect(restoreCalls).toEqual([
       {
-        amount: 150,
+        amount: 1500,
         description: 'Crew Club order reversal restore [restore:ord-rev-1] [hold-release:hold-rev-1]',
         revision: 1,
       },
@@ -1800,7 +1800,7 @@ describe('lib/wix/loyalty-settlement', () => {
         if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
         if (url.endsWith('/earn-points')) {
           earnCalls.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-          return jsonResponse({ account: { id: 'acc-bk', revision: 2, points: { balance: 190 } } });
+          return jsonResponse({ account: { id: 'acc-bk', revision: 2, points: { balance: 950 } } });
         }
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -1815,13 +1815,13 @@ describe('lib/wix/loyalty-settlement', () => {
     );
     expect(res).toEqual({
       action: 'earned',
-      earnedIls: 90,
-      newBalanceIls: 190,
+      earnedIls: 850,
+      newBalanceIls: 950,
       accountId: 'acc-bk',
     });
     expect(bookingQueries[0]).toEqual({ 'booking.id': { $in: [BOOKING_ID] } });
     expect(earnCalls[0]).toMatchObject({
-      amount: 90,
+      amount: 850,
       description: 'Crew Club flight earn (pkg-ultimate-90) [order:ord-booking-id-1]',
       idempotencyKey: 'earn:ord-booking-id-1',
     });

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import { PLAN_VOUCHER_CONVERSION_TIERS, PLAN_VOUCHER_MIN_ORDER_ILS, PROMOCODE_CONVERSION_TIERS, PROMOCODE_MIN_ORDER_ILS } from '@/lib/loyalty/loyalty-rules';
+import { FLIGHT_VOUCHER_BY_RANK, PLAN_VOUCHER_BY_RANK, PLAN_VOUCHER_CONVERSION_TIERS, PLAN_VOUCHER_MIN_ORDER_ILS, PROMOCODE_CONVERSION_TIERS, PROMOCODE_MIN_ORDER_ILS, type CrewRankId } from '@/lib/loyalty/loyalty-rules';
 import { getWixLoyaltyAccountByContactId } from './loyalty';
 import { getManagedWixAppAuthEpoch, getManagedWixAppCredentials, getManagedWixAppToken, invalidateManagedWixAppToken, WixManagedAppAuthError } from './managed-app-auth';
 
@@ -19,7 +19,8 @@ export type LoyaltyVoucherScope = 'flight' | 'plan';
 export interface ConvertLoyaltyCouponResult {
   id?: string;
   code: string;
-  amountIls: 200 | 800;
+  amountIls: number;
+  pointsSpent: number;
   scope: LoyaltyVoucherScope;
   minOrderIls: number;
   remainingBalanceIls: number;
@@ -37,13 +38,14 @@ export interface MemberLoyaltyVoucherRecord {
 
 interface ResolvedVoucherSpec {
   scope: LoyaltyVoucherScope;
-  amountIls: 200 | 800;
+  amountIls: number;
+  pointsCost: number;
   minOrderIls: number;
   wixNamespace: 'bookings' | 'pricingPlans';
 }
 
 export class WixLoyaltyInsufficientBalanceError extends Error {
-  constructor(message = 'Insufficient Flight Credits for this voucher tier.') { super(message); this.name = 'WixLoyaltyInsufficientBalanceError'; }
+  constructor(message = 'Insufficient Flight Points for this voucher tier.') { super(message); this.name = 'WixLoyaltyInsufficientBalanceError'; }
 }
 export class WixLoyaltyConversionError extends Error {
   constructor(message: string, readonly status?: number) { super(message); this.name = 'WixLoyaltyConversionError'; }
@@ -55,17 +57,8 @@ export class WixLoyaltyDuplicateConversionError extends WixLoyaltyConversionErro
 
 const numericLike = z.union([z.number(), z.string()]);
 const rewardItemSchema = z.object({
-  id: z.string().optional(),
-  _id: z.string().optional(),
-  active: z.boolean().optional(),
-  type: z.string().optional(),
-  couponReward: z.object({
-    scope: z.object({ namespace: z.string().optional() }).loose().optional(),
-    fixedAmount: z.object({
-      amount: numericLike.optional(),
-      configsByTier: z.array(z.object({ amount: numericLike.optional() }).loose()).optional(),
-    }).loose().optional(),
-  }).loose().optional(),
+  id: z.string().optional(), _id: z.string().optional(), active: z.boolean().optional(), type: z.string().optional(),
+  couponReward: z.object({ scope: z.object({ namespace: z.string().optional() }).loose().optional() }).loose().optional(),
 }).loose();
 const listRewardsResponseSchema = z.object({ rewards: z.array(rewardItemSchema).default([]) }).loose();
 
@@ -104,20 +97,20 @@ async function conversionIdempotencyTag(reqKey: string): Promise<string> {
   return `[conv:${Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('')}]`;
 }
 
-function resolveVoucherSpec(scope: LoyaltyVoucherScope, amountIls: number): ResolvedVoucherSpec {
-  if (scope === 'plan') {
-    if (!(PLAN_VOUCHER_CONVERSION_TIERS as readonly number[]).includes(amountIls)) {
-      throw new WixLoyaltyConversionError('Unsupported Crew Club Flight Track voucher conversion tier.', 400);
+function resolveVoucherSpec(scope: LoyaltyVoucherScope, rankId?: CrewRankId, amountIls?: number): ResolvedVoucherSpec {
+  if (scope !== 'plan' && scope !== 'flight') throw new WixLoyaltyConversionError('Unsupported Crew Club voucher scope.', 400);
+  const isPlan = scope === 'plan';
+  const validTiers: readonly number[] = isPlan ? PLAN_VOUCHER_CONVERSION_TIERS : PROMOCODE_CONVERSION_TIERS;
+  const byRank = isPlan ? PLAN_VOUCHER_BY_RANK : FLIGHT_VOUCHER_BY_RANK;
+  const fallbackTier = byRank[rankId ?? 'cadet'] ?? byRank.cadet;
+  let tierSpec = fallbackTier;
+  if (amountIls !== undefined) {
+    if (!validTiers.includes(amountIls)) {
+      throw new WixLoyaltyConversionError(isPlan ? 'Unsupported Crew Club Flight Track voucher conversion tier.' : 'Unsupported Crew Club Flight voucher conversion tier.', 400);
     }
-    return { scope: 'plan', amountIls: amountIls as 800, minOrderIls: PLAN_VOUCHER_MIN_ORDER_ILS, wixNamespace: 'pricingPlans' };
+    tierSpec = Object.values(byRank).find((candidate) => candidate.amountIls === amountIls) ?? fallbackTier;
   }
-  if (scope === 'flight') {
-    if (!(PROMOCODE_CONVERSION_TIERS as readonly number[]).includes(amountIls)) {
-      throw new WixLoyaltyConversionError('Unsupported Crew Club Flight voucher conversion tier.', 400);
-    }
-    return { scope: 'flight', amountIls: amountIls as 200, minOrderIls: PROMOCODE_MIN_ORDER_ILS, wixNamespace: 'bookings' };
-  }
-  throw new WixLoyaltyConversionError('Unsupported Crew Club voucher scope.', 400);
+  return { scope, amountIls: tierSpec.amountIls, pointsCost: tierSpec.pointsCost, minOrderIls: isPlan ? PLAN_VOUCHER_MIN_ORDER_ILS : PROMOCODE_MIN_ORDER_ILS, wixNamespace: isPlan ? 'pricingPlans' : 'bookings' };
 }
 
 async function callManagedLoyaltyCouponsApi(
@@ -161,13 +154,6 @@ async function callManagedLoyaltyCouponsApi(
   return { response, epoch };
 }
 
-function rewardMatchesAmount(reward: z.infer<typeof rewardItemSchema>, expectedAmount: number): boolean {
-  const fixed = reward.couponReward?.fixedAmount;
-  if (!fixed) return false;
-  if (fixed.configsByTier?.length) return fixed.configsByTier.some((cfg) => Math.round(Number(cfg.amount)) === expectedAmount);
-  return fixed.amount !== undefined && Math.round(Number(fixed.amount)) === expectedAmount;
-}
-
 async function resolveLoyaltyRewardId(spec: ResolvedVoucherSpec): Promise<string> {
   const envId = (spec.scope === 'flight' ? process.env.WIX_LOYALTY_FLIGHT_REWARD_ID : process.env.WIX_LOYALTY_PLAN_REWARD_ID)?.trim();
   if (envId) return envId;
@@ -192,8 +178,8 @@ async function resolveLoyaltyRewardId(spec: ResolvedVoucherSpec): Promise<string
     const id = (reward.id ?? reward._id ?? '').trim();
     if (!id || reward.active !== true || reward.type !== 'COUPON_REWARD') continue;
     const ns = reward.couponReward?.scope?.namespace;
-    if (!flight && ns === 'bookings' && rewardMatchesAmount(reward, 200)) flight = id;
-    if (!plan && ns === 'pricingPlans' && rewardMatchesAmount(reward, 800)) plan = id;
+    if (!flight && ns === 'bookings') flight = id;
+    if (!plan && ns === 'pricingPlans') plan = id;
   }
   if (getManagedWixAppAuthEpoch() === epoch) {
     cachedRewards = { epoch, expiresAtMs: Date.now() + REWARD_CACHE_TTL_MS, flight, plan };
@@ -205,22 +191,23 @@ async function resolveLoyaltyRewardId(spec: ResolvedVoucherSpec): Promise<string
 }
 
 /**
- * Atomically converts Crew Club Flight Credits into a native Wix Loyalty Coupon via
+ * Atomically converts Crew Club Flight Points into a native tiered Wix Loyalty Coupon via
  * Wix Loyalty Rewards V1 + Loyalty Coupons V1 (single atomic call, Wix-generated code):
- * - `scope: 'flight'` (default): ₪200 Wix Bookings coupon (min ₪450).
- * - `scope: 'plan'`: ₪800 Wix Pricing Plans coupon (min ₪2,500).
+ * - `scope: 'flight'` (default): tiered ₪50/₪100/₪150/₪200 Wix Bookings coupon (min ₪450).
+ * - `scope: 'plan'`: tiered ₪200/₪400/₪650/₪800 Wix Pricing Plans coupon (min ₪2,500).
  */
 export async function convertWixLoyaltyCreditsToCoupon(input: {
   memberId: string;
   contactId: string;
-  amountIls: number;
+  amountIls?: number;
+  rankId?: CrewRankId;
   scope?: LoyaltyVoucherScope;
   idempotencyKey?: string;
   memberAccessToken?: string | null;
 }): Promise<ConvertLoyaltyCouponResult> {
-  const spec = resolveVoucherSpec(input.scope ?? 'flight', input.amountIls);
+  const spec = resolveVoucherSpec(input.scope ?? 'flight', input.rankId, input.amountIls);
   const account = await getWixLoyaltyAccountByContactId(input.contactId, { strict: true, maxPages: 4 });
-  if (!account || account.balanceIls < spec.amountIls) throw new WixLoyaltyInsufficientBalanceError();
+  if (!account || account.balanceIls < spec.pointsCost) throw new WixLoyaltyInsufficientBalanceError();
   const reqKey = input.idempotencyKey?.trim();
   const convTag = reqKey && account.transactions.some((tx) => tx.description.includes('[conv:')) ? await conversionIdempotencyTag(reqKey) : null;
   if (convTag && account.transactions.some((tx) => tx.description.includes(convTag))) throw new WixLoyaltyDuplicateConversionError();
@@ -262,14 +249,21 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
   const code = parsed.coupon?.couponReference?.code?.trim() ?? '';
   if (!code) throw new WixLoyaltyConversionError('Wix loyalty coupon redemption response missing coupon code.', 502);
   const id = (parsed.coupon?.id ?? parsed.coupon?._id ?? '').trim();
+  const rawMoneyOff = parsed.coupon?.couponReference?.specification?.moneyOffAmount;
+  const parsedMoneyOff = rawMoneyOff !== undefined ? Number(rawMoneyOff) : NaN;
+  const actualAmountIls = Number.isFinite(parsedMoneyOff) && parsedMoneyOff > 0 ? Math.round(parsedMoneyOff) : spec.amountIls;
+  const tierTable = spec.scope === 'plan' ? PLAN_VOUCHER_BY_RANK : FLIGHT_VOUCHER_BY_RANK;
+  const matchedTier = Object.values(tierTable).find((tier) => tier.amountIls === actualAmountIls);
+  const pointsSpent = matchedTier ? matchedTier.pointsCost : spec.pointsCost;
 
   return {
     ...(id ? { id } : {}),
     code,
-    amountIls: spec.amountIls,
+    amountIls: actualAmountIls,
+    pointsSpent,
     scope: spec.scope,
     minOrderIls: spec.minOrderIls,
-    remainingBalanceIls: Math.max(0, account.balanceIls - spec.amountIls),
+    remainingBalanceIls: Math.max(0, account.balanceIls - pointsSpent),
   };
 }
 
@@ -290,9 +284,9 @@ function mapLoyaltyCouponRecord(coupon: z.infer<typeof loyaltyCouponSchema>): Me
   const scope: MemberLoyaltyVoucherRecord['scope'] = ns === 'bookings' ? 'flight' : ns === 'pricingPlans' ? 'plan' : 'other';
   const name = coupon.rewardName?.trim() || coupon.couponReference?.name?.trim() || spec?.name?.trim() || '';
   const rawMoneyOff = spec?.moneyOffAmount !== undefined ? Number(spec.moneyOffAmount) : NaN;
-  const amountIls = Number.isFinite(rawMoneyOff) && rawMoneyOff > 0
-    ? Math.round(rawMoneyOff)
-    : /800/.test(name) ? 800 : /200/.test(name) ? 200 : 0;
+  const nameAmountMatch = /₪\s*(\d+)|\b(800|650|400|200|150|100|50)\b/.exec(name);
+  const fallbackAmount = nameAmountMatch ? Number(nameAmountMatch[1] ?? nameAmountMatch[2]) : 0;
+  const amountIls = Number.isFinite(rawMoneyOff) && rawMoneyOff > 0 ? Math.round(rawMoneyOff) : fallbackAmount;
 
   return { id: (coupon.id ?? coupon._id ?? code).trim(), code, name, amountIls, scope, status, createdAt: coupon.createdDate ?? coupon._createdDate ?? '' };
 }
