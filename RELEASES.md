@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.55.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.55.1) — 2026-12-08
+
+#### Bug Fixes
+
+- **loyalty:** use GET /pricing-plans/v2/orders for rank history and health probe (#518) (eaca4cc)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.55.1).
+
 ### [v1.55.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.55.0) — 2026-12-08
 
 #### Features
