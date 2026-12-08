@@ -50,7 +50,7 @@ export default function ContactPage() {
       </div>
 
       {/* 2. KEY FACILITY RULES & MINIMUM AGE RIBBON (10+) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 sm:p-5 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/20 via-slate-900/90 to-slate-900/90">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 sm:p-5 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/20 via-slate-900/90 to-slate-900/90 sd-panel-lift">
         <div className="flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0">
             <UserCheck aria-hidden="true" className="w-5 h-5" />
@@ -97,7 +97,7 @@ export default function ContactPage() {
       {/* 3. CORE BUSINESS CARDS (ADDRESS, DYNAMIC HOURS, DIRECT PHONE & EMAIL) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Card 1: Facility address and directions */}
-        <Card className="space-y-4 flex flex-col justify-between" borderAccent="sky">
+        <Card className="space-y-4 flex flex-col justify-between sd-card-lift" borderAccent="sky">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="w-10 h-10 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center">
@@ -135,7 +135,7 @@ export default function ContactPage() {
         </Card>
 
         {/* Card 2: Dynamic Operating Hours & Real-Time IST Status */}
-        <Card className="space-y-4 flex flex-col justify-between" borderAccent="emerald">
+        <Card className="space-y-4 flex flex-col justify-between sd-card-lift" borderAccent="emerald">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
@@ -143,7 +143,7 @@ export default function ContactPage() {
               </div>
               {liveStatus && (
                 <span
-                  className={`inline-flex items-center gap-1.5 text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full font-bold border ${
+                  className={`inline-flex items-center gap-1.5 text-xs uppercase px-2.5 py-0.5 rounded-full font-bold border ${
                     liveStatus.isOpen
                       ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                       : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
@@ -177,7 +177,7 @@ export default function ContactPage() {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-800/80 space-y-0.5 font-mono text-[11px] min-h-12">
+          <div className="pt-3 border-t border-slate-800/80 space-y-0.5 text-xs leading-relaxed min-h-12">
             <p className={liveStatus?.isOpen ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
               {liveStatusHeadline}
             </p>
@@ -188,13 +188,13 @@ export default function ContactPage() {
         </Card>
 
         {/* Card 3: Direct Dispatch Phone, WhatsApp & Email */}
-        <Card className="space-y-4 flex flex-col justify-between" borderAccent="amber">
+        <Card className="space-y-4 flex flex-col justify-between sd-card-lift" borderAccent="amber">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
                 <Phone aria-hidden="true" className="w-5 h-5" />
               </div>
-              <span className="text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold">
+              <span className="text-xs font-mono uppercase px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold">
                 DIRECT DISPATCH
               </span>
             </div>

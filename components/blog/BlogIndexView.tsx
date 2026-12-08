@@ -208,11 +208,16 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
       >
         <div className="flex flex-col sm:flex-row gap-4 justify-between items-center">
           {/* Category Chips */}
-          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0 scrollbar-none">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label={copy.allArticles}
+            className="flex items-center gap-2 overflow-x-auto snap-x snap-mandatory w-full sm:w-auto pb-2 sm:pb-0 scrollbar-none rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          >
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+              className={`snap-start px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
                 selectedCategory === 'all'
                   ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
                   : 'bg-slate-950/60 border border-slate-800 text-slate-300 hover:border-slate-700'
@@ -229,7 +234,7 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+                  className={`snap-start px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
                     active
                       ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
                       : 'bg-slate-950/60 border border-slate-800 text-slate-300 hover:border-slate-700'
@@ -243,7 +248,7 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
 
           {/* Search Input */}
           <div className="relative w-full sm:w-72 shrink-0">
-            <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-3 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               name="q"
@@ -253,7 +258,7 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
               placeholder={copy.searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full ps-10 pe-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
+              className="w-full ps-10 pe-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm placeholder:text-slate-500 focus:outline-none focus:border-sky-500"
             />
           </div>
         </div>

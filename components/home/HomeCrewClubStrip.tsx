@@ -21,7 +21,7 @@ export function HomeCrewClubStrip() {
       className="py-8 sm:py-10 bg-slate-950 border-t border-slate-900"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 px-5 py-5 sm:px-7 sm:py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 sd-panel-lift px-5 py-5 sm:px-7 sm:py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
           <div className="flex items-start sm:items-center gap-4 min-w-0">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-400">
               <Award className="h-5 w-5" aria-hidden="true" />

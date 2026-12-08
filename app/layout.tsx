@@ -72,6 +72,7 @@ export default async function RootLayout({
   return (
     <html lang={initialLanguage} dir={languageDirection(initialLanguage)} data-ui="brand" className="scroll-smooth" suppressHydrationWarning>
       <head>
+        <meta name="text-scale" content="scale" />
         <StructuredDataJsonLd nonce={nonce} language={initialLanguage} />
         {noIndexPreview && (
           <>

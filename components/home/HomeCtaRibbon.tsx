@@ -13,7 +13,7 @@ export function HomeCtaRibbon() {
 
   return (
     <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-950 border-t border-slate-900 relative overflow-hidden">
-      <div className="max-w-5xl mx-auto rounded-2xl border border-slate-800 bg-slate-900/60 px-6 py-12 sm:px-12 sm:py-16 text-center space-y-6">
+      <div className="max-w-5xl mx-auto rounded-2xl border border-slate-800 bg-slate-900/60 sd-panel-lift px-6 py-12 sm:px-12 sm:py-16 text-center space-y-6">
         <Badge variant="sky">{t.cta.badge}</Badge>
         <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
           {t.cta.title}

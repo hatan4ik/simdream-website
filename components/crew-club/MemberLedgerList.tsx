@@ -99,7 +99,7 @@ export function MemberLedgerList({ transactions, language }: MemberLedgerListPro
                       </time>
                     )}
                   </div>
-                  <p className="text-xs text-slate-200 leading-relaxed break-words">
+                  <p className="text-sm text-slate-200 leading-relaxed break-words">
                     <BidiText text={cleanDescription} />
                   </p>
                 </div>

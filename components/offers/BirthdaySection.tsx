@@ -27,7 +27,7 @@ export function BirthdaySection({ copy, language, enforceable, example }: Birthd
 
   return (
     <section id="birthday" aria-labelledby="birthday-title" className="scroll-mt-28 space-y-8" data-offers-birthday>
-      <div className="rounded-3xl border border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-6 sm:p-10">
+      <div className="rounded-3xl border border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-6 sm:p-10 sd-panel-lift">
         <div className="grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-10">
           <p
             aria-hidden="true"
@@ -61,7 +61,7 @@ export function BirthdaySection({ copy, language, enforceable, example }: Birthd
       <BirthdaySteps copy={copy} />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2" data-offers-example>
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2 sd-card-lift" data-offers-example>
           <h3 className="text-lg font-bold text-white">{copy.exampleTitle}</h3>
           <p className="text-sm text-slate-300 leading-relaxed">
             {fillOffersTemplate(copy.exampleBody, {
@@ -73,7 +73,7 @@ export function BirthdaySection({ copy, language, enforceable, example }: Birthd
             })}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2 sd-card-lift">
           <h3 className="text-lg font-bold text-white">{copy.whenTitle}</h3>
           <p className="text-sm text-slate-300 leading-relaxed">{fillOffersTemplate(copy.whenBody, values)}</p>
         </div>

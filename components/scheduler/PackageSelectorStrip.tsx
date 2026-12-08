@@ -62,7 +62,7 @@ export function PackageSelectorStrip({
         className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg flex flex-wrap items-center justify-between gap-3"
       >
         <div className="min-w-0 space-y-1">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-sky-400 font-bold">
+          <p className="text-xs uppercase tracking-wider text-sky-400 font-bold">
             {copy.missionLockedLabel}
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -141,7 +141,7 @@ export function PackageSelectorStrip({
               <div className="space-y-1 w-full">
                 {identity.flag && (
                   <span
-                    className={`inline-block text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+                    className={`inline-block text-xs font-semibold px-1.5 py-0.5 rounded border ${
                       isBestValue
                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                         : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
@@ -152,13 +152,13 @@ export function PackageSelectorStrip({
                 )}
                 <div className="text-sm font-bold text-white leading-snug">{identity.name}</div>
                 {identity.hook && (
-                  <p className="text-[11px] text-slate-300 leading-snug">{identity.hook}</p>
+                  <p className="text-xs text-slate-300 leading-snug">{identity.hook}</p>
                 )}
               </div>
 
               <div className="pt-2 border-t border-slate-800/80 w-full flex items-center justify-between gap-2">
                 {isSoldOut ? (
-                  <span className="text-[10px] font-mono text-amber-400 font-semibold">
+                  <span className="text-xs text-amber-400 font-semibold">
                     {copy.zeroSlotsToday}
                   </span>
                 ) : (
@@ -184,19 +184,19 @@ export function PackageSelectorStrip({
       <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${formulaBadge.cls}`}>
+            <span className={`text-xs font-mono px-2 py-0.5 rounded border ${formulaBadge.cls}`}>
               {formulaBadge.text}
             </span>
           </div>
           <p className="text-slate-300 text-xs leading-relaxed max-w-2xl">{selectedPackage.shortDesc}</p>
         </div>
-        <div className="flex items-center gap-4 text-[11px] text-slate-300 shrink-0">
-          <span className="flex items-center gap-1">
-            <Users className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-300">
+          <span className="flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
             {copy.guestsIncluded(selectedPackage.guestSeats)}
           </span>
-          <span className="hidden sm:flex items-center gap-1">
-            <Award className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+          <span className="flex items-center gap-1.5">
+            <Award className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
             {copy.captainIncluded}
           </span>
         </div>

@@ -97,7 +97,7 @@ export default function WorkshopsPage() {
 
       {/* 3 Pillars of Aviation CRM */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <Card glow borderAccent="amber" className="space-y-4">
+        <Card glow borderAccent="amber" className="space-y-4 sd-card-lift">
           <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
             <Users className="w-6 h-6" />
           </div>
@@ -107,7 +107,7 @@ export default function WorkshopsPage() {
           </p>
         </Card>
 
-        <Card glow borderAccent="sky" className="space-y-4">
+        <Card glow borderAccent="sky" className="space-y-4 sd-card-lift">
           <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
             <Shield className="w-6 h-6" />
           </div>
@@ -117,7 +117,7 @@ export default function WorkshopsPage() {
           </p>
         </Card>
 
-        <Card glow borderAccent="emerald" className="space-y-4">
+        <Card glow borderAccent="emerald" className="space-y-4 sd-card-lift">
           <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
             <Compass className="w-6 h-6" />
           </div>
@@ -136,7 +136,7 @@ export default function WorkshopsPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <Card className="space-y-6">
+          <Card className="space-y-6 sd-card-lift">
             <div className="flex justify-between items-start">
               <div>
                 <Badge variant="sky">{t.workshops.mod1Badge}</Badge>
@@ -146,7 +146,7 @@ export default function WorkshopsPage() {
               <span className="text-2xl font-black text-white font-mono">₪4,500</span>
             </div>
 
-            <ul className="space-y-2.5 text-xs text-slate-300">
+            <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
               {t.workshops.mod1Points.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
@@ -156,7 +156,7 @@ export default function WorkshopsPage() {
             </ul>
           </Card>
 
-          <Card className="space-y-6">
+          <Card className="space-y-6 sd-card-lift">
             <div className="flex justify-between items-start">
               <div>
                 <Badge variant="amber">{t.workshops.mod2Badge}</Badge>
@@ -166,7 +166,7 @@ export default function WorkshopsPage() {
               <span className="text-2xl font-black text-white font-mono">₪8,500</span>
             </div>
 
-            <ul className="space-y-2.5 text-xs text-slate-300">
+            <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
               {t.workshops.mod2Points.map((point, idx) => (
                 <li key={idx} className="flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
@@ -223,7 +223,7 @@ export default function WorkshopsPage() {
                     value={formData.companyName}
                     onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
                     placeholder={t.workshops.companyPlaceholder}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
                   />
                 </div>
               </div>
@@ -245,7 +245,7 @@ export default function WorkshopsPage() {
                     updateCustomerDraft({ fullName: value });
                   }}
                   placeholder={t.workshops.contactPlaceholder}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
 
@@ -271,7 +271,7 @@ export default function WorkshopsPage() {
                       updateCustomerDraft({ email: value });
                     }}
                     placeholder="sharon@company.com"
-                    className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
                   />
                 </div>
               </div>
@@ -296,7 +296,7 @@ export default function WorkshopsPage() {
                     }}
                     placeholder="+972-54-000-0000"
                     dir="ltr"
-                    className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500 text-left rtl:text-right"
+                    className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500 text-left rtl:text-right"
                   />
                 </div>
               </div>
@@ -309,7 +309,7 @@ export default function WorkshopsPage() {
                   id={`${fieldId}-team-size`}
                   value={formData.teamSize}
                   onChange={(e) => setFormData({ ...formData, teamSize: e.target.value })}
-                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500"
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
                 >
                   <option value="6">{t.workshops.teamSizeOptions[0]}</option>
                   <option value="8">{t.workshops.teamSizeOptions[1]}</option>
@@ -329,7 +329,7 @@ export default function WorkshopsPage() {
                     type="date"
                     value={formData.targetDate}
                     onChange={(e) => setFormData({ ...formData, targetDate: e.target.value })}
-                    className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500"
+                    className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
                   />
                 </div>
               </div>
@@ -362,7 +362,7 @@ export default function WorkshopsPage() {
                 value={formData.message}
                 onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                 placeholder={t.workshops.additionalNotesPlaceholder}
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-3 text-sm text-white focus:outline-none focus:border-sky-500"
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-3 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
               />
             </div>
 

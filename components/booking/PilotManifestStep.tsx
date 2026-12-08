@@ -93,7 +93,7 @@ export function PilotManifestStep({
         extraFields={extraFields}
       />
 
-      <div className="lg:col-span-5 space-y-6 sticky top-[var(--site-chrome-offset)]">
+      <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-[var(--site-chrome-offset)]">
         <SlotAdjustmentBanner adjustment={slotAdjustment} onChangeTime={onChangeSlotTime} />
         <OrderSummary
           packageId={packageId}

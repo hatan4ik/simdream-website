@@ -128,7 +128,7 @@ export function CrewClubView() {
       {/* BOTTOM CONVERSION CTA */}
       <section
         aria-labelledby="crew-cta-title"
-        className="rounded-3xl border border-sky-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-8 sm:p-10 text-center space-y-5"
+        className="rounded-3xl border border-sky-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-8 sm:p-10 text-center space-y-5 sd-panel-lift"
         data-crew-club-cta
       >
         <div className="space-y-2 max-w-2xl mx-auto">

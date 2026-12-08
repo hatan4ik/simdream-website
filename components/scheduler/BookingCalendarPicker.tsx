@@ -169,9 +169,12 @@ export function BookingCalendarPicker({
             onSelectDate={onSelectDate}
           />
           <div
+            role={isWizard ? 'region' : undefined}
+            aria-label={isWizard ? title : undefined}
+            tabIndex={isWizard ? 0 : undefined}
             className={
               isWizard
-                ? 'flex md:grid md:grid-cols-7 gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x snap-mandatory'
+                ? 'flex md:grid md:grid-cols-7 gap-2 overflow-x-auto pb-1 -mx-1 px-1 snap-x snap-mandatory rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400'
                 : 'grid grid-cols-7 gap-1 sm:gap-1.5'
             }
           >
@@ -206,19 +209,19 @@ export function BookingCalendarPicker({
                 >
                   {isWizard ? (
                     <>
-                      <IntlText className={`text-[11px] font-medium ${isSelected ? 'text-sky-300 font-bold' : 'text-slate-400'}`}>
+                      <IntlText className={`text-xs font-medium ${isSelected ? 'text-sky-300 font-bold' : 'text-slate-400'}`}>
                         {day.weekdayLabel}
                       </IntlText>
                       <IntlText className="text-lg sm:text-xl font-black text-white leading-tight my-0.5">
                         {dayNumber}
                       </IntlText>
-                      <IntlText className="text-[10px] text-slate-400">{day.monthShortLabel}</IntlText>
+                      <IntlText className="text-xs text-slate-400">{day.monthShortLabel}</IntlText>
                     </>
                   ) : (
                     <>
-                      <span className="text-[9px] font-mono text-slate-400">{day.weekdayLabel}</span>
-                      <span className="text-sm sm:text-base font-black font-mono text-white my-0.5">{dayNumber}</span>
-                      <span className="text-[9px] font-mono text-slate-400">{day.monthShortLabel}</span>
+                      <span className="text-xs font-medium text-slate-400">{day.weekdayLabel}</span>
+                      <span className="text-sm sm:text-base font-black font-mono tabular-nums text-white my-0.5">{dayNumber}</span>
+                      <span className="text-xs text-slate-400">{day.monthShortLabel}</span>
                     </>
                   )}
                 </button>
@@ -246,10 +249,15 @@ export function BookingCalendarPicker({
             onToday={() => onSelectDate(calendarTodayYmd)}
           />
 
-          <div className="overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]">
+          <div
+            role="region"
+            aria-label={title}
+            tabIndex={0}
+            className="overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          >
             {isWizard ? (
               <>
-                <div className="grid min-w-[384px] grid-cols-7 gap-2 text-center text-[11px] font-medium text-slate-400">
+                <div className="grid min-w-[384px] grid-cols-7 gap-2 text-center text-xs font-medium text-slate-400">
                   {weekdayNames.map((dName, idx) => (
                     <div key={idx} className="py-1">
                       {dName}
@@ -263,7 +271,7 @@ export function BookingCalendarPicker({
             ) : (
               <div className="grid min-w-[384px] grid-cols-7 gap-2 text-center">
                 {weekdayNames.map((d) => (
-                  <div key={d} className="text-[10px] sm:text-[11px] font-mono font-semibold text-slate-400 py-1">
+                  <div key={d} className="text-xs font-medium text-slate-400 py-1">
                     {d}
                   </div>
                 ))}

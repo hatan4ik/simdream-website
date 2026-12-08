@@ -90,7 +90,7 @@ export function HomeHowItWorks() {
                       </span>
                       <span
                         data-step-tag
-                        className="text-[11px] font-mono tracking-wider rtl:tracking-normal text-slate-400 uppercase font-semibold"
+                        className="text-xs tracking-wider rtl:tracking-normal text-slate-400 uppercase font-semibold"
                         aria-hidden="true"
                       >
                         {step.tag}
@@ -99,8 +99,8 @@ export function HomeHowItWorks() {
                   </div>
 
                   {/* Waypoint Content Card with quiet metadata strip */}
-                  <div className="w-full flex-1 bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 space-y-3 transition-all duration-300 group-hover:border-slate-700/80 motion-safe:group-hover:-translate-y-1">
-                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/80 text-[10px] font-mono text-slate-400 uppercase tracking-wider rtl:tracking-normal">
+                  <div className="w-full flex-1 bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 space-y-3 sd-card-lift group-hover:border-slate-700/80">
+                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/80 text-xs font-mono text-slate-400 uppercase tracking-wider rtl:tracking-normal">
                       <div className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-sky-400 group-hover:bg-orange-400 transition-colors shrink-0" aria-hidden="true" />
                         <span data-step-waypoint className="font-bold text-slate-300 tracking-wider">

@@ -4,9 +4,17 @@ import { cn } from '@/lib/utils';
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   glow?: boolean;
   borderAccent?: 'sky' | 'amber' | 'emerald' | 'purple' | 'orange' | 'none';
+  interactive?: boolean;
 }
 
-export function Card({ className, glow = false, borderAccent = 'none', children, ...props }: CardProps) {
+export function Card({
+  className,
+  glow = false,
+  borderAccent = 'none',
+  interactive = false,
+  children,
+  ...props
+}: CardProps) {
   const accents = {
     none: 'border-slate-800',
     sky: 'border-sky-500/40 hover:border-sky-400/80',
@@ -22,6 +30,7 @@ export function Card({ className, glow = false, borderAccent = 'none', children,
         'rounded-xl border bg-slate-900/60 backdrop-blur-md p-6 text-slate-100 transition-all duration-200',
         accents[borderAccent],
         glow && 'shadow-glow',
+        interactive && 'sd-card-lift',
         className
       )}
       {...props}

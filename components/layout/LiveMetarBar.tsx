@@ -30,10 +30,10 @@ function RatingStars({ rating }: { rating: number }) {
       {Array.from({ length: 5 }, (_, index) => {
         const fill = Math.max(0, Math.min(1, rating - index));
         return (
-          <span key={index} className="relative inline-block h-3.5 w-3.5 sm:h-4 sm:w-4" data-google-star data-star-fill={fill.toFixed(2)}>
-            <Star className="absolute inset-0 h-3.5 w-3.5 text-slate-600 sm:h-4 sm:w-4" />
+          <span key={index} className="relative inline-block h-3 w-3 min-[380px]:h-3.5 min-[380px]:w-3.5 sm:h-4 sm:w-4" data-google-star data-star-fill={fill.toFixed(2)}>
+            <Star className="absolute inset-0 h-3 w-3 text-slate-600 min-[380px]:h-3.5 min-[380px]:w-3.5 sm:h-4 sm:w-4" />
             <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${fill * 100}%` }}>
-              <Star className="h-3.5 w-3.5 max-w-none shrink-0 fill-amber-400 text-amber-400 sm:h-4 sm:w-4" />
+              <Star className="h-3 w-3 max-w-none shrink-0 fill-amber-400 text-amber-400 min-[380px]:h-3.5 min-[380px]:w-3.5 sm:h-4 sm:w-4" />
             </span>
           </span>
         );
@@ -46,12 +46,11 @@ function RatingStars({ rating }: { rating: number }) {
 function RatingRow({ snapshot, language, formattedCount }: { snapshot: LiveGoogleReviewsSnapshot; language: Language; formattedCount: string }) {
   return (
     <>
-      {/* The score is dropped only on the narrowest phones, where it stays in the accessible name. */}
-      <span data-google-rating-value className="hidden shrink-0 text-base font-light leading-none tabular-nums text-slate-300 min-[380px]:inline min-[420px]:text-xl" translate="no">
+      <span data-google-rating-value className="inline shrink-0 text-sm font-light leading-none tabular-nums text-slate-300 min-[380px]:text-base min-[420px]:text-xl" translate="no">
         {snapshot.overallRating.toFixed(1)}
       </span>
       <RatingStars rating={snapshot.overallRating} />
-      <span data-google-review-count className="shrink-0 whitespace-nowrap text-slate-400">
+      <span data-google-review-count className="shrink-0 whitespace-nowrap text-xs text-slate-400 min-[380px]:text-sm">
         <IntlText>{formattedCount}</IntlText>
         <span className="hidden sm:inline"> {reviewNoun(language, snapshot.totalReviewsCount)}</span>
       </span>
@@ -130,7 +129,7 @@ export function LiveMetarBar() {
       data-site-utility-bar
       data-utility-language={language}
       aria-label={copy.sectionLabel}
-      className="relative z-[60] w-full border-b border-slate-800/80 bg-slate-950 px-3 text-slate-200 sm:px-4"
+      className="relative z-[60] w-full border-b border-slate-800/80 bg-slate-950 px-2 text-slate-200 min-[380px]:px-3 sm:px-4"
     >
       {/* One centred cluster (reviews | quick links) that shares the navbar's column, so the top bar
           no longer pins reviews and icons to opposite screen edges on wide desktops. */}
@@ -149,7 +148,7 @@ export function LiveMetarBar() {
               aria-expanded={isOpen}
               aria-controls={reviewsPanelId}
               onClick={() => setIsOpen((open) => !open)}
-              className="flex min-h-11 w-auto min-w-0 items-center justify-center gap-1.5 rounded-lg px-1 text-sm transition-colors hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset touch-manipulation sm:w-full sm:gap-2.5 sm:px-2 lg:w-auto"
+              className="flex min-h-11 w-auto min-w-0 items-center justify-center gap-1 rounded-lg px-1 text-sm transition-colors hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset touch-manipulation min-[380px]:gap-1.5 sm:w-full sm:gap-2.5 sm:px-2 lg:w-auto"
             >
               <RatingRow snapshot={snapshot} language={language} formattedCount={formattedCount} />
               <ChevronDown
@@ -167,7 +166,7 @@ export function LiveMetarBar() {
               rel="noopener noreferrer"
               data-google-rating-summary
               data-google-rating-live={snapshot.live ? 'true' : 'false'}
-              className="flex min-h-11 w-auto min-w-0 items-center justify-center gap-1.5 rounded-lg px-1 text-sm transition-colors hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset touch-manipulation sm:w-full sm:gap-2.5 sm:px-2 lg:w-auto"
+              className="flex min-h-11 w-auto min-w-0 items-center justify-center gap-1 rounded-lg px-1 text-sm transition-colors hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset touch-manipulation min-[380px]:gap-1.5 sm:w-full sm:gap-2.5 sm:px-2 lg:w-auto"
             >
               <RatingRow snapshot={snapshot} language={language} formattedCount={formattedCount} />
               <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
@@ -191,7 +190,7 @@ export function LiveMetarBar() {
                   <div>
                     <h2 className="text-sm font-semibold text-white">{copy.heading}</h2>
                     <p className="mt-0.5 text-xs text-slate-400">{copy.rating(snapshot.overallRating.toFixed(1), formattedCount)}</p>
-                    <p data-reviews-ordering className="mt-0.5 text-[11px] text-slate-400">{copy.orderingNotice}</p>
+                    <p data-reviews-ordering className="mt-0.5 text-xs leading-relaxed text-slate-400">{copy.orderingNotice}</p>
                   </div>
                   <button
                     type="button"
@@ -224,7 +223,7 @@ export function LiveMetarBar() {
                                 />
                               ))}
                             </div>
-                            <span className="shrink-0 text-[11px] text-slate-400">{copy.review(index + 1, dropdownReviews.length)}</span>
+                            <span className="shrink-0 text-xs text-slate-400">{copy.review(index + 1, dropdownReviews.length)}</span>
                           </div>
                           <blockquote className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-slate-200" lang={shown.language} dir={reviewDirection(shown.language)}>
                             “{shown.text}”
@@ -268,7 +267,7 @@ export function LiveMetarBar() {
                   <span>{copy.readAll}</span>
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
-                <p className="mt-1 px-2 text-[11px] text-slate-400">
+                <p className="mt-1 px-2 text-xs leading-relaxed text-slate-400">
                   {copy.policyNote}{' '}
                   <a href={GOOGLE_REVIEW_POLICY_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-slate-300">
                     {copy.policyLink}

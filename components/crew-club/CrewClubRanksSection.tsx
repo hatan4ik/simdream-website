@@ -42,7 +42,7 @@ export function CrewClubRanksSection({ copy }: { copy: CrewClubCopy }) {
             <article
               key={rankCopy.id}
               data-crew-rank={rankCopy.id}
-              className={`rounded-2xl border p-6 flex flex-col justify-between gap-5 ${
+              className={`rounded-2xl border p-6 flex flex-col justify-between gap-5 sd-card-lift ${
                 isTopTier
                   ? 'border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950'
                   : 'border-slate-800 bg-slate-900/60'

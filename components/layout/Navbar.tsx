@@ -77,8 +77,10 @@ export function Navbar() {
           </Link>
 
           <DesktopNavTriggers groups={navigationGroups} pathname={normalizedPathname} menu={menus.desktop} />
-          <DesktopNavActions menus={menus} />
-          <CompactNavActions menu={menus.mobile} />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <DesktopNavActions menus={menus} />
+            <CompactNavActions menu={menus.mobile} />
+          </div>
         </div>
       </div>
 

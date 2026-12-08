@@ -221,16 +221,16 @@ export function MemberCrewClubPanel() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-1">
-          <span className="text-xs font-mono text-slate-400">{copy.balanceLabel}</span>
-          <p className="text-2xl font-black text-sky-400 font-mono">
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-1 sd-card-lift">
+          <span className="text-xs font-semibold text-slate-400">{copy.balanceLabel}</span>
+          <p className="text-2xl font-black text-sky-400 font-mono tabular-nums">
             <bdi dir="ltr">₪{account.balanceIls.toLocaleString('en-US')}</bdi>
           </p>
-          <p className="text-xs text-slate-400"><BidiText text={copy.neverExpiresHint} /></p>
+          <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={copy.neverExpiresHint} /></p>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-2">
-          <span className="text-xs font-mono text-slate-400">{copy.rankLabel}</span>
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-2 sd-card-lift">
+          <span className="text-xs font-semibold text-slate-400">{copy.rankLabel}</span>
           <p className="text-lg font-bold text-white">{copy.rankNames[account.rank.id]}</p>
           {nextRank && progressSummary ? (
             <div className="space-y-1.5">
@@ -254,8 +254,8 @@ export function MemberCrewClubPanel() {
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-mono text-slate-400">
+        <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-1.5 sd-card-lift">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400">
             <Zap className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
             <span><BidiText text={copy.currencyLabel} /></span>
           </div>

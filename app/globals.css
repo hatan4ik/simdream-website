@@ -98,12 +98,9 @@
 @utility bottom-safe-area-* {
   bottom: calc(max(var(--safe-area-inset-bottom), var(--consent-banner-offset, 0px)) + --spacing(--value(integer)));
 }
-/* The same offset keeps focused elements, anchors and the very end of the page clear of the open
-   cookie banner (WCAG 2.2 "Focus Not Obscured"); it only adds room below the content, so nothing
-   moves. Unset, both are 0px. */
-html {
-  scroll-padding-bottom: var(--consent-banner-offset, 0px);
-}
+/* Keeps the very end of the page clear of the open cookie banner (WCAG 2.2 "Focus Not Obscured");
+   it only adds room below the content, so nothing moves. Unset, it is 0px. Scroll padding is set
+   below alongside scroll-padding-top so safe-area and consent offsets never overwrite each other. */
 body {
   padding-bottom: var(--consent-banner-offset, 0px);
 }
@@ -133,9 +130,7 @@ fieldset {
 
 /* Touch screens: a 48px floor for every control (Material 48dp; Apple HIG asks 44), without
    touching inline text links, and 8px between the packed calendar and slot targets (Material
-   spacing, Lighthouse tap-targets). Phones also get a 12px floor for the smallest mono labels
-   (Lighthouse legibility); `sm:` text variants never apply below 640px, so nothing is
-   overridden on tablets. */
+   spacing, Lighthouse tap-targets). */
 @media (pointer: coarse) {
   button,
   [role='button'],
@@ -172,12 +167,13 @@ fieldset {
     padding-left: 2.5rem;
   }
 }
-@media (pointer: coarse) and (max-width: 639px) {
-  .text-\[9px\],
-  .text-\[10px\],
-  .text-\[11px\] {
-    font-size: 12px;
-  }
+/* Universal rem-based legibility floor across desktop, tablet and phone: honours browser font
+   preferences and OS text-scale so no 9px/10px/11px copy becomes unreadable. */
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\] {
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 html[data-ui="brand"] {
@@ -194,6 +190,7 @@ html[data-ui="brand"] {
 }
 html {
   scroll-padding-top: var(--site-chrome-offset, 8.25rem);
+  scroll-padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px), var(--consent-banner-offset, 0px));
 }
 
 /* Honour reduced-motion preferences for every animation and transition (WCAG 2.3.3). */
@@ -211,7 +208,9 @@ html {
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Hebrew', 'Noto Sans Arabic', Oxygen, Ubuntu, Cantarell, sans-serif;
+  line-height: 1.55;
+  overflow-wrap: break-word;
   overflow-x: clip;
   transition: background-color 0.25s ease, color 0.25s ease;
   -webkit-tap-highlight-color: rgba(86, 185, 233, 0.15);
@@ -221,6 +220,25 @@ body {
   /* Under the notch in landscape Safari the page reaches the screen edge; keep content out. */
   padding-left: var(--safe-area-inset-left);
   padding-right: var(--safe-area-inset-right);
+}
+
+/* Selective typographic wrapping (never applied globally to *). */
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+main p,
+main blockquote {
+  text-wrap: pretty;
+}
+
+/* RTL letter-spacing readability protection: keep Hebrew/Arabic words intact while preserving
+   tracked LTR designations (ICAO codes, voucher codes, telemetry). */
+:dir(rtl) :is(.tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]):not([dir="ltr"] *) {
+  letter-spacing: normal;
 }
 
 /* Eliminate iOS Safari double-tap-to-zoom delay across all interactive controls. */
@@ -1135,11 +1153,15 @@ html[data-look="studio"] body {
   letter-spacing: -0.012em;
   line-height: 1.47;
 }
-html[data-look="studio"] h1,
+html[data-look="studio"] h1 {
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: #1d1d1f;
+}
 html[data-look="studio"] h2,
 html[data-look="studio"] h3 {
   letter-spacing: -0.025em;
-  line-height: 1.08;
+  line-height: 1.18;
   color: #1d1d1f;
 }
 html[data-look="studio"] .font-black,
@@ -1342,4 +1364,100 @@ html[data-look="studio"] nav .h-6 {
 html[data-look="studio"] footer {
   background-color: #f5f5f7 !important;
   border-top-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* ==========================================================================
+   HOVER COME-FORWARD & ENLARGE DEPTH SYSTEM
+   - Resting state uses an identity matrix (translate3d(0, 0, 0)) so stacking
+     contexts stay stable and individual transform properties stay 'none'.
+   - Hover lift & enlargement apply strictly on fine-pointer hover devices when
+     motion is allowed; zero shadow is added at rest.
+   ========================================================================== */
+.sd-card-lift,
+.sd-panel-lift {
+  position: relative;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms ease,
+    border-color 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sd-card-lift:hover,
+  .group:hover > .sd-card-lift,
+  .sd-panel-lift:hover {
+    z-index: 10;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sd-card-lift:hover,
+    .group:hover > .sd-card-lift {
+      transform: translate3d(0, -6px, 0) scale(1.022);
+    }
+
+    .sd-panel-lift:hover {
+      transform: translate3d(0, -4px, 0) scale(1.01);
+    }
+
+    html[data-look="studio"] .sd-card-lift:hover,
+    html[data-look="studio"] .group:hover > .sd-card-lift {
+      transform: translate3d(0, -4px, 0) scale(1.014);
+    }
+
+    html[data-look="studio"] .sd-panel-lift:hover {
+      transform: translate3d(0, -3px, 0) scale(1.008);
+    }
+  }
+
+  /* Theme-aware hover elevation shadows (never applied at rest). */
+  html[data-ui="cockpit"] .sd-card-lift:hover,
+  html[data-ui="cockpit"] .group:hover > .sd-card-lift,
+  html[data-ui="cockpit"] .sd-panel-lift:hover {
+    box-shadow:
+      0 22px 44px -12px rgba(2, 6, 23, 0.72),
+      0 0 0 1px rgba(86, 185, 233, 0.28);
+  }
+
+  html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .sd-card-lift:hover,
+  html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .group:hover > .sd-card-lift,
+  html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .sd-panel-lift:hover {
+    box-shadow:
+      0 22px 44px -12px rgba(6, 15, 32, 0.68),
+      0 0 0 1px var(--cockpit-border-strong);
+  }
+
+  html[data-ui="brand"] .sd-card-lift:hover,
+  html[data-ui="brand"] .group:hover > .sd-card-lift,
+  html[data-ui="brand"] .sd-panel-lift:hover {
+    box-shadow:
+      0 22px 42px -12px rgba(15, 23, 42, 0.16),
+      0 8px 18px -6px rgba(32, 150, 199, 0.12);
+  }
+
+  html[data-look="studio"] .sd-card-lift:hover,
+  html[data-look="studio"] .group:hover > .sd-card-lift,
+  html[data-look="studio"] .sd-panel-lift:hover {
+    box-shadow: 0 16px 34px -10px rgba(0, 0, 0, 0.1) !important;
+  }
+}
+
+/* Keyboard focus parity: elevate and softly highlight the card/panel when it or a child
+   link/button matches :focus-visible, without interfering with Button's own focus ring. */
+:is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
+  z-index: 10;
+  border-color: rgba(86, 185, 233, 0.55);
+}
+
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"])
+  :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
+  border-color: var(--cockpit-border-strong) !important;
+}
+
+html[data-ui="brand"] :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
+  border-color: #2096c7 !important;
+}
+
+html[data-look="studio"] :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
+  border-color: rgba(32, 150, 199, 0.45) !important;
 }

@@ -114,7 +114,7 @@ test.describe('mobile affordances', () => {
     expect(after?.y ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(1);
   });
 
-  test('moves mobile footer navigation into the About Us menu and keeps Russian booking controls within the viewport', async ({
+  test('keeps About Us menu navigation, responsive mobile footer and Russian booking controls within the viewport', async ({
     page,
     chrome,
     booking,
@@ -128,7 +128,11 @@ test.describe('mobile affordances', () => {
     await about.locator('summary').tap();
     await expect(about.getByRole('link', { name: 'Правила центра и условия' })).toBeVisible();
     await expect(about.getByRole('link', { name: 'Политика конфиденциальности и Cookie' })).toBeVisible();
-    await expect(chrome.footer).toBeHidden();
+
+    await page.keyboard.press('Escape');
+    await expect(chrome.footer).toBeVisible();
+    const homeWidth = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
+    expect(homeWidth).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
 
     await booking.goto();
     await expect(page.getByRole('button', { name: 'Пошаговый мастер (3 шага)' })).toBeVisible();

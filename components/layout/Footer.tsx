@@ -39,28 +39,28 @@ export function Footer() {
 
   return (
     // pb-safe-area-0: the last line clears the iPhone home indicator when installed.
-    <footer className="hidden md:block bg-slate-950 border-t border-slate-900 text-slate-400 text-sm pb-safe-area-0">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+    <footer className="bg-slate-950 border-t border-slate-900 text-slate-400 text-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] md:pt-16 md:pb-[max(4rem,env(safe-area-inset-bottom))]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-10">
           {/* Brand & Mission */}
           <div className="space-y-4">
             <div>
               <BrandLogo className="h-7 w-auto" />
-              <p className="mt-1.5 text-[10px] tracking-widest text-orange-400 uppercase font-bold">{t.nav.brandSub}</p>
+              <p className="mt-1.5 text-xs tracking-wider text-orange-400 uppercase font-semibold leading-relaxed">{t.nav.brandSub}</p>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-sm text-slate-400 leading-relaxed">
               {t.footer.missionDesc}
             </p>
             {/* Reserved height so the status appearing after mount causes no layout shift. */}
             <div className="min-h-6 pt-2">
               {liveStatus && (
                 <div
-                  className={`flex items-center gap-2 text-xs font-mono ${
+                  className={`flex items-center gap-2 text-xs font-medium tabular-nums ${
                     liveStatus.isOpen ? 'text-emerald-400' : 'text-amber-400'
                   }`}
                 >
                   <span
-                    className={`h-2 w-2 rounded-full ${
+                    className={`h-2 w-2 rounded-full shrink-0 ${
                       liveStatus.isOpen ? 'bg-emerald-500 motion-safe:animate-pulse' : 'bg-amber-400'
                     }`}
                   />
@@ -78,7 +78,7 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={name}
-                    className={`flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/70 transition-colors ${iconClassName} ${hoverClassName}`}
+                    className={`flex h-11 w-11 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/70 transition-colors ${iconClassName} ${hoverClassName}`}
                   >
                     <Icon aria-hidden="true" className="h-4 w-4" />
                   </a>
@@ -95,52 +95,52 @@ export function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h2 className="text-xs font-mono font-bold tracking-widest text-slate-200 uppercase mb-4">
+            <h2 className="text-xs font-semibold tracking-wider text-slate-200 uppercase mb-4">
               {t.footer.flightExperiences}
             </h2>
-            <ul className="space-y-2.5 text-xs">
+            <ul className="space-y-1 text-sm">
               <li>
-                <Link href={localHref('/book?package=discovery-30')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/book?package=discovery-30')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.packages['pkg-discovery-30'].title}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/book?package=captains-command-60')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/book?package=captains-command-60')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.packages['pkg-captain-60'].title}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/book?package=ultimate-aviator-90')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/book?package=ultimate-aviator-90')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.packages['pkg-ultimate-90'].title}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/book?package=airline-assessment-prep')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/book?package=airline-assessment-prep')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.packages['pkg-assessment-prep-120'].title}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/book?package=fear-of-flying-course')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/book?package=fear-of-flying-course')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.packages['pkg-fear-of-flying-90'].title}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/fear-of-flying')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/fear-of-flying')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.nav.fearOfFlying}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/offers')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/offers')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {getOffersNavLabel(language)}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/crew-club')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/crew-club')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {getCrewClubNavLabel(language)}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/vouchers')} className="inline-flex items-center gap-1 hover:text-sky-400 transition-colors text-sky-400 font-semibold">
+                <Link href={localHref('/vouchers')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-sky-400 font-semibold">
                   <span>{t.nav.vouchers}</span>
                   <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </Link>
@@ -150,44 +150,44 @@ export function Footer() {
 
           {/* Corporate, About & Legal */}
           <div>
-            <h2 className="text-xs font-mono font-bold tracking-widest text-slate-200 uppercase mb-4">
+            <h2 className="text-xs font-semibold tracking-wider text-slate-200 uppercase mb-4">
               {t.footer.aviationCorporate}
             </h2>
-            <ul className="space-y-2.5 text-xs">
+            <ul className="space-y-1 text-sm">
               <li>
-                <Link href={localHref('/about')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/about')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.nav.about}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/pro')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/pro')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.nav.simulator}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/workshops')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/workshops')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.nav.workshops}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/blog')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/blog')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.nav.blog}
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/rules')} className="hover:text-sky-400 transition-colors flex items-center gap-1.5 text-slate-300">
+                <Link href={localHref('/rules')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
                   <FileText className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                   <span>{t.footer.termsRules}</span>
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/privacy-policy')} className="hover:text-sky-400 transition-colors flex items-center gap-1.5 text-slate-300">
+                <Link href={localHref('/privacy-policy')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1.5 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-slate-300">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span>{t.footer.privacyPolicy}</span>
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/dashboard')} className="hover:text-sky-400 transition-colors">
+                <Link href={localHref('/dashboard')} className="inline-flex min-h-11 md:min-h-0 items-center py-1.5 md:py-1 hover:text-sky-400 transition-colors">
                   {t.nav.logbook}
                 </Link>
               </li>
@@ -196,21 +196,21 @@ export function Footer() {
 
           {/* Contact & Hours */}
           <div>
-            <h2 className="text-xs font-mono font-bold tracking-widest text-slate-200 uppercase mb-4">
+            <h2 className="text-xs font-semibold tracking-wider text-slate-200 uppercase mb-4">
               {t.footer.locationHours}
             </h2>
-            <ul className="space-y-3 text-xs">
+            <ul className="space-y-3 text-sm leading-relaxed">
               <li className="flex items-start gap-2.5">
-                <MapPin className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <MapPin className="w-4 h-4 text-sky-400 shrink-0 mt-1" />
                 <a
                   href={FACILITY_INFO.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-sky-400 transition-colors"
+                  className="hover:text-sky-400 transition-colors min-w-0"
                 >
                   {t.contact.addressLine1}, {t.contact.addressLine2}
                   <br />
-                  <span className="text-[11px] text-slate-400">{t.contact.addressNote}</span>
+                  <span className="text-xs leading-relaxed text-slate-400">{t.contact.addressNote}</span>
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
@@ -218,7 +218,7 @@ export function Footer() {
                 <a
                   href={FACILITY_INFO.contact.phoneHref}
                   dir="ltr"
-                  className="hover:text-sky-400 transition-colors font-mono"
+                  className="inline-flex min-h-11 md:min-h-0 items-center hover:text-sky-400 transition-colors font-mono tabular-nums break-words min-w-0"
                 >
                   {FACILITY_INFO.contact.phoneDisplay} ({FACILITY_INFO.contact.phoneInternational})
                 </a>
@@ -228,33 +228,33 @@ export function Footer() {
                 <a
                   href={FACILITY_INFO.contact.emailHref}
                   dir="ltr"
-                  className="hover:text-sky-400 transition-colors font-mono"
+                  className="inline-flex min-h-11 md:min-h-0 items-center hover:text-sky-400 transition-colors break-all sm:break-normal min-w-0"
                 >
                   {FACILITY_INFO.contact.email}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-amber-300 font-mono">
+                <span className="text-amber-300 font-medium">
                   {t.footer.minAgeLabel}
                 </span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-sky-400 shrink-0" />
-                <p className="font-mono">{t.footer.hoursWeek}</p>
+                <p className="font-mono tabular-nums text-xs sm:text-sm">{t.footer.hoursWeek}</p>
               </li>
             </ul>
           </div>
         </div>
 
         {/* Official Facility Rules & Privacy Policy Summary Drawer at the Bottom */}
-        <div className="border-t border-slate-900 mt-12 pt-6 space-y-3">
+        <div className="border-t border-slate-900 mt-10 md:mt-12 pt-6 space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <details
               {...({ name: 'footer-legal' } as React.DetailsHTMLAttributes<HTMLDetailsElement>)}
               className="group rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3 text-xs"
             >
-              <summary className="cursor-pointer list-none flex items-center justify-between gap-2 font-mono text-slate-300 hover:text-white">
+              <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white">
                 <span className="flex items-center gap-2">
                   <FileText aria-hidden="true" className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                   <span>{t.footer.rulesDrawerTitle}</span>
@@ -264,12 +264,12 @@ export function Footer() {
                   className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0"
                 />
               </summary>
-              <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-2 text-[11px] leading-relaxed text-slate-400">
+              <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-2 text-xs leading-relaxed text-slate-400">
                 <p>{t.footer.rulesPoint1}</p>
                 <p>{t.footer.rulesPoint2}</p>
                 <p>{t.footer.rulesPoint3}</p>
                 <p className="pt-1">
-                  <Link href={localHref('/rules')} className="text-sky-400 hover:underline font-mono font-semibold">
+                  <Link href={localHref('/rules')} className="inline-flex min-h-11 md:min-h-0 items-center text-sky-400 hover:underline font-semibold">
                     {t.footer.readFullRules}
                   </Link>
                 </p>
@@ -280,7 +280,7 @@ export function Footer() {
               {...({ name: 'footer-legal' } as React.DetailsHTMLAttributes<HTMLDetailsElement>)}
               className="group rounded-xl border border-slate-800/80 bg-slate-900/40 px-4 py-3 text-xs"
             >
-              <summary className="cursor-pointer list-none flex items-center justify-between gap-2 font-mono text-slate-300 hover:text-white">
+              <summary className="min-h-11 cursor-pointer list-none flex items-center justify-between gap-2 text-xs sm:text-sm font-medium text-slate-300 hover:text-white">
                 <span className="flex items-center gap-2">
                   <ShieldCheck aria-hidden="true" className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span>{t.footer.privacyDrawerTitle}</span>
@@ -290,11 +290,11 @@ export function Footer() {
                   className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0"
                 />
               </summary>
-              <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-2 text-[11px] leading-relaxed text-slate-400">
+              <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-2 text-xs leading-relaxed text-slate-400">
                 <p>{t.footer.privacyPoint1}</p>
                 <p>{t.footer.privacyPoint2}</p>
                 <p className="pt-1">
-                  <Link href={localHref('/privacy-policy')} className="text-emerald-400 hover:underline font-mono font-semibold">
+                  <Link href={localHref('/privacy-policy')} className="inline-flex min-h-11 md:min-h-0 items-center text-emerald-400 hover:underline font-semibold">
                     {t.footer.readFullPrivacy}
                   </Link>
                 </p>
@@ -304,20 +304,20 @@ export function Footer() {
         </div>
 
         {/* Bottom Bar & Disclaimer */}
-        <div className="border-t border-slate-900 mt-6 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
+        <div className="border-t border-slate-900 mt-6 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs leading-relaxed text-slate-400">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-4 gap-y-2">
             <p>
               &copy; {year} {legalEntityName} ({regLabel}{' '}
-              {FACILITY_INFO.companyRegistrationNumber}). {t.footer.rightsReserved}
+              <span className="font-mono tabular-nums">{FACILITY_INFO.companyRegistrationNumber}</span>). {t.footer.rightsReserved}
             </p>
-            <Link href={localHref('/rules')} className="text-slate-400 hover:text-sky-400 underline underline-offset-2">
+            <Link href={localHref('/rules')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
               {t.footer.termsRules}
             </Link>
-            <Link href={localHref('/privacy-policy')} className="text-slate-400 hover:text-sky-400 underline underline-offset-2">
+            <Link href={localHref('/privacy-policy')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
               {t.footer.privacyPolicy}
             </Link>
-            <ConsentSettingsLink className="text-slate-400 hover:text-sky-400 underline underline-offset-2" />
-            <Link href={localHref('/pro')} className="text-slate-400 hover:text-sky-400 underline underline-offset-2">
+            <ConsentSettingsLink className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2" />
+            <Link href={localHref('/pro')} className="inline-flex min-h-11 md:min-h-0 items-center text-slate-400 hover:text-sky-400 underline underline-offset-2">
               {t.footer.proTraining}
             </Link>
           </div>
