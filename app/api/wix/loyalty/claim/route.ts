@@ -283,8 +283,9 @@ export async function POST(request: Request) {
       await adjustWixLoyaltyPoints({
         accountId: account.accountId,
         amount: creditsToHoldIls,
-        description: `Crew Club checkout hold rollback (${packageId} ${flightDate}) [hold-release:${holdId}]`,
+        description: `Crew Club hold rollback (${packageId} ${flightDate}) [hold-release:${holdId}]`,
         idempotencyKey: `loyalty-claim-rollback:${authenticated.id}:${holdId}`,
+        ...(adjusted.revision ? { revision: adjusted.revision } : {}),
       });
     } catch (rollbackError) {
       console.error(

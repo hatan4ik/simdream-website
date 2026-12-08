@@ -155,6 +155,7 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
         amount: input.amountIls,
         description: `SimDream Crew Club ₪${input.amountIls} voucher conversion rollback`,
         idempotencyKey: `convert-coupon-rollback:${input.memberId}:${reqKey}`,
+        ...(adjusted.revision ? { revision: adjusted.revision } : {}),
       });
     } catch (rollbackError) {
       console.error(

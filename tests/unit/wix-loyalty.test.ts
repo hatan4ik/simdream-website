@@ -194,7 +194,7 @@ describe('lib/wix/loyalty', () => {
     stubManagedAppEnv();
     const fetchMock = vi.fn(async (url: string) => {
       if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-token-1', expires_in: 3600 });
-      if (url.endsWith('/loyalty/v2/accounts/query')) {
+      if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
         return jsonResponse({
           accounts: [
             {
@@ -206,7 +206,7 @@ describe('lib/wix/loyalty', () => {
           ],
         });
       }
-      if (url.endsWith('/loyalty/v2/accounts/acc-1/transactions/query')) {
+      if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
         return jsonResponse({
           transactions: [
             { id: 'tx-1', type: 'earn', amount: 120, description: '  Captain 60  ', createdDate: '2026-10-20T10:00:00Z' },
@@ -235,15 +235,92 @@ describe('lib/wix/loyalty', () => {
     });
   });
 
+  it('parses live Wix Loyalty V1 loyaltyAccounts (points.earned) and loyaltyTransactions (transactionType) payloads', async () => {
+    stubManagedAppEnv();
+    let txQueryBody: Record<string, unknown> | undefined;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-token-v1', expires_in: 3600 });
+      if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') {
+        return jsonResponse({
+          loyaltyAccounts: [
+            {
+              id: 'acc-v1',
+              contactId: 'contact-v1',
+              revision: '12',
+              lastActivityDate: '2026-10-25T14:30:00Z',
+              points: { balance: 180, earned: 420 },
+            },
+          ],
+        });
+      }
+      if (url === 'https://www.wixapis.com/loyalty-transactions/v1/loyalty-transactions/query') {
+        txQueryBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return jsonResponse({
+          loyaltyTransactions: [
+            {
+              id: 'ltx-1',
+              transactionType: 'EARN',
+              amount: 90,
+              description: 'Crew Club flight earn (pkg-ultimate-90)',
+              createdDate: '2026-10-25T14:30:00Z',
+            },
+            {
+              id: 'ltx-2',
+              transactionType: 'REDEEM',
+              amount: -60,
+              description: 'Checkout hold',
+              createdDate: '2026-10-20T09:00:00Z',
+            },
+          ],
+        });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const summary = await getWixLoyaltyAccountByContactId('contact-v1');
+    expect(txQueryBody).toEqual({
+      query: {
+        filter: { accountId: { $eq: 'acc-v1' } },
+        sort: [{ fieldName: 'createdDate', order: 'DESC' }],
+        paging: { limit: 25 },
+      },
+    });
+    expect(summary).toEqual({
+      accountId: 'acc-v1',
+      contactId: 'contact-v1',
+      balanceIls: 180,
+      totalEarnedIls: 420,
+      revision: '12',
+      lastActivityAt: '2026-10-25T14:30:00Z',
+      transactions: [
+        {
+          id: 'ltx-1',
+          type: 'EARN',
+          amountIls: 90,
+          description: 'Crew Club flight earn (pkg-ultimate-90)',
+          createdAt: '2026-10-25T14:30:00Z',
+        },
+        {
+          id: 'ltx-2',
+          type: 'REDEEM',
+          amountIls: -60,
+          description: 'Checkout hold',
+          createdAt: '2026-10-20T09:00:00Z',
+        },
+      ],
+    });
+  });
+
   it('returns null when accounts array is empty and degrades gracefully if transactions query fails', async () => {
     stubManagedAppEnv();
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ access_token: 'tok', expires_in: 3600 }))
-      .mockResolvedValueOnce(jsonResponse({ accounts: [] }))
+      .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [] }))
       .mockResolvedValueOnce(
         jsonResponse({
-          accounts: [{ id: 'acc-2', contactId: 'contact-2', points: { balance: -15, totalEarned: 90 } }],
+          loyaltyAccounts: [{ id: 'acc-2', contactId: 'contact-2', points: { balance: -15, earned: 90 } }],
         })
       )
       .mockResolvedValueOnce(jsonResponse({ message: 'err' }, 500));
@@ -266,7 +343,7 @@ describe('lib/wix/loyalty', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ access_token: 'tok', expires_in: 3600 }))
-      .mockResolvedValueOnce(jsonResponse({ accounts: [{ id: 'acc-3', points: { balance: 100 } }] }))
+      .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [{ id: 'acc-3', points: { balance: 100 } }] }))
       .mockRejectedValueOnce(new Error('network blip'));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -283,11 +360,11 @@ describe('lib/wix/loyalty', () => {
         tokenCalls += 1;
         return jsonResponse({ access_token: `tok-${tokenCalls}`, expires_in: 3600 });
       }
-      if (url.endsWith('/loyalty/v2/accounts/query')) {
+      if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
         queryCalls += 1;
         if (queryCalls === 1) return jsonResponse({ error: 'expired' }, 401);
         expect((init?.headers as Record<string, string>).Authorization).toBe('tok-2');
-        return jsonResponse({ accounts: [] });
+        return jsonResponse({ loyaltyAccounts: [] });
       }
       throw new Error(`Unexpected URL: ${url}`);
     });
@@ -351,7 +428,7 @@ describe('lib/wix/loyalty', () => {
       'fetch',
       vi
         .fn()
-        .mockResolvedValueOnce(jsonResponse({ accounts: [{ id: '' }] }))
+        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [{ id: '' }] }))
     );
     await expect(getWixLoyaltyAccountByContactId('c1')).rejects.toMatchObject({
       name: 'WixLoyaltyUpstreamError',
@@ -393,20 +470,25 @@ describe('lib/wix/loyalty', () => {
       adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: 50, description: 'd', idempotencyKey: '   ' })
     ).rejects.toMatchObject({ status: 400 });
 
-    // Happy deduction + 401 retry + rollback
+    // Happy deduction + 401 retry + rollback (with GET revision lookup when omitted)
     let adjustCall = 0;
+    let revisionLookupCalls = 0;
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-adj', expires_in: 3600 });
-      if (url.endsWith('/adjust-points')) {
+      if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-1' && init?.method === 'GET') {
+        revisionLookupCalls += 1;
+        return jsonResponse({ account: { id: 'acc-1', revision: 4 } });
+      }
+      if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-1/adjust-points') {
         adjustCall += 1;
         const parsed = JSON.parse(String(init?.body)) as Record<string, unknown>;
         if (adjustCall === 1) return jsonResponse({ error: 'expired' }, 401);
         if (adjustCall === 2) {
-          expect(parsed).toEqual({ amount: -100, description: 'hold', idempotencyKey: 'k-hold', revision: '3' });
-          return jsonResponse({ account: { id: 'acc-1', points: { balance: 200 } }, transaction: { id: 'tx-deduct' } });
+          expect(parsed).toEqual({ amount: -100, description: 'hold', revision: 3 });
+          return jsonResponse({ account: { id: 'acc-1', revision: 4, points: { balance: 200 } }, transaction: { id: 'tx-deduct' } });
         }
-        expect(parsed).toEqual({ amount: 100, description: 'rollback', idempotencyKey: 'k-rb' });
-        return jsonResponse({ account: { id: 'acc-1', points: { balance: 300 } }, transaction: { _id: 'tx-rb' } });
+        expect(parsed).toEqual({ amount: 100, description: 'rollback', revision: 4 });
+        return jsonResponse({ account: { id: 'acc-1', revision: 5, points: { balance: 300 } }, transaction: { _id: 'tx-rb' } });
       }
       throw new Error(`Unexpected URL: ${url}`);
     });
@@ -420,7 +502,8 @@ describe('lib/wix/loyalty', () => {
         idempotencyKey: 'k-hold',
         revision: '3',
       })
-    ).toEqual({ newBalanceIls: 200, transactionId: 'tx-deduct' });
+    ).toEqual({ newBalanceIls: 200, transactionId: 'tx-deduct', revision: '4' });
+    expect(revisionLookupCalls).toBe(0);
 
     expect(
       await adjustWixLoyaltyPoints({
@@ -429,23 +512,82 @@ describe('lib/wix/loyalty', () => {
         description: 'rollback',
         idempotencyKey: 'k-rb',
       })
-    ).toEqual({ newBalanceIls: 300, transactionId: 'tx-rb' });
+    ).toEqual({ newBalanceIls: 300, transactionId: 'tx-rb', revision: '5' });
+    expect(revisionLookupCalls).toBe(1);
 
     // Upstream 500, malformed JSON, and missing updated balance
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'fail' }, 500)));
     await expect(
-      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', idempotencyKey: 'k-err' })
+      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', idempotencyKey: 'k-err', revision: '5' })
     ).rejects.toBeInstanceOf(WixLoyaltyUpstreamError);
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('not-json', { status: 200 })));
     await expect(
-      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', idempotencyKey: 'k-bad' })
+      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', idempotencyKey: 'k-bad', revision: '5' })
     ).rejects.toMatchObject({ status: 502 });
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ account: { id: 'acc-1', points: {} } })));
     await expect(
-      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', idempotencyKey: 'k-nobal' })
+      adjustWixLoyaltyPoints({ accountId: 'acc-1', amount: -50, description: 'd', idempotencyKey: 'k-nobal', revision: '5' })
     ).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('calls earn-points with appId + idempotencyKey in earn mode and truncates descriptions to 100 chars', async () => {
+    stubManagedAppEnv();
+    const longDescription = `Crew Club flight earn ${'x'.repeat(120)}`;
+    let capturedEarnBody: Record<string, unknown> | undefined;
+    let capturedAdjustBody: Record<string, unknown> | undefined;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-earn', expires_in: 3600 });
+        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-earn/earn-points') {
+          capturedEarnBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          return jsonResponse({
+            account: { id: 'acc-earn', revision: 2, points: { balance: 120 } },
+            transactionId: 'tx-earn-1',
+          });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-earn' && init?.method === 'GET') {
+          return jsonResponse({ error: 'not found' }, 404);
+        }
+        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-earn/adjust-points') {
+          capturedAdjustBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          return jsonResponse({ account: { id: 'acc-earn', points: { balance: 70 } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const earned = await adjustWixLoyaltyPoints({
+      accountId: 'acc-earn',
+      amount: 120,
+      description: longDescription,
+      idempotencyKey: 'earn:ord-900',
+      mode: 'earn',
+    });
+    expect(earned).toEqual({ newBalanceIls: 120, transactionId: 'tx-earn-1', revision: '2' });
+    expect(capturedEarnBody).toEqual({
+      amount: 120,
+      description: longDescription.slice(0, 100),
+      appId: MANAGED_APP_ENV.WIX_CLIENT_ID,
+      idempotencyKey: 'earn:ord-900',
+    });
+    expect(String(capturedEarnBody?.description).length).toBe(100);
+
+    // Adjust mode truncates description to <= 100 chars and omits revision if GET lookup fails
+    const adjusted = await adjustWixLoyaltyPoints({
+      accountId: 'acc-earn',
+      amount: -50,
+      description: longDescription,
+      idempotencyKey: 'adj-long-desc',
+    });
+    expect(adjusted).toEqual({ newBalanceIls: 70 });
+    expect(capturedAdjustBody).toEqual({
+      amount: -50,
+      description: longDescription.slice(0, 100),
+    });
   });
 
   it('resolves Cadet snapshot when contactId or Wix account is missing', async () => {
@@ -463,7 +605,7 @@ describe('lib/wix/loyalty', () => {
       vi
         .fn()
         .mockResolvedValueOnce(jsonResponse({ access_token: 'tok', expires_in: 3600 }))
-        .mockResolvedValueOnce(jsonResponse({ accounts: [] }))
+        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [] }))
     );
     const noAccount = await resolveMemberCrewClubSnapshot({ id: 'm-2', contactId: 'c-missing' }, NOW);
     expect(noAccount).toEqual(noContact);
@@ -477,23 +619,26 @@ describe('lib/wix/loyalty', () => {
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok', expires_in: 3600 });
-          if (url.endsWith('/accounts/query')) {
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({
-              accounts: [{ id: 'acc-rank', contactId: 'c-rank', points: { balance: 320, totalEarned: 900 } }],
+              loyaltyAccounts: [{ id: 'acc-rank', contactId: 'c-rank', points: { balance: 320, earned: 900 } }],
             });
           }
-          return jsonResponse({
-            transactions: [
-              ...earnDates.map((createdDate, idx) => ({
-                id: `e-${idx}`,
-                type: 'EARN',
-                amount: 60,
-                description: 'Flight',
-                createdDate,
-              })),
-              ...extraTx,
-            ],
-          });
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({
+              loyaltyTransactions: [
+                ...earnDates.map((createdDate, idx) => ({
+                  id: `e-${idx}`,
+                  transactionType: 'EARN',
+                  amount: 60,
+                  description: 'Flight',
+                  createdDate,
+                })),
+                ...extraTx,
+              ],
+            });
+          }
+          return jsonResponse({ extendedBookings: [], orders: [] });
         })
       );
     };
@@ -502,8 +647,8 @@ describe('lib/wix/loyalty', () => {
     mockAccountWithEarns(
       ['2026-10-15T10:00:00Z', '2026-05-01T10:00:00Z', '2024-01-01T10:00:00Z', '2026-12-01T10:00:00Z', 'not-a-date'],
       [
-        { id: 'r-1', type: 'REDEEM', amount: -50, createdDate: '2026-10-20T10:00:00Z' },
-        { id: 'z-1', type: 'EARN', amount: 0, createdDate: '2026-10-22T10:00:00Z' },
+        { id: 'r-1', transactionType: 'REDEEM', amount: -50, createdDate: '2026-10-20T10:00:00Z' },
+        { id: 'z-1', transactionType: 'EARN', amount: 0, createdDate: '2026-10-22T10:00:00Z' },
       ]
     );
     const fo = await resolveMemberCrewClubSnapshot({ id: 'm-fo', contactId: 'c-rank' }, NOW);
@@ -557,15 +702,17 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         'fetch',
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-conv', expires_in: 3600 });
-          if (url.endsWith('/accounts/query')) {
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({
-              accounts: [{ id: 'acc-conv', contactId: 'c-conv', revision: '5', points: { balance: 500 } }],
+              loyaltyAccounts: [{ id: 'acc-conv', contactId: 'c-conv', revision: '5', points: { balance: 500 } }],
             });
           }
-          if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({ loyaltyTransactions: [] });
+          }
           if (url.endsWith('/adjust-points')) {
             adjustBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-            return jsonResponse({ account: { id: 'acc-conv', points: { balance: 500 - tier } } });
+            return jsonResponse({ account: { id: 'acc-conv', revision: 6, points: { balance: 500 - tier } } });
           }
           if (url.endsWith('/stores/v2/coupons')) {
             const parsed = JSON.parse(String(init?.body)) as { specification: Record<string, unknown> };
@@ -588,10 +735,11 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       expect(res.minOrderIls).toBe(450);
       expect(res.remainingBalanceIls).toBe(500 - tier);
       expect(adjustBodies).toHaveLength(1);
-      expect(adjustBodies[0]).toMatchObject({ amount: -tier, revision: '5' });
-      if (tier === 100) {
-        expect(adjustBodies[0]?.idempotencyKey).toBe('convert-coupon:mem-1:req-tier-100');
-      }
+      expect(adjustBodies[0]).toEqual({
+        amount: -tier,
+        description: `SimDream Crew Club ₪${tier} voucher conversion`,
+        revision: 5,
+      });
       expect(couponSpec).toMatchObject({
         code: res.code,
         moneyOffAmount: tier,
@@ -621,7 +769,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       vi
         .fn()
         .mockResolvedValueOnce(jsonResponse({ access_token: 'tok', expires_in: 3600 }))
-        .mockResolvedValueOnce(jsonResponse({ accounts: [] }))
+        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [] }))
     );
     await expect(
       convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-none', amountIls: 100 })
@@ -631,8 +779,8 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       'fetch',
       vi
         .fn()
-        .mockResolvedValueOnce(jsonResponse({ accounts: [{ id: 'acc-low', points: { balance: 99 } }] }))
-        .mockResolvedValueOnce(jsonResponse({ transactions: [] }))
+        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 99 } }] }))
+        .mockResolvedValueOnce(jsonResponse({ loyaltyTransactions: [] }))
     );
     await expect(
       convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-1', contactId: 'c-low', amountIls: 100 })
@@ -646,12 +794,14 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-401', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
-          return jsonResponse({ accounts: [{ id: 'acc-401', points: { balance: 250 } }] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-401', revision: 1, points: { balance: 250 } }] });
         }
-        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
         if (url.endsWith('/adjust-points')) {
-          return jsonResponse({ account: { id: 'acc-401', points: { balance: 150 } } });
+          return jsonResponse({ account: { id: 'acc-401', revision: 2, points: { balance: 150 } } });
         }
         if (url.endsWith('/stores/v2/coupons')) {
           couponCalls += 1;
@@ -666,7 +816,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     expect(res.remainingBalanceIls).toBe(150);
   });
 
-  it('CRITICAL ROLLBACK: refunds points with convert-coupon-rollback idempotencyKey when coupon minting returns 500 or throws', async () => {
+  it('CRITICAL ROLLBACK: refunds points with rollback description and next revision when coupon minting returns 500 or throws', async () => {
     stubManagedAppEnv();
 
     for (const failureMode of ['http-500', 'network-throw', 'malformed-json'] as const) {
@@ -676,15 +826,18 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         'fetch',
         vi.fn(async (url: string, init?: RequestInit) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rb', expires_in: 3600 });
-          if (url.endsWith('/accounts/query')) {
-            return jsonResponse({ accounts: [{ id: 'acc-rb', points: { balance: 400 } }] });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-rb', revision: 2, points: { balance: 400 } }] });
           }
-          if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({ loyaltyTransactions: [] });
+          }
           if (url.endsWith('/adjust-points')) {
             const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
             adjustCalls.push(payload);
             const nextBal = payload.amount === -200 ? 200 : 400;
-            return jsonResponse({ account: { id: 'acc-rb', points: { balance: nextBal } } });
+            const nextRev = payload.amount === -200 ? 3 : 4;
+            return jsonResponse({ account: { id: 'acc-rb', revision: nextRev, points: { balance: nextBal } } });
           }
           if (url.endsWith('/stores/v2/coupons')) {
             if (failureMode === 'http-500') return jsonResponse({ error: 'stores down' }, 500);
@@ -705,13 +858,15 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       ).rejects.toBeInstanceOf(WixLoyaltyConversionError);
 
       expect(adjustCalls).toHaveLength(2);
-      expect(adjustCalls[0]).toMatchObject({
+      expect(adjustCalls[0]).toEqual({
         amount: -200,
-        idempotencyKey: `convert-coupon:mem-rb:key-${failureMode}`,
+        description: 'SimDream Crew Club ₪200 voucher conversion',
+        revision: 2,
       });
-      expect(adjustCalls[1]).toMatchObject({
+      expect(adjustCalls[1]).toEqual({
         amount: 200,
-        idempotencyKey: `convert-coupon-rollback:mem-rb:key-${failureMode}`,
+        description: 'SimDream Crew Club ₪200 voucher conversion rollback',
+        revision: 3,
       });
     }
   });
@@ -725,13 +880,15 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-both', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
-          return jsonResponse({ accounts: [{ id: 'acc-both', points: { balance: 300 } }] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-both', revision: 1, points: { balance: 300 } }] });
         }
-        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
         if (url.endsWith('/adjust-points')) {
           adjustCount += 1;
-          if (adjustCount === 1) return jsonResponse({ account: { id: 'acc-both', points: { balance: 200 } } });
+          if (adjustCount === 1) return jsonResponse({ account: { id: 'acc-both', revision: 2, points: { balance: 200 } } });
           return jsonResponse({ error: 'rollback failed' }, 500);
         }
         if (url.endsWith('/stores/v2/coupons')) return jsonResponse({ error: 'coupon failed' }, 500);
@@ -755,13 +912,15 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-creds', expires_in: 3600 });
-        if (url.endsWith('/accounts/query')) {
-          return jsonResponse({ accounts: [{ id: 'acc-cr', points: { balance: 200 } }] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-cr', revision: 1, points: { balance: 200 } }] });
         }
-        if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
         if (url.endsWith('/adjust-points')) {
           vi.stubEnv('WIX_CLIENT_ID', '');
-          return jsonResponse({ account: { id: 'acc-cr', points: { balance: 100 } } });
+          return jsonResponse({ account: { id: 'acc-cr', revision: 2, points: { balance: 100 } } });
         }
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -784,13 +943,15 @@ describe('lib/wix/loyalty-coupon-convert', () => {
             if (oauthFailure === 'http-500') return jsonResponse({ error: 'oauth fail' }, 500);
             throw new Error('oauth socket reset');
           }
-          if (url.endsWith('/accounts/query')) {
-            return jsonResponse({ accounts: [{ id: 'acc-oa', points: { balance: 200 } }] });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-oa', revision: 1, points: { balance: 200 } }] });
           }
-          if (url.endsWith('/transactions/query')) return jsonResponse({ transactions: [] });
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({ loyaltyTransactions: [] });
+          }
           if (url.endsWith('/adjust-points')) {
             resetManagedWixAppAuthForTests();
-            return jsonResponse({ account: { id: 'acc-oa', points: { balance: 100 } } });
+            return jsonResponse({ account: { id: 'acc-oa', revision: 2, points: { balance: 100 } } });
           }
           throw new Error(`Unexpected URL: ${url}`);
         })

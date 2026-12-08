@@ -129,6 +129,7 @@ export async function settlePaidOrderLoyalty(
     amount: earnedIls,
     description: `Crew Club flight earn (${packageSummary}) [order:${event.orderId}]`,
     idempotencyKey: `earn:${event.orderId}`,
+    mode: 'earn',
   });
 
   return {
@@ -166,6 +167,7 @@ export async function reverseOrderLoyalty(
     }, 0);
 
   let currentBalance = account.balanceIls;
+  let currentRevision = account.revision;
   let restoredIls = 0;
   let revokedIls = 0;
 
@@ -177,9 +179,11 @@ export async function reverseOrderLoyalty(
       amount: spendToRestore,
       description: `Crew Club order reversal restore ${restoreTag}`,
       idempotencyKey: `restore:${event.orderId}`,
+      ...(currentRevision ? { revision: currentRevision } : {}),
     });
     restoredIls = spendToRestore;
     currentBalance = restored.newBalanceIls;
+    if (restored.revision) currentRevision = restored.revision;
   }
 
   const orderTag = `[order:${event.orderId}]`;
@@ -194,6 +198,7 @@ export async function reverseOrderLoyalty(
         amount: -revokeAmount,
         description: `Crew Club order reversal revoke ${revokeTag}`,
         idempotencyKey: `revoke:${event.orderId}`,
+        ...(currentRevision ? { revision: currentRevision } : {}),
       });
       revokedIls = revokeAmount;
       currentBalance = revoked.newBalanceIls;
