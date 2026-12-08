@@ -36,6 +36,12 @@ export const CREW_CLUB_PHASE2_COPY_EN: CrewClubPhase2Copy = {
     copyCodeLabel: 'Copy code',
     copiedLabel: 'Copied',
     bookNowCta: 'Book your flight',
+    errorSelfReferral:
+      'You cannot claim your own Wingman invite. Share this link with a friend who has not flown at Sim Dream yet.',
+    errorExistingCustomer:
+      'This email or phone is already linked to a previous Sim Dream flight. Wingman invites are reserved for first-time pilots.',
+    errorAnnualCap:
+      'This Wingman invite link has reached its annual reward limit. You can book your flight directly at Sim Dream.',
     errorSelfOrExisting:
       'This invite is for strictly new Sim Dream pilots only (self-referrals and existing customers are excluded).',
     errorInvalid: 'Please enter a valid email, phone number, and active invite link.',

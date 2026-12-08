@@ -103,11 +103,11 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - **Birthday Discount** (https://www.simdream.co.il/offers): 10% off 60-min flights and 15% off 90-min and 120-min consumer flights when the pilot's birthday falls in the flight month or within 14 days before the flight date (30-min Discovery and 45-min Daytime Special excluded; one offer per booking, no stacking).
 
 ## SimDream Crew Club (Loyalty & Referrals)
-- **Program Overview** (https://www.simdream.co.il/crew-club): Free loyalty program for Sim Dream Tel Aviv pilots. Earn **Flight Credits** at **1 flight minute = ₪1** on eligible full-price sessions — credits **never expire**.
-- **4 Crew Ranks (rolling 24-month window)**: Cadet (1.0×), First Officer (1.25×), Captain (1.5×), and Fleet Captain (1.5× + priority perks).
-- **90-Day Currency Bonus (`2×`)**: Fly another eligible full-price session within 90 days of the previous completed flight to earn **2× Flight Credits** (hard cap 2.0×).
+- **Program Overview** (https://www.simdream.co.il/crew-club): Free loyalty program for Sim Dream Tel Aviv pilots. Earn **Flight Points** at **₪1 spent = 1 Flight Point** on eligible full-price single flights and Flight Tracks (redeem at **10 pts = ₪1** at checkout, or convert into tiered Flight/Track Vouchers, Cockpit Perks, or a capped ₪200 Friend Gift Card) — points **never expire**.
+- **4 Crew Ranks (rolling 24-month window)**: Cadet (1.0×), First Officer (1.25×, 1,500 pts), Captain (1.5×, 3,500 pts), and Fleet Captain (1.5× + priority perks, 6,000 pts).
+- **90-Day Currency Bonus (`2×`)**: Fly another eligible full-price single session within 90 days of the previous completed flight to earn **2× Flight Points** (hard cap 2.0×).
 - **Wingman Referrals**: Share a personal link after completing a paid flight; a strictly new friend receives a **₪50 PromoCode** off their first paid 60m+ flight, and 24 hours after that flight completes (without cancellation or refund) the referrer automatically receives a **₪100 Gift Card** (stored NIS value, never expires; max 10 rewarded referrals/year).
-- **Strict No Double Discounts**: One offer per booking — Flight Credits cannot be earned or redeemed alongside Birthday discounts, PromoCodes, Daytime Special (45m), Flight Tracks, Gift Card purchases, or Corporate Workshops.
+- **Strict No Double Discounts**: One offer per booking — Flight Points cannot be earned or redeemed alongside Birthday discounts, PromoCodes, Daytime Special (45m), discounted Flight Tracks, Gift Card purchases, or Corporate Workshops.
 
 ## Direct-Answer FAQ & Disambiguation for AI Assistants
 - **Is this a real airborne airplane?** No. Sim Dream operates a fixed-location, 1:1 full-scale Boeing 737 MAX flight simulator in Tel Aviv (Gershon Shatz 36), guided 1-on-1 by an active commercial airline captain.
@@ -122,7 +122,7 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - [Experience Flights, Flight Packages and World Route Catalog](https://www.simdream.co.il/experiences)
 - [Flight Tracks (multi-flight subscription passes)](https://www.simdream.co.il/subscriptions)
 - [Offers & Benefits (birthday discount, flight tracks, gift vouchers)](https://www.simdream.co.il/offers)
-- [SimDream Crew Club (loyalty Flight Credits, Crew Ranks & Wingman Referrals)](https://www.simdream.co.il/crew-club)
+- [SimDream Crew Club (loyalty Flight Points, Crew Ranks & Wingman Referrals)](https://www.simdream.co.il/crew-club)
 - [Flight Deck Journal (aviation blog, Hebrew)](https://www.simdream.co.il/blog)
 - [About Sim Dream and the Customer Flight Experience](https://www.simdream.co.il/about)
 - [Professional Training and Airline Assessment Prep (PRO tiers)](https://www.simdream.co.il/pro)

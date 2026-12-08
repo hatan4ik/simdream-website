@@ -8,8 +8,21 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
+import { getCrewClubPhase2Copy, type CrewClubReferralClaimCopy } from '@/lib/loyalty/phase2-copy';
 import { BidiText } from './BidiText';
+
+export function resolveReferralClaim409Message(
+  code: unknown,
+  copy: Pick<
+    CrewClubReferralClaimCopy,
+    'errorSelfReferral' | 'errorExistingCustomer' | 'errorAnnualCap' | 'errorSelfOrExisting'
+  >
+): string {
+  if (code === 'self-referral') return copy.errorSelfReferral;
+  if (code === 'existing-customer') return copy.errorExistingCustomer;
+  if (code === 'annual-cap') return copy.errorAnnualCap;
+  return copy.errorSelfOrExisting;
+}
 
 interface ClaimedReferralCode {
   code: string;
@@ -60,7 +73,8 @@ export function WingmanFriendClaimCard() {
       const data: unknown = await response.json().catch(() => null);
 
       if (response.status === 409) {
-        setErrorMessage(copy.errorSelfOrExisting);
+        const errorCode = data && typeof data === 'object' ? (data as { code?: unknown }).code : undefined;
+        setErrorMessage(resolveReferralClaim409Message(errorCode, copy));
         return;
       }
       if (response.status === 400) {

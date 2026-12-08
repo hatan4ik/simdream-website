@@ -61,9 +61,9 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   crewClub: {
-    title: 'SimDream Crew Club | Flug-Credits, Crew-Ränge & Empfehlungen | Tel Aviv',
+    title: 'SimDream Crew Club | Flight Points, Crew-Ränge & Empfehlungen | Tel Aviv',
     description:
-      'Der SimDream Crew Club in Tel Aviv: Sammeln Sie Flug-Credits ohne Ablaufdatum (1 Min. = ₪1), erreichen Sie 4 Crew-Ränge mit 2×-Bonus innerhalb von 90 Tagen und empfehlen Sie Freunde (₪50 Promo-Code für Freunde, ₪100 Geschenkkarte für Sie).',
+      'Der SimDream Crew Club in Tel Aviv: Sammeln Sie unbefristete Flight Points (₪1 = 1 Punkt, Einlösung 10 pts = ₪1 oder gestaffelte Flug- und Paketvoucher), erreichen Sie 4 Crew-Ränge mit 2×-Bonus innerhalb von 90 Tagen und empfehlen Sie Freunde (₪50 Promo-Code für Freunde, ₪100 Geschenkkarte für Sie).',
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'SimDream Crew Club',

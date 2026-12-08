@@ -61,9 +61,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   crewClub: {
-    title: 'SimDream Crew Club | Créditos de vuelo, rangos y programa Wingman | Tel Aviv',
+    title: 'SimDream Crew Club | Flight Points, rangos y programa Wingman | Tel Aviv',
     description:
-      'Únete al SimDream Crew Club en Tel Aviv: acumula créditos de vuelo sin caducidad (1 min = ₪1), avanza por 4 rangos de tripulación con bono 2× en 90 días y refiere amigos (código promocional de ₪50 para tu amigo y tarjeta regalo de ₪100 para ti).',
+      'Únete al SimDream Crew Club en Tel Aviv: acumula Flight Points sin caducidad (₪1 gastado = 1 pt, canje 10 pts = ₪1 o bonos de vuelo y recorrido), avanza por 4 rangos de tripulación con bono 2× en 90 días y refiere amigos (código promocional de ₪50 para tu amigo y tarjeta regalo de ₪100 para ti).',
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'SimDream Crew Club',

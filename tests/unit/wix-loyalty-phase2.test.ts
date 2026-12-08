@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemberLedgerList, stripInternalLedgerTags } from '@/components/crew-club/MemberLedgerList';
 import type { Language } from '@/lib/i18n/translations';
 import { clearWixLoyaltyClaimCache, requestWixLoyaltyPricingClaim } from '@/lib/booking/client/wix-loyalty-claim';
+import { resolveReferralClaim409Message } from '@/components/crew-club/WingmanFriendClaimCard';
 import {
   CREW_CLUB_PHASE2_COPY,
   getCrewClubPhase2Copy,
@@ -2469,5 +2470,17 @@ describe('lib/loyalty/phase2-copy (all 7 locales & fallback)', () => {
     }
 
     expect(getCrewClubPhase2Copy('xx' as Language)).toBe(CREW_CLUB_PHASE2_COPY.en);
+  });
+
+  it('maps Wingman 409 error codes to distinct localized messages with a safe fallback', () => {
+    for (const locale of LOCALES) {
+      const claim = getCrewClubPhase2Copy(locale).referralClaim;
+      expect(resolveReferralClaim409Message('self-referral', claim)).toBe(claim.errorSelfReferral);
+      expect(resolveReferralClaim409Message('existing-customer', claim)).toBe(claim.errorExistingCustomer);
+      expect(resolveReferralClaim409Message('annual-cap', claim)).toBe(claim.errorAnnualCap);
+      expect(resolveReferralClaim409Message('unknown', claim)).toBe(claim.errorSelfOrExisting);
+      expect(resolveReferralClaim409Message(undefined, claim)).toBe(claim.errorSelfOrExisting);
+      expect(new Set([claim.errorSelfReferral, claim.errorExistingCustomer, claim.errorAnnualCap]).size).toBe(3);
+    }
   });
 });

@@ -12,13 +12,13 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
  * record), so changing the wording without a new version would make the record lie. When one of
  * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
  */
-const LEGAL_DOCUMENT_DIGEST = 'd2c5b7482ecb0426';
-const CONSENT_DIGEST = '321204ce3e6686cf';
+const LEGAL_DOCUMENT_DIGEST = '8f9238e422ff530f';
+const CONSENT_DIGEST = '637a08507daf4002';
 
 describe('legal versions', () => {
   it('pins the current version constants', () => {
     expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-08');
-    expect(CONSENT_VERSION).toBe('2026-12-08.2');
+    expect(CONSENT_VERSION).toBe('2026-12-08.3');
   });
 
   it('uses a calendar date for the document version and date.revision for the consent version', () => {
@@ -38,6 +38,6 @@ describe('legal versions', () => {
       Object.entries(RULES_EXTRA).map(([language, body]) => [language, body.sections.filter((section) => section.id !== 'refunds')])
     );
     const current = digest({ copy: CONSENT_COPY, mediaRelease });
-    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-08.2', digest: CONSENT_DIGEST });
+    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-08.3', digest: CONSENT_DIGEST });
   });
 });
