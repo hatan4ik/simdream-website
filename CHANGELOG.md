@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.56.0](https://github.com/hatan4ik/simdream-website/compare/v1.55.1...v1.56.0) (2026-12-08)
+
+
+### Features
+
+* **ui:** sync docs, fix mobile/tablet parity, add hover depth, and improve typography readability ([#520](https://github.com/hatan4ik/simdream-website/issues/520)) ([3c012b8](https://github.com/hatan4ik/simdream-website/commit/3c012b811cd491f394417135fc844fc1a41e83b6))
+
 ## [1.55.1](https://github.com/hatan4ik/simdream-website/compare/v1.55.0...v1.55.1) (2026-12-08)
 
 
