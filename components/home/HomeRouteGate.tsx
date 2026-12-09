@@ -24,7 +24,7 @@ interface RouteCardItem {
   desc: string;
   cta: string;
   icon: React.ElementType;
-  accent: 'sky' | 'amber' | 'emerald' | 'purple';
+  accent: 'sky' | 'amber' | 'emerald';
   colorClass: string;
   badgeClass: string;
   /** Readouts of an anchor card, with the colour of each value. */
@@ -74,9 +74,9 @@ export function HomeRouteGate() {
     desc: rg.subscriptionsDesc,
     cta: rg.subscriptionsCta,
     icon: Route,
-    accent: 'purple',
-    colorClass: 'text-purple-400 bg-purple-500/10 border-purple-500/30 group-hover:bg-purple-500/20',
-    badgeClass: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
+    accent: 'sky',
+    colorClass: 'text-sky-400 bg-sky-500/10 border-sky-500/30 group-hover:bg-sky-500/20',
+    badgeClass: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
   };
 
   // Group 2, specialist programmes. Anchor: Professional Airline Assessment & Interview Prep
@@ -136,7 +136,6 @@ export function HomeRouteGate() {
         className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl sd-card-lift h-full"
       >
         <Card
-          glow
           borderAccent={item.accent}
           className="h-full flex flex-col justify-between p-6 sm:p-8 transition-colors duration-200 group-hover:border-slate-700 relative overflow-hidden"
         >
@@ -151,13 +150,13 @@ export function HomeRouteGate() {
               <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
                 <Icon className="w-7 h-7" />
               </div>
-              <span className={`text-xs uppercase tracking-wider rtl:tracking-normal font-bold border px-3 py-1 rounded-full ${item.badgeClass}`}>
+              <span className={`text-xs font-medium border px-3 py-1 rounded-full ${item.badgeClass}`}>
                 {item.badge}
               </span>
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-2xl sm:text-3xl xl:text-4xl font-black text-white group-hover:text-sky-300 transition-colors tracking-tight">
+              <h3 className="text-2xl sm:text-3xl xl:text-4xl font-bold text-white group-hover:text-sky-300 transition-colors tracking-tight">
                 {item.title}
               </h3>
               <p className="text-slate-300 text-sm sm:text-base xl:text-lg leading-relaxed max-w-xl">
@@ -178,7 +177,7 @@ export function HomeRouteGate() {
                   <div key={index} data-readout className="space-y-0.5">
                     <span
                       data-readout-label
-                      className="text-slate-400 text-xs uppercase tracking-wider rtl:tracking-normal break-words block font-semibold"
+                      className="text-slate-400 text-xs break-words block font-medium"
                     >
                       {readout.label}
                     </span>
@@ -195,7 +194,7 @@ export function HomeRouteGate() {
           </div>
 
           <div className="pt-6 mt-6 border-t border-slate-800 flex items-center justify-between text-sm font-semibold text-sky-400 group-hover:text-sky-300 relative z-10">
-            <span className="font-mono tracking-wide rtl:tracking-normal">{item.cta}</span>
+            <span className="font-mono">{item.cta}</span>
             <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} />
           </div>
         </Card>
@@ -213,7 +212,6 @@ export function HomeRouteGate() {
         className="group block focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-2xl sd-card-lift h-full"
       >
         <Card
-          glow={false}
           borderAccent={item.accent}
           className="h-full flex flex-col justify-between p-6 transition-colors duration-200 group-hover:border-slate-700"
         >
@@ -222,7 +220,7 @@ export function HomeRouteGate() {
               <div className={`w-12 h-12 rounded-xl border flex items-center justify-center transition-colors ${item.colorClass}`}>
                 <Icon className="w-6 h-6" />
               </div>
-              <span className={`text-xs uppercase tracking-wider rtl:tracking-normal font-bold border px-2.5 py-1 rounded-full ${item.badgeClass}`}>
+              <span className={`text-xs font-medium border px-2.5 py-1 rounded-full ${item.badgeClass}`}>
                 {item.badge}
               </span>
             </div>
@@ -237,7 +235,7 @@ export function HomeRouteGate() {
           </div>
 
           <div className="pt-4 mt-4 border-t border-slate-800 flex items-center justify-between text-xs font-semibold text-sky-400 group-hover:text-sky-300">
-            <span className="font-mono tracking-wide rtl:tracking-normal">{item.cta}</span>
+            <span className="font-mono">{item.cta}</span>
             <ArrowRight className={`w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 ${isRTL ? 'rotate-180' : ''}`} />
           </div>
         </Card>
@@ -251,7 +249,7 @@ export function HomeRouteGate() {
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <Badge variant="sky">{rg.badge}</Badge>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
+          <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white">
             {rg.title}
           </h2>
           <p className="text-slate-400 text-base sm:text-lg leading-relaxed">

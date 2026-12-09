@@ -22,11 +22,6 @@ import { literalTexts, parseSource, REPO_ROOT, sourceFiles } from './_support/so
 const ALLOWED_UNCOVERED: Readonly<Record<string, string>> = {
   'from-slate-950/80':
     'components/blog/BlogCard.tsx: scrim over the cover photo (lg:hidden). It carries no text, so staying dark is correct in every theme.',
-  // Visible daylight defects found by this guard (dark gradient stops under dark ink), fixed in the next commit.
-  'from-slate-900/60': 'app/(public)/subscriptions/page.tsx: pillar cards have a dark top edge.',
-  'via-slate-900/60': 'components/experiences/WorldRoutesSection.tsx: the route-choice panel has a dark middle band.',
-  'to-slate-950/80': 'components/experiences/WorldRoutesSection.tsx: the route-choice panel has a dark bottom edge.',
-  'via-slate-950/90': 'components/pro/ProSessionsView.tsx: the recommended PRO card has a dark middle band (changes the /pro visual baselines).',
 };
 
 const GLOBALS_CSS = readFileSync(path.join(REPO_ROOT, 'app/globals.css'), 'utf8');

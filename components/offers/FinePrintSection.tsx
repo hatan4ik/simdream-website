@@ -31,7 +31,7 @@ export function FinePrintSection({ copy }: { copy: OffersCopy }) {
 
       <section
         aria-labelledby="offers-cta-title"
-        className="rounded-3xl border border-sky-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-8 text-center space-y-4"
+        className="rounded-3xl border border-slate-800 bg-slate-900/80 p-8 text-center space-y-4"
         data-offers-cta
       >
         <h2 id="offers-cta-title" className="text-2xl sm:text-3xl font-bold text-white">

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ChevronDown, ChevronUp, Search } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { verifyVoucherOrWixCode, type VerifiedVoucherOrCodeResult } from '@/lib/wix/verify-voucher-or-code';
@@ -54,7 +54,7 @@ export function VoucherBalanceCheckDrawer() {
               <Search className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-[11px] font-mono uppercase tracking-widest text-orange-400 font-bold block">
+              <span className="text-[11px] font-mono uppercase tracking-wide text-orange-400 font-semibold block">
                 {t.vouchers.balanceCheckBadge}
               </span>
               <h2 className="text-base sm:text-lg font-bold text-white">{t.vouchers.balanceCheckTitle}</h2>
@@ -116,8 +116,11 @@ export function VoucherBalanceCheckDrawer() {
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold text-emerald-300" dir="ltr">
-                    <span>✓ {verifiedVoucher.code}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[10px] uppercase tracking-wider text-emerald-200">
+                    <span className="inline-flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{verifiedVoucher.code}</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[10px] uppercase tracking-wide text-emerald-200">
                       ACTIVE
                     </span>
                   </div>
@@ -125,7 +128,7 @@ export function VoucherBalanceCheckDrawer() {
                     {verifiedVoucher.currentBalanceIls !== undefined && (
                       <span>
                         {t.vouchers.balanceAvailable}:{' '}
-                        <strong className="text-white font-mono" dir="ltr">
+                        <strong className="text-white font-mono tabular-nums" dir="ltr">
                           {formatCurrency(verifiedVoucher.currentBalanceIls)}
                         </strong>
                       </span>
@@ -133,7 +136,7 @@ export function VoucherBalanceCheckDrawer() {
                     {verifiedVoucher.initialValueIls !== undefined && (
                       <span>
                         {t.vouchers.balanceInitial}:{' '}
-                        <strong className="text-slate-200 font-mono" dir="ltr">
+                        <strong className="text-slate-200 font-mono tabular-nums" dir="ltr">
                           {formatCurrency(verifiedVoucher.initialValueIls)}
                         </strong>
                       </span>
@@ -141,7 +144,7 @@ export function VoucherBalanceCheckDrawer() {
                     {verifiedVoucher.expiryDate && (
                       <span>
                         {t.vouchers.balanceExpires}:{' '}
-                        <strong className="text-slate-200 font-mono" dir="ltr">
+                        <strong className="text-slate-200 font-mono tabular-nums" dir="ltr">
                           {new Date(verifiedVoucher.expiryDate).toLocaleDateString('en-CA')}
                         </strong>
                       </span>
@@ -149,7 +152,7 @@ export function VoucherBalanceCheckDrawer() {
                     {verifiedVoucher.kind === 'wix-coupon' && (
                       <span>
                         {t.booking.wixCouponCodeType}:{' '}
-                        <strong className="text-white font-mono" dir="ltr">
+                        <strong className="text-white font-mono tabular-nums" dir="ltr">
                           {verifiedVoucher.percentageOff
                             ? `${verifiedVoucher.percentageOff}% OFF${verifiedVoucher.discountIls && verifiedVoucher.discountIls > 0 ? ` (-${formatCurrency(verifiedVoucher.discountIls)})` : ''}`
                             : verifiedVoucher.discountIls && verifiedVoucher.discountIls > 0

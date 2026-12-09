@@ -21,20 +21,19 @@ export function HomeHero() {
     <section className="relative overflow-hidden px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(var(--consent-banner-offset,0px)+3rem)] sm:pt-12 sm:pb-16 lg:py-12 xl:py-12 short-desktop:py-6 hud-grid">
       {/* Subtle atmospheric cockpit backdrop */}
       <div className="absolute inset-0 bg-gradient-to-b from-sky-950/20 via-slate-950/80 to-aviation-darkest pointer-events-none" />
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-sky-500/10 blur-[130px] rounded-full pointer-events-none" />
 
       <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-center">
         <div className="lg:col-span-7 xl:col-span-6 text-center lg:text-start space-y-4 sm:space-y-5 short-desktop:space-y-4">
           {/* Telemetry pill */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-sky-500/30 text-[11px] sm:text-xs font-mono text-sky-400 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-sky-500/30 text-[11px] sm:text-xs font-mono text-sky-400">
             <span className="w-2 h-2 rounded-full bg-sky-400 shrink-0" aria-hidden="true" />
             <span>{t.hero.badge}</span>
           </div>
 
           {/* Main Headline */}
-          <h1 className="text-3xl sm:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl short-desktop:lg:text-4xl short-desktop:xl:text-5xl font-black tracking-tight text-white leading-[1.1]">
+          <h1 className="text-3xl sm:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl short-desktop:lg:text-4xl short-desktop:xl:text-5xl font-bold tracking-tight text-white leading-[1.1]">
             {t.hero.titlePart1}{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-sky-200 to-sky-400">
+            <span className="text-sky-400">
               {t.hero.titleHighlight}
             </span>{' '}
             {t.hero.titlePart2}

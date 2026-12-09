@@ -27,18 +27,18 @@ export function BirthdaySection({ copy, language, enforceable, example }: Birthd
 
   return (
     <section id="birthday" aria-labelledby="birthday-title" className="scroll-mt-28 space-y-8" data-offers-birthday>
-      <div className="rounded-3xl border border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-6 sm:p-10 sd-panel-lift">
+      <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 sm:p-10 sd-panel-lift">
         <div className="grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-10">
           <p
             aria-hidden="true"
             dir="ltr"
-            className="text-center text-7xl sm:text-8xl font-black leading-none tracking-tight text-orange-400"
+            className="text-center text-7xl sm:text-8xl font-bold tabular-nums leading-none tracking-tight text-orange-400"
           >
             {BIRTHDAY_DISCOUNT_PERCENT}%
           </p>
           <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-widest text-orange-400">{copy.birthdayEyebrow}</p>
-            <h2 id="birthday-title" className="text-2xl sm:text-4xl font-black text-white leading-tight">
+            <p className="text-xs font-medium text-orange-400">{copy.birthdayEyebrow}</p>
+            <h2 id="birthday-title" className="text-2xl sm:text-4xl font-bold text-white leading-tight">
               {fillOffersTemplate(copy.birthdayTitle, values)}
             </h2>
             <p className="text-base sm:text-lg leading-relaxed text-slate-300">

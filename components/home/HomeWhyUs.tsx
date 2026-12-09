@@ -6,7 +6,7 @@ import {
   Gauge,
   UserCheck,
   Globe,
-  Sparkles,
+  Award,
   ShieldCheck,
   ChevronRight,
 } from 'lucide-react';
@@ -61,10 +61,10 @@ export function HomeWhyUs() {
       title: wu.pillar4Title,
       desc: wu.pillar4Desc,
       points: wu.pillar4Points,
-      icon: Sparkles,
-      accent: 'purple' as const,
-      colorClass: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
-      dotColor: 'bg-purple-400',
+      icon: Award,
+      accent: 'sky' as const,
+      colorClass: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
+      dotColor: 'bg-sky-400',
     },
     {
       badge: wu.pillar5Badge,
@@ -84,7 +84,7 @@ export function HomeWhyUs() {
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <Badge variant="sky">{wu.badge}</Badge>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
+          <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white">
             {wu.title}
           </h2>
           <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
@@ -102,7 +102,6 @@ export function HomeWhyUs() {
                 <Card
                   key={idx}
                   data-why-card
-                  glow
                   borderAccent={pillar.accent}
                   className="p-8 space-y-6 flex flex-col justify-between relative overflow-hidden sd-card-lift"
                 >
@@ -111,7 +110,7 @@ export function HomeWhyUs() {
                       <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${pillar.colorClass}`}>
                         <Icon className="w-7 h-7" />
                       </div>
-                      <span className={`text-xs uppercase tracking-wider rtl:tracking-normal font-bold border px-3 py-1 rounded-full ${pillar.colorClass}`}>
+                      <span className={`text-xs font-medium tracking-wider rtl:tracking-normal border px-3 py-1 rounded-full ${pillar.colorClass}`}>
                         {pillar.badge}
                       </span>
                     </div>
@@ -143,7 +142,6 @@ export function HomeWhyUs() {
                 <Card
                   key={idx}
                   data-why-card
-                  glow={false}
                   borderAccent={pillar.accent}
                   className="p-6 space-y-4 flex flex-col justify-between bg-slate-900/50 sd-card-lift"
                 >
@@ -152,7 +150,7 @@ export function HomeWhyUs() {
                       <div className={`w-12 h-12 rounded-xl border flex items-center justify-center ${pillar.colorClass}`}>
                         <Icon className="w-6 h-6" />
                       </div>
-                      <span className={`text-xs uppercase tracking-wider rtl:tracking-normal font-bold border px-2.5 py-1 rounded-full ${pillar.colorClass}`}>
+                      <span className={`text-xs font-medium tracking-wider rtl:tracking-normal border px-2.5 py-1 rounded-full ${pillar.colorClass}`}>
                         {pillar.badge}
                       </span>
                     </div>

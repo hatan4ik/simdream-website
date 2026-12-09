@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Award, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
+import { ArrowRight, Award, CheckCircle2, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -53,8 +53,8 @@ export function SubscriptionPassCard({
       borderAccent={isRecommended ? 'sky' : 'none'}
       className={`flex flex-col gap-6 relative sd-card-lift ${
         isRecommended
-          ? 'ring-1 ring-sky-500/50 bg-gradient-to-b from-sky-950/20 via-slate-950 to-slate-950'
-          : 'bg-slate-950'
+          ? 'border-sky-500/25 bg-slate-900/80'
+          : 'border-slate-800 bg-slate-900/80'
       }`}
       data-subscription-pass={pass.id}
     >
@@ -66,13 +66,13 @@ export function SubscriptionPassCard({
               {pass.sessions} × {pass.sessionMinutes} {pageCopy.minutesLabel}
             </Badge>
             {isRecommended && (
-              <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
-                <Sparkles className="w-3 h-3" />
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                <Award className="w-3 h-3" />
                 {pageCopy.recommendedBadge}
               </span>
             )}
           </div>
-          <span className="text-xs font-mono text-slate-400">
+          <span className="text-xs font-mono tabular-nums text-slate-400">
             <span dir="ltr">{pass.sessions * pass.sessionMinutes}</span>{' '}
             {pageCopy.totalMinutesLabel}
           </span>
@@ -85,19 +85,19 @@ export function SubscriptionPassCard({
       {/* Pricing Box with Breakdown */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
         <div className="flex items-baseline justify-between gap-3 flex-wrap">
-          <span className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+          <span className="text-3xl sm:text-4xl font-bold tabular-nums text-white tracking-tight">
             {formatCurrency(pass.priceIls)}
           </span>
-          <span className="text-xs font-medium text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-full">
+          <span className="text-xs font-medium tabular-nums text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-full">
             {formatCurrency(perSessionPrice)} / {pageCopy.perSessionLabel}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
-          <span>
+          <span className="tabular-nums">
             {sectionCopy.standardValueLabel}: {formatCurrency(pass.financials.standardValueIls)}
           </span>
-          <span className="text-emerald-400 font-semibold">
+          <span className="text-emerald-400 font-semibold tabular-nums">
             {sectionCopy.savingsLabel}: {formatCurrency(pass.financials.savingsIls)} ({pass.financials.savingsPercent}%)
           </span>
         </div>
@@ -111,7 +111,7 @@ export function SubscriptionPassCard({
 
       {/* Curriculum Milestones */}
       <div className="space-y-3">
-        <p className="text-sm font-bold text-white tracking-wide">
+        <p className="text-sm font-semibold text-white">
           {sectionCopy.curriculumLabel}
         </p>
         <ul className="space-y-2.5 text-xs sm:text-sm text-slate-200">
@@ -126,7 +126,7 @@ export function SubscriptionPassCard({
 
       {/* Training Themes */}
       <div className="space-y-3 rounded-xl border border-sky-500/20 bg-sky-500/5 p-4">
-        <p className="text-xs font-bold text-white uppercase tracking-wider">
+        <p className="text-xs font-semibold text-white">
           {sectionCopy.trainingModulesLabel}
         </p>
         <ul className="space-y-2 text-xs text-slate-300">

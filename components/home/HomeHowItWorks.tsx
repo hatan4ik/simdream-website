@@ -44,14 +44,11 @@ export function HomeHowItWorks() {
 
   return (
     <section data-home-how-it-works className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-950 border-t border-slate-900 relative overflow-hidden">
-      {/* Background radial atmosphere */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[300px] bg-sky-500/5 blur-[140px] rounded-full pointer-events-none" />
-
       <div className="max-w-7xl mx-auto space-y-12 sm:space-y-16 relative z-10">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <Badge variant="sky">{hiw.badge}</Badge>
-          <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white">
+          <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white">
             {hiw.title}
           </h2>
           <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
@@ -61,9 +58,9 @@ export function HomeHowItWorks() {
 
         {/* Connected Flight Plan Sequence */}
         <div className="relative">
-          {/* Desktop connecting airway flight track line with cerulean/orange gradient */}
+          {/* Desktop connecting airway hairline */}
           <div
-            className="hidden md:block absolute top-[30px] inset-x-[10%] h-[2px] bg-gradient-to-r from-sky-500/30 via-orange-500/40 to-sky-500/30 pointer-events-none"
+            className="hidden md:block absolute top-7 inset-x-[10%] h-px bg-slate-800 pointer-events-none"
             aria-hidden="true"
           />
 
@@ -78,19 +75,19 @@ export function HomeHowItWorks() {
                 >
                   {/* Calm Waypoint Node */}
                   <div className="flex items-center gap-3.5 relative z-10">
-                    <div className="w-[60px] h-[60px] rounded-2xl bg-slate-900/90 border border-sky-500/30 group-hover:border-orange-500/70 flex items-center justify-center text-sky-400 group-hover:text-orange-400 transition-all duration-300 motion-safe:group-hover:scale-105">
+                    <div className="w-14 h-14 rounded-2xl bg-slate-900/90 border border-sky-500/30 group-hover:border-orange-500/70 flex items-center justify-center text-sky-400 group-hover:text-orange-400 transition-[border-color,color,transform] duration-200 motion-safe:group-hover:scale-105">
                       <Icon className="w-7 h-7" />
                     </div>
                     <div className="flex flex-col items-start gap-0.5">
                       <span
-                        className="text-2xl font-black font-mono tabular-nums text-sky-400 group-hover:text-orange-400 tracking-tight leading-none transition-colors"
+                        className="text-2xl font-bold font-mono tabular-nums text-sky-400 group-hover:text-orange-400 tracking-tight leading-none transition-colors"
                         aria-hidden="true"
                       >
                         {step.num}
                       </span>
                       <span
                         data-step-tag
-                        className="text-xs tracking-wider rtl:tracking-normal text-slate-400 uppercase font-semibold"
+                        className="text-xs text-slate-400 font-medium"
                         aria-hidden="true"
                       >
                         {step.tag}
@@ -100,10 +97,10 @@ export function HomeHowItWorks() {
 
                   {/* Waypoint Content Card with quiet metadata strip */}
                   <div className="w-full flex-1 bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 space-y-3 sd-card-lift group-hover:border-slate-700/80">
-                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/80 text-xs font-mono text-slate-400 uppercase tracking-wider rtl:tracking-normal">
+                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/80 text-xs font-mono text-slate-400">
                       <div className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-sky-400 group-hover:bg-orange-400 transition-colors shrink-0" aria-hidden="true" />
-                        <span data-step-waypoint className="font-bold text-slate-300 tracking-wider">
+                        <span data-step-waypoint className="font-bold text-slate-300">
                           <bdi dir="ltr">{step.wpt}</bdi>
                         </span>
                       </div>

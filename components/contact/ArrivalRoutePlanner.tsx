@@ -56,7 +56,7 @@ export function ArrivalRoutePlanner() {
     /* Left 7 Columns: Dynamic Route Calculator + Transit Modes */
     <div className="lg:col-span-7 space-y-6">
       <div className="space-y-1">
-        <h2 className="text-2xl font-black text-white">{t.contact.directionsTitle}</h2>
+        <h2 className="text-2xl font-bold text-white">{t.contact.directionsTitle}</h2>
         <p className="text-xs sm:text-sm text-slate-400">
           {c.calcSubtitle}
         </p>
@@ -89,7 +89,7 @@ export function ArrivalRoutePlanner() {
                     setSelectedPresetId(preset.id);
                     setCustomOrigin('');
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono transition-colors ${
                     isSelected
                       ? 'bg-amber-400 text-slate-950 font-bold shadow-sm'
                       : 'bg-slate-950 border border-slate-800 text-slate-300 hover:border-slate-700'
@@ -145,7 +145,7 @@ export function ArrivalRoutePlanner() {
                 key={mode.id}
                 type="button"
                 onClick={() => setTravelMode(mode.id)}
-                className={`p-2.5 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all ${
+                className={`p-2.5 rounded-xl border text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-colors ${
                   active
                     ? 'border-sky-400 bg-sky-500/15 text-white'
                     : 'border-slate-800 bg-slate-950/70 text-slate-400 hover:text-white'
@@ -165,7 +165,7 @@ export function ArrivalRoutePlanner() {
               {c.destinationLabel}{' '}
               <strong className="text-white">Gershon Shatz 36, Tel Aviv</strong>
             </span>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 tabular-nums">
               <span className="text-sky-400 font-bold">~{activeDistanceKm} km</span>
               <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
                 ~{activeEtaMinutes} min
@@ -182,7 +182,7 @@ export function ArrivalRoutePlanner() {
               href={dynamicGoogleMapsDirectionsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono text-xs font-black transition-all shadow-md"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono text-xs font-bold transition-colors shadow-md"
             >
               <Navigation aria-hidden="true" className="w-3.5 h-3.5" />
               <span>{c.launchMaps}</span>
@@ -194,7 +194,7 @@ export function ArrivalRoutePlanner() {
       {/* Static Reference Cards for Light Rail (Yehudit), Israel Railways (HaShalom), and Street/Private Parking */}
       <div className="space-y-3">
         <div className="p-4 rounded-xl border border-slate-800 bg-slate-900/60 flex items-start gap-4 sd-card-lift">
-          <div className="w-9 h-9 rounded-lg bg-purple-500/10 border border-purple-500/30 text-purple-400 flex items-center justify-center shrink-0 mt-1">
+          <div className="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 mt-1">
             <Navigation aria-hidden="true" className="w-5 h-5" />
           </div>
           <div className="space-y-1 text-sm">

@@ -175,11 +175,11 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
     <div dir={isRTL ? 'rtl' : 'ltr'}>
       {/* Header Hero */}
       <header className="text-center max-w-3xl mx-auto mb-12">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-mono uppercase tracking-widest mb-4">
-          <BookOpen className="w-3.5 h-3.5" />
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-mono uppercase tracking-wide mb-4">
+          <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{copy.heroBadge}</span>
         </div>
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">
+        <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight mb-4">
           {copy.heroTitle}
         </h1>
         <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
@@ -192,7 +192,7 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
         {/* Featured Spotlight Article */}
       {selectedCategory === 'all' && !searchQuery && featuredPost && (
         <section aria-label={copy.featuredBadge}>
-          <div className="flex items-center gap-2 mb-4 text-xs font-mono font-bold text-sky-400 uppercase tracking-widest">
+          <div className="flex items-center gap-2 mb-4 text-xs font-mono font-semibold text-sky-400 uppercase tracking-wide">
             <Compass className="w-4 h-4" />
             <span>{copy.featuredBadge}</span>
             {isLoadingLanguage && <Loader2 className="w-3.5 h-3.5 animate-spin ms-2 text-slate-500" />}
@@ -217,9 +217,9 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
-              className={`snap-start px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+              className={`snap-start px-4 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 ${
                 selectedCategory === 'all'
-                  ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
+                  ? 'bg-sky-500 text-slate-950'
                   : 'bg-slate-950/60 border border-slate-800 text-slate-300 hover:border-slate-700'
               }`}
             >
@@ -234,9 +234,9 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`snap-start px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 ${
+                  className={`snap-start px-3.5 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 ${
                     active
-                      ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
+                      ? 'bg-sky-500 text-slate-950'
                       : 'bg-slate-950/60 border border-slate-800 text-slate-300 hover:border-slate-700'
                   }`}
                 >

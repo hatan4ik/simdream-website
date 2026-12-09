@@ -94,7 +94,7 @@ export function DispatchInquiryForm() {
                 onChange={(e) => updateFormData('phone', e.target.value)}
                 placeholder="055-507-1307"
                 dir="ltr"
-                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-left rtl:text-right"
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500 text-start"
               />
             </div>
           </div>
@@ -148,7 +148,7 @@ export function DispatchInquiryForm() {
           ) : null}
 
           <Button type="submit" size="md" isLoading={isSubmitting} className="w-full">
-            <Send aria-hidden="true" className="w-4 h-4" />
+            <Send aria-hidden="true" className="w-4 h-4 rtl:rotate-180" />
             <span>{isSubmitting ? t.contact.formSending : t.contact.formSubmit}</span>
           </Button>
         </form>

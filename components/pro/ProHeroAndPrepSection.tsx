@@ -31,7 +31,7 @@ export function ProHeroAndPrepSection({
           <span>{copy.heroBadge}</span>
         </div>
 
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-tight">
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-tight">
           {copy.heroTitle}
         </h1>
 
@@ -60,7 +60,7 @@ export function ProHeroAndPrepSection({
         </div>
 
         {/* Trust & Avionics Highlights Bar */}
-        <div className="pt-4 grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5 max-w-4xl mx-auto text-left rtl:text-right">
+        <div className="pt-4 grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5 max-w-4xl mx-auto text-start">
           <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
             <Compass className="w-4 h-4 text-sky-400 shrink-0" />
             <span className="text-xs text-slate-200 font-semibold leading-tight">
@@ -92,7 +92,7 @@ export function ProHeroAndPrepSection({
       <section id="why-prep" className="space-y-10 scroll-mt-24">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <Badge variant="amber">{copy.whyBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-black text-white">
+          <h2 className="text-2xl sm:text-4xl font-bold text-white">
             {copy.whyHeading}
           </h2>
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
@@ -101,7 +101,7 @@ export function ProHeroAndPrepSection({
         </div>
 
         {/* Screening Reality Callout Box */}
-        <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/30 via-slate-900/90 to-slate-950 p-6 sm:p-7 flex flex-col sm:flex-row items-start gap-4 sd-panel-lift">
+        <div className="rounded-2xl border border-amber-500/30 bg-slate-900/80 p-6 sm:p-7 flex flex-col sm:flex-row items-start gap-4 sd-panel-lift">
           <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
             <ShieldCheck className="w-6 h-6" />
           </div>
@@ -122,7 +122,6 @@ export function ProHeroAndPrepSection({
             return (
               <Card
                 key={idx}
-                glow
                 borderAccent="amber"
                 className="p-6 sm:p-7 space-y-3.5 flex flex-col justify-between sd-card-lift"
               >
@@ -143,9 +142,9 @@ export function ProHeroAndPrepSection({
         </div>
 
         {/* Direct Booking Call-To-Action Banner */}
-        <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950 p-6 sm:p-8 text-center space-y-5 shadow-2xl sd-panel-lift">
+        <div className="rounded-2xl border border-amber-500/30 bg-slate-900/80 p-6 sm:p-8 text-center space-y-5 sd-panel-lift">
           <div className="max-w-2xl mx-auto space-y-1.5">
-            <h3 className="text-xl sm:text-2xl font-black text-white">
+            <h3 className="text-xl sm:text-2xl font-bold text-white">
               {copy.bookDirectTitle}
             </h3>
             <p className="text-xs sm:text-sm text-slate-300">
@@ -160,7 +159,7 @@ export function ProHeroAndPrepSection({
               data-button-variant="primary"
               className={buttonClassName('primary', 'lg', 'w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300')}
             >
-              <span>{copy.bookDirectCta(priceForSlug('airline-prep-90-pro'))}</span>
+              <span className="tabular-nums">{copy.bookDirectCta(priceForSlug('airline-prep-90-pro'))}</span>
               <ArrowRight className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
             </Link>
           </div>
@@ -172,7 +171,7 @@ export function ProHeroAndPrepSection({
               data-button-variant="secondary"
               className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
             >
-              <span>{copy.bookDirect60(priceForSlug('airline-prep-60-pro'))}</span>
+              <span className="tabular-nums">{copy.bookDirect60(priceForSlug('airline-prep-60-pro'))}</span>
             </Link>
             <Link
               href={localHref('/book?package=airline-assessment-prep')}
@@ -180,7 +179,7 @@ export function ProHeroAndPrepSection({
               data-button-variant="secondary"
               className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
             >
-              <span>{copy.bookDirect120(priceForSlug('airline-assessment-prep'))}</span>
+              <span className="tabular-nums">{copy.bookDirect120(priceForSlug('airline-assessment-prep'))}</span>
             </Link>
           </div>
 

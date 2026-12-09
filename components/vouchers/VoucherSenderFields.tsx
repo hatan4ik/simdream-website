@@ -82,7 +82,7 @@ export function VoucherSenderFields({
           onChange={(e) => onSenderPhoneChange(e.target.value)}
           onBlur={onFieldBlur}
           placeholder={t.vouchers.senderPhonePlaceholder}
-          className={`${INPUT_CLASS} text-left rtl:text-right`}
+          className={`${INPUT_CLASS} text-start`}
           dir="ltr"
         />
       </div>
