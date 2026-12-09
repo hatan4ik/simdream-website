@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
   if (parsed.data.kind === 'booking') {
     return NextResponse.json(
-      { error: 'Wix Bookings is the active calendar authority. Complete this reservation in Wix checkout.' },
+      { error: 'Online booking is required for this live calendar. Complete this reservation through checkout.' },
       { status: 409 }
     );
   }

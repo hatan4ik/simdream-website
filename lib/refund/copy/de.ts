@@ -40,7 +40,7 @@ export const DE: RefundCopy = {
     voucherFallback: 'Geschenkgutschein',
     unverifiedTitle: 'Wir konnten diese Bestellung nicht automatisch bestätigen',
     unverifiedBody:
-      'Das kann bei Buchungen über unser Wix-Buchungssystem vorkommen oder wenn eine Angabe von unseren Daten abweicht. Sie können den Antrag trotzdem senden: Das Team prüft die Bestellung manuell.',
+      'Das kann bei Buchungen über unser Online-Buchungssystem vorkommen oder wenn eine Angabe von unseren Daten abweicht. Sie können den Antrag trotzdem senden: Das Team prüft die Bestellung manuell.',
     unavailableBody: 'Wir konnten die Bestellung gerade nicht prüfen. Sie können den Antrag trotzdem senden: Das Team prüft ihn manuell.',
   },
   reason: {

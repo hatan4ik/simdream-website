@@ -362,16 +362,16 @@ export const germanTranslations = {
       '256-Bit-SSL-verschlüsselter Checkout. Sofortige Buchungsbestätigung & Kalendereinladung per E-Mail.',
     wixCheckoutNotice:
       'Der sichere Checkout akzeptiert Aktionscodes und Geschenkkarten; Gast-Checkout ist verfügbar.',
-    wixCouponApplied: 'Wix-Coupon angewendet: {amount} Rabatt. Neuer Gesamtbetrag: {total}.',
-    wixCouponNotEligible: 'Dieser Wix-Coupon gilt nicht für den ausgewählten Flug.',
+    wixCouponApplied: 'Aktionscode angewendet: {amount} Rabatt. Neuer Gesamtbetrag: {total}.',
+    wixCouponNotEligible: 'Dieser Aktionscode gilt nicht für den ausgewählten Flug.',
     wixBirthdayCouponNotCombinable:
       'Geburtstagspreise können nicht mit einem Aktionscode kombiniert werden. Eine Geschenkkarte können Sie weiterhin nutzen.',
     wixCouponNeedsPilotDetails:
-      'Geben Sie zuerst Name, E-Mail und Telefonnummer ein, bevor Sie einen Wix-Coupon einlösen.',
+      'Geben Sie zuerst Name, E-Mail und Telefonnummer ein, bevor Sie einen Aktionscode einlösen.',
     wixCouponVerifyFailed:
-      'Wix konnte diesen Coupon nicht bestätigen. Prüfen Sie den Code und versuchen Sie es erneut.',
+      'Wir konnten diesen Aktionscode nicht bestätigen. Prüfen Sie den Code und versuchen Sie es erneut.',
     wixCouponApplyFirst:
-      'Wenden Sie den Coupon an, um vor dem Checkout den bestätigten Wix-Gesamtbetrag zu sehen.',
+      'Wenden Sie den Aktionscode an, um vor dem Checkout den bestätigten Gesamtbetrag zu sehen.',
     wixCodeTypeLabel: 'Code-Art',
     wixCouponCodeType: 'Aktionscode',
     wixGiftCardCodeType: 'Geschenkkarte',
@@ -383,9 +383,9 @@ export const germanTranslations = {
     wixGiftCardVerifyFailed:
       'Wir konnten diese Geschenkkarte nicht bestätigen. Prüfen Sie den Code und versuchen Sie es erneut.',
     wixGiftCardApplyFirst:
-      'Wenden Sie die Geschenkkarte an, um vor dem Checkout den bestätigten Wix-Gesamtbetrag zu sehen.',
+      'Wenden Sie die Geschenkkarte an, um vor dem Checkout den bestätigten Gesamtbetrag zu sehen.',
     wixBookingAuthorityRequired:
-      'Dieser Live-Kalender wird über Wix Bookings verwaltet. Schließen Sie den Basisflug im Wix-Checkout ab; Extras und Routenwünsche folgen nach der Zuordnung in Wix.',
+      'Dieser Live-Kalender wird über unser Online-Buchungssystem verwaltet. Schließen Sie den Basisflug im sicheren Checkout ab; Extras und Routenwünsche folgen, sobald sie im Buchungskatalog verknüpft sind.',
     errorSelectSlot: 'Bitte wählen Sie ein verfügbares Zeitfenster für Ihren Flug.',
     errorFillFields: 'Bitte füllen Sie alle Pflichtfelder des Piloten aus.',
     removeVoucher: 'Gutschein entfernen',

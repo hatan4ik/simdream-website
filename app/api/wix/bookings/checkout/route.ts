@@ -44,6 +44,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'That departure is no longer available. Please choose another time.' }, { status: 409 });
     }
     console.error('Wix booking checkout lookup failed', error instanceof Error ? error.message : 'unknown error');
-    return NextResponse.json({ error: 'Wix booking is temporarily unavailable.' }, { status: 503 });
+    return NextResponse.json({ error: 'Online booking is temporarily unavailable.' }, { status: 503 });
   }
 }

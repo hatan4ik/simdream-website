@@ -40,7 +40,7 @@ export default function WixMemberCallbackPage() {
         {failed ? (
           <>
             <AlertCircle className="mx-auto h-7 w-7 text-amber-400" />
-            <p className="text-sm">Wix member sign-in could not be completed. Please try signing in again.</p>
+            <p className="text-sm">Member sign-in could not be completed. Please try signing in again.</p>
             <Link
               href="/login"
               className="inline-flex items-center justify-center rounded-full border border-sky-400/50 px-5 py-2 text-sm font-medium text-sky-400 hover:bg-sky-500/10"
@@ -51,7 +51,7 @@ export default function WixMemberCallbackPage() {
         ) : (
           <>
             <Loader2 className="mx-auto h-7 w-7 animate-spin text-sky-400" />
-            <p className="text-sm">Completing your Wix member sign-in…</p>
+            <p className="text-sm">Completing your member sign-in…</p>
           </>
         )}
       </div>

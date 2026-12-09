@@ -141,7 +141,7 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: 'Past dates cannot be booked.' }, { status: 400 });
       }
       if (!selectedPkg || !wixServiceIdFor(selectedPkg.id)) {
-        return NextResponse.json({ error: 'Use a valid packageId when Wix Bookings is authoritative.' }, { status: 400 });
+        return NextResponse.json({ error: 'Use a valid packageId to load live departure slots.' }, { status: 400 });
       }
       if (addonIds.length > 0 && !packageAllowsAddons(selectedPkg)) {
         return NextResponse.json({ error: 'Add-ons are not available for this package.' }, { status: 400 });

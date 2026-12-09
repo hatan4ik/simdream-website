@@ -40,7 +40,7 @@ export const ES: RefundCopy = {
     voucherFallback: 'Vale de regalo',
     unverifiedTitle: 'No pudimos confirmar este pedido automáticamente',
     unverifiedBody:
-      'Puede ocurrir con reservas hechas a través de nuestro sistema de Wix, o cuando algún dato difiere de nuestros registros. Aun así puede enviar la solicitud: el equipo comprobará el pedido a mano.',
+      'Puede ocurrir con reservas hechas a través de nuestro sistema de reservas en línea, o cuando algún dato difiere de nuestros registros. Aun así puede enviar la solicitud: el equipo comprobará el pedido a mano.',
     unavailableBody: 'No pudimos comprobar el pedido ahora mismo. Aun así puede enviar la solicitud: el equipo lo comprobará a mano.',
   },
   reason: {

@@ -50,7 +50,7 @@ export const CREW_CLUB_MEMBER_COPY_FR: CrewClubMemberCopy = {
   success: {
     badge: 'SimDream Crew Club',
     title: 'Suivez et utilisez vos Flight Points',
-    subtitle: 'Connectez-vous en tant que membre Wix pour cumuler des Flight Points sans expiration (1 ₪ = 1 pt) sur vos vols et parcours au plein tarif, suivre votre rang et déduire à 10 pts = ₪1 (jusqu’à 50% hors pointe, max ₪300/vol) ou jusqu’à ₪800 sur un parcours.',
+    subtitle: 'Connectez-vous en tant que membre Sim Dream pour cumuler des Flight Points sans expiration (1 ₪ = 1 pt) sur vos vols et parcours au plein tarif, suivre votre rang et déduire à 10 pts = ₪1 (jusqu’à 50% hors pointe, max ₪300/vol) ou jusqu’à ₪800 sur un parcours.',
     signInCta: 'Se connecter au Flight Deck',
     learnMoreCta: 'Fonctionnement du Crew Club',
   },

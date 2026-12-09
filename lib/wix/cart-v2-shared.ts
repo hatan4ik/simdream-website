@@ -127,8 +127,8 @@ export function resolveWixPostFailureMessage(url: string, status: number, payloa
   if (detail.includes('availability') || detail.includes('slot') || detail.includes('taken')) {
     return 'That departure is no longer available. Please choose another time.';
   }
-  const fallback = status >= 400 ? `We could not open Wix checkout (${status}). Please try again.` : 'We could not open Wix checkout. Please try again.';
-  return formatWixErrorMessage('We could not open Wix checkout', status, payload, fallback);
+  const fallback = status >= 400 ? `We could not open checkout (${status}). Please try again.` : 'We could not open checkout. Please try again.';
+  return formatWixErrorMessage('We could not open checkout', status, payload, fallback);
 }
 
 /** Reads and formats a non-OK Wix cart/checkout PATCH error response. */

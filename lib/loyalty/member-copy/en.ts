@@ -50,7 +50,7 @@ export const CREW_CLUB_MEMBER_COPY_EN: CrewClubMemberCopy = {
   success: {
     badge: 'SimDream Crew Club',
     title: 'Track & Redeem Your Flight Points',
-    subtitle: 'Sign in as a Wix Member to earn never-expiring Flight Points (1 ₪ = 1 pt) on full-price flights and Flight Tracks, track your Crew Rank, and redeem at 10 pts = ₪1 (up to 50% off-peak, max ₪300/flight) or up to ₪800 on Flight Tracks.',
+    subtitle: 'Sign in as a Sim Dream member to earn never-expiring Flight Points (1 ₪ = 1 pt) on full-price flights and Flight Tracks, track your Crew Rank, and redeem at 10 pts = ₪1 (up to 50% off-peak, max ₪300/flight) or up to ₪800 on Flight Tracks.',
     signInCta: 'Sign in to Flight Deck',
     learnMoreCta: 'How Crew Club works',
   },
