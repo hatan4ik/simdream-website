@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.58.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.1) — 2026-12-09
+
+#### Bug Fixes
+
+- **loyalty,security,perf:** resolve audit #1-18 and add anonymous checkout guest benefit detection (#529) (2e0fe15)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.1).
+
 ### [v1.58.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.0) — 2026-12-08
 
 #### Features
