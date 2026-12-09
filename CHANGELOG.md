@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.59.0](https://github.com/hatan4ik/simdream-website/compare/v1.58.3...v1.59.0) (2026-12-09)
+
+
+### Features
+
+* **ci:** add npm run gh:storage for GitHub Actions storage inventory and cleanup ([#538](https://github.com/hatan4ik/simdream-website/issues/538)) ([a9624e3](https://github.com/hatan4ik/simdream-website/commit/a9624e316522cfdb4578ebf70aaca2d11b24c866))
+
 ## [1.58.3](https://github.com/hatan4ik/simdream-website/compare/v1.58.2...v1.58.3) (2026-12-09)
 
 
