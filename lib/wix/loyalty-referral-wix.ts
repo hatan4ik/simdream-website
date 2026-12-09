@@ -17,94 +17,103 @@ const WINGMAN_COUPON_NAME_RE = /Wingman ref:([A-Za-z0-9_-]+)/i;
 const DUPLICATE_COUPON_CODE_RE = /duplicate|already\s*exists|unique|conflict/i;
 const createCouponResponseSchema = z.object({ id: z.string().optional(), coupon: z.unknown().optional() }).loose();
 
-export interface ParsedWixContact {
-  emails: string[];
-  phones: string[];
-  primaryEmail?: string;
-  fullName?: string;
-}
+export interface ParsedWixContact { emails: string[]; phones: string[]; primaryEmail?: string; fullName?: string; }
 
-const wixContactSchema = z
-  .object({
-    primaryInfo: z.object({ email: z.string().optional(), phone: z.string().optional() }).loose().optional(),
-    primaryEmail: z.object({ email: z.string().optional() }).loose().optional(),
-    info: z
-      .object({
-        name: z.object({ first: z.string().optional(), last: z.string().optional() }).loose().optional(),
-        emails: z.object({ items: z.array(z.object({ email: z.string().optional() }).loose()).default([]) }).loose().optional(),
-        phones: z
-          .object({ items: z.array(z.object({ phone: z.string().optional(), e164Phone: z.string().optional() }).loose()).default([]) })
-          .loose()
-          .optional(),
-      })
-      .loose()
-      .optional(),
-  })
-  .loose();
+const wixContactSchema = z.object({
+  primaryInfo: z.object({ email: z.string().optional(), phone: z.string().optional() }).loose().optional(),
+  primaryEmail: z.object({ email: z.string().optional() }).loose().optional(),
+  info: z.object({
+    name: z.object({ first: z.string().optional(), last: z.string().optional() }).loose().optional(),
+    emails: z.object({ items: z.array(z.object({ email: z.string().optional() }).loose()).default([]) }).loose().optional(),
+    phones: z.object({ items: z.array(z.object({ phone: z.string().optional(), e164Phone: z.string().optional() }).loose()).default([]) }).loose().optional(),
+  }).loose().optional(),
+}).loose();
 
 const contactResponseSchema = z.object({ contact: wixContactSchema.optional() }).loose();
 
-export const wixReferralOrderSchema = z
-  .object({
-    id: z.string().optional(),
-    _id: z.string().optional(),
-    status: z.string().optional(),
-    paymentStatus: z.string().optional(),
-    purchasedDate: z.string().optional(),
-    createdDate: z.string().optional(),
-    _createdDate: z.string().optional(),
-    buyerInfo: z.object({ contactId: z.string().optional(), email: z.string().optional() }).loose().optional(),
-    coupon: z.object({ name: z.string().optional(), code: z.string().optional() }).loose().optional(),
-    appliedDiscounts: z
-      .array(
-        z.object({ name: z.string().optional(), coupon: z.object({ name: z.string().optional(), code: z.string().optional() }).loose().optional() }).loose()
-      )
-      .default([]),
-    lineItems: z
-      .array(
-        z
-          .object({
-            serviceId: z.string().optional(),
-            bookingEndDate: z.string().optional(),
-            endDate: z.string().optional(),
-            slot: z.object({ endDate: z.string().optional() }).loose().optional(),
-            catalogReference: z
-              .object({
-                catalogItemId: z.string().optional(),
-                options: z
-                  .object({ bookingEndDate: z.string().optional(), endDate: z.string().optional(), slot: z.object({ endDate: z.string().optional() }).loose().optional() })
-                  .loose()
-                  .optional(),
-              })
-              .loose()
-              .optional(),
-          })
-          .loose()
-      )
-      .default([]),
-  })
-  .loose();
+const referralOrderLineItemSchema = z.object({
+  serviceId: z.string().optional(),
+  bookingId: z.string().optional(),
+  bookingEndDate: z.string().optional(),
+  endDate: z.string().optional(),
+  slot: z.object({ endDate: z.string().optional() }).loose().optional(),
+  catalogReference: z.object({
+    catalogItemId: z.string().optional(),
+    options: z.object({
+      bookingId: z.string().optional(),
+      bookingEndDate: z.string().optional(),
+      endDate: z.string().optional(),
+      slot: z.object({ endDate: z.string().optional() }).loose().optional(),
+    }).loose().optional(),
+  }).loose().optional(),
+}).loose();
+
+export const wixReferralOrderSchema = z.object({
+  id: z.string().optional(), _id: z.string().optional(), status: z.string().optional(), paymentStatus: z.string().optional(),
+  purchasedDate: z.string().optional(), createdDate: z.string().optional(), _createdDate: z.string().optional(),
+  buyerInfo: z.object({ contactId: z.string().optional(), email: z.string().optional() }).loose().optional(),
+  coupon: z.object({ name: z.string().optional(), code: z.string().optional() }).loose().optional(),
+  appliedDiscounts: z.array(z.object({ name: z.string().optional(), coupon: z.object({ name: z.string().optional(), code: z.string().optional() }).loose().optional() }).loose()).default([]),
+  lineItems: z.array(referralOrderLineItemSchema).default([]),
+}).loose();
 
 export type WixReferralOrder = z.infer<typeof wixReferralOrderSchema>;
 
-const ordersSearchResponseSchema = z
-  .object({
-    orders: z.array(wixReferralOrderSchema).default([]),
-    metadata: z.object({ hasNext: z.boolean().optional(), cursors: z.object({ next: z.string().optional() }).loose().optional() }).loose().optional(),
-    pagingMetadata: z.object({ hasNext: z.boolean().optional(), cursors: z.object({ next: z.string().optional() }).loose().optional() }).loose().optional(),
-  })
-  .loose();
+const pagingSchema = z.object({ hasNext: z.boolean().optional(), cursors: z.object({ next: z.string().optional() }).loose().optional() }).loose().optional();
+const ordersSearchResponseSchema = z.object({ orders: z.array(wixReferralOrderSchema).default([]), metadata: pagingSchema, pagingMetadata: pagingSchema }).loose();
+
+/** Canonicalizes email aliases: strips `+tag` on all domains and removes Gmail dots (`googlemail.com` -> `gmail.com`). */
+export function canonicalizeReferralEmail(rawEmail: string): string {
+  const normalized = normalizeMemberEmail(rawEmail);
+  const atIdx = normalized.lastIndexOf('@');
+  if (atIdx <= 0) return normalized;
+  let local = normalized.slice(0, atIdx);
+  let domain = normalized.slice(atIdx + 1);
+  const plusIdx = local.indexOf('+');
+  if (plusIdx > 0) local = local.slice(0, plusIdx);
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    domain = 'gmail.com';
+    local = local.replaceAll('.', '');
+  }
+  return `${local}@${domain}`;
+}
 
 export function phoneDigitVariants(phone: string): string[] {
   const digits = phone.replace(/\D/g, '');
   if (!digits) return [];
   const variants = new Set<string>([digits]);
-  if (digits.startsWith('972') && digits.length >= 11) {
-    variants.add(`0${digits.slice(3)}`);
+  const no00 = digits.startsWith('00972') && digits.length >= 13 ? digits.slice(2) : digits;
+  const israelBody =
+    no00.startsWith('9720') && no00.length >= 12
+      ? no00.slice(4)
+      : no00.startsWith('972') && no00.length >= 11
+        ? no00.slice(3)
+        : null;
+  if (israelBody) {
+    variants.add(`972${israelBody}`);
+    variants.add(`0${israelBody}`);
   } else if (digits.startsWith('0') && (digits.length === 9 || digits.length === 10)) {
     variants.add(`972${digits.slice(1)}`);
   }
   return [...variants];
+}
+
+export function canonicalPhoneDigits(phone: string): string {
+  const variants = phoneDigitVariants(phone);
+  if (variants.length === 0) return '';
+  return variants.find((v) => v.startsWith('972') && !v.startsWith('9720') && v.length >= 11) ?? variants[0]!;
+}
+
+export function buildReferralPhoneQueryCandidates(phone: string): string[] {
+  const trimmed = phone.trim();
+  const candidates = new Set<string>();
+  if (trimmed) candidates.add(trimmed);
+  for (const digits of phoneDigitVariants(phone)) {
+    candidates.add(digits);
+    if (digits.startsWith('972') && !digits.startsWith('9720') && digits.length >= 11) candidates.add(`+${digits}`);
+    else if (trimmed.startsWith('+') && digits.length >= 8) candidates.add(`+${digits}`);
+  }
+  return [...candidates];
 }
 
 export function callManagedWixReferralApi(
@@ -156,35 +165,25 @@ export async function fetchWixReferralContact(
 
 const couponsQueryResponseSchema = z.object({ coupons: z.array(z.unknown()).default([]) }).loose();
 
-const referralBookingEntrySchema = z
-  .object({
-    booking: z
-      .object({
-        id: z.string().optional(),
-        endDate: z.string().optional(),
-        startDate: z.string().optional(),
-        bookedEntity: z.object({ slot: z.object({ serviceId: z.string().optional() }).loose().optional() }).loose().optional(),
-      })
-      .loose()
-      .optional(),
-  })
-  .loose();
+const referralBookingEntrySchema = z.object({
+  booking: z.object({
+    id: z.string().optional(), status: z.string().optional(), endDate: z.string().optional(), startDate: z.string().optional(),
+    bookedEntity: z.object({ slot: z.object({ serviceId: z.string().optional() }).loose().optional() }).loose().optional(),
+  }).loose().optional(),
+}).loose();
 
-export interface ResolvedReferralBooking {
-  serviceId?: string;
-  endDate?: string;
-}
+export interface ResolvedReferralBooking { serviceId?: string; endDate?: string; }
 
 export async function sha256Hex12(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function hasExistingWingmanCouponForEmailTag(
-  emailTag: string,
+export async function hasExistingWingmanCouponForTag(
+  tag: string,
   onError: (status: number, message: string) => Error
 ): Promise<boolean> {
-  const filter = JSON.stringify({ 'specification.name': { $contains: `[friend:${emailTag}]` } });
+  const filter = JSON.stringify({ 'specification.name': { $contains: tag } });
   const res = await callManagedWixReferralApi(
     WIX_COUPONS_QUERY_URL,
     'POST',
@@ -225,16 +224,24 @@ export async function createWixWingmanCoupon(
   }
 }
 
+function extractReferralBookingLookupId(item: WixReferralOrder['lineItems'][number]): string | undefined {
+  const explicitBookingId = item.bookingId?.trim() || item.catalogReference?.options?.bookingId?.trim();
+  if (explicitBookingId) return explicitBookingId;
+  const catalogItemId = item.catalogReference?.catalogItemId?.trim();
+  if (catalogItemId && !packageIdForWixService(catalogItemId)) return catalogItemId;
+  const serviceId = item.serviceId?.trim();
+  if (serviceId && !packageIdForWixService(serviceId)) return serviceId;
+  return undefined;
+}
+
 export async function resolveReferralOrderBookings(
   orders: readonly WixReferralOrder[]
 ): Promise<Map<string, ResolvedReferralBooking>> {
   const unresolved = new Set<string>();
   for (const order of orders) {
     for (const item of order.lineItems) {
-      const itemId = item.catalogReference?.catalogItemId?.trim() || item.serviceId?.trim();
-      if (itemId && !packageIdForWixService(itemId)) {
-        unresolved.add(itemId);
-      }
+      const lookupId = extractReferralBookingLookupId(item);
+      if (lookupId) unresolved.add(lookupId);
     }
   }
   const ids = [...unresolved];
@@ -248,9 +255,9 @@ export async function resolveReferralOrderBookings(
       const parsed = referralBookingEntrySchema.safeParse(raw);
       const b = parsed.success ? parsed.data.booking : undefined;
       const id = b?.id?.trim();
-      if (!id) continue;
-      const serviceId = b?.bookedEntity?.slot?.serviceId?.trim();
-      const endDate = b?.endDate?.trim() || b?.startDate?.trim();
+      if (!id || b?.status?.trim().toUpperCase() !== 'CONFIRMED') continue;
+      const serviceId = b.bookedEntity?.slot?.serviceId?.trim();
+      const endDate = b.endDate?.trim();
       resolved.set(id, { ...(serviceId ? { serviceId } : {}), ...(endDate ? { endDate } : {}) });
     }
   }
@@ -330,21 +337,19 @@ export function resolveReferralOrderCompletionMs(
 ): number {
   let latestSlotEnd = NaN;
   for (const item of order.lineItems) {
-    const itemId = item.catalogReference?.catalogItemId?.trim() || item.serviceId?.trim();
-    const raw =
-      item.catalogReference?.options?.slot?.endDate ??
-      item.catalogReference?.options?.bookingEndDate ??
-      item.catalogReference?.options?.endDate ??
-      item.slot?.endDate ??
-      item.bookingEndDate ??
-      item.endDate ??
-      (itemId ? resolvedBookings.get(itemId)?.endDate : undefined);
+    const lookupId = extractReferralBookingLookupId(item);
+    const raw = lookupId
+      ? resolvedBookings.get(lookupId)?.endDate
+      : (item.catalogReference?.options?.slot?.endDate ??
+        item.catalogReference?.options?.bookingEndDate ??
+        item.catalogReference?.options?.endDate ??
+        item.slot?.endDate ??
+        item.bookingEndDate ??
+        item.endDate);
     const ms = raw ? Date.parse(raw) : NaN;
     if (Number.isFinite(ms) && (!Number.isFinite(latestSlotEnd) || ms > latestSlotEnd)) latestSlotEnd = ms;
   }
-  return Number.isFinite(latestSlotEnd)
-    ? latestSlotEnd
-    : Date.parse(order.purchasedDate ?? order.createdDate ?? order._createdDate ?? '');
+  return latestSlotEnd;
 }
 
 export function meetsWingmanMinFlightDuration(
@@ -355,7 +360,8 @@ export function meetsWingmanMinFlightDuration(
   for (const item of order.lineItems) {
     const rawId = item.catalogReference?.catalogItemId?.trim() || item.serviceId?.trim();
     const directPkgId = rawId ? packageIdForWixService(rawId) : null;
-    const resolvedServiceId = !directPkgId && rawId ? resolvedBookings.get(rawId)?.serviceId : undefined;
+    const lookupId = extractReferralBookingLookupId(item);
+    const resolvedServiceId = !directPkgId && lookupId ? resolvedBookings.get(lookupId)?.serviceId : undefined;
     const pkgId = directPkgId ?? (resolvedServiceId ? packageIdForWixService(resolvedServiceId) : null);
     const pkg = pkgId ? SIMULATOR_PACKAGES.find((p) => p.id === pkgId) : undefined;
     if (pkg) durations.push(pkg.durationMinutes);

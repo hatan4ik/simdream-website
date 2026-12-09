@@ -446,7 +446,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 189 files (3,281 tests) and TypeScript strict"]
+    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 189 files (3,291 tests) and TypeScript strict"]
     Gate1 --> Gate2["2. Sandboxed Production Build<br/>Isolated build to .next-test directory"]
     Gate2 --> Gate3["3. Real Browser Validation<br/>Playwright across 5 browsers and Axe-Core A11y"]
     Gate3 --> Gate4["4. Load and Web Vitals<br/>Autocannon concurrency and Lighthouse CWV"]
@@ -463,7 +463,7 @@ flowchart TD
 
     subgraph Stage1["1. Static and Fast Unit Verification (Vitest)"]
         Typecheck["TypeScript Strict Check via tsc --noEmit"]
-        UnitTests["Vitest Projects (189 Files, 3,281 Tests)<br/>Scheduling math and mission manifests<br/>i18n key parity and unicode purity<br/>Wix Site Member auth contracts<br/>Wix catalog, availability and plans resolution"]
+        UnitTests["Vitest Projects (189 Files, 3,291 Tests)<br/>Scheduling math and mission manifests<br/>i18n key parity and unicode purity<br/>Wix Site Member auth contracts<br/>Wix catalog, availability and plans resolution"]
     end
 
     subgraph Stage2["2. Build and Artifact Verification"]

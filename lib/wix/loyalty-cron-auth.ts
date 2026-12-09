@@ -1,12 +1,9 @@
 import 'server-only';
 
-/** Extracts a trimmed Bearer token from an HTTP Authorization header, or null if absent. */
-export function extractBearerToken(request: Request): string | null {
-  const header = request.headers.get('authorization')?.trim();
-  if (!header) return null;
-  const match = /^Bearer\s+(.+)$/i.exec(header);
-  return match?.[1]?.trim() || null;
-}
+import { getBearerToken } from '@/lib/auth/request-auth';
+
+/** Re-export of the RFC 7235 case-insensitive Bearer token extractor. */
+export { getBearerToken as extractBearerToken };
 
 /**
  * Constant-time string comparison via SHA-256 digests and XOR accumulation so
@@ -33,6 +30,6 @@ export async function isAuthorizedLoyaltyCronRequest(
   cronSecret: string | null | undefined
 ): Promise<boolean> {
   if (!cronSecret) return false;
-  const bearer = extractBearerToken(request);
+  const bearer = getBearerToken(request);
   return Boolean(bearer && (await constantTimeSecretEqual(bearer, cronSecret)));
 }

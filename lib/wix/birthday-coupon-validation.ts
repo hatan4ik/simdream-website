@@ -58,46 +58,47 @@ function containerHasCoupon(container: Record<string, unknown>): boolean {
   return false;
 }
 
-function fieldCollectionHasClaim(collection: unknown, claimFieldId: string): boolean {
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+/** Extracts a non-empty custom/additional field token by field ID from an array or keyed map. */
+export function findClaimFieldValue(collection: unknown, fieldId: string): string | undefined {
   if (Array.isArray(collection)) {
-    return collection.some((entry) => {
-      if (!isRecord(entry)) return false;
-      const key = entry.id ?? entry._id ?? entry.fieldId ?? entry.key;
-      return key === claimFieldId && isNonEmptyString(entry.value);
-    });
+    for (const entry of collection) {
+      if (isRecord(entry) && (entry.id ?? entry._id ?? entry.fieldId ?? entry.key) === fieldId) {
+        const value = nonEmptyString(entry.value);
+        if (value) return value;
+      }
+    }
+    return undefined;
   }
-  if (isRecord(collection)) {
-    const direct = collection[claimFieldId];
-    if (isNonEmptyString(direct)) return true;
-    if (isRecord(direct) && isNonEmptyString(direct.value)) return true;
-  }
-  return false;
+  if (!isRecord(collection)) return undefined;
+  const direct = collection[fieldId];
+  return nonEmptyString(direct) ?? (isRecord(direct) ? nonEmptyString(direct.value) : undefined);
+}
+
+/** Extracts a promotion claim token from any supported Wix Cart/Checkout/Order line-item field shape. */
+export function extractLineItemClaimToken(item: unknown, claimFieldId: string | undefined): string | undefined {
+  if (!claimFieldId || !isRecord(item)) return undefined;
+  const top =
+    findClaimFieldValue(item.additionalFields, claimFieldId) ??
+    findClaimFieldValue(item.bookingAdditionalFields, claimFieldId) ??
+    findClaimFieldValue(item.customFields, claimFieldId);
+  if (top) return top;
+  const opts = isRecord(item.catalogReference) && isRecord(item.catalogReference.options) ? item.catalogReference.options : null;
+  if (!opts) return undefined;
+  return (
+    findClaimFieldValue(opts.customFields, claimFieldId) ??
+    findClaimFieldValue(opts.additionalFields, claimFieldId) ??
+    findClaimFieldValue(opts.bookingAdditionalFields, claimFieldId) ??
+    findClaimFieldValue(opts, claimFieldId) ??
+    (isRecord(opts.booking) ? findClaimFieldValue(opts.booking.additionalFields, claimFieldId) : undefined)
+  );
 }
 
 function lineItemHasBirthdayClaim(item: unknown, claimFieldId: string): boolean {
-  if (!isRecord(item)) return false;
-  if (
-    fieldCollectionHasClaim(item.additionalFields, claimFieldId) ||
-    fieldCollectionHasClaim(item.bookingAdditionalFields, claimFieldId) ||
-    fieldCollectionHasClaim(item.customFields, claimFieldId)
-  ) {
-    return true;
-  }
-  if (isRecord(item.catalogReference) && isRecord(item.catalogReference.options)) {
-    const options = item.catalogReference.options;
-    if (
-      fieldCollectionHasClaim(options.customFields, claimFieldId) ||
-      fieldCollectionHasClaim(options.additionalFields, claimFieldId) ||
-      fieldCollectionHasClaim(options.bookingAdditionalFields, claimFieldId) ||
-      fieldCollectionHasClaim(options, claimFieldId)
-    ) {
-      return true;
-    }
-    if (isRecord(options.booking) && fieldCollectionHasClaim(options.booking.additionalFields, claimFieldId)) {
-      return true;
-    }
-  }
-  return false;
+  return Boolean(extractLineItemClaimToken(item, claimFieldId));
 }
 
 function validationContainers(request: WixEcomValidationRequest): Record<string, unknown>[] {

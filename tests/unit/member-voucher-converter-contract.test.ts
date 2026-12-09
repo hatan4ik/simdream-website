@@ -1,8 +1,18 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  acquirePendingIdempotencyKey,
   buildGiftCardConvertPayload,
   parseGiftCardConvertResult,
+  resolveCoupon409Error,
+  resolveGiftCard409Error,
+  shouldClearPendingIdempotencyKey,
 } from '@/components/crew-club/MemberVoucherConverter';
+import {
+  parseLoyaltyAccountResponse,
+  resolveConverterRankId,
+} from '@/components/crew-club/MemberCrewClubPanel';
 import { stripInternalLedgerTags } from '@/components/crew-club/MemberLedgerList';
 import { formatCrewDate } from '@/components/crew-club/format-crew-date';
 import { resolveWixPaidAddonIds } from '@/components/booking/hooks/use-booking-extras';
@@ -13,14 +23,20 @@ import {
   getGuestBenefitsCopy,
   GUEST_BENEFITS_COPY,
 } from '@/lib/loyalty/guest-benefits-copy';
+import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
+import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
 import {
+  CREW_RANKS,
   EXTRA_JUMPSEAT_ADDON_ID,
   FRIEND_GIFTCARD_CONVERSION_ILS,
   isUpgradeEligibleForSelection,
 } from '@/lib/loyalty/loyalty-rules';
+import { CREW_CLUB_MEMBER_COPY } from '@/lib/loyalty/member-copy';
+import { CREW_CLUB_PHASE2_COPY } from '@/lib/loyalty/phase2-copy';
 import { CONVERTER_SHORT_LABELS, getConverterShortLabels, getPtsUnit } from '@/lib/loyalty/points-unit';
 import { resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
 import type { Language } from '@/lib/i18n/translations';
+import { REPO_ROOT } from './_support/source';
 
 const ALL_LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 const HEBREW = /[\u0590-\u05FF]/;
@@ -288,5 +304,89 @@ describe('Part 2: Guest loyalty benefits 7-locale copy parity and lookup normali
       key: 'pilot@example.com|0501234567',
       body: { email: 'pilot@example.com', phone: '050-123-4567' },
     });
+  });
+});
+
+describe('Round-15 Audit fixes (#1, #11, #14, #15, #17)', () => {
+  it('#1: parses string couponRank from /api/loyalty/account snapshot and prefers it over rank.id', () => {
+    const captainRank = CREW_RANKS.find((r) => r.id === 'captain')!;
+    const base = {
+      enabled: true, accountId: 'acc-1', balanceIls: 900, totalEarnedIls: 1500, rank: captainRank,
+      nextRank: null, qualifyingFlights24m: 4, qualifyingSpendIls24m: 4000,
+      withinCurrencyWindow: true, currencyWindowEndsAt: '2026-12-01', recentTransactions: [],
+    };
+    const parsed = parseLoyaltyAccountResponse({ ...base, couponRank: 'first_officer' });
+    expect(parsed?.couponRank).toBe('first_officer');
+    expect(resolveConverterRankId(parsed!)).toBe('first_officer');
+
+    const fallback = parseLoyaltyAccountResponse({ ...base, couponRank: 'not-a-valid-rank' });
+    expect(fallback?.couponRank).toBeUndefined();
+    expect(resolveConverterRankId(fallback!)).toBe('captain');
+  });
+
+  it('#14: formats bare YYYY-MM-DD in UTC (no backward shift) and full ISO timestamps in Asia/Jerusalem', () => {
+    const bare = formatCrewDate('2026-12-01', 'en');
+    expect(bare).toContain('2026');
+    expect(bare).toMatch(/\b1\b/);
+    expect(bare).toMatch(/Dec/i);
+    expect(bare).not.toMatch(/Nov/i);
+
+    const lateUtc = formatCrewDate('2026-12-01T22:30:00Z', 'en');
+    expect(lateUtc).toContain('2026');
+    expect(lateUtc).toMatch(/\b2\b/);
+    expect(lateUtc).toMatch(/Dec/i);
+  });
+
+  it('#15: maps 409 duplicate-request to generic retry copy instead of insufficient balance', () => {
+    const dashCopy = CREW_CLUB_MEMBER_COPY.en.dashboard;
+    expect(resolveCoupon409Error({ code: 'duplicate-request' }, dashCopy)).toBe(dashCopy.convertError);
+    expect(resolveCoupon409Error({ code: 'insufficient-balance' }, dashCopy)).toBe(dashCopy.insufficientBalanceError);
+    expect(resolveCoupon409Error(null, dashCopy)).toBe(dashCopy.insufficientBalanceError);
+
+    const gcCopy = { insufficientBalanceError: dashCopy.insufficientBalanceError, giftCardError: 'Gift card conversion failed', cooldownNotice: 'Available again on {date}' };
+    expect(resolveGiftCard409Error({ code: 'duplicate-request' }, gcCopy, 'en')).toEqual({ message: 'Gift card conversion failed' });
+    expect(resolveGiftCard409Error({ code: 'insufficient-balance' }, gcCopy, 'en')).toEqual({ message: dashCopy.insufficientBalanceError });
+    const cooldown = resolveGiftCard409Error({ nextEligibleAt: '2026-12-01' }, gcCopy, 'en');
+    expect(cooldown.cooldownAt).toBe('2026-12-01');
+    expect(cooldown.message).toMatch(/Dec/i);
+    expect(cooldown.message).toMatch(/\b1\b/);
+  });
+
+  it('#17: reuses pending idempotencyKey across network/5xx retries and clears only on 2xx/4xx or scope switch', () => {
+    let seq = 0;
+    const makeKey = () => `idem-test-key-${++seq}`;
+    const first = acquirePendingIdempotencyKey(null, 'flight:100', makeKey);
+    expect(first).toEqual({ actionKey: 'flight:100', idempotencyKey: 'idem-test-key-1' });
+    expect(shouldClearPendingIdempotencyKey(null)).toBe(false);
+    expect(shouldClearPendingIdempotencyKey(503)).toBe(false);
+    expect(shouldClearPendingIdempotencyKey(500)).toBe(false);
+    expect(acquirePendingIdempotencyKey(first, 'flight:100', makeKey).idempotencyKey).toBe('idem-test-key-1');
+    expect(acquirePendingIdempotencyKey(first, 'plan:400', makeKey)).toEqual({ actionKey: 'plan:400', idempotencyKey: 'idem-test-key-2' });
+    expect(shouldClearPendingIdempotencyKey(200)).toBe(true);
+    expect(shouldClearPendingIdempotencyKey(409)).toBe(true);
+    expect(shouldClearPendingIdempotencyKey(400)).toBe(true);
+  });
+
+  it('#11: lazy-loads member-copy and phase2-copy per locale and keeps client components off 7-locale barrels', async () => {
+    for (const lang of ALL_LANGUAGES) {
+      const [memberA, memberB] = await Promise.all([loadCrewClubMemberCopy(lang), loadCrewClubMemberCopy(lang)]);
+      expect(memberA).toEqual(CREW_CLUB_MEMBER_COPY[lang]);
+      expect(memberB).toBe(memberA);
+      const [phase2A, phase2B] = await Promise.all([loadCrewClubPhase2Copy(lang), loadCrewClubPhase2Copy(lang)]);
+      expect(phase2A).toEqual(CREW_CLUB_PHASE2_COPY[lang]);
+      expect(phase2B).toBe(phase2A);
+    }
+    const clientFiles = [
+      'components/crew-club/MemberCrewClubPanel.tsx', 'components/crew-club/MemberVoucherConverter.tsx',
+      'components/crew-club/WingmanFriendClaimCard.tsx', 'components/crew-club/MemberRankPerksBar.tsx',
+      'components/crew-club/MemberLedgerList.tsx', 'components/crew-club/MemberWingmanReferralCard.tsx',
+      'components/booking/LoyaltyRedeemToggle.tsx', 'components/booking/GuestCrewClubPrompt.tsx',
+      'components/booking/hooks/use-booking-loyalty.ts',
+    ];
+    for (const relPath of clientFiles) {
+      const src = readFileSync(path.join(REPO_ROOT, relPath), 'utf8');
+      expect(src, `${relPath} must not statically import member-copy barrel`).not.toMatch(/from\s+['"]@\/lib\/loyalty\/member-copy['"]/);
+      expect(src, `${relPath} must not statically import phase2-copy barrel`).not.toMatch(/from\s+['"]@\/lib\/loyalty\/phase2-copy['"]/);
+    }
   });
 });

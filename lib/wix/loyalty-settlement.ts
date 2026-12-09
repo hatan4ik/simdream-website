@@ -11,74 +11,56 @@ import {
   pointsRequiredForDirectRedeemIls,
 } from '@/lib/loyalty/loyalty-rules';
 import type { SimulatorPackage } from '@/types';
-import {
-  verifyPromotionClaimForSettlement,
-  type VerifiedPromotionClaim,
-} from './birthday-pricing-claim';
+import { findClaimFieldValue } from './birthday-coupon-validation';
+import { verifyPromotionClaimForSettlement, type VerifiedPromotionClaim } from './birthday-pricing-claim';
 import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
-import {
-  packageIdForWixService,
-  subscriptionPassIdForWixPlan,
-  WIX_ADDON_PRODUCT_IDS,
-  WIX_GIFT_CARD_PRODUCT_ID,
-} from './catalog';
+import { packageIdForWixService, subscriptionPassIdForWixPlan, WIX_ADDON_PRODUCT_IDS, WIX_GIFT_CARD_PRODUCT_ID } from './catalog';
 import {
   adjustWixLoyaltyPoints,
   computeCrewClubRankState,
   formatTaggedLoyaltyDescription,
   getOrCreateWixLoyaltyAccountByContactId,
   getWixLoyaltyAccountByContactId,
+  WixLoyaltyUpstreamError,
 } from './loyalty';
-import { extractResolvedHoldIds } from './loyalty-hold-reconcile';
-import { fetchMember24mRankHistory } from './loyalty-rank-history';
+import { ensureWixLoyaltyAccountRevision, extractResolvedHoldIds } from './loyalty-hold-reconcile';
+import { fetchMember24mRankHistory, isBookingPaidWithPlan } from './loyalty-rank-history';
 import type { WixOrderWebhookEvent, WixOrderWebhookLineItem } from './loyalty-webhooks';
 
 const MINIMUM_CLAIM_SECRET_BYTES = 32;
-const NON_BOOKING_CATALOG_IDS: ReadonlySet<string> = new Set([
-  WIX_GIFT_CARD_PRODUCT_ID,
-  ...Object.values(WIX_ADDON_PRODUCT_IDS),
-]);
+const NON_BOOKING_CATALOG_IDS: ReadonlySet<string> = new Set([WIX_GIFT_CARD_PRODUCT_ID, ...Object.values(WIX_ADDON_PRODUCT_IDS)]);
 
 const numericLike = z.union([z.number(), z.string()]);
-const bookingServiceSchema = z
-  .object({
-    booking: z
-      .object({
-        id: z.string().optional(),
-        bookedEntity: z
-          .object({
-            slot: z.object({ serviceId: z.string().optional() }).loose().optional(),
-            planOrderId: z.string().optional(),
-          })
-          .loose()
-          .optional(),
-        paymentDetails: z
-          .object({
-            state: z.string().optional(),
-            planOrderId: z.string().optional(),
-            wixPayDetails: z.object({ orderId: z.string().optional() }).loose().optional(),
-            balance: z
-              .object({
-                finalPrice: z.object({ amount: numericLike.optional() }).loose().optional(),
-              })
-              .loose()
-              .optional(),
-          })
-          .loose()
-          .optional(),
-      })
-      .loose()
-      .optional(),
-  })
-  .loose();
+const moneyLike = z.union([numericLike, z.object({ amount: numericLike.optional() }).loose()]);
+const bookingAdditionalFieldSchema = z.object({ id: z.string().optional(), _id: z.string().optional(), fieldId: z.string().optional(), key: z.string().optional(), value: z.string().optional() }).loose();
+const bookingServiceSchema = z.object({
+  booking: z.object({
+    id: z.string().optional(),
+    bookedEntity: z.object({ slot: z.object({ serviceId: z.string().optional() }).loose().optional(), planOrderId: z.string().optional() }).loose().optional(),
+    additionalFields: z.array(bookingAdditionalFieldSchema).optional(),
+    price: moneyLike.optional(),
+    finalPrice: moneyLike.optional(),
+    paymentDetails: z.object({
+      state: z.string().optional(),
+      planOrderId: z.string().optional(),
+      wixPayDetails: z.object({ orderId: z.string().optional(), orderAmount: moneyLike.optional() }).loose().optional(),
+      balance: z.object({ finalPrice: z.object({ amount: numericLike.optional() }).loose().optional() }).loose().optional(),
+    }).loose().optional(),
+  }).loose().optional(),
+}).loose();
+
+type BookingAdditionalFields = Array<z.infer<typeof bookingAdditionalFieldSchema>>;
 
 interface ResolvedBookingSettlementInfo {
   serviceId?: string;
   paidWithPlan: boolean;
+  paidPriceIls?: number;
+  additionalFields?: BookingAdditionalFields;
 }
 
 export interface LoyaltySettlementOptions {
   claimSecret?: string;
+  claimFieldId?: string;
   now?: Date;
 }
 
@@ -95,14 +77,33 @@ export type LoyaltyReverseSettlementResult =
   | { action: 'ignored-no-account'; restoredIls: 0; revokedIls: 0 }
   | { action: 'reversed'; restoredIls: number; revokedIls: number; newBalanceIls: number };
 
-function hasUsableClaimSecret(secret: string | undefined): secret is string {
-  return Boolean(secret && new TextEncoder().encode(secret).byteLength >= MINIMUM_CLAIM_SECRET_BYTES);
+const hasUsableClaimSecret = (secret: string | undefined): secret is string =>
+  Boolean(secret && new TextEncoder().encode(secret).byteLength >= MINIMUM_CLAIM_SECRET_BYTES);
+
+const settledHoldResult = (claim: VerifiedPromotionClaim): LoyaltyPaidSettlementResult => ({
+  action: 'settled-hold',
+  earnedIls: 0,
+  ...(claim.holdId ? { holdId: claim.holdId } : {}),
+  ...(claim.discountIls !== undefined ? { discountIls: claim.discountIls } : {}),
+});
+
+const resolveClaimFieldId = (options: LoyaltySettlementOptions): string | undefined =>
+  options.claimFieldId?.trim() || process.env.WIX_BIRTHDAY_CLAIM_FIELD_ID?.trim() || undefined;
+
+const resolveEligiblePlanPass = (serviceId: string | undefined): SubscriptionPass | undefined => {
+  if (!serviceId) return undefined;
+  const passId = subscriptionPassIdForWixPlan(serviceId);
+  return SUBSCRIPTION_PASSES.find((candidate) => candidate.id === (passId ?? serviceId));
+};
+
+function parseNonNegativeMoney(value: z.infer<typeof moneyLike> | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  const raw = typeof value === 'object' ? value.amount : value;
+  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+  return Number.isFinite(num) && num >= 0 ? Math.round(num) : undefined;
 }
 
-async function extractVerifiedLineItemClaims(
-  event: WixOrderWebhookEvent,
-  claimSecret: string | undefined
-): Promise<VerifiedPromotionClaim[]> {
+async function extractVerifiedLineItemClaims(event: WixOrderWebhookEvent, claimSecret: string | undefined): Promise<VerifiedPromotionClaim[]> {
   if (!hasUsableClaimSecret(claimSecret)) return [];
   const claims: VerifiedPromotionClaim[] = [];
   for (const item of event.lineItems) {
@@ -113,25 +114,34 @@ async function extractVerifiedLineItemClaims(
   return claims;
 }
 
-function resolveEligiblePlanPass(serviceId: string | undefined): SubscriptionPass | undefined {
-  if (!serviceId) return undefined;
-  const passId = subscriptionPassIdForWixPlan(serviceId);
-  if (passId) {
-    return SUBSCRIPTION_PASSES.find((candidate) => candidate.id === passId);
+async function extractVerifiedBookingClaim(
+  additionalFields: BookingAdditionalFields | undefined,
+  claimFieldId: string | undefined,
+  claimSecret: string | undefined
+): Promise<VerifiedPromotionClaim | null> {
+  if (!additionalFields?.length || !hasUsableClaimSecret(claimSecret)) return null;
+  if (claimFieldId) {
+    const token = findClaimFieldValue(additionalFields, claimFieldId);
+    return token ? verifyPromotionClaimForSettlement(token, claimSecret) : null;
   }
-  return SUBSCRIPTION_PASSES.find((candidate) => candidate.id === serviceId);
+  for (const field of additionalFields) {
+    const value = field.value?.trim();
+    if (!value) continue;
+    const verified = await verifyPromotionClaimForSettlement(value, claimSecret);
+    if (verified) return verified;
+  }
+  return null;
 }
 
-function isBookingPaidWithPlan(booking: NonNullable<z.infer<typeof bookingServiceSchema>['booking']>): boolean {
-  if (booking.bookedEntity?.planOrderId?.trim()) return true;
-  if (booking.paymentDetails?.state?.trim().toUpperCase() === 'PAID_WITH_PLAN') return true;
-  if (booking.paymentDetails?.planOrderId?.trim() && !booking.paymentDetails.wixPayDetails?.orderId?.trim()) return true;
-  const finalAmount = booking.paymentDetails?.balance?.finalPrice?.amount;
-  if (finalAmount !== undefined) {
-    const num = typeof finalAmount === 'number' ? finalAmount : Number(String(finalAmount).trim());
-    if (Number.isFinite(num) && num === 0) return true;
+function candidateBookingIdsFromLineItems(lineItems: readonly WixOrderWebhookLineItem[]): string[] {
+  const ids: string[] = [];
+  for (const item of lineItems) {
+    const rawId = item.serviceId?.trim();
+    if (!rawId || NON_BOOKING_CATALOG_IDS.has(rawId)) continue;
+    if (item.packageId || packageIdForWixService(rawId) || resolveEligiblePlanPass(rawId)) continue;
+    ids.push(rawId);
   }
-  return false;
+  return ids;
 }
 
 async function resolveBookingServiceIds(bookingIds: readonly string[]): Promise<Map<string, ResolvedBookingSettlementInfo>> {
@@ -140,50 +150,47 @@ async function resolveBookingServiceIds(bookingIds: readonly string[]): Promise<
 
   const resolved = new Map<string, ResolvedBookingSettlementInfo>();
   for (let i = 0; i < uniqueIds.length; i += 100) {
-    const chunk = uniqueIds.slice(i, i + 100);
-    const { extendedBookings } = await queryWixExtendedBookings({ 'booking.id': { $in: chunk } }, 100, 1);
+    const { extendedBookings } = await queryWixExtendedBookings({ 'booking.id': { $in: uniqueIds.slice(i, i + 100) } }, 100, 1);
     for (const raw of extendedBookings) {
       const parsed = bookingServiceSchema.safeParse(raw);
       const booking = parsed.success ? parsed.data.booking : undefined;
       const id = booking?.id?.trim();
       if (!id || !booking) continue;
       const serviceId = booking.bookedEntity?.slot?.serviceId?.trim();
+      const paidPriceIls =
+        parseNonNegativeMoney(booking.paymentDetails?.balance?.finalPrice) ??
+        parseNonNegativeMoney(booking.paymentDetails?.wixPayDetails?.orderAmount) ??
+        parseNonNegativeMoney(booking.finalPrice) ??
+        parseNonNegativeMoney(booking.price);
       resolved.set(id, {
         ...(serviceId ? { serviceId } : {}),
         paidWithPlan: isBookingPaidWithPlan(booking),
+        ...(paidPriceIls !== undefined ? { paidPriceIls } : {}),
+        ...(booking.additionalFields?.length ? { additionalFields: booking.additionalFields } : {}),
       });
     }
   }
   return resolved;
 }
 
-/**
- * Settles a paid Wix eCommerce order against SimDream Crew Club:
- * - Recognizes loyalty redemption holds (`settled-hold`, zero earn).
- * - Enforces strict No Double Discounts (0 earn on birthday/prepaid claims, coupons, or any discount).
- * - Credits full-price eligible single-flight packages using live 24m Crew Rank & 90-day 2× window.
- * - Credits full-price eligible Flight Track / Pricing Plan orders at flat 1.0× (1 Flight Credit per ₪1 paid).
- */
-export async function settlePaidOrderLoyalty(
-  event: WixOrderWebhookEvent,
-  options: LoyaltySettlementOptions = {}
-): Promise<LoyaltyPaidSettlementResult> {
+async function adjustPointsOrSkip409(input: { accountId: string; amount: number; description: string; idempotencyKey: string; revision?: string }) {
+  try {
+    return await adjustWixLoyaltyPoints({ ...input, requireRevision: true });
+  } catch (error) {
+    if (error instanceof WixLoyaltyUpstreamError && error.status === 409) return null;
+    throw error;
+  }
+}
+
+/** Settles a paid Wix eCom order against Crew Club (holds, No Double Discounts, single flights, Flight Tracks). */
+export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, options: LoyaltySettlementOptions = {}): Promise<LoyaltyPaidSettlementResult> {
   const contactId = event.contactId?.trim();
   if (!contactId) return { action: 'ignored-no-contact', earnedIls: 0 };
 
   const verifiedClaims = await extractVerifiedLineItemClaims(event, options.claimSecret);
   const loyaltyClaim = verifiedClaims.find((claim) => claim.promoKind === 'loyalty');
-  if (loyaltyClaim) {
-    return {
-      action: 'settled-hold',
-      earnedIls: 0,
-      ...(loyaltyClaim.holdId ? { holdId: loyaltyClaim.holdId } : {}),
-      ...(loyaltyClaim.discountIls !== undefined ? { discountIls: loyaltyClaim.discountIls } : {}),
-    };
-  }
-
-  const hasOtherPromotionClaim = verifiedClaims.length > 0;
-  if (hasOtherPromotionClaim || event.hasAnyDiscount || event.appliedCouponCodes.length > 0 || event.orderTotalIls === 0) {
+  if (loyaltyClaim) return settledHoldResult(loyaltyClaim);
+  if (verifiedClaims.length > 0 || event.hasAnyDiscount || event.appliedCouponCodes.length > 0 || event.orderTotalIls === 0) {
     return { action: 'ineligible-discounted', earnedIls: 0 };
   }
 
@@ -195,53 +202,58 @@ export async function settlePaidOrderLoyalty(
     const resolvedPackageId = item.packageId ?? (item.serviceId ? packageIdForWixService(item.serviceId) : null);
     const pkg = resolvedPackageId ? SIMULATOR_PACKAGES.find((candidate) => candidate.id === resolvedPackageId) : undefined;
     if (pkg) {
-      if (isEligibleLoyaltyPackage(pkg.id)) eligibleFlightItems.push({ item, pkg });
+      if (isEligibleLoyaltyPackage(pkg.id)) {
+        if (item.priceIls > 0 && item.priceIls < pkg.priceIls * item.quantity) return { action: 'ineligible-discounted', earnedIls: 0 };
+        eligibleFlightItems.push({ item, pkg });
+      }
       continue;
     }
 
     const pass = resolveEligiblePlanPass(item.serviceId);
     if (pass) {
+      if (item.priceIls > 0 && item.priceIls < pass.priceIls * item.quantity) return { action: 'ineligible-discounted', earnedIls: 0 };
       eligiblePlanItems.push({ item, pass });
       continue;
     }
 
     const rawId = item.serviceId?.trim();
-    if (rawId && !NON_BOOKING_CATALOG_IDS.has(rawId)) {
-      unresolvedBookingItems.push({ item, candidateBookingId: rawId });
-    }
+    if (rawId && !NON_BOOKING_CATALOG_IDS.has(rawId)) unresolvedBookingItems.push({ item, candidateBookingId: rawId });
   }
 
   if (unresolvedBookingItems.length > 0) {
-    const bookingServiceMap = await resolveBookingServiceIds(
-      unresolvedBookingItems.map((entry) => entry.candidateBookingId)
-    );
+    const bookingServiceMap = await resolveBookingServiceIds(unresolvedBookingItems.map((entry) => entry.candidateBookingId));
+    const claimFieldId = resolveClaimFieldId(options);
+    const bookingClaims: VerifiedPromotionClaim[] = [];
+    for (const { candidateBookingId } of unresolvedBookingItems) {
+      const claim = await extractVerifiedBookingClaim(bookingServiceMap.get(candidateBookingId)?.additionalFields, claimFieldId, options.claimSecret);
+      if (claim) bookingClaims.push(claim);
+    }
+    const bookingLoyalty = bookingClaims.find((claim) => claim.promoKind === 'loyalty');
+    if (bookingLoyalty) return settledHoldResult(bookingLoyalty);
+    if (bookingClaims.length > 0) return { action: 'ineligible-discounted', earnedIls: 0 };
+
     for (const { item, candidateBookingId } of unresolvedBookingItems) {
       const bookingInfo = bookingServiceMap.get(candidateBookingId);
-      if (bookingInfo?.paidWithPlan) {
-        return { action: 'ineligible-discounted', earnedIls: 0 };
-      }
-      const realServiceId = bookingInfo?.serviceId;
-      const resolvedPackageId = realServiceId ? packageIdForWixService(realServiceId) : null;
+      if (bookingInfo?.paidWithPlan) return { action: 'ineligible-discounted', earnedIls: 0 };
+      const resolvedPackageId = bookingInfo?.serviceId ? packageIdForWixService(bookingInfo.serviceId) : null;
       const pkg = resolvedPackageId ? SIMULATOR_PACKAGES.find((candidate) => candidate.id === resolvedPackageId) : undefined;
       if (pkg && isEligibleLoyaltyPackage(pkg.id)) {
+        const lineDiscounted = item.priceIls > 0 && item.priceIls < pkg.priceIls * item.quantity;
+        const bookingDiscounted = bookingInfo?.paidPriceIls !== undefined && bookingInfo.paidPriceIls < pkg.priceIls;
+        if (lineDiscounted || bookingDiscounted) return { action: 'ineligible-discounted', earnedIls: 0 };
         eligibleFlightItems.push({ item, pkg });
       }
     }
   }
 
-  if (eligibleFlightItems.length === 0 && eligiblePlanItems.length === 0) {
-    return { action: 'ineligible-package', earnedIls: 0 };
-  }
+  if (eligibleFlightItems.length === 0 && eligiblePlanItems.length === 0) return { action: 'ineligible-package', earnedIls: 0 };
 
   const now = options.now ?? new Date();
   const [account, history] =
     eligibleFlightItems.length > 0
       ? await Promise.all([
           getOrCreateWixLoyaltyAccountByContactId(contactId, { strict: true, maxPages: 10 }),
-          fetchMember24mRankHistory(contactId, now, {
-            strict: true,
-            ...(event.memberId?.trim() ? { memberId: event.memberId.trim() } : {}),
-          }),
+          fetchMember24mRankHistory(contactId, now, { strict: true, ...(event.memberId?.trim() ? { memberId: event.memberId.trim() } : {}) }),
         ])
       : [await getOrCreateWixLoyaltyAccountByContactId(contactId, { strict: true, maxPages: 10 }), null];
 
@@ -250,9 +262,7 @@ export async function settlePaidOrderLoyalty(
   const earnedIds: string[] = [];
 
   if (eligibleFlightItems.length > 0 && history) {
-    const priorTransactions = account.transactions.filter((tx) => !tx.description.includes(orderTag));
-    const rankState = computeCrewClubRankState(priorTransactions, history, now);
-
+    const rankState = computeCrewClubRankState(account.transactions.filter((tx) => !tx.description.includes(orderTag)), history, now);
     for (const { item, pkg } of eligibleFlightItems) {
       const perFlightEarn = calculateFlightCreditsEarn({
         packageId: pkg.id,
@@ -269,28 +279,18 @@ export async function settlePaidOrderLoyalty(
   }
 
   for (const { item, pass } of eligiblePlanItems) {
-    const perPlanEarn = calculatePlanOrderCreditsEarn({
-      paidAmountIls: pass.priceIls,
-      hasAnyDiscountApplied: false,
-    });
+    const perPlanEarn = calculatePlanOrderCreditsEarn({ paidAmountIls: pass.priceIls, hasAnyDiscountApplied: false });
     if (perPlanEarn > 0) {
       earnedIls += perPlanEarn * item.quantity;
       earnedIds.push(pass.id);
     }
   }
 
-  if (earnedIls <= 0) {
-    return { action: 'zero-earn', earnedIls: 0 };
-  }
+  if (earnedIls <= 0) return { action: 'zero-earn', earnedIls: 0 };
 
   const summary = [...new Set(earnedIds)].join(', ');
   const earnLabel =
-    eligibleFlightItems.length > 0 && eligiblePlanItems.length > 0
-      ? 'Crew Club earn'
-      : eligiblePlanItems.length > 0
-        ? 'Crew Club plan earn'
-        : 'Crew Club flight earn';
-
+    eligibleFlightItems.length > 0 && eligiblePlanItems.length > 0 ? 'Crew Club earn' : eligiblePlanItems.length > 0 ? 'Crew Club plan earn' : 'Crew Club flight earn';
   const adjusted = await adjustWixLoyaltyPoints({
     accountId: account.accountId,
     amount: earnedIls,
@@ -298,32 +298,31 @@ export async function settlePaidOrderLoyalty(
     idempotencyKey: `earn:${event.orderId}`,
     mode: 'earn',
   });
-
-  return {
-    action: 'earned',
-    earnedIls,
-    newBalanceIls: adjusted.newBalanceIls,
-    accountId: account.accountId,
-  };
+  return { action: 'earned', earnedIls, newBalanceIls: adjusted.newBalanceIls, accountId: account.accountId };
 }
 
-/**
- * Reverses loyalty ledger effects when an order is canceled or refunded:
- * - Restores spent fixed-shekel loyalty credits (`idempotencyKey: restore:<orderId>`),
- *   tagging `[hold-release:<holdId>]` so hold reconciliation never double-refunds them.
- * - Revokes previously earned credits up to current balance (`idempotencyKey: revoke:<orderId>`).
- */
-export async function reverseOrderLoyalty(
-  event: WixOrderWebhookEvent,
-  options: LoyaltySettlementOptions = {}
-): Promise<LoyaltyReverseSettlementResult> {
+/** Reverses loyalty ledger effects on order cancel/refund (restores spent holds, revokes earned credits up to balance). */
+export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: LoyaltySettlementOptions = {}): Promise<LoyaltyReverseSettlementResult> {
   const contactId = event.contactId?.trim();
   if (!contactId) return { action: 'ignored-no-contact', restoredIls: 0, revokedIls: 0 };
 
   const account = await getWixLoyaltyAccountByContactId(contactId, { strict: true, maxPages: 10 });
   if (!account) return { action: 'ignored-no-account', restoredIls: 0, revokedIls: 0 };
 
+  let currentRevision = await ensureWixLoyaltyAccountRevision(account.accountId, account.revision);
   const verifiedClaims = await extractVerifiedLineItemClaims(event, options.claimSecret);
+  if (verifiedClaims.length === 0 && hasUsableClaimSecret(options.claimSecret)) {
+    const candidateIds = candidateBookingIdsFromLineItems(event.lineItems);
+    if (candidateIds.length > 0) {
+      const bookingMap = await resolveBookingServiceIds(candidateIds);
+      const claimFieldId = resolveClaimFieldId(options);
+      for (const info of bookingMap.values()) {
+        const claim = await extractVerifiedBookingClaim(info.additionalFields, claimFieldId, options.claimSecret);
+        if (claim) verifiedClaims.push(claim);
+      }
+    }
+  }
+
   const resolvedHoldIds = extractResolvedHoldIds(account.transactions);
   const loyaltyClaims = verifiedClaims.filter(
     (claim) => claim.promoKind === 'loyalty' && (!claim.holdId || !resolvedHoldIds.has(claim.holdId.trim()))
@@ -332,10 +331,7 @@ export async function reverseOrderLoyalty(
     .filter((claim) => (claim.discountIls ?? 0) > 0)
     .reduce((sum, claim) => {
       if (claim.holdId) {
-        const holdTag = `[hold:${claim.holdId}]`;
-        const holdTx = account.transactions.find(
-          (tx) => tx.amountIls < 0 && tx.description.includes(holdTag)
-        );
+        const holdTx = account.transactions.find((tx) => tx.amountIls < 0 && tx.description.includes(`[hold:${claim.holdId}]`));
         if (holdTx) return sum + Math.abs(holdTx.amountIls);
       }
       if (claim.upgradeId) {
@@ -344,55 +340,33 @@ export async function reverseOrderLoyalty(
       }
       return sum + pointsRequiredForDirectRedeemIls(claim.discountIls ?? 0);
     }, 0);
-  const loyaltyHoldIds = [
-    ...new Set(loyaltyClaims.map((claim) => claim.holdId?.trim()).filter((id): id is string => Boolean(id))),
-  ];
+  const loyaltyHoldIds = [...new Set(loyaltyClaims.map((claim) => claim.holdId?.trim()).filter((id): id is string => Boolean(id)))];
 
   let currentBalance = account.balanceIls;
-  let currentRevision = account.revision;
   let restoredIls = 0;
   let revokedIls = 0;
 
   const restoreTag = `[restore:${event.orderId}]`;
-  const alreadyRestored = account.transactions.some((tx) => tx.description.includes(restoreTag));
-  if (spendToRestore > 0 && !alreadyRestored) {
+  if (spendToRestore > 0 && !account.transactions.some((tx) => tx.description.includes(restoreTag))) {
     const holdReleaseTags = loyaltyHoldIds.map((holdId) => `[hold-release:${holdId}]`).join(' ');
-    const restoreTags = holdReleaseTags ? `${restoreTag} ${holdReleaseTags}` : restoreTag;
-    const restored = await adjustWixLoyaltyPoints({
-      accountId: account.accountId,
-      amount: spendToRestore,
-      description: formatTaggedLoyaltyDescription('Crew Club order reversal restore', restoreTags),
-      idempotencyKey: `restore:${event.orderId}`,
-      ...(currentRevision !== undefined ? { revision: currentRevision } : {}),
-    });
+    const restored = await adjustPointsOrSkip409({ accountId: account.accountId, amount: spendToRestore, description: formatTaggedLoyaltyDescription('Crew Club order reversal restore', holdReleaseTags ? `${restoreTag} ${holdReleaseTags}` : restoreTag), idempotencyKey: `restore:${event.orderId}`, revision: currentRevision });
+    if (!restored) return { action: 'reversed', restoredIls, revokedIls, newBalanceIls: currentBalance };
     restoredIls = spendToRestore;
     currentBalance = restored.newBalanceIls;
     if (restored.revision !== undefined) currentRevision = restored.revision;
   }
 
-  const orderTag = `[order:${event.orderId}]`;
   const revokeTag = `[revoke:${event.orderId}]`;
-  const alreadyRevoked = account.transactions.some((tx) => tx.description.includes(revokeTag));
-  const earnedTx = account.transactions.find((tx) => tx.amountIls > 0 && tx.description.includes(orderTag));
-  if (earnedTx && !alreadyRevoked && currentBalance > 0) {
+  const earnedTx = account.transactions.find((tx) => tx.amountIls > 0 && tx.description.includes(`[order:${event.orderId}]`));
+  if (earnedTx && !account.transactions.some((tx) => tx.description.includes(revokeTag)) && currentBalance > 0) {
     const revokeAmount = Math.min(earnedTx.amountIls, currentBalance);
     if (revokeAmount > 0) {
-      const revoked = await adjustWixLoyaltyPoints({
-        accountId: account.accountId,
-        amount: -revokeAmount,
-        description: formatTaggedLoyaltyDescription('Crew Club order reversal revoke', revokeTag),
-        idempotencyKey: `revoke:${event.orderId}`,
-        ...(currentRevision !== undefined ? { revision: currentRevision } : {}),
-      });
+      const revoked = await adjustPointsOrSkip409({ accountId: account.accountId, amount: -revokeAmount, description: formatTaggedLoyaltyDescription('Crew Club order reversal revoke', revokeTag), idempotencyKey: `revoke:${event.orderId}`, revision: currentRevision });
+      if (!revoked) return { action: 'reversed', restoredIls, revokedIls, newBalanceIls: currentBalance };
       revokedIls = revokeAmount;
       currentBalance = revoked.newBalanceIls;
     }
   }
 
-  return {
-    action: 'reversed',
-    restoredIls,
-    revokedIls,
-    newBalanceIls: currentBalance,
-  };
+  return { action: 'reversed', restoredIls, revokedIls, newBalanceIls: currentBalance };
 }

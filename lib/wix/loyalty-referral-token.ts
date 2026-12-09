@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { decodeBase64Url, encodeBase64Url } from './birthday-pricing-claim';
 
 export const WINGMAN_REFERRAL_CODE_PREFIX = 'CREW-REF-';
 const MINIMUM_SECRET_BYTES = 32;
@@ -28,23 +29,6 @@ function copyToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const result = new ArrayBuffer(bytes.byteLength);
   new Uint8Array(result).set(bytes);
   return result;
-}
-
-function encodeBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-}
-
-function decodeBase64Url(value: string): Uint8Array | null {
-  if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
-  try {
-    const padded = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (value.length % 4)) % 4);
-    const binary = atob(padded);
-    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-  } catch {
-    return null;
-  }
 }
 
 async function importHmacKey(secret: string): Promise<CryptoKey | null> {

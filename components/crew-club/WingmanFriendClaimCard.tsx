@@ -8,8 +8,11 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import { getGuestBenefitsCopy } from '@/lib/loyalty/guest-benefits-copy';
-import { getCrewClubPhase2Copy, type CrewClubReferralClaimCopy } from '@/lib/loyalty/phase2-copy';
+import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
+import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
+import type { CrewClubReferralClaimCopy } from '@/lib/loyalty/phase2-copy/types';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { BidiText } from './BidiText';
 
@@ -33,16 +36,20 @@ interface ClaimedReferralCode {
 }
 
 const INPUT_CLASS =
-  'w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500';
+  'w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500';
 
 export function WingmanFriendClaimCard() {
   const searchParams = useSearchParams();
+  const referralCode = searchParams.get('ref')?.trim() ?? '';
+  if (!referralCode) return null;
+  return <WingmanFriendClaimCardContent referralCode={referralCode} />;
+}
+
+function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string }) {
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = getCrewClubPhase2Copy(language).referralClaim;
+  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).referralClaim;
   const guestBenefitsCopy = getGuestBenefitsCopy(language);
-
-  const referralCode = searchParams.get('ref')?.trim() ?? '';
 
   const [friendEmail, setFriendEmail] = useState('');
   const [friendPhone, setFriendPhone] = useState('');
@@ -51,8 +58,6 @@ export function WingmanFriendClaimCard() {
   const [isExistingCustomerError, setIsExistingCustomerError] = useState(false);
   const [claimed, setClaimed] = useState<ClaimedReferralCode | null>(null);
   const [copied, setCopied] = useState(false);
-
-  if (!referralCode) return null;
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();

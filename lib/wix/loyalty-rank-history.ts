@@ -23,6 +23,8 @@ const QUALIFYING_PLAN_STATUSES = new Set(['ACTIVE', 'ENDED']);
 
 const FLIGHT_EARN_TAG_RE = /\[order:[^\]]+\]|crew club (?:flight )?earn/i;
 const PLAN_PURCHASE_EARN_RE = /flight track|plan earn/i;
+const ORDER_TAG_RE = /\[order:([^\]]+)\]/i;
+const REVOKE_TAG_RE = /\[revoke:([^\]]+)\]/gi;
 
 export interface FetchMemberRankHistoryOptions {
   strict?: boolean;
@@ -64,12 +66,8 @@ const bookingEntrySchema = z
           .object({
             state: z.string().optional(),
             planOrderId: z.string().optional(),
-            balance: z
-              .object({
-                finalPrice: z.object({ amount: numericLike.optional() }).loose().optional(),
-              })
-              .loose()
-              .optional(),
+            wixPayDetails: z.object({ orderId: z.string().optional(), orderAmount: moneyField.optional() }).loose().optional(),
+            balance: z.object({ finalPrice: z.object({ amount: numericLike.optional() }).loose().optional() }).loose().optional(),
           })
           .loose()
           .optional(),
@@ -130,15 +128,36 @@ function inferSessionsFromName(planName: string | undefined): 5 | 10 | null {
   return null;
 }
 
-function isPaidWithPricingPlan(booking: NonNullable<z.infer<typeof bookingEntrySchema>['booking']>): boolean {
-  if (booking.bookedEntity?.planOrderId?.trim() || booking.paymentDetails?.planOrderId?.trim()) return true;
-  if (booking.paymentDetails?.state?.trim().toUpperCase() === 'PAID_WITH_PLAN') return true;
-  const finalAmount = booking.paymentDetails?.balance?.finalPrice?.amount;
-  if (finalAmount !== undefined) {
-    const num = typeof finalAmount === 'number' ? finalAmount : Number(String(finalAmount).trim());
-    if (Number.isFinite(num) && num === 0) return true;
-  }
-  return false;
+export interface PlanPaymentBookingShape {
+  bookedEntity?: { planOrderId?: string };
+  paymentDetails?: {
+    state?: string;
+    planOrderId?: string;
+    wixPayDetails?: { orderId?: string; orderAmount?: number | string | { amount?: number | string } };
+    balance?: { finalPrice?: { amount?: number | string } };
+  };
+}
+
+/** Identifies bookings covered by a Wix Pricing Plan / Flight Track session unless wixPayDetails shows nonzero cash paid. */
+export function isBookingPaidWithPlan(booking: PlanPaymentBookingShape): boolean {
+  const finalAmountRaw = booking.paymentDetails?.balance?.finalPrice?.amount;
+  const finalAmount =
+    finalAmountRaw !== undefined
+      ? typeof finalAmountRaw === 'number'
+        ? finalAmountRaw
+        : Number(String(finalAmountRaw).trim())
+      : NaN;
+  const hasPositiveWixPay =
+    Boolean(booking.paymentDetails?.wixPayDetails?.orderId?.trim()) &&
+    ((parsePositiveIls(booking.paymentDetails?.wixPayDetails?.orderAmount) ?? 0) > 0 ||
+      (Number.isFinite(finalAmount) && finalAmount > 0));
+  const hasPlanMarker = Boolean(
+    booking.bookedEntity?.planOrderId?.trim() ||
+      booking.paymentDetails?.planOrderId?.trim() ||
+      booking.paymentDetails?.state?.trim().toUpperCase() === 'PAID_WITH_PLAN'
+  );
+  if (hasPlanMarker) return !hasPositiveWixPay;
+  return Number.isFinite(finalAmount) && finalAmount === 0;
 }
 
 async function fetchCompletedBookings24m(
@@ -177,7 +196,7 @@ async function fetchCompletedBookings24m(
       if (!pkg || !isEligibleLoyaltyPackage(pkg.id)) continue;
 
       qualifyingFlights24m += 1;
-      if (!isPaidWithPricingPlan(b)) {
+      if (!isBookingPaidWithPlan(b)) {
         qualifyingSpendIls24m += pkg.priceIls;
       }
     }
@@ -289,12 +308,24 @@ export function computeCrewClubRankState(
   const cutoffMs = cutoff.getTime();
   const nowMs = now.getTime();
 
+  const revokedOrderIds = new Set<string>();
+  for (const tx of transactions) {
+    const desc = tx.description ?? '';
+    if (!desc) continue;
+    for (const match of desc.matchAll(REVOKE_TAG_RE)) {
+      const orderId = match[1]?.trim();
+      if (orderId) revokedOrderIds.add(orderId);
+    }
+  }
+
   let txEarnCount24m = 0;
   let lastEarnMs: number | null = null;
   for (const tx of transactions) {
     if (tx.type !== 'EARN' || tx.amountIls <= 0) continue;
     const desc = tx.description ?? '';
     if (!FLIGHT_EARN_TAG_RE.test(desc) || PLAN_PURCHASE_EARN_RE.test(desc)) continue;
+    const orderMatch = ORDER_TAG_RE.exec(desc);
+    if (orderMatch?.[1] && revokedOrderIds.has(orderMatch[1].trim())) continue;
     const createdMs = Date.parse(tx.createdAt);
     if (!Number.isFinite(createdMs) || createdMs > nowMs) continue;
     if (createdMs >= cutoffMs) txEarnCount24m += 1;

@@ -8,7 +8,9 @@ import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
+import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 
 /**
  * Post-booking Crew Club invitation shown only to signed-out guests on `/book/success`.
@@ -16,12 +18,14 @@ import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
  */
 export function GuestCrewClubPrompt() {
   const { user, isLoading } = useAuth();
+  if (isLoading || user) return null;
+  return <GuestCrewClubPromptCard />;
+}
+
+function GuestCrewClubPromptCard() {
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-
-  if (isLoading || user) return null;
-
-  const copy = getCrewClubMemberCopy(language).success;
+  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_MEMBER_COPY_EN, loadCrewClubMemberCopy).success;
 
   return (
     <section

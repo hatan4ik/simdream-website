@@ -299,22 +299,40 @@ export async function POST(request: Request) {
       { headers: PRIVATE_NO_STORE }
     );
   } catch (error) {
+    const rollbackBase = {
+      accountId: account.accountId,
+      amount: pointsToHold,
+      description: formatTaggedLoyaltyDescription(
+        `Crew Club hold rollback (${packageId} ${flightDate})`,
+        `[hold-release:${holdId}]`
+      ),
+      idempotencyKey: `loyalty-claim-rollback:${authenticated.id}:${holdId}`,
+    };
     try {
       await adjustWixLoyaltyPoints({
-        accountId: account.accountId,
-        amount: pointsToHold,
-        description: formatTaggedLoyaltyDescription(
-          `Crew Club hold rollback (${packageId} ${flightDate})`,
-          `[hold-release:${holdId}]`
-        ),
-        idempotencyKey: `loyalty-claim-rollback:${authenticated.id}:${holdId}`,
+        ...rollbackBase,
         ...(adjusted.revision !== undefined ? { revision: adjusted.revision } : {}),
       });
     } catch (rollbackError) {
-      console.error(
-        'Crew Club claim hold rollback failed',
-        rollbackError instanceof Error ? rollbackError.name : 'unknown'
-      );
+      if (
+        adjusted.revision !== undefined &&
+        rollbackError instanceof WixLoyaltyUpstreamError &&
+        rollbackError.status === 409
+      ) {
+        try {
+          await adjustWixLoyaltyPoints(rollbackBase);
+        } catch (retryError) {
+          console.error(
+            'Crew Club claim hold rollback failed',
+            retryError instanceof Error ? retryError.name : 'unknown'
+          );
+        }
+      } else {
+        console.error(
+          'Crew Club claim hold rollback failed',
+          rollbackError instanceof Error ? rollbackError.name : 'unknown'
+        );
+      }
     }
     console.error('Crew Club claim minting failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json(

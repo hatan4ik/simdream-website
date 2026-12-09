@@ -2,16 +2,14 @@ import 'server-only';
 
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
-import { parseWixTierRankName } from '@/lib/loyalty/loyalty-rules';
-import { computeCrewClubRankState, getWixLoyaltyAccountByContactId } from './loyalty';
+import { parseWixTierRankName, resolveWixPointsTierRank } from '@/lib/loyalty/loyalty-rules';
 import { listMemberWixLoyaltyCoupons } from './loyalty-coupon-convert';
-import { fetchMember24mRankHistory } from './loyalty-rank-history';
 import { phoneDigitVariants } from './loyalty-referral-wix';
 import { fetchManagedWixApi } from './managed-app-auth';
 
 const WIX_CONTACTS_QUERY_URL = 'https://www.wixapis.com/contacts/v4/contacts/query';
-const CONTACTS_QUERY_LIMIT = 5;
-const MAX_MATCHED_CONTACTS = 3;
+const WIX_LOYALTY_ACCOUNTS_QUERY_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query';
+const CONTACTS_QUERY_LIMIT = 1;
 
 export type GuestBenefitKind = 'points' | 'vouchers' | 'rank_perks';
 
@@ -23,6 +21,7 @@ export interface GuestBenefitsCheckResult {
 const BENEFIT_KIND_ORDER: readonly GuestBenefitKind[] = ['points', 'vouchers', 'rank_perks'];
 const EMPTY_RESULT: GuestBenefitsCheckResult = { hasBenefits: false, benefitKinds: [] };
 
+const numericLike = z.union([z.number(), z.string()]);
 const contactsQueryResponseSchema = z
   .object({
     contacts: z
@@ -37,6 +36,34 @@ const contactsQueryResponseSchema = z
       .default([]),
   })
   .loose();
+
+const guestLoyaltyAccountSchema = z
+  .object({
+    id: z.string().min(1),
+    tierName: z.string().optional(),
+    tier: z.object({ name: z.string().optional() }).loose().optional(),
+    points: z
+      .object({
+        balance: numericLike.optional(),
+        earned: numericLike.optional(),
+        totalEarned: numericLike.optional(),
+      })
+      .loose()
+      .optional(),
+  })
+  .loose();
+
+const guestLoyaltyAccountsResponseSchema = z
+  .object({
+    loyaltyAccounts: z.array(guestLoyaltyAccountSchema).optional(),
+    accounts: z.array(guestLoyaltyAccountSchema).optional(),
+  })
+  .loose();
+
+function parseNonNegativeInt(value: number | string | undefined): number {
+  const numeric = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN;
+  return Number.isFinite(numeric) ? Math.max(0, Math.round(numeric)) : 0;
+}
 
 function buildPhoneQueryCandidates(rawPhone: string | undefined): string[] {
   const trimmed = rawPhone?.trim() ?? '';
@@ -58,113 +85,100 @@ function buildPhoneQueryCandidates(rawPhone: string | undefined): string[] {
   return [...candidates];
 }
 
-async function queryContactIds(filter: Record<string, unknown>): Promise<string[]> {
+async function queryFirstContactId(filter: Record<string, unknown>): Promise<string | null> {
   try {
     const response = await fetchManagedWixApi(WIX_CONTACTS_QUERY_URL, {
       method: 'POST',
       body: { query: { filter, paging: { limit: CONTACTS_QUERY_LIMIT } } },
       readOnly: true,
     });
-    if (!response.ok) return [];
+    if (!response.ok) return null;
     const parsed = contactsQueryResponseSchema.parse(await response.json());
-    const ids: string[] = [];
     for (const contact of parsed.contacts) {
       const id = (contact.id ?? contact._id ?? '').trim();
-      if (id) ids.push(id);
+      if (id) return id;
     }
-    return ids;
+    return null;
   } catch {
-    return [];
+    return null;
   }
 }
 
-async function resolveMatchedContactIds(email: string | undefined, phone: string | undefined): Promise<string[]> {
+async function resolvePrimaryContactId(email: string | undefined, phone: string | undefined): Promise<string | null> {
   const normalizedEmail = email?.trim() ? normalizeMemberEmail(email) : '';
+  if (normalizedEmail) {
+    const emailMatch = await queryFirstContactId({ 'info.emails.email': { $eq: normalizedEmail } });
+    if (emailMatch) return emailMatch;
+  }
   const phoneCandidates = buildPhoneQueryCandidates(phone);
   const e164Phones = phoneCandidates.filter((candidate) => candidate.startsWith('+'));
-
-  const queries: Array<Promise<string[]>> = [];
-  if (normalizedEmail) {
-    queries.push(queryContactIds({ 'info.emails.email': { $eq: normalizedEmail } }));
-  }
   if (e164Phones.length > 0) {
     const phoneFilter =
       e164Phones.length === 1
         ? { 'info.phones.e164Phone': { $eq: e164Phones[0] } }
         : { 'info.phones.e164Phone': { $in: e164Phones } };
-    queries.push(queryContactIds(phoneFilter));
-  } else if (phoneCandidates.length > 0) {
+    return queryFirstContactId(phoneFilter);
+  }
+  if (phoneCandidates.length > 0) {
     const phoneFilter =
       phoneCandidates.length === 1
         ? { 'info.phones.phone': { $eq: phoneCandidates[0] } }
         : { 'info.phones.phone': { $in: phoneCandidates } };
-    queries.push(queryContactIds(phoneFilter));
+    return queryFirstContactId(phoneFilter);
   }
+  return null;
+}
 
-  if (queries.length === 0) return [];
-  const results = await Promise.all(queries);
-  const uniqueIds = new Set<string>();
-  for (const batch of results) {
-    for (const id of batch) {
-      uniqueIds.add(id);
-      if (uniqueIds.size >= MAX_MATCHED_CONTACTS) break;
-    }
-    if (uniqueIds.size >= MAX_MATCHED_CONTACTS) break;
+async function fetchGuestLoyaltyAccount(contactId: string) {
+  try {
+    const response = await fetchManagedWixApi(WIX_LOYALTY_ACCOUNTS_QUERY_URL, {
+      method: 'POST',
+      body: { query: { filter: { contactId: { $eq: contactId } }, paging: { limit: 1 } } },
+      readOnly: true,
+    });
+    if (!response.ok) return null;
+    const parsed = guestLoyaltyAccountsResponseSchema.parse(await response.json());
+    return (parsed.loyaltyAccounts ?? parsed.accounts ?? [])[0] ?? null;
+  } catch {
+    return null;
   }
-  return [...uniqueIds];
 }
 
 /**
  * Privacy-preserving anonymous benefit check for guest checkout:
- * detects whether an email or phone matches a Wix Contact with Crew Club Flight Points,
+ * detects whether an email or phone matches a primary Wix Contact with Crew Club Flight Points,
  * active loyalty vouchers, or non-Cadet rank perks — returning booleans/kinds ONLY
- * (never contactId, names, exact balances, or voucher codes). Always fails soft.
+ * (never contactId, names, exact balances, or voucher codes). Bounded to <= 3 upstream reads
+ * (contact + loyalty account + coupons; zero Pricing Plans / Bookings fan-out). Always fails soft.
  */
 export async function checkGuestLoyaltyBenefits(
   input: { email?: string; phone?: string },
-  now: Date = new Date()
+  _now: Date = new Date()
 ): Promise<GuestBenefitsCheckResult> {
+  void _now;
   try {
-    const contactIds = await resolveMatchedContactIds(input.email, input.phone);
-    if (contactIds.length === 0) return EMPTY_RESULT;
+    const contactId = await resolvePrimaryContactId(input.email, input.phone);
+    if (!contactId) return EMPTY_RESULT;
+
+    const account = await fetchGuestLoyaltyAccount(contactId);
+    if (!account) return EMPTY_RESULT;
 
     const detected = new Set<GuestBenefitKind>();
-    for (const contactId of contactIds) {
-      const account = await getWixLoyaltyAccountByContactId(contactId, { maxPages: 1 }).catch(() => null);
-      if (account && account.balanceIls > 0) {
-        detected.add('points');
-      }
+    const balanceIls = parseNonNegativeInt(account.points?.balance);
+    if (balanceIls > 0) {
+      detected.add('points');
+    }
 
-      if (account?.accountId && !detected.has('vouchers')) {
-        const coupons = await listMemberWixLoyaltyCoupons({ accountId: account.accountId }).catch(() => []);
-        if (coupons.some((coupon) => coupon.status === 'ACTIVE')) {
-          detected.add('vouchers');
-        }
-      }
+    const totalEarnedIls = parseNonNegativeInt(account.points?.earned ?? account.points?.totalEarned);
+    const tierName = (account.tier?.name ?? account.tierName ?? '').trim();
+    const wixTierRank = parseWixTierRankName(tierName);
+    if ((wixTierRank !== null && wixTierRank !== 'cadet') || resolveWixPointsTierRank(totalEarnedIls) !== 'cadet') {
+      detected.add('rank_perks');
+    }
 
-      if (!detected.has('rank_perks')) {
-        const wixTierRank = parseWixTierRankName(account?.tierName);
-        if (wixTierRank && wixTierRank !== 'cadet') {
-          detected.add('rank_perks');
-        } else {
-          const quickRank = computeCrewClubRankState(
-            account?.transactions ?? [],
-            { qualifyingFlights24m: 0, qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false },
-            now
-          );
-          if (quickRank.rank.id !== 'cadet') {
-            detected.add('rank_perks');
-          } else {
-            const history = await fetchMember24mRankHistory(contactId, now);
-            const fullRank = computeCrewClubRankState(account?.transactions ?? [], history, now);
-            if (fullRank.rank.id !== 'cadet') {
-              detected.add('rank_perks');
-            }
-          }
-        }
-      }
-
-      if (detected.size === BENEFIT_KIND_ORDER.length) break;
+    const coupons = await listMemberWixLoyaltyCoupons({ accountId: account.id }).catch(() => []);
+    if (coupons.some((coupon) => coupon.status === 'ACTIVE')) {
+      detected.add('vouchers');
     }
 
     const benefitKinds = BENEFIT_KIND_ORDER.filter((kind) => detected.has(kind));

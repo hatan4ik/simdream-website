@@ -223,10 +223,10 @@ function claimMatchesBooking(
 }
 
 /**
- * Evaluates a Wix booking against any supported promotion claim (`birthday`, `loyalty`, `prepaid`).
- * A claim that carries `identityKeys` is bound to that contact: the booking keeps the standard
- * registry price when its `contactDetails` are missing or match none of the keys. A loyalty or
- * birthday claim on an ineligible package keeps the standard price too.
+ * Evaluates a Wix booking against a supported promotion claim (`birthday` or fixed-shekel `loyalty`).
+ * Every promotion claim must carry `identityKeys` bound to the booking's contact: the booking keeps
+ * the standard registry price when `contactDetails` are missing or match none of the keys, or when
+ * the package is ineligible.
  */
 export async function calculateWixBookingPrice(
   booking: WixPricingProviderBooking,
@@ -264,62 +264,35 @@ export async function calculateWixBookingPrice(
     return { ok: false, code: 'invalid-birthday-claim' };
   }
 
-  // Birthday claims must always carry identity keys bound to the booking's contact
-  // (legacy unbound birthday claims are no longer discounted); any bound promotion
-  // claim is verified against `contactDetails` as well.
-  const requiresIdentity =
-    claim.promoKind === 'birthday' ||
-    claim.discountIls !== undefined ||
-    Boolean(claim.identityKeys && claim.identityKeys.length > 0);
-  if (requiresIdentity) {
-    const identityKeys = claim.identityKeys;
-    const contactDetails = booking.contactDetails;
-    const matched =
-      identityKeys && identityKeys.length > 0 && contactDetails
-        ? options.verifyIdentity
-          ? await options.verifyIdentity(contactDetails, identityKeys)
-          : await contactMatchesIdentityKeys(contactDetails, identityKeys, config.claimSecret)
-        : false;
-    if (!matched) return standardPriceDecision(basePriceIls, claim.promoKind);
-  }
-
-  if (claim.promoKind === 'prepaid') return standardPriceDecision(basePriceIls, 'prepaid');
+  // Every birthday and loyalty claim must carry identity keys bound to the booking's contact
+  // (legacy unbound claims are never discounted).
+  const identityKeys = claim.identityKeys;
+  const contactDetails = booking.contactDetails;
+  const matched =
+    identityKeys && identityKeys.length > 0 && contactDetails
+      ? options.verifyIdentity
+        ? await options.verifyIdentity(contactDetails, identityKeys)
+        : await contactMatchesIdentityKeys(contactDetails, identityKeys, config.claimSecret)
+      : false;
+  if (!matched) return standardPriceDecision(basePriceIls, claim.promoKind);
 
   if (claim.promoKind === 'loyalty') {
-    if (claim.discountIls !== undefined) {
-      if (!isEligibleLoyaltyPackage(packageId)) return standardPriceDecision(basePriceIls, 'loyalty');
-      const isOffPeak = isCrewClubOffPeakDeparture(departure.flightDate, departure.startTime);
-      if (claim.upgradeId) {
-        const spec = OFFPEAK_UPGRADES.find((item) => item.id === claim.upgradeId);
-        if (
-          !spec ||
-          !packageAllowsAddons(pkg) ||
-          (spec.offPeakOnly && !isOffPeak) ||
-          (claim.upgradeId === 'offpeak_plus_30m' && packageId !== 'pkg-ultimate-90') ||
-          !bookingHasRequiredUpgradeAddOn(booking, claim.upgradeId)
-        ) {
-          return standardPriceDecision(basePriceIls, 'loyalty');
-        }
-        const appliedIls = Math.min(claim.discountIls, spec.retailValueMinIls, basePriceIls);
-        return {
-          ok: true,
-          calculatedPrice: Math.max(0, basePriceIls - appliedIls),
-          birthdayApplied: false,
-          discountApplied: true,
-          discountPercent: 0,
-          discountIls: appliedIls,
-          promoKind: 'loyalty',
-        };
+    if (claim.discountIls === undefined || !isEligibleLoyaltyPackage(packageId)) {
+      return standardPriceDecision(basePriceIls, 'loyalty');
+    }
+    const isOffPeak = isCrewClubOffPeakDeparture(departure.flightDate, departure.startTime);
+    if (claim.upgradeId) {
+      const spec = OFFPEAK_UPGRADES.find((item) => item.id === claim.upgradeId);
+      if (
+        !spec ||
+        !packageAllowsAddons(pkg) ||
+        (spec.offPeakOnly && !isOffPeak) ||
+        (claim.upgradeId === 'offpeak_plus_30m' && packageId !== 'pkg-ultimate-90') ||
+        !bookingHasRequiredUpgradeAddOn(booking, claim.upgradeId)
+      ) {
+        return standardPriceDecision(basePriceIls, 'loyalty');
       }
-      const maxAllowed = calculateMaxRedeemableIls({
-        subtotalIls: basePriceIls,
-        availableBalanceIls: pointsRequiredForDirectRedeemIls(claim.discountIls),
-        isOffPeak,
-        packageId,
-        hasOtherOfferApplied: false,
-      });
-      if (maxAllowed < REDEEM_MIN_ILS) return standardPriceDecision(basePriceIls, 'loyalty');
-      const appliedIls = Math.min(claim.discountIls, maxAllowed);
+      const appliedIls = Math.min(claim.discountIls, spec.retailValueMinIls, basePriceIls);
       return {
         ok: true,
         calculatedPrice: Math.max(0, basePriceIls - appliedIls),
@@ -330,14 +303,22 @@ export async function calculateWixBookingPrice(
         promoKind: 'loyalty',
       };
     }
-    if (!isBirthdayDiscountApplicablePackage(packageId)) return standardPriceDecision(basePriceIls, 'loyalty');
-    const price = applyBirthdayDiscount(basePriceIls, claim.discountPercent);
+    const maxAllowed = calculateMaxRedeemableIls({
+      subtotalIls: basePriceIls,
+      availableBalanceIls: pointsRequiredForDirectRedeemIls(claim.discountIls),
+      isOffPeak,
+      packageId,
+      hasOtherOfferApplied: false,
+    });
+    if (maxAllowed < REDEEM_MIN_ILS) return standardPriceDecision(basePriceIls, 'loyalty');
+    const appliedIls = Math.min(claim.discountIls, maxAllowed);
     return {
       ok: true,
-      calculatedPrice: price.totalIls,
+      calculatedPrice: Math.max(0, basePriceIls - appliedIls),
       birthdayApplied: false,
       discountApplied: true,
-      discountPercent: claim.discountPercent,
+      discountPercent: 0,
+      discountIls: appliedIls,
       promoKind: 'loyalty',
     };
   }

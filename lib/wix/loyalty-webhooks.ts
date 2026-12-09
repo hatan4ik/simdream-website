@@ -1,6 +1,8 @@
 import 'server-only';
 
-import { importSPKI, jwtVerify, type JWTPayload } from 'jose';
+import { jwtVerify, type JWTPayload } from 'jose';
+import { extractLineItemClaimToken } from './birthday-coupon-validation';
+import { importCachedWixSpkiKey } from './birthday-pricing-provider-auth';
 import { packageIdForWixService } from './catalog';
 import type { WixLoyaltyWebhookConfig } from './loyalty-config';
 
@@ -80,39 +82,6 @@ function isCurrentJwt(payload: JWTPayload, now: Date): boolean {
   );
 }
 
-function findFieldToken(collection: unknown, fieldId: string): string | undefined {
-  if (Array.isArray(collection)) {
-    for (const entry of collection) {
-      if (isRecord(entry) && (entry.id ?? entry._id ?? entry.fieldId ?? entry.key) === fieldId) {
-        const val = nonEmpty(entry.value);
-        if (val) return val;
-      }
-    }
-    return undefined;
-  }
-  if (!isRecord(collection)) return undefined;
-  const direct = collection[fieldId];
-  return nonEmpty(direct) ?? (isRecord(direct) ? nonEmpty(direct.value) : undefined);
-}
-
-function extractClaimToken(item: Record<string, unknown>, fieldId: string | undefined): string | undefined {
-  if (!fieldId) return undefined;
-  const top =
-    findFieldToken(item.additionalFields, fieldId) ??
-    findFieldToken(item.bookingAdditionalFields, fieldId) ??
-    findFieldToken(item.customFields, fieldId);
-  if (top) return top;
-  const opts = isRecord(item.catalogReference) && isRecord(item.catalogReference.options) ? item.catalogReference.options : null;
-  if (!opts) return undefined;
-  return (
-    findFieldToken(opts.customFields, fieldId) ??
-    findFieldToken(opts.additionalFields, fieldId) ??
-    findFieldToken(opts.bookingAdditionalFields, fieldId) ??
-    findFieldToken(opts, fieldId) ??
-    (isRecord(opts.booking) ? findFieldToken(opts.booking.additionalFields, fieldId) : undefined)
-  );
-}
-
 function resolveEventType(hints: unknown[], order: Record<string, unknown>): WixOrderWebhookEventType {
   for (const hint of hints) {
     const text = nonEmpty(hint)?.toLowerCase();
@@ -176,7 +145,7 @@ export async function verifyWixLoyaltyWebhookEvent(
   if (!trimmed) return null;
 
   try {
-    const publicKey = await importSPKI(config.publicKey, 'RS256');
+    const publicKey = await importCachedWixSpkiKey(config.publicKey);
     const { payload } = await jwtVerify(trimmed, publicKey, {
       algorithms: ['RS256'],
       audience: config.appId,
@@ -216,7 +185,7 @@ export async function verifyWixLoyaltyWebhookEvent(
       const rawQty = Number(rawItem.quantity ?? 1);
       const quantity = Number.isFinite(rawQty) && rawQty > 0 ? Math.max(1, Math.round(rawQty)) : 1;
       const priceIls = parseAmount(rawItem.totalPriceAfterTax) || parseAmount(rawItem.lineItemPrice) || parseAmount(rawItem.price);
-      const claimToken = extractClaimToken(rawItem, claimFieldId);
+      const claimToken = extractLineItemClaimToken(rawItem, claimFieldId);
       lineItems.push({ ...(serviceId ? { serviceId } : {}), ...(packageId ? { packageId } : {}), quantity, priceIls, ...(claimToken ? { claimToken } : {}) });
     }
 

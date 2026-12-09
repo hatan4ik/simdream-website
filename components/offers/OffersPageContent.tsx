@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import { OFFERS_COPY_HE } from '@/lib/offers/copy/he';
 import type { OffersCopy } from '@/lib/offers/copy/types';
 import { loadOffersCopy } from '@/lib/offers/load-offers-copy';
@@ -37,25 +38,12 @@ export function OffersPageContent({
   proTrackSavingMaxPercent,
 }: OffersPageContentProps) {
   const { language } = useLanguage();
-  const [copyByLang, setCopyByLang] = useState<Partial<Record<Language, OffersCopy>>>(() => ({
-    he: OFFERS_COPY_HE,
-    ...(initialLanguage && initialCopy ? { [initialLanguage]: initialCopy } : {}),
-  }));
-
-  useEffect(() => {
-    if (copyByLang[language]) return;
-    let cancelled = false;
-    void loadOffersCopy(language).then((loaded) => {
-      if (!cancelled) {
-        setCopyByLang((prev) => (prev[language] === loaded ? prev : { ...prev, [language]: loaded }));
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [copyByLang, language]);
-
-  const copy = copyByLang[language] ?? initialCopy ?? OFFERS_COPY_HE;
+  const copy = useLocalizedCopy(
+    language,
+    initialLanguage ?? 'he',
+    initialCopy ?? OFFERS_COPY_HE,
+    loadOffersCopy
+  );
   const enforceable = useBirthdayCapability();
 
   return (

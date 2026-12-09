@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronDown, HelpCircle } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -10,6 +10,7 @@ import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import { CREW_CLUB_COPY_HE } from '@/lib/loyalty/copy/he';
 import type { CrewClubCopy } from '@/lib/loyalty/copy/types';
 import { loadCrewClubCopy } from '@/lib/loyalty/load-crew-club-copy';
@@ -29,25 +30,12 @@ export interface CrewClubViewProps {
 export function CrewClubView({ initialLanguage, initialCopy }: CrewClubViewProps = {}) {
   const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const [copyByLang, setCopyByLang] = useState<Partial<Record<Language, CrewClubCopy>>>(() => ({
-    he: CREW_CLUB_COPY_HE,
-    ...(initialLanguage && initialCopy ? { [initialLanguage]: initialCopy } : {}),
-  }));
-
-  useEffect(() => {
-    if (copyByLang[language]) return;
-    let cancelled = false;
-    void loadCrewClubCopy(language).then((loaded) => {
-      if (!cancelled) {
-        setCopyByLang((prev) => (prev[language] === loaded ? prev : { ...prev, [language]: loaded }));
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [copyByLang, language]);
-
-  const copy = copyByLang[language] ?? initialCopy ?? CREW_CLUB_COPY_HE;
+  const copy = useLocalizedCopy(
+    language,
+    initialLanguage ?? 'he',
+    initialCopy ?? CREW_CLUB_COPY_HE,
+    loadCrewClubCopy
+  );
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   const toggleFaq = (index: number) => {

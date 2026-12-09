@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createWixBirthdayPricingClaim,
   issuePromotionClaim,
   verifyPromotionClaim,
   verifyWixBirthdayPricingClaim,
+  type IssuePromotionClaimInput,
 } from '@/lib/wix/birthday-pricing-claim';
 import {
   calculateWixBirthdayBookingPrice,
@@ -44,6 +45,12 @@ beforeEach(() => {
   wix.listWixAvailability.mockImplementation(providerAvailability);
   wix.listConfirmedWixBookingIntervals.mockResolvedValue([]);
 });
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 const SECRET = 'loyalty-pricing-secret-that-is-longer-than-thirty-two-bytes';
 const CONFIG: WixBirthdayPricingProviderConfig = {
@@ -71,7 +78,7 @@ async function hmacHex(secret: string, value: string): Promise<string> {
 }
 
 describe('unified promotion claim contract', () => {
-  it('preserves 100% backwards compatibility for birthday claims (15%)', async () => {
+  it('preserves 100% backwards compatibility for birthday claims', async () => {
     const legacyToken = await createWixBirthdayPricingClaim({
       packageId: 'pkg-captain-60',
       serviceId: CAPTAIN_60_SERVICE,
@@ -97,170 +104,71 @@ describe('unified promotion claim contract', () => {
     });
   });
 
-  it('issues and verifies loyalty claims for 5%, 7%, and 10%', async () => {
-    for (const discountPercent of [5, 7, 10] as const) {
-      const token = await issuePromotionClaim({
-        packageId: 'pkg-captain-60',
-        serviceId: CAPTAIN_60_SERVICE,
-        flightDate: '2026-11-13',
-        promoKind: 'loyalty',
-        discountPercent,
-        secret: SECRET,
-        now: NOW,
-      });
-
-      await expect(verifyPromotionClaim(token, SECRET, NOW)).resolves.toMatchObject({
-        promoKind: 'loyalty',
-        discountPercent,
-        packageId: 'pkg-captain-60',
-        serviceId: CAPTAIN_60_SERVICE,
-        flightDate: '2026-11-13',
-      });
-    }
-  });
-
-  it('issues and verifies prepaid claims defaulting to 0%', async () => {
-    const token = await issuePromotionClaim({
-      packageId: 'pkg-captain-60',
-      serviceId: CAPTAIN_60_SERVICE,
-      flightDate: '2026-11-13',
-      promoKind: 'prepaid',
-      secret: SECRET,
-      now: NOW,
-    });
-
-    await expect(verifyPromotionClaim(token, SECRET, NOW)).resolves.toMatchObject({
-      promoKind: 'prepaid',
-      discountPercent: 0,
-      packageId: 'pkg-captain-60',
-    });
-  });
-
-  it('rejects tampered, expired, and invalid-discount claims', async () => {
+  it('issues and verifies identity-bound fixed-shekel loyalty claims and rejects retired prepaid/percent-loyalty kinds', async () => {
+    const emailDigest = await hmacHex(SECRET, 'email:captain@example.com');
     const token = await issuePromotionClaim({
       packageId: 'pkg-captain-60',
       serviceId: CAPTAIN_60_SERVICE,
       flightDate: '2026-11-13',
       promoKind: 'loyalty',
-      discountPercent: 7,
+      discountIls: 150,
+      holdId: 'hold-contract-1',
+      identityKeys: [emailDigest],
       secret: SECRET,
       now: NOW,
     });
 
+    await expect(verifyPromotionClaim(token, SECRET, NOW)).resolves.toMatchObject({
+      promoKind: 'loyalty',
+      discountPercent: 0,
+      discountIls: 150,
+      holdId: 'hold-contract-1',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_SERVICE,
+      flightDate: '2026-11-13',
+      identityKeys: [emailDigest],
+    });
+
     await expect(verifyPromotionClaim(`${token}x`, SECRET, NOW)).resolves.toBeNull();
     await expect(verifyPromotionClaim(token, SECRET, new Date('2026-11-01T12:11:00.000Z'))).resolves.toBeNull();
+
+    // Retired prepaid and percent-based loyalty claims are rejected at issuance
     await expect(
       issuePromotionClaim({
         packageId: 'pkg-captain-60',
         serviceId: CAPTAIN_60_SERVICE,
         flightDate: '2026-11-13',
         promoKind: 'prepaid',
-        discountPercent: 10,
+        identityKeys: [emailDigest],
         secret: SECRET,
         now: NOW,
-      })
-    ).rejects.toThrow();
+      } as unknown as IssuePromotionClaimInput)
+    ).rejects.toThrow(RangeError);
     await expect(
       issuePromotionClaim({
         packageId: 'pkg-captain-60',
         serviceId: CAPTAIN_60_SERVICE,
         flightDate: '2026-11-13',
         promoKind: 'loyalty',
-        discountPercent: 15,
+        discountPercent: 10,
+        identityKeys: [emailDigest],
         secret: SECRET,
         now: NOW,
-      })
-    ).rejects.toThrow();
+      } as unknown as IssuePromotionClaimInput)
+    ).rejects.toThrow(RangeError);
   });
 });
 
 describe('unified pricing provider evaluation', () => {
-  it('applies 5%, 7%, and 10% loyalty discounts with whole-shekel half-up rounding', async () => {
-    // pkg-captain-60 standard price is 690 ILS:
-    // 5% -> 34.5 -> 35 off -> 655
-    // 7% -> 48.3 -> 48 off -> 642
-    // 10% -> 69 -> 69 off -> 621
-    const expected: Record<5 | 7 | 10, number> = { 5: 655, 7: 642, 10: 621 };
-
-    for (const discountPercent of [5, 7, 10] as const) {
-      const token = await issuePromotionClaim({
-        packageId: 'pkg-captain-60',
-        serviceId: CAPTAIN_60_SERVICE,
-        flightDate: '2026-11-13',
-        promoKind: 'loyalty',
-        discountPercent,
-        secret: SECRET,
-        now: NOW,
-      });
-
-      const booking = {
-        bookedEntity: {
-          slot: {
-            serviceId: CAPTAIN_60_SERVICE,
-            startDate: '2026-11-13T08:15:00.000Z',
-            timezone: 'Asia/Jerusalem',
-          },
-        },
-        additionalFields: [{ id: CONFIG.claimFieldId, value: token }],
-      };
-
-      await expect(calculateWixBookingPrice(booking, { config: CONFIG, now: NOW })).resolves.toEqual({
-        ok: true,
-        calculatedPrice: expected[discountPercent],
-        birthdayApplied: false,
-        discountApplied: true,
-        discountPercent,
-        promoKind: 'loyalty',
-      });
-      await expect(calculateWixBirthdayBookingPrice(booking, { config: CONFIG, now: NOW })).resolves.toEqual({
-        ok: true,
-        calculatedPrice: expected[discountPercent],
-        birthdayApplied: false,
-      });
-    }
-  });
-
-  it('returns standard registry price with 0% discount for prepaid claims', async () => {
-    const token = await issuePromotionClaim({
-      packageId: 'pkg-captain-60',
-      serviceId: CAPTAIN_60_SERVICE,
-      flightDate: '2026-11-13',
-      promoKind: 'prepaid',
-      secret: SECRET,
-      now: NOW,
-    });
-
-    await expect(
-      calculateWixBookingPrice(
-        {
-          bookedEntity: {
-            slot: {
-              serviceId: CAPTAIN_60_SERVICE,
-              startDate: '2026-11-13T08:15:00.000Z',
-              timezone: 'Asia/Jerusalem',
-            },
-          },
-          additionalFields: [{ id: CONFIG.claimFieldId, value: token }],
-        },
-        { config: CONFIG, now: NOW }
-      )
-    ).resolves.toEqual({
-      ok: true,
-      calculatedPrice: 690,
-      birthdayApplied: false,
-      discountApplied: false,
-      discountPercent: 0,
-      promoKind: 'prepaid',
-    });
-  });
-
-  it('enforces category and non-stackable daytime-promo eligibility for loyalty claims', async () => {
+  it('enforces package eligibility for fixed-shekel loyalty claims (blocks pkg-promo-45, allows pkg-pro-60)', async () => {
+    const emailDigest = await hmacHex(SECRET, 'email:captain@example.com');
     const promoToken = await issuePromotionClaim({
       packageId: 'pkg-promo-45',
       serviceId: PROMO_45_SERVICE,
       flightDate: '2026-11-10',
       promoKind: 'loyalty',
-      discountPercent: 10,
+      discountIls: 100,
+      identityKeys: [emailDigest],
       secret: SECRET,
       now: NOW,
     });
@@ -269,7 +177,8 @@ describe('unified pricing provider evaluation', () => {
       serviceId: PRO_60_SERVICE,
       flightDate: '2026-11-10',
       promoKind: 'loyalty',
-      discountPercent: 10,
+      discountIls: 150,
+      identityKeys: [emailDigest],
       secret: SECRET,
       now: NOW,
     });
@@ -285,6 +194,7 @@ describe('unified pricing provider evaluation', () => {
             },
           },
           additionalFields: [{ id: CONFIG.claimFieldId, value: promoToken }],
+          contactDetails: { email: 'captain@example.com' },
         },
         { config: CONFIG, now: NOW }
       )
@@ -301,20 +211,21 @@ describe('unified pricing provider evaluation', () => {
             },
           },
           additionalFields: [{ id: CONFIG.claimFieldId, value: proToken }],
+          contactDetails: { email: 'captain@example.com' },
         },
         { config: CONFIG, now: NOW }
       )
-    ).resolves.toMatchObject({ ok: true, calculatedPrice: 950, discountApplied: false, discountPercent: 0 });
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 800, discountApplied: true, discountIls: 150, discountPercent: 0 });
   });
 
-  it('verifies identityKeys against contactDetails and falls back to standard price on mismatch', async () => {
+  it('always enforces identityKeys against contactDetails and falls back to standard price on mismatch', async () => {
     const emailDigest = await hmacHex(SECRET, 'email:captain@example.com');
     const token = await issuePromotionClaim({
       packageId: 'pkg-captain-60',
       serviceId: CAPTAIN_60_SERVICE,
       flightDate: '2026-11-13',
       promoKind: 'loyalty',
-      discountPercent: 10,
+      discountIls: 150,
       identityKeys: [emailDigest],
       secret: SECRET,
       now: NOW,
@@ -326,17 +237,24 @@ describe('unified pricing provider evaluation', () => {
       timezone: 'Asia/Jerusalem',
     };
 
-    // Matching email applies 10% (690 -> 621)
-    await expect(
-      calculateWixBookingPrice(
-        {
-          bookedEntity: { slot: baseSlot },
-          additionalFields: [{ id: CONFIG.claimFieldId, value: token }],
-          contactDetails: { email: '  CAPTAIN@Example.com ' },
-        },
-        { config: CONFIG, now: NOW }
-      )
-    ).resolves.toMatchObject({ ok: true, calculatedPrice: 621, discountApplied: true, discountPercent: 10 });
+    // Matching email applies fixed ₪150 (690 -> 540)
+    const matchingBooking = {
+      bookedEntity: { slot: baseSlot },
+      additionalFields: [{ id: CONFIG.claimFieldId, value: token }],
+      contactDetails: { email: '  CAPTAIN@Example.com ' },
+    };
+    await expect(calculateWixBookingPrice(matchingBooking, { config: CONFIG, now: NOW })).resolves.toMatchObject({
+      ok: true,
+      calculatedPrice: 540,
+      discountApplied: true,
+      discountIls: 150,
+      discountPercent: 0,
+    });
+    await expect(calculateWixBirthdayBookingPrice(matchingBooking, { config: CONFIG, now: NOW })).resolves.toEqual({
+      ok: true,
+      calculatedPrice: 540,
+      birthdayApplied: false,
+    });
 
     // Mismatching email falls back to standard 690
     await expect(
@@ -363,5 +281,80 @@ describe('unified pricing provider evaluation', () => {
       )
     ).resolves.toMatchObject({ ok: true, calculatedPrice: 690, discountApplied: false });
     expect(verifyIdentity).toHaveBeenCalledWith({ email: 'captain@example.com' }, [emailDigest]);
+  });
+});
+
+describe('POST /api/wix/loyalty/claim rollback 409 resilience (Audit #8)', () => {
+  it('retries compensating rollback once without stale revision when a concurrent 409 occurs', async () => {
+    vi.useRealTimers();
+    vi.resetModules();
+
+    const adjustCalls: Array<Record<string, unknown>> = [];
+    vi.doMock('@/lib/security/same-origin', () => ({ rejectCrossOrigin: () => null }));
+    vi.doMock('@/lib/wix/checkout-start-throttle', () => ({
+      throttleWixCheckoutStart: vi.fn().mockResolvedValue({ allowed: true }),
+    }));
+    vi.doMock('@/lib/auth/request-auth', () => ({
+      requireAuthenticatedUser: vi.fn().mockResolvedValue({
+        id: 'mem-rb-409',
+        email: 'captain@example.com',
+        emailVerified: true,
+        contactId: 'contact-rb-409',
+      }),
+    }));
+    vi.doMock('@/lib/wix/loyalty-config', () => ({ isWixLoyaltyFlagEnabled: () => true }));
+    vi.doMock('@/lib/wix/birthday-pricing-server', () => ({
+      getWixBirthdayPricingProviderConfig: () => CONFIG,
+      issueWixLoyaltyPricingClaimToken: vi.fn().mockRejectedValue(new Error('mint failed')),
+    }));
+
+    class MockUpstreamError extends Error {
+      constructor(message: string, readonly status?: number) {
+        super(message);
+      }
+    }
+    const adjustMock = vi.fn(async (input: Record<string, unknown>) => {
+      adjustCalls.push(input);
+      if (adjustCalls.length === 1) return { newBalanceIls: 1500, revision: '5' }; // initial hold succeeds
+      if (adjustCalls.length === 2) throw new MockUpstreamError('stale revision conflict', 409); // first rollback hits 409
+      return { newBalanceIls: 3000, revision: '7' }; // retry without revision succeeds
+    });
+    vi.doMock('@/lib/wix/loyalty', () => ({
+      WixLoyaltyUpstreamError: MockUpstreamError,
+      formatTaggedLoyaltyDescription: (prefix: string, tags: string) => `${prefix} ${tags}`,
+      getWixLoyaltyAccountByContactId: vi.fn().mockResolvedValue({
+        accountId: 'acc-rb-409',
+        contactId: 'contact-rb-409',
+        balanceIls: 3000,
+        totalEarnedIls: 3000,
+        revision: '4',
+        lastActivityAt: null,
+        transactions: [],
+      }),
+      adjustWixLoyaltyPoints: adjustMock,
+    }));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    const { POST } = await import('@/app/api/wix/loyalty/claim/route');
+    const res = await POST(
+      new Request('https://simdream.co.il/api/wix/loyalty/claim', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://simdream.co.il' },
+        body: JSON.stringify({
+          packageId: 'pkg-captain-60',
+          flightDate: '2026-11-15',
+          startTime: '11:00',
+          email: 'captain@example.com',
+          redeemIls: 150,
+        }),
+      })
+    );
+
+    expect(res.status).toBe(503);
+    expect(adjustCalls).toHaveLength(3);
+    expect(adjustCalls[0]).toMatchObject({ amount: -1500, revision: '4', requireRevision: true });
+    expect(adjustCalls[1]).toMatchObject({ amount: 1500, revision: '5' });
+    expect(adjustCalls[2]).toMatchObject({ amount: 1500 });
+    expect(adjustCalls[2]).not.toHaveProperty('revision');
   });
 });

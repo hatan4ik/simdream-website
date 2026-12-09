@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import { fillCopy } from '@/lib/refund/copy/fill-copy';
 import { HE as REFUND_COPY_HE } from '@/lib/refund/copy/he';
 import { loadRefundCopy } from '@/lib/refund/copy/loader';
@@ -37,25 +38,12 @@ export function RefundRequestView({
   includeHeader = false,
 }: RefundRequestViewProps = {}) {
   const { language } = useLanguage();
-  const [copyByLang, setCopyByLang] = useState<Partial<Record<Language, RefundCopy>>>(() => ({
-    he: REFUND_COPY_HE,
-    ...(initialLanguage && initialCopy ? { [initialLanguage]: initialCopy } : {}),
-  }));
-
-  useEffect(() => {
-    if (copyByLang[language]) return;
-    let cancelled = false;
-    void loadRefundCopy(language).then((loaded) => {
-      if (!cancelled) {
-        setCopyByLang((prev) => (prev[language] === loaded ? prev : { ...prev, [language]: loaded }));
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [copyByLang, language]);
-
-  const copy = copyByLang[language] ?? initialCopy ?? REFUND_COPY_HE;
+  const copy = useLocalizedCopy(
+    language,
+    initialLanguage ?? 'he',
+    initialCopy ?? REFUND_COPY_HE,
+    loadRefundCopy
+  );
   const form = useRefundForm(language);
   const idBase = useId();
   const formRef = useRef<HTMLFormElement>(null);

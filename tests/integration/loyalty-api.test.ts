@@ -372,11 +372,14 @@ describe('POST /api/loyalty/convert-coupon', () => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-c', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, points: { balance: 2500 } }],
+            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, tier: { name: 'Fleet Captain' }, points: { balance: 2500 } }],
           });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/my-coupons') {
+          return jsonResponse({ loyaltyCoupons: [] });
         }
         if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
           return jsonResponse(rewardsPayload);
@@ -457,11 +460,14 @@ describe('POST /api/loyalty/convert-coupon', () => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-c', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 4, points: { balance: 6000 } }],
+            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 4, tier: { name: 'Fleet Captain' }, points: { balance: 6000 } }],
           });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/my-coupons' || url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
+          return jsonResponse({ loyaltyCoupons: [] });
         }
         if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
           return jsonResponse(rewardsPayload);
@@ -501,7 +507,7 @@ describe('POST /api/loyalty/convert-coupon', () => {
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-c', points: { balance: 150 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-c', tier: { name: 'Fleet Captain' }, points: { balance: 150 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
@@ -1537,7 +1543,8 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
       // Auth provider errors -> 503 (WixMemberAuthUnavailableError, Error, and non-Error)
       await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
       const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-      vi.doMock('@/lib/auth/request-auth', () => ({
+      vi.doMock('@/lib/auth/request-auth', async (importOriginal) => ({
+        ...(await importOriginal<typeof import('@/lib/auth/request-auth')>()),
         requireAuthenticatedUser: vi
           .fn()
           .mockRejectedValueOnce(new WixMemberAuthUnavailableError('auth down'))
@@ -2000,7 +2007,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
                   buyerInfo: { contactId: 'friend-int-1' },
                   coupon: { name: 'Wingman ref:ref-int-1' },
                   purchasedDate: '2026-11-13T10:00:00.000Z',
-                  lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+                  lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-13T11:00:00.000Z' } }],
                 },
               ],
             });
@@ -2599,24 +2606,32 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
     });
 
     it('Bug #3, #5 & #13: duplicate convert-coupon returns 409, PRO/FoF upgrade claim returns 400, and claim throttles BEFORE auth', async () => {
-      // 1. Duplicate convert-coupon idempotencyKey -> 409 { code: 'duplicate-request' }
+      // 1. Duplicate convert-coupon idempotencyKey -> 409 { code: 'duplicate-request' } (cross-isolate recent ACTIVE coupon)
       await loadApp({
         members: LOYALTY_MEMBERS,
         env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
       });
       const retryId = 'retry-0001';
-      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(retryId));
-      const tag = `[conv:${Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('')}]`;
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-dup', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-1', revision: 2, points: { balance: 2500 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-1', revision: 2, tier: { name: 'Fleet Captain' }, points: { balance: 2500 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({ loyaltyTransactions: [] });
+          }
+          if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
             return jsonResponse({
-              loyaltyTransactions: [{ id: 't-1', transactionType: 'ADJUST', amount: -1800, description: `Conversion ${tag}`, createdDate: '2026-11-01T10:00:00Z' }],
+              rewards: [{ id: 'rwd-int-dup', active: true, type: 'COUPON_REWARD', couponReward: { scope: { namespace: 'bookings' } } }],
+            });
+          }
+          if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/my-coupons') {
+            return jsonResponse({
+              loyaltyCoupons: [
+                { id: 'lc-dup', status: 'ACTIVE', rewardId: 'rwd-int-dup', createdDate: new Date(Date.now() - 5_000).toISOString(), couponReference: { code: 'WIX-DUP' } },
+              ],
             });
           }
           throw new Error(`Unexpected URL: ${url}`);
@@ -3344,25 +3359,24 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         ).toBe(400);
       }
 
-      // Happy path -> 200 { hasBenefits: true, benefitKinds: ['points', 'vouchers'] }
+      // Happy path -> 200 { hasBenefits: true, benefitKinds: ['points', 'vouchers'] } in <= 3 bounded Wix API calls (zero Pricing Plans / Bookings calls!)
+      const guestBenefitUrls: string[] = [];
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string) => {
+          guestBenefitUrls.push(url);
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-gb-int', expires_in: 3600 });
           if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') {
-            return jsonResponse({ contacts: [{ id: 'c-gb-int' }] });
+            return jsonResponse({ contacts: [{ id: 'c-gb-int' }, { id: 'c-gb-extra' }] });
           }
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gb-int', contactId: 'c-gb-int', points: { balance: 850 } }] });
           }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
           if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
             return jsonResponse({
               loyaltyCoupons: [{ id: 'lc-gb-1', status: 'ACTIVE', couponReference: { code: 'PRIVATE-CODE' } }],
             });
           }
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
           throw new Error(`Unexpected URL: ${url}`);
         })
       );
@@ -3380,6 +3394,8 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       expect(ok.body).toEqual({ hasBenefits: true, benefitKinds: ['points', 'vouchers'] });
       expect(JSON.stringify(ok.body)).not.toContain('PRIVATE-CODE');
       expect(JSON.stringify(ok.body)).not.toContain('850');
+      expect(guestBenefitUrls.filter((u) => !u.endsWith('/oauth2/token'))).toHaveLength(3);
+      expect(guestBenefitUrls.some((u) => u.includes('pricing-plans') || u.includes('extended-bookings'))).toBe(false);
 
       // Rate limit: 12 per IP -> 13th returns 429
       await app.resetRateLimits();

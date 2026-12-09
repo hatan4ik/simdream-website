@@ -42,10 +42,12 @@ import {
 import {
   convertWixLoyaltyCreditsToCoupon,
   listMemberWixLoyaltyCoupons,
+  resetLoyaltyCouponIdempotencyForTests,
   resetLoyaltyRewardCacheForTests,
   WixLoyaltyConversionError,
   WixLoyaltyDuplicateConversionError,
   WixLoyaltyInsufficientBalanceError,
+  WixLoyaltyTierMismatchError,
 } from '@/lib/wix/loyalty-coupon-convert';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 
@@ -784,11 +786,14 @@ describe('lib/wix/loyalty-coupon-convert', () => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-tok-conv', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
             return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-conv', contactId: 'c-conv', revision: '5', points: { balance: 2500 } }],
+              loyaltyAccounts: [{ id: 'acc-conv', contactId: 'c-conv', revision: '5', tier: { name: 'Fleet Captain' }, points: { balance: 2500 } }],
             });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({ loyaltyTransactions: [] });
+          }
+          if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/my-coupons') {
+            return jsonResponse({ loyaltyCoupons: [] });
           }
           if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
             rewardsFetches += 1;
@@ -862,11 +867,14 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-tok-plan', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-plan', contactId: 'c-plan', revision: '7', points: { balance: 6000 } }],
+            loyaltyAccounts: [{ id: 'acc-plan', contactId: 'c-plan', revision: '7', tier: { name: 'Fleet Captain' }, points: { balance: 6000 } }],
           });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/my-coupons' || url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
+          return jsonResponse({ loyaltyCoupons: [] });
         }
         if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
           return jsonResponse(MOCK_WIX_REWARDS);
@@ -919,7 +927,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-tok-env', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-plan', contactId: 'c-plan', points: { balance: 5500 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-plan', contactId: 'c-plan', tier: { name: 'Fleet Captain' }, points: { balance: 5500 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
@@ -952,13 +960,14 @@ describe('lib/wix/loyalty-coupon-convert', () => {
 
   it('supports Option 1 tiered flight (600→₪50, 1,000→₪100, 1,400→₪150, 1,800→₪200) and plan (1,500→₪200, 2,700→₪400, 4,200→₪650, 5,200→₪800) vouchers', async () => {
     stubManagedAppEnv();
+    let activeTierName = 'Cadet';
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-tok-tiers', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-tiers', contactId: 'c-tiers', revision: '3', points: { balance: 6000 } }],
+            loyaltyAccounts: [{ id: 'acc-tiers', contactId: 'c-tiers', revision: '3', tier: { name: activeTierName }, points: { balance: 6000 } }],
           });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
@@ -974,17 +983,18 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       })
     );
 
-    const tierCases: Array<{ scope: 'flight' | 'plan'; amountIls: number; expectedPoints: number }> = [
-      { scope: 'flight', amountIls: 50, expectedPoints: 600 },
-      { scope: 'flight', amountIls: 100, expectedPoints: 1000 },
-      { scope: 'flight', amountIls: 150, expectedPoints: 1400 },
-      { scope: 'flight', amountIls: 200, expectedPoints: 1800 },
-      { scope: 'plan', amountIls: 200, expectedPoints: 1500 },
-      { scope: 'plan', amountIls: 400, expectedPoints: 2700 },
-      { scope: 'plan', amountIls: 650, expectedPoints: 4200 },
-      { scope: 'plan', amountIls: 800, expectedPoints: 5200 },
+    const tierCases: Array<{ scope: 'flight' | 'plan'; tierName: string; amountIls: number; expectedPoints: number }> = [
+      { scope: 'flight', tierName: 'Cadet', amountIls: 50, expectedPoints: 600 },
+      { scope: 'flight', tierName: 'First Officer', amountIls: 100, expectedPoints: 1000 },
+      { scope: 'flight', tierName: 'Captain', amountIls: 150, expectedPoints: 1400 },
+      { scope: 'flight', tierName: 'Fleet Captain', amountIls: 200, expectedPoints: 1800 },
+      { scope: 'plan', tierName: 'Cadet', amountIls: 200, expectedPoints: 1500 },
+      { scope: 'plan', tierName: 'First Officer', amountIls: 400, expectedPoints: 2700 },
+      { scope: 'plan', tierName: 'Captain', amountIls: 650, expectedPoints: 4200 },
+      { scope: 'plan', tierName: 'Fleet Captain', amountIls: 800, expectedPoints: 5200 },
     ];
     for (const tc of tierCases) {
+      activeTierName = tc.tierName;
       const result = await convertWixLoyaltyCreditsToCoupon({
         memberId: 'mem-tiers',
         contactId: 'c-tiers',
@@ -1043,7 +1053,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       'fetch',
       vi
         .fn()
-        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 1799 } }] }))
+        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', tier: { name: 'Fleet Captain' }, points: { balance: 1799 } }] }))
         .mockResolvedValueOnce(jsonResponse({ loyaltyTransactions: [] }))
     );
     await expect(
@@ -1054,7 +1064,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       'fetch',
       vi
         .fn()
-        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [{ id: 'acc-low-plan', points: { balance: 5199 } }] }))
+        .mockResolvedValueOnce(jsonResponse({ loyaltyAccounts: [{ id: 'acc-low-plan', tier: { name: 'Fleet Captain' }, points: { balance: 5199 } }] }))
         .mockResolvedValueOnce(jsonResponse({ loyaltyTransactions: [] }))
     );
     await expect(
@@ -1076,7 +1086,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
           return jsonResponse({ access_token: `app-401-${tokenCalls}`, expires_in: 3600 });
         }
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-401', revision: 1, points: { balance: 2000 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-401', revision: 1, tier: { name: 'Fleet Captain' }, points: { balance: 2000 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
@@ -1113,7 +1123,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-insuff', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-insuff', points: { balance: 2000 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-insuff', tier: { name: 'Fleet Captain' }, points: { balance: 2000 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
@@ -1136,7 +1146,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-norwd', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-nr', points: { balance: 2000 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-nr', tier: { name: 'Fleet Captain' }, points: { balance: 2000 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({ loyaltyTransactions: [] });
@@ -1158,7 +1168,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-fail', expires_in: 3600 });
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-f', points: { balance: 2000 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-f', tier: { name: 'Fleet Captain' }, points: { balance: 2000 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({ loyaltyTransactions: [] });
@@ -1198,7 +1208,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-creds', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-cr', points: { balance: 2000 } }] });
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-cr', tier: { name: 'Fleet Captain' }, points: { balance: 2000 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           vi.stubEnv('WIX_CLIENT_ID', '');
@@ -1226,7 +1236,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
             return jsonResponse({ access_token: 'app-oa', expires_in: 3600 });
           }
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-oa', points: { balance: 2000 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-oa', tier: { name: 'Fleet Captain' }, points: { balance: 2000 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             if (mode === 'oauth-500') resetManagedWixAppAuthForTests();
@@ -1449,10 +1459,8 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       adjustWixLoyaltyPoints({ accountId: 'acc-rev0', amount: 50, description: 'Earn', mode: 'earn' })
     ).rejects.toMatchObject({ status: 400 });
 
-    // Duplicate conversion idempotencyKey already in ledger -> throws WixLoyaltyDuplicateConversionError (409) before deducting
+    // Round 15 #7: cross-isolate recent ACTIVE coupon (within 60s) for same reward -> throws WixLoyaltyDuplicateConversionError (409) before mutating
     const duplicateKey = 'retry-key-unique-42';
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(duplicateKey));
-    const expectedTag = `[conv:${Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('')}]`;
     let mutatingCalls = 0;
 
     vi.stubGlobal(
@@ -1461,13 +1469,25 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-dup', expires_in: 3600 });
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
           return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-dup', contactId: 'c-dup', revision: '5', points: { balance: 2500 } }],
+            loyaltyAccounts: [{ id: 'acc-dup', contactId: 'c-dup', revision: '5', tier: { name: 'Fleet Captain' }, points: { balance: 2500 } }],
           });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
+          return jsonResponse(MOCK_WIX_REWARDS);
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
           return jsonResponse({
-            loyaltyTransactions: [
-              { id: 'tx-prev', transactionType: 'ADJUST', amount: -1800, description: `SimDream Crew Club ₪200 voucher conversion ${expectedTag}`, createdDate: '2026-11-01T10:00:00Z' },
+            loyaltyCoupons: [
+              {
+                id: 'lc-recent-1',
+                status: 'ACTIVE',
+                rewardId: 'rwd-flight-200',
+                createdDate: new Date(Date.now() - 10_000).toISOString(),
+                couponReference: { code: 'WIX-RECENT1' },
+              },
             ],
           });
         }
@@ -1485,6 +1505,77 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       })
     ).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
     expect(mutatingCalls).toBe(0);
+  });
+
+  it('Round 15 #7 regression: rejects tier mismatch (409 WixLoyaltyTierMismatchError) and allows legitimate conversion when older coupon (>60s) exists', async () => {
+    stubManagedAppEnv();
+    let redeemCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-r15-7', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [{ id: 'acc-fo', contactId: 'c-fo', revision: '2', tier: { name: 'First Officer' }, points: { balance: 3000 } }],
+          });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
+          return jsonResponse(MOCK_WIX_REWARDS);
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
+          return jsonResponse({
+            loyaltyCoupons: [
+              {
+                id: 'lc-old-active',
+                status: 'ACTIVE',
+                rewardId: 'rwd-flight-200',
+                createdDate: new Date(Date.now() - 120_000).toISOString(),
+                couponReference: { code: 'WIX-OLD1' },
+              },
+            ],
+          });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons') {
+          redeemCalls += 1;
+          return jsonResponse({
+            coupon: {
+              id: 'lc-fo-100',
+              status: 'ACTIVE',
+              couponReference: { code: 'WIX-FO100', specification: { moneyOffAmount: 100 } },
+            },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    // First Officer (₪100 flight tier) passing amountIls: 200 -> 409 WixLoyaltyTierMismatchError without calling Wix redeem
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({
+        memberId: 'mem-fo',
+        contactId: 'c-fo',
+        scope: 'flight',
+        amountIls: 200,
+        idempotencyKey: 'test-key-22222222',
+      })
+    ).rejects.toMatchObject({ name: 'WixLoyaltyTierMismatchError', code: 'tier-mismatch', status: 409 });
+    expect(redeemCalls).toBe(0);
+    expect(new WixLoyaltyTierMismatchError()).toBeInstanceOf(WixLoyaltyConversionError);
+
+    // Matching First Officer tier (₪100) with older (>60s) active coupon succeeds cleanly
+    resetLoyaltyCouponIdempotencyForTests();
+    const ok = await convertWixLoyaltyCreditsToCoupon({
+      memberId: 'mem-fo',
+      contactId: 'c-fo',
+      scope: 'flight',
+      amountIls: 100,
+      idempotencyKey: 'test-key-33333333',
+    });
+    expect(ok).toMatchObject({ code: 'WIX-FO100', amountIls: 100, pointsSpent: 1000 });
+    expect(redeemCalls).toBe(1);
   });
 
   it('Bug #7, #8 & #11 regression: preserves tags <=100 chars, paginates strict tx reads, and passes memberId buyerIds', async () => {
@@ -1604,6 +1695,9 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         }
         if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
           return jsonResponse(MOCK_WIX_REWARDS);
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
+          return jsonResponse({ loyaltyCoupons: [] });
         }
         if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons') {
           redeemCalls += 1;

@@ -3,7 +3,9 @@
 import { History } from 'lucide-react';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import type { Language } from '@/lib/i18n/translations';
-import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
+import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
 import { getPtsUnit } from '@/lib/loyalty/points-unit';
 import { BidiText } from './BidiText';
 import { formatCrewDate } from './format-crew-date';
@@ -39,7 +41,7 @@ function badgeMetaFor(
 }
 
 export function MemberLedgerList({ transactions, language }: MemberLedgerListProps) {
-  const copy = getCrewClubPhase2Copy(language).ledger;
+  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).ledger;
   const ptsUnit = getPtsUnit(language);
   const visible = transactions.slice(0, MAX_VISIBLE_TRANSACTIONS);
 
