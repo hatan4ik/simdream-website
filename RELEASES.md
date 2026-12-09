@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.58.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.2) — 2026-12-09
+
+#### Bug Fixes
+
+- **loyalty,perf:** resolve all 19 Round-15 ponytail-audit findings (#535) (a00192f)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.2).
+
 ### [v1.58.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.1) — 2026-12-09
 
 #### Bug Fixes
