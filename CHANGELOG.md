@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.58.3](https://github.com/hatan4ik/simdream-website/compare/v1.58.2...v1.58.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* **loyalty,memory,ux:** resolve M1-M8 memory leaks and all 20 Round-16 ponytail-audit findings ([#537](https://github.com/hatan4ik/simdream-website/issues/537)) ([129c2c5](https://github.com/hatan4ik/simdream-website/commit/129c2c525f716cd0f28997ad88960587f7c3af5a))
+
 ## [1.58.2](https://github.com/hatan4ik/simdream-website/compare/v1.58.1...v1.58.2) (2026-12-09)
 
 
