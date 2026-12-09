@@ -14,6 +14,21 @@ import type { WixBirthdayPricingProviderConfig, WixPricingProviderBooking } from
  */
 /** Tolerance for minor clock skew between Wix's signing servers and the Edge/Node runtime. */
 const CLOCK_SKEW_SECONDS = 30;
+const MAX_CACHED_SPKI_KEYS = 8;
+/** Plain non-I/O WebCrypto key cache (safe across requests in `workerd`; never stores rejected promises). */
+const spkiKeyCache = new Map<string, CryptoKey>();
+
+export async function importCachedWixSpkiKey(pem: string): Promise<CryptoKey> {
+  const cached = spkiKeyCache.get(pem);
+  if (cached) return cached;
+  const key = await importSPKI(pem, 'RS256');
+  if (spkiKeyCache.size >= MAX_CACHED_SPKI_KEYS) {
+    const oldest = spkiKeyCache.keys().next().value;
+    if (oldest !== undefined) spkiKeyCache.delete(oldest);
+  }
+  spkiKeyCache.set(pem, key);
+  return key;
+}
 
 async function verifiedWixServicePluginPayload(
   compactJwt: string,
@@ -21,7 +36,7 @@ async function verifiedWixServicePluginPayload(
   now: Date = new Date()
 ): Promise<JWTPayload | null> {
   try {
-    const publicKey = await importSPKI(config.providerPublicKey, 'RS256');
+    const publicKey = await importCachedWixSpkiKey(config.providerPublicKey);
     const { payload } = await jwtVerify(compactJwt, publicKey, {
       algorithms: ['RS256'],
       audience: config.providerAppId,

@@ -29,7 +29,7 @@ import {
   parseLoyaltyHoldTransaction,
   reconcileExpiredLoyaltyHolds,
 } from '@/lib/wix/loyalty-hold-reconcile';
-import { fetchMember24mRankHistory } from '@/lib/wix/loyalty-rank-history';
+import { fetchMember24mRankHistory, isBookingPaidWithPlan } from '@/lib/wix/loyalty-rank-history';
 import {
   reverseOrderLoyalty,
   settlePaidOrderLoyalty,
@@ -2281,5 +2281,304 @@ describe('lib/wix/loyalty-settlement', () => {
     );
     expect(capturedPlansUrl).toContain('buyerIds=member-5pack-77');
     expect(settledWithMember).toMatchObject({ action: 'earned', earnedIls: 1035 }); // Captain 1.5x via 5-pack matched by memberId!
+  });
+
+  it('Round-15 #2: blocks earn on booking-only birthday/loyalty claims and discounted paid totals, and restores points from booking additionalFields on reversal', async () => {
+    stubManagedAppEnv();
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', CLAIM_FIELD_ID);
+
+    const BDAY_BOOKING_ID = '11111111-aaaa-4bbb-8ccc-111111111111';
+    const LOYALTY_BOOKING_ID = '22222222-aaaa-4bbb-8ccc-222222222222';
+    const DISCOUNTED_BOOKING_ID = '33333333-aaaa-4bbb-8ccc-333333333333';
+
+    const birthdayToken = await issuePromotionClaim({
+      promoKind: 'birthday',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-20',
+      birthdayMonth: 11,
+      birthdayDay: 20,
+      identityKeys: ['e:pilot@example.com'],
+      secret: CLAIM_SECRET,
+      now: NOW,
+    });
+    const loyaltyToken = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-20',
+      discountIls: 150,
+      holdId: 'hold-booking-only-1',
+      identityKeys: ['e:pilot@example.com'],
+      secret: CLAIM_SECRET,
+      now: new Date('2026-01-01T00:00:00Z'),
+      ttlSeconds: 60,
+    });
+
+    // (a) ORDER_PAID without lineItem additionalFields -> resolved booking's additionalFields blocks earn
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-r15-2', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          const filter = (JSON.parse(String(init?.body)) as { query: { filter: { 'booking.id'?: { $in?: string[] } } } }).query.filter;
+          const ids = filter['booking.id']?.$in ?? [];
+          if (ids.includes(BDAY_BOOKING_ID)) {
+            return jsonResponse({
+              extendedBookings: [
+                {
+                  booking: {
+                    id: BDAY_BOOKING_ID,
+                    bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                    additionalFields: [{ id: CLAIM_FIELD_ID, value: birthdayToken }],
+                  },
+                },
+              ],
+            });
+          }
+          if (ids.includes(LOYALTY_BOOKING_ID)) {
+            return jsonResponse({
+              extendedBookings: [
+                {
+                  booking: {
+                    id: LOYALTY_BOOKING_ID,
+                    bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                    additionalFields: [{ id: CLAIM_FIELD_ID, value: loyaltyToken }],
+                  },
+                },
+              ],
+            });
+          }
+          if (ids.includes(DISCOUNTED_BOOKING_ID)) {
+            return jsonResponse({
+              extendedBookings: [
+                {
+                  booking: {
+                    id: DISCOUNTED_BOOKING_ID,
+                    bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                    paymentDetails: { balance: { finalPrice: { amount: '621' } } },
+                  },
+                },
+              ],
+            });
+          }
+          return jsonResponse({ extendedBookings: [] });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    expect(
+      await settlePaidOrderLoyalty(
+        basePaidEvent({
+          orderId: 'ord-bday-booking-only',
+          lineItems: [{ serviceId: BDAY_BOOKING_ID, quantity: 1, priceIls: 690 }],
+        }),
+        { claimSecret: CLAIM_SECRET, now: NOW }
+      )
+    ).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+
+    expect(
+      await settlePaidOrderLoyalty(
+        basePaidEvent({
+          orderId: 'ord-loyalty-booking-only',
+          lineItems: [{ serviceId: LOYALTY_BOOKING_ID, quantity: 1, priceIls: 690 }],
+        }),
+        { claimSecret: CLAIM_SECRET, now: NOW }
+      )
+    ).toEqual({
+      action: 'settled-hold',
+      earnedIls: 0,
+      holdId: 'hold-booking-only-1',
+      discountIls: 150,
+    });
+
+    // (b) Paid price strictly below pkg.priceIls (both on booking paymentDetails and directly on line item) -> 0 earn
+    expect(
+      await settlePaidOrderLoyalty(
+        basePaidEvent({
+          orderId: 'ord-disc-booking-price',
+          lineItems: [{ serviceId: DISCOUNTED_BOOKING_ID, quantity: 1, priceIls: 690 }],
+        }),
+        { now: NOW }
+      )
+    ).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+
+    expect(
+      await settlePaidOrderLoyalty(
+        basePaidEvent({
+          orderId: 'ord-disc-line-price',
+          lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 621 }],
+        }),
+        { now: NOW }
+      )
+    ).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+
+    // (c) reverseOrderLoyalty restores points when loyalty claim exists only on booking.additionalFields
+    const restoreCalls: Array<Record<string, unknown>> = [];
+    resetManagedWixAppAuthForTests();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-r15-rev', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-bk-rev', contactId: 'contact-pilot-1', revision: 3, points: { balance: 100 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url.includes('/extended-bookings/query')) {
+          return jsonResponse({
+            extendedBookings: [
+              {
+                booking: {
+                  id: LOYALTY_BOOKING_ID,
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                  additionalFields: [{ id: CLAIM_FIELD_ID, value: loyaltyToken }],
+                },
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/adjust-points')) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          restoreCalls.push(body);
+          return jsonResponse({ account: { id: 'acc-bk-rev', revision: 4, points: { balance: 100 + Number(body.amount) } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const reversedFromBooking = await reverseOrderLoyalty(
+      basePaidEvent({
+        eventType: 'order_canceled',
+        orderId: 'ord-rev-booking-claim',
+        lineItems: [{ serviceId: LOYALTY_BOOKING_ID, quantity: 1, priceIls: 540 }],
+      }),
+      { claimSecret: CLAIM_SECRET }
+    );
+    expect(reversedFromBooking).toEqual({
+      action: 'reversed',
+      restoredIls: 1500,
+      revokedIls: 0,
+      newBalanceIls: 1600,
+    });
+    expect(restoreCalls).toEqual([
+      {
+        amount: 1500,
+        description: 'Crew Club order reversal restore [restore:ord-rev-booking-claim] [hold-release:hold-booking-only-1]',
+        revision: 3,
+      },
+    ]);
+  });
+
+  it('Round-15 #3: computeCrewClubRankState excludes revoked [order:<id>] transactions from flights24m and 90-day 2× window', () => {
+    const state = computeCrewClubRankState(
+      [
+        {
+          type: 'EARN',
+          amountIls: 690,
+          description: 'Crew Club flight earn (pkg-captain-60) [order:ord-1]',
+          createdAt: '2026-11-01T10:00:00Z',
+        },
+        {
+          type: 'ADJUST',
+          amountIls: -690,
+          description: 'Crew Club order reversal revoke [revoke:ord-1]',
+          createdAt: '2026-11-02T10:00:00Z',
+        },
+      ],
+      { qualifyingFlights24m: 0, qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false },
+      NOW
+    );
+    expect(state.qualifyingFlights24m).toBe(0);
+    expect(state.withinCurrencyWindow).toBe(false);
+    expect(state.currencyWindowEndsAt).toBeNull();
+    expect(state.rank.id).toBe('cadet');
+  });
+
+  it('Round-15 #9 & #13: enforces upfront revision + requireRevision with graceful 409 handling and unifies isBookingPaidWithPlan', async () => {
+    // Unified plan-payment helper: planOrderId with a ₪0 wixPayDetails order reference is still paid with plan; nonzero wixPay is not
+    expect(
+      isBookingPaidWithPlan({
+        paymentDetails: { planOrderId: 'plan-ord-1', wixPayDetails: { orderId: 'wix-pay-0' } },
+      })
+    ).toBe(true);
+    expect(
+      isBookingPaidWithPlan({
+        paymentDetails: { planOrderId: 'plan-ord-1', wixPayDetails: { orderId: 'wix-pay-1', orderAmount: '690' } },
+      })
+    ).toBe(false);
+
+    // 1. reconcileExpiredLoyaltyHolds handles HTTP 409 gracefully without throwing or double-crediting
+    stubManagedAppEnv();
+    const expiredAt = new Date(NOW.getTime() - LOYALTY_HOLD_TTL_MS - 120_000).toISOString();
+    let reconcileAdjustCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-409', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.endsWith('/adjust-points')) {
+          reconcileAdjustCalls += 1;
+          return jsonResponse({ error: 'revision conflict' }, 409);
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const reconcileConflict = await reconcileExpiredLoyaltyHolds(
+      {
+        accountId: 'acc-409',
+        contactId: 'contact-409',
+        balanceIls: 200,
+        totalEarnedIls: 500,
+        revision: '7',
+        lastActivityAt: expiredAt,
+        transactions: [
+          { id: 'h1', type: 'ADJUST', amountIls: -100, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-race-1'), createdAt: expiredAt },
+          { id: 'h2', type: 'ADJUST', amountIls: -150, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-21', 'hold-race-2'), createdAt: expiredAt },
+        ],
+      },
+      NOW
+    );
+    expect(reconcileConflict).toEqual({ releasedCount: 0, releasedIls: 0, updatedBalanceIls: 200 });
+    expect(reconcileAdjustCalls).toBe(1); // stopped immediately on 409
+
+    // 2. reverseOrderLoyalty fetches revision upfront when accounts/query omits it and handles 409 conflict gracefully
+    resetManagedWixAppAuthForTests();
+    let fetchedRevisionUpfront = false;
+    let capturedRevokeRevision: unknown;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rev-409', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-rev-409', contactId: 'contact-pilot-1', points: { balance: 300 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({
+            loyaltyTransactions: [
+              { id: 'tx-e', transactionType: 'EARN', amount: 120, description: 'Earn [order:ord-race-rev]', createdDate: '2026-11-10T10:00:00Z' },
+            ],
+          });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/acc-rev-409') && init?.method === 'GET') {
+          fetchedRevisionUpfront = true;
+          return jsonResponse({ account: { id: 'acc-rev-409', revision: 9 } });
+        }
+        if (url.endsWith('/adjust-points')) {
+          capturedRevokeRevision = (JSON.parse(String(init?.body)) as { revision?: unknown }).revision;
+          return jsonResponse({ error: 'conflict' }, 409);
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const reverseConflict = await reverseOrderLoyalty(
+      basePaidEvent({ eventType: 'order_refunded', orderId: 'ord-race-rev' }),
+      { claimSecret: CLAIM_SECRET }
+    );
+    expect(fetchedRevisionUpfront).toBe(true);
+    expect(capturedRevokeRevision).toBe(9);
+    expect(reverseConflict).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 0, newBalanceIls: 300 });
   });
 });

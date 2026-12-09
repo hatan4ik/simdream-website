@@ -6,13 +6,15 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import type { Language } from '@/lib/i18n/translations';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import {
   WINGMAN_ANNUAL_CAP,
   WINGMAN_FRIEND_PROMO_ILS,
   WINGMAN_REFERRAL_MIN_DURATION_MINUTES,
   WINGMAN_REFERRER_GIFTCARD_ILS,
 } from '@/lib/loyalty/loyalty-rules';
-import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
+import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
+import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { BidiText } from './BidiText';
 import { WingmanInviteComposer } from './WingmanInviteComposer';
@@ -80,7 +82,7 @@ function parseReferralStatus(data: unknown): ReferralStatusResponse | null {
 export function MemberWingmanReferralCard({ language, prefetchedStatus }: MemberWingmanReferralCardProps) {
   const { user } = useAuth();
   const localHref = useLocalizedInternalHref();
-  const copy = getCrewClubPhase2Copy(language).referralDashboard;
+  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).referralDashboard;
 
   const [status, setStatus] = useState<ReferralStatusResponse | null>(() =>
     prefetchedStatus ? normalizeReferralFields(prefetchedStatus as unknown as Record<string, unknown>) : null

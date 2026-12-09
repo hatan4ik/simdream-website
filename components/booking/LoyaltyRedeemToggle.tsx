@@ -4,14 +4,18 @@ import { Award, Check } from 'lucide-react';
 import { BidiText } from '@/components/crew-club/BidiText';
 import { Button } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import {
   REDEEM_CAP_OFFPEAK_PERCENT,
   REDEEM_CAP_PEAK_PERCENT,
   REDEEM_MIN_POINTS,
   type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
-import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
-import { getCrewClubPhase2Copy, type CrewClubBookingUpgradesCopy } from '@/lib/loyalty/phase2-copy';
+import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
+import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
+import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
+import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
+import type { CrewClubBookingUpgradesCopy } from '@/lib/loyalty/phase2-copy/types';
 import { getPtsUnit } from '@/lib/loyalty/points-unit';
 import { formatCurrency } from '@/lib/utils';
 import type { BookingLoyalty } from './hooks/use-booking-loyalty';
@@ -27,11 +31,14 @@ function labelForUpgrade(id: OffPeakUpgradeId, copy: CrewClubBookingUpgradesCopy
 }
 
 export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
-  const { language } = useLanguage();
   if (!loyalty || !loyalty.enabled) return null;
+  return <LoyaltyRedeemToggleContent loyalty={loyalty} />;
+}
 
-  const copy = getCrewClubMemberCopy(language).booking;
-  const upgradesCopy = getCrewClubPhase2Copy(language).bookingUpgrades;
+function LoyaltyRedeemToggleContent({ loyalty }: { loyalty: BookingLoyalty }) {
+  const { language } = useLanguage();
+  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_MEMBER_COPY_EN, loadCrewClubMemberCopy).booking;
+  const upgradesCopy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).bookingUpgrades;
   const ptsUnit = getPtsUnit(language);
   const showUpgrades = !loyalty.isNoiseFreeBooking && loyalty.availableUpgrades.length > 0 && !loyalty.blockedByOtherOffer;
   const showRedeemBox =
@@ -160,9 +167,13 @@ export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
 }
 
 export function LoyaltyDiscountLine({ discountIls }: { discountIls: number }) {
-  const { language } = useLanguage();
   if (discountIls <= 0) return null;
-  const copy = getCrewClubMemberCopy(language).booking;
+  return <LoyaltyDiscountLineContent discountIls={discountIls} />;
+}
+
+function LoyaltyDiscountLineContent({ discountIls }: { discountIls: number }) {
+  const { language } = useLanguage();
+  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_MEMBER_COPY_EN, loadCrewClubMemberCopy).booking;
 
   return (
     <div data-loyalty-discount-line className="flex justify-between gap-2 text-emerald-400 font-semibold">

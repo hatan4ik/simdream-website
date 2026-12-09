@@ -8,13 +8,16 @@ import { packageIdForWixService } from './catalog';
 import {
   adjustWixLoyaltyPoints,
   formatTaggedLoyaltyDescription,
+  WixLoyaltyUpstreamError,
   type WixLoyaltyAccountSummary,
   type WixLoyaltyTransaction,
 } from './loyalty';
+import { fetchManagedWixApi } from './managed-app-auth';
 
 /** Abandoned checkout holds expire after 20 minutes unless matched by a confirmed booking. */
 export const LOYALTY_HOLD_TTL_MS = 20 * 60 * 1000;
 
+const LOYALTY_ACCOUNTS_BASE_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts';
 const MINIMUM_CLAIM_SECRET_BYTES = 32;
 const HOLD_DESCRIPTION_PATTERN =
   /^Crew Club checkout hold \(([a-zA-Z0-9_-]+) (\d{4}-\d{2}-\d{2})\) \[hold:([a-zA-Z0-9_-]+)\]$/;
@@ -196,6 +199,39 @@ async function fetchConfirmedBookingsMatchState(
 }
 
 /**
+ * Resolves the Wix Loyalty account `revision` upfront when `accounts/query` omitted it,
+ * so callers can enforce `requireRevision: true` without fetching a post-decision revision.
+ */
+export async function ensureWixLoyaltyAccountRevision(
+  accountId: string,
+  existingRevision?: string
+): Promise<string | undefined> {
+  const trimmed = existingRevision?.trim();
+  if (trimmed) return trimmed;
+  const trimmedAccountId = accountId.trim();
+  if (!trimmedAccountId) return undefined;
+  const response = await fetchManagedWixApi(
+    `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(trimmedAccountId)}`,
+    {
+      method: 'GET',
+      readOnly: true,
+      onError: (status, message) => new WixLoyaltyUpstreamError(message, status),
+    }
+  );
+  if (!response.ok) return undefined;
+  try {
+    const raw = (await response.json()) as {
+      account?: { revision?: number | string };
+      revision?: number | string;
+    };
+    const rev = raw.account?.revision ?? raw.revision;
+    return rev !== undefined && String(rev).trim() ? String(rev).trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Releases expired, unresolved checkout holds that are not matched by a confirmed booking's
  * signed loyalty claim `holdId` (primary) or an unallocated legacy confirmed booking on the
  * same package + Israel flight date (single newest hold per booking). Makes zero upstream calls
@@ -231,6 +267,7 @@ export async function reconcileExpiredLoyaltyHolds(
   expiredHolds.sort((a, b) => b.createdMs - a.createdMs);
 
   const oldestHoldDate = expiredHolds.map((entry) => entry.hold.flightDate).sort()[0]!;
+  let currentRevision = await ensureWixLoyaltyAccountRevision(account.accountId, account.revision);
   const { confirmedHoldIds, legacyConfirmedCountByPair } = await fetchConfirmedBookingsMatchState(
     account.contactId,
     oldestHoldDate
@@ -239,7 +276,6 @@ export async function reconcileExpiredLoyaltyHolds(
   let releasedCount = 0;
   let releasedIls = 0;
   let updatedBalanceIls = account.balanceIls;
-  let currentRevision = account.revision;
 
   for (const { hold } of expiredHolds) {
     if (confirmedHoldIds.has(hold.holdId)) continue;
@@ -249,20 +285,28 @@ export async function reconcileExpiredLoyaltyHolds(
       legacyConfirmedCountByPair.set(pairKey, legacyRemaining - 1);
       continue;
     }
-    const adjusted = await adjustWixLoyaltyPoints({
-      accountId: account.accountId,
-      amount: hold.amountIls,
-      description: formatTaggedLoyaltyDescription(
-        `Crew Club expired hold release (${hold.packageId} ${hold.flightDate})`,
-        `[hold-release:${hold.holdId}]`
-      ),
-      idempotencyKey: `hold-release:${hold.holdId}`,
-      ...(currentRevision !== undefined ? { revision: currentRevision } : {}),
-    });
-    releasedCount += 1;
-    releasedIls += hold.amountIls;
-    updatedBalanceIls = adjusted.newBalanceIls;
-    if (adjusted.revision !== undefined) currentRevision = adjusted.revision;
+    try {
+      const adjusted = await adjustWixLoyaltyPoints({
+        accountId: account.accountId,
+        amount: hold.amountIls,
+        description: formatTaggedLoyaltyDescription(
+          `Crew Club expired hold release (${hold.packageId} ${hold.flightDate})`,
+          `[hold-release:${hold.holdId}]`
+        ),
+        idempotencyKey: `hold-release:${hold.holdId}`,
+        revision: currentRevision,
+        requireRevision: true,
+      });
+      releasedCount += 1;
+      releasedIls += hold.amountIls;
+      updatedBalanceIls = adjusted.newBalanceIls;
+      if (adjusted.revision !== undefined) currentRevision = adjusted.revision;
+    } catch (error) {
+      if (error instanceof WixLoyaltyUpstreamError && error.status === 409) {
+        break;
+      }
+      throw error;
+    }
   }
 
   return {

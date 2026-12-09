@@ -3,14 +3,8 @@ import 'server-only';
 import { z } from 'zod';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
-  FLIGHT_VOUCHER_BY_RANK,
-  parseWixTierRankName,
-  PLAN_VOUCHER_BY_RANK,
-  PLAN_VOUCHER_CONVERSION_TIERS,
-  PLAN_VOUCHER_MIN_ORDER_ILS,
-  PROMOCODE_CONVERSION_TIERS,
-  PROMOCODE_MIN_ORDER_ILS,
-  type CrewRankId,
+  FLIGHT_VOUCHER_BY_RANK, parseWixTierRankName, PLAN_VOUCHER_BY_RANK, PLAN_VOUCHER_CONVERSION_TIERS,
+  PLAN_VOUCHER_MIN_ORDER_ILS, PROMOCODE_CONVERSION_TIERS, PROMOCODE_MIN_ORDER_ILS, type CrewRankId,
 } from '@/lib/loyalty/loyalty-rules';
 import { getWixLoyaltyAccountByContactId } from './loyalty';
 import { sha256Hex12 } from './loyalty-referral-wix';
@@ -23,37 +17,24 @@ const WIX_LOYALTY_MY_COUPONS_URL = 'https://www.wixapis.com/loyalty-coupons/v1/c
 const WIX_LOYALTY_QUERY_COUPONS_URL = 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query';
 const REWARD_CACHE_TTL_MS = 5 * 60_000;
 const IDEMPOTENCY_TTL_MS = 10 * 60_000;
+const RECENT_COUPON_DUPLICATE_WINDOW_MS = 60_000;
 const MAX_IDEMPOTENCY_ENTRIES = 500;
 const INSUFFICIENT_POINTS_RE = /insufficient|not[\s_-]*enough|point|balance/i;
 
 export type LoyaltyVoucherScope = 'flight' | 'plan';
 
 export interface ConvertLoyaltyCouponResult {
-  id?: string;
-  code: string;
-  amountIls: number;
-  pointsSpent: number;
-  scope: LoyaltyVoucherScope;
-  minOrderIls: number;
-  remainingBalanceIls: number;
+  id?: string; code: string; amountIls: number; pointsSpent: number;
+  scope: LoyaltyVoucherScope; minOrderIls: number; remainingBalanceIls: number;
 }
 
 export interface MemberLoyaltyVoucherRecord {
-  id: string;
-  code: string;
-  name: string;
-  amountIls: number;
-  scope: 'flight' | 'plan' | 'other';
-  status: 'ACTIVE' | 'APPLIED' | 'PENDING' | 'ARCHIVED';
-  createdAt: string;
+  id: string; code: string; name: string; amountIls: number;
+  scope: 'flight' | 'plan' | 'other'; status: 'ACTIVE' | 'APPLIED' | 'PENDING' | 'ARCHIVED'; createdAt: string;
 }
 
 interface ResolvedVoucherSpec {
-  scope: LoyaltyVoucherScope;
-  amountIls: number;
-  pointsCost: number;
-  minOrderIls: number;
-  wixNamespace: 'bookings' | 'pricingPlans';
+  scope: LoyaltyVoucherScope; amountIls: number; pointsCost: number; minOrderIls: number; wixNamespace: 'bookings' | 'pricingPlans';
 }
 
 export class WixLoyaltyInsufficientBalanceError extends Error {
@@ -66,6 +47,10 @@ export class WixLoyaltyDuplicateConversionError extends WixLoyaltyConversionErro
   readonly code = 'duplicate-request' as const;
   constructor(message = 'This voucher conversion request has already been processed.') { super(message, 409); this.name = 'WixLoyaltyDuplicateConversionError'; }
 }
+export class WixLoyaltyTierMismatchError extends WixLoyaltyConversionError {
+  readonly code = 'tier-mismatch' as const;
+  constructor(message = 'Requested voucher amount does not match your current Crew Club rank tier.') { super(message, 409); this.name = 'WixLoyaltyTierMismatchError'; }
+}
 
 const numericLike = z.union([z.number(), z.string()]);
 const rewardItemSchema = z.object({
@@ -76,7 +61,7 @@ const listRewardsResponseSchema = z.object({ rewards: z.array(rewardItemSchema).
 
 const loyaltyCouponSchema = z.object({
   id: z.string().optional(), _id: z.string().optional(), status: z.string().optional(),
-  rewardName: z.string().optional(), createdDate: z.string().optional(), _createdDate: z.string().optional(),
+  rewardId: z.string().optional(), rewardName: z.string().optional(), createdDate: z.string().optional(), _createdDate: z.string().optional(),
   refundable: z.boolean().optional(),
   couponReference: z.object({
     code: z.string().optional(), name: z.string().optional(), deleted: z.boolean().optional(),
@@ -129,19 +114,19 @@ async function callManagedLoyaltyCouponsApi(
   return { response, epoch: getManagedWixAppAuthEpoch() };
 }
 
-function resolveVoucherSpec(scope: LoyaltyVoucherScope, rankId?: CrewRankId, amountIls?: number): ResolvedVoucherSpec {
+function validateRequestedVoucherInputs(scope: LoyaltyVoucherScope, amountIls?: number): void {
   if (scope !== 'plan' && scope !== 'flight') throw new WixLoyaltyConversionError('Unsupported Crew Club voucher scope.', 400);
   const isPlan = scope === 'plan';
   const validTiers: readonly number[] = isPlan ? PLAN_VOUCHER_CONVERSION_TIERS : PROMOCODE_CONVERSION_TIERS;
-  const byRank = isPlan ? PLAN_VOUCHER_BY_RANK : FLIGHT_VOUCHER_BY_RANK;
-  const fallbackTier = byRank[rankId ?? 'cadet'] ?? byRank.cadet;
-  let tierSpec = fallbackTier;
-  if (amountIls !== undefined) {
-    if (!validTiers.includes(amountIls)) {
-      throw new WixLoyaltyConversionError(isPlan ? 'Unsupported Crew Club Flight Track voucher conversion tier.' : 'Unsupported Crew Club Flight voucher conversion tier.', 400);
-    }
-    tierSpec = Object.values(byRank).find((candidate) => candidate.amountIls === amountIls) ?? fallbackTier;
+  if (amountIls !== undefined && !validTiers.includes(amountIls)) {
+    throw new WixLoyaltyConversionError(isPlan ? 'Unsupported Crew Club Flight Track voucher conversion tier.' : 'Unsupported Crew Club Flight voucher conversion tier.', 400);
   }
+}
+
+function resolveVoucherSpec(scope: LoyaltyVoucherScope, rankId: CrewRankId): ResolvedVoucherSpec {
+  const isPlan = scope === 'plan';
+  const byRank = isPlan ? PLAN_VOUCHER_BY_RANK : FLIGHT_VOUCHER_BY_RANK;
+  const tierSpec = byRank[rankId] ?? byRank.cadet;
   return { scope, amountIls: tierSpec.amountIls, pointsCost: tierSpec.pointsCost, minOrderIls: isPlan ? PLAN_VOUCHER_MIN_ORDER_ILS : PROMOCODE_MIN_ORDER_ILS, wixNamespace: isPlan ? 'pricingPlans' : 'bookings' };
 }
 
@@ -196,17 +181,22 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
   idempotencyKey?: string;
   memberAccessToken?: string | null;
 }): Promise<ConvertLoyaltyCouponResult> {
-  const initialSpec = resolveVoucherSpec(input.scope ?? 'flight', input.rankId, input.amountIls);
+  const scope = input.scope ?? 'flight';
+  validateRequestedVoucherInputs(scope, input.amountIls);
   const account = await getWixLoyaltyAccountByContactId(input.contactId, { strict: true, maxPages: 4 });
-  const effectiveRankId = input.amountIls === undefined ? (parseWixTierRankName(account?.tierName) ?? input.rankId) : input.rankId;
-  const spec = effectiveRankId !== input.rankId ? resolveVoucherSpec(input.scope ?? 'flight', effectiveRankId, input.amountIls) : initialSpec;
-  if (!account || account.balanceIls < spec.pointsCost) throw new WixLoyaltyInsufficientBalanceError();
+  if (!account) throw new WixLoyaltyInsufficientBalanceError();
+
+  // Always derive tier from the live Wix Loyalty Account (falling back to 'cadet' when absent).
+  const liveRankId: CrewRankId = parseWixTierRankName(account.tierName) ?? 'cadet';
+  const spec = resolveVoucherSpec(scope, liveRankId);
+  if (input.amountIls !== undefined && input.amountIls !== spec.amountIls) {
+    throw new WixLoyaltyTierMismatchError();
+  }
+  if (account.balanceIls < spec.pointsCost) throw new WixLoyaltyInsufficientBalanceError();
 
   const reqKey = input.idempotencyKey?.trim();
   let idemCacheKey: string | null = null;
   if (reqKey) {
-    const convTag = account.transactions.some((tx) => tx.description.includes('[conv:')) ? `[conv:${await sha256Hex12(reqKey)}]` : null;
-    if (convTag && account.transactions.some((tx) => tx.description.includes(convTag))) throw new WixLoyaltyDuplicateConversionError();
     const nowMs = Date.now();
     pruneIdempotencyCache(nowMs);
     idemCacheKey = await sha256Hex12(`${account.accountId}:${reqKey}`);
@@ -218,6 +208,10 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
   let response: Response | null = null;
   try {
     const rewardId = await resolveLoyaltyRewardId(spec);
+    if (reqKey && (await hasRecentActiveCouponForReward({ accountId: account.accountId, memberAccessToken: input.memberAccessToken, rewardId, spec, nowMs: Date.now() }))) {
+      if (idemCacheKey) conversionIdempotencyCache.set(idemCacheKey, { status: 'done', expiresAtMs: Date.now() + IDEMPOTENCY_TTL_MS });
+      throw new WixLoyaltyDuplicateConversionError();
+    }
     const memberToken = input.memberAccessToken?.trim();
     if (memberToken) {
       try {
@@ -244,7 +238,7 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
       throw new WixLoyaltyConversionError(`Wix loyalty coupon redemption returned HTTP ${response.status}.`, response.status);
     }
   } catch (error) {
-    if (idemCacheKey) conversionIdempotencyCache.delete(idemCacheKey);
+    if (idemCacheKey && !(error instanceof WixLoyaltyDuplicateConversionError)) conversionIdempotencyCache.delete(idemCacheKey);
     throw error;
   }
 
@@ -283,13 +277,8 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
     : Math.max(0, account.balanceIls - pointsSpent);
 
   return {
-    ...(id ? { id } : {}),
-    code,
-    amountIls: actualAmountIls,
-    pointsSpent,
-    scope: spec.scope,
-    minOrderIls: spec.minOrderIls,
-    remainingBalanceIls,
+    ...(id ? { id } : {}), code, amountIls: actualAmountIls, pointsSpent,
+    scope: spec.scope, minOrderIls: spec.minOrderIls, remainingBalanceIls,
   };
 }
 
@@ -317,12 +306,10 @@ function mapLoyaltyCouponRecord(coupon: z.infer<typeof loyaltyCouponSchema>): Me
   return { id: (coupon.id ?? coupon._id ?? code).trim(), code, name, amountIls, scope, status, createdAt: coupon.createdDate ?? coupon._createdDate ?? '' };
 }
 
-/** Lists a member's non-refundable native Wix Loyalty Coupons (newest first). */
-export async function listMemberWixLoyaltyCoupons(input: {
+async function fetchRawMemberLoyaltyCoupons(input: {
   accountId?: string | null;
-  memberId?: string | null;
   memberAccessToken?: string | null;
-}): Promise<MemberLoyaltyVoucherRecord[]> {
+}): Promise<Array<z.infer<typeof loyaltyCouponSchema>>> {
   let rawCoupons: Array<z.infer<typeof loyaltyCouponSchema>> | null = null;
   const memberToken = input.memberAccessToken?.trim();
   if (memberToken) {
@@ -352,7 +339,44 @@ export async function listMemberWixLoyaltyCoupons(input: {
     const parsed = listCouponsResponseSchema.parse(await response.json());
     rawCoupons = parsed.loyaltyCoupons ?? parsed.coupons ?? [];
   }
-  return (rawCoupons ?? [])
+  return rawCoupons ?? [];
+}
+
+/** Cross-isolate double-spend guard: detects an ACTIVE coupon for the same reward minted within 60s. */
+async function hasRecentActiveCouponForReward(input: {
+  accountId: string;
+  memberAccessToken?: string | null;
+  rewardId: string;
+  spec: ResolvedVoucherSpec;
+  nowMs: number;
+}): Promise<boolean> {
+  const rawCoupons = await fetchRawMemberLoyaltyCoupons(input).catch(() => []);
+  for (const coupon of rawCoupons) {
+    if (coupon.refundable === true || coupon.couponReference?.deleted) continue;
+    if (coupon.status?.trim().toUpperCase() !== 'ACTIVE') continue;
+    const createdMs = Date.parse(coupon.createdDate ?? coupon._createdDate ?? '');
+    if (!Number.isFinite(createdMs)) continue;
+    const ageMs = input.nowMs - createdMs;
+    if (ageMs < 0 || ageMs >= RECENT_COUPON_DUPLICATE_WINDOW_MS) continue;
+    const couponRewardId = coupon.rewardId?.trim();
+    if (couponRewardId) {
+      if (couponRewardId === input.rewardId) return true;
+      continue;
+    }
+    const mapped = mapLoyaltyCouponRecord(coupon);
+    if (mapped && mapped.scope === input.spec.scope && mapped.amountIls === input.spec.amountIls) return true;
+  }
+  return false;
+}
+
+/** Lists a member's non-refundable native Wix Loyalty Coupons (newest first). */
+export async function listMemberWixLoyaltyCoupons(input: {
+  accountId?: string | null;
+  memberId?: string | null;
+  memberAccessToken?: string | null;
+}): Promise<MemberLoyaltyVoucherRecord[]> {
+  const rawCoupons = await fetchRawMemberLoyaltyCoupons(input);
+  return rawCoupons
     .map(mapLoyaltyCouponRecord)
     .filter((item): item is MemberLoyaltyVoucherRecord => item !== null)
     .sort((a, b) => Date.parse(b.createdAt || '0') - Date.parse(a.createdAt || '0'));

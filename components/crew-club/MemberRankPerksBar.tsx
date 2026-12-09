@@ -2,8 +2,10 @@
 
 import { ShieldCheck } from 'lucide-react';
 import type { Language } from '@/lib/i18n/translations';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import type { CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
-import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
+import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
+import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
 import { BidiText } from './BidiText';
 
 interface MemberRankPerksBarProps {
@@ -12,7 +14,7 @@ interface MemberRankPerksBarProps {
 }
 
 export function MemberRankPerksBar({ rank, language }: MemberRankPerksBarProps) {
-  const copy = getCrewClubPhase2Copy(language).perks;
+  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).perks;
   const perks: string[] = [];
 
   if (rank.id === 'cadet') {

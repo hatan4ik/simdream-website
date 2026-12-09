@@ -347,6 +347,9 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonRes({ loyaltyTransactions: [] });
           }
+          if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-rb' && init?.method === 'GET') {
+            return jsonRes({ account: { id: 'acc-rb', revision: 9 } });
+          }
           if (url.endsWith('/adjust-points')) {
             const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
             adjustCalls.push(body);
@@ -356,7 +359,7 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
             return jsonRes({
               account: {
                 id: 'acc-rb',
-                revision: body.amount === -2200 ? 4 : 5,
+                revision: body.amount === -2200 ? 4 : 10,
                 points: { balance: body.amount === -2200 ? 400 : 2600 },
               },
             });
@@ -385,10 +388,66 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       const tag = await expectedGcTag(`retry-gc-${mode}`);
       expect(adjustCalls).toEqual([
         { amount: -2200, description: `Friend Gift Card ₪200 ${tag}`, revision: 3 },
-        { amount: 2200, description: `Friend Gift Card ₪200 rollback ${tag}`, revision: 4 },
+        { amount: 2200, description: `Friend Gift Card ₪200 rollback ${tag}`, revision: 9 },
       ]);
     }
     expect(errSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('Round 15 #8 regression: omits stale debit revision on rollback and retries once on concurrent HTTP 409', async () => {
+    stubManagedEnv();
+    const adjustCalls: Array<Record<string, unknown>> = [];
+    let liveRevision = 9;
+    let rollbackAttempts = 0;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-r15-8', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonRes({ loyaltyAccounts: [{ id: 'acc-r15', revision: 3, points: { balance: 2500 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonRes({ loyaltyTransactions: [] });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-r15' && init?.method === 'GET') {
+          return jsonRes({ account: { id: 'acc-r15', revision: liveRevision } });
+        }
+        if (url.endsWith('/adjust-points')) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          adjustCalls.push(body);
+          if (body.amount === -2200) {
+            return jsonRes({ account: { id: 'acc-r15', revision: 4, points: { balance: 300 } } });
+          }
+          rollbackAttempts += 1;
+          if (rollbackAttempts === 1) {
+            liveRevision = 10;
+            return jsonRes({ error: 'stale revision conflict' }, 409);
+          }
+          return jsonRes({ account: { id: 'acc-r15', revision: 11, points: { balance: 2500 } } });
+        }
+        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
+          return jsonRes({ error: 'wix gc error' }, 502);
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    await expect(
+      convertWixLoyaltyCreditsToGiftCard({
+        memberId: 'mem-r15',
+        contactId: 'c-r15',
+        idempotencyKey: 'retry-r15-8',
+        nowMs: NOW_MS,
+      })
+    ).rejects.toBeInstanceOf(WixGiftCardConversionError);
+
+    expect(rollbackAttempts).toBe(2);
+    expect(adjustCalls.map((c) => ({ amount: c.amount, revision: c.revision }))).toEqual([
+      { amount: -2200, revision: 3 },
+      { amount: 2200, revision: 9 }, // NOT stale debit revision 4!
+      { amount: 2200, revision: 10 }, // Retried with fresh revision 10 after 409!
+    ]);
   });
 
   it('Audit #10 regression: disables created Gift Card before rollback and SKIPS points refund if disable fails (preventing live card + refunded points leak)', async () => {

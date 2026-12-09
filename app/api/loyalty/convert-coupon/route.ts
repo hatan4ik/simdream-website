@@ -11,6 +11,7 @@ import {
   convertWixLoyaltyCreditsToCoupon,
   WixLoyaltyDuplicateConversionError,
   WixLoyaltyInsufficientBalanceError,
+  WixLoyaltyTierMismatchError,
 } from '@/lib/wix/loyalty-coupon-convert';
 import { extractBearerToken } from '@/lib/wix/loyalty-cron-auth';
 import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
@@ -148,7 +149,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(result, { headers: PRIVATE_NO_STORE });
   } catch (error) {
-    if (error instanceof WixLoyaltyDuplicateConversionError) {
+    if (error instanceof WixLoyaltyDuplicateConversionError || error instanceof WixLoyaltyTierMismatchError) {
       return NextResponse.json(
         { error: error.message, code: error.code },
         { status: 409, headers: PRIVATE_NO_STORE }

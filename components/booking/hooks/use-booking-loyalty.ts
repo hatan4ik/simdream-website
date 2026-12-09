@@ -21,7 +21,8 @@ import {
   type OffPeakUpgradeId,
   type OffPeakUpgradeSpec,
 } from '@/lib/loyalty/loyalty-rules';
-import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
+import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
+import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 import { getWixMemberAuthHeaders, getWixMemberBearerToken } from '@/lib/wix/member-auth-headers';
 import { useServerLoyaltyEnabled } from '../ServerIsraelToday';
 
@@ -80,7 +81,6 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
   const serverLoyaltyEnabled = useServerLoyaltyEnabled();
   const { user } = useAuth();
   const { language } = useLanguage();
-  const copy = getCrewClubMemberCopy(language).booking;
 
   const loyaltyEnabled = serverLoyaltyEnabled === true && canUseWixNativeCheckout && !isWixSubscriptionRedemption;
   const [loading, setLoading] = useState(false);
@@ -182,8 +182,9 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
     async (pilot: WixBirthdayClaimPilot): Promise<WixLoyaltyPricingClaimResult | null> => {
       if (!selectedSlot) return null;
       if (!selectedUpgrade && (!effectiveApplied || discountIls < REDEEM_MIN_ILS)) return null;
+      const claimError = (await loadCrewClubMemberCopy(language).catch(() => CREW_CLUB_MEMBER_COPY_EN)).booking.claimError;
       const accessToken = await getWixMemberBearerToken();
-      if (!accessToken) throw new Error(copy.claimError);
+      if (!accessToken) throw new Error(claimError);
       return requestWixLoyaltyPricingClaim(
         selectedUpgrade
           ? {
@@ -197,10 +198,10 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
             }
           : { packageId, flightDate, startTime: selectedSlot.startTime, redeemIls: discountIls, pilotEmail: pilot.email, pilotPhone: pilot.phone },
         accessToken,
-        copy.claimError
+        claimError
       );
     },
-    [selectedSlot, selectedUpgrade, effectiveApplied, discountIls, packageId, flightDate, selectedAddonIds, copy.claimError]
+    [selectedSlot, selectedUpgrade, effectiveApplied, discountIls, packageId, flightDate, selectedAddonIds, language]
   );
 
   return {

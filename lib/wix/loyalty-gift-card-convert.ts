@@ -6,7 +6,7 @@ import {
   FRIEND_GIFTCARD_CONVERSION_ILS,
   FRIEND_GIFTCARD_CONVERSION_POINTS,
 } from '@/lib/loyalty/loyalty-rules';
-import { adjustWixLoyaltyPoints, formatTaggedLoyaltyDescription, getWixLoyaltyAccountByContactId, type WixLoyaltyTransaction } from './loyalty';
+import { adjustWixLoyaltyPoints, formatTaggedLoyaltyDescription, getWixLoyaltyAccountByContactId, WixLoyaltyUpstreamError, type WixLoyaltyTransaction } from './loyalty';
 import { WixLoyaltyInsufficientBalanceError } from './loyalty-coupon-convert';
 import { sha256Hex12 } from './loyalty-referral-wix';
 import { fetchManagedWixApi } from './managed-app-auth';
@@ -187,16 +187,24 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
         throw new WixGiftCardConversionError('Wix Gift Card could not be finalized or disabled.', 502);
       }
     }
+    const rollbackInput = {
+      accountId: account.accountId,
+      amount: FRIEND_GIFTCARD_CONVERSION_POINTS,
+      description: formatTaggedLoyaltyDescription(`Friend Gift Card ₪${FRIEND_GIFTCARD_CONVERSION_ILS} rollback`, gcTag),
+      idempotencyKey: `convert-gc-rollback:${input.memberId}:${reqKey}`,
+    };
     try {
-      await adjustWixLoyaltyPoints({
-        accountId: account.accountId,
-        amount: FRIEND_GIFTCARD_CONVERSION_POINTS,
-        description: formatTaggedLoyaltyDescription(`Friend Gift Card ₪${FRIEND_GIFTCARD_CONVERSION_ILS} rollback`, gcTag),
-        idempotencyKey: `convert-gc-rollback:${input.memberId}:${reqKey}`,
-        ...(adjusted.revision !== undefined ? { revision: adjusted.revision } : {}),
-      });
+      await adjustWixLoyaltyPoints(rollbackInput);
     } catch (rollbackError) {
-      console.error('Crew Club friend gift card rollback failed', rollbackError instanceof Error ? rollbackError.name : 'unknown');
+      if (rollbackError instanceof WixLoyaltyUpstreamError && rollbackError.status === 409) {
+        try {
+          await adjustWixLoyaltyPoints(rollbackInput);
+        } catch (retryError) {
+          console.error('Crew Club friend gift card rollback retry failed', retryError instanceof Error ? retryError.name : 'unknown');
+        }
+      } else {
+        console.error('Crew Club friend gift card rollback failed', rollbackError instanceof Error ? rollbackError.name : 'unknown');
+      }
     }
     if (error instanceof WixGiftCardConversionError) throw error;
     throw new WixGiftCardConversionError('Failed to mint Friend Gift Card.', 503);
