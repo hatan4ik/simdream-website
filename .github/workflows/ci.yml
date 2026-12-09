@@ -172,7 +172,7 @@ jobs:
           path: |
             test-results/vitest-junit.xml
             test-results/coverage/
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: ignore
 
   secret-scan:
@@ -233,7 +233,7 @@ jobs:
         with:
           name: results-load
           path: test-results/load-smoke.json
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name != 'push'
@@ -308,7 +308,7 @@ jobs:
           path: |
             test-results/playwright-junit-3801.xml
             test-results/playwright-junit-3813.xml
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: ignore
       - name: Upload E2E failure diagnostics
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -316,11 +316,9 @@ jobs:
         with:
           name: debug-e2e-chromium
           path: |
-            playwright-report-3801/
             test-results/playwright-3801/
-            playwright-report-3813/
             test-results/playwright-3813/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
   # Cross-browser engines run nightly on main (nightly.yml) and on-demand on any
@@ -366,7 +364,7 @@ jobs:
         with:
           name: results-e2e-${{ matrix.name }}
           path: test-results/playwright-junit-${{ matrix.port }}.xml
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: ignore
       - name: Upload cross-browser E2E failure diagnostics
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -374,9 +372,8 @@ jobs:
         with:
           name: debug-e2e-${{ matrix.name }}
           path: |
-            playwright-report-${{ matrix.port }}/
             test-results/playwright-${{ matrix.port }}/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
   web-quality:
@@ -415,7 +412,7 @@ jobs:
         with:
           name: results-web-quality-shard-${{ matrix.shard }}
           path: test-results/playwright-junit-${{ matrix.port }}.xml
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: ignore
       - name: Upload web-quality failure diagnostics
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -423,9 +420,8 @@ jobs:
         with:
           name: debug-web-quality-shard-${{ matrix.shard }}
           path: |
-            playwright-report-${{ matrix.port }}/
             test-results/playwright-${{ matrix.port }}/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
   lighthouse:
@@ -459,7 +455,7 @@ jobs:
         with:
           name: debug-lighthouse
           path: tests/perf/reports/
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: ignore
 
   report:
