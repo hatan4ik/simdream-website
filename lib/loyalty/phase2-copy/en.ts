@@ -12,7 +12,7 @@ export const CREW_CLUB_PHASE2_COPY_EN: CrewClubPhase2Copy = {
     title: 'Wingman Referral Program',
     subtitle: 'Give a new pilot ₪50 off their first 60m+ flight and earn a ₪100 Gift Card.',
     lockedNotice:
-      'Complete your first paid flight to unlock your personal Wingman referral link.',
+      'Complete your first paid flight to activate your personal Wingman referral link.',
     linkLabel: 'Your personal Wingman invite link',
     copyLinkCta: 'Copy invite link',
     copiedLabel: 'Copied',
@@ -55,7 +55,7 @@ export const CREW_CLUB_PHASE2_COPY_EN: CrewClubPhase2Copy = {
     plus30mLabel: '+30m Off-Peak Upgrade (900 pts → ₪160 · Sun–Tue 10:00–18:00)',
     moduleLabel: 'Cold & Dark / X-Wind/IFR Module (1,100 pts → ₪200 · Sun–Tue 10:00–18:00)',
     offPeakOnlyHint:
-      'Choose a Sun–Tue 10:00–18:00 departure to unlock +30m and Cockpit Module upgrades.',
+      'Choose a Sun–Tue 10:00–18:00 departure to enable +30m and Cockpit Module upgrades.',
   },
   ledger: {
     title: 'Recent Flight Points Activity',

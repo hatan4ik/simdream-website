@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-  Award, Cake, Compass, Crown, ExternalLink, Gift, Layers, Plane, Share2, Shield, Sparkles, Ticket, UserPlus, Zap,
+  Award, Cake, Compass, Crown, ExternalLink, Gift, Layers, Plane, Share2, Shield, Ticket, UserPlus, Zap,
 } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { SOCIAL_CHANNELS } from '@/components/layout/social-channels';
@@ -37,7 +37,7 @@ const TRIGGER_ICONS: Record<PointsGuideTriggerId, IconComponent> = {
 
 const HIGHLIGHT_ICONS: Record<PointsGuideHighlightId, IconComponent> = {
   checkout: Zap,
-  perks: Sparkles,
+  perks: Award,
   giftcard: Ticket,
 };
 
@@ -68,7 +68,7 @@ export function CrewClubPointsGuideSection() {
       {/* BLOCK 1: 6 TRIGGER CARDS */}
       <div className="space-y-6">
         <div className="space-y-2 max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-sky-400"><BidiText text={copy.eyebrow} /></p>
+          <p className="text-xs font-medium text-sky-400"><BidiText text={copy.eyebrow} /></p>
           <h2 id="crew-points-guide-title" className="text-2xl sm:text-3xl font-bold text-white">
             <BidiText text={copy.triggersTitle} />
           </h2>
@@ -149,7 +149,7 @@ export function CrewClubPointsGuideSection() {
           >
             <table className="w-full text-start text-sm">
               <thead>
-                <tr className="border-b border-slate-800 bg-slate-950/60 text-xs uppercase tracking-wider text-slate-400">
+                <tr className="border-b border-slate-800 bg-slate-950/60 text-xs font-medium text-slate-400">
                   <th scope="col" className="px-4 sm:px-5 py-3.5 text-start font-semibold whitespace-nowrap">{copy.colRank}</th>
                   <th scope="col" className="px-4 sm:px-5 py-3.5 text-start font-semibold whitespace-nowrap">{copy.colQualifying}</th>
                   <th scope="col" className="px-4 sm:px-5 py-3.5 text-start font-semibold whitespace-nowrap">
@@ -204,7 +204,7 @@ export function CrewClubPointsGuideSection() {
 
         {/* 3-CHIP QUICK REDEMPTION HIGHLIGHTS STRIP */}
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">{copy.highlightsTitle}</p>
+          <p className="text-xs font-medium text-slate-400">{copy.highlightsTitle}</p>
           <div className="grid gap-4 md:grid-cols-3">
             {copy.highlights.map((chip) => {
               const Icon = HIGHLIGHT_ICONS[chip.id];

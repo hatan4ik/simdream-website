@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Award, Sparkles, Zap } from 'lucide-react';
+import { Award, Zap } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
@@ -263,7 +263,7 @@ export function MemberCrewClubPanel() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-1 sd-card-lift">
           <span className="text-xs font-semibold text-slate-400">{copy.balanceLabel}</span>
-          <p className="text-2xl font-black text-sky-400 font-mono tabular-nums">
+          <p className="text-2xl font-bold text-sky-400 font-mono tabular-nums">
             <bdi dir="ltr">
               {account.balanceIls.toLocaleString('en-US')} {shortLabels.ptsUnit}
             </bdi>
@@ -290,7 +290,7 @@ export function MemberCrewClubPanel() {
               <p className="text-xs text-slate-400"><BidiText text={progressSummary} /></p>
             </div>
           ) : (
-            <Badge variant="emerald"><Sparkles className="w-3 h-3" aria-hidden="true" /><span>{copy.topRankBadge}</span></Badge>
+            <Badge variant="emerald"><Award className="w-3 h-3" aria-hidden="true" /><span>{copy.topRankBadge}</span></Badge>
           )}
         </div>
 

@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Plane, Sparkles, X } from 'lucide-react';
+import { Check, ChevronRight, Plane, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { BookingBlueprintCopy } from '@/lib/i18n/booking-blueprint-copy';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
@@ -14,11 +14,8 @@ interface PackageInclusionsDialogProps {
   /** The three class strings the storefront and the wizard render differently, passed whole. */
   overlayClassName: string;
   panelClassName: string;
-  /**
-   * Both callers still pass `font-black` and `px-6` (the wizard also `shadow-glow`), overrides AGENTS.md
-   * §1.6 forbids on a Button. They are kept as they were so this shared dialog renders no differently.
-   */
-  selectButtonClassName: string;
+  /** Optional width/layout classes for the primary select button (never pass typography/shadow overrides). */
+  selectButtonClassName?: string;
 }
 
 /** The "what's included" dialog of a package, shared by AmazonFlightStorefront and KantorovichCalendarScheduler. */
@@ -46,14 +43,13 @@ export function PackageInclusionsDialog({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-mono font-bold">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <div className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-medium">
               <span>{copy.badge}</span>
             </div>
-            <h3 id="blueprint-modal-title" className="text-xl sm:text-2xl font-black text-white mt-1">
+            <h3 id="blueprint-modal-title" className="text-xl sm:text-2xl font-bold text-white mt-1.5">
               {pkg.title}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300 font-mono mt-0.5">
+            <p className="text-xs sm:text-sm text-slate-300 font-mono tabular-nums mt-0.5">
               <strong className="text-amber-400">{copy.duration(pkg.durationMinutes)}</strong> • {formatCurrency(pkg.priceIls)}
             </p>
           </div>
@@ -128,7 +124,7 @@ export function PackageInclusionsDialog({
 
           {/* Package Features List */}
           <div className="space-y-2">
-            <p className="text-[11px] font-mono uppercase text-slate-400 font-bold">
+            <p className="text-xs font-medium text-slate-400">
               {copy.highlightsTitle}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
@@ -160,8 +156,8 @@ export function PackageInclusionsDialog({
             }}
             className={selectButtonClassName}
           >
-            <span>{copy.selectBtn(formatCurrency(pkg.priceIls))}</span>
-            <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+            <span className="tabular-nums">{copy.selectBtn(formatCurrency(pkg.priceIls))}</span>
+            <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </Button>
         </div>
       </div>

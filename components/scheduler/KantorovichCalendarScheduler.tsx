@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Sparkles, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { IntlText } from '@/components/ui/IntlText';
 import { BookingCalendarPicker } from '@/components/scheduler/BookingCalendarPicker';
@@ -157,11 +157,11 @@ export function KantorovichCalendarScheduler({
       <div ref={slotsSectionRef} className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-5 shadow-lg">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm sm:text-base font-bold text-white">
+            <h2 className="text-sm sm:text-base font-semibold text-white">
               {copy.selectTime} — <IntlText className="text-sky-400">{formatCalendarDate(selectedDate, language)}</IntlText>
             </h2>
           </div>
-          <span className="text-xs font-mono text-emerald-400">
+          <span className="text-xs font-mono tabular-nums text-emerald-400">
             {!(loading && openSlotCount === 0) && copy.formatAvailableCount(openSlotCount)}
           </span>
         </div>
@@ -239,7 +239,7 @@ export function KantorovichCalendarScheduler({
           <div className="space-y-5">
             {cleanPeriodGroups.map((group) => (
               <div key={group.id} className="space-y-2.5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <h3 className="text-xs font-medium text-slate-400">
                   {group.label}
                 </h3>
 
@@ -259,24 +259,23 @@ export function KantorovichCalendarScheduler({
                         key={slot.id}
                         type="button"
                         onClick={() => onSelectSlot(slot)}
-                        className={`scroll-mb-56 relative min-h-[64px] px-3.5 py-3 rounded-xl border text-left transition-all flex flex-col justify-center ${
+                        className={`scroll-mb-56 relative min-h-[64px] px-3.5 py-3 rounded-xl border text-start transition-colors flex flex-col justify-center ${
                           isSelected
-                            ? 'border-sky-400 bg-sky-500/20 ring-2 ring-sky-400 shadow-glow'
+                            ? 'border-sky-400 bg-sky-500/20 ring-2 ring-sky-400'
                             : isRecommended
                             ? 'border-emerald-500/60 bg-emerald-950/20 hover:border-emerald-400'
                             : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'
                         }`}
                       >
                         {isRecommended && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 mb-0.5">
-                            <Sparkles className="w-3 h-3" />
+                          <span className="inline-flex items-center text-xs font-medium text-emerald-400 mb-0.5">
                             {copy.recommended}
                           </span>
                         )}
 
                         <div className="flex items-center justify-between w-full gap-1">
                           <span
-                            className="text-base sm:text-lg font-black text-white font-mono tracking-tight"
+                            className="text-base sm:text-lg font-bold text-white font-mono tabular-nums tracking-tight"
                             dir="ltr"
                           >
                             {slot.startTime}
@@ -284,7 +283,7 @@ export function KantorovichCalendarScheduler({
 
                           <div className="flex items-center gap-1.5">
                             <span
-                              className={`text-xs sm:text-sm font-mono font-bold ${
+                              className={`text-xs sm:text-sm font-mono font-semibold tabular-nums ${
                                 isSelected ? 'text-sky-300' : 'text-emerald-400'
                               }`}
                             >
@@ -292,13 +291,13 @@ export function KantorovichCalendarScheduler({
                             </span>
                             {isSelected && (
                               <span className="w-4 h-4 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center">
-                                <Check className="w-3 h-3 stroke-[3]" />
+                                <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
                               </span>
                             )}
                           </div>
                         </div>
 
-                        <span className="text-[11px] font-mono text-slate-400" dir="ltr">
+                        <span className="text-xs font-mono tabular-nums text-slate-400" dir="ltr">
                           {slot.startTime} – {addMinutesToTime(slot.startTime, slotDuration)} ({slotDuration}m)
                         </span>
                       </button>
@@ -322,8 +321,8 @@ export function KantorovichCalendarScheduler({
           onClose={() => setBlueprintModalPackage(null)}
           onSelect={onSelectPackage}
           overlayClassName="bg-slate-950/80 backdrop-blur-md items-center justify-center p-4 px-safe-area-4 pb-safe-area-4 animate-in fade-in"
-          panelClassName="relative max-w-2xl w-full rounded-2xl border-2 border-sky-500/40 bg-slate-900 shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto text-left rtl:text-right"
-          selectButtonClassName="w-full sm:w-auto font-black bg-sky-500 hover:bg-sky-400 text-slate-950 px-6 shadow-glow"
+          panelClassName="relative max-w-2xl w-full rounded-2xl border border-sky-500/40 bg-slate-900 shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto text-start"
+          selectButtonClassName="w-full sm:w-auto"
         />
       )}
     </div>

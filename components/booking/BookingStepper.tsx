@@ -34,7 +34,7 @@ export function BookingStepper({ isNoiseFreeBooking, currentStep, onSelectStep }
             key={item.step}
             type="button"
             onClick={() => item.step < currentStep && onSelectStep(item.step)}
-            className={`py-2 border-b-2 transition-all ${
+            className={`py-2 border-b-2 transition-colors ${
               currentStep === item.step
                 ? 'border-sky-400 text-sky-400 font-bold'
                 : currentStep > item.step

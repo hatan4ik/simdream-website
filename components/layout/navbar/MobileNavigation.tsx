@@ -70,7 +70,7 @@ export function MobileNavigation({ links, aboutLinks, pathname, menu }: MobileNa
               }}
               className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-red-400 hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 touch-manipulation cursor-pointer text-start"
             >
-              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <LogOut className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span>{t.nav.logout}</span>
             </button>
           </div>

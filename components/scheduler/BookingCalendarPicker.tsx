@@ -74,10 +74,10 @@ export function BookingCalendarPicker({
         const active = calendarMode === mode;
         const label = mode === 'week' ? viewWeekLabel : viewMonthLabel;
         const className = isWizard
-          ? `px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+          ? `px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
               active ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
             }`
-          : `min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all touch-manipulation cursor-pointer ${
+          : `min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-colors touch-manipulation cursor-pointer ${
               active ? 'bg-sky-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-white'
             }`;
         return (
@@ -99,20 +99,20 @@ export function BookingCalendarPicker({
     const isSelected = cell.dateStr === selectedDate;
     const isDisabled = cell.isPast || cell.isBeyondHorizon;
     const cellClassName = isWizard
-      ? `scroll-mb-56 min-h-[48px] min-w-[48px] h-12 w-12 rounded-xl border text-center font-semibold text-sm transition-colors flex items-center justify-center touch-manipulation select-none ${
+      ? `scroll-mb-56 min-h-[48px] min-w-[48px] h-12 w-12 rounded-xl border text-center font-semibold text-sm tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none ${
           isDisabled
             ? 'opacity-25 border-transparent text-slate-600 cursor-not-allowed'
             : isSelected
-            ? 'border-sky-400 bg-sky-500 text-slate-950 font-black shadow-glow cursor-pointer'
+            ? 'border-sky-400 bg-sky-500 text-slate-950 font-bold cursor-pointer'
             : cell.isCurrentMonth
             ? 'border-slate-800/80 bg-slate-950/70 text-white hover:border-slate-700 cursor-pointer'
             : 'border-slate-800/50 bg-slate-950/60 text-slate-400 hover:border-slate-700 cursor-pointer'
         }`
-      : `min-h-[48px] min-w-[48px] h-12 w-12 rounded-xl border font-mono text-xs sm:text-sm font-semibold transition-colors flex items-center justify-center touch-manipulation select-none ${
+      : `min-h-[48px] min-w-[48px] h-12 w-12 rounded-xl border font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors flex items-center justify-center touch-manipulation select-none ${
           isDisabled
             ? 'border-transparent text-slate-700 opacity-35 cursor-not-allowed'
             : isSelected
-            ? 'border-amber-300 bg-amber-400 text-slate-950 font-black shadow-md ring-2 ring-amber-400/40 cursor-pointer'
+            ? 'border-amber-300 bg-amber-400 text-slate-950 font-bold ring-2 ring-amber-400/40 cursor-pointer'
             : cell.isCurrentMonth
             ? 'border-slate-800/80 bg-slate-900/80 text-slate-200 hover:bg-slate-800 hover:border-slate-700 cursor-pointer'
             : 'border-slate-800/40 bg-slate-950/60 text-slate-400 hover:bg-slate-800 cursor-pointer'
@@ -195,24 +195,24 @@ export function BookingCalendarPicker({
                   onClick={() => onSelectDate(day.dateStr)}
                   className={
                     isWizard
-                      ? `scroll-mb-56 snap-start shrink-0 min-w-[68px] sm:min-w-0 min-h-[72px] p-2.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center disabled:cursor-not-allowed disabled:opacity-35 ${
+                      ? `scroll-mb-56 snap-start shrink-0 min-w-[68px] sm:min-w-0 min-h-[72px] p-2.5 rounded-xl border text-center transition-colors flex flex-col items-center justify-center disabled:cursor-not-allowed disabled:opacity-35 ${
                           isSelected
-                            ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400 shadow-glow'
+                            ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400'
                             : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700'
                         }`
-                      : `min-h-[64px] py-2 px-1 sm:p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-center touch-manipulation select-none cursor-pointer active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 ${
+                      : `min-h-[64px] py-2 px-1 sm:p-2 rounded-xl border text-center transition-colors flex flex-col items-center justify-center touch-manipulation select-none cursor-pointer disabled:cursor-not-allowed disabled:opacity-35 ${
                           isSelected
-                            ? 'border-amber-400 bg-amber-500/15 text-white shadow-md ring-1 ring-amber-400/50'
+                            ? 'border-amber-400 bg-amber-500/15 text-white ring-1 ring-amber-400/50'
                             : 'border-slate-800/90 bg-slate-950/70 hover:border-slate-700 text-slate-300'
                         }`
                   }
                 >
                   {isWizard ? (
                     <>
-                      <IntlText className={`text-xs font-medium ${isSelected ? 'text-sky-300 font-bold' : 'text-slate-400'}`}>
+                      <IntlText className={`text-xs font-medium ${isSelected ? 'text-sky-300 font-semibold' : 'text-slate-400'}`}>
                         {day.weekdayLabel}
                       </IntlText>
-                      <IntlText className="text-lg sm:text-xl font-black text-white leading-tight my-0.5">
+                      <IntlText className="text-lg sm:text-xl font-bold tabular-nums text-white leading-tight my-0.5">
                         {dayNumber}
                       </IntlText>
                       <IntlText className="text-xs text-slate-400">{day.monthShortLabel}</IntlText>
@@ -220,7 +220,7 @@ export function BookingCalendarPicker({
                   ) : (
                     <>
                       <span className="text-xs font-medium text-slate-400">{day.weekdayLabel}</span>
-                      <span className="text-sm sm:text-base font-black font-mono tabular-nums text-white my-0.5">{dayNumber}</span>
+                      <span className="text-sm sm:text-base font-bold font-mono tabular-nums text-white my-0.5">{dayNumber}</span>
                       <span className="text-xs text-slate-400">{day.monthShortLabel}</span>
                     </>
                   )}

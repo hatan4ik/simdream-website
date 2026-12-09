@@ -237,7 +237,7 @@ main blockquote {
 
 /* RTL letter-spacing readability protection: keep Hebrew/Arabic words intact while preserving
    tracked LTR designations (ICAO codes, voucher codes, telemetry). */
-:dir(rtl) :is(.tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]):not([dir="ltr"] *) {
+:dir(rtl) :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]):not([dir="ltr"] *) {
   letter-spacing: normal;
 }
 
@@ -1182,6 +1182,23 @@ html[data-look="studio"] .tracking-wide {
 }
 html[data-look="studio"] .font-mono:not(:is(span, p, time, code, a)[dir="ltr"]):not(:is(span, p, time, code, a)[dir="ltr"] *):not(div[dir="ltr"]:not(body > div)):not(div[dir="ltr"]:not(body > div) *) {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+}
+
+/* RTL protection inside Clean Studio: negative tracking breaks connected Arabic letters. */
+html[data-look="studio"][dir="rtl"] body,
+html[data-look="studio"][dir="rtl"] :is(h1, h2, h3),
+html[data-look="studio"][dir="rtl"] [data-navbar-menu-trigger],
+html[data-look="studio"][dir="rtl"] :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]):not([dir="ltr"] *),
+html[data-look="studio"] :dir(rtl):is(body, h1, h2, h3, [data-navbar-menu-trigger]) {
+  letter-spacing: normal;
+}
+
+/* Comfortable Arabic line-height so dots and vowel marks never clip (Hebrew and LTR untouched). */
+html[lang="ar"] body {
+  line-height: 1.65;
+}
+html[lang="ar"] :is(h1, h2, h3) {
+  line-height: 1.35;
 }
 
 /* Canvas: white page, #f5f5f7 wells and cards, no hairline borders, no cockpit grid or glow. */

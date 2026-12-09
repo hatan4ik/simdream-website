@@ -53,11 +53,11 @@ export function BookingWeekPager({
           aria-label={copy.previousWeek}
           disabled={!canNavigateToPreviousWeek}
           onClick={() => onSelectDate(previousWeekDate)}
-          className="min-w-[48px] min-h-[48px] p-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 flex items-center justify-center touch-manipulation cursor-pointer active:scale-95 transition-all"
+          className="min-w-[48px] min-h-[48px] p-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 flex items-center justify-center touch-manipulation cursor-pointer transition-colors"
         >
-          <ChevronLeft className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+          <ChevronLeft className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
-        <IntlText className="text-xs sm:text-sm font-bold text-white text-center">
+        <IntlText className="text-xs sm:text-sm font-semibold tabular-nums text-white text-center">
           {`${formatCalendarDate(weekStartDate, language)} – ${formatCalendarDate(weekEndDate, language)}`}
         </IntlText>
         <button
@@ -66,9 +66,9 @@ export function BookingWeekPager({
           aria-label={copy.nextWeek}
           disabled={!canNavigateToNextWeek}
           onClick={() => onSelectDate(clampToBookingHorizon(addDaysToYmd(selectedDate, 7), calendarTodayYmd))}
-          className="min-w-[48px] min-h-[48px] p-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 flex items-center justify-center touch-manipulation cursor-pointer active:scale-95 transition-all"
+          className="min-w-[48px] min-h-[48px] p-2 rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 flex items-center justify-center touch-manipulation cursor-pointer transition-colors"
         >
-          <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+          <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
       </div>
       {todayOutsideWeek && (

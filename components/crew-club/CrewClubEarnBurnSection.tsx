@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Gift, Plane, Sparkles, Ticket, Users, Zap } from 'lucide-react';
+import { Award, Gift, Plane, Ticket, Users, Zap } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { CrewClubCopy, RedeemPathCopy } from '@/lib/loyalty/crew-club-copy';
 import {
@@ -18,7 +18,7 @@ const REDEEM_ICONS: Record<
 > = {
   checkout_offset: Zap,
   shareable_voucher: Ticket,
-  offpeak_upgrades: Sparkles,
+  offpeak_upgrades: Award,
 };
 
 export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
@@ -29,7 +29,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
       {/* 1. HOW EARN WORKS */}
       <section id="earn" aria-labelledby="crew-earn-title" className="scroll-mt-28 space-y-6" data-crew-club-earn>
         <div className="space-y-2 max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">{copy.earnEyebrow}</p>
+          <p className="text-xs font-medium text-sky-400">{copy.earnEyebrow}</p>
           <h2 id="crew-earn-title" className="text-2xl sm:text-3xl font-bold text-white">
             <BidiText text={copy.earnTitle} />
           </h2>
@@ -52,14 +52,14 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
               className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-3 sd-card-lift"
               data-crew-earn-card
             >
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-medium text-slate-400">
                 <BidiText text={item.durationLabel} />
               </p>
               <div className="flex items-baseline justify-between gap-2 border-b border-slate-800 pb-3">
                 <span className="text-xs text-slate-400">
                   <BidiText text={copy.earnBaseColumnLabel} />
                 </span>
-                <span className="text-2xl font-black text-white tabular-nums">
+                <span className="text-2xl font-bold text-white tabular-nums">
                   <bdi dir="ltr">{item.creditsLabel}</bdi>
                 </span>
               </div>
@@ -78,17 +78,17 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
           ))}
         </div>
 
-        <div className="rounded-3xl border border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-6 sm:p-8 sd-panel-lift">
+        <div className="rounded-3xl border border-sky-500/25 bg-slate-900/80 p-6 sm:p-8 sd-panel-lift">
           <div className="grid gap-5 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-8">
             <p
               aria-hidden="true"
               dir="ltr"
-              className="text-center text-6xl sm:text-7xl font-black leading-none tracking-tight text-orange-400 tabular-nums"
+              className="text-center text-6xl sm:text-7xl font-bold leading-none tracking-tight text-orange-400 tabular-nums"
             >
               {CURRENCY_BONUS_MULTIPLIER}×
             </p>
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-widest text-orange-400">
+              <p className="text-xs font-medium text-orange-400">
                 <BidiText text={copy.currencyBonusBadge} />
               </p>
               <h3 className="text-xl sm:text-2xl font-bold text-white">
@@ -105,7 +105,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
       {/* 2. THREE WAYS TO REDEEM */}
       <section id="redeem" aria-labelledby="crew-redeem-title" className="scroll-mt-28 space-y-6" data-crew-club-redeem>
         <div className="space-y-2 max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">{copy.redeemEyebrow}</p>
+          <p className="text-xs font-medium text-sky-400">{copy.redeemEyebrow}</p>
           <h2 id="crew-redeem-title" className="text-2xl sm:text-3xl font-bold text-white">
             <BidiText text={copy.redeemTitle} />
           </h2>
@@ -165,7 +165,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
           >
             <table className="w-full text-start text-sm">
               <thead>
-                <tr className="border-b border-slate-800 bg-slate-950/60 text-xs uppercase tracking-wider text-slate-400">
+                <tr className="border-b border-slate-800 bg-slate-950/60 text-xs font-medium text-slate-400">
                   <th scope="col" className="px-4 sm:px-5 py-3.5 text-start font-semibold">
                     {copy.upgradesColReward}
                   </th>
@@ -211,7 +211,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
       {/* 3. WINGMAN REFERRAL & WELCOME PERK */}
       <section id="wingman" aria-labelledby="crew-wingman-title" className="scroll-mt-28 space-y-6" data-crew-club-wingman>
         <div className="space-y-2 max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">{copy.wingmanEyebrow}</p>
+          <p className="text-xs font-medium text-sky-400">{copy.wingmanEyebrow}</p>
           <h2 id="crew-wingman-title" className="text-2xl sm:text-3xl font-bold text-white">
             <BidiText text={copy.wingmanTitle} />
           </h2>
@@ -225,8 +225,8 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/20 bg-sky-500/10 text-sky-400">
               <Ticket className="h-5 w-5" aria-hidden="true" />
             </div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{copy.wingmanFriendTitle}</p>
-            <h3 className="text-2xl font-black text-white">
+            <p className="text-xs font-medium text-slate-400">{copy.wingmanFriendTitle}</p>
+            <h3 className="text-2xl font-bold text-white">
               <BidiText text={copy.wingmanFriendAmount} />
             </h3>
             <p className="text-sm text-slate-300 leading-relaxed">
@@ -234,12 +234,12 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
             </p>
           </article>
 
-          <article className="rounded-2xl border border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-6 space-y-3 sd-card-lift">
+          <article className="rounded-2xl border border-sky-500/25 bg-slate-900/80 p-6 space-y-3 sd-card-lift">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-500">
               <Gift className="h-5 w-5" aria-hidden="true" />
             </div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-orange-400">{copy.wingmanReferrerTitle}</p>
-            <h3 className="text-2xl font-black text-white">
+            <p className="text-xs font-medium text-orange-400">{copy.wingmanReferrerTitle}</p>
+            <h3 className="text-2xl font-bold text-white">
               <BidiText text={copy.wingmanReferrerAmount} />
             </h3>
             <p className="text-sm text-slate-300 leading-relaxed">
@@ -257,7 +257,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
             <Users className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">{copy.welcomePerkEyebrow}</p>
+            <p className="text-xs font-medium text-sky-400">{copy.welcomePerkEyebrow}</p>
             <h3 className="text-lg font-bold text-white">
               <BidiText text={copy.welcomePerkTitle} />
             </h3>

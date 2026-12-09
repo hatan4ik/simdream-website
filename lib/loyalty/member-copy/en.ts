@@ -19,7 +19,7 @@ export const CREW_CLUB_MEMBER_COPY_EN: CrewClubMemberCopy = {
     topRankBadge: 'Top Crew Rank reached',
     currencyLabel: '90-Day 2× Currency',
     currencyActive: '2× earn active until {date}',
-    currencyInactive: 'Fly again within 90 days to unlock 2× Flight Points',
+    currencyInactive: 'Fly again within 90 days to earn 2× Flight Points',
     convertTitle: 'Tiered Flight & Flight Track Vouchers',
     convertSubtitle: 'Convert settled Flight Points into single-use, transferable Flight Vouchers (600→₪50, 1,000→₪100, 1,800→₪200) or bonus-value Flight Track Vouchers (1,500→₪200, 2,700→₪400, 5,200→₪800) — non-stackable, never expire.',
     convertTierCta: 'Convert ₪{amount} Flight Voucher',

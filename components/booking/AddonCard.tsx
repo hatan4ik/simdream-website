@@ -70,11 +70,11 @@ export function AddonCard({
   return (
     <div
       onClick={() => !isDisabled && onToggle()}
-      className={`scroll-mb-56 p-5 rounded-xl border transition-all flex flex-col justify-between ${
+      className={`scroll-mb-56 p-5 rounded-xl border transition-colors flex flex-col justify-between ${
         isDisabled
           ? 'border-slate-800/50 bg-slate-950/40 cursor-not-allowed'
           : isChecked
-          ? 'border-sky-400 bg-sky-500/10 shadow-glow cursor-pointer'
+          ? 'border-sky-400 bg-sky-500/10 cursor-pointer'
           : isMissionModule
           ? 'border-sky-500/30 bg-slate-900/80 hover:border-sky-400/60 cursor-pointer'
           : 'border-slate-800 bg-slate-900/60 hover:border-slate-700 cursor-pointer'
@@ -82,21 +82,21 @@ export function AddonCard({
     >
       <div className="space-y-2.5">
         <div className="flex items-start justify-between gap-3">
-          <span id={`${formId}-addon-${addon.id}-name`} className="text-base font-bold text-white leading-snug">
+          <span id={`${formId}-addon-${addon.id}-name`} className="text-base font-semibold text-white leading-snug">
             {addon.name}
           </span>
           <div className="flex items-center gap-1.5 shrink-0">
             {addonMin > 0 && (
-              <span className="text-xs font-mono font-bold text-sky-300 px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30">
+              <span className="text-xs font-mono font-semibold tabular-nums text-sky-300 px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30">
                 +{addonMin} {t.booking.minutesShort}
               </span>
             )}
             {isChecked && isBundledInActivePromo ? (
-              <span className="text-xs font-mono font-black text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30">
+              <span className="text-xs font-mono font-semibold text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30">
                 {promoCopy.includedInPromo}
               </span>
             ) : (
-              <span className="text-sm font-mono font-black text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20">
+              <span className="text-sm font-mono font-bold tabular-nums text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20">
                 +{formatCurrency(addon.priceIls)}
               </span>
             )}
@@ -106,18 +106,18 @@ export function AddonCard({
         {showPromoCallout && promo && (
           <div
             data-addon-promo-callout={addon.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-mono"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-mono"
           >
-            <span className="font-bold text-emerald-400">
+            <span className="font-semibold text-emerald-400">
               {promo.discountPercent >= 15
                 ? promoCopy.percentOffTierBadge(promo.discountPercent, promo.effectiveDurationMinutes)
                 : promoCopy.promoUpgradeBadge(promo.effectiveDurationMinutes)}
             </span>
-            <span className="flex items-center gap-1.5">
-              <span className="line-through text-slate-400">
+            <span className="flex items-center gap-1.5 tabular-nums">
+              <span className="line-through text-slate-400 tabular-nums">
                 {formatCurrency(promo.strikeOutAnchorSubtotalIls)}
               </span>
-              <span className="font-black text-emerald-400">
+              <span className="font-bold text-emerald-400 tabular-nums">
                 {formatCurrency(promo.promoSubtotalIls)}
               </span>
             </span>

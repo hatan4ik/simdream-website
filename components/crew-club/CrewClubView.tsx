@@ -111,7 +111,7 @@ export function CrewClubView({ initialLanguage, initialCopy }: CrewClubViewProps
       <section id="faq" aria-labelledby="crew-faq-title" className="scroll-mt-28 max-w-3xl mx-auto space-y-6" data-crew-club-faq>
         <FaqPageJsonLd url={canonicalUrl} language={language} faqs={copy.faqs} />
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-sky-400 text-xs font-semibold uppercase tracking-widest">
+          <div className="inline-flex items-center gap-1.5 text-sky-400 text-xs font-medium">
             <HelpCircle className="h-4 w-4" aria-hidden="true" />
             <span>{copy.faqEyebrow}</span>
           </div>
@@ -157,7 +157,7 @@ export function CrewClubView({ initialLanguage, initialCopy }: CrewClubViewProps
       {/* BOTTOM CONVERSION CTA */}
       <section
         aria-labelledby="crew-cta-title"
-        className="rounded-3xl border border-sky-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 p-8 sm:p-10 text-center space-y-5 sd-panel-lift"
+        className="rounded-3xl border border-sky-500/25 bg-slate-900/80 p-8 sm:p-10 text-center space-y-5 sd-panel-lift"
         data-crew-club-cta
       >
         <div className="space-y-2 max-w-2xl mx-auto">

@@ -52,8 +52,10 @@ describe('typography, text-scale, and font-stack contracts', () => {
 
   it('protects RTL letter-spacing while preserving explicitly isolated LTR designations', () => {
     expect(GLOBALS_CSS).toMatch(
-      /:dir\(rtl\)\s*:is\(\.tracking-wide,\s*\.tracking-wider,\s*\.tracking-widest\):not\(\[dir="ltr"\]\):not\(\[dir="ltr"\] \*\)\s*\{\s*letter-spacing:\s*normal;\s*\}/
+      /:dir\(rtl\)\s*:is\(\.tracking-tighter,\s*\.tracking-tight,\s*\.tracking-wide,\s*\.tracking-wider,\s*\.tracking-widest\):not\(\[dir="ltr"\]\):not\(\[dir="ltr"\] \*\)\s*\{\s*letter-spacing:\s*normal;\s*\}/
     );
+    expect(GLOBALS_CSS).toMatch(/html\[data-look="studio"\]\[dir="rtl"\]/);
+    expect(GLOBALS_CSS).toMatch(/html\[lang="ar"\]\s+body\s*\{\s*line-height:\s*1\.65;/);
   });
 });
 

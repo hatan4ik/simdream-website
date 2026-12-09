@@ -37,7 +37,7 @@ function BookingSuccessContent() {
           <CheckCircle2 className="w-8 h-8" />
         </div>
         <Badge variant="emerald">{t.bookingSuccess.badge}</Badge>
-        <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+        <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight">
           {t.bookingSuccess.title}
         </h1>
         <p className="text-slate-300 text-sm sm:text-base max-w-lg mx-auto">
@@ -45,19 +45,19 @@ function BookingSuccessContent() {
         </p>
       </div>
 
-      <div className="rounded-2xl border-2 border-sky-500/40 bg-gradient-to-br from-slate-900 via-slate-950 to-sky-950/70 p-6 sm:p-8 text-left rtl:text-right shadow-2xl space-y-6">
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 text-start shadow-lg space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-800 pb-6 gap-4">
           <div className="flex items-center gap-3">
             <BrandMark className="w-10 h-10 shrink-0" />
             <div>
-              <p className="font-black text-white text-lg">SIM DREAM LTD</p>
-              <p className="text-[10px] font-mono text-sky-400 uppercase">{t.bookingSuccess.manifestBadge}</p>
+              <p className="font-bold text-white text-lg">SIM DREAM LTD</p>
+              <p className="text-xs font-mono text-sky-400">{t.bookingSuccess.manifestBadge}</p>
             </div>
           </div>
           {bookingReference && (
-            <div className="text-left sm:text-right rtl:text-right sm:rtl:text-left">
-              <p className="text-[10px] font-mono text-slate-400 uppercase">{t.bookingSuccess.clearanceRef}</p>
-              <p className="text-xl font-black text-sky-400 font-mono" dir="ltr">{bookingReference}</p>
+            <div className="text-start sm:text-end">
+              <p className="text-xs font-mono text-slate-400">{t.bookingSuccess.clearanceRef}</p>
+              <p className="text-xl font-bold text-sky-400 font-mono tabular-nums" dir="ltr">{bookingReference}</p>
             </div>
           )}
         </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, CloudLightning, Globe, Mountain, Plane, Plus, ShieldCheck, Sparkles, Users } from 'lucide-react';
+import { Check, CloudLightning, Compass, Globe, HeartHandshake, Layers, Mountain, Plane, Plus, ShieldCheck, Target, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
 import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
@@ -38,13 +38,13 @@ const COCKPIT_OPS_IDS = new Set(['addon-cold-dark', 'addon-xwind-ifr']);
 
 function getAddonIcon(addon: FlightAddon) {
   if (WORLD_BUNDLE_IDS.has(addon.id) || addon.icon === 'Globe') {
-    return <Globe className="w-4 h-4 text-sky-400" />;
+    return <Globe className="w-4 h-4 text-sky-400" aria-hidden="true" />;
   }
-  if (addon.icon === 'CloudLightning') return <CloudLightning className="w-4 h-4 text-amber-400" />;
-  if (addon.icon === 'Compass') return <Mountain className="w-4 h-4 text-rose-400" />;
-  if (addon.icon === 'Zap') return <Plane className="w-4 h-4 text-emerald-400" />;
-  if (addon.icon === 'Users') return <Users className="w-4 h-4 text-sky-400" />;
-  return <Sparkles className="w-4 h-4 text-amber-400" />;
+  if (addon.icon === 'CloudLightning') return <CloudLightning className="w-4 h-4 text-amber-400" aria-hidden="true" />;
+  if (addon.icon === 'Compass') return <Mountain className="w-4 h-4 text-rose-400" aria-hidden="true" />;
+  if (addon.icon === 'Zap') return <Plane className="w-4 h-4 text-emerald-400" aria-hidden="true" />;
+  if (addon.icon === 'Users') return <Users className="w-4 h-4 text-sky-400" aria-hidden="true" />;
+  return <Layers className="w-4 h-4 text-sky-400" aria-hidden="true" />;
 }
 
 export interface StorefrontAddonsSectionProps {
@@ -97,44 +97,42 @@ export function StorefrontAddonsSection({
   const { totalDurationMinutes, maxAvailableMinutes } = manifest;
 
   if (addons.length === 0) {
+    const isTraining = selectedPackage.category === 'training';
+    const isFearOfFlying = selectedPackage.category === 'fear_of_flying';
+    const bannerIcon = isTraining
+      ? <Target className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+      : isFearOfFlying
+      ? <HeartHandshake className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+      : <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />;
+    const bannerTitle = isTraining ? addonCopy.noiseFreeTrainingTitle : isFearOfFlying ? addonCopy.noiseFreeFearTitle : addonCopy.noiseFreeDirectTitle;
+    const bannerDesc = isTraining ? addonCopy.noiseFreeTrainingDesc : isFearOfFlying ? addonCopy.noiseFreeFearDesc : addonCopy.noiseFreeDirectDesc;
     return (
       /* NOISE-FREE REASSURANCE BANNER FOR SPECIALIZED SESSIONS (PRO TRAINING & FEAR OF FLYING) */
       <div className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-2.5">
-        <div className="flex items-center gap-2 text-xs font-mono font-bold text-sky-400">
-          <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>
-            {selectedPackage.category === 'training'
-              ? '🎯 NOISE-FREE AIRLINE ASSESSMENT SCHEDULING'
-              : selectedPackage.category === 'fear_of_flying'
-              ? '🕊️ CALM & REASSURING FEAR OF FLYING SCHEDULING'
-              : 'DIRECT FLIGHT SCHEDULING'}
-          </span>
+        <div className="flex items-center gap-2 text-xs font-medium text-sky-400">
+          {bannerIcon}
+          <span>{bannerTitle}</span>
         </div>
-        <p className="text-sm font-semibold text-white leading-relaxed">
-          {selectedPackage.category === 'training'
-            ? 'Your slot is dedicated strictly to professional airline assessment preparation (Raw Data, V1 Engine Cut, Single-Engine ILS & QRH flows). Recreational tourism add-ons are suppressed.'
-            : selectedPackage.category === 'fear_of_flying'
-            ? 'Your slot is dedicated to a calm, empowering experience overcoming flight anxiety with an airline captain at your own comfortable pace. Stunt weather and turbulence add-ons are completely suppressed.'
-            : 'Direct flight reservation with dedicated cockpit time.'}
-        </p>
+        <p className="text-sm font-medium text-white leading-relaxed">{bannerDesc}</p>
       </div>
     );
   }
 
   return (
     <>
-      <section className="p-5 sm:p-6 rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-950/15 via-slate-900/80 to-slate-950 space-y-4">
+      <section className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/80 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
-          <div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-400">
-              ⚡ AMAZON-STYLE 1-CLICK BUNDLES
+          <div className="space-y-0.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400">
+              <Layers className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{addonCopy.bundlesEyebrow}</span>
             </span>
-            <h2 className="text-base sm:text-lg font-bold text-white">
-              Frequently Flown Together — Curated Mission Combos
+            <h2 className="text-base sm:text-lg font-semibold text-white">
+              {addonCopy.bundlesTitle}
             </h2>
           </div>
-          <span className="text-xs font-mono text-slate-400">
-            1-click adds modules & auto-calculates runway time
+          <span className="text-xs text-slate-400">
+            {addonCopy.bundlesHint}
           </span>
         </div>
 
@@ -158,9 +156,9 @@ export function StorefrontAddonsSection({
             return (
               <div
                 key={combo.id}
-                className={`p-4 rounded-xl border flex flex-col justify-between transition-all ${
+                className={`p-4 rounded-xl border flex flex-col justify-between transition-colors ${
                   isComboActive
-                    ? 'border-amber-400 bg-amber-500/15 shadow-lg'
+                    ? 'border-amber-400 bg-amber-500/15'
                     : fitsSlot
                     ? 'border-slate-800 bg-slate-950/85 hover:border-amber-500/50'
                     : 'border-slate-800/50 bg-slate-950/40'
@@ -168,29 +166,29 @@ export function StorefrontAddonsSection({
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      {`${combo.badge} • ${combinedDuration}M PROMO`}
+                    <span className="text-xs font-mono font-medium tabular-nums px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      {`${combo.badge} • ${combinedDuration}m`}
                     </span>
-                    <span className="text-xs font-mono font-bold text-emerald-400">
+                    <span className="text-xs font-mono font-semibold tabular-nums text-emerald-400">
                       {comboPromo.discountPercent >= 15
-                        ? `${comboPromo.discountPercent}% OFF`
+                        ? `${comboPromo.discountPercent}% off`
                         : `${combinedDuration}m`}
                     </span>
                   </div>
-                  <h3 className="text-sm font-bold text-white leading-snug">{combo.title}</h3>
-                  <p className="text-[11px] text-slate-400 leading-relaxed">{combo.subtitle}</p>
+                  <h3 className="text-sm font-semibold text-white leading-snug">{combo.title}</h3>
+                  <p className="text-xs text-slate-400 leading-relaxed">{combo.subtitle}</p>
                 </div>
 
                 <div className="pt-3 mt-3 border-t border-slate-800/80 space-y-2">
-                  <div className="flex items-baseline justify-between text-xs font-mono">
+                  <div className="flex items-baseline justify-between text-xs font-mono tabular-nums">
                     <span className="text-slate-400">Combo Total ({combinedDuration}m):</span>
-                    <span className="flex items-baseline gap-1.5">
+                    <span className="flex items-baseline gap-1.5 tabular-nums">
                       {comboPromo.savingsIls > 0 && (
-                        <span className="text-xs line-through text-slate-400">
+                        <span className="text-xs line-through text-slate-400 tabular-nums">
                           {formatCurrency(anchorPrice)}
                         </span>
                       )}
-                      <span className="text-base font-black text-emerald-400">
+                      <span className="text-base font-bold text-emerald-400 tabular-nums">
                         {formatCurrency(combinedPrice)}
                       </span>
                     </span>
@@ -200,7 +198,7 @@ export function StorefrontAddonsSection({
                     type="button"
                     disabled={!fitsSlot}
                     onClick={() => onSetAddons(isComboActive ? [] : combo.addonIds)}
-                    className={`w-full py-2 px-3 rounded-lg font-mono text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                    className={`w-full py-2 px-3 rounded-lg font-mono text-xs font-semibold tabular-nums transition-colors flex items-center justify-center gap-1.5 ${
                       !fitsSlot
                         ? 'bg-slate-900 text-amber-400/80 cursor-not-allowed'
                         : isComboActive
@@ -214,13 +212,13 @@ export function StorefrontAddonsSection({
                       <span>Needs {combinedDuration}m (Max {maxAvailableMinutes}m at slot)</span>
                     ) : isComboActive ? (
                       <>
-                        <Check className="w-3.5 h-3.5" />
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Combo Active (Click to Reset)</span>
                       </>
                     ) : (
                       <>
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Apply Combo ({formatCurrency(combinedPrice)})</span>
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span className="tabular-nums">Apply Combo ({formatCurrency(combinedPrice)})</span>
                       </>
                     )}
                   </button>
@@ -238,8 +236,8 @@ export function StorefrontAddonsSection({
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-white">
-              Customize Flight Plan — World Airport Trios & Cockpit Modules
+            <h2 className="text-base sm:text-lg font-semibold text-white">
+              {addonCopy.customizeTitle}
             </h2>
             <p className="text-xs text-slate-400">
               {promoCopy.storefrontAddonsSubtitle}
@@ -248,23 +246,24 @@ export function StorefrontAddonsSection({
 
           {/* Category Filter Pills */}
           <div className="flex flex-wrap gap-1.5">
-            {[
-              { id: 'all', label: `All (${addons.length})` },
-              { id: 'world_bundles', label: `🌍 3-Airport Trios (${addons.filter((a) => WORLD_BUNDLE_IDS.has(a.id)).length})` },
-              { id: 'cockpit_ops', label: `✈️ Cockpit & Weather (${addons.filter((a) => COCKPIT_OPS_IDS.has(a.id)).length})` },
-              { id: 'guest_extras', label: `👥 Guest Extras (${addons.filter((a) => a.id === 'addon-extra-seat').length})` },
-            ].map((tab) => (
+            {([
+              { id: 'all', icon: null, label: `${addonCopy.filterAll} (${addons.length})` },
+              { id: 'world_bundles', icon: <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />, label: `${addonCopy.filterWorldBundles} (${addons.filter((a) => WORLD_BUNDLE_IDS.has(a.id)).length})` },
+              { id: 'cockpit_ops', icon: <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />, label: `${addonCopy.filterCockpitOps} (${addons.filter((a) => COCKPIT_OPS_IDS.has(a.id)).length})` },
+              { id: 'guest_extras', icon: <Users className="w-4 h-4 shrink-0" aria-hidden="true" />, label: `${addonCopy.filterGuestExtras} (${addons.filter((a) => a.id === 'addon-extra-seat').length})` },
+            ] as const).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setAddonFilter(tab.id as AddonFilterTab)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium tabular-nums transition-colors ${
                   addonFilter === tab.id
-                    ? 'bg-sky-500 text-slate-950 font-bold'
+                    ? 'bg-sky-500 text-slate-950 font-semibold'
                     : 'bg-slate-950 text-slate-300 border border-slate-800 hover:border-slate-700'
                 }`}
               >
-                {tab.label}
+                {tab.icon}
+                <span>{tab.label}</span>
               </button>
             ))}
           </div>
@@ -278,10 +277,10 @@ export function StorefrontAddonsSection({
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-1">
-                <div className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">
+                <div className="text-xs font-medium text-amber-300">
                   {addonCopy.selectedPlanEyebrow}
                 </div>
-                <h3 className="text-sm sm:text-base font-bold text-white">{addonCopy.selectedPlanTitle}</h3>
+                <h3 className="text-sm sm:text-base font-semibold text-white">{addonCopy.selectedPlanTitle}</h3>
                 <p className="text-xs text-slate-300 leading-relaxed">{addonCopy.selectedPlanSubtitle}</p>
               </div>
               <Badge variant="amber" className="shrink-0">
@@ -306,11 +305,11 @@ export function StorefrontAddonsSection({
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-white leading-snug">{addon.name}</p>
                         {isBundled ? (
-                          <p className="text-[11px] font-mono text-emerald-400">
+                          <p className="text-xs font-mono text-emerald-400">
                             {stepCopy.includedInTier(totalDurationMinutes)} · {promoCopy.includedInPromo}
                           </p>
                         ) : (
-                          <p className="text-[11px] font-mono text-sky-300" dir="ltr">
+                          <p className="text-xs font-mono tabular-nums text-sky-300" dir="ltr">
                             {addon.durationMinutes > 0 ? `+${addon.durationMinutes} min` : ''}
                             {addon.durationMinutes > 0 ? ' • ' : ''}
                             +{formatCurrency(addon.priceIls)}
@@ -322,7 +321,7 @@ export function StorefrontAddonsSection({
                       type="button"
                       onClick={() => onToggleAddon(addon.id)}
                       aria-label={addonCopy.removeFromSelectedPlan(addon.name)}
-                      className="min-h-11 shrink-0 rounded-lg border border-slate-700 px-3 text-xs font-mono font-bold text-slate-200 transition-colors hover:border-red-400/70 hover:bg-red-500/10 hover:text-red-200"
+                      className="min-h-11 shrink-0 rounded-lg border border-slate-700 px-3 text-xs font-mono font-semibold text-slate-200 transition-colors hover:border-red-400/70 hover:bg-red-500/10 hover:text-red-200"
                     >
                       {addonCopy.remove}
                     </button>

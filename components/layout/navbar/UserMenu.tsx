@@ -75,9 +75,9 @@ export function UserMenu({ menu }: { menu: NavbarUserMenu }) {
                   logout();
                   menu.close();
                 }}
-                className="w-full flex items-center gap-2 px-3 py-2 text-red-400 hover:bg-slate-800 text-left rtl:text-right focus:outline-none focus-visible:bg-slate-800"
+                className="w-full flex items-center gap-2 px-3 py-2 text-red-400 hover:bg-slate-800 text-start focus:outline-none focus-visible:bg-slate-800"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-3.5 h-3.5 rtl:rotate-180" aria-hidden="true" />
                 <span>{t.nav.logout}</span>
               </button>
             </div>

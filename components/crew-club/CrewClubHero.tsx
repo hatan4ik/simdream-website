@@ -16,12 +16,12 @@ export function CrewClubHero({ copy }: { copy: CrewClubCopy }) {
 
   return (
     <section className="text-center max-w-4xl mx-auto space-y-6" data-crew-club-hero>
-      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 text-sky-300 text-xs sm:text-sm font-semibold tracking-wide">
+      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 text-sky-300 text-xs sm:text-sm font-medium">
         <Award className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <span>{copy.heroEyebrow}</span>
       </div>
 
-      <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-[1.15]">
+      <h1 className="text-3xl sm:text-5xl font-semibold text-white tracking-tight leading-[1.15]">
         <BidiText text={copy.heroTitle} />
       </h1>
 
@@ -30,7 +30,7 @@ export function CrewClubHero({ copy }: { copy: CrewClubCopy }) {
       </p>
 
       <div
-        className="mx-auto max-w-2xl rounded-2xl border border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950 px-5 py-4 text-start flex items-start gap-3.5"
+        className="mx-auto max-w-2xl rounded-2xl border border-slate-800 bg-slate-900/80 px-5 py-4 text-start flex items-start gap-3.5"
         data-crew-club-never-expire
       >
         <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-500">

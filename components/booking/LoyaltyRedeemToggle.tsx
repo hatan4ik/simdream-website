@@ -1,6 +1,6 @@
 'use client';
 
-import { Award, Check, Sparkles } from 'lucide-react';
+import { Award, Check } from 'lucide-react';
 import { BidiText } from '@/components/crew-club/BidiText';
 import { Button } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -59,7 +59,7 @@ export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
               <Award className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
               <span>{copy.toggleTitle}</span>
             </div>
-            <span className="text-xs font-mono text-slate-400">
+            <span className="text-xs font-mono tabular-nums text-slate-400">
               <BidiText text={copy.balanceAvailable.replace('{balance}', balanceLabel)} />
             </span>
           </div>
@@ -147,8 +147,8 @@ export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
 
       {showEarnPreview && (
         <p className="flex items-center gap-1.5 text-xs text-slate-400" data-loyalty-earn-preview>
-          <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
-          <span>
+          <Award className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+          <span className="tabular-nums">
             <BidiText
               text={copy.earnPreview.replace('{amount}', earnLabel)}
             />
@@ -167,7 +167,7 @@ export function LoyaltyDiscountLine({ discountIls }: { discountIls: number }) {
   return (
     <div data-loyalty-discount-line className="flex justify-between gap-2 text-emerald-400 font-semibold">
       <span>{copy.discountLineLabel}</span>
-      <span className="font-mono shrink-0" dir="ltr">
+      <span className="font-mono tabular-nums shrink-0" dir="ltr">
         -{formatCurrency(discountIls)}
       </span>
     </div>

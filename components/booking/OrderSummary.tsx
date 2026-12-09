@@ -77,19 +77,19 @@ export function OrderSummary({
     : cleanPackageTitle;
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-5 shadow-2xl">
+    <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-5 shadow-xl">
       <div className="border-b border-slate-800 pb-4">
         <Badge variant="sky">{t.booking.orderSummary}</Badge>
         <h3 className="text-xl font-bold text-white mt-2">{missionTitle}</h3>
         <div className="flex flex-wrap items-center gap-2 mt-1.5">
           <bdi
             dir="ltr"
-            className="text-xs font-mono font-bold text-sky-400 px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30"
+            className="text-xs font-mono font-semibold tabular-nums text-sky-400 px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30"
           >
             {stepCopy.minutesShort(totalDurationMinutes)}
           </bdi>
           {!isPromoActive && addonsDuration > 0 && (
-            <span className="text-[11px] font-mono text-slate-400">
+            <span className="text-xs font-mono tabular-nums text-slate-400">
               {formatBookingTemplate(t.booking.baseAndAddons, { base: baseDuration, addons: addonsDuration })}
             </span>
           )}
@@ -101,11 +101,11 @@ export function OrderSummary({
       <div className="space-y-2 text-xs font-mono text-slate-300">
         <div className="flex justify-between">
           <span className="text-slate-400">{t.bookingSuccess.date}:</span>
-          <span className="font-bold text-white">{formatCalendarDate(selectedDate, language)}</span>
+          <span className="font-semibold text-white">{formatCalendarDate(selectedDate, language)}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-slate-400">{t.bookingSuccess.time}:</span>
-          <span className="font-bold text-sky-400" dir="ltr">
+          <span className="font-semibold tabular-nums text-sky-400" dir="ltr">
             {selectedSlot?.startTime} - {effectiveEndTime || selectedSlot?.endTime} ({totalDurationMinutes}m • IST)
           </span>
         </div>
@@ -121,12 +121,12 @@ export function OrderSummary({
             <span className="truncate font-semibold">{missionTitle}</span>
             <bdi
               dir="ltr"
-              className="text-[11px] font-mono text-sky-400 px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/20 shrink-0"
+              className="text-xs font-mono tabular-nums text-sky-400 px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-500/20 shrink-0"
             >
               {tierDisplayDuration} {t.booking.minutesShort}
             </bdi>
           </div>
-          <span className="font-mono font-bold shrink-0">{formatCurrency(tierDisplayPrice)}</span>
+          <span className="font-mono font-semibold tabular-nums shrink-0">{formatCurrency(tierDisplayPrice)}</span>
         </div>
 
         {selectedAddonIds.map((addonId) => {
@@ -143,7 +143,7 @@ export function OrderSummary({
                     {stepCopy.includedInTier(tierDisplayDuration)}
                   </span>
                 ) : addonMin > 0 ? (
-                  <span className="text-[10px] font-mono font-bold text-sky-300 px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 shrink-0">
+                  <span className="text-xs font-mono font-semibold tabular-nums text-sky-300 px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 shrink-0">
                     +{addonMin} {t.booking.minutesShort}
                   </span>
                 ) : null}
@@ -151,15 +151,15 @@ export function OrderSummary({
               <div className="flex items-center gap-1.5 shrink-0">
                 {isBundled ? (
                   <>
-                    <span className="font-mono line-through text-slate-400 text-[11px]">
+                    <span className="font-mono tabular-nums line-through text-slate-400 text-xs">
                       {formatCurrency(addon.priceIls)}
                     </span>
-                    <span className="font-mono text-emerald-400 font-bold">
+                    <span className="font-mono text-emerald-400 font-semibold">
                       {promoCopy.includedInPromo}
                     </span>
                   </>
                 ) : (
-                  <span className="font-mono text-emerald-400 font-semibold">
+                  <span className="font-mono tabular-nums text-emerald-400 font-semibold">
                     {formatCurrency(addon.priceIls)}
                   </span>
                 )}
@@ -192,7 +192,7 @@ export function OrderSummary({
         {discount.amountIls > 0 && (
           <div className="flex justify-between text-emerald-400 font-semibold">
             <span>{discount.label} ({discount.code})</span>
-            <span className="font-mono">-{formatCurrency(discount.amountIls)}</span>
+            <span className="font-mono tabular-nums">-{formatCurrency(discount.amountIls)}</span>
           </div>
         )}
 
@@ -203,21 +203,21 @@ export function OrderSummary({
         <div className="pt-3 border-t border-slate-800/80 space-y-2">
           <div className="flex justify-between items-center text-xs font-mono text-slate-300">
             <span>{t.bookingSuccess.duration}:</span>
-            <span className="font-bold text-sky-400">
+            <span className="font-semibold tabular-nums text-sky-400">
               {totalDurationMinutes} {t.booking.minutesShort}{' '}
               <bdi dir="ltr">({selectedSlot?.startTime}–{effectiveEndTime || selectedSlot?.endTime})</bdi>
             </span>
           </div>
 
           <div className="flex justify-between items-baseline">
-            <span className="text-sm font-bold text-white">{t.booking.totalAmount}</span>
-            <div className="flex items-baseline gap-2 font-mono">
+            <span className="text-sm font-semibold text-white">{t.booking.totalAmount}</span>
+            <div className="flex items-baseline gap-2 font-mono tabular-nums">
               {isPromoActive && upgradePromo && upgradePromo.savingsIls > 0 && (
-                <span className="text-sm line-through text-slate-400">
+                <span className="text-sm line-through text-slate-400 tabular-nums">
                   {formatCurrency(upgradePromo.strikeOutAnchorSubtotalIls)}
                 </span>
               )}
-              <span className="text-2xl font-black text-emerald-400">
+              <span className="text-2xl font-bold text-emerald-400 tabular-nums">
                 {formatCurrency(totalIls)}
               </span>
             </div>

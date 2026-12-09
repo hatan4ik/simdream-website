@@ -9,8 +9,8 @@ import { translations } from '@/lib/i18n/translations';
 const PRO_60_PRICE_ILS = SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-pro-60')!.priceIls;
 
 const ADDON_SECTIONS = [
-  'Frequently Flown Together — Curated Mission Combos',
-  'Customize Flight Plan — World Airport Trios & Cockpit Modules',
+  'Curated flight bundles',
+  'Customize flight plan — world trio routes & cockpit modules',
 ] as const;
 
 async function expectNoUpsells(booking: BookingPage): Promise<void> {
@@ -86,7 +86,7 @@ test.describe('professional training booking', () => {
 
   test('offers only the three PRO tiers, without the consumer 45m promo (E2E-13)', async ({ booking }) => {
     await booking.goto('?package=airline-prep-90-pro');
-    await expect(booking.storefront.packageCard(90)).toContainText('✓ Selected');
+    await expect(booking.storefront.packageCard(90)).toContainText('Selected');
 
     await expect(booking.storefront.packageCard(45)).toHaveCount(0);
   });
@@ -103,7 +103,7 @@ test.describe('professional training booking', () => {
     await booking.goto('?package=airline-interview-prep-90-pro');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Airline Interview Prep 90 PRO' })).toBeVisible();
-    await expect(page.getByText('🎯 NOISE-FREE AIRLINE ASSESSMENT SCHEDULING')).toBeVisible();
+    await expect(page.getByText('Focused airline assessment scheduling')).toBeVisible();
   });
 
   test('resolves and prepares Airline Interview Prep 60 PRO (registry price)', async ({
@@ -154,7 +154,7 @@ test.describe('fear of flying booking', () => {
     await booking.goto('?package=fear-of-flying-course');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Fear of Flying Overcoming Course' })).toBeVisible();
-    await expect(page.getByText('🕊️ CALM & REASSURING FEAR OF FLYING SCHEDULING')).toBeVisible();
+    await expect(page.getByText('Calm, private fear-of-flying scheduling')).toBeVisible();
     await expectNoUpsells(booking);
   });
 

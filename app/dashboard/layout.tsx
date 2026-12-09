@@ -27,7 +27,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   {user ? user.fullName || t.member.dashboard.defaultPilotName : nav.guestName}
                 </p>
                 {user && (
-                  <span className="inline-block lg:hidden text-xs font-mono text-emerald-400 uppercase font-semibold">
+                  <span className="inline-block lg:hidden text-xs font-mono text-emerald-400 font-medium">
                     &bull; {nav.statusActiveFlyer}
                   </span>
                 )}
@@ -41,7 +41,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <p className="text-xs text-slate-400 truncate">{nav.signInPrompt}</p>
               )}
               {user && (
-                <span className="hidden lg:inline-block mt-1 text-xs font-mono text-emerald-400 uppercase font-semibold">
+                <span className="hidden lg:inline-block mt-1 text-xs font-mono text-emerald-400 font-medium">
                   &bull; {nav.statusActiveFlyer}
                 </span>
               )}
@@ -72,7 +72,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               href="/vouchers"
               className="flex items-center gap-2 px-3 py-2 lg:py-2.5 rounded-full lg:rounded-lg bg-slate-950/60 lg:bg-transparent border border-slate-800 lg:border-0 text-slate-300 hover:text-white hover:bg-slate-800 transition-colors min-h-[40px] lg:min-h-0"
             >
-              <Gift className="w-4 h-4 text-purple-400 shrink-0" />
+              <Gift className="w-4 h-4 text-sky-400 shrink-0" />
               <span>{nav.voucherPortal}</span>
             </Link>
 
@@ -82,7 +82,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 onClick={logout}
                 className="lg:hidden flex items-center gap-2 px-3 py-2 rounded-full bg-slate-950/60 border border-slate-800 text-red-400 hover:bg-slate-800 text-xs transition-colors min-h-[40px]"
               >
-                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <LogOut className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                 <span>{nav.signOut}</span>
               </button>
             )}
@@ -95,7 +95,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 onClick={logout}
                 className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-red-400 hover:bg-slate-800 text-xs text-start transition-colors"
               >
-                <LogOut className="w-3.5 h-3.5 shrink-0" />
+                <LogOut className="w-3.5 h-3.5 shrink-0 rtl:rotate-180" />
                 <span>{nav.signOut}</span>
               </button>
             </div>
