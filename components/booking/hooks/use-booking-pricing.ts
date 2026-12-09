@@ -52,7 +52,6 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
   const { manifestInput, selectedDate, pilot, activeRequestedRoute, activeAdventure, upgradePromo, birthday, loyalty, copy } = args;
   const { activePackage, selectedSlot, selectedAddons, scopedAddons } = manifestInput;
   const loyaltyDiscountIls = loyalty?.discountIls ?? 0;
-  const hasPricingProviderOffer = birthday.discountIls > 0 || loyaltyDiscountIls > 0;
   const createPricingClaim = async (pilotContact: WixBirthdayClaimPilot) =>
     birthday.discountIls > 0
       ? birthday.createWixBirthdayPricingClaim(pilotContact)
@@ -98,7 +97,8 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
     initialVoucherCode: args.initialVoucherCode,
     isWixSubscriptionRedemption: args.isWixSubscriptionRedemption,
     canUseWixNativeCheckout: args.canUseWixNativeCheckout,
-    birthdayDiscountApplied: hasPricingProviderOffer,
+    birthdayDiscountApplied: birthday.discountIls > 0,
+    loyaltyDiscountApplied: loyaltyDiscountIls > 0,
     pilotName: pilot.pilotName,
     pilotEmail: pilot.pilotEmail,
     pilotPhone: pilot.pilotPhone,

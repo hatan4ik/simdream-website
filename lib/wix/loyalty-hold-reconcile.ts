@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { cancelResponseBody } from '@/lib/http/timeouts';
 import { israelDateMinutes } from '@/lib/scheduler/israel-clock';
 import { verifyPromotionClaimForSettlement } from './birthday-pricing-claim';
 import { queryWixExtendedBookings } from './bookings-reader';
@@ -218,7 +219,13 @@ export async function ensureWixLoyaltyAccountRevision(
       onError: (status, message) => new WixLoyaltyUpstreamError(message, status),
     }
   );
-  if (!response.ok) return undefined;
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    throw new WixLoyaltyUpstreamError(
+      `Wix Loyalty account revision lookup returned HTTP ${response.status}.`,
+      response.status
+    );
+  }
   try {
     const raw = (await response.json()) as {
       account?: { revision?: number | string };

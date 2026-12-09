@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 
 const OAUTH_TOKEN_URL = 'https://www.wixapis.com/oauth2/token';
 const OAUTH_REFRESH_MARGIN_MS = 60_000;
@@ -88,6 +88,7 @@ export async function getManagedWixAppToken(
     throw error;
   }
   if (!response.ok) {
+    await cancelResponseBody(response);
     throw new WixManagedAppAuthError(`Wix OAuth token endpoint returned HTTP ${response.status}.`, response.status);
   }
   let parsed: z.infer<typeof oauthTokenResponseSchema>;
@@ -166,6 +167,7 @@ export async function fetchManagedWixApi(
   }
 
   if (response.status === 401 && !forceRefresh) {
+    await cancelResponseBody(response);
     invalidateManagedWixAppToken();
     return fetchManagedWixApi(url, options, true);
   }

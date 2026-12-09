@@ -3,12 +3,13 @@
 import React, { useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
-import { StorefrontAddonsSection, type QuickComboPreset } from '@/components/scheduler/StorefrontAddonsSection';
+import { StorefrontAddonsSection } from '@/components/scheduler/StorefrontAddonsSection';
 import { StorefrontBuyBox } from '@/components/scheduler/StorefrontBuyBox';
 import { StorefrontDepartureSection } from '@/components/scheduler/StorefrontDepartureSection';
 import { StorefrontPackagesSection } from '@/components/scheduler/StorefrontPackagesSection';
 import { useSchedulerViewModel } from '@/components/scheduler/hooks';
 import { STOREFRONT_ADDON_COPY, STOREFRONT_CALENDAR_COPY } from './storefront-copy';
+import { STOREFRONT_EXPRESS_COPY } from './storefront-express-copy';
 import type { BookingVoucher } from '@/components/booking/hooks';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
@@ -71,30 +72,6 @@ interface AmazonFlightStorefrontProps {
   extraDiscountLines?: React.ReactNode;
 }
 
-const QUICK_COMBOS: QuickComboPreset[] = [
-  {
-    id: 'combo-eu-captain',
-    badge: 'Most popular',
-    title: 'Cold & Dark Startup + Classical EU Trio',
-    subtitle: 'Power up the 737 MAX from a dark cockpit (+30m) & fly Heathrow, CDG & Schiphol (+40m)',
-    addonIds: ['addon-cold-dark', 'addon-classical-eu'],
-  },
-  {
-    id: 'combo-extreme-ops',
-    badge: 'Pro pilot',
-    title: 'Crosswind/IFR Storm + Extreme World Approaches',
-    subtitle: 'Battle live gusts & low-visibility ILS (+30m) plus Paro, Hong Kong Kai Tak & Innsbruck (+25m)',
-    addonIds: ['addon-xwind-ifr', 'addon-extreme-airports'],
-  },
-  {
-    id: 'combo-med-guest',
-    badge: 'Shared flight',
-    title: 'Mediterranean Islands Trio + Extra Cockpit Guest',
-    subtitle: 'Corfu, Skiathos & Nice approaches (+40m), shared with one additional cockpit observer',
-    addonIds: ['addon-med-islands', 'addon-extra-seat'],
-  },
-];
-
 export function AmazonFlightStorefront({
   selectedDate,
   calendarTodayYmd,
@@ -139,6 +116,7 @@ export function AmazonFlightStorefront({
   const bpCopy = BOOKING_BLUEPRINT_COPY[language] || BOOKING_BLUEPRINT_COPY.en;
   const calendarCopy = STOREFRONT_CALENDAR_COPY[language] || STOREFRONT_CALENDAR_COPY.en;
   const addonCopy = STOREFRONT_ADDON_COPY[language] || STOREFRONT_ADDON_COPY.en;
+  const expressCopy = STOREFRONT_EXPRESS_COPY[language] || STOREFRONT_EXPRESS_COPY.en;
   const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
   const promoCopy = getUpgradePromoCopy(language);
   const selectedIdentity = getPackageIdentity(selectedPackage.id, language, selectedPackage.title);
@@ -204,12 +182,12 @@ export function AmazonFlightStorefront({
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-medium">
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
-                <span>Prime flight deck</span>
-                <span className="hidden sm:inline">• Instant confirmation</span>
+                <span>{expressCopy.heroBadgePrimary}</span>
+                <span className="hidden sm:inline">{expressCopy.heroBadgeSecondary}</span>
               </span>
             </div>
             <span className="hidden sm:inline-flex text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
-              ● 1:1 Scale Boeing 737 MAX-8 • Tel Aviv (Gershon Shatz 36) • Age 10+
+              {expressCopy.heroSpecsPill}
             </span>
           </div>
 
@@ -278,7 +256,7 @@ export function AmazonFlightStorefront({
 
         {/* SECTION 3 & 4: QUICK COMBOS & CATEGORIZED ADD-ON MARKETPLACE */}
         <StorefrontAddonsSection
-          quickCombos={QUICK_COMBOS}
+          quickCombos={expressCopy.quickCombos}
           selectedPackage={selectedPackage}
           selectedSlot={selectedSlot}
           slotAdjustment={slotAdjustment}
@@ -289,6 +267,7 @@ export function AmazonFlightStorefront({
           onSetAddons={onSetAddons}
           manifest={manifest}
           addonCopy={addonCopy}
+          expressCopy={expressCopy}
           stepCopy={stepCopy}
           promoCopy={promoCopy}
           onScrollToSlots={scrollToSlotsPanel}
@@ -298,7 +277,7 @@ export function AmazonFlightStorefront({
         <div className="lg:hidden sticky bottom-safe-area-3 z-30 p-3.5 rounded-2xl border border-amber-500/40 bg-slate-950/95 backdrop-blur-md shadow-xl flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-slate-300 truncate">
-              <span className="font-semibold text-sky-400">{totalDurationMinutes}m</span>
+              <span className="font-semibold text-sky-400">{expressCopy.minutesCompact(totalDurationMinutes)}</span>
               <span>•</span>
               <span className="truncate">{formatCalendarDate(selectedDate, language)}</span>
               {selectedSlot?.available && (
@@ -328,6 +307,7 @@ export function AmazonFlightStorefront({
         selectedPackage={selectedPackage}
         selectedSlot={selectedSlot}
         manifest={manifest}
+        expressCopy={expressCopy}
         stepCopy={stepCopy}
         promoCopy={promoCopy}
         onToggleAddon={onToggleAddon}

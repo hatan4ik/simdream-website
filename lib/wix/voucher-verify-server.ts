@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { cancelResponseBody } from '@/lib/http/timeouts';
 import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
 import type { VerifiedVoucherOrCodeResult } from './verify-voucher-or-code';
 
@@ -118,6 +119,7 @@ async function lookupWixGiftCard(normalizedCode: string, nowMs: number): Promise
     },
   });
   if (!response.ok) {
+    await cancelResponseBody(response);
     throw new WixVoucherVerifyUnavailableError(`Wix Gift Cards search returned HTTP ${response.status}.`, response.status);
   }
   const parsed = giftCardSearchResponseSchema.parse(await response.json());
@@ -156,6 +158,7 @@ async function lookupWixCoupon(
     },
   });
   if (!response.ok) {
+    await cancelResponseBody(response);
     throw new WixVoucherVerifyUnavailableError(`Wix Coupons query returned HTTP ${response.status}.`, response.status);
   }
   const parsed = couponsQueryResponseSchema.parse(await response.json());

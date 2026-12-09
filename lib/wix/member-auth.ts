@@ -1,7 +1,7 @@
 import 'server-only';
 
 import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
-import { AUTH_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AUTH_READ_TIMEOUT_MS, cancelResponseBody } from '@/lib/http/timeouts';
 import { readWixMemberProfile } from './member-profile';
 
 export type WixMemberIdentity = VerifiedMemberIdentity & { provider: 'wix' };
@@ -42,8 +42,12 @@ export async function getWixMemberIdentity(accessToken: string): Promise<WixMemb
       cache: 'no-store',
       signal: AbortSignal.timeout(AUTH_READ_TIMEOUT_MS),
     });
-    if (response.status === 401 || response.status === 403) return null;
+    if (response.status === 401 || response.status === 403) {
+      await cancelResponseBody(response);
+      return null;
+    }
     if (!response.ok) {
+      await cancelResponseBody(response);
       throw new WixMemberAuthUnavailableError(`Wix member identity lookup failed (${response.status}).`);
     }
     const payload = (await response.json()) as WixMemberApiResponse;

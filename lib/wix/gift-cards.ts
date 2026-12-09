@@ -16,7 +16,7 @@ import {
   type WixCheckoutUrlResponse,
 } from './cart-v2-shared';
 import { normalizeWixPhone, patchWixCartCustomerInfo, splitWixContactName } from './checkout-prefill';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { createWixClient, wixPost } from './client';
 import { getWixClientId, isWixConfigured } from './config';
 import {
@@ -254,6 +254,7 @@ export async function createWixGiftCardCheckout(
     if (!patchResponse.ok) {
       console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', patchResponse.status);
     }
+    await cancelResponseBody(patchResponse);
   } catch (err) {
     console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', err instanceof Error ? err.name : 'unknown');
   }

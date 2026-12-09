@@ -130,10 +130,11 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
   useEffect(() => {
     if (!languageResolved) return;
 
+    const controller = new AbortController();
     let cancelled = false;
     setIsLoadingLanguage(true);
 
-    fetch(`/api/blog?language=${encodeURIComponent(lang)}`)
+    fetch(`/api/blog?language=${encodeURIComponent(lang)}`, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -143,7 +144,8 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
           setPosts(data.posts);
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return;
         // Fallback remains with currently loaded posts
       })
       .finally(() => {
@@ -152,6 +154,7 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [lang, languageResolved]);
 

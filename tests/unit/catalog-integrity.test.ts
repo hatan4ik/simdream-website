@@ -5,10 +5,9 @@ import {
   giftCertificateAmount,
   orderGiftCertificatePackages,
 } from '@/lib/catalog/gift-voucher-packages';
+import { STOREFRONT_EXPRESS_COPY } from '@/components/scheduler/storefront-express-copy';
 import { getKantorovichPricing, timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
-import { readConstLiteral } from './_support/source';
 
-const STOREFRONT = 'components/scheduler/AmazonFlightStorefront.tsx';
 const ALLOWED_DURATIONS = [30, 45, 60, 90, 120, 240];
 
 interface QuickCombo {
@@ -19,16 +18,12 @@ interface QuickCombo {
 }
 
 function readQuickCombos(): QuickCombo[] {
-  const raw = readConstLiteral(STOREFRONT, 'QUICK_COMBOS');
-  if (!Array.isArray(raw)) throw new Error('QUICK_COMBOS is not an array literal');
-  return raw.map((entry) => {
-    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) throw new Error('combo is not an object');
-    const { id, title, subtitle, addonIds } = entry;
-    if (typeof id !== 'string' || typeof title !== 'string' || typeof subtitle !== 'string' || !Array.isArray(addonIds)) {
-      throw new Error(`combo ${String(id)} has an unexpected shape`);
-    }
-    return { id, title, subtitle, addonIds: addonIds.map(String) };
-  });
+  return STOREFRONT_EXPRESS_COPY.en.quickCombos.map(({ id, title, subtitle, addonIds }) => ({
+    id,
+    title,
+    subtitle,
+    addonIds: [...addonIds],
+  }));
 }
 
 /** How marketing copy may name each airport the catalog sells, keyed by ICAO code. */

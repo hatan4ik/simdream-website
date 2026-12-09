@@ -2,7 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { israelOffsetMs } from '@/lib/scheduler/israel-clock';
 import { addDaysToYmd } from '@/lib/utils';
 import { isoDate } from '@/lib/validation';
@@ -90,7 +90,8 @@ async function paginateBookingsReader<T>(
   filter: Record<string, unknown>,
   limit: number,
   maxPages: number,
-  parsePage: (json: unknown) => { items: T[]; hasNext: boolean; nextCursor?: string }
+  parsePage: (json: unknown) => { items: T[]; hasNext: boolean; nextCursor?: string },
+  allowTruncated = false
 ): Promise<T[]> {
   const results: T[] = [];
   let cursor: string | undefined;
@@ -108,6 +109,7 @@ async function paginateBookingsReader<T>(
       : { query: { filter, cursorPaging: { limit } } };
     const response = await postBookingsReaderPage(body);
     if (!response.ok) {
+      await cancelResponseBody(response);
       throw new WixBookingsReaderError(`Wix Bookings Reader returned HTTP ${response.status}.`, response.status);
     }
     let parsedPage: { items: T[]; hasNext: boolean; nextCursor?: string };
@@ -120,13 +122,14 @@ async function paginateBookingsReader<T>(
     }
     const { items, hasNext, nextCursor } = parsedPage;
     results.push(...items);
-    if (!hasNext) return results;
+    if (!hasNext || (allowTruncated && page === maxPages - 1)) return results;
     if (!nextCursor) {
       throw new WixBookingsReaderError('Wix Bookings Reader reported another page without a cursor.', 502);
     }
     cursor = nextCursor;
   }
 
+  if (allowTruncated) return results;
   throw new WixBookingsReaderError(`Wix Bookings Reader exceeded the safe ${maxPages}-page read limit.`, 502);
 }
 
@@ -137,19 +140,26 @@ async function paginateBookingsReader<T>(
 export async function queryWixExtendedBookings(
   filter: Record<string, unknown>,
   limit = PAGE_LIMIT,
-  maxPages = 10
+  maxPages = 10,
+  options?: { allowTruncated?: boolean }
 ): Promise<{ extendedBookings: unknown[] }> {
-  const extendedBookings = await paginateBookingsReader<unknown>(filter, limit, maxPages, (json) => {
-    const payload = json as {
-      extendedBookings?: unknown[];
-      pagingMetadata?: { hasNext?: boolean; cursors?: { next?: string } };
-    };
-    return {
-      items: Array.isArray(payload.extendedBookings) ? payload.extendedBookings : [],
-      hasNext: Boolean(payload.pagingMetadata?.hasNext),
-      nextCursor: payload.pagingMetadata?.cursors?.next,
-    };
-  });
+  const extendedBookings = await paginateBookingsReader<unknown>(
+    filter,
+    limit,
+    maxPages,
+    (json) => {
+      const payload = json as {
+        extendedBookings?: unknown[];
+        pagingMetadata?: { hasNext?: boolean; cursors?: { next?: string } };
+      };
+      return {
+        items: Array.isArray(payload.extendedBookings) ? payload.extendedBookings : [],
+        hasNext: Boolean(payload.pagingMetadata?.hasNext),
+        nextCursor: payload.pagingMetadata?.cursors?.next,
+      };
+    },
+    options?.allowTruncated === true
+  );
   return { extendedBookings };
 }
 
@@ -266,6 +276,7 @@ async function postBookingsReaderPage(body: unknown, forceRefresh = false): Prom
     throw error;
   }
   if (response.status === 401 && canRetryOn401) {
+    await cancelResponseBody(response);
     invalidateManagedWixAppToken();
     return postBookingsReaderPage(body, true);
   }

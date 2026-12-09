@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { fetchManagedWixApi, formatBearerHeader } from './managed-app-auth';
 
 const WIX_REFERRING_CUSTOMERS_URL = 'https://www.wixapis.com/referral-customers/v1/referring-customers';
@@ -64,7 +64,11 @@ export async function getOrCreateWixReferringCustomer(contactId: string): Promis
   const trimmed = contactId.trim();
   if (!trimmed) return null;
   const response = await callManagedReferralProgramApi('POST', WIX_REFERRING_CUSTOMERS_URL, { contactId: trimmed });
-  if (!response || !response.ok) return null;
+  if (!response) return null;
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    return null;
+  }
   try {
     return parseReferringCustomer(await response.json());
   } catch {
@@ -83,7 +87,11 @@ export async function lookupWixReferringCustomerByCode(referralCode: string): Pr
     'GET',
     `${WIX_REFERRING_CUSTOMERS_URL}/code/${encodeURIComponent(trimmed)}`
   );
-  if (!response || !response.ok) return null;
+  if (!response) return null;
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    return null;
+  }
   try {
     return parseReferringCustomer(await response.json());
   } catch {
@@ -109,7 +117,9 @@ export async function registerWixReferredFriend(memberAccessToken: string, refer
       body: JSON.stringify({ referralCode: trimmedCode }),
       signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
     });
-    return response.ok;
+    const ok = response.ok;
+    await cancelResponseBody(response);
+    return ok;
   } catch {
     return false;
   }

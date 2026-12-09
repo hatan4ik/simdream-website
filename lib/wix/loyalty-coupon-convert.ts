@@ -1,12 +1,12 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
-  FLIGHT_VOUCHER_BY_RANK, parseWixTierRankName, PLAN_VOUCHER_BY_RANK, PLAN_VOUCHER_CONVERSION_TIERS,
+  FLIGHT_VOUCHER_BY_RANK, PLAN_VOUCHER_BY_RANK, PLAN_VOUCHER_CONVERSION_TIERS,
   PLAN_VOUCHER_MIN_ORDER_ILS, PROMOCODE_CONVERSION_TIERS, PROMOCODE_MIN_ORDER_ILS, type CrewRankId,
 } from '@/lib/loyalty/loyalty-rules';
-import { getWixLoyaltyAccountByContactId } from './loyalty';
+import { getWixLoyaltyAccountByContactId, resolveLiveWixAccountRank } from './loyalty';
 import { sha256Hex12 } from './loyalty-referral-wix';
 import { fetchManagedWixApi, formatBearerHeader, getManagedWixAppAuthEpoch } from './managed-app-auth';
 
@@ -140,7 +140,10 @@ async function resolveLoyaltyRewardId(spec: ResolvedVoucherSpec): Promise<string
   }
 
   const { response, epoch } = await callManagedLoyaltyCouponsApi('GET', WIX_LOYALTY_REWARDS_URL, undefined, true);
-  if (!response.ok) throw new WixLoyaltyConversionError(`Wix Loyalty Rewards lookup returned HTTP ${response.status}.`, response.status);
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    throw new WixLoyaltyConversionError(`Wix Loyalty Rewards lookup returned HTTP ${response.status}.`, response.status);
+  }
   let parsed: z.infer<typeof listRewardsResponseSchema>;
   try {
     parsed = listRewardsResponseSchema.parse(await response.json());
@@ -176,7 +179,6 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
   memberId: string;
   contactId: string;
   amountIls?: number;
-  rankId?: CrewRankId;
   scope?: LoyaltyVoucherScope;
   idempotencyKey?: string;
   memberAccessToken?: string | null;
@@ -186,8 +188,8 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
   const account = await getWixLoyaltyAccountByContactId(input.contactId, { strict: true, maxPages: 4 });
   if (!account) throw new WixLoyaltyInsufficientBalanceError();
 
-  // Always derive tier from the live Wix Loyalty Account (falling back to 'cadet' when absent).
-  const liveRankId: CrewRankId = parseWixTierRankName(account.tierName) ?? 'cadet';
+  // Always derive tier from the live Wix Loyalty Account (`tier.name` -> `tier.points` -> 'cadet').
+  const liveRankId: CrewRankId = resolveLiveWixAccountRank(account);
   const spec = resolveVoucherSpec(scope, liveRankId);
   if (input.amountIls !== undefined && input.amountIls !== spec.amountIls) {
     throw new WixLoyaltyTierMismatchError();
@@ -221,7 +223,8 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
           headers: { Authorization: formatBearerHeader(memberToken), 'Content-Type': 'application/json' },
           body: JSON.stringify({ rewardId }),
         });
-        if (memberRes.status !== 401 && memberRes.status !== 403) response = memberRes;
+        if (memberRes.status === 401 || memberRes.status === 403) await cancelResponseBody(memberRes);
+        else response = memberRes;
       } catch {
         throw new WixLoyaltyConversionError('Wix loyalty coupon redemption request failed.', 502);
       }
@@ -322,6 +325,8 @@ async function fetchRawMemberLoyaltyCoupons(input: {
       if (res.ok) {
         const parsed = listCouponsResponseSchema.parse(await res.json());
         rawCoupons = parsed.loyaltyCoupons ?? parsed.coupons ?? [];
+      } else {
+        await cancelResponseBody(res);
       }
     } catch {
       rawCoupons = null;
@@ -335,7 +340,10 @@ async function fetchRawMemberLoyaltyCoupons(input: {
       { query: { filter: { accountId: { $eq: accountId } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 50 } } },
       true
     );
-    if (!response.ok) throw new WixLoyaltyConversionError(`Wix Loyalty Coupons query returned HTTP ${response.status}.`, response.status);
+    if (!response.ok) {
+      await cancelResponseBody(response);
+      throw new WixLoyaltyConversionError(`Wix Loyalty Coupons query returned HTTP ${response.status}.`, response.status);
+    }
     const parsed = listCouponsResponseSchema.parse(await response.json());
     rawCoupons = parsed.loyaltyCoupons ?? parsed.coupons ?? [];
   }
@@ -357,7 +365,7 @@ async function hasRecentActiveCouponForReward(input: {
     const createdMs = Date.parse(coupon.createdDate ?? coupon._createdDate ?? '');
     if (!Number.isFinite(createdMs)) continue;
     const ageMs = input.nowMs - createdMs;
-    if (ageMs < 0 || ageMs >= RECENT_COUPON_DUPLICATE_WINDOW_MS) continue;
+    if (ageMs < -30_000 || ageMs >= RECENT_COUPON_DUPLICATE_WINDOW_MS) continue;
     const couponRewardId = coupon.rewardId?.trim();
     if (couponRewardId) {
       if (couponRewardId === input.rewardId) return true;

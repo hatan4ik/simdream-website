@@ -3,7 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { WINGMAN_REFERRAL_MIN_DURATION_MINUTES } from '@/lib/loyalty/loyalty-rules';
 import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService } from './catalog';
@@ -36,26 +36,26 @@ const referralOrderLineItemSchema = z.object({
   bookingId: z.string().optional(),
   bookingEndDate: z.string().optional(),
   endDate: z.string().optional(),
-  slot: z.object({ endDate: z.string().optional() }).loose().optional(),
+  slot: z.object({ endDate: z.string().optional() }).optional(),
   catalogReference: z.object({
     catalogItemId: z.string().optional(),
     options: z.object({
       bookingId: z.string().optional(),
       bookingEndDate: z.string().optional(),
       endDate: z.string().optional(),
-      slot: z.object({ endDate: z.string().optional() }).loose().optional(),
-    }).loose().optional(),
-  }).loose().optional(),
-}).loose();
+      slot: z.object({ endDate: z.string().optional() }).optional(),
+    }).optional(),
+  }).optional(),
+});
 
 export const wixReferralOrderSchema = z.object({
   id: z.string().optional(), _id: z.string().optional(), status: z.string().optional(), paymentStatus: z.string().optional(),
   purchasedDate: z.string().optional(), createdDate: z.string().optional(), _createdDate: z.string().optional(),
-  buyerInfo: z.object({ contactId: z.string().optional(), email: z.string().optional() }).loose().optional(),
-  coupon: z.object({ name: z.string().optional(), code: z.string().optional() }).loose().optional(),
-  appliedDiscounts: z.array(z.object({ name: z.string().optional(), coupon: z.object({ name: z.string().optional(), code: z.string().optional() }).loose().optional() }).loose()).default([]),
+  buyerInfo: z.object({ contactId: z.string().optional(), email: z.string().optional() }).optional(),
+  coupon: z.object({ name: z.string().optional(), code: z.string().optional() }).optional(),
+  appliedDiscounts: z.array(z.object({ name: z.string().optional(), coupon: z.object({ name: z.string().optional(), code: z.string().optional() }).optional() })).default([]),
   lineItems: z.array(referralOrderLineItemSchema).default([]),
-}).loose();
+});
 
 export type WixReferralOrder = z.infer<typeof wixReferralOrderSchema>;
 
@@ -138,8 +138,8 @@ export async function fetchWixReferralContact(
   onError: (status: number, message: string) => Error
 ): Promise<ParsedWixContact | null> {
   const response = await callManagedWixReferralApi(`${WIX_CONTACTS_BASE_URL}/${encodeURIComponent(contactId)}`, 'GET', undefined, true, onError);
-  if (response.status === 404) return null;
-  if (!response.ok) throw onError(response.status, `Wix Contacts API returned HTTP ${response.status}.`);
+  if (response.status === 404) { await cancelResponseBody(response); return null; }
+  if (!response.ok) { await cancelResponseBody(response); throw onError(response.status, `Wix Contacts API returned HTTP ${response.status}.`); }
   const parsed = contactResponseSchema.safeParse(await response.json());
   const c = parsed.success ? parsed.data.contact : undefined;
   if (!c) return null;
@@ -191,7 +191,7 @@ export async function hasExistingWingmanCouponForTag(
     true,
     onError
   );
-  if (!res.ok) throw onError(res.status, `Wix Coupons query returned HTTP ${res.status}.`);
+  if (!res.ok) { await cancelResponseBody(res); throw onError(res.status, `Wix Coupons query returned HTTP ${res.status}.`); }
   const parsed = couponsQueryResponseSchema.parse(await res.json());
   return parsed.coupons.length > 0;
 }
@@ -214,6 +214,8 @@ export async function createWixWingmanCoupon(
       if (response.status === 409 || DUPLICATE_COUPON_CODE_RE.test(errText)) {
         throw onDuplicate();
       }
+    } else {
+      await cancelResponseBody(response);
     }
     throw onError(response.status, `Wix coupon creation returned HTTP ${response.status}.`);
   }
@@ -295,7 +297,7 @@ export async function searchPaidWixOrders(
       onError,
       Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs)
     );
-    if (!res.ok) throw onError(res.status, `Wix Orders search returned HTTP ${res.status}.`);
+    if (!res.ok) { await cancelResponseBody(res); throw onError(res.status, `Wix Orders search returned HTTP ${res.status}.`); }
     const parsed = ordersSearchResponseSchema.parse(await res.json());
     collected.push(...parsed.orders);
     const paging = parsed.metadata ?? parsed.pagingMetadata;

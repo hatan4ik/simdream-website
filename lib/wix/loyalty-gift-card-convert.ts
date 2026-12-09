@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { cancelResponseBody } from '@/lib/http/timeouts';
 import {
   FRIEND_GIFTCARD_COOLDOWN_DAYS,
   FRIEND_GIFTCARD_CONVERSION_ILS,
@@ -163,7 +164,10 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
       },
       idempotencyKey: `crew-gc:${input.memberId}:${reqKey}`,
     }, false);
-    if (!response.ok) throw new WixGiftCardConversionError(`Wix Gift Card creation returned HTTP ${response.status}.`, response.status);
+    if (!response.ok) {
+      await cancelResponseBody(response);
+      throw new WixGiftCardConversionError(`Wix Gift Card creation returned HTTP ${response.status}.`, response.status);
+    }
     const parsed = createGiftCardResponseSchema.parse(await response.json());
     giftCardId = (parsed.giftCard?.id ?? parsed.giftCard?._id ?? parsed.id ?? '').trim();
     code = (parsed.giftCard?.code ?? parsed.code ?? '').trim();
@@ -179,6 +183,7 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
           false
         );
         disabled = disableRes.ok;
+        await cancelResponseBody(disableRes);
       } catch (disableError) {
         console.error('Crew Club friend gift card disable failed', disableError instanceof Error ? disableError.name : 'unknown');
       }
@@ -215,6 +220,7 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
     try {
       const emailRes = await callManagedGiftCardsApi('POST', `${WIX_GIFT_CARDS_BASE_URL}/${encodeURIComponent(giftCardId)}/send-email`, { recipientEmail: friendEmail }, true);
       emailSent = emailRes.ok;
+      await cancelResponseBody(emailRes);
     } catch {
       emailSent = false;
     }
@@ -236,7 +242,10 @@ export async function listMemberLoyaltyGiftCards(memberEmail: string): Promise<M
   const trimmed = memberEmail.trim();
   if (!trimmed) return [];
   const response = await callManagedGiftCardsApi('GET', `${WIX_GIFT_CARDS_BASE_URL}?email=${encodeURIComponent(trimmed)}`, undefined, true);
-  if (!response.ok) throw new WixGiftCardConversionError(`Wix Gift Cards list returned HTTP ${response.status}.`, response.status);
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    throw new WixGiftCardConversionError(`Wix Gift Cards list returned HTTP ${response.status}.`, response.status);
+  }
   const parsed = listGiftCardsResponseSchema.parse(await response.json());
   return parsed.giftCards.reduce<MemberGiftCardRecord[]>((acc, card) => {
     const id = (card.id ?? card._id ?? '').trim();

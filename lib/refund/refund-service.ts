@@ -27,18 +27,13 @@ export interface StoredRefundRequest {
   phone: string;
   sessionDate: string | null;
   sessionTime: string | null;
-  verification: 'verified' | 'unverified';
-  verifiedOrderId: string | null;
-  orderDate: string | null;
-  packageTitle: string | null;
+  verification: 'unverified';
   message: string | null;
   language: RefundLanguage;
   priority: RefundPriority;
   evaluation: RefundEvaluation;
   status: RefundStatus;
   submittedAt: string;
-  staffNotifiedAt: string | null;
-  customerAcknowledgedAt: string | null;
 }
 
 export class RefundUnavailableError extends Error {
@@ -166,17 +161,12 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
     sessionDate,
     sessionTime,
     verification: 'unverified',
-    verifiedOrderId: null,
-    orderDate: null,
-    packageTitle: null,
     message: submission.message ?? null,
     language: submission.language,
     priority: evaluation.staff.priority,
     evaluation,
     status: 'new',
     submittedAt,
-    staffNotifiedAt: null,
-    customerAcknowledgedAt: null,
   };
 
   try {

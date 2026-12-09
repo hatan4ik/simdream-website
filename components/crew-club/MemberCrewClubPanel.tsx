@@ -152,6 +152,7 @@ export function MemberCrewClubPanel() {
   const [account, setAccount] = useState<LoyaltyAccountResponse | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
 
     async function loadAccount() {
@@ -165,8 +166,14 @@ export function MemberCrewClubPanel() {
       setLoading(true);
       try {
         const headers = await getWixMemberAuthHeaders();
-        const response = await fetch('/api/loyalty/account?include=referral,vouchers', { headers, cache: 'no-store' });
+        if (!active || controller.signal.aborted) return;
+        const response = await fetch('/api/loyalty/account?include=referral,vouchers', {
+          headers,
+          cache: 'no-store',
+          signal: controller.signal,
+        });
         const data: unknown = await response.json().catch(() => null);
+        if (!active || controller.signal.aborted) return;
         if (!response.ok) {
           if (response.status === 401) {
             const { isWixBrowserClientConfigured, clearWixMemberSession, notifyWixMemberSessionChanged } = await import(
@@ -181,7 +188,8 @@ export function MemberCrewClubPanel() {
           return;
         }
         if (active) setAccount(parseLoyaltyAccountResponse(data));
-      } catch {
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') return;
         if (active) setAccount(null);
       } finally {
         if (active) setLoading(false);
@@ -191,6 +199,7 @@ export function MemberCrewClubPanel() {
     void loadAccount();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [user?.id]);
 

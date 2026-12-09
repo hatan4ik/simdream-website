@@ -1,4 +1,5 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { cancelResponseBody } from '@/lib/http/timeouts';
 
 interface CloudflareAssetsBinding {
   fetch(input: string | URL | Request): Promise<Response>;
@@ -33,6 +34,7 @@ export async function fetchStaticJsonFallback<T>(assetPath: string, logTag: stri
     try {
       const res = await assets.fetch(`https://assets.local${normalizedPath}`);
       if (res.ok) return (await res.json()) as T;
+      await cancelResponseBody(res);
       console.warn(`[${logTag}] Cloudflare ASSETS returned HTTP ${res.status} for ${normalizedPath}`);
     } catch (error) {
       console.warn(
@@ -48,6 +50,7 @@ export async function fetchStaticJsonFallback<T>(assetPath: string, logTag: stri
       signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) {
+      await cancelResponseBody(res);
       console.warn(`[${logTag}] HTTP asset fallback returned HTTP ${res.status} for ${normalizedPath}`);
       return null;
     }

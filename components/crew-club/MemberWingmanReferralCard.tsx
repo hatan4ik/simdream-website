@@ -100,21 +100,29 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
       setStatus(null);
       return;
     }
+    const controller = new AbortController();
     let active = true;
 
     void (async () => {
       try {
         const headers = await getWixMemberAuthHeaders();
-        const response = await fetch('/api/loyalty/referral', { headers, cache: 'no-store' });
+        if (!active || controller.signal.aborted) return;
+        const response = await fetch('/api/loyalty/referral', {
+          headers,
+          cache: 'no-store',
+          signal: controller.signal,
+        });
         const data: unknown = await response.json().catch(() => null);
         if (active) setStatus(response.ok ? parseReferralStatus(data) : null);
-      } catch {
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') return;
         if (active) setStatus(null);
       }
     })();
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [user?.id, prefetchedStatus]);
 

@@ -187,11 +187,11 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
         await card.scrollIntoViewIfNeeded();
         await card.locator('button').last().click();
       }
-      await expect(page.locator('#storefront-buy-box button[aria-label^="Remove "]')).toHaveCount(3);
+      await expect(page.locator('#storefront-buy-box button[data-remove-addon]')).toHaveCount(3);
       await expect(page.locator('[data-addon-card="addon-xwind-ifr"] button').last()).toBeDisabled();
 
-      await page.locator('#storefront-buy-box button[aria-label^="Remove "]').first().click();
-      await expect(page.locator('#storefront-buy-box button[aria-label^="Remove "]')).toHaveCount(2);
+      await page.locator('#storefront-buy-box button[data-remove-addon]').first().click();
+      await expect(page.locator('#storefront-buy-box button[data-remove-addon]')).toHaveCount(2);
       const upgraded90Starts = (await schedule.day(date, 90)).slots
         .filter((slot) => slot.available && (slot.maxAvailableMinutes ?? 0) >= 90)
         .map((slot) => slot.startTime);

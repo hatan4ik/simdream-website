@@ -1,4 +1,7 @@
 import type { WixBirthdayPricingProviderConfig } from './birthday-pricing-config';
+import { verifyPromotionClaimForSettlement } from './birthday-pricing-claim';
+import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
+import { WIX_BOOKINGS_APP_ID } from './cart-v2-shared';
 
 /**
  * Server-side Wix eCommerce Validations Service Plugin (`getValidationViolations`)
@@ -112,21 +115,7 @@ function validationContainers(request: WixEcomValidationRequest): Record<string,
   return containers;
 }
 
-export function evaluateBirthdayCouponViolations(
-  request: WixEcomValidationRequest,
-  config: Pick<WixBirthdayPricingProviderConfig, 'claimFieldId'>
-): WixEcomValidationResponse {
-  const containers = validationContainers(request);
-  const couponApplied = containers.some(containerHasCoupon);
-  if (!couponApplied) return { violations: [] };
-
-  const hasBirthdayClaim = containers.some(
-    (container) =>
-      Array.isArray(container.lineItems) &&
-      container.lineItems.some((item) => lineItemHasBirthdayClaim(item, config.claimFieldId))
-  );
-  if (!hasBirthdayClaim) return { violations: [] };
-
+function blockingViolationResponse(): WixEcomValidationResponse {
   return {
     violations: [
       {
@@ -136,4 +125,80 @@ export function evaluateBirthdayCouponViolations(
       },
     ],
   };
+}
+
+export function hasAppliedCoupon(request: WixEcomValidationRequest): boolean {
+  return validationContainers(request).some(containerHasCoupon);
+}
+
+export function evaluateBirthdayCouponViolations(
+  request: WixEcomValidationRequest,
+  config: Pick<WixBirthdayPricingProviderConfig, 'claimFieldId'>
+): WixEcomValidationResponse {
+  const containers = validationContainers(request);
+  if (!containers.some(containerHasCoupon)) return { violations: [] };
+
+  const hasBirthdayClaim = containers.some(
+    (container) =>
+      Array.isArray(container.lineItems) &&
+      container.lineItems.some((item) => lineItemHasBirthdayClaim(item, config.claimFieldId))
+  );
+  if (!hasBirthdayClaim) return { violations: [] };
+
+  return blockingViolationResponse();
+}
+
+function extractBookingsLineItemIds(request: WixEcomValidationRequest): string[] {
+  const ids = new Set<string>();
+  for (const container of validationContainers(request)) {
+    if (!Array.isArray(container.lineItems)) continue;
+    for (const item of container.lineItems) {
+      if (!isRecord(item) || !isRecord(item.catalogReference)) continue;
+      if (nonEmptyString(item.catalogReference.appId) !== WIX_BOOKINGS_APP_ID) continue;
+      const catalogItemId = nonEmptyString(item.catalogReference.catalogItemId);
+      if (catalogItemId) ids.add(catalogItemId);
+    }
+  }
+  return [...ids];
+}
+
+/**
+ * Evaluates coupon-stacking violations first synchronously from line items, then falls back to
+ * batch-querying Wix Bookings Reader V2 for booking-level `additionalFields` claims when a coupon
+ * is applied and Wix eCom omits booking options on `validationInfo.lineItems`. Fail-safe on errors.
+ */
+export async function evaluateBirthdayCouponViolationsWithBookings(
+  request: WixEcomValidationRequest,
+  config: Pick<WixBirthdayPricingProviderConfig, 'claimFieldId'> &
+    Partial<Pick<WixBirthdayPricingProviderConfig, 'claimSecret'>>
+): Promise<WixEcomValidationResponse> {
+  const syncResult = evaluateBirthdayCouponViolations(request, config);
+  if (syncResult.violations.length > 0 || !hasAppliedCoupon(request)) return syncResult;
+
+  const bookingIds = extractBookingsLineItemIds(request);
+  if (bookingIds.length === 0 || !hasWixBookingsReaderCredentials()) return { violations: [] };
+
+  try {
+    for (let i = 0; i < bookingIds.length; i += 100) {
+      const { extendedBookings } = await queryWixExtendedBookings(
+        { 'booking.id': { $in: bookingIds.slice(i, i + 100) } },
+        100,
+        1
+      );
+      for (const raw of extendedBookings) {
+        if (!isRecord(raw) || !isRecord(raw.booking)) continue;
+        const token = findClaimFieldValue(raw.booking.additionalFields, config.claimFieldId);
+        if (!token) continue;
+        if (config.claimSecret) {
+          const verified = await verifyPromotionClaimForSettlement(token, config.claimSecret);
+          if (verified) return blockingViolationResponse();
+        } else {
+          return blockingViolationResponse();
+        }
+      }
+    }
+  } catch (error) {
+    console.warn('[wix:ecom-validations] Booking claim lookup failed:', error instanceof Error ? error.name : 'unknown');
+  }
+  return { violations: [] };
 }

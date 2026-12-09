@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { ChevronDown } from 'lucide-react';
 import { LegalClauseList } from '@/components/legal/shared/LegalClauseList';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { MEDIA_RELEASE_PATH, loadMediaReleaseSectionHe, type ConsentCopy, type LegalLanguage, type LegalSectionBody } from '@/lib/legal';
 
 // The server renders Hebrew only, so the clause text in the other five languages is loaded by a
@@ -24,6 +25,7 @@ type LoadState = { status: 'idle' | 'loading' | 'error' } | { status: 'ready'; s
  * language, so it is not part of everyone's download. A failed load says so and links to the rules page.
  */
 export function MediaReleaseDisclosure({ copy, language, newTabHint }: MediaReleaseDisclosureProps) {
+  const localHref = useLocalizedInternalHref();
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<LoadState>({ status: 'idle' });
@@ -88,7 +90,7 @@ export function MediaReleaseDisclosure({ copy, language, newTabHint }: MediaRele
             </>
           )}
           <a
-            href={MEDIA_RELEASE_PATH}
+            href={localHref(MEDIA_RELEASE_PATH)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center text-xs font-semibold text-sky-400 underline underline-offset-2 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm"

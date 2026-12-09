@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 
 /**
  * Tells a signed-in member that the booking is saved to their Flight Deck, or a guest how to sign in
@@ -12,6 +13,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 export function BookingAccountNotice({ framed = false }: { framed?: boolean }) {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const localHref = useLocalizedInternalHref();
 
   const notice = user ? (
     <>
@@ -21,12 +23,12 @@ export function BookingAccountNotice({ framed = false }: { framed?: boolean }) {
         {user.fullName && user.email ? <span className="text-slate-400"> (<span dir="ltr">{user.email}</span>)</span> : null}.
         {' '}{t.booking.bookingAsSuffix}
       </span>
-      <Link href="/dashboard" className="font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap">{t.booking.viewFlightDeck}</Link>
+      <Link href={localHref('/dashboard')} className="font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap">{t.booking.viewFlightDeck}</Link>
     </>
   ) : (
     <>
       <span>{t.booking.guestCheckoutNotice}</span>
-      <Link href="/login" className="font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap">{t.booking.signInToSaveBookings}</Link>
+      <Link href={localHref('/login')} className="font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap">{t.booking.signInToSaveBookings}</Link>
     </>
   );
 
