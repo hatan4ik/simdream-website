@@ -6,9 +6,9 @@ import { getWixMemberIdentity } from '@/lib/wix/member-auth';
 export type AuthenticatedUser = VerifiedMemberIdentity & { provider: 'wix' };
 
 export function getBearerToken(request: Request): string | null {
-  const authorization = request.headers.get('authorization') || '';
-  const token = authorization.startsWith('Bearer ') ? authorization.slice('Bearer '.length).trim() : '';
-  return token || null;
+  const authorization = request.headers.get('authorization')?.trim() ?? '';
+  const match = /^Bearer\s+(\S+)$/i.exec(authorization);
+  return match?.[1] ?? null;
 }
 
 /**

@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { checkGuestLoyaltyBenefits } from '@/lib/wix/loyalty-guest-benefits';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 
@@ -10,7 +9,6 @@ const MANAGED_ENV = {
 };
 
 const NOW = new Date('2026-11-15T12:00:00.000Z');
-const CAPTAIN_60_SERVICE_ID = wixServiceIdFor('pkg-captain-60')!;
 
 function stubManagedEnv() {
   for (const [k, v] of Object.entries(MANAGED_ENV)) vi.stubEnv(k, v);
@@ -45,54 +43,34 @@ describe('lib/wix/loyalty-guest-benefits (checkGuestLoyaltyBenefits)', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('detects points, active vouchers, and rank_perks across email and Israeli E.164 phone matches without leaking PII or amounts', async () => {
+  it('detects points, active vouchers, and rank_perks in <= 3 bounded Wix calls without Pricing Plans, Bookings, or PII leaks', async () => {
     stubManagedEnv();
     const contactFilters: Array<Record<string, unknown>> = [];
+    const calledUrls: string[] = [];
 
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
+        calledUrls.push(url);
         if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-gb', expires_in: 3600 });
         if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') {
           const body = JSON.parse(String(init?.body)) as { query: { filter: Record<string, unknown> } };
           contactFilters.push(body.query.filter);
-          if ('info.emails.email' in body.query.filter) {
-            return jsonRes({ contacts: [{ id: 'c-email-1' }] });
-          }
-          if ('info.phones.e164Phone' in body.query.filter) {
-            return jsonRes({ contacts: [{ id: 'c-phone-2' }] });
-          }
-          return jsonRes({ contacts: [] });
+          return jsonRes({ contacts: [{ id: 'c-email-1' }] });
         }
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { filter: { contactId: { $eq: string } } } };
-          const cid = body.query.filter.contactId.$eq;
-          if (cid === 'c-email-1') {
-            return jsonRes({
-              loyaltyAccounts: [{ id: 'acc-1', contactId: cid, points: { balance: 690, earned: 690 } }],
-            });
-          }
           return jsonRes({
-            loyaltyAccounts: [{ id: 'acc-2', contactId: cid, tier: { name: 'First Officer' }, points: { balance: 0, earned: 1500 } }],
+            loyaltyAccounts: [{ id: 'acc-1', contactId: 'c-email-1', tier: { name: 'First Officer' }, points: { balance: 690, earned: 1690 } }],
           });
         }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonRes({ loyaltyTransactions: [] });
-        }
         if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
-          const body = JSON.parse(String(init?.body)) as { query: { filter: { accountId: { $eq: string } } } };
-          if (body.query.filter.accountId.$eq === 'acc-1') {
-            return jsonRes({
-              loyaltyCoupons: [
-                { id: 'lc-used', status: 'APPLIED', couponReference: { code: 'SECRET-USED' } },
-                { id: 'lc-active', status: 'ACTIVE', couponReference: { code: 'SECRET-LIVE' } },
-              ],
-            });
-          }
-          return jsonRes({ loyaltyCoupons: [] });
+          return jsonRes({
+            loyaltyCoupons: [
+              { id: 'lc-used', status: 'APPLIED', couponReference: { code: 'SECRET-USED' } },
+              { id: 'lc-active', status: 'ACTIVE', couponReference: { code: 'SECRET-LIVE' } },
+            ],
+          });
         }
-        if (url.includes('/extended-bookings/query')) return jsonRes({ extendedBookings: [] });
-        if (url.includes('/pricing-plans/v2/orders?')) return jsonRes({ orders: [] });
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -106,52 +84,45 @@ describe('lib/wix/loyalty-guest-benefits (checkGuestLoyaltyBenefits)', () => {
     expect(JSON.stringify(res)).not.toContain('SECRET-LIVE');
     expect(JSON.stringify(res)).not.toContain('c-email-1');
     expect(JSON.stringify(res)).not.toContain('690');
-    expect(contactFilters).toEqual([
-      { 'info.emails.email': { $eq: 'pilot@example.com' } },
-      { 'info.phones.e164Phone': { $eq: '+972501234567' } },
-    ]);
+    // Email matched the primary contact -> phone query was skipped, and zero Pricing Plans / Bookings / Transactions calls!
+    expect(contactFilters).toEqual([{ 'info.emails.email': { $eq: 'pilot@example.com' } }]);
+    const apiUrls = calledUrls.filter((u) => !u.endsWith('/oauth2/token'));
+    expect(apiUrls).toHaveLength(3);
+    expect(apiUrls.some((u) => u.includes('pricing-plans') || u.includes('extended-bookings') || u.includes('loyalty-transactions'))).toBe(false);
   });
 
-  it('detects rank_perks from 24m completed flights even when balance is 0 and ignores non-ACTIVE vouchers', async () => {
+  it('falls back to Israeli E.164 phone lookup, derives rank_perks from points.earned >= 1500 when balance is 0, and ignores non-ACTIVE vouchers', async () => {
     stubManagedEnv();
+    const contactFilters: Array<Record<string, unknown>> = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
+      vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-rank', expires_in: 3600 });
         if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') {
+          const body = JSON.parse(String(init?.body)) as { query: { filter: Record<string, unknown> } };
+          contactFilters.push(body.query.filter);
           return jsonRes({ contacts: [{ id: 'c-vet' }] });
         }
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-vet', contactId: 'c-vet', points: { balance: 0 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonRes({ loyaltyTransactions: [] });
+          return jsonRes({ loyaltyAccounts: [{ id: 'acc-vet', contactId: 'c-vet', points: { balance: 0, earned: 1500 } }] });
         }
         if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
           return jsonRes({
             loyaltyCoupons: [{ id: 'lc-arch', status: 'ARCHIVED', couponReference: { code: 'OLD' } }],
           });
         }
-        if (url.includes('/extended-bookings/query')) {
-          return jsonRes({
-            extendedBookings: [
-              { booking: { status: 'CONFIRMED', startDate: '2026-08-01T10:00:00Z', endDate: '2026-08-01T11:00:00Z', bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } } } },
-              { booking: { status: 'CONFIRMED', startDate: '2026-09-01T10:00:00Z', endDate: '2026-09-01T11:00:00Z', bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } } } },
-            ],
-          });
-        }
-        if (url.includes('/pricing-plans/v2/orders?')) return jsonRes({ orders: [] });
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
 
-    expect(await checkGuestLoyaltyBenefits({ email: 'vet@example.com' }, NOW)).toEqual({
+    expect(await checkGuestLoyaltyBenefits({ phone: '050-123-4567' }, NOW)).toEqual({
       hasBenefits: true,
       benefitKinds: ['rank_perks'],
     });
+    expect(contactFilters).toEqual([{ 'info.phones.e164Phone': { $eq: '+972501234567' } }]);
   });
 
-  it('caps matched contacts at 3 and fails soft on upstream errors or missing credentials', async () => {
+  it('caps matched contacts at 1 primary contact (never scans Pricing Plans) and fails soft on upstream errors or missing credentials', async () => {
     vi.stubEnv('WIX_CLIENT_ID', '');
     expect(await checkGuestLoyaltyBenefits({ email: 'pilot@example.com' }, NOW)).toEqual({
       hasBenefits: false,
@@ -172,8 +143,6 @@ describe('lib/wix/loyalty-guest-benefits (checkGuestLoyaltyBenefits)', () => {
           queriedContactIds.push(body.query.filter.contactId.$eq);
           return jsonRes({ loyaltyAccounts: [] });
         }
-        if (url.includes('/extended-bookings/query')) return jsonRes({ extendedBookings: [] });
-        if (url.includes('/pricing-plans/v2/orders?')) return jsonRes({ orders: [] });
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
@@ -181,7 +150,7 @@ describe('lib/wix/loyalty-guest-benefits (checkGuestLoyaltyBenefits)', () => {
       hasBenefits: false,
       benefitKinds: [],
     });
-    expect(queriedContactIds).toEqual(['c1', 'c2', 'c3']);
+    expect(queriedContactIds).toEqual(['c1']);
 
     // Network throw -> fail soft
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));

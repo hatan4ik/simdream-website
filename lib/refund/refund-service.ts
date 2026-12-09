@@ -2,11 +2,7 @@ import 'server-only';
 
 import { isProduction } from '@/lib/config/server-env';
 import { evaluateRefundEligibility } from './refund-eligibility';
-import {
-  isRefundMailConfigured,
-  sendRefundAcknowledgement,
-  sendRefundStaffNotice,
-} from './refund-notify';
+import { isRefundMailConfigured, sendRefundStaffNotice } from './refund-notify';
 import { generateRefundReference } from './refund-reference';
 import type { RefundSubmission } from './refund-schema';
 import type {
@@ -192,6 +188,5 @@ export async function submitRefundRequest(submission: RefundSubmission, now = ne
   }
 
   entry.status = 'done';
-  const acknowledged = stored.verification === 'verified' ? await sendRefundAcknowledgement(stored) : false;
-  return { ...receipt, duplicate: false, acknowledged };
+  return { ...receipt };
 }

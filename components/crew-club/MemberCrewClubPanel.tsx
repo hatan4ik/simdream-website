@@ -8,8 +8,10 @@ import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { DIRECT_REDEEM_POINTS_PER_ILS, type CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
-import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { DIRECT_REDEEM_POINTS_PER_ILS, type CrewRankId, type CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
+import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
+import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { BidiText } from './BidiText';
@@ -20,13 +22,13 @@ import { MemberVoucherConverter } from './MemberVoucherConverter';
 import { MemberVouchersTracker, type MemberGiftCardItem, type MemberVoucherItem, type MemberVoucherStatus } from './MemberVouchersTracker';
 import { MemberWingmanReferralCard, type WingmanReferralStatusSummary } from './MemberWingmanReferralCard';
 
-interface LoyaltyAccountResponse {
+export interface LoyaltyAccountResponse {
   enabled: true;
   accountId: string | null;
   balanceIls: number;
   totalEarnedIls: number;
   rank: CrewRankSpec;
-  couponRank?: CrewRankSpec;
+  couponRank?: CrewRankId;
   nextRank: CrewRankSpec | null;
   qualifyingFlights24m: number;
   qualifyingSpendIls24m: number;
@@ -39,7 +41,18 @@ interface LoyaltyAccountResponse {
   nextGiftCardEligibleAt?: string | null;
 }
 
+const VALID_CREW_RANK_IDS = new Set<CrewRankId>(['cadet', 'first_officer', 'captain', 'fleet_captain']);
 const VALID_VOUCHER_STATUSES = new Set<MemberVoucherStatus>(['ACTIVE', 'APPLIED', 'PENDING', 'ARCHIVED']);
+
+export function parseCrewRankId(value: unknown): CrewRankId | undefined {
+  return typeof value === 'string' && VALID_CREW_RANK_IDS.has(value as CrewRankId)
+    ? (value as CrewRankId)
+    : undefined;
+}
+
+export function resolveConverterRankId(account: Pick<LoyaltyAccountResponse, 'rank' | 'couponRank'>): CrewRankId {
+  return account.couponRank ?? account.rank.id;
+}
 
 function asFiniteInt(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : fallback;
@@ -112,11 +125,27 @@ function parseRecentTransactions(raw: unknown): MemberLedgerTransaction[] {
   return items;
 }
 
+export function parseLoyaltyAccountResponse(data: unknown): LoyaltyAccountResponse | null {
+  if (!data || typeof data !== 'object' || !('enabled' in data) || (data as { enabled?: unknown }).enabled !== true) {
+    return null;
+  }
+  const raw = data as Record<string, unknown>;
+  const couponRank = parseCrewRankId(raw.couponRank);
+  return {
+    ...(raw as unknown as LoyaltyAccountResponse),
+    couponRank,
+    recentTransactions: parseRecentTransactions(raw.recentTransactions),
+    vouchers: parseVouchers(raw.vouchers),
+    giftCards: parseGiftCards(raw.giftCards),
+    nextGiftCardEligibleAt: typeof raw.nextGiftCardEligibleAt === 'string' ? raw.nextGiftCardEligibleAt : null,
+  };
+}
+
 export function MemberCrewClubPanel() {
   const { user } = useAuth();
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = getCrewClubMemberCopy(language).dashboard;
+  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_MEMBER_COPY_EN, loadCrewClubMemberCopy).dashboard;
   const shortLabels = getConverterShortLabels(language);
 
   const [loading, setLoading] = useState(true);
@@ -151,24 +180,7 @@ export function MemberCrewClubPanel() {
           if (active) setAccount(null);
           return;
         }
-        if (active) {
-          const enabled = Boolean(
-            data && typeof data === 'object' && 'enabled' in data && (data as { enabled?: unknown }).enabled === true
-          );
-          const raw = enabled ? (data as Record<string, unknown>) : null;
-          setAccount(
-            raw
-              ? {
-                  ...(raw as unknown as LoyaltyAccountResponse),
-                  recentTransactions: parseRecentTransactions(raw.recentTransactions),
-                  vouchers: parseVouchers(raw.vouchers),
-                  giftCards: parseGiftCards(raw.giftCards),
-                  nextGiftCardEligibleAt:
-                    typeof raw.nextGiftCardEligibleAt === 'string' ? raw.nextGiftCardEligibleAt : null,
-                }
-              : null
-          );
-        }
+        if (active) setAccount(parseLoyaltyAccountResponse(data));
       } catch {
         if (active) setAccount(null);
       } finally {
@@ -316,7 +328,7 @@ export function MemberCrewClubPanel() {
       <MemberVoucherConverter
         language={language}
         balanceIls={account.balanceIls}
-        rankId={account.couponRank?.id ?? account.rank.id}
+        rankId={resolveConverterRankId(account)}
         copy={copy}
         nextGiftCardEligibleAt={account.nextGiftCardEligibleAt ?? null}
         getAuthHeaders={getWixMemberAuthHeaders}

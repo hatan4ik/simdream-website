@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { getBirthdayDiscountPercent } from '@/lib/discounts/birthday';
 import { REDEEM_MIN_ILS, type OffPeakUpgradeId } from '@/lib/loyalty/loyalty-rules';
 
-export type PromotionKind = 'birthday' | 'loyalty' | 'prepaid';
-export type PromotionDiscountPercent = 0 | 5 | 7 | 10 | 15;
+export type PromotionKind = 'birthday' | 'loyalty';
+export type PromotionDiscountPercent = 0 | 10 | 15;
 
 /**
  * Opaque, short-lived proof that this browser completed promotion checks.
@@ -61,7 +61,7 @@ interface PromotionClaimFields {
   ttlSeconds?: number;
 }
 
-/** A birthday claim (the default kind) and fixed-shekel loyalty claims must carry identity keys. */
+/** Both birthday claims (default) and fixed-shekel loyalty claims must carry identity keys. */
 export type IssuePromotionClaimInput =
   | (PromotionClaimFields & { promoKind?: 'birthday'; identityKeys: readonly string[] })
   | (PromotionClaimFields & {
@@ -71,13 +71,6 @@ export type IssuePromotionClaimInput =
       upgradeId?: OffPeakUpgradeId;
       identityKeys: readonly string[];
       discountPercent?: 0;
-    })
-  | (PromotionClaimFields & {
-      promoKind: 'loyalty' | 'prepaid';
-      discountIls?: undefined;
-      holdId?: undefined;
-      upgradeId?: undefined;
-      identityKeys?: readonly string[];
     });
 
 export interface VerifiedPromotionClaim {
@@ -99,14 +92,12 @@ const DEFAULT_CLAIM_TTL_SECONDS = 10 * 60;
 const MINIMUM_SECRET_BYTES = 32;
 const MAX_LOYALTY_DISCOUNT_ILS = 5_000;
 
-const promoKindSchema = z.enum(['birthday', 'loyalty', 'prepaid']);
+const promoKindSchema = z.enum(['birthday', 'loyalty']);
 const upgradeIdSchema = z.enum(['extra_jumpseat', 'offpeak_plus_30m', 'offpeak_module']);
-const discountPercentSchema = z.union([z.literal(0), z.literal(5), z.literal(7), z.literal(10), z.literal(15)]);
+const discountPercentSchema = z.union([z.literal(0), z.literal(10), z.literal(15)]);
 
-function isValidPromoDiscount(kind: PromotionKind, discount: PromotionDiscountPercent): boolean {
-  if (kind === 'birthday') return discount === 10 || discount === 15;
-  if (kind === 'prepaid') return discount === 0;
-  return discount === 5 || discount === 7 || discount === 10;
+function isValidBirthdayDiscount(discount: PromotionDiscountPercent): boolean {
+  return discount === 10 || discount === 15;
 }
 
 const payloadSchema = z
@@ -127,35 +118,29 @@ const payloadSchema = z
   .strict()
   .superRefine((data, ctx) => {
     const kind: PromotionKind = data.k ?? 'birthday';
-    if (kind !== 'loyalty' && (data.c !== undefined || data.h !== undefined || data.u !== undefined)) {
+    if (kind === 'loyalty') {
+      if (data.c === undefined) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Loyalty claim requires a fixed-shekel discount.' });
+        return;
+      }
+      if (data.d !== undefined && data.d !== 0) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty claim cannot also carry a percent discount.' });
+      }
+      if (!data.i || data.i.length === 0) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty claim requires identity keys.' });
+      }
+      return;
+    }
+    if (data.c !== undefined || data.h !== undefined || data.u !== undefined) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty fields are only valid on loyalty claims.' });
       return;
     }
-    if (kind === 'loyalty') {
-      if (data.c !== undefined) {
-        if (data.d !== undefined && data.d !== 0) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty claim cannot also carry a percent discount.' });
-        }
-        if (!data.i || data.i.length === 0) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Fixed-shekel loyalty claim requires identity keys.' });
-        }
-        return;
-      }
-      if (data.u !== undefined) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Off-peak upgrade claim requires fixed-shekel discount and identity keys.' });
-        return;
-      }
-      if (data.d === undefined || !isValidPromoDiscount('loyalty', data.d)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid discount percent for promotion kind.' });
-      }
-      return;
-    }
-    const discount: PromotionDiscountPercent = data.d ?? (kind === 'birthday' ? 15 : 0);
-    if (kind === 'birthday' && !data.b) {
+    if (!data.b) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Birthday claim requires month-day.' });
     }
-    if (!isValidPromoDiscount(kind, discount)) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid discount percent for promotion kind.' });
+    const discount: PromotionDiscountPercent = data.d ?? 15;
+    if (!isValidBirthdayDiscount(discount)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Invalid discount percent for birthday claim.' });
     }
   });
 
@@ -167,13 +152,13 @@ function requireSecret(secret: string): Uint8Array {
   return bytes;
 }
 
-function encodeBase64Url(bytes: Uint8Array): string {
+export function encodeBase64Url(bytes: Uint8Array): string {
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
-function decodeBase64Url(value: string): Uint8Array | null {
+export function decodeBase64Url(value: string): Uint8Array | null {
   if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
   try {
     const padded = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (value.length % 4)) % 4);
@@ -199,16 +184,12 @@ function monthDay(month: number, day: number): string {
   return `${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-function resolveDefaultDiscount(kind: PromotionKind, provided?: PromotionDiscountPercent): PromotionDiscountPercent {
-  if (provided !== undefined) {
-    if (!isValidPromoDiscount(kind, provided)) {
-      throw new RangeError(`Discount ${provided}% is not valid for promotion kind "${kind}".`);
-    }
-    return provided;
+function resolveBirthdayDiscount(provided?: PromotionDiscountPercent): PromotionDiscountPercent {
+  const discount = provided ?? 15;
+  if (!isValidBirthdayDiscount(discount)) {
+    throw new RangeError(`Discount ${discount}% is not valid for promotion kind "birthday".`);
   }
-  if (kind === 'birthday') return provided ?? 15;
-  if (kind === 'prepaid') return 0;
-  throw new RangeError('Loyalty promotion claim requires an explicit discountPercent (5, 7, or 10).');
+  return discount;
 }
 
 /** Creates a compact `payload.signature` HMAC token suitable for a Wix short-text booking-form field. */
@@ -218,24 +199,26 @@ export async function issuePromotionClaim(input: IssuePromotionClaimInput): Prom
     throw new RangeError('Wix promotion claim TTL must be from 1 to 3600 seconds.');
   }
   const promoKind: PromotionKind = input.promoKind ?? 'birthday';
+  if (promoKind !== 'birthday' && promoKind !== 'loyalty') {
+    throw new RangeError(`Unsupported promotion kind "${String(promoKind)}".`);
+  }
   const nowSeconds = Math.floor((input.now ?? new Date()).getTime() / 1_000);
   const normalizedIdentityKeys = input.identityKeys?.filter((key) => key.length > 0);
-  const isFixedShekelLoyalty = promoKind === 'loyalty' && 'discountIls' in input && input.discountIls !== undefined;
+  if (!normalizedIdentityKeys || normalizedIdentityKeys.length === 0) {
+    throw new RangeError(`${promoKind === 'loyalty' ? 'Fixed-shekel loyalty' : 'Birthday'} promotion claim must be bound to the pilot contact (identityKeys).`);
+  }
 
   let payload: WixBirthdayPricingClaimPayload;
-  if (isFixedShekelLoyalty) {
-    const discountIls = input.discountIls;
-    if (!Number.isSafeInteger(discountIls) || discountIls < REDEEM_MIN_ILS || discountIls > MAX_LOYALTY_DISCOUNT_ILS) {
+  if (promoKind === 'loyalty') {
+    const discountIls = 'discountIls' in input ? input.discountIls : undefined;
+    if (typeof discountIls !== 'number' || !Number.isSafeInteger(discountIls) || discountIls < REDEEM_MIN_ILS || discountIls > MAX_LOYALTY_DISCOUNT_ILS) {
       throw new RangeError(`Loyalty discountIls must be an integer from ${REDEEM_MIN_ILS} to ${MAX_LOYALTY_DISCOUNT_ILS}.`);
     }
     if (input.discountPercent !== undefined && input.discountPercent !== 0) {
       throw new RangeError('Fixed-shekel loyalty promotion claim cannot specify a non-zero discountPercent.');
     }
-    if (!normalizedIdentityKeys || normalizedIdentityKeys.length === 0) {
-      throw new RangeError('Fixed-shekel loyalty promotion claim must be bound to the pilot contact (identityKeys).');
-    }
-    const holdId = input.holdId?.trim();
-    const upgradeId = input.upgradeId;
+    const holdId = 'holdId' in input ? input.holdId?.trim() : undefined;
+    const upgradeId = 'upgradeId' in input ? input.upgradeId : undefined;
     payload = {
       v: 1,
       p: input.packageId,
@@ -249,30 +232,19 @@ export async function issuePromotionClaim(input: IssuePromotionClaimInput): Prom
       i: normalizedIdentityKeys,
     };
   } else {
-    const discountPercent = resolveDefaultDiscount(promoKind, input.discountPercent);
-    let b: string | undefined;
-    if (promoKind === 'birthday') {
-      if (input.birthdayMonth === undefined || input.birthdayDay === undefined) {
-        throw new RangeError('Birthday promotion claim requires birthdayMonth and birthdayDay.');
-      }
-      // Checked at run time too, for callers the types do not reach: an unbound claim is transferable.
-      if (!normalizedIdentityKeys || normalizedIdentityKeys.length === 0) {
-        throw new RangeError('Birthday promotion claim must be bound to the pilot contact (identityKeys).');
-      }
-      b = monthDay(input.birthdayMonth, input.birthdayDay);
+    const discountPercent = resolveBirthdayDiscount(input.discountPercent);
+    if (input.birthdayMonth === undefined || input.birthdayDay === undefined) {
+      throw new RangeError('Birthday promotion claim requires birthdayMonth and birthdayDay.');
     }
-
     payload = {
       v: 1,
       p: input.packageId,
       s: input.serviceId,
       f: input.flightDate,
-      ...(b ? { b } : {}),
+      b: monthDay(input.birthdayMonth, input.birthdayDay),
       e: nowSeconds + ttlSeconds,
-      ...(promoKind !== 'birthday' || discountPercent !== 15
-        ? { ...(promoKind !== 'birthday' ? { k: promoKind } : {}), d: discountPercent }
-        : {}),
-      ...(normalizedIdentityKeys && normalizedIdentityKeys.length > 0 ? { i: normalizedIdentityKeys } : {}),
+      ...(discountPercent !== 15 ? { d: discountPercent } : {}),
+      i: normalizedIdentityKeys,
     };
   }
 
@@ -335,7 +307,7 @@ function normalizeVerifiedClaim(payload: WixBirthdayPricingClaimPayload): Verifi
   };
 }
 
-/** Verifies any promotion claim (`birthday`, `loyalty`, or `prepaid`) and normalizes its fields. */
+/** Verifies a promotion claim (`birthday` or fixed-shekel `loyalty`) and normalizes its fields. */
 export async function verifyPromotionClaim(
   token: string,
   secret: string,

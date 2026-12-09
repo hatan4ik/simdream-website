@@ -2,20 +2,16 @@ import 'server-only';
 
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { hasUsableValue } from '@/lib/config/server-env';
-import { languageDirection, resolveLanguagePreference } from '@/lib/i18n/language-preference';
 import { escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
-import { REFUND_EMAIL_COPY } from './copy/email';
-import { fillCopy } from './copy/fill-copy';
 import { REFUND_POLICY } from './refund-policy';
 import type { StoredRefundRequest } from './refund-service';
 
 /**
- * Emails for a refund request, over the transport the booking confirmations already use
- * (`lib/sendgrid.ts`, SendGrid, configured by SENDGRID_API_KEY). Two messages:
- *  - to the business inbox, so the team sees the request at once (REFUND_NOTIFY_EMAIL, else the
- *    desk address from the facility config), with Reply-To set to the customer;
- *  - an acknowledgement to the customer, in their language.
- * Neither function throws: a failed send is reported as `false`, and only the error name is logged.
+ * Staff notification email for a refund request, over the transport the booking confirmations
+ * already use (`lib/sendgrid.ts`, SendGrid, configured by SENDGRID_API_KEY), addressed to the
+ * business inbox (`REFUND_NOTIFY_EMAIL`, else the desk address from facility config) with
+ * Reply-To set to the customer. Never throws: a failed send is reported as `false`, and only
+ * the error name is logged.
  */
 function senderEmail(): string {
   return process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || 'info@simdream.co.il';
@@ -75,43 +71,6 @@ export async function sendRefundStaffNotice(request: StoredRefundRequest): Promi
     return true;
   } catch (error) {
     console.error('Refund staff notification failed', error instanceof Error ? error.name : 'unknown');
-    return false;
-  }
-}
-
-function acknowledgementHtml(request: StoredRefundRequest): string {
-  const language = resolveLanguagePreference(request.language);
-  const copy = REFUND_EMAIL_COPY[language] || REFUND_EMAIL_COPY.en;
-  const values = { reference: request.reference, name: request.contactName, days: REFUND_POLICY.response.days };
-  const greeting =
-    request.verification === 'verified'
-      ? fillCopy(copy.greeting, values)
-      : copy.greeting.replace(/(?:,\s*|\s+)\{name\}/, '');
-  const rulesUrl = `${FACILITY_INFO.primaryDomain}${REFUND_POLICY.rulesPath}`;
-  return `<div dir="${languageDirection(language)}" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#0f172a">
-  <p>${escapeHtml(greeting)}</p>
-  <p>${escapeHtml(copy.received)}</p>
-  <p>${escapeHtml(copy.referenceLabel)}: <strong dir="ltr" style="font-size:20px;letter-spacing:1px">${escapeHtml(request.reference)}</strong></p>
-  <p>${escapeHtml(fillCopy(copy.next, values))}</p>
-  <p><a href="${escapeHtml(rulesUrl)}">${escapeHtml(copy.rulesLabel)}</a></p>
-  <p style="color:#64748b;font-size:13px">${escapeHtml(copy.footer)} &middot; ${escapeHtml(FACILITY_INFO.contact.email)} &middot; <span dir="ltr">${escapeHtml(FACILITY_INFO.contact.phoneInternational)}</span></p>
-</div>`;
-}
-
-export async function sendRefundAcknowledgement(request: StoredRefundRequest): Promise<boolean> {
-  if (!isSendgridConfiguredNow()) return false;
-  const language = resolveLanguagePreference(request.language);
-  const copy = REFUND_EMAIL_COPY[language] || REFUND_EMAIL_COPY.en;
-  try {
-    await sendSendgridMail({
-      to: request.email,
-      from: senderEmail(),
-      subject: fillCopy(copy.subject, { reference: request.reference }),
-      html: acknowledgementHtml(request),
-    });
-    return true;
-  } catch (error) {
-    console.error('Refund acknowledgement failed', error instanceof Error ? error.name : 'unknown');
     return false;
   }
 }
