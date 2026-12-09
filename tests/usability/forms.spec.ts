@@ -155,7 +155,7 @@ test.describe('validation and error feedback', () => {
     await expect(page.getByText(translations.en.booking.wixBookingAuthorityRequired).first()).toBeVisible();
 
     await expect(voucher.input).toHaveAttribute('aria-invalid', 'true', { timeout: 2_000 });
-    await expect(voucher.input).toHaveAccessibleDescription(/Wix Bookings/);
+    await expect(voucher.input).toHaveAccessibleDescription(/online booking system/);
   });
 
   test('announces a failed checkout in an alert with a user-friendly message', async ({ page, request }) => {

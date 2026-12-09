@@ -50,7 +50,7 @@ export const CREW_CLUB_MEMBER_COPY_RU: CrewClubMemberCopy = {
   success: {
     badge: 'SimDream Crew Club',
     title: 'Копите и списывайте Flight Points',
-    subtitle: 'Войдите как участник Wix, чтобы копить бессрочные Flight Points (1 ₪ = 1 pt) за полёты и треки по полной цене, отслеживать ранг и списывать по курсу 10 pts = ₪1 (до 50% днём, макс. ₪300) или до ₪800 на треки.',
+    subtitle: 'Войдите как участник Sim Dream, чтобы копить бессрочные Flight Points (1 ₪ = 1 pt) за полёты и треки по полной цене, отслеживать ранг и списывать по курсу 10 pts = ₪1 (до 50% днём, макс. ₪300) или до ₪800 на треки.',
     signInCta: 'Войти в личную кабину',
     learnMoreCta: 'Как работает Crew Club',
   },

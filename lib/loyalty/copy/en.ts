@@ -105,7 +105,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
       title: 'Tiered Flight, Track Vouchers & Friend Gift Card',
       badge: 'Up to +45% bonus value on Flight Tracks',
       summary:
-        'Convert settled Flight Points in your Flight Deck into single-use, transferable, non-stackable Wix Vouchers with zero expiry — or issue an official ₪200 Bookings-only Friend Gift Card (max 1 per 30 days).',
+        'Convert settled Flight Points in your Flight Deck into single-use, transferable, non-stackable Sim Dream Vouchers with zero expiry — or issue an official ₪200 Bookings-only Friend Gift Card (max 1 per 30 days).',
       highlights: [
         'Flight Vouchers (eligible flights ₪450+): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,800 pts → ₪200 (max 1/order)',
         'Flight Track Plan Vouchers (tracks ₪2,500+, up to +45% bonus value): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 5,200 pts → ₪800',
@@ -187,7 +187,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
     {
       question: 'How do tiered Flight Vouchers, Track Vouchers, and Friend Gift Cards work?',
       answer:
-        'In your Flight Deck you can convert settled points into never-expiring, non-stackable Wix Coupons (max 1/order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 on flights ₪450+) or high-value Flight Track Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 on tracks ₪2,500+ — up to +45% higher value per point). You can also convert 2,200 pts into an official ₪200 Bookings-only Friend Gift Card (limit 1 per 30 days).',
+        'In your Flight Deck you can convert settled points into never-expiring, non-stackable Sim Dream Coupons (max 1/order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 on flights ₪450+) or high-value Flight Track Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 on tracks ₪2,500+ — up to +45% higher value per point). You can also convert 2,200 pts into an official ₪200 Bookings-only Friend Gift Card (limit 1 per 30 days).',
     },
     {
       question: 'When is my ₪100 Wingman Referral Gift Card issued?',

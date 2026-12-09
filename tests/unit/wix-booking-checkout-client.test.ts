@@ -527,7 +527,7 @@ describe('Wix native booking checkout client', () => {
     };
 
     await expect(createWixCartForBooking(client, 'booking-123', ['addon-cold-dark'])).rejects.toThrow(
-      'Wix did not create a checkout cart (400): ITEM_NOT_FOUND_IN_CATALOG — Catalog item was not found — Product cold-dark-v1 does not exist in Wix Stores'
+      'We could not create a checkout cart (400): ITEM_NOT_FOUND_IN_CATALOG — Catalog item was not found — Product cold-dark-v1 does not exist in Wix Stores'
     );
   });
 
@@ -536,7 +536,7 @@ describe('Wix native booking checkout client', () => {
       fetchWithAuth: async () => new Response(null, { status: 502 }),
     };
     await expect(createWixCartForBooking(emptyClient, 'booking-123')).rejects.toThrow(
-      'Wix did not create a checkout cart. Please try again.'
+      'We could not create a checkout cart. Please try again.'
     );
 
     const htmlErrorClient: WixBrowserClient = {
@@ -544,7 +544,7 @@ describe('Wix native booking checkout client', () => {
         new Response('<html>Bad Gateway</html>', { status: 502, headers: { 'Content-Type': 'text/html' } }),
     };
     await expect(createWixCartForBooking(htmlErrorClient, 'booking-123')).rejects.toThrow(
-      'Wix did not create a checkout cart. Please try again.'
+      'We could not create a checkout cart. Please try again.'
     );
   });
 
@@ -657,7 +657,7 @@ describe('Wix native booking checkout client', () => {
     };
 
     await expect(prepareWixBookingCheckout(client, baseInput)).rejects.toThrow(
-      'Wix could not validate this checkout (BOOKING/SLOT_NOT_AVAILABLE). Please choose another option or time.'
+      'We could not validate this checkout (BOOKING/SLOT_NOT_AVAILABLE). Please choose another option or time.'
     );
   });
 
@@ -765,7 +765,7 @@ describe('Wix native booking checkout client', () => {
         pilotPhone: '0501234567',
       })
     ).rejects.toThrow(
-      'We could not open Wix checkout (400): FORMAT_ERROR — Validation failed: must match format "email" — email must match email format'
+      'We could not open checkout (400): FORMAT_ERROR — Validation failed: must match format "email" — email must match email format'
     );
     expect(errorSpy).toHaveBeenCalledWith(
       'Wix checkout request failed',
@@ -795,7 +795,7 @@ describe('Wix native booking checkout client', () => {
         pilotEmail: 'avi@example.com',
         pilotPhone: '0501234567',
       })
-    ).rejects.toThrow('We could not open Wix checkout (502). Please try again.');
+    ).rejects.toThrow('We could not open checkout (502). Please try again.');
 
     const emptyEnvelopeClient: WixBrowserClient = {
       fetchWithAuth: async (input) => {
@@ -813,7 +813,7 @@ describe('Wix native booking checkout client', () => {
         pilotPhone: '0547773074',
       })
     ).rejects.toMatchObject({
-      message: 'We could not open Wix checkout (403). Please try again.',
+      message: 'We could not open checkout (403). Please try again.',
       status: 403,
     });
     errorSpy.mockRestore();

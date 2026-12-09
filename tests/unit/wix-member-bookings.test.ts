@@ -37,6 +37,8 @@ describe('Wix member appointment projection', () => {
       expect.objectContaining({
         id: 'calendar-event-123',
         source: 'wix',
+        bookingReference: 'SD-CALENDAR',
+        pilotName: 'Sim Dream member',
         packageTitle: 'Captain’s Command 60',
         bookingDate: '2026-11-12',
         startTime: '10:00',
@@ -156,6 +158,8 @@ describe('Wix member appointment projection', () => {
     expect(bookings[0]).toMatchObject({
       id: 'booking-confirmed-60',
       source: 'wix',
+      bookingReference: 'SD-BOOKING-',
+      pilotName: 'Sim Dream member',
       packageId: 'pkg-captain-60',
       bookingDate: '2026-12-10',
       startTime: '12:00',

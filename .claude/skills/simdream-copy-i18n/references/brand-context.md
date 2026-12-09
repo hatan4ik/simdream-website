@@ -47,10 +47,10 @@
 ### Gift Vouchers, Gift Cards, Offers & Loyalty
 - **Named Gift Vouchers:** ₪450 (30m), ₪690 (60m, default), ₪850 (90m), ₪1,590 (PRO 120m).
 - **Digital Gift Cards:** ₪50, ₪100, ₪200, ₪300, ₪500, ₪700, ₪1,000 (stored NIS tender).
-- **Wix Terminology:** **Voucher / PromoCode** = Wix Coupon (discount code; enforces No Double Discounts). **Gift Card** = Wix Gift Card (stored NIS cash tender).
-- **No Double Discounts (`/rules` 8.1):** Only one offer applies per booking (Birthday OR PromoCode OR 45m Promo OR Flight Track OR future Loyalty Redemption).
+- **Internal Platform Debranding & Terminology:** Never expose the internal `"Wix"` platform brand in customer-facing copy across any of the 7 locales (the sole exception is mandatory third-party hosting/sub-processor disclosure of `Wix.com` in `/privacy-policy`). Internally: **Voucher / PromoCode** = Coupon (discount code; enforces No Double Discounts), and **Gift Card** = stored NIS cash tender.
+- **No Double Discounts (`/rules` 8.1):** Only one offer applies per booking (Birthday OR PromoCode OR 45m Promo OR Flight Track OR Loyalty Redemption).
 - **Birthday Discount:** 10% on 60m, 15% on 90m/120m, 0% on bare 30m/45m; recreational only; birthday in the **flight date's** calendar month or up to 14 days before the flight date (pilot age 10–110).
-- **SimDream Crew Club (Approved Docs-Only Spec — `docs/LOYALTY_PROGRAM_SPEC.md`, not yet live in runtime):** `1 Flight Minute = ₪1` Flight Credits that **never expire**; 1:1 transferable single-use Wix Coupon conversion; automated 24h post-flight `₪100` Referral Wix Gift Card + `₪50` Friend PromoCode. Do not claim Crew Club is live on the website until Phase 1 ships.
+- **SimDream Crew Club (Live — Option 1 Flight Points Economy, `docs/LOYALTY_PROGRAM_SPEC.md`, Rev 10):** **`1 ₪ spent = 1 Flight Point`** on eligible full-price single flights and flat `1×` on full-price Flight Tracks; points **never expire**. Direct `/book` checkout offset at **`10 pts = ₪1`** (min `250 pts = ₪25`, max `Math.min(30% peak / 50% off-peak, ₪300)` / `3,000 pts`); 4 spend-matched 24-month Crew Ranks (`Cadet 0 / 1.0×`, `First Officer 1,500 pts / 1.25×`, `Captain 3,500 pts / 1.5×`, `Fleet Captain 6,000 pts / 1.5×` + priority perks; 90-day `2×` Currency Bonus on eligible full-price single flights); tiered Flight (`600→₪50`, `1,000→₪100`, `1,400→₪150`, `1,800→₪200`) and Flight Track (`1,500→₪200`, `2,700→₪400`, `4,200→₪650`, `5,200→₪800`) Vouchers, capped `2,200 pts → ₪200` Friend Gift Card (1/30d), Cockpit Perks (`450 / 900 / 1,100 pts`), and Wingman Referral (`₪50` friend coupon + 24h post-flight `₪100` Gift Card).
 
 ### Facility & Policies (`lib/config/facility-info.ts`, `lib/legal/policy-constants.ts`)
 - **Brand vs Legal Entity Rule:**
@@ -71,7 +71,7 @@ NEVER write, imply, or translate any of the following:
 - Free or **"signed flight certificates"**, logbook stamps, or guaranteed photos/videos.
 - **"Take-home workbook"** or **"relaxation audio"** (or any unverified take-home kit on `/fear-of-flying` or elsewhere).
 - **"Pure / net / נטו / чистого flight time"** claims that contradict `/rules` Clause 1.4 (the reserved session includes the pre-flight briefing inside the cockpit).
-- Retired **"Stripe"** mentions (payments run exclusively via Wix Headless checkout).
+- Retired **"Stripe"** mentions or internal **"Wix"** platform branding in customer-facing copy (only `/privacy-policy` names `Wix.com` as third-party hosting/sub-processor).
 - **"Ben Gurion (LLBG)"** as the facility address (the simulator is at **Gershon Shatz St 36, Tel Aviv-Yafo**; `LLBG` is only a virtual flight destination).
 - Clinical **"therapy" / `טיפול`** wording, psychiatric/medical claims, or guaranteed "cures" for Fear of Flying (always frame as calm, non-clinical aviation coaching).
 - **"Motorized control loading"** claims anywhere, or disclosing the **3DoF motion platform** / hardware vendor attribution on `/` Home page cards (the 3DoF motion platform and hardware specs live strictly inside `/pro` and `/about` technical specs drawers).
@@ -87,4 +87,4 @@ NEVER write, imply, or translate any of the following:
 | **1. Consumer & Gift Buyers** | `/`, `/experiences`, `/vouchers`, `/about`, `/subscriptions` | Warm, vivid, grounded spoken register. Concrete 737 MAX sensory detail (70 tons, motorized throttles, captain beside you, 2 free jumpseats). | Never sound poetic/cheesy; never inject PRO jargon (`SOP`, `QRH`, `V1`, `Raw Data`, `ATPL`, airline interviews) on `/subscriptions`. |
 | **2. Anxious Flyers** | `/fear-of-flying` | Calm, unhurried, reassuring, plain-spoken demystification of how the aircraft, sounds, and redundancy work. | Never use clinical/medical cure language; never push extreme-weather or engine-failure adrenaline copy. |
 | **3. Pilots, Cadets & Operational / Legal** | `/pro`, `/ground-school`, `/book`, `/rules`, `/privacy-policy`, UI errors | Crisp operational precision (ASD-STE100 style): active voice, one instruction per sentence, exact ICAO terms, zero tourist hype. | Never link PRO pilots to consumer `/subscriptions`; never renumber legal clauses `1–15`; never bury prerequisites. |
-| **4. Value Seekers & Returning Flyers** | `/offers`, `/dashboard`, Loyalty / Referral copy | Transparent, plain-spoken math (`60 min → ₪60`, `One offer per booking`, `Never expires`). | Never hardcode registry numbers in copy files that expect placeholders; never use trick phrasing or fake urgency. |
+| **4. Value Seekers & Returning Flyers** | `/offers`, `/dashboard`, Loyalty / Referral copy | Transparent, plain-spoken math (`1 ₪ → 1 Flight Point`, `10 pts = ₪1`, `One offer per booking`, `Never expires`). | Never hardcode registry numbers in copy files that expect placeholders; never use trick phrasing or fake urgency. |

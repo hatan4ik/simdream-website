@@ -105,7 +105,7 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
       title: 'Bons vol & parcours par paliers et carte cadeau ami',
       badge: 'Jusqu’à +45% de valeur bonus sur les parcours',
       summary:
-        'Convertissez vos Flight Points acquis dans le Flight Deck en coupons Wix à usage unique, transférables, non cumulables et sans expiration — ou émettez une carte cadeau ami officielle de ₪200 (réservations uniquement, 1 tous les 30 jours).',
+        'Convertissez vos Flight Points acquis dans le Flight Deck en coupons Sim Dream à usage unique, transférables, non cumulables et sans expiration — ou émettez une carte cadeau ami officielle de ₪200 (réservations uniquement, 1 tous les 30 jours).',
       highlights: [
         'Bons vol (vols dès ₪450) : 600 pts → ₪50 · 1,000 pts → ₪100 · 1,800 pts → ₪200 (max 1/commande)',
         'Bons parcours de vol (parcours dès ₪2,500, jusqu’à +45% de valeur bonus) : 1,500 pts → ₪200 · 2,700 pts → ₪400 · 5,200 pts → ₪800',
@@ -187,7 +187,7 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
     {
       question: 'Comment fonctionnent les bons par paliers et la carte cadeau ami ?',
       answer:
-        'Dans le Flight Deck, convertissez vos points acquis en coupons Wix à usage unique, non cumulables et sans expiration (max 1/commande) : bons vol (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 dès ₪450) ou bons parcours très avantageux (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 dès ₪2,500 — jusqu’à +45% de valeur en plus par point). Vous pouvez aussi convertir 2,200 pts en carte cadeau officielle Sim Dream de ₪200 pour un ami (réservations uniquement, 1 tous les 30 jours).',
+        'Dans le Flight Deck, convertissez vos points acquis en coupons Sim Dream à usage unique, non cumulables et sans expiration (max 1/commande) : bons vol (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 dès ₪450) ou bons parcours très avantageux (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 dès ₪2,500 — jusqu’à +45% de valeur en plus par point). Vous pouvez aussi convertir 2,200 pts en carte cadeau officielle Sim Dream de ₪200 pour un ami (réservations uniquement, 1 tous les 30 jours).',
     },
     {
       question: 'Quand vais-je recevoir ma carte cadeau Wingman de ₪100 ?',

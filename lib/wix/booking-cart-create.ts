@@ -11,7 +11,7 @@ import {
   type WixCartCreateResponse,
 } from './cart-v2-shared';
 
-const FALLBACK_CART_CREATE_ERROR = 'Wix did not create a checkout cart. Please try again.';
+const FALLBACK_CART_CREATE_ERROR = 'We could not create a checkout cart. Please try again.';
 
 function nonEmptyString(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
@@ -52,8 +52,8 @@ export function blockingCheckoutViolationMessage(violations: readonly unknown[] 
   const details = formatBlockingCheckoutViolations(violations);
   console.error('Wix Cart calculate blocking violations', violations);
   return details
-    ? `Wix could not validate this checkout (${details}). Please choose another option or time.`
-    : 'Wix could not validate this checkout. Please choose another time.';
+    ? `We could not validate this checkout (${details}). Please choose another option or time.`
+    : 'We could not validate this checkout. Please choose another time.';
 }
 
 /**
@@ -77,7 +77,7 @@ export async function createWixCartForBooking(
   );
   const cart = (payload as WixCartCreateResponse | null)?.cart;
   if (!response.ok || !cart?.id) {
-    throw new Error(formatWixErrorMessage('Wix did not create a checkout cart', response.status, payload, FALLBACK_CART_CREATE_ERROR));
+    throw new Error(formatWixErrorMessage('We could not create a checkout cart', response.status, payload, FALLBACK_CART_CREATE_ERROR));
   }
   return cart.id;
 }

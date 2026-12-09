@@ -50,7 +50,7 @@ export const CREW_CLUB_MEMBER_COPY_DE: CrewClubMemberCopy = {
   success: {
     badge: 'SimDream Crew Club',
     title: 'Flight Points verfolgen & einlösen',
-    subtitle: 'Melden Sie sich als Wix-Mitglied an, um unverfallbare Flight Points (1 ₪ = 1 pt) auf reguläre Flüge und Flugpakete zu sammeln, Ihren Rang zu sehen und zu 10 pts = ₪1 (bis zu 50% Off-Peak, max. ₪300) oder bis zu ₪800 auf Flugpakete einzulösen.',
+    subtitle: 'Melden Sie sich als Sim Dream Mitglied an, um unverfallbare Flight Points (1 ₪ = 1 pt) auf reguläre Flüge und Flugpakete zu sammeln, Ihren Rang zu sehen und zu 10 pts = ₪1 (bis zu 50% Off-Peak, max. ₪300) oder bis zu ₪800 auf Flugpakete einzulösen.',
     signInCta: 'Im Flight Deck anmelden',
     learnMoreCta: 'So funktioniert der Crew Club',
   },

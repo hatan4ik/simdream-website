@@ -48,7 +48,7 @@ describe('prepareWixCheckoutDraft', () => {
     const notifySpy = vi.spyOn(memberClient, 'notifyWixMemberSessionChanged').mockImplementation(() => {});
     const prepareSpy = vi
       .spyOn(checkoutClient, 'prepareWixBookingCheckout')
-      .mockRejectedValueOnce(new WixBookingCheckoutClientError(`We could not open Wix checkout (${status}). Please try again.`, status))
+      .mockRejectedValueOnce(new WixBookingCheckoutClientError(`We could not open checkout (${status}). Please try again.`, status))
       .mockResolvedValueOnce({ cartId: 'cart-recovered', price: { discountIls: 0, totalIls: 586 } });
 
     await expect(prepareWixCheckoutDraft(DRAFT_INPUT)).resolves.toEqual({
@@ -66,7 +66,7 @@ describe('prepareWixCheckoutDraft', () => {
     const clearSpy = vi.spyOn(memberClient, 'clearWixMemberSession').mockImplementation(() => {});
     const notifySpy = vi.spyOn(memberClient, 'notifyWixMemberSessionChanged').mockImplementation(() => {});
     vi.spyOn(checkoutClient, 'prepareWixBookingCheckout').mockRejectedValueOnce(
-      new WixBookingCheckoutClientError('We could not open Wix checkout (400): bad email', 400)
+      new WixBookingCheckoutClientError('We could not open checkout (400): bad email', 400)
     );
 
     let caught: unknown;
@@ -76,7 +76,7 @@ describe('prepareWixCheckoutDraft', () => {
       caught = err;
     }
     expect(caught).toBeInstanceOf(WixDraftPrepareError);
-    expect((caught as WixDraftPrepareError).message).toBe('We could not open Wix checkout (400): bad email');
+    expect((caught as WixDraftPrepareError).message).toBe('We could not open checkout (400): bad email');
     expect((caught as WixDraftPrepareError).status).toBe(400);
     expect(clearSpy).not.toHaveBeenCalled();
     expect(notifySpy).not.toHaveBeenCalled();

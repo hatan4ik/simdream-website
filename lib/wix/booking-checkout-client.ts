@@ -122,7 +122,7 @@ async function wixUpdateCartCustomerInfo(
 
 function dateTimeParts(localDateTime: string): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(localDateTime);
-  if (!match) throw new WixBookingCheckoutClientError('Wix returned an invalid appointment time. Please choose another time.');
+  if (!match) throw new WixBookingCheckoutClientError('The booking system returned an invalid appointment time. Please choose another time.');
   return {
     year: Number(match[1]),
     month: Number(match[2]),
@@ -164,10 +164,10 @@ export const normalizeWixBookingPhone = (value: string): string =>
   requirePresent(normalizeWixPhone(value), 'Enter a phone number with a country code, for example +972…');
 
 const splitPilotName = (fullName: string) =>
-  requirePresent(splitWixContactName(fullName, true), 'Please enter your first and last name for the Wix booking form.');
+  requirePresent(splitWixContactName(fullName, true), 'Please enter your first and last name to continue.');
 
 const normalizeWixBookingEmail = (value: string) =>
-  requirePresent(normalizeWixEmail(value), 'Enter a valid email address (for example name@example.com) for the Wix booking form.');
+  requirePresent(normalizeWixEmail(value), 'Enter a valid email address (for example name@example.com) to continue.');
 
 function paymentOption(options: WixNativeCheckoutCandidate['paymentOptions']): 'ONLINE' | 'OFFLINE' {
   if (options.online) return 'ONLINE';
@@ -194,7 +194,7 @@ export async function prepareWixBookingCheckout(
 ): Promise<WixBookingCheckoutDraft> {
   const slot = input.slotAvailability;
   if (!slot.serviceId || !slot.scheduleId || !slot.localStartDate || !slot.localEndDate) {
-    throw new WixBookingCheckoutClientError('Wix could not confirm this departure. Please choose another time.');
+    throw new WixBookingCheckoutClientError('We could not confirm this departure. Please choose another time.');
   }
 
   const revalidated = await wixPost<WixSlotResponse>(client, WIX_TIME_SLOT_GET_URL, {
@@ -250,7 +250,7 @@ export async function prepareWixBookingCheckout(
     participantNotification: { notifyParticipants: true },
   });
   const bookingId = booking.booking?.id;
-  if (!bookingId) throw new WixBookingCheckoutClientError('Wix did not create the flight reservation. Please try again.');
+  if (!bookingId) throw new WixBookingCheckoutClientError('We could not create the flight reservation. Please try again.');
 
   const cartAddonIds = wixCartAddonIds(input.addonIds, input);
   const cartId = await createWixCartForBooking(client, bookingId, cartAddonIds);
@@ -292,12 +292,12 @@ export async function applyWixCoupon(
       coupon: { code },
     });
   } catch {
-    throw new WixBookingCheckoutClientError('Wix could not apply this coupon.');
+    throw new WixBookingCheckoutClientError('We could not apply this coupon.');
   }
 
   const appliedCoupon = coupon.cart?.coupons?.find((candidate) => candidate.code === code) ?? coupon.cart?.coupons?.[0];
   const couponId = appliedCoupon?.id ?? appliedCoupon?._id;
-  if (!couponId) throw new WixBookingCheckoutClientError('Wix could not apply this coupon.');
+  if (!couponId) throw new WixBookingCheckoutClientError('We could not apply this coupon.');
 
   const calculation = await calculateWixCart(client, cartId);
   const tcCoupon =
@@ -340,13 +340,13 @@ export async function applyWixGiftCard(
       giftCard: { code },
     });
   } catch {
-    throw new WixBookingCheckoutClientError('Wix could not apply this Gift Card.');
+    throw new WixBookingCheckoutClientError('We could not apply this Gift Card.');
   }
 
   const appliedGiftCard = giftCard.cart?.paymentInfo?.giftCards?.[0];
   const giftCardId = appliedGiftCard?.id ?? appliedGiftCard?._id;
   if (!giftCardId || !appliedGiftCard?.obfuscatedCode) {
-    throw new WixBookingCheckoutClientError('Wix could not apply this Gift Card.');
+    throw new WixBookingCheckoutClientError('We could not apply this Gift Card.');
   }
 
   const calculation = await calculateWixCart(client, cartId);
@@ -373,12 +373,12 @@ export async function removeWixGiftCard(
 /** Cart V2 has no documented locale/return field; redirect sessions carry `preferences.additionalQueryParameters.lang`. */
 export async function getWixBookingCheckoutUrl(client: WixBrowserClient, cartId: string): Promise<{ checkoutUrl: string }> {
   const checkout = await wixPost<WixCheckoutUrlResponse>(client, wixCartUrl(cartId, 'get-checkout-url'), {});
-  if (!checkout.checkoutUrl) throw new WixBookingCheckoutClientError('Wix did not return a checkout page. Please try again.');
+  if (!checkout.checkoutUrl) throw new WixBookingCheckoutClientError('We could not open the checkout page. Please try again.');
   try {
     // An unparseable URL throws inside the check and is reported as insecure too.
     if (!isHttpsCheckoutUrl(checkout.checkoutUrl)) throw new Error('insecure checkout URL');
   } catch {
-    throw new WixBookingCheckoutClientError('Wix did not return a secure checkout page. Please try again.');
+    throw new WixBookingCheckoutClientError('We could not open a secure checkout page. Please try again.');
   }
   return { checkoutUrl: checkout.checkoutUrl };
 }

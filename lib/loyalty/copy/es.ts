@@ -105,7 +105,7 @@ export const CREW_CLUB_COPY_ES: CrewClubCopy = {
       title: 'Bonos escalonados de vuelo y pack + tarjeta amigo',
       badge: 'Hasta +45% de valor extra en recorridos',
       summary:
-        'Convierte Flight Points consolidados en tu Flight Deck en cupones Wix de un solo uso, transferibles, no acumulables y sin caducidad — o emite una tarjeta regalo oficial para un amigo de ₪200 (solo reservas, 1 cada 30 días).',
+        'Convierte Flight Points consolidados en tu Flight Deck en cupones Sim Dream de un solo uso, transferibles, no acumulables y sin caducidad — o emite una tarjeta regalo oficial para un amigo de ₪200 (solo reservas, 1 cada 30 días).',
       highlights: [
         'Bonos de vuelo (vuelos desde ₪450): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,800 pts → ₪200 (máx. 1/pedido)',
         'Bonos de recorrido (packs desde ₪2,500, hasta +45% de valor extra): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 5,200 pts → ₪800',
@@ -187,7 +187,7 @@ export const CREW_CLUB_COPY_ES: CrewClubCopy = {
     {
       question: '¿Cómo funcionan los bonos escalonados y la tarjeta regalo para amigos?',
       answer:
-        'En tu Flight Deck puedes convertir puntos consolidados en cupones Wix de un solo uso, no acumulables y sin caducidad (máx. 1/pedido): bonos de vuelo (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 desde ₪450) o bonos de recorrido con gran ventaja (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 desde ₪2,500 — hasta +45% más valor por punto). También puedes convertir 2,200 pts en una tarjeta regalo oficial de ₪200 para un amigo (solo reservas, 1 cada 30 días).',
+        'En tu Flight Deck puedes convertir puntos consolidados en cupones Sim Dream de un solo uso, no acumulables y sin caducidad (máx. 1/pedido): bonos de vuelo (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 desde ₪450) o bonos de recorrido con gran ventaja (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 desde ₪2,500 — hasta +45% más valor por punto). También puedes convertir 2,200 pts en una tarjeta regalo oficial de ₪200 para un amigo (solo reservas, 1 cada 30 días).',
     },
     {
       question: '¿Cuándo recibo mi tarjeta regalo Wingman de ₪100?',

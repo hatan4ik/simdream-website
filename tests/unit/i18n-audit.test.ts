@@ -20,6 +20,7 @@ import { PRESET_LOCALIZATIONS, getPresetLabel, getPresetSteps } from '@/lib/cont
 import { ADVENTURES, EXPERIENCE_ROUTES_COPY, WORLD_ROUTES } from '@/lib/data/experience-routes';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES, SUBSCRIPTION_SECTION_COPY } from '@/lib/data/subscription-passes';
+import { CONSENT_COPY } from '@/components/consent/consent-copy';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import { LANGUAGES, getLocalizedAddons, getLocalizedPackages, translations, type Language } from '@/lib/i18n/translations';
@@ -683,5 +684,41 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     // Catalog workbook/audio guard
     const fofPkg = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-fear-of-flying-90');
     expect(fofPkg?.features.join(' ')).not.toMatch(/workbook|relaxation audio/i);
+  });
+
+  it('never exposes the internal Wix platform name in customer-facing copy outside /privacy-policy', () => {
+    const WIX_WORD = /\bwix\b|וויקס|ויקס|викс|ويكس/i;
+    const violations: string[] = [];
+
+    for (const lang of CODES) {
+      for (const [keyPath, value] of stringLeaves(translations[lang])) {
+        if (WIX_WORD.test(value)) violations.push(`translations.${lang}.${keyPath}: ${JSON.stringify(value)}`);
+      }
+      for (const [keyPath, value] of stringLeaves(WIX_SUBSCRIPTION_BOOKING_COPY[lang])) {
+        if (WIX_WORD.test(value)) violations.push(`wix-subscription-booking-copy.${lang}.${keyPath}: ${JSON.stringify(value)}`);
+      }
+      for (const [keyPath, value] of stringLeaves(CONSENT_COPY[lang])) {
+        if (WIX_WORD.test(value)) violations.push(`consent-copy.${lang}.${keyPath}: ${JSON.stringify(value)}`);
+      }
+    }
+
+    const localizedCopyDirs = [
+      'lib/loyalty/copy',
+      'lib/loyalty/member-copy',
+      'lib/refund/copy',
+      'lib/legal/content',
+    ];
+    for (const dir of localizedCopyDirs) {
+      for (const file of sourceFiles(dir)) {
+        const rel = path.relative(REPO_ROOT, file);
+        if (rel.startsWith('lib/legal/content/privacy.')) continue; // Mandatory hosting/sub-processor disclosure in /privacy-policy.
+        const source = parseSource(file);
+        for (const text of literalTexts(source)) {
+          if (WIX_WORD.test(text)) violations.push(`${rel}: ${JSON.stringify(text)}`);
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
   });
 });
