@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.58.2](https://github.com/hatan4ik/simdream-website/compare/v1.58.1...v1.58.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **loyalty,perf:** resolve all 19 Round-15 ponytail-audit findings ([#535](https://github.com/hatan4ik/simdream-website/issues/535)) ([a00192f](https://github.com/hatan4ik/simdream-website/commit/a00192fcf250c490da2d4ce4d1587fd2ac4153a9))
+
 ## [1.58.1](https://github.com/hatan4ik/simdream-website/compare/v1.58.0...v1.58.1) (2026-12-09)
 
 
