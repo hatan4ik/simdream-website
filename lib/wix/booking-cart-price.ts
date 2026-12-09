@@ -59,7 +59,7 @@ export function priceFromCalculation(calculation: WixCartCalculationResponse): W
   const discountIls = wixMoneyAmount(calculation.summary?.priceSummary?.discount?.amount) ?? 0;
   const totalIls = wixMoneyAmount(calculation.summary?.priceSummary?.total?.amount);
   if (totalIls === null) {
-    throw new WixBookingCheckoutClientError('Wix did not return a complete checkout total. Please try again.');
+    throw new WixBookingCheckoutClientError('We could not retrieve a complete checkout total. Please try again.');
   }
   const payment = calculation.summary?.paymentSummary;
   const giftCards = payment?.giftCards ?? [];

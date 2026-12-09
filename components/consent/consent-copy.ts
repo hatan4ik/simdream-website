@@ -84,7 +84,7 @@ export const CONSENT_COPY: Record<Language, ConsentCopy> = {
       {
         title: 'Booking, payment and sign-in providers',
         description:
-          'When you sign in or pay, Wix and our payment provider set the cookies they need on their own pages to keep those steps secure.',
+          'When you sign in or pay, our booking, sign-in, and payment providers set the cookies they need on their own pages to keep those steps secure.',
       },
       {
         title: 'Map on the contact page',
@@ -132,7 +132,7 @@ export const CONSENT_COPY: Record<Language, ConsentCopy> = {
       },
       {
         title: 'ספקי הזמנה, תשלום והתחברות',
-        description: 'בעת התחברות או תשלום, Wix וספק התשלום שלנו קובעים בעמודים שלהם את העוגיות הנחוצות לאבטחת השלבים האלה.',
+        description: 'בעת התחברות או תשלום, ספקי ההזמנה, ההתחברות והתשלום שלנו קובעים בעמודים שלהם את העוגיות הנחוצות לאבטחת השלבים האלה.',
       },
       {
         title: 'המפה בעמוד יצירת הקשר',
@@ -184,7 +184,7 @@ export const CONSENT_COPY: Record<Language, ConsentCopy> = {
       {
         title: 'Провайдеры бронирования, оплаты и входа',
         description:
-          'При входе или оплате Wix и наш платёжный провайдер устанавливают на своих страницах файлы cookie, необходимые для безопасности этих шагов.',
+          'При входе или оплате наши провайдеры бронирования, входа и оплаты устанавливают на своих страницах файлы cookie, необходимые для безопасности этих шагов.',
       },
       {
         title: 'Карта на странице контактов',
@@ -237,7 +237,7 @@ export const CONSENT_COPY: Record<Language, ConsentCopy> = {
       {
         title: 'Prestataires de réservation, de paiement et de connexion',
         description:
-          'Lorsque vous vous connectez ou payez, Wix et notre prestataire de paiement déposent sur leurs propres pages les cookies nécessaires à la sécurité de ces étapes.',
+          'Lorsque vous vous connectez ou payez, nos prestataires de réservation, de connexion et de paiement déposent sur leurs propres pages les cookies nécessaires à la sécurité de ces étapes.',
       },
       {
         title: 'Carte de la page contact',
@@ -285,7 +285,7 @@ export const CONSENT_COPY: Record<Language, ConsentCopy> = {
       },
       {
         title: 'مزوّدو الحجز والدفع وتسجيل الدخول',
-        description: 'عند تسجيل الدخول أو الدفع، تضع Wix ومزوّد الدفع لدينا في صفحاتهما ملفات تعريف الارتباط اللازمة لتأمين هذه الخطوات.',
+        description: 'عند تسجيل الدخول أو الدفع، يضع مزوّدو الحجز وتسجيل الدخول والدفع لدينا في صفحاتهم ملفات تعريف الارتباط اللازمة لتأمين هذه الخطوات.',
       },
       {
         title: 'الخريطة في صفحة التواصل',
@@ -337,7 +337,7 @@ export const CONSENT_COPY: Record<Language, ConsentCopy> = {
       {
         title: 'Proveedores de reservas, pago e inicio de sesión',
         description:
-          'Cuando inicia sesión o paga, Wix y nuestro proveedor de pago establecen en sus propias páginas las cookies necesarias para la seguridad de esos pasos.',
+          'Cuando inicia sesión o paga, nuestros proveedores de reservas, inicio de sesión y pago establecen en sus propias páginas las cookies necesarias para la seguridad de esos pasos.',
       },
       {
         title: 'Mapa de la página de contacto',
@@ -389,7 +389,7 @@ export const CONSENT_COPY: Record<Language, ConsentCopy> = {
       {
         title: 'Buchungs-, Zahlungs- und Login-Anbieter',
         description:
-          'Wenn Sie sich anmelden oder bezahlen, setzen Wix und unser Zahlungsanbieter auf ihren eigenen Seiten die Cookies, die für die Sicherheit dieser Schritte erforderlich sind.',
+          'Wenn Sie sich anmelden oder bezahlen, setzen unsere Buchungs-, Login- und Zahlungsanbieter auf ihren eigenen Seiten die Cookies, die für die Sicherheit dieser Schritte erforderlich sind.',
       },
       {
         title: 'Karte auf der Kontaktseite',

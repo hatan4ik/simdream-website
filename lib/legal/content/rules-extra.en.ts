@@ -130,17 +130,17 @@ const RULES_EXTRA_EN: LegalBody = {
         },
         {
           number: '16.2',
-          text: 'Full-price Flight Track plan orders earn a flat 1 Flight Point per ₪1 paid (1×, without multipliers); discounted or coupon plan orders earn 0 points. In accordance with the no-double-discounts rule in clause 8.1, only one offer applies per booking: Flight Points cannot be earned or redeemed alongside Birthday discounts (10%/15%), PromoCodes (Wix Coupons), vouchers, the 45-minute Daytime Special, Gift Card purchases, or corporate workshops, and offers cannot be stacked.',
+          text: 'Full-price Flight Track plan orders earn a flat 1 Flight Point per ₪1 paid (1×, without multipliers); discounted or coupon plan orders earn 0 points. In accordance with the no-double-discounts rule in clause 8.1, only one offer applies per booking: Flight Points cannot be earned or redeemed alongside Birthday discounts (10%/15%), PromoCodes, vouchers, the 45-minute Daytime Special, Gift Card purchases, or corporate workshops, and offers cannot be stacked.',
           added: true,
         },
         {
           number: '16.3',
-          text: 'Direct checkout redemption on eligible single flights applies at 10 pts = ₪1 in whole-shekel steps (minimum 250 pts = ₪25), capped at 30% of the order subtotal during peak hours or 50% during off-peak hours (Sun–Tue 10:00–18:00), up to a maximum of ₪300 (3,000 pts) per single flight, or toward Cockpit Perks (450 pts Extra Jumpseat, 900 pts Off-Peak +30m Upgrade, 1,100 pts Off-Peak Cold & Dark or X-Wind/IFR Module). Settled Flight Points may also be converted into single-use, transferable, non-stackable, never-expiring Wix Loyalty Coupons (max 1 per order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 on eligible single flights of ₪450+) or Flight Track Plan Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 on eligible Flight Tracks of ₪2,500+), or converted into a Bookings-only ₪200 Friend Gift Card (2,200 pts, limit 1 per 30 days, never expires).',
+          text: 'Direct checkout redemption on eligible single flights applies at 10 pts = ₪1 in whole-shekel steps (minimum 250 pts = ₪25), capped at 30% of the order subtotal during peak hours or 50% during off-peak hours (Sun–Tue 10:00–18:00), up to a maximum of ₪300 (3,000 pts) per single flight, or toward Cockpit Perks (450 pts Extra Jumpseat, 900 pts Off-Peak +30m Upgrade, 1,100 pts Off-Peak Cold & Dark or X-Wind/IFR Module). Settled Flight Points may also be converted into single-use, transferable, non-stackable, never-expiring Sim Dream Crew Club vouchers (max 1 per order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 on eligible single flights of ₪450+) or Flight Track Plan Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 on eligible Flight Tracks of ₪2,500+), or converted into a Bookings-only ₪200 Friend Gift Card (2,200 pts, limit 1 per 30 days, never expires).',
           added: true,
         },
         {
           number: '16.4',
-          text: 'Under the Wingman Referral program, a referred strictly-new pilot (verified across email, phone, and account) receives a ₪50 PromoCode toward their first paid flight of 60 minutes or longer. 24 hours after that flight completes without cancellation or refund, the referrer automatically receives a ₪100 never-expiring Wix Gift Card, up to 10 rewarded referrals per calendar year; self-referrals, duplicate accounts, or abuse result in revocation.',
+          text: 'Under the Wingman Referral program, a referred strictly-new pilot (verified across email, phone, and account) receives a ₪50 PromoCode toward their first paid flight of 60 minutes or longer. 24 hours after that flight completes without cancellation or refund, the referrer automatically receives a ₪100 never-expiring digital Gift Card, up to 10 rewarded referrals per calendar year; self-referrals, duplicate accounts, or abuse result in revocation.',
           added: true,
         },
         {

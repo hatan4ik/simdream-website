@@ -30,7 +30,7 @@ export function buildWixConsentNote(input: WixConsentNoteInput): string {
     'media release and waiver of claims = accepted;',
     `consent version ${CONSENT_VERSION}, legal documents ${LEGAL_DOCUMENT_VERSION};`,
     `page language ${input.language};`,
-    `confirmed in the browser at ${input.confirmedAtIso} (Wix cart time is authoritative).`,
+    `confirmed in the browser at ${input.confirmedAtIso} (checkout server time is authoritative).`,
   ];
   if (input.birthday) {
     parts.push(

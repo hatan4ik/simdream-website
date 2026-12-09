@@ -105,7 +105,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
       title: 'Gestaffelte Flug- & Paketvoucher + Freunde-Karte',
       badge: 'Bis zu +45% Bonuswert auf Flugpakete',
       summary:
-        'Wandeln Sie bestätigte Flight Points im Flight Deck in einmalige, übertragbare, nicht kombinierbare Wix Coupons ohne Ablaufdatum um — oder stellen Sie eine offizielle ₪200 Freunde-Geschenkkarte für Flugbuchungen aus (max. 1 pro 30 Tage).',
+        'Wandeln Sie bestätigte Flight Points im Flight Deck in einmalige, übertragbare, nicht kombinierbare Sim Dream Coupons ohne Ablaufdatum um — oder stellen Sie eine offizielle ₪200 Freunde-Geschenkkarte für Flugbuchungen aus (max. 1 pro 30 Tage).',
       highlights: [
         'Flugvoucher (Flüge ab ₪450): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,800 pts → ₪200 (max. 1/Bestellung)',
         'Flugpaket-Voucher (Pakete ab ₪2,500, bis zu +45% Bonuswert): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 5,200 pts → ₪800',
@@ -187,7 +187,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
     {
       question: 'Wie funktionieren gestaffelte Voucher und die Freunde-Geschenkkarte?',
       answer:
-        'Im Flight Deck wandeln Sie bestätigte Punkte in einmalige, nicht kombinierbare Wix Coupons ohne Verfall um (max. 1/Bestellung): Flugvoucher (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 ab ₪450) oder besonders wertstarke Flugpaket-Voucher (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 ab ₪2,500 — bis zu +45% mehr Wert pro Punkt). Zudem lassen sich 2,200 pts in eine offizielle ₪200 Freunde-Geschenkkarte nur für Flugbuchungen umwandeln (1 pro 30 Tage).',
+        'Im Flight Deck wandeln Sie bestätigte Punkte in einmalige, nicht kombinierbare Sim Dream Coupons ohne Verfall um (max. 1/Bestellung): Flugvoucher (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 ab ₪450) oder besonders wertstarke Flugpaket-Voucher (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 ab ₪2,500 — bis zu +45% mehr Wert pro Punkt). Zudem lassen sich 2,200 pts in eine offizielle ₪200 Freunde-Geschenkkarte nur für Flugbuchungen umwandeln (1 pro 30 Tage).',
     },
     {
       question: 'Wann erhalte ich meine ₪100 Wingman-Geschenkkarte?',

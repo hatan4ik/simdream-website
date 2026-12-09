@@ -40,7 +40,7 @@ export const FR: RefundCopy = {
     voucherFallback: 'Bon cadeau',
     unverifiedTitle: 'Nous n’avons pas pu confirmer cette commande automatiquement',
     unverifiedBody:
-      'Cela peut arriver pour les réservations faites via notre système Wix, ou lorsqu’un détail diffère de nos enregistrements. Vous pouvez quand même envoyer la demande : l’équipe vérifiera la commande à la main.',
+      'Cela peut arriver pour les réservations faites via notre système de réservation en ligne, ou lorsqu’un détail diffère de nos enregistrements. Vous pouvez quand même envoyer la demande : l’équipe vérifiera la commande à la main.',
     unavailableBody: 'Nous n’avons pas pu vérifier la commande pour le moment. Vous pouvez quand même envoyer la demande : l’équipe la vérifiera à la main.',
   },
   reason: {

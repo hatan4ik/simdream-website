@@ -50,7 +50,7 @@ export const CREW_CLUB_MEMBER_COPY_ES: CrewClubMemberCopy = {
   success: {
     badge: 'SimDream Crew Club',
     title: 'Controla y canjea tus Flight Points',
-    subtitle: 'Inicia sesión como miembro Wix para acumular Flight Points sin caducidad (1 ₪ = 1 pt) en vuelos y recorridos a precio completo, seguir tu rango y canjear a 10 pts = ₪1 (hasta 50% en horario valle, máx. ₪300) o hasta ₪800 en recorridos.',
+    subtitle: 'Inicia sesión como miembro de Sim Dream para acumular Flight Points sin caducidad (1 ₪ = 1 pt) en vuelos y recorridos a precio completo, seguir tu rango y canjear a 10 pts = ₪1 (hasta 50% en horario valle, máx. ₪300) o hasta ₪800 en recorridos.',
     signInCta: 'Iniciar sesión en Flight Deck',
     learnMoreCta: 'Cómo funciona Crew Club',
   },

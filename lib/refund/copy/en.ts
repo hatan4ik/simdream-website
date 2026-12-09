@@ -40,7 +40,7 @@ export const EN: RefundCopy = {
     voucherFallback: 'Gift voucher',
     unverifiedTitle: 'We could not confirm this order automatically',
     unverifiedBody:
-      'This can happen with bookings made through our Wix booking system, or when a detail differs from our records. You can still send the request: the team will check the order by hand.',
+      'This can happen with bookings made through our online booking system, or when a detail differs from our records. You can still send the request: the team will check the order by hand.',
     unavailableBody: 'We could not check the order right now. You can still send the request: the team will check it by hand.',
   },
   reason: {

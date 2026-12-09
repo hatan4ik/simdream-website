@@ -18,7 +18,7 @@ describe('GET /api/my-bookings (Wix Site Members)', () => {
     const sample = [
       {
         id: 'wix-b1',
-        bookingReference: 'WIX-1001',
+        bookingReference: 'SD-1001',
         packageId: 'pkg-captain-60',
         packageTitle: "Captain's Command",
         durationMinutes: 60,
