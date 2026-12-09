@@ -5,7 +5,6 @@ import { readJsonBody } from '@/lib/http/read-json-body';
 import { PLAN_VOUCHER_CONVERSION_TIERS, PROMOCODE_CONVERSION_TIERS } from '@/lib/loyalty/loyalty-rules';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
-import { resolveMemberCrewClubSnapshot } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import {
   convertWixLoyaltyCreditsToCoupon,
@@ -134,16 +133,12 @@ export async function POST(request: Request) {
   }
 
   const memberAccessToken = extractBearerToken(request);
-  const snapshot =
-    parsed.data.amountIls === undefined ? await resolveMemberCrewClubSnapshot(authenticated).catch(() => null) : null;
-  const rankId = snapshot?.couponRank ?? snapshot?.rank.id;
   try {
     const result = await convertWixLoyaltyCreditsToCoupon({
       memberId: authenticated.id,
       contactId: authenticated.contactId,
       scope: parsed.data.scope ?? 'flight',
       ...(parsed.data.amountIls !== undefined ? { amountIls: parsed.data.amountIls } : {}),
-      ...(rankId ? { rankId } : {}),
       ...(parsed.data.idempotencyKey ? { idempotencyKey: parsed.data.idempotencyKey } : {}),
       ...(memberAccessToken ? { memberAccessToken } : {}),
     });

@@ -6,6 +6,7 @@ import type { FlightAddon } from '@/types';
 import type { AddonUpgradePreview } from '@/lib/scheduler/mission-upgrade-promo';
 import type { UpgradePromoCopy } from '@/lib/booking/client';
 import { formatCurrency } from '@/lib/utils';
+import { STOREFRONT_EXPRESS_COPY, type StorefrontExpressCopy } from './storefront-express-copy';
 
 interface StorefrontAddonCardProps {
   addon: FlightAddon;
@@ -16,6 +17,7 @@ interface StorefrontAddonCardProps {
   isBundledInActivePromo: boolean;
   maxAvailableMinutes: number;
   selectedStartTime?: string;
+  expressCopy?: StorefrontExpressCopy;
   promoCopy: UpgradePromoCopy;
   onToggle: () => void;
 }
@@ -30,6 +32,7 @@ export function StorefrontAddonCard({
   isBundledInActivePromo,
   maxAvailableMinutes,
   selectedStartTime,
+  expressCopy = STOREFRONT_EXPRESS_COPY.en,
   promoCopy,
   onToggle,
 }: StorefrontAddonCardProps) {
@@ -65,17 +68,17 @@ export function StorefrontAddonCard({
             {icon}
             <span className="text-xs font-medium text-slate-400">
               {isWorldBundle
-                ? 'World trio route'
+                ? expressCopy.worldTrioRoute
                 : addonMin > 0
-                ? 'Cockpit module'
-                : 'Guest extra'}
+                ? expressCopy.cockpitModule
+                : expressCopy.guestExtra}
             </span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
             {addonMin > 0 && (
               <span className="text-xs font-mono font-semibold tabular-nums text-sky-300 px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30">
-                +{addonMin} min
+                {expressCopy.plusMinutesLong(addonMin)}
               </span>
             )}
             {isChecked && isBundledInActivePromo ? (
@@ -125,15 +128,15 @@ export function StorefrontAddonCard({
           </span>
         ) : tierSoldOutToday ? (
           <span className="text-[11px] font-mono text-amber-400">
-            No open {preview.effectiveDurationAfterAdd}m slots today
+            {expressCopy.noOpenDurationSlotsToday(preview.effectiveDurationAfterAdd)}
           </span>
         ) : !fitsSlot ? (
           <span className="text-[11px] font-mono text-amber-400">
-            Exceeds {maxAvailableMinutes}m slot window at {selectedStartTime}
+            {expressCopy.exceedsSlotWindow(maxAvailableMinutes, selectedStartTime)}
           </span>
         ) : (
           <span className="text-[11px] font-mono text-slate-400">
-            {addonMin > 0 ? `Extends flight by +${addonMin}m` : 'Included during session'}
+            {addonMin > 0 ? expressCopy.extendsFlightBy(addonMin) : expressCopy.includedDuringSession}
           </span>
         )}
 
@@ -153,12 +156,12 @@ export function StorefrontAddonCard({
           {isChecked ? (
             <>
               <Check className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Added to Flight</span>
+              <span>{expressCopy.addedToFlight}</span>
             </>
           ) : (
             <>
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Add to Flight</span>
+              <span>{expressCopy.addToFlight}</span>
             </>
           )}
         </button>

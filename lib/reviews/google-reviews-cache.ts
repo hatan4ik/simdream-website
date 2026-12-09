@@ -56,6 +56,8 @@ export interface GoogleReviewsSnapshot {
 
 /** Upper bound on paginated GBP pages per window (25 × 50 = 1,250 reviews). */
 export const MAX_REVIEWS_PAGES = 25;
+/** LRU cap on cached `(language:page)` translations per GBP window. */
+export const MAX_TRANSLATED_GBP_PAGES = 28;
 
 /** Cooldown after a live Google API or Translation error so outages do not hammer Google on every visitor request. */
 const LIVE_ERROR_RETRY_BACKOFF_MS = 5 * 60_000;
@@ -159,28 +161,34 @@ async function fetchNextNonEmptyGbpPage(
   return { overallRating, totalReviewsCount, page: { written: [], nextPageToken: token } };
 }
 
+function setTranslatedGbpPage(cache: Map<string, TranslatedGbpPage>, key: string, value: TranslatedGbpPage): void {
+  if (cache.has(key)) cache.delete(key);
+  else if (cache.size >= MAX_TRANSLATED_GBP_PAGES) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, value);
+}
+
 async function ensureGbpPage(
   config: GoogleBusinessProfileConfig,
   windowId: string,
   targetPage: number,
   nowMs: number
 ): Promise<GbpWindowState | null> {
-  const sameWindow = gbpWindow?.windowId === windowId;
-  if (sameWindow && gbpWindow) {
+  // Keep advancing an active GBP window by 1 page across a 06:00/17:00 rollover until page=1 opens the new window.
+  const reuseWindow = Boolean(gbpWindow && (gbpWindow.windowId === windowId || targetPage > 1));
+  if (reuseWindow && gbpWindow) {
     if (targetPage <= gbpWindow.rawPages.length || gbpWindow.exhausted) return gbpWindow;
-    // Advance at most one uncached GBP page per request so a single request cannot crawl 25 pages sequentially.
-    if (targetPage > gbpWindow.rawPages.length + 1) return gbpWindow;
-    if (gbpRetryAfterMs > nowMs) return gbpWindow;
-  } else {
-    // On a cold start or new window, never jump directly past page 1.
-    if (targetPage > 1) return gbpWindow;
-    if (gbpRetryAfterMs > nowMs) return gbpWindow;
+    if (targetPage > gbpWindow.rawPages.length + 1 || gbpRetryAfterMs > nowMs) return gbpWindow;
+  } else if (targetPage > 1 || gbpRetryAfterMs > nowMs) {
+    return gbpWindow;
   }
   // Guard cold starts, boundary refreshes, and same-window pagination against concurrent stampedes.
   gbpRetryAfterMs = nowMs + LIVE_INFLIGHT_COOLDOWN_MS;
 
   const deadlineMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
-  const working: GbpWindowState = sameWindow && gbpWindow
+  const working: GbpWindowState = reuseWindow && gbpWindow
     ? gbpWindow
     : {
         windowId,
@@ -222,6 +230,25 @@ async function ensureGbpPage(
   }
 }
 
+function emptyGbpSnapshot(
+  lastUpdated: string,
+  windowId: string,
+  language: ReviewLanguage,
+  totalReviewsCount = 0
+): GoogleReviewsSnapshot {
+  return {
+    lastUpdated,
+    source: `Google Business Profile API (${windowId} Israel window)`,
+    language,
+    overallRating: 0,
+    totalReviewsCount,
+    directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl,
+    reviews: [],
+    hasMore: false,
+    nextPage: null,
+  };
+}
+
 async function resolveGbpSnapshot(
   config: GoogleBusinessProfileConfig,
   language: ReviewLanguage,
@@ -231,47 +258,22 @@ async function resolveGbpSnapshot(
   const windowId = snapshotWindowId(new Date(nowMs));
   const state = await ensureGbpPage(config, windowId, page, nowMs);
   if (!state || state.rawPages.length === 0) {
-    if (page > 1) {
-      return {
-        lastUpdated: new Date(nowMs).toISOString(),
-        source: `Google Business Profile API (${windowId} Israel window)`,
-        language,
-        overallRating: 0,
-        totalReviewsCount: 0,
-        directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl,
-        reviews: [],
-        hasMore: false,
-        nextPage: null,
-      };
-    }
-    return null;
+    return page > 1 ? emptyGbpSnapshot(new Date(nowMs).toISOString(), windowId, language) : null;
   }
 
   const rawPage = state.rawPages[page - 1];
-  const hasMore = Boolean(
-    rawPage &&
-      page < MAX_REVIEWS_PAGES &&
-      (page < state.rawPages.length || rawPage.nextPageToken !== null)
-  );
-  const nextPage = hasMore ? page + 1 : null;
-
   if (!rawPage) {
-    return {
-      lastUpdated: state.fetchedAt,
-      source: `Google Business Profile API (${state.windowId} Israel window)`,
-      language,
-      overallRating: state.overallRating,
-      totalReviewsCount: state.totalReviewsCount,
-      directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl,
-      reviews: [],
-      hasMore: false,
-      nextPage: null,
-    };
+    return emptyGbpSnapshot(state.fetchedAt, state.windowId, language, state.totalReviewsCount);
   }
+  const hasMore = page < MAX_REVIEWS_PAGES && (page < state.rawPages.length || rawPage.nextPageToken !== null);
+  const nextPage = hasMore ? page + 1 : null;
 
   const cacheKey = `${language}:${page}`;
   let entry = state.translatedPages.get(cacheKey);
-  if (!entry || (!entry.translationsComplete && entry.retryAfterMs <= nowMs)) {
+  if (entry && (entry.translationsComplete || entry.retryAfterMs > nowMs)) {
+    state.translatedPages.delete(cacheKey);
+    state.translatedPages.set(cacheKey, entry);
+  } else {
     const translationKey = configuredTranslationKey();
     const cooldownUntil = state.translationCooldownUntilMs.get(cacheKey) ?? 0;
     if (translationKey && cooldownUntil > nowMs) {
@@ -296,7 +298,7 @@ async function resolveGbpSnapshot(
         translationFailure: translated.translationFailure,
         retryAfterMs: translated.translationsComplete ? 0 : nowMs + LIVE_ERROR_RETRY_BACKOFF_MS,
       };
-      state.translatedPages.set(cacheKey, entry);
+      setTranslatedGbpPage(state.translatedPages, cacheKey, entry);
       state.translationCooldownUntilMs.delete(cacheKey);
     }
   }

@@ -247,7 +247,9 @@ export async function listWixBlogPosts(
           };
         }).toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
         if (!incomplete) {
-          wixBlogListCache.set(cacheKey, { posts: sortedPosts, expiresAt: Date.now() + WIX_BLOG_LIST_CACHE_TTL_MS });
+          const now = Date.now();
+          evictIfAtCapacity(wixBlogListCache, 16, (entry) => entry.expiresAt <= now);
+          wixBlogListCache.set(cacheKey, { posts: sortedPosts, expiresAt: now + WIX_BLOG_LIST_CACHE_TTL_MS });
         }
         return sortedPosts;
       }

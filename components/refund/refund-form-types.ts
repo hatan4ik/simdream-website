@@ -21,22 +21,6 @@ export interface RefundFormValues {
 
 export type FormErrors = Partial<Record<keyof RefundFormValues, FieldErrorCode>>;
 
-/** What the lookup route reveals about a matching order. */
-export interface VerifiedOrder {
-  productKind: RefundProductKind;
-  packageTitle: string | null;
-  sessionDate: string | null;
-  sessionTime: string | null;
-  orderDate: string;
-}
-
-export type Verification =
-  | { state: 'idle' }
-  | { state: 'checking' }
-  | { state: 'verified'; order: VerifiedOrder }
-  | { state: 'unverified' }
-  | { state: 'unavailable' };
-
 export interface RefundReceiptView {
   reference: string;
   receivedAt: string;

@@ -5,6 +5,9 @@ import type { FlightAddon, FlightSlot, MissionUpgradePromo, SimulatorPackage } f
 import type { Adventure, WorldRoute } from '@/lib/data/experience-routes';
 import type { translations } from '@/lib/i18n/translations';
 import type { Language } from '@/lib/i18n/translations';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
+import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 import { extractErrorMessage } from '@/lib/utils';
 import { useAuth } from '@/lib/auth/auth-context';
 import { WixBookingCheckoutClientError } from '@/lib/wix/booking-checkout-client';
@@ -43,6 +46,8 @@ interface UseBookingCheckoutArgs {
   language: Language;
   /** A Wix birthday price and a native coupon must never stack. */
   birthdayDiscountApplied?: boolean;
+  /** Crew Club Flight Points / off-peak upgrade and a native coupon must never stack. */
+  loyaltyDiscountApplied?: boolean;
   copy: BookingCopy;
   /** Called when the visitor submits without a departure: return to the date and slot step. */
   onSlotMissing: () => void;
@@ -85,6 +90,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
     wixSubscriptionCopy,
     language,
     birthdayDiscountApplied = false,
+    loyaltyDiscountApplied = false,
     copy,
     onSlotMissing,
     extraValidation,
@@ -92,6 +98,12 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
   } = args;
   const { startWixMemberSignIn } = useAuth();
   const { pilotName, pilotEmail, pilotPhone, notes } = pilot;
+  const loyaltyBlockedMessage = useLocalizedCopy(
+    language,
+    'en',
+    CREW_CLUB_MEMBER_COPY_EN,
+    loadCrewClubMemberCopy
+  ).booking.blockedByOtherOffer;
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const inFlightRef = useRef<boolean>(false);
@@ -158,8 +170,11 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
       }
 
       if (canUseWixNativeCheckout) {
-        if (birthdayDiscountApplied && (Boolean(wixDraft.activeDraft?.couponId) || voucher.wixCheckoutCodeKind === 'coupon')) {
-          voucher.setVoucherError(copy.wixBirthdayCouponNotCombinable);
+        const hasPricingProviderOffer = birthdayDiscountApplied || loyaltyDiscountApplied;
+        if (hasPricingProviderOffer && (Boolean(wixDraft.activeDraft?.couponId) || voucher.wixCheckoutCodeKind === 'coupon')) {
+          voucher.setVoucherError(
+            birthdayDiscountApplied ? copy.wixBirthdayCouponNotCombinable : loyaltyBlockedMessage
+          );
           inFlightRef.current = false;
           setIsSubmitting(false);
           return;
@@ -188,9 +203,9 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
           activeRequestedRoute,
           addons,
           upgradePromo?.isPromoActive ? upgradePromo.effectiveDurationMinutes : undefined,
-          // Birthday checkouts omit `formSubmission` in favor of `additionalFields`,
+          // Pricing-provider checkouts (birthday or Crew Club) omit `formSubmission` in favor of `additionalFields`,
           // so preserve custom pilot notes inside the Cart V2 note instead.
-          birthdayDiscountApplied ? notes : undefined,
+          hasPricingProviderOffer ? notes : undefined,
           adventureSummary
         );
         if (note) await recordNoteOnWixDraft(draft, note, copy.paymentStartFailed);

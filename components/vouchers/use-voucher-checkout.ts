@@ -79,6 +79,7 @@ export function useVoucherCheckout() {
   const [senderEmail, setSenderEmail] = useState('');
   const [senderPhone, setSenderPhone] = useState('');
   const [personalMessage, setPersonalMessage] = useState(t.vouchers.defaultMessage);
+  const prevDefaultRef = useRef(t.vouchers.defaultMessage);
 
   const { draft: customerDraft, updateCustomerDraft } = useCustomerContactSeed((contact) => {
     setSenderName((current) => current || contact.fullName);
@@ -91,7 +92,10 @@ export function useVoucherCheckout() {
   const [returnBanner, setReturnBanner] = useState<'processing' | 'cancelled' | null>(null);
 
   useEffect(() => {
-    setPersonalMessage(t.vouchers.defaultMessage);
+    setPersonalMessage((current) =>
+      current === '' || current === prevDefaultRef.current ? t.vouchers.defaultMessage : current
+    );
+    prevDefaultRef.current = t.vouchers.defaultMessage;
   }, [t.vouchers.defaultMessage]);
 
   useEffect(() => {

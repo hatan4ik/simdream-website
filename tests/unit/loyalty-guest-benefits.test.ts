@@ -120,6 +120,27 @@ describe('lib/wix/loyalty-guest-benefits (checkGuestLoyaltyBenefits)', () => {
       benefitKinds: ['rank_perks'],
     });
     expect(contactFilters).toEqual([{ 'info.phones.e164Phone': { $eq: '+972501234567' } }]);
+
+    // Round-16 #1: resolves live Wix tier.points (without tier.name) to rank_perks even when points.balance & earned are 0
+    resetManagedWixAppAuthForTests();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-tier-pts', expires_in: 3600 });
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonRes({ contacts: [{ id: 'c-tier-pts' }] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonRes({
+            loyaltyAccounts: [{ id: 'acc-tp', contactId: 'c-tier-pts', tier: { id: 'tier-fo', points: 1800 }, points: { balance: 0, earned: 0 } }],
+          });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') return jsonRes({ loyaltyCoupons: [] });
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    expect(await checkGuestLoyaltyBenefits({ email: 'tierpts@example.com' }, NOW)).toEqual({
+      hasBenefits: true,
+      benefitKinds: ['rank_perks'],
+    });
   });
 
   it('caps matched contacts at 1 primary contact (never scans Pricing Plans) and fails soft on upstream errors or missing credentials', async () => {

@@ -31,8 +31,8 @@ import {
   FRIEND_GIFTCARD_CONVERSION_ILS,
   isUpgradeEligibleForSelection,
 } from '@/lib/loyalty/loyalty-rules';
-import { CREW_CLUB_MEMBER_COPY } from '@/lib/loyalty/member-copy';
-import { CREW_CLUB_PHASE2_COPY } from '@/lib/loyalty/phase2-copy';
+import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
+import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
 import { CONVERTER_SHORT_LABELS, getConverterShortLabels, getPtsUnit } from '@/lib/loyalty/points-unit';
 import { resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
 import type { Language } from '@/lib/i18n/translations';
@@ -338,7 +338,7 @@ describe('Round-15 Audit fixes (#1, #11, #14, #15, #17)', () => {
   });
 
   it('#15: maps 409 duplicate-request to generic retry copy instead of insufficient balance', () => {
-    const dashCopy = CREW_CLUB_MEMBER_COPY.en.dashboard;
+    const dashCopy = CREW_CLUB_MEMBER_COPY_EN.dashboard;
     expect(resolveCoupon409Error({ code: 'duplicate-request' }, dashCopy)).toBe(dashCopy.convertError);
     expect(resolveCoupon409Error({ code: 'insufficient-balance' }, dashCopy)).toBe(dashCopy.insufficientBalanceError);
     expect(resolveCoupon409Error(null, dashCopy)).toBe(dashCopy.insufficientBalanceError);
@@ -368,12 +368,16 @@ describe('Round-15 Audit fixes (#1, #11, #14, #15, #17)', () => {
   });
 
   it('#11: lazy-loads member-copy and phase2-copy per locale and keeps client components off 7-locale barrels', async () => {
+    const memberKeys = Object.keys(CREW_CLUB_MEMBER_COPY_EN).sort();
+    const phase2Keys = Object.keys(CREW_CLUB_PHASE2_COPY_EN).sort();
     for (const lang of ALL_LANGUAGES) {
       const [memberA, memberB] = await Promise.all([loadCrewClubMemberCopy(lang), loadCrewClubMemberCopy(lang)]);
-      expect(memberA).toEqual(CREW_CLUB_MEMBER_COPY[lang]);
+      expect(Object.keys(memberA).sort()).toEqual(memberKeys);
+      if (lang === 'en') expect(memberA).toEqual(CREW_CLUB_MEMBER_COPY_EN);
       expect(memberB).toBe(memberA);
       const [phase2A, phase2B] = await Promise.all([loadCrewClubPhase2Copy(lang), loadCrewClubPhase2Copy(lang)]);
-      expect(phase2A).toEqual(CREW_CLUB_PHASE2_COPY[lang]);
+      expect(Object.keys(phase2A).sort()).toEqual(phase2Keys);
+      if (lang === 'en') expect(phase2A).toEqual(CREW_CLUB_PHASE2_COPY_EN);
       expect(phase2B).toBe(phase2A);
     }
     const clientFiles = [

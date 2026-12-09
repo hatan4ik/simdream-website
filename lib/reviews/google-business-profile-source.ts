@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { AUTH_READ_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AUTH_READ_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
   GOOGLE_AUTHOR_PHOTO_HOSTS,
   GoogleReviewsSourceError,
@@ -242,6 +242,7 @@ async function readBusinessProfilePageRaw(
     }
 
     if (response.status === 401 && attempt === 0) {
+      await cancelResponseBody(response);
       cachedToken = null;
       token = await mintBusinessProfileAccessToken(config, fetchImpl, nowMs, true);
       continue;

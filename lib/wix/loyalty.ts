@@ -1,13 +1,8 @@
 import 'server-only';
 
 import { z } from 'zod';
-import {
-  CREW_RANKS,
-  parseWixTierRankName,
-  resolveWixPointsTierRank,
-  type CrewRankId,
-  type CrewRankSpec,
-} from '@/lib/loyalty/loyalty-rules';
+import { cancelResponseBody } from '@/lib/http/timeouts';
+import { CREW_RANKS, parseWixTierRankName, resolveWixPointsTierRank, type CrewRankId, type CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
 import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
 import { reconcileExpiredLoyaltyHolds } from './loyalty-hold-reconcile';
 import { computeCrewClubRankState, fetchMember24mRankHistory } from './loyalty-rank-history';
@@ -20,10 +15,7 @@ const LOYALTY_TRANSACTIONS_QUERY_URL = 'https://www.wixapis.com/loyalty-transact
 const TRANSACTIONS_LIMIT = 25;
 const MAX_LOYALTY_DESCRIPTION_LENGTH = 100;
 
-export interface LoyaltyAccountQueryOptions {
-  strict?: boolean;
-  maxPages?: number;
-}
+export interface LoyaltyAccountQueryOptions { strict?: boolean; maxPages?: number; }
 
 /** Formats a <=100-char Wix Loyalty description without truncating machine-parsed bracket tags. */
 export function formatTaggedLoyaltyDescription(prefix: string, tags: string): string {
@@ -52,6 +44,7 @@ export interface WixLoyaltyAccountSummary {
   totalEarnedIls: number;
   revision?: string;
   tierName?: string;
+  tierPoints?: number;
   lastActivityAt: string | null;
   transactions: WixLoyaltyTransaction[];
 }
@@ -83,7 +76,7 @@ const loyaltyAccountSchema = z.object({
   contactId: z.string().optional(),
   revision: numericLike.optional(),
   tierName: z.string().optional(),
-  tier: z.object({ id: z.string().optional(), name: z.string().optional() }).loose().optional(),
+  tier: z.object({ id: z.string().optional(), name: z.string().optional(), points: numericLike.optional() }).loose().optional(),
   lastActivityDate: z.string().nullable().optional(),
   updatedDate: z.string().nullable().optional(),
   points: z.object({ balance: numericLike.optional(), earned: numericLike.optional(), totalEarned: numericLike.optional() }).loose().optional(),
@@ -120,15 +113,36 @@ function parseRoundedInt(value: number | string | undefined, nonNegative: boolea
   return nonNegative ? Math.max(0, rounded) : rounded;
 }
 
-function normalizeTransactionType(rawType: string | undefined): 'EARN' | 'REDEEM' | 'ADJUST' {
-  const upper = rawType?.trim().toUpperCase();
-  return upper === 'EARN' || upper === 'REDEEM' || upper === 'ADJUST' ? upper : 'ADJUST';
+function parseOptionalNonNegativeInt(value: number | string | undefined): number | undefined {
+  const numeric = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN;
+  return Number.isFinite(numeric) ? Math.max(0, Math.round(numeric)) : undefined;
+}
+
+/** Resolves a live Wix Loyalty V1 account's Crew Club tier rank (tierName -> tier.points -> spend/earned fallback). */
+export function resolveLiveWixAccountRank(
+  account: { tierName?: string; tierPoints?: number; lifetimeEarnedIls?: number } | null | undefined,
+  fallbackSpendIls = 0
+): CrewRankId {
+  const byName = parseWixTierRankName(account?.tierName);
+  if (byName) return byName;
+  if (typeof account?.tierPoints === 'number' && Number.isFinite(account.tierPoints)) {
+    return resolveWixPointsTierRank(account.tierPoints);
+  }
+  return resolveWixPointsTierRank(fallbackSpendIls || account?.lifetimeEarnedIls || 0);
 }
 
 const onLoyaltyError = (status: number, message: string) => new WixLoyaltyUpstreamError(message, status);
+const callWixLoyaltyApi = (method: 'GET' | 'POST', url: string, body: unknown, readOnly: boolean): Promise<Response> =>
+  fetchManagedWixApi(url, { method, body, readOnly, onError: onLoyaltyError });
 
-function callWixLoyaltyApi(method: 'GET' | 'POST', url: string, body: unknown, readOnly: boolean): Promise<Response> {
-  return fetchManagedWixApi(url, { method, body, readOnly, onError: onLoyaltyError });
+async function throwForBadLoyaltyResponse(response: Response, operation: string): Promise<never> {
+  await cancelResponseBody(response);
+  throw new WixLoyaltyUpstreamError(`${operation} returned HTTP ${response.status}.`, response.status);
+}
+
+function normalizeTransactionType(rawType: string | undefined): 'EARN' | 'REDEEM' | 'ADJUST' {
+  const upper = rawType?.trim().toUpperCase();
+  return upper === 'EARN' || upper === 'REDEEM' || upper === 'ADJUST' ? upper : 'ADJUST';
 }
 
 async function queryAccountTransactions(
@@ -141,20 +155,16 @@ async function queryAccountTransactions(
   try {
     for (let page = 0; page < maxPages; page += 1) {
       const offset = page * TRANSACTIONS_LIMIT;
-      const response = await callWixLoyaltyApi(
-        'POST',
-        LOYALTY_TRANSACTIONS_QUERY_URL,
-        {
-          query: {
-            filter: { accountId: { $eq: accountId } },
-            sort: [{ fieldName: 'createdDate', order: 'DESC' }],
-            paging: offset > 0 ? { limit: TRANSACTIONS_LIMIT, offset } : { limit: TRANSACTIONS_LIMIT },
-          },
+      const response = await callWixLoyaltyApi('POST', LOYALTY_TRANSACTIONS_QUERY_URL, {
+        query: {
+          filter: { accountId: { $eq: accountId } },
+          sort: [{ fieldName: 'createdDate', order: 'DESC' }],
+          paging: offset > 0 ? { limit: TRANSACTIONS_LIMIT, offset } : { limit: TRANSACTIONS_LIMIT },
         },
-        true
-      );
+      }, true);
       if (!response.ok) {
-        if (strict) throw new WixLoyaltyUpstreamError(`Wix Loyalty transactions query returned HTTP ${response.status}.`, response.status);
+        if (strict) await throwForBadLoyaltyResponse(response, 'Wix Loyalty transactions query');
+        await cancelResponseBody(response);
         return collected;
       }
       const parsed = transactionsQueryResponseSchema.parse(await response.json());
@@ -184,6 +194,7 @@ function normalizeLoyaltyAccount(
 ): WixLoyaltyAccountSummary {
   const revision = account.revision !== undefined ? String(account.revision).trim() : '';
   const tierName = (account.tier?.name ?? account.tierName ?? '').trim();
+  const tierPoints = parseOptionalNonNegativeInt(account.tier?.points);
   return {
     accountId: account.id,
     contactId: account.contactId?.trim() || fallbackContactId,
@@ -191,6 +202,7 @@ function normalizeLoyaltyAccount(
     totalEarnedIls: parseRoundedInt(account.points?.earned ?? account.points?.totalEarned, true),
     ...(revision ? { revision } : {}),
     ...(tierName ? { tierName } : {}),
+    ...(tierPoints !== undefined ? { tierPoints } : {}),
     lastActivityAt: account.lastActivityDate ?? account.updatedDate ?? null,
     transactions,
   };
@@ -203,14 +215,8 @@ export async function getWixLoyaltyAccountByContactId(
 ): Promise<WixLoyaltyAccountSummary | null> {
   const trimmedContactId = contactId.trim();
   if (!trimmedContactId) return null;
-
-  const response = await callWixLoyaltyApi(
-    'POST',
-    LOYALTY_ACCOUNTS_QUERY_URL,
-    { query: { filter: { contactId: { $eq: trimmedContactId } }, paging: { limit: 1 } } },
-    true
-  );
-  if (!response.ok) throw new WixLoyaltyUpstreamError(`Wix Loyalty accounts query returned HTTP ${response.status}.`, response.status);
+  const response = await callWixLoyaltyApi('POST', LOYALTY_ACCOUNTS_QUERY_URL, { query: { filter: { contactId: { $eq: trimmedContactId } }, paging: { limit: 1 } } }, true);
+  if (!response.ok) await throwForBadLoyaltyResponse(response, 'Wix Loyalty accounts query');
 
   let parsed: z.infer<typeof accountsQueryResponseSchema>;
   try {
@@ -228,7 +234,7 @@ export async function createWixLoyaltyAccount(contactId: string): Promise<WixLoy
   const trimmedContactId = contactId.trim();
   if (!trimmedContactId) throw new WixLoyaltyUpstreamError('Contact ID is required to create a Wix Loyalty account.', 400);
   const response = await callWixLoyaltyApi('POST', LOYALTY_ACCOUNTS_BASE_URL, { contactId: trimmedContactId }, false);
-  if (!response.ok) throw new WixLoyaltyUpstreamError(`Wix Loyalty account creation returned HTTP ${response.status}.`, response.status);
+  if (!response.ok) await throwForBadLoyaltyResponse(response, 'Wix Loyalty account creation');
   let rawJson: unknown;
   try {
     rawJson = await response.json();
@@ -268,7 +274,7 @@ function parseRevisionNumber(raw: string | undefined): number | undefined {
 async function fetchAccountRevision(accountId: string): Promise<number | undefined> {
   try {
     const res = await callWixLoyaltyApi('GET', `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(accountId)}`, undefined, true);
-    if (!res.ok) return undefined;
+    if (!res.ok) { await cancelResponseBody(res); return undefined; }
     const raw = (await res.json()) as { account?: { revision?: number | string } };
     return parseRevisionNumber(raw.account?.revision !== undefined ? String(raw.account.revision) : undefined);
   } catch {
@@ -319,7 +325,7 @@ export async function adjustWixLoyaltyPoints(input: {
     const revision = input.revision !== undefined ? parsedRev : await fetchAccountRevision(accountId);
     response = await callWixLoyaltyApi('POST', `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(accountId)}/adjust-points`, { amount: input.amount, description, ...(revision !== undefined ? { revision } : {}) }, false);
   }
-  if (!response.ok) throw new WixLoyaltyUpstreamError(`Wix Loyalty adjust-points returned HTTP ${response.status}.`, response.status);
+  if (!response.ok) await throwForBadLoyaltyResponse(response, 'Wix Loyalty adjust-points');
 
   let parsed: z.infer<typeof adjustPointsResponseSchema>;
   try {
@@ -369,7 +375,7 @@ export async function resolveMemberCrewClubSnapshot(
   ]);
 
   const rankState = computeCrewClubRankState(account.transactions, history, now);
-  const couponRank = parseWixTierRankName(account.tierName) ?? resolveWixPointsTierRank(rankState.qualifyingSpendIls24m);
+  const couponRank = resolveLiveWixAccountRank(account, rankState.qualifyingSpendIls24m);
 
   return {
     accountId: account.accountId,

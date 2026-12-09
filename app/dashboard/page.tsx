@@ -107,6 +107,7 @@ export default function DashboardPage() {
   );
 
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
 
     async function loadUserData() {
@@ -122,6 +123,7 @@ export default function DashboardPage() {
       setLoadError(null);
       try {
         const headers = await getWixMemberAuthHeaders();
+        if (!active || controller.signal.aborted) return;
         if (isWixBrowserClientConfigured() && !headers.Authorization) {
           if (!hasStoredWixMemberSession()) {
             const { notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
@@ -137,8 +139,13 @@ export default function DashboardPage() {
           return;
         }
 
-        const response = await fetch('/api/my-bookings', { headers, cache: 'no-store' });
+        const response = await fetch('/api/my-bookings', {
+          headers,
+          cache: 'no-store',
+          signal: controller.signal,
+        });
         const data = await response.json().catch(() => null);
+        if (!active || controller.signal.aborted) return;
         if (!response.ok) {
           if (response.status === 401 && isWixBrowserClientConfigured()) {
             const { clearWixMemberSession, notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
@@ -152,7 +159,8 @@ export default function DashboardPage() {
           return;
         }
         if (active) setBookings(Array.isArray(data) ? data : []);
-      } catch {
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') return;
         // Network or session failure: browser error text is not localizable, so show the generic message.
         if (active) {
           setBookings([]);
@@ -166,6 +174,7 @@ export default function DashboardPage() {
     void loadUserData();
     return () => {
       active = false;
+      controller.abort();
     };
   }, [user?.id]);
 

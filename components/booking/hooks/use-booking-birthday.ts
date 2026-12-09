@@ -76,7 +76,8 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
         disposed = true;
       };
     }
-    void fetch('/api/offers/capabilities', { cache: 'no-store' })
+    const controller = new AbortController();
+    void fetch('/api/offers/capabilities', { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) return false;
         const data: unknown = await response.json().catch(() => null);
@@ -87,12 +88,16 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
             (data as { wixBirthdayPricingProviderEnabled?: unknown }).wixBirthdayPricingProviderEnabled === true
         );
       })
-      .catch(() => false)
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return null;
+        return false;
+      })
       .then((enabled) => {
-        if (!disposed) setFetchedBirthdayPricingEnabled(enabled);
+        if (!disposed && enabled !== null) setFetchedBirthdayPricingEnabled(enabled);
       });
     return () => {
       disposed = true;
+      controller.abort();
     };
   }, [serverBirthdayPricingEnabled, wixAuthoritative, canUseWixNativeCheckout, isWixSubscriptionRedemption]);
 

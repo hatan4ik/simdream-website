@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { formatCurrency } from '@/lib/utils';
+import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
+import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 import type { translations } from '@/lib/i18n/translations';
 import {
   applyCouponToDraft,
@@ -23,6 +27,8 @@ interface UseBookingVoucherArgs {
   canUseWixNativeCheckout: boolean;
   /** Wix pricing-provider birthday reduction and a coupon are deliberately non-stackable. */
   birthdayDiscountApplied: boolean;
+  /** Crew Club Flight Points / off-peak upgrade and a coupon are deliberately non-stackable. */
+  loyaltyDiscountApplied?: boolean;
   pilotName: string;
   pilotEmail: string;
   pilotPhone: string;
@@ -40,12 +46,25 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     isWixSubscriptionRedemption,
     canUseWixNativeCheckout,
     birthdayDiscountApplied,
+    loyaltyDiscountApplied = false,
     pilotName,
     pilotEmail,
     pilotPhone,
     draft: { activeDraft, draft, setDraft, ensureDraft },
     copy,
   } = args;
+
+  const { language } = useLanguage();
+  const loyaltyBlockedMessage = useLocalizedCopy(
+    language,
+    'en',
+    CREW_CLUB_MEMBER_COPY_EN,
+    loadCrewClubMemberCopy
+  ).booking.blockedByOtherOffer;
+  const couponBlockedByOffer = birthdayDiscountApplied || loyaltyDiscountApplied;
+  const couponBlockedMessage = birthdayDiscountApplied
+    ? copy.wixBirthdayCouponNotCombinable
+    : loyaltyBlockedMessage;
 
   const [voucherCode, setVoucherCode] = useState<string>(initialVoucherCode);
   const [voucherDiscount, setVoucherDiscount] = useState<number>(0);
@@ -64,26 +83,26 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     setWixCheckoutCodeKind('coupon');
   }, [isWixSubscriptionRedemption]);
 
-  // Never leave a coupon applied or selected once a Wix birthday price applies.
-  // A changed birthday invalidates the draft as well, so any former coupon is
+  // Never leave a coupon applied or selected once a birthday or Crew Club pricing offer applies.
+  // A changed offer invalidates the draft as well, so any former coupon is
   // not carried into the newly-priced cart.
   useEffect(() => {
-    if (!canUseWixNativeCheckout || !birthdayDiscountApplied) return;
+    if (!canUseWixNativeCheckout || !couponBlockedByOffer) return;
     if (wixCheckoutCodeKind !== 'coupon' && !activeDraft?.couponId) return;
     const hadCouponInputOrApplied = Boolean(voucherCode.trim()) || Boolean(activeDraft?.couponId);
     setWixCheckoutCodeKind('gift-card');
     setVoucherCode('');
     setVoucherSuccess('');
     if (hadCouponInputOrApplied) {
-      setVoucherError(copy.wixBirthdayCouponNotCombinable);
+      setVoucherError(couponBlockedMessage);
     }
   }, [
     canUseWixNativeCheckout,
-    birthdayDiscountApplied,
+    couponBlockedByOffer,
     wixCheckoutCodeKind,
     voucherCode,
     activeDraft?.couponId,
-    copy.wixBirthdayCouponNotCombinable,
+    couponBlockedMessage,
   ]);
 
   // A changed flight, departure or pilot detail invalidates the Wix cart, and any code applied to it.
@@ -136,8 +155,8 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
       (application.draft.couponDiscountIls ?? 0) +
       (application.draft.giftCardCreditIls ?? application.appliedCreditIls);
     setVoucherDiscount(totalDeduction);
-    // Switch to Coupon Code when no coupon is applied yet and Birthday 15% is not active so both can be used.
-    if (!application.draft.couponId && !birthdayDiscountApplied) {
+    // Switch to Coupon Code when no coupon is applied yet and no non-stackable offer is active so both can be used.
+    if (!application.draft.couponId && !couponBlockedByOffer) {
       setWixCheckoutCodeKind('coupon');
     }
     setVoucherSuccess(
@@ -161,8 +180,8 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
 
     try {
       if (canUseWixNativeCheckout) {
-        if (birthdayDiscountApplied && wixCheckoutCodeKind === 'coupon') {
-          setVoucherError(copy.wixBirthdayCouponNotCombinable);
+        if (couponBlockedByOffer && wixCheckoutCodeKind === 'coupon') {
+          setVoucherError(couponBlockedMessage);
           return;
         }
         if (!pilotName.trim() || !pilotEmail.trim() || !pilotPhone.trim()) {
@@ -218,7 +237,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
         setVoucherDiscount((updated.couponDiscountIls ?? 0) + (updated.giftCardCreditIls ?? 0));
         setVoucherSuccess('');
         if (targetKind === 'gift-card') setWixCheckoutCodeKind('gift-card');
-        else if (!birthdayDiscountApplied) setWixCheckoutCodeKind('coupon');
+        else if (!couponBlockedByOffer) setWixCheckoutCodeKind('coupon');
         return;
       } catch {
         setVoucherError(targetKind === 'gift-card' ? copy.wixGiftCardVerifyFailed : copy.wixCouponVerifyFailed);
@@ -234,8 +253,8 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
 
   /** Switches between a Wix coupon and a native Gift Card, clearing the entry and its messages. */
   const selectCodeKind = (kind: WixCheckoutCodeKind) => {
-    if (birthdayDiscountApplied && kind === 'coupon') {
-      setVoucherError(copy.wixBirthdayCouponNotCombinable);
+    if (couponBlockedByOffer && kind === 'coupon') {
+      setVoucherError(couponBlockedMessage);
       return;
     }
     setWixCheckoutCodeKind(kind);
@@ -247,7 +266,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
   const isCouponApplied = Boolean(activeDraft?.couponId);
   const isNativeGiftCardApplied = Boolean(activeDraft?.giftCardId);
   const canAddAnotherCode = canUseWixNativeCheckout
-    ? !isNativeGiftCardApplied || (!isCouponApplied && !birthdayDiscountApplied)
+    ? !isNativeGiftCardApplied || (!isCouponApplied && !couponBlockedByOffer)
     : voucherDiscount <= 0;
 
   return {
@@ -260,7 +279,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     voucherSuccess,
     isVerifyingVoucher,
     wixCheckoutCodeKind,
-    birthdayCouponBlocked: canUseWixNativeCheckout && birthdayDiscountApplied,
+    birthdayCouponBlocked: canUseWixNativeCheckout && couponBlockedByOffer,
     selectCodeKind,
     verifyVoucher: handleVerifyVoucher,
     removeVoucher: handleRemoveVoucher,

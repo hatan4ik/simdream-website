@@ -8,7 +8,7 @@ import { HE } from './he';
 import { RU } from './ru';
 import type { RefundCopy } from './refund-copy-types';
 
-export type { RefundCopy, RefundEmailCopy } from './refund-copy-types';
+export type { RefundCopy } from './refund-copy-types';
 export { fillCopy } from './fill-copy';
 export { loadRefundCopy } from './loader';
 

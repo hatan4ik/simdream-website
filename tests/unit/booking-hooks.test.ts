@@ -10,10 +10,16 @@ import {
 } from '@/components/booking/ServerIsraelToday';
 import { useBookingBirthday } from '@/components/booking/hooks/use-booking-birthday';
 import { useBookingCheckout } from '@/components/booking/hooks/use-booking-checkout';
+import { useBookingVoucher } from '@/components/booking/hooks/use-booking-voucher';
+import { useWixCheckoutDraft } from '@/components/booking/hooks/use-wix-checkout-draft';
+import { BlogConversionCta } from '@/components/blog/BlogConversionCta';
+import { formatCrewDate } from '@/components/crew-club/format-crew-date';
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
+import { STOREFRONT_EXPRESS_COPY } from '@/components/scheduler/storefront-express-copy';
 import { AuthProvider } from '@/lib/auth/auth-context';
-import { getUpgradePromoCopy } from '@/lib/booking/client';
+import { getUpgradePromoCopy, WixDraftPrepareError } from '@/lib/booking/client';
+import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { EXPERIENCE_ROUTES_COPY, WORLD_ROUTES } from '@/lib/data/experience-routes';
 import { LanguageProvider } from '@/lib/i18n/language-context';
@@ -411,5 +417,209 @@ describe('Booking UI component invariants (AddonCard, StorefrontAddonCard, Route
     );
     expect(rendered).toContain('Extreme World Airports');
     expect(rendered).toContain('VQPR');
+  });
+});
+
+describe('Round-16 audit fixes (#4, #8, #12, #18, #20b)', () => {
+  it('#4: useWixCheckoutDraft rejects invalid pilot contact before calling createBirthdayPricingClaim', async () => {
+    const createClaim = vi.fn(async () => ({ fieldId: 'f1', token: 't1' }));
+    const captureDraft = (pilot: { pilotName: string; pilotEmail: string; pilotPhone: string }) => {
+      let handle!: ReturnType<typeof useWixCheckoutDraft>;
+      function Probe() {
+        handle = useWixCheckoutDraft({
+          packageId: 'pkg-captain-60',
+          selectedDate: '2026-12-27',
+          selectedSlot: SLOT_1000,
+          ...pilot,
+          notes: '',
+          birthdayValue: '',
+          createBirthdayPricingClaim: createClaim,
+          messages: { errorSelectSlot: 'Select slot', paymentStartFailed: 'Failed' },
+        });
+        return null;
+      }
+      renderToStaticMarkup(React.createElement(Probe));
+      return handle;
+    };
+
+    const badName = captureDraft({ pilotName: 'SingleName', pilotEmail: 'ada@example.com', pilotPhone: '0547773074' });
+    await expect(badName.ensureDraft()).rejects.toThrow(WixDraftPrepareError);
+
+    const badEmail = captureDraft({ pilotName: 'Ada Lovelace', pilotEmail: 'not-an-email', pilotPhone: '0547773074' });
+    await expect(badEmail.ensureDraft()).rejects.toThrow(WixDraftPrepareError);
+
+    const badPhone = captureDraft({ pilotName: 'Ada Lovelace', pilotEmail: 'ada@example.com', pilotPhone: '123' });
+    await expect(badPhone.ensureDraft()).rejects.toThrow(WixDraftPrepareError);
+
+    expect(createClaim).not.toHaveBeenCalled();
+  });
+
+  it('#8: useBookingCheckout reports Crew Club blockedByOtherOffer (not birthday text) when only loyalty discount is applied', async () => {
+    const setVoucherError = vi.fn();
+    let captured!: ReturnType<typeof useBookingCheckout>;
+    function Probe() {
+      captured = useBookingCheckout({
+        activePackage: CAPTAIN_60,
+        selectedDate: '2026-12-27',
+        selectedSlot: SLOT_1000,
+        pilot: {
+          pilotName: 'Ada Lovelace',
+          setPilotName: vi.fn(),
+          pilotEmail: 'ada@example.com',
+          setPilotEmail: vi.fn(),
+          pilotPhone: '0547773074',
+          setPilotPhone: vi.fn(),
+          notes: '',
+          setNotes: vi.fn(),
+        },
+        selectedAddons: [],
+        addons: FLIGHT_ADDONS,
+        activeRequestedRoute: undefined,
+        isWixSubscriptionRedemption: false,
+        canUseWixNativeCheckout: true,
+        requiresUnsupportedLocalCheckout: false,
+        voucher: {
+          canUseWixNativeCheckout: true,
+          voucherCode: '',
+          setVoucherCode: vi.fn(),
+          voucherDiscount: 0,
+          voucherError: '',
+          setVoucherError,
+          voucherSuccess: '',
+          isVerifyingVoucher: false,
+          wixCheckoutCodeKind: 'coupon',
+          birthdayCouponBlocked: true,
+          selectCodeKind: vi.fn(),
+          verifyVoucher: vi.fn(),
+          removeVoucher: vi.fn(),
+          isCouponApplied: false,
+          appliedCouponCode: undefined,
+          appliedCouponDiscountIls: 0,
+          appliedCouponPercentageOff: undefined,
+          isNativeGiftCardApplied: false,
+          appliedGiftCardCode: undefined,
+          appliedGiftCardCreditIls: 0,
+          canAddAnotherCode: false,
+          appliedCodeDisplay: '',
+          appliedCodeLabel: '',
+        },
+        wixDraft: {
+          draft: null,
+          activeDraft: null,
+          setDraft: vi.fn(),
+          ensureDraft: vi.fn(),
+        },
+        wixSubscriptionCopy: WIX_SUBSCRIPTION_BOOKING_COPY.en,
+        language: 'en',
+        birthdayDiscountApplied: false,
+        loyaltyDiscountApplied: true,
+        copy: translations.en.booking,
+        onSlotMissing: vi.fn(),
+      });
+      return null;
+    }
+    renderToStaticMarkup(React.createElement(AuthProvider, null, React.createElement(Probe)));
+
+    await captured.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+
+    expect(setVoucherError).toHaveBeenCalledWith(CREW_CLUB_MEMBER_COPY_EN.booking.blockedByOtherOffer);
+    expect(setVoucherError).not.toHaveBeenCalledWith(translations.en.booking.wixBirthdayCouponNotCombinable);
+  });
+
+  it('#8: useBookingVoucher blocks coupons when loyaltyDiscountApplied is true without overloading birthdayDiscountApplied', () => {
+    let captured!: ReturnType<typeof useBookingVoucher>;
+    function Probe() {
+      captured = useBookingVoucher({
+        initialVoucherCode: '',
+        isWixSubscriptionRedemption: false,
+        canUseWixNativeCheckout: true,
+        birthdayDiscountApplied: false,
+        loyaltyDiscountApplied: true,
+        pilotName: 'Ada Lovelace',
+        pilotEmail: 'ada@example.com',
+        pilotPhone: '0547773074',
+        draft: { draft: null, activeDraft: null, setDraft: vi.fn(), ensureDraft: vi.fn() },
+        copy: translations.en.booking,
+      });
+      return null;
+    }
+    renderToStaticMarkup(
+      React.createElement(LanguageProvider, { initialLanguage: 'en', children: React.createElement(Probe) })
+    );
+    expect(captured.birthdayCouponBlocked).toBe(true);
+  });
+
+  it('#12: BlogConversionCta links general_booking to canonical captains-command-60 slug', () => {
+    const heHtml = renderToStaticMarkup(React.createElement(BlogConversionCta, { target: 'general_booking', language: 'he' }));
+    const enHtml = renderToStaticMarkup(React.createElement(BlogConversionCta, { target: 'general_booking', language: 'en' }));
+    expect(heHtml).toContain('href="/book?package=captains-command-60"');
+    expect(enHtml).toContain('href="/en/book?package=captains-command-60"');
+    expect(heHtml).not.toContain('pkg-captain-60');
+  });
+
+  it('#18: STOREFRONT_EXPRESS_COPY covers all 7 locales cleanly and localizes StorefrontAddonCard', () => {
+    const locales = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const;
+    const unhyphenatedHe = /(?:^|[\s(«"׳״])([בלמהוכש])(?=[A-Z0-9₪])/;
+    for (const lang of locales) {
+      const c = STOREFRONT_EXPRESS_COPY[lang];
+      expect(c.quickCombos).toHaveLength(3);
+      const samples = [
+        c.heroBadgePrimary,
+        c.heroBadgeSecondary,
+        c.heroSpecsPill,
+        c.buyBoxTitle,
+        c.vatAndInstructor,
+        c.statusReady,
+        c.expressManifestLegend,
+        c.comboActiveReset,
+        c.applyCombo('₪850'),
+        c.noOpenDurationSlotsToday(90),
+        c.needsDurationMaxSlot(90, 60),
+        c.exceedsSlotWindow(60, '10:00'),
+        c.extendsFlightBy(30),
+        c.addToFlight,
+        c.addedToFlight,
+        ...c.quickCombos.flatMap((q) => [q.badge, q.title, q.subtitle]),
+      ];
+      for (const s of samples) {
+        expect(s.trim().length).toBeGreaterThan(0);
+        expect(s).not.toMatch(/\bwix\b|וויקס|ויקס|викс|ويكس/i);
+        if (lang === 'ar') expect(s).not.toMatch(/[٠-٩]/);
+        if (lang === 'he') expect(s).not.toMatch(unhyphenatedHe);
+      }
+    }
+
+    const preview = previewAddonUpgrade({
+      pkg: CAPTAIN_60,
+      selectedAddonIds: [],
+      candidateAddon: COLD_DARK,
+      availableAddons: FLIGHT_ADDONS,
+      maxSlotMinutes: 180,
+      durationAvailability: { 60: { availableCount: 3 }, 90: { availableCount: 2 } },
+    });
+    const heCardHtml = renderToStaticMarkup(
+      React.createElement(StorefrontAddonCard, {
+        addon: COLD_DARK,
+        icon: null,
+        isWorldBundle: false,
+        hasSelectedAddons: false,
+        preview,
+        isBundledInActivePromo: false,
+        maxAvailableMinutes: 180,
+        selectedStartTime: '10:00',
+        expressCopy: STOREFRONT_EXPRESS_COPY.he,
+        promoCopy: getUpgradePromoCopy('he'),
+        onToggle: vi.fn(),
+      })
+    );
+    expect(heCardHtml).toContain('הוספה לטיסה');
+    expect(heCardHtml).not.toContain('Add to Flight');
+  });
+
+  it('#20b: formatCrewDate formats valid ISO dates across locales with Western Latin digits in Arabic and never returns Invalid Date', () => {
+    const arDate = formatCrewDate('2027-06-15T00:00:00Z', 'ar');
+    expect(arDate).toMatch(/[0-9]/);
+    expect(arDate).not.toMatch(/[٠-٩]/);
+    expect(formatCrewDate('not-a-date', 'en')).not.toContain('Invalid Date');
   });
 });

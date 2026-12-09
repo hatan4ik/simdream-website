@@ -1,0 +1,366 @@
+import type { LocalizedRecord } from '@/lib/i18n/translations';
+import type { QuickComboPreset } from './StorefrontAddonsSection';
+
+export interface StorefrontQuickComboCopy {
+  id: 'combo-eu-captain' | 'combo-extreme-ops' | 'combo-med-guest';
+  badge: string;
+  title: string;
+  subtitle: string;
+  addonIds: string[];
+}
+
+export interface StorefrontExpressCopy {
+  heroBadgePrimary: string;
+  heroBadgeSecondary: string;
+  heroSpecsPill: string;
+  buyBoxTitle: string;
+  vatAndInstructor: string;
+  totalFlightLabel: string;
+  minutesLong: (minutes: number) => string;
+  minutesCompact: (minutes: number) => string;
+  durationBreakdown: (baseMinutes: number, addonsMinutes: number) => string;
+  statusLabel: string;
+  statusReady: string;
+  statusSelectSlot: string;
+  dateLabel: string;
+  runwayWindowLabel: string;
+  slotTimeUsed: (minutes: number) => string;
+  maxWindow: (minutes: number) => string;
+  selectedManifest: (count: number) => string;
+  addonFlightTime: (minutes: number) => string;
+  sessionUpgrade: string;
+  removeAddonAria: (addonName: string) => string;
+  expressManifestLegend: string;
+  comboBadgeDuration: (badge: string, minutes: number) => string;
+  percentOff: (percent: number) => string;
+  comboTotal: (minutes: number) => string;
+  noOpenDurationSlotsToday: (minutes: number) => string;
+  needsDurationMaxSlot: (neededMinutes: number, maxMinutes: number) => string;
+  comboActiveReset: string;
+  applyCombo: (formattedPrice: string) => string;
+  plusMinutesLong: (minutes: number) => string;
+  worldTrioRoute: string;
+  cockpitModule: string;
+  guestExtra: string;
+  exceedsSlotWindow: (maxMinutes: number, startTime?: string) => string;
+  extendsFlightBy: (minutes: number) => string;
+  includedDuringSession: string;
+  addedToFlight: string;
+  addToFlight: string;
+  quickCombos: readonly QuickComboPreset[];
+}
+
+const EU_ADDONS = ['addon-cold-dark', 'addon-classical-eu'];
+const EXTREME_ADDONS = ['addon-xwind-ifr', 'addon-extreme-airports'];
+const MED_ADDONS = ['addon-med-islands', 'addon-extra-seat'];
+
+export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
+  en: {
+    heroBadgePrimary: 'Prime flight deck',
+    heroBadgeSecondary: '• Instant confirmation',
+    heroSpecsPill: '● 1:1 Scale Boeing 737 MAX-8 • Tel Aviv (Gershon Shatz 36) • Age 10+',
+    buyBoxTitle: 'Flight dispatch buy box',
+    vatAndInstructor: 'Includes VAT • Certified Instructor Included',
+    totalFlightLabel: 'Total flight',
+    minutesLong: (m) => `${m} min`,
+    minutesCompact: (m) => `${m}m`,
+    durationBreakdown: (base, addons) => `${base}m + ${addons}m`,
+    statusLabel: 'STATUS:',
+    statusReady: '● In Stock — Cockpit Ready',
+    statusSelectSlot: 'Select a Departure Slot',
+    dateLabel: 'DATE:',
+    runwayWindowLabel: 'RUNWAY WINDOW:',
+    slotTimeUsed: (m) => `Slot Time Used: ${m}m`,
+    maxWindow: (m) => `Max Window: ${m}m`,
+    selectedManifest: (count) => `Selected Flight Manifest (${count} ${count === 1 ? 'item' : 'items'})`,
+    addonFlightTime: (m) => `+${m} min flight time`,
+    sessionUpgrade: 'Session upgrade',
+    removeAddonAria: (name) => `Remove ${name}`,
+    expressManifestLegend: '4. Express Captain Manifest',
+    comboBadgeDuration: (badge, m) => `${badge} • ${m}m`,
+    percentOff: (pct) => `${pct}% off`,
+    comboTotal: (m) => `Combo Total (${m}m):`,
+    noOpenDurationSlotsToday: (m) => `No open ${m}m slots today`,
+    needsDurationMaxSlot: (need, max) => `Needs ${need}m (Max ${max}m at slot)`,
+    comboActiveReset: 'Combo Active (Click to Reset)',
+    applyCombo: (price) => `Apply Combo (${price})`,
+    plusMinutesLong: (m) => `+${m} min`,
+    worldTrioRoute: 'World trio route',
+    cockpitModule: 'Cockpit module',
+    guestExtra: 'Guest extra',
+    exceedsSlotWindow: (max, start) => (start ? `Exceeds ${max}m slot window at ${start}` : `Exceeds ${max}m slot window`),
+    extendsFlightBy: (m) => `Extends flight by +${m}m`,
+    includedDuringSession: 'Included during session',
+    addedToFlight: 'Added to Flight',
+    addToFlight: 'Add to Flight',
+    quickCombos: [
+      { id: 'combo-eu-captain', badge: 'Most popular', title: 'Cold & Dark Startup + Classical EU Trio', subtitle: 'Power up the 737 MAX from a dark cockpit (+30m) & fly Heathrow, CDG & Schiphol (+40m)', addonIds: EU_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Pro pilot', title: 'Crosswind/IFR Storm + Extreme World Approaches', subtitle: 'Battle live gusts & low-visibility ILS (+30m) plus Paro, Hong Kong Kai Tak & Innsbruck (+25m)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-med-guest', badge: 'Shared flight', title: 'Mediterranean Islands Trio + Extra Cockpit Guest', subtitle: 'Corfu, Skiathos & Nice approaches (+40m), shared with one additional cockpit observer', addonIds: MED_ADDONS },
+    ],
+  },
+  he: {
+    heroBadgePrimary: 'תא טייס ישיר',
+    heroBadgeSecondary: '• אישור מיידי',
+    heroSpecsPill: '● תא טייס 1:1 של Boeing 737 MAX-8 • תל אביב (גרשון שץ 36) • גיל 10+',
+    buyBoxTitle: 'סיכום טיסה ותשלום מהיר',
+    vatAndInstructor: 'כולל מע״מ • מדריך מוסמך כלול',
+    totalFlightLabel: 'משך טיסה כולל',
+    minutesLong: (m) => `${m} דק׳`,
+    minutesCompact: (m) => `${m} דק׳`,
+    durationBreakdown: (base, addons) => `${base} + ${addons} דק׳`,
+    statusLabel: 'סטטוס:',
+    statusReady: '● זמין — תא הטייס מוכן',
+    statusSelectSlot: 'בחרו שעת המראה',
+    dateLabel: 'תאריך:',
+    runwayWindowLabel: 'חלון מסלול:',
+    slotTimeUsed: (m) => `זמן משבצת בשימוש: ${m} דק׳`,
+    maxWindow: (m) => `חלון מקסימלי: ${m} דק׳`,
+    selectedManifest: (count) => `מניפסט טיסה שנבחר (${count} ${count === 1 ? 'פריט' : 'פריטים'})`,
+    addonFlightTime: (m) => `תוספת ${m} דק׳ לזמן הטיסה`,
+    sessionUpgrade: 'שדרוג למפגש',
+    removeAddonAria: (name) => `הסרת ${name}`,
+    expressManifestLegend: '4. פרטי קברניט מהירים',
+    comboBadgeDuration: (badge, m) => `${badge} • ${m} דק׳`,
+    percentOff: (pct) => `${pct}% הנחה`,
+    comboTotal: (m) => `סה״כ לשילוב (${m} דק׳):`,
+    noOpenDurationSlotsToday: (m) => `אין משבצות פנויות ל-${m} דק׳ היום`,
+    needsDurationMaxSlot: (need, max) => `נדרשות ${need} דק׳ (מקסימום ${max} דק׳ במשבצת)`,
+    comboActiveReset: 'שילוב פעיל (לחצו לאיפוס)',
+    applyCombo: (price) => `החלת שילוב (${price})`,
+    plusMinutesLong: (m) => `+${m} דק׳`,
+    worldTrioRoute: 'שלישיית יעדים',
+    cockpitModule: 'מודול תא טייס',
+    guestExtra: 'תוספת אורח',
+    exceedsSlotWindow: (max, start) => (start ? `חורג מחלון ${max} דק׳ בשעה ${start}` : `חורג מחלון ${max} דק׳`),
+    extendsFlightBy: (m) => `מאריך את הטיסה ב-${m} דק׳`,
+    includedDuringSession: 'כלול במהלך המפגש',
+    addedToFlight: 'נוסף לטיסה',
+    addToFlight: 'הוספה לטיסה',
+    quickCombos: [
+      { id: 'combo-eu-captain', badge: 'הכי פופולרי', title: 'התנעה קרה (Cold & Dark) ושלישיית אירופה הקלאסית', subtitle: 'הפעלת ה-737 MAX מתא טייס כבוי (30 דק׳) וגישות להית׳רו, CDG וסכיפהול (40 דק׳)', addonIds: EU_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'טייס מקצועי', title: 'סופת רוח צד ו-IFR עם גישות אקסטרים בעולם', subtitle: 'משבי רוח וגישת ILS בראות נמוכה (30 דק׳) יחד עם פארו, קאי טאק הונג קונג ואינסברוק (25 דק׳)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-med-guest', badge: 'טיסה משותפת', title: 'שלישיית איי הים התיכון ואורח נוסף בתא הטייס', subtitle: 'גישות לקורפו, סקיאתוס וניס (40 דק׳) עם מושב משקיף נוסף בתא הטייס', addonIds: MED_ADDONS },
+    ],
+  },
+  ru: {
+    heroBadgePrimary: 'Кабина Prime',
+    heroBadgeSecondary: '• Мгновенное подтверждение',
+    heroSpecsPill: '● Boeing 737 MAX-8 в масштабе 1:1 • Тель-Авив (Гершон Шац 36) • 10+',
+    buyBoxTitle: 'Экспресс-оформление полёта',
+    vatAndInstructor: 'С учётом НДС • с сертифицированным инструктором',
+    totalFlightLabel: 'Общее время',
+    minutesLong: (m) => `${m} мин.`,
+    minutesCompact: (m) => `${m} мин.`,
+    durationBreakdown: (base, addons) => `${base} + ${addons} мин.`,
+    statusLabel: 'СТАТУС:',
+    statusReady: '● Свободно — кабина готова',
+    statusSelectSlot: 'Выберите время вылета',
+    dateLabel: 'ДАТА:',
+    runwayWindowLabel: 'ОКНО ВЫЛЕТА:',
+    slotTimeUsed: (m) => `Занято в слоте: ${m} мин.`,
+    maxWindow: (m) => `Макс. окно: ${m} мин.`,
+    selectedManifest: (count) => `Состав полёта (${count} ${count === 1 ? 'позиция' : count < 5 ? 'позиции' : 'позиций'})`,
+    addonFlightTime: (m) => `+${m} мин. полётного времени`,
+    sessionUpgrade: 'Опция сессии',
+    removeAddonAria: (name) => `Удалить ${name}`,
+    expressManifestLegend: '4. Данные командира (экспресс)',
+    comboBadgeDuration: (badge, m) => `${badge} • ${m} мин.`,
+    percentOff: (pct) => `-${pct}%`,
+    comboTotal: (m) => `Итого за набор (${m} мин.):`,
+    noOpenDurationSlotsToday: (m) => `Нет свободных слотов на ${m} мин. сегодня`,
+    needsDurationMaxSlot: (need, max) => `Нужно ${need} мин. (макс. ${max} мин. в слоте)`,
+    comboActiveReset: 'Набор активен (нажмите для сброса)',
+    applyCombo: (price) => `Выбрать набор (${price})`,
+    plusMinutesLong: (m) => `+${m} мин.`,
+    worldTrioRoute: 'Тройка аэропортов',
+    cockpitModule: 'Модуль кабины',
+    guestExtra: 'Для гостей',
+    exceedsSlotWindow: (max, start) => (start ? `Превышает окно ${max} мин. в ${start}` : `Превышает окно ${max} мин.`),
+    extendsFlightBy: (m) => `Увеличивает полёт на ${m} мин.`,
+    includedDuringSession: 'Входит в состав сессии',
+    addedToFlight: 'Добавлено в полёт',
+    addToFlight: 'Добавить в полёт',
+    quickCombos: [
+      { id: 'combo-eu-captain', badge: 'Хит выбора', title: 'Запуск из Cold & Dark и классическая тройка Европы', subtitle: 'Включение 737 MAX из полностью обесточенной кабины (30 мин.) и заходы в Хитроу, CDG и Схипхол (40 мин.)', addonIds: EU_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Профи-пилот', title: 'Шторм с боковым ветром / IFR и экстремальные аэропорты', subtitle: 'Порывы ветра и заход по ILS в минимуме видимости (30 мин.), плюс Паро, Кай-Так в Гонконге и Инсбрук (25 мин.)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-med-guest', badge: 'Совместный полёт', title: 'Тройка островов Средиземноморья и дополнительный гость', subtitle: 'Заходы на Корфу, Скиатос и в Ниццу (40 мин.) с дополнительным наблюдателем в кабине', addonIds: MED_ADDONS },
+    ],
+  },
+  fr: {
+    heroBadgePrimary: 'Cockpit Prime',
+    heroBadgeSecondary: '• Confirmation immédiate',
+    heroSpecsPill: '● Boeing 737 MAX-8 échelle 1:1 • Tel-Aviv (Gershon Shatz 36) • Dès 10 ans',
+    buyBoxTitle: 'Récapitulatif express de vol',
+    vatAndInstructor: 'TVA incluse • Instructeur certifié inclus',
+    totalFlightLabel: 'Durée totale',
+    minutesLong: (m) => `${m} min`,
+    minutesCompact: (m) => `${m} min`,
+    durationBreakdown: (base, addons) => `${base} + ${addons} min`,
+    statusLabel: 'STATUT :',
+    statusReady: '● Disponible — Cockpit prêt',
+    statusSelectSlot: 'Choisir un créneau de départ',
+    dateLabel: 'DATE :',
+    runwayWindowLabel: 'CRÉNEAU PISTE :',
+    slotTimeUsed: (m) => `Temps utilisé : ${m} min`,
+    maxWindow: (m) => `Fenêtre max : ${m} min`,
+    selectedManifest: (count) => `Manifeste de vol (${count} ${count === 1 ? 'élément' : 'éléments'})`,
+    addonFlightTime: (m) => `+${m} min de vol`,
+    sessionUpgrade: 'Option de séance',
+    removeAddonAria: (name) => `Retirer ${name}`,
+    expressManifestLegend: '4. Coordonnées express du commandant',
+    comboBadgeDuration: (badge, m) => `${badge} • ${m} min`,
+    percentOff: (pct) => `-${pct}%`,
+    comboTotal: (m) => `Total du pack (${m} min) :`,
+    noOpenDurationSlotsToday: (m) => `Aucun créneau de ${m} min aujourd’hui`,
+    needsDurationMaxSlot: (need, max) => `${need} min requises (max ${max} min sur ce créneau)`,
+    comboActiveReset: 'Pack actif (cliquer pour réinitialiser)',
+    applyCombo: (price) => `Appliquer le pack (${price})`,
+    plusMinutesLong: (m) => `+${m} min`,
+    worldTrioRoute: 'Trio d’aéroports',
+    cockpitModule: 'Module cockpit',
+    guestExtra: 'Option invité',
+    exceedsSlotWindow: (max, start) => (start ? `Dépasse la fenêtre de ${max} min à ${start}` : `Dépasse la fenêtre de ${max} min`),
+    extendsFlightBy: (m) => `Prolonge le vol de ${m} min`,
+    includedDuringSession: 'Inclus pendant la séance',
+    addedToFlight: 'Ajouté au vol',
+    addToFlight: 'Ajouter au vol',
+    quickCombos: [
+      { id: 'combo-eu-captain', badge: 'Le plus choisi', title: 'Démarrage Cold & Dark et trio Europe classique', subtitle: 'Mise sous tension du 737 MAX cockpit éteint (30 min) et approches Heathrow, CDG et Schiphol (40 min)', addonIds: EU_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Pilote confirmé', title: 'Tempête vent de travers / IFR et approches extrêmes', subtitle: 'Rafales en direct et ILS faible visibilité (30 min), plus Paro, Hong Kong Kai Tak et Innsbruck (25 min)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-med-guest', badge: 'Vol partagé', title: 'Trio îles de Méditerranée et invité supplémentaire', subtitle: 'Approches Corfou, Skiathos et Nice (40 min), partagées avec un observateur supplémentaire en cockpit', addonIds: MED_ADDONS },
+    ],
+  },
+  ar: {
+    heroBadgePrimary: 'قمرة قيادة فورية',
+    heroBadgeSecondary: '• تأكيد فوري',
+    heroSpecsPill: '● قمرة Boeing 737 MAX-8 بمقياس 1:1 • تل أبيب (غرشون شاتس 36) • من عمر 10 سنوات',
+    buyBoxTitle: 'صندوق الحجز السريع للرحلة',
+    vatAndInstructor: 'شامل ضريبة القيمة المضافة • مع مدرب معتمد',
+    totalFlightLabel: 'إجمالي الرحلة',
+    minutesLong: (m) => `${m} دقيقة`,
+    minutesCompact: (m) => `${m} د`,
+    durationBreakdown: (base, addons) => `${base} + ${addons} د`,
+    statusLabel: 'الحالة:',
+    statusReady: '● متاح — قمرة القيادة جاهزة',
+    statusSelectSlot: 'اختر موعد الإقلاع',
+    dateLabel: 'التاريخ:',
+    runwayWindowLabel: 'نافذة المدرج:',
+    slotTimeUsed: (m) => `الوقت المستخدم: ${m} د`,
+    maxWindow: (m) => `أقصى نافذة: ${m} د`,
+    selectedManifest: (count) => `ملخص الرحلة المختارة (${count} ${count === 1 ? 'عنصر' : 'عناصر'})`,
+    addonFlightTime: (m) => `+${m} دقيقة وقت طيران`,
+    sessionUpgrade: 'ترقية للجلسة',
+    removeAddonAria: (name) => `إزالة ${name}`,
+    expressManifestLegend: '4. بيانات القبطان السريعة',
+    comboBadgeDuration: (badge, m) => `${badge} • ${m} د`,
+    percentOff: (pct) => `خصم ${pct}%`,
+    comboTotal: (m) => `إجمالي الباقة (${m} د):`,
+    noOpenDurationSlotsToday: (m) => `لا توجد مواعيد متاحة لمدة ${m} دقيقة اليوم`,
+    needsDurationMaxSlot: (need, max) => `يتطلب ${need} د (الحد الأقصى ${max} د في هذا الموعد)`,
+    comboActiveReset: 'الباقة مفعّلة (انقر لإعادة الضبط)',
+    applyCombo: (price) => `تطبيق الباقة (${price})`,
+    plusMinutesLong: (m) => `+${m} دقيقة`,
+    worldTrioRoute: 'مسار ثلاثي عالمي',
+    cockpitModule: 'وحدة قمرة القيادة',
+    guestExtra: 'إضافة مرافق',
+    exceedsSlotWindow: (max, start) => (start ? `يتجاوز نافذة ${max} د عند ${start}` : `يتجاوز نافذة ${max} د`),
+    extendsFlightBy: (m) => `يمدّد الرحلة بمقدار ${m} دقيقة`,
+    includedDuringSession: 'مشمول خلال الجلسة',
+    addedToFlight: 'تمت الإضافة للرحلة',
+    addToFlight: 'أضف إلى الرحلة',
+    quickCombos: [
+      { id: 'combo-eu-captain', badge: 'الأكثر طلباً', title: 'تشغيل Cold & Dark مع ثلاثية أوروبا الكلاسيكية', subtitle: 'تشغيل 737 MAX من قمرة مطفأة بالكامل (30 دقيقة) والهبوط في هيثرو وCDG وسخيبول (40 دقيقة)', addonIds: EU_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'طيار محترف', title: 'عاصفة رياح جانبية / IFR مع اقترابات عالمية صعبة', subtitle: 'مواجهة هبات الرياح واقتراب ILS برؤية منخفضة (30 دقيقة) مع بارو وهونغ كونغ كاي تاك وإنسبروك (25 دقيقة)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-med-guest', badge: 'رحلة مشتركة', title: 'ثلاثية جزر المتوسط مع مرافق إضافي في القمرة', subtitle: 'اقترابات كورفو وسكياثوس ونيس (40 دقيقة) بمشاركة مراقب إضافي داخل قمرة القيادة', addonIds: MED_ADDONS },
+    ],
+  },
+  es: {
+    heroBadgePrimary: 'Cabina Prime',
+    heroBadgeSecondary: '• Confirmación instantánea',
+    heroSpecsPill: '● Boeing 737 MAX-8 escala 1:1 • Tel Aviv (Gershon Shatz 36) • Edad 10+',
+    buyBoxTitle: 'Resumen exprés de despacho',
+    vatAndInstructor: 'IVA incluido • Instructor certificado incluido',
+    totalFlightLabel: 'Vuelo total',
+    minutesLong: (m) => `${m} min`,
+    minutesCompact: (m) => `${m} min`,
+    durationBreakdown: (base, addons) => `${base} + ${addons} min`,
+    statusLabel: 'ESTADO:',
+    statusReady: '● Disponible — Cabina lista',
+    statusSelectSlot: 'Selecciona un horario de salida',
+    dateLabel: 'FECHA:',
+    runwayWindowLabel: 'FRANJA EN PISTA:',
+    slotTimeUsed: (m) => `Tiempo usado: ${m} min`,
+    maxWindow: (m) => `Ventana máx.: ${m} min`,
+    selectedManifest: (count) => `Manifiesto de vuelo (${count} ${count === 1 ? 'elemento' : 'elementos'})`,
+    addonFlightTime: (m) => `+${m} min de vuelo`,
+    sessionUpgrade: 'Mejora de sesión',
+    removeAddonAria: (name) => `Quitar ${name}`,
+    expressManifestLegend: '4. Datos exprés del comandante',
+    comboBadgeDuration: (badge, m) => `${badge} • ${m} min`,
+    percentOff: (pct) => `${pct}% dto.`,
+    comboTotal: (m) => `Total del combo (${m} min):`,
+    noOpenDurationSlotsToday: (m) => `Sin horarios de ${m} min disponibles hoy`,
+    needsDurationMaxSlot: (need, max) => `Requiere ${need} min (máx. ${max} min en la franja)`,
+    comboActiveReset: 'Combo activo (clic para restablecer)',
+    applyCombo: (price) => `Aplicar combo (${price})`,
+    plusMinutesLong: (m) => `+${m} min`,
+    worldTrioRoute: 'Trío de aeropuertos',
+    cockpitModule: 'Módulo de cabina',
+    guestExtra: 'Extra acompañante',
+    exceedsSlotWindow: (max, start) => (start ? `Supera la ventana de ${max} min a las ${start}` : `Supera la ventana de ${max} min`),
+    extendsFlightBy: (m) => `Amplía el vuelo en ${m} min`,
+    includedDuringSession: 'Incluido durante la sesión',
+    addedToFlight: 'Añadido al vuelo',
+    addToFlight: 'Añadir al vuelo',
+    quickCombos: [
+      { id: 'combo-eu-captain', badge: 'Más popular', title: 'Arranque Cold & Dark y trío europeo clásico', subtitle: 'Enciende el 737 MAX desde cabina apagada (30 min) y vuela a Heathrow, CDG y Schiphol (40 min)', addonIds: EU_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Piloto pro', title: 'Tormenta con viento cruzado / IFR y aproximaciones extremas', subtitle: 'Ráfagas en vivo e ILS de baja visibilidad (30 min) junto a Paro, Hong Kong Kai Tak e Innsbruck (25 min)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-med-guest', badge: 'Vuelo compartido', title: 'Trío islas del Mediterráneo y acompañante extra en cabina', subtitle: 'Aproximaciones a Corfú, Skíathos y Niza (40 min), compartido con un observador adicional', addonIds: MED_ADDONS },
+    ],
+  },
+  de: {
+    heroBadgePrimary: 'Prime-Cockpit',
+    heroBadgeSecondary: '• Sofortige Bestätigung',
+    heroSpecsPill: '● Boeing 737 MAX-8 im Maßstab 1:1 • Tel Aviv (Gershon Shatz 36) • Ab 10 Jahren',
+    buyBoxTitle: 'Express-Flugübersicht',
+    vatAndInstructor: 'Inkl. MwSt. • Zertifizierter Fluglehrer inklusive',
+    totalFlightLabel: 'Gesamtflugzeit',
+    minutesLong: (m) => `${m} Min.`,
+    minutesCompact: (m) => `${m} Min.`,
+    durationBreakdown: (base, addons) => `${base} + ${addons} Min.`,
+    statusLabel: 'STATUS:',
+    statusReady: '● Verfügbar — Cockpit bereit',
+    statusSelectSlot: 'Abflugzeit wählen',
+    dateLabel: 'DATUM:',
+    runwayWindowLabel: 'ZEITFENSTER:',
+    slotTimeUsed: (m) => `Belegte Slot-Zeit: ${m} Min.`,
+    maxWindow: (m) => `Max. Fenster: ${m} Min.`,
+    selectedManifest: (count) => `Ausgewähltes Flugmanifest (${count} ${count === 1 ? 'Position' : 'Positionen'})`,
+    addonFlightTime: (m) => `+${m} Min. Flugzeit`,
+    sessionUpgrade: 'Sitzungs-Upgrade',
+    removeAddonAria: (name) => `${name} entfernen`,
+    expressManifestLegend: '4. Express-Kapitänsdaten',
+    comboBadgeDuration: (badge, m) => `${badge} • ${m} Min.`,
+    percentOff: (pct) => `${pct}% Rabatt`,
+    comboTotal: (m) => `Kombi-Gesamtpreis (${m} Min.):`,
+    noOpenDurationSlotsToday: (m) => `Heute keine freien ${m}-Min.-Slots`,
+    needsDurationMaxSlot: (need, max) => `Benötigt ${need} Min. (max. ${max} Min. im Slot)`,
+    comboActiveReset: 'Kombi aktiv (klicken zum Zurücksetzen)',
+    applyCombo: (price) => `Kombi anwenden (${price})`,
+    plusMinutesLong: (m) => `+${m} Min.`,
+    worldTrioRoute: 'Welt-Trio-Route',
+    cockpitModule: 'Cockpit-Modul',
+    guestExtra: 'Begleitperson-Extra',
+    exceedsSlotWindow: (max, start) => (start ? `Überschreitet das ${max}-Min.-Fenster um ${start}` : `Überschreitet das ${max}-Min.-Fenster`),
+    extendsFlightBy: (m) => `Verlängert den Flug um ${m} Min.`,
+    includedDuringSession: 'Während der Sitzung enthalten',
+    addedToFlight: 'Zum Flug hinzugefügt',
+    addToFlight: 'Zum Flug hinzufügen',
+    quickCombos: [
+      { id: 'combo-eu-captain', badge: 'Am beliebtesten', title: 'Cold & Dark-Start und Klassisches EU-Trio', subtitle: '737 MAX aus dem dunklen Cockpit hochfahren (30 Min.) und Heathrow, CDG sowie Schiphol anfliegen (40 Min.)', addonIds: EU_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Profi-Pilot', title: 'Seitenwind/IFR-Sturm und weltweite Extrem-Anflüge', subtitle: 'Böen und ILS-Anflug bei geringer Sicht (30 Min.) sowie Paro, Hongkong Kai Tak und Innsbruck (25 Min.)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-med-guest', badge: 'Gemeinsamer Flug', title: 'Mittelmeer-Inseln-Trio und zusätzlicher Cockpit-Gast', subtitle: 'Anflüge auf Korfu, Skiathos und Nizza (40 Min.) gemeinsam mit einer weiteren Begleitperson im Cockpit', addonIds: MED_ADDONS },
+    ],
+  },
+};

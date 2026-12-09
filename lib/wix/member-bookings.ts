@@ -2,7 +2,7 @@ import 'server-only';
 
 import { normalizeMemberEmail, type VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { ISRAEL_TIME_ZONE, israelWallClock } from '@/lib/scheduler/israel-clock';
 import type { Booking } from '@/types';
 import { hasWixBookingsReaderCredentials, queryWixExtendedBookings, warmBookingsReaderAuth } from './bookings-reader';
@@ -213,7 +213,10 @@ async function listEventsInRange(
     cache: 'no-store',
     signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
   });
-  if (!response.ok) throw new Error('Wix member calendar is unavailable.');
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    throw new Error('Wix member calendar is unavailable.');
+  }
   const payload = (await response.json()) as WixCalendarEventsResponse;
   return Array.isArray(payload.events) ? payload.events : [];
 }

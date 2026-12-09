@@ -25,8 +25,6 @@ import {
   type RefundFormValues,
   type RefundStep,
   type SubmitPhase,
-  type Verification,
-  type VerifiedOrder,
 } from './refund-form-types';
 
 const JSON_HEADERS = { 'content-type': 'application/json' };
@@ -70,7 +68,6 @@ export function useRefundForm(language: string) {
   const [step, setStep] = useState<RefundStep>(1);
   const [errors, setErrors] = useState<FormErrors>({});
   const [focusTick, setFocusTick] = useState(0);
-  const [verification, setVerification] = useState<Verification>({ state: 'idle' });
   const [submit, setSubmit] = useState<SubmitPhase>({ phase: 'editing' });
   const [banner, setBanner] = useState<BannerKind>(null);
   const [now, setNow] = useState<Date | null>(null);
@@ -115,15 +112,12 @@ export function useRefundForm(language: string) {
     if (field === 'name') updateCustomerDraft({ fullName: String(value) });
     else if (field === 'email') updateCustomerDraft({ email: String(value) });
     else if (field === 'phone') updateCustomerDraft({ phone: String(value) });
-    if (field === 'orderReference' || field === 'email' || field === 'productKind') setVerification({ state: 'idle' });
   }, [updateCustomerDraft]);
-
-  const verified: VerifiedOrder | null = verification.state === 'verified' ? verification.order : null;
 
   /** The policy's answer for what has been entered so far, or null while there is not enough to say. */
   const evaluation: RefundEvaluation | null = useMemo(() => {
     if (!now) return null;
-    const kind = verified?.productKind ?? values.productKind;
+    const kind = values.productKind;
     const reason = (values.reason || DEFAULT_REASON[kind]) as RefundReason;
     const hasDate = checkSessionDate(values.sessionDate) === null && values.sessionDate !== '';
     const needsDate = kind === 'flight' && reason !== 'centre_fault' && reason !== 'duplicate_payment';
@@ -132,24 +126,15 @@ export function useRefundForm(language: string) {
     return evaluateRefundEligibility({
       productKind: kind,
       reason,
-      orderDate: verified?.orderDate ?? null,
+      orderDate: null,
       sessionDateTime: hasDate ? (time ? `${values.sessionDate}T${time}` : values.sessionDate) : null,
       requestedAt: now,
     });
-  }, [now, values.productKind, values.reason, values.sessionDate, values.sessionTime, verified]);
-
-  const lookupKey = `${values.productKind}|${normalizeOrderReference(values.orderReference).toUpperCase()}|${values.email.trim().toLowerCase()}`;
-  const checkedKey = useRef<string | null>(null);
-
-  const lookupOrder = useCallback(async () => {
-    if (checkedKey.current === lookupKey && verification.state !== 'idle') return;
-    checkedKey.current = lookupKey;
-    setVerification({ state: 'unverified' });
-  }, [lookupKey, verification.state]);
+  }, [now, values.productKind, values.reason, values.sessionDate, values.sessionTime]);
 
   const goBack = useCallback(() => setStep((current) => (current > 1 ? ((current - 1) as RefundStep) : current)), []);
 
-  const goNext = useCallback(async () => {
+  const goNext = useCallback(() => {
     if (step === 1) {
       const found = validateOrderStep(values);
       if (Object.keys(found).length > 0) {
@@ -157,7 +142,6 @@ export function useRefundForm(language: string) {
         setFocusTick((tick) => tick + 1);
         return;
       }
-      await lookupOrder();
       setStep(2);
     } else if (step === 2) {
       if (!values.reason) {
@@ -167,7 +151,7 @@ export function useRefundForm(language: string) {
       }
       setStep(3);
     }
-  }, [step, values, lookupOrder]);
+  }, [step, values]);
 
   const send = useCallback(async () => {
     const missing: FormErrors = {};
@@ -231,11 +215,9 @@ export function useRefundForm(language: string) {
 
   const reset = useCallback(() => {
     requestId.current = null;
-    checkedKey.current = null;
     setValues(EMPTY_VALUES);
     setErrors({});
     setBanner(null);
-    setVerification({ state: 'idle' });
     setSubmit({ phase: 'editing' });
     setStep(1);
   }, []);
@@ -248,8 +230,6 @@ export function useRefundForm(language: string) {
     step,
     errors,
     focusTick,
-    verification,
-    verified,
     evaluation,
     reasons: REFUND_REASONS_BY_KIND[values.productKind],
     submit,

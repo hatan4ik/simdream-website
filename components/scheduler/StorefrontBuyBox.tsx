@@ -12,6 +12,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { getPackageIdentity, type SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
 import type { UpgradePromoCopy } from '@/lib/booking/client';
+import { STOREFRONT_EXPRESS_COPY, type StorefrontExpressCopy } from './storefront-express-copy';
 
 const FIELD_LABEL_CLS = 'block text-xs font-medium text-slate-300';
 const FIELD_INPUT_CLS =
@@ -23,6 +24,7 @@ export interface StorefrontBuyBoxProps {
   selectedPackage: SimulatorPackage;
   selectedSlot: FlightSlot | null;
   manifest: MissionManifestCalculation;
+  expressCopy?: StorefrontExpressCopy;
   stepCopy: SchedulerStep1Copy;
   promoCopy: UpgradePromoCopy;
   onToggleAddon: (addonId: string) => void;
@@ -54,6 +56,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
     onSubmitBooking, accountNotice, subscriptionCheckout, extraFields, agreements, extraDiscountLines,
   } = props;
   const { t, language } = useLanguage();
+  const expressCopy = props.expressCopy ?? STOREFRONT_EXPRESS_COPY[language] ?? STOREFRONT_EXPRESS_COPY.en;
   const voucherCode = voucher?.voucherCode ?? '';
   const voucherDiscount = voucher?.voucherDiscount ?? 0;
   const isVerifyingVoucher = voucher?.isVerifyingVoucher ?? false;
@@ -95,7 +98,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400">
               <ShoppingCart className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Flight dispatch buy box</span>
+              <span>{expressCopy.buyBoxTitle}</span>
             </div>
             <div className="flex items-baseline gap-2 mt-1 font-mono tabular-nums">
               {manifest.upgradePromo?.isPromoActive && manifest.upgradePromo.savingsIls > 0 && (
@@ -105,15 +108,15 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
               )}
               <span className="text-3xl font-bold text-emerald-400 tabular-nums">{formatCurrency(totalIls)}</span>
             </div>
-            <div className="text-xs text-slate-400">Includes VAT • Certified Instructor Included</div>
+            <div className="text-xs text-slate-400">{expressCopy.vatAndInstructor}</div>
           </div>
 
           <div className="text-end bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
-            <div className="text-xs text-slate-400">Total flight</div>
-            <div className="text-lg font-bold font-mono tabular-nums text-sky-400">{totalDurationMinutes} min</div>
+            <div className="text-xs text-slate-400">{expressCopy.totalFlightLabel}</div>
+            <div className="text-lg font-bold font-mono tabular-nums text-sky-400">{expressCopy.minutesLong(totalDurationMinutes)}</div>
             {!manifest.upgradePromo?.isPromoActive && addonsDurationMinutes > 0 && (
               <div className="text-xs font-mono tabular-nums text-slate-400">
-                {baseDurationMinutes}m + {addonsDurationMinutes}m
+                {expressCopy.durationBreakdown(baseDurationMinutes, addonsDurationMinutes)}
               </div>
             )}
           </div>
@@ -124,19 +127,19 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
         {/* LIVE TELEMETRY & RUNWAY WINDOW */}
         <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2.5 text-xs font-mono">
           <div className="flex justify-between items-center">
-            <span className="text-slate-400">STATUS:</span>
+            <span className="text-slate-400">{expressCopy.statusLabel}</span>
             {selectedSlot?.available ? (
-              <span className="text-emerald-400 font-bold">● In Stock — Cockpit Ready</span>
+              <span className="text-emerald-400 font-bold">{expressCopy.statusReady}</span>
             ) : (
-              <span className="text-amber-400 font-bold">Select a Departure Slot</span>
+              <span className="text-amber-400 font-bold">{expressCopy.statusSelectSlot}</span>
             )}
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-slate-400">DATE:</span>
+            <span className="text-slate-400">{expressCopy.dateLabel}</span>
             <span className="text-white font-bold">{formatCalendarDate(selectedDate, language)}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-slate-400">RUNWAY WINDOW:</span>
+            <span className="text-slate-400">{expressCopy.runwayWindowLabel}</span>
             <span className="text-sky-400 font-bold" dir="ltr">
               {selectedSlot
                 ? `${selectedSlot.startTime} – ${effectiveEndTime || selectedSlot.endTime} IST`
@@ -148,8 +151,8 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
           {selectedSlot && (
             <div className="pt-2 border-t border-slate-800/80 space-y-1">
               <div className="flex justify-between text-xs text-slate-400 tabular-nums">
-                <span>Slot Time Used: {totalDurationMinutes}m</span>
-                <span>Max Window: {maxAvailableMinutes}m</span>
+                <span>{expressCopy.slotTimeUsed(totalDurationMinutes)}</span>
+                <span>{expressCopy.maxWindow(maxAvailableMinutes)}</span>
               </div>
               <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
                 <div
@@ -164,8 +167,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
         {/* INTERACTIVE ITEMIZED CART BREAKDOWN */}
         <div className="space-y-2 pt-1 border-t border-slate-800 text-xs">
           <div className="text-xs text-slate-400 font-medium">
-            Selected Flight Manifest ({1 + manifest.selectedAddonItems.length}{' '}
-            {manifest.selectedAddonItems.length === 0 ? 'item' : 'items'})
+            {expressCopy.selectedManifest(1 + manifest.selectedAddonItems.length)}
           </div>
 
           {/* Base Package Line */}
@@ -203,8 +205,8 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
                     {isBundled
                       ? stepCopy.includedInTier(bundledMinutes)
                       : item.durationMinutes > 0
-                        ? `+${item.durationMinutes} min flight time`
-                        : 'Session upgrade'}
+                        ? expressCopy.addonFlightTime(item.durationMinutes)
+                        : expressCopy.sessionUpgrade}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -223,7 +225,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
                   <button
                     type="button"
                     onClick={() => onToggleAddon(item.addon.id)}
-                    aria-label={`Remove ${item.addon.name}`}
+                    aria-label={expressCopy.removeAddonAria(item.addon.name)}
                     className="p-1 rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -248,7 +250,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
         {/* EXPRESS PILOT DETAILS FORM (INLINE IN BUY BOX) */}
         <fieldset className="space-y-3 pt-3 border-t border-slate-800">
           <legend className="text-xs text-amber-400 font-semibold mb-1">
-            4. Express Captain Manifest
+            {expressCopy.expressManifestLegend}
           </legend>
 
           <div className="space-y-1">
