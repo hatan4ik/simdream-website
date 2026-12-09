@@ -224,6 +224,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
                   )}
                   <button
                     type="button"
+                    data-remove-addon={item.addon.id}
                     onClick={() => onToggleAddon(item.addon.id)}
                     aria-label={expressCopy.removeAddonAria(item.addon.name)}
                     className="p-1 rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 transition-colors"

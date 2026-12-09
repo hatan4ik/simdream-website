@@ -92,10 +92,11 @@ export function useVoucherCheckout() {
   const [returnBanner, setReturnBanner] = useState<'processing' | 'cancelled' | null>(null);
 
   useEffect(() => {
-    setPersonalMessage((current) =>
-      current === '' || current === prevDefaultRef.current ? t.vouchers.defaultMessage : current
-    );
+    const previousDefault = prevDefaultRef.current;
     prevDefaultRef.current = t.vouchers.defaultMessage;
+    setPersonalMessage((current) =>
+      current === '' || current === previousDefault ? t.vouchers.defaultMessage : current
+    );
   }, [t.vouchers.defaultMessage]);
 
   useEffect(() => {
