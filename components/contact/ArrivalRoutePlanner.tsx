@@ -26,6 +26,7 @@ export function ArrivalRoutePlanner() {
     [selectedPresetId]
   );
 
+  const hasCustomOrigin = customOrigin.trim().length > 0;
   // Build dynamic Google Maps Directions URL with origin, destination Place ID, and travelmode
   const dynamicGoogleMapsDirectionsUrl = useMemo(() => {
     const params = new URLSearchParams({
@@ -35,14 +36,14 @@ export function ArrivalRoutePlanner() {
       travelmode: travelMode,
     });
 
-    if (customOrigin.trim()) {
+    if (hasCustomOrigin) {
       params.set('origin', customOrigin.trim());
     } else if (activePreset) {
       params.set('origin', activePreset.query);
     }
 
     return `https://www.google.com/maps/dir/?${params.toString()}`;
-  }, [customOrigin, activePreset, travelMode]);
+  }, [customOrigin, hasCustomOrigin, activePreset, travelMode]);
 
   const activeDistanceKm = activePreset.distanceKm;
   const activeEtaMinutes =
@@ -80,7 +81,7 @@ export function ArrivalRoutePlanner() {
           </span>
           <div className="flex flex-wrap gap-1.5">
             {ROUTE_ORIGIN_PRESETS.map((preset) => {
-              const isSelected = selectedPresetId === preset.id && !customOrigin;
+              const isSelected = selectedPresetId === preset.id && !hasCustomOrigin;
               return (
                 <button
                   key={preset.id}
@@ -165,17 +166,21 @@ export function ArrivalRoutePlanner() {
               {c.destinationLabel}{' '}
               <strong className="text-white">Gershon Shatz 36, Tel Aviv</strong>
             </span>
-            <div className="flex items-center gap-3 tabular-nums">
-              <span className="text-sky-400 font-bold">~{activeDistanceKm} km</span>
-              <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
-                ~{activeEtaMinutes} min
-              </span>
-            </div>
+            {!hasCustomOrigin && (
+              <div className="flex items-center gap-3 tabular-nums">
+                <span className="text-sky-400 font-bold">~{activeDistanceKm} km</span>
+                <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
+                  ~{activeEtaMinutes} min
+                </span>
+              </div>
+            )}
           </div>
 
-          <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-            {getPresetSteps(activePreset, language, travelMode)}
-          </p>
+          {!hasCustomOrigin && (
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              {getPresetSteps(activePreset, language, travelMode)}
+            </p>
+          )}
 
           <div className="pt-1 flex flex-wrap gap-2">
             <a

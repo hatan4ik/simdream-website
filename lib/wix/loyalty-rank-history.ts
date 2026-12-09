@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { SUBSCRIPTION_PASSES, type SubscriptionPass } from '@/lib/data/subscription-passes';
+import { cancelResponseBody } from '@/lib/http/timeouts';
 import {
   CREW_RANKS,
   CURRENCY_BONUS_DAYS,
@@ -141,12 +142,8 @@ export interface PlanPaymentBookingShape {
 /** Identifies bookings covered by a Wix Pricing Plan / Flight Track session unless wixPayDetails shows nonzero cash paid. */
 export function isBookingPaidWithPlan(booking: PlanPaymentBookingShape): boolean {
   const finalAmountRaw = booking.paymentDetails?.balance?.finalPrice?.amount;
-  const finalAmount =
-    finalAmountRaw !== undefined
-      ? typeof finalAmountRaw === 'number'
-        ? finalAmountRaw
-        : Number(String(finalAmountRaw).trim())
-      : NaN;
+  const trimmed = typeof finalAmountRaw === 'string' ? finalAmountRaw.trim() : '';
+  const finalAmount = typeof finalAmountRaw === 'number' ? finalAmountRaw : trimmed ? Number(trimmed) : NaN;
   const hasPositiveWixPay =
     Boolean(booking.paymentDetails?.wixPayDetails?.orderId?.trim()) &&
     ((parsePositiveIls(booking.paymentDetails?.wixPayDetails?.orderAmount) ?? 0) > 0 ||
@@ -231,6 +228,7 @@ async function fetchPricingPlanTracks24m(
     for (let page = 0; page < PRICING_PLANS_MAX_PAGES; page += 1) {
       const response = await getPricingPlansOrdersPage(page * PRICING_PLANS_PAGE_SIZE, trimmedMemberId);
       if (!response || !response.ok) {
+        if (response) await cancelResponseBody(response);
         if (strict) {
           throw new Error(
             !response

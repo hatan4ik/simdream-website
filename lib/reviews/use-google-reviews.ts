@@ -260,12 +260,3 @@ export function useGoogleReviewsFeed(): {
 
   return { snapshot, loadingMore, loadMore };
 }
-
-/**
- * Browser-facing Google review data in the page language. It starts from the current numbers, or
- * the labelled last-known rating, so the first paint already shows the grade and count. There are
- * no made-up review texts: `reviews` is empty unless Google supplied them.
- */
-export function useGoogleReviews(): LiveGoogleReviewsSnapshot {
-  return useGoogleReviewsFeed().snapshot;
-}

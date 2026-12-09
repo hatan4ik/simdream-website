@@ -3,8 +3,13 @@ import { SignJWT, exportSPKI, generateKeyPair } from 'jose';
 import {
   BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION,
   evaluateBirthdayCouponViolations,
+  evaluateBirthdayCouponViolationsWithBookings,
 } from '@/lib/wix/birthday-coupon-validation';
+import { issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
 import { verifiedWixEcomValidationRequest } from '@/lib/wix/birthday-pricing-provider-auth';
+import { WIX_BOOKINGS_APP_ID } from '@/lib/wix/cart-v2-shared';
+import { wixServiceIdFor } from '@/lib/wix/catalog';
+import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 
 const CLAIM_FIELD_ID = '11111111-2222-4333-8444-555555555555';
 const PROVIDER_APP_ID = '66666666-7777-4888-9999-aaaaaaaaaaaa';
@@ -45,7 +50,9 @@ function postValidation(body: string) {
 }
 
 afterEach(() => {
+  resetManagedWixAppAuthForTests();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -214,5 +221,98 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     const response = await POST(postValidation('eyJhbGciOiJSUzI1NiJ9.eyJ0ZXN0IjoxfQ.sig'));
     expect(response.status).toBe(503);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it('Round-16 #2: serves official /v1/get-violations SPI and blocks coupon stacking via booking-level additionalFields when lineItems omit options', async () => {
+    const { signRequest } = await setupSignedEnv();
+    vi.stubEnv('WIX_CLIENT_ID', 'managed-client-id');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'managed-client-secret');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'managed-instance-id');
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-violations/route');
+
+    const BOOKING_ID = '99999999-aaaa-4bbb-8ccc-111111111111';
+    const signedBirthdayToken = await issuePromotionClaim({
+      promoKind: 'birthday',
+      packageId: 'pkg-captain-60',
+      serviceId: wixServiceIdFor('pkg-captain-60')!,
+      flightDate: '2026-11-20',
+      birthdayMonth: 11,
+      birthdayDay: 20,
+      identityKeys: ['e:pilot@example.com'],
+      secret: CLAIM_SECRET,
+      now: new Date('2026-11-15T12:00:00Z'),
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) {
+          return new Response(JSON.stringify({ access_token: 'tok-val', expires_in: 3600 }), { status: 200 });
+        }
+        if (url.includes('/extended-bookings/query')) {
+          return new Response(
+            JSON.stringify({
+              extendedBookings: [
+                {
+                  booking: {
+                    id: BOOKING_ID,
+                    additionalFields: [{ id: CLAIM_FIELD_ID, value: signedBirthdayToken }],
+                  },
+                },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const jwt = await signRequest({
+      sourceInfo: { source: 'CHECKOUT' },
+      validationInfo: {
+        lineItems: [
+          {
+            id: 'li-1',
+            catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: BOOKING_ID },
+          },
+        ],
+        appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }],
+      },
+    });
+
+    const response = await POST(
+      new Request('https://simdream.co.il/api/wix/ecom-validations/v1/get-violations', {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain' },
+        body: jwt,
+      })
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      violations: [
+        {
+          severity: 'ERROR',
+          target: { other: { name: 'OTHER_DEFAULT' } },
+          description: BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION,
+        },
+      ],
+    });
+
+    // Fail-safe when Bookings Reader upstream fails -> returns zero violations without crashing checkout
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('bookings reader down')));
+    resetManagedWixAppAuthForTests();
+    const failSafe = await evaluateBirthdayCouponViolationsWithBookings(
+      {
+        validationInfo: {
+          lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: BOOKING_ID } }],
+          appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }],
+        },
+      },
+      { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+    );
+    expect(failSafe).toEqual({ violations: [] });
+    expect(warnSpy).toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, LogIn, LogOut, ShieldCheck, UserRound } from 'lucide-react';
 import type { Language } from '@/lib/i18n/translations';
@@ -152,57 +152,74 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
   const { user, isLoading: authLoading, logout, startWixMemberSignIn } = useAuth();
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [orders, setOrders] = useState<SubscriptionOrder[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const [hasLoadError, setHasLoadError] = useState(false);
+  const [hasSignInError, setHasSignInError] = useState(false);
   const wixMemberEnabled = isWixBrowserClientConfigured();
   const signedIn = wixMemberEnabled && Boolean(user);
   const loading = authLoading || loadingOrders;
-
-  const loadOrders = useCallback(async () => {
-    if (!signedIn) {
-      setOrders([]);
-      return;
-    }
-    setLoadingOrders(true);
-    setError(null);
-    try {
-      const { getWixMemberClient, clearIfWixSessionRejected } = await import('@/lib/wix/member-client');
-      const client = getWixMemberClient();
-      try {
-        const ordersResult = await client.orders.memberListOrders({ limit: 50 });
-        setOrders(
-          (ordersResult.orders ?? [])
-            .filter((order) => isActiveOrder(order.status ?? ''))
-            .map((order) => ({
-              id: order._id ?? order.planId ?? order.planName ?? 'subscription',
-              name: order.planName ?? 'SimDream subscription',
-              bookingPackageId: order.planId
-                ? wixSubscriptionBookingPackageForPlan(order.planId, order.planName ?? undefined)
-                : null,
-            }))
-        );
-      } catch (err: unknown) {
-        clearIfWixSessionRejected(err);
-        setOrders([]);
-        setError(copy.loadFailed);
-      }
-    } catch {
-      setOrders([]);
-      setError(copy.loadFailed);
-    } finally {
-      setLoadingOrders(false);
-    }
-  }, [signedIn, copy.loadFailed]);
+  const errorMessage = hasSignInError ? copy.signInFailed : hasLoadError ? copy.loadFailed : null;
 
   useEffect(() => {
-    void loadOrders();
-  }, [loadOrders]);
+    let active = true;
+
+    if (!signedIn) {
+      setOrders([]);
+      setHasLoadError(false);
+      setLoadingOrders(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setLoadingOrders(true);
+    setHasLoadError(false);
+
+    void (async () => {
+      try {
+        const { getWixMemberClient, clearIfWixSessionRejected } = await import('@/lib/wix/member-client');
+        if (!active) return;
+        const client = getWixMemberClient();
+        try {
+          const ordersResult = await client.orders.memberListOrders({ limit: 50 });
+          if (!active) return;
+          setOrders(
+            (ordersResult.orders ?? [])
+              .filter((order) => isActiveOrder(order.status ?? ''))
+              .map((order) => ({
+                id: order._id ?? order.planId ?? order.planName ?? 'subscription',
+                name: order.planName ?? 'SimDream subscription',
+                bookingPackageId: order.planId
+                  ? wixSubscriptionBookingPackageForPlan(order.planId, order.planName ?? undefined)
+                  : null,
+              }))
+          );
+        } catch (err: unknown) {
+          clearIfWixSessionRejected(err);
+          if (!active) return;
+          setOrders([]);
+          setHasLoadError(true);
+        }
+      } catch {
+        if (!active) return;
+        setOrders([]);
+        setHasLoadError(true);
+      } finally {
+        if (active) setLoadingOrders(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [signedIn]);
 
   const signIn = async () => {
-    setError(null);
+    setHasSignInError(false);
+    setHasLoadError(false);
     try {
       await startWixMemberSignIn(`${window.location.pathname}${window.location.search}${window.location.hash}`);
     } catch {
-      setError(copy.signInFailed);
+      setHasSignInError(true);
     }
   };
 
@@ -239,7 +256,7 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
         )}
       </div>
 
-      {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
+      {errorMessage && <p className="mt-4 text-sm text-red-300">{errorMessage}</p>}
 
       {loading ? (
         <p className="mt-5 text-sm text-slate-400">{copy.loading}</p>
@@ -269,7 +286,7 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
                 </li>
               ))}
             </ul>
-          ) : error ? null : (
+          ) : errorMessage ? null : (
             <p className="text-sm text-slate-400">{copy.noActive}</p>
           )}
         </div>

@@ -12,6 +12,7 @@ import {
   type ConsentCategory,
 } from '@/lib/consent';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { CONSENT_COPY } from './consent-copy';
 import { CONSENT_LINK_LABEL } from './link-label';
 
@@ -26,6 +27,7 @@ import { CONSENT_LINK_LABEL } from './link-label';
  */
 export function ConsentBanner({ inUse }: { /** Test seam; defaults to the categories the site uses. */ inUse?: readonly ConsentCategory[] }) {
   const { language } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const copy = CONSENT_COPY[language] || CONSENT_COPY.en;
   const settingsLabel = CONSENT_LINK_LABEL[language] || CONSENT_LINK_LABEL.en;
   const mode = consentMode(inUse);
@@ -101,7 +103,7 @@ export function ConsentBanner({ inUse }: { /** Test seam; defaults to the catego
               </Button>
             </>
           )}
-          <Link href="/privacy-policy" className={`${textLink} inline-flex min-h-11 items-center px-2 text-sm`}>
+          <Link href={localHref('/privacy-policy')} className={`${textLink} inline-flex min-h-11 items-center px-2 text-sm`}>
             {copy.privacyPolicy}
           </Link>
         </div>

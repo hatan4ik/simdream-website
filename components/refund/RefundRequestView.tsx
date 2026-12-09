@@ -1,15 +1,13 @@
 'use client';
 
 import React, { useEffect, useId, useRef } from 'react';
-import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import { AlertCircle, Info } from 'lucide-react';
 import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { fillCopy } from '@/lib/refund/copy/fill-copy';
 import { HE as REFUND_COPY_HE } from '@/lib/refund/copy/he';
 import { loadRefundCopy } from '@/lib/refund/copy/loader';
 import type { RefundCopy } from '@/lib/refund/copy/refund-copy-types';
-import { formatSessionDate } from '@/lib/refund/refund-format';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ExpectationPanel } from './ExpectationPanel';
@@ -49,7 +47,7 @@ export function RefundRequestView({
   const formRef = useRef<HTMLFormElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
-  const { step, errors, banner, verification, submit } = form;
+  const { step, errors, banner, submit } = form;
   const hasErrors = Object.values(errors).some(Boolean);
 
   // A new step starts at its heading, so keyboard and screen-reader users land at the top of it.
@@ -95,7 +93,6 @@ export function RefundRequestView({
   const titles = [copy.order.title, copy.reason.title, copy.review.title];
   const intros = [copy.order.intro, copy.reason.intro, copy.review.intro];
   const sending = submit.phase === 'sending';
-  const checking = verification.state === 'checking';
   const bannerText = banner ? copy.errors[banner] : null;
 
   return (
@@ -108,7 +105,7 @@ export function RefundRequestView({
       onSubmit={(event) => {
         event.preventDefault();
         if (step === 3) void form.send();
-        else void form.goNext();
+        else form.goNext();
       }}
       className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
     >
@@ -129,37 +126,12 @@ export function RefundRequestView({
           </p>
         )}
 
-        {step > 1 && verification.state !== 'idle' && verification.state !== 'checking' && (
-          <div role="status" data-refund-verification={verification.state} className={verification.state === 'verified' ? 'flex items-start gap-3 rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4' : 'flex items-start gap-3 rounded-xl border border-sky-500/40 bg-sky-950/20 p-4'}>
-            {verification.state === 'verified' ? (
-              <CheckCircle2 aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
-            ) : (
-              <Info aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-sky-400" />
-            )}
+        {step > 1 && (
+          <div role="status" data-refund-verification="unverified" className="flex items-start gap-3 rounded-xl border border-sky-500/40 bg-sky-950/20 p-4">
+            <Info aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-sky-400" />
             <div className="space-y-1 text-sm">
-              {verification.state === 'verified' ? (
-                <>
-                  <p className="font-semibold text-white">{copy.verification.verifiedTitle}</p>
-                  <p className="text-slate-300">
-                    {fillCopy(copy.verification.verifiedBody, {
-                      details: [
-                        verification.order.packageTitle ?? (verification.order.productKind === 'voucher' ? copy.verification.voucherFallback : ''),
-                        verification.order.sessionDate ? formatSessionDate(language, verification.order.sessionDate) : '',
-                        verification.order.sessionTime ?? '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · '),
-                    })}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="font-semibold text-white">{copy.verification.unverifiedTitle}</p>
-                  <p className="text-slate-300">
-                    {verification.state === 'unavailable' ? copy.verification.unavailableBody : copy.verification.unverifiedBody}
-                  </p>
-                </>
-              )}
+              <p className="font-semibold text-white">{copy.verification.unverifiedTitle}</p>
+              <p className="text-slate-300">{copy.verification.unverifiedBody}</p>
             </div>
           </div>
         )}
@@ -170,14 +142,14 @@ export function RefundRequestView({
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-6">
           {step > 1 ? (
-            <Button type="button" variant="secondary" onClick={form.goBack} disabled={sending || checking}>
+            <Button type="button" variant="secondary" onClick={form.goBack} disabled={sending}>
               {copy.actions.back}
             </Button>
           ) : (
             <span />
           )}
-          <Button type="submit" variant="primary" size="lg" isLoading={sending || checking}>
-            {sending ? copy.actions.sending : checking ? copy.actions.checking : step === 3 ? copy.actions.send : copy.actions.continue}
+          <Button type="submit" variant="primary" size="lg" isLoading={sending}>
+            {sending ? copy.actions.sending : step === 3 ? copy.actions.send : copy.actions.continue}
           </Button>
         </div>
       </div>

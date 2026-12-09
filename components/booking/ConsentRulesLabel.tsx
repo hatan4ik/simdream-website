@@ -1,6 +1,7 @@
 'use client';
 
 import { CONSENT_LINKS, splitConsentLabel, type ConsentCopy } from '@/lib/legal';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 
 interface ConsentRulesLabelProps {
   copy: ConsentCopy['rules'];
@@ -13,6 +14,7 @@ interface ConsentRulesLabelProps {
  * opens in a new tab, so the booking draft stays in this tab, and says so to screen readers.
  */
 export function ConsentRulesLabel({ copy, newTabHint }: ConsentRulesLabelProps) {
+  const localHref = useLocalizedInternalHref();
   return (
     <>
       {splitConsentLabel(copy).map((part, index) =>
@@ -21,7 +23,7 @@ export function ConsentRulesLabel({ copy, newTabHint }: ConsentRulesLabelProps) 
         ) : (
           <a
             key={index}
-            href={CONSENT_LINKS[part.key]}
+            href={localHref(CONSENT_LINKS[part.key])}
             target="_blank"
             rel="noopener noreferrer"
             data-consent-link={part.key}

@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { FACILITY_INFO } from '@/lib/config/facility-info';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { REVIEW_LANGUAGES, type ReviewLanguage } from './review-language';
 import { reviewLanguageFromGoogle, ReviewTranslationError, translateTexts } from './review-translation';
 
@@ -251,7 +251,10 @@ async function readPlaceDetails(fetchImpl: FetchLike, url: string): Promise<NonN
     // Never propagate raw fetch errors: some runtimes include the full request URL with `?key=...`.
     throw new GoogleReviewsSourceError('Google Places request failed.');
   }
-  if (!response.ok) throw new GoogleReviewsSourceError(`Google Places returned ${response.status}.`);
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    throw new GoogleReviewsSourceError(`Google Places returned ${response.status}.`);
+  }
   let payload: LegacyPlaceDetailsResponse;
   try {
     payload = (await response.json()) as LegacyPlaceDetailsResponse;

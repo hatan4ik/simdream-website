@@ -5,10 +5,13 @@ import Link from 'next/link';
 import { ArrowRight, Check, ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { formatCrewDate } from '@/components/crew-club/format-crew-date';
 import { verifyVoucherOrWixCode, type VerifiedVoucherOrCodeResult } from '@/lib/wix/verify-voucher-or-code';
 
 export function VoucherBalanceCheckDrawer() {
-  const { t, isRTL } = useLanguage();
+  const { t, language, isRTL } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
   const [lookupCode, setLookupCode] = useState('');
   const [isCheckingBalance, setIsCheckingBalance] = useState(false);
@@ -141,11 +144,11 @@ export function VoucherBalanceCheckDrawer() {
                         </strong>
                       </span>
                     )}
-                    {verifiedVoucher.expiryDate && (
+                    {verifiedVoucher.expiryDate && formatCrewDate(verifiedVoucher.expiryDate, language) && (
                       <span>
                         {t.vouchers.balanceExpires}:{' '}
-                        <strong className="text-slate-200 font-mono tabular-nums" dir="ltr">
-                          {new Date(verifiedVoucher.expiryDate).toLocaleDateString('en-CA')}
+                        <strong className="text-slate-200 font-mono tabular-nums">
+                          {formatCrewDate(verifiedVoucher.expiryDate, language)}
                         </strong>
                       </span>
                     )}
@@ -164,7 +167,7 @@ export function VoucherBalanceCheckDrawer() {
                   </div>
                 </div>
                 <Link
-                  href="/book"
+                  href={localHref('/book')}
                   className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-colors shrink-0"
                 >
                   <span>{t.vouchers.balanceBookNow}</span>

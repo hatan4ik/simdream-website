@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { UPSTREAM_READ_TIMEOUT_MS } from './http/timeouts';
+import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from './http/timeouts';
 
 const SENDGRID_SEND_URL = 'https://api.sendgrid.com/v3/mail/send';
 
@@ -62,6 +62,8 @@ export async function sendSendgridMail(message: SendgridMailMessage): Promise<vo
   });
 
   if (!response.ok) {
+    await cancelResponseBody(response);
     throw new Error(`SendGrid API responded with HTTP ${response.status}.`);
   }
+  await cancelResponseBody(response);
 }

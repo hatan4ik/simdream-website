@@ -14,7 +14,7 @@ export interface WixOrderWebhookLineItem {
   serviceId?: string;
   packageId?: string;
   quantity: number;
-  priceIls: number;
+  priceIls?: number;
   claimToken?: string;
 }
 
@@ -184,9 +184,12 @@ export async function verifyWixLoyaltyWebhookEvent(
       const packageId = serviceId ? (packageIdForWixService(serviceId) ?? undefined) : undefined;
       const rawQty = Number(rawItem.quantity ?? 1);
       const quantity = Number.isFinite(rawQty) && rawQty > 0 ? Math.max(1, Math.round(rawQty)) : 1;
-      const priceIls = parseAmount(rawItem.totalPriceAfterTax) || parseAmount(rawItem.lineItemPrice) || parseAmount(rawItem.price);
+      const priceIls =
+        parseNonNegativeAmountOrNull(rawItem.totalPriceAfterTax) ??
+        parseNonNegativeAmountOrNull(rawItem.lineItemPrice) ??
+        parseNonNegativeAmountOrNull(rawItem.price);
       const claimToken = extractLineItemClaimToken(rawItem, claimFieldId);
-      lineItems.push({ ...(serviceId ? { serviceId } : {}), ...(packageId ? { packageId } : {}), quantity, priceIls, ...(claimToken ? { claimToken } : {}) });
+      lineItems.push({ ...(serviceId ? { serviceId } : {}), ...(packageId ? { packageId } : {}), quantity, ...(priceIls !== null ? { priceIls } : {}), ...(claimToken ? { claimToken } : {}) });
     }
 
     return {

@@ -1,6 +1,6 @@
 /**
  * Public, client-safe entry of the refund module (`/refund`, `POST /api/refund-requests`):
- * the rules as pure functions, field validation, the reference format and the six-language copy.
+ * the rules as pure functions, field validation, the reference format and copy helpers.
  * No I/O and no server-only code. Storage, email, the service, the request guards and the zod
  * request schemas live behind `@/lib/refund/server`.
  */
@@ -48,4 +48,5 @@ export {
 } from './refund-types';
 export { describeEvaluation, type PanelTone, type PanelView } from './refund-presenter';
 export { formatInstantInIsrael, formatSessionDate } from './refund-format';
-export { REFUND_COPY, fillCopy, refundCopyFor, type RefundCopy, type RefundEmailCopy } from './copy';
+export { fillCopy } from './copy/fill-copy';
+export type { RefundCopy } from './copy/refund-copy-types';

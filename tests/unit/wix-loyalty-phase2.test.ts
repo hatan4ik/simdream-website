@@ -5,10 +5,9 @@ import { MemberLedgerList, stripInternalLedgerTags } from '@/components/crew-clu
 import type { Language } from '@/lib/i18n/translations';
 import { clearWixLoyaltyClaimCache, requestWixLoyaltyPricingClaim } from '@/lib/booking/client/wix-loyalty-claim';
 import { resolveReferralClaim409Message } from '@/components/crew-club/WingmanFriendClaimCard';
-import {
-  CREW_CLUB_PHASE2_COPY,
-  getCrewClubPhase2Copy,
-} from '@/lib/loyalty/phase2-copy';
+import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
+import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
+import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import {
   WELCOME_JUMPSEAT_MIN_ORDER_ILS,
   WINGMAN_ANNUAL_CAP,
@@ -1367,6 +1366,106 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
       })
     ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
   });
+
+  it('Round-16 #6: returning pilot with >10 confirmed bookings (hasNext: true) gets 409 existing-customer with limit=1', async () => {
+    stubManagedAppEnv();
+    const referralCode = await issueWingmanReferralCode({
+      contactId: 'contact-ref-many',
+      memberId: 'mem-ref-many',
+      secret: REFERRAL_SECRET,
+    });
+    const capturedLimits: number[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-many-bk', expires_in: 3600 });
+        if (url.endsWith('/contacts/v4/contacts/contact-ref-many')) {
+          return jsonResponse({ contact: { primaryInfo: { email: 'referrer@example.com', phone: '+972501111111' } } });
+        }
+        if (url.includes('/extended-bookings/query')) {
+          const body = JSON.parse(String(init?.body)) as { query: { cursorPaging?: { limit?: number } } };
+          if (body.query.cursorPaging?.limit !== undefined) capturedLimits.push(body.query.cursorPaging.limit);
+          return jsonResponse({
+            extendedBookings: [{ booking: { id: 'bk-returning-1', status: 'CONFIRMED' } }],
+            pagingMetadata: { hasNext: true, cursors: { next: 'cursor-more-than-10' } },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    await expect(
+      claimWingmanFriendCoupon({
+        referralCode,
+        friendEmail: 'returning.pilot@example.com',
+        friendPhone: '052-555-6666',
+        secret: REFERRAL_SECRET,
+        now: NOW,
+      })
+    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    expect(capturedLimits.every((limit) => limit === 1)).toBe(true);
+  });
+
+  it('Round-16 #5/M2 & #14: quantizes wingmanReadCache keys to UTC midnight and uses 180d orders lookback vs Jan 1 gift cards lookback in November', async () => {
+    stubManagedAppEnv();
+    resetWingmanReferralReadCacheForTests();
+    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
+
+    let giftCardQueries = 0;
+    let orderSearches = 0;
+    const capturedGiftCardSince: string[] = [];
+    const capturedOrderSince: string[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cache-q', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-c', points: { balance: 100, earned: 100 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({
+            loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-01-10T10:00:00Z' }],
+          });
+        }
+        if (url.endsWith('/referral-customers/v1/referring-customers')) return jsonResponse({}, 404);
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          giftCardQueries += 1;
+          const body = JSON.parse(String(init?.body)) as { query: { filter: { createdDate: { $gte: string } } } };
+          capturedGiftCardSince.push(body.query.filter.createdDate.$gte);
+          return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
+        }
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          orderSearches += 1;
+          const body = JSON.parse(String(init?.body)) as { search: { filter?: { createdDate?: { $gte?: string } } } };
+          if (body.search.filter?.createdDate?.$gte) capturedOrderSince.push(body.search.filter.createdDate.$gte);
+          return jsonResponse({
+            orders: [{ id: 'ord-strip', paymentStatus: 'PAID', extraHugeBlob: { nested: 'should-be-stripped' } }],
+            metadata: { hasNext: false },
+          });
+        }
+        return jsonResponse({ extendedBookings: [], orders: [] });
+      })
+    );
+
+    // Two timestamps 500ms apart on Jan 15 hit the same UTC-midnight cache key
+    await getMemberWingmanReferralStatus({ memberId: 'm1', contactId: 'contact-c', now: new Date('2026-01-15T10:00:00.100Z') });
+    await getMemberWingmanReferralStatus({ memberId: 'm1', contactId: 'contact-c', now: new Date('2026-01-15T10:00:00.600Z') });
+    expect(giftCardQueries).toBe(1);
+    expect(orderSearches).toBe(1);
+    expect(capturedGiftCardSince[0]).toBe('2025-07-19T00:00:00.000Z');
+    expect(capturedOrderSince[0]).toBe('2025-07-19T00:00:00.000Z');
+
+    // In November: gift cards lookback is Jan 1 (annual cap), while orders lookback stays rolling 180d UTC midnight
+    await getMemberWingmanReferralStatus({ memberId: 'm1', contactId: 'contact-c', now: new Date('2026-11-15T12:34:56.789Z') });
+    expect(capturedGiftCardSince[1]).toBe('2026-01-01T00:00:00.000Z');
+    expect(capturedOrderSince[1]).toBe('2026-05-19T00:00:00.000Z');
+
+    // Also verify unreferenced eCom fields are stripped from WixReferralOrder (no .loose())
+    const parsedOrders = await searchPaidWixOrders((s, m) => new WingmanReferralError('upstream', s, m), 1);
+    expect(parsedOrders[0]).not.toHaveProperty('extraHugeBlob');
+  });
 });
 
 describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
@@ -2024,7 +2123,7 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
     expect(jan1Res.issuedCount).toBe(1);
     expect(jan1Res.issued[0]?.orderId).toBe('ord-dec-new');
     expect(mintedIds).toEqual(['referral-gc:ord-dec-new']);
-    const expectedLookbackIso = new Date(jan1Now.getTime() - 180 * 24 * 60 * 60 * 1000).toISOString();
+    const expectedLookbackIso = `${new Date(jan1Now.getTime() - 180 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}T00:00:00.000Z`;
     expect(capturedGcFilter).toEqual({ createdDate: { $gte: expectedLookbackIso } });
     expect(capturedOrdersFilter).toEqual({ paymentStatus: { $eq: 'PAID' }, createdDate: { $gte: expectedLookbackIso } });
 
@@ -2347,7 +2446,7 @@ describe('components/crew-club/MemberLedgerList & stripInternalLedgerTags', () =
       React.createElement(MemberLedgerList, { transactions: [], language: 'en' })
     );
     expect(emptyHtml).toContain('data-crew-club-ledger-empty');
-    expect(emptyHtml).toContain(CREW_CLUB_PHASE2_COPY.en.ledger.empty);
+    expect(emptyHtml).toContain(CREW_CLUB_PHASE2_COPY_EN.ledger.empty);
 
     const transactions = [
       {
@@ -2390,7 +2489,7 @@ describe('components/crew-club/MemberLedgerList & stripInternalLedgerTags', () =
     expect(html).not.toContain('[hold-release:');
     expect(plainText).toContain('Captain 60m flight');
     expect(plainText).toContain('Crew Club checkout hold');
-    expect(plainText).toContain(CREW_CLUB_PHASE2_COPY.he.ledger.typeAdjust);
+    expect(plainText).toContain(CREW_CLUB_PHASE2_COPY_HE.ledger.typeAdjust);
     expect(plainText).toContain('+120 נק׳');
     expect(plainText).toContain('-60 נק׳');
     // Capped at MAX_VISIBLE_TRANSACTIONS (8)
@@ -2835,13 +2934,12 @@ describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, c
 describe('lib/loyalty/phase2-copy (all 7 locales & fallback)', () => {
   const LOCALES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 
-  it('ships complete, non-empty strings for all 7 locales and falls back to en', () => {
-    const enKeys = collectStrings(CREW_CLUB_PHASE2_COPY.en).map(([path]) => path);
+  it('ships complete, non-empty strings for all 7 locales and falls back to en', async () => {
+    const enKeys = collectStrings(CREW_CLUB_PHASE2_COPY_EN).map(([path]) => path);
     expect(enKeys.length).toBeGreaterThan(20);
 
     for (const locale of LOCALES) {
-      const copy = getCrewClubPhase2Copy(locale);
-      expect(copy).toBe(CREW_CLUB_PHASE2_COPY[locale]);
+      const copy = await loadCrewClubPhase2Copy(locale);
       const entries = collectStrings(copy);
       expect(entries.map(([path]) => path)).toEqual(enKeys);
       for (const [path, text] of entries) {
@@ -2856,12 +2954,12 @@ describe('lib/loyalty/phase2-copy (all 7 locales & fallback)', () => {
       expect(copy.ledger.typeAdjust.trim().length, `${locale} ledger.typeAdjust`).toBeGreaterThan(0);
     }
 
-    expect(getCrewClubPhase2Copy('xx' as Language)).toBe(CREW_CLUB_PHASE2_COPY.en);
+    expect(await loadCrewClubPhase2Copy('xx' as Language)).toBe(CREW_CLUB_PHASE2_COPY_EN);
   });
 
-  it('maps Wingman 409 error codes to distinct localized messages with a safe fallback', () => {
+  it('maps Wingman 409 error codes to distinct localized messages with a safe fallback', async () => {
     for (const locale of LOCALES) {
-      const claim = getCrewClubPhase2Copy(locale).referralClaim;
+      const claim = (await loadCrewClubPhase2Copy(locale)).referralClaim;
       expect(resolveReferralClaim409Message('self-referral', claim)).toBe(claim.errorSelfReferral);
       expect(resolveReferralClaim409Message('existing-customer', claim)).toBe(claim.errorExistingCustomer);
       expect(resolveReferralClaim409Message('annual-cap', claim)).toBe(claim.errorAnnualCap);

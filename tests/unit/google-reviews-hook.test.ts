@@ -148,6 +148,30 @@ describe('Google reviews browser data', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
+  it('preserves hasMore and nextPage when a pagination response returns overallRating=0', async () => {
+    const page1 = feed({
+      reviews: [REVIEW],
+      hasMore: true,
+      nextPage: 2,
+    });
+    const unavailablePage2 = {
+      overallRating: 0,
+      totalReviewsCount: 250,
+      directReviewsUrl: 'https://google.test/reviews',
+      reviews: [],
+      hasMore: false,
+      nextPage: null,
+    };
+    const fetchSpy = vi.fn().mockResolvedValueOnce(respond(page1)).mockResolvedValueOnce(respond(unavailablePage2));
+    const { loadGoogleReviews, loadNextGoogleReviewsPage } = await loadHook(fetchSpy);
+
+    await loadGoogleReviews(false, 'en');
+    const afterEmpty = await loadNextGoogleReviewsPage('en');
+    expect(afterEmpty?.hasMore).toBe(true);
+    expect(afterEmpty?.nextPage).toBe(2);
+    expect(afterEmpty?.reviews.map((r) => r.id)).toEqual(['r1']);
+  });
+
   it('LiveMetarBar renders Western Latin digits (never Arabic-Indic ٠-٩) for Arabic review counts', async () => {
     vi.resetModules();
     vi.doMock('next/navigation', () => ({

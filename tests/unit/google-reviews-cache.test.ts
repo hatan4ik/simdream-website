@@ -970,4 +970,141 @@ describe('Google Business Profile paginated reviews', () => {
       vi.useRealTimers();
     }
   });
+
+  it('caps translatedPages per GBP window at MAX_TRANSLATED_GBP_PAGES (28) with LRU eviction and hit promotion', async () => {
+    vi.useFakeTimers({ now: new Date('2026-11-10T09:00:00Z') });
+    try {
+      stubGbpEnv();
+      const pages = Array.from({ length: 5 }, (_, idx) => ({
+        averageRating: 5,
+        totalReviewCount: 455,
+        ...(idx < 4 ? { nextPageToken: `page-${idx + 1}` } : {}),
+        reviews: [
+          {
+            reviewId: `r-lru-${idx + 1}`,
+            reviewer: { displayName: `Pilot ${idx + 1}` },
+            starRating: 'FIVE',
+            comment: `טיסה מדהימה ${idx + 1}`,
+            updateTime: `2026-11-0${9 - idx}T10:00:00Z`,
+          },
+        ],
+      }));
+      const baseFetch = gbpFetch(pages);
+      const translatedCalls: string[] = [];
+      const fetchSpy = vi.fn().mockImplementation((input: string | URL, init?: RequestInit) => {
+        const url = new URL(String(input));
+        if (url.hostname === 'translation.googleapis.com') {
+          const body = JSON.parse(String(init?.body)) as { target: string; q: string[] };
+          translatedCalls.push(`${body.target}:${body.q[0]}`);
+        }
+        return baseFetch(input, init);
+      });
+      vi.stubGlobal('fetch', fetchSpy);
+      vi.resetModules();
+      const {
+        getCachedGoogleReviews,
+        MAX_TRANSLATED_GBP_PAGES,
+        resetGoogleReviewsCacheForTests,
+      } = await import('@/lib/reviews/google-reviews-cache');
+      resetGoogleReviewsCacheForTests();
+      expect(MAX_TRANSLATED_GBP_PAGES).toBe(28);
+
+      const langs = ['en', 'ru', 'fr', 'ar', 'es', 'de'] as const;
+      // Fill 28 distinct (language:page) entries: 4 pages × 6 foreign languages = 24, plus 4 on page 5 = 28.
+      for (let page = 1; page <= 4; page += 1) {
+        for (const lang of langs) {
+          await getCachedGoogleReviews(lang, page);
+        }
+      }
+      // Touch `en:1` (the oldest entry) so LRU promotes it above `ru:1`.
+      const callsBeforePromote = translatedCalls.length;
+      await getCachedGoogleReviews('en', 1);
+      expect(translatedCalls.length).toBe(callsBeforePromote);
+
+      // Add 5 more entries on page 5 (24 + 5 = 29 > 28): evicts `ru:1` (now oldest), NOT `en:1`.
+      for (const lang of ['en', 'ru', 'fr', 'ar', 'es'] as const) {
+        await getCachedGoogleReviews(lang, 5);
+      }
+      const callsAfterEviction = translatedCalls.length;
+
+      // `en:1` was promoted so it is still cached (0 extra translation calls).
+      await getCachedGoogleReviews('en', 1);
+      expect(translatedCalls.length).toBe(callsAfterEviction);
+
+      // `ru:1` was evicted so requesting it re-translates once.
+      await getCachedGoogleReviews('ru', 1);
+      expect(translatedCalls.length).toBe(callsAfterEviction + 1);
+      expect(translatedCalls[translatedCalls.length - 1]).toBe('ru:טיסה מדהימה 1');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps advancing page=2 seamlessly across a 06:00/17:00 Israel window rollover and returns overallRating=0 on unavailable pages', async () => {
+    // 14:55 UTC = 16:55 Israel time (UTC+2 in November), 5 minutes before the 17:00 rollover.
+    vi.useFakeTimers({ now: new Date('2026-11-10T14:55:00Z') });
+    try {
+      stubGbpEnv();
+      const fetchSpy = gbpFetch([
+        {
+          averageRating: 5,
+          totalReviewCount: 455,
+          nextPageToken: 'page-1',
+          reviews: [
+            {
+              reviewId: 'r-before-rollover',
+              reviewer: { displayName: 'Yael' },
+              starRating: 'FIVE',
+              comment: 'First page before rollover.',
+              updateTime: '2026-11-10T10:00:00Z',
+            },
+          ],
+        },
+        {
+          averageRating: 5,
+          totalReviewCount: 455,
+          reviews: [
+            {
+              reviewId: 'r-after-rollover-p2',
+              reviewer: { displayName: 'Noam' },
+              starRating: 'FIVE',
+              comment: 'Second page fetched after 17:00 rollover.',
+              updateTime: '2026-11-09T10:00:00Z',
+            },
+          ],
+        },
+      ]);
+      vi.stubGlobal('fetch', fetchSpy);
+      vi.resetModules();
+      const { getCachedGoogleReviews, resetGoogleReviewsCacheForTests } = await import('@/lib/reviews/google-reviews-cache');
+      resetGoogleReviewsCacheForTests();
+
+      const page1 = await getCachedGoogleReviews('en', 1);
+      expect(page1.reviews.map((r) => r.id)).toEqual(['gbp-r-before-rollover']);
+      expect(page1.hasMore).toBe(true);
+      expect(page1.nextPage).toBe(2);
+
+      // Cross 17:00 Israel time into the next window (15:05 UTC = 17:05 IST).
+      vi.setSystemTime(new Date('2026-11-10T15:05:00Z'));
+
+      // Load More (page=2) continues seamlessly on the active cursor instead of dead-ending.
+      const page2 = await getCachedGoogleReviews('en', 2);
+      expect(page2.overallRating).toBe(5);
+      expect(page2.reviews.map((r) => r.id)).toEqual(['gbp-r-after-rollover-p2']);
+      expect(page2.hasMore).toBe(false);
+      expect(page2.nextPage).toBeNull();
+
+      // Requesting a non-existent page returns overallRating=0 so the client hook never clobbers pagination state.
+      const missingPage = await getCachedGoogleReviews('en', 5);
+      expect(missingPage.reviews).toEqual([]);
+      expect(missingPage.overallRating).toBe(0);
+
+      // A fresh page=1 request opens the new 17:00 Israel window.
+      const freshPage1 = await getCachedGoogleReviews('en', 1);
+      expect(freshPage1.source).toContain('2026-11-10T17 Israel window');
+      expect(freshPage1.reviews.map((r) => r.id)).toEqual(['gbp-r-before-rollover']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

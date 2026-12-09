@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { REFUND_COPY, describeEvaluation, evaluateRefundEligibility, fillCopy, formatInstantInIsrael, formatSessionDate } from '@/lib/refund';
-import { REFUND_EMAIL_COPY } from '@/lib/refund/copy/email';
+import { describeEvaluation, evaluateRefundEligibility, fillCopy, formatInstantInIsrael, formatSessionDate } from '@/lib/refund';
+import { REFUND_COPY } from '@/lib/refund/copy';
 import type { Language } from '@/lib/i18n/translations';
 
 const CODES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
@@ -17,13 +17,12 @@ function leaves(value: unknown, path = ''): Array<[string, string]> {
   return [];
 }
 
-const english = new Map([...leaves(REFUND_COPY.en), ...leaves(REFUND_EMAIL_COPY.en, 'email')]);
-const copyOf = (code: Language) => [...leaves(REFUND_COPY[code]), ...leaves(REFUND_EMAIL_COPY[code], 'email')];
+const english = new Map(leaves(REFUND_COPY.en));
+const copyOf = (code: Language) => leaves(REFUND_COPY[code]);
 
 describe('refund copy in six languages', () => {
   it('has the six languages, each with exactly the English key tree', () => {
     expect(Object.keys(REFUND_COPY).sort()).toEqual([...CODES].sort());
-    expect(Object.keys(REFUND_EMAIL_COPY).sort()).toEqual([...CODES].sort());
     for (const code of CODES) expect(copyOf(code).map(([path]) => path)).toEqual([...english.keys()]);
   });
 

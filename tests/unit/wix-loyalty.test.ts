@@ -7,7 +7,8 @@ import {
 } from '@/lib/booking/client/wix-loyalty-claim';
 import { WixBirthdayClaimContactError } from '@/lib/booking/client/wix-birthday-claim';
 import { isCrewClubOffPeakDeparture } from '@/lib/loyalty/loyalty-rules';
-import { CREW_CLUB_MEMBER_COPY, getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
+import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
+import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
 import {
   BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION,
@@ -30,6 +31,7 @@ import {
   adjustWixLoyaltyPoints,
   formatTaggedLoyaltyDescription,
   getWixLoyaltyAccountByContactId,
+  resolveLiveWixAccountRank,
   resolveMemberCrewClubSnapshot,
   WixLoyaltyUpstreamError,
 } from '@/lib/wix/loyalty';
@@ -1720,7 +1722,6 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       memberId: 'mem-a7',
       contactId: 'c-a7',
       scope: 'plan',
-      rankId: 'captain',
       idempotencyKey: 'test-key-11111111',
     });
     expect(first).toMatchObject({
@@ -1738,11 +1739,120 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         memberId: 'mem-a7',
         contactId: 'c-a7',
         scope: 'plan',
-        rankId: 'captain',
         idempotencyKey: 'test-key-11111111',
       })
     ).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
     expect(redeemCalls).toBe(1);
+  });
+
+  it('Round-16 #1 & #20a: resolves live Wix tier.points (without tier.name) to first_officer and tolerates -30s clock skew on duplicate guard', async () => {
+    stubManagedAppEnv();
+    let balance = 4000;
+    let revision = 2;
+    const redeemBodies: Array<Record<string, unknown>> = [];
+    let activeCoupons: Array<Record<string, unknown>> = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-r16-1', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [
+              {
+                id: 'acc-fo-pts',
+                contactId: 'c-fo-pts',
+                revision,
+                tier: { id: 'tier-fo', points: 1800 },
+                points: { balance, earned: 1800 },
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
+          return jsonResponse(MOCK_WIX_REWARDS);
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
+          return jsonResponse({ loyaltyCoupons: activeCoupons });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons') {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          redeemBodies.push(body);
+          const isPlan = body.rewardId === 'rwd-plan-800';
+          balance -= isPlan ? 2700 : 1000;
+          revision += 1;
+          return jsonResponse({
+            coupon: {
+              id: isPlan ? 'lcpn-fo-plan' : 'lcpn-fo-flight',
+              status: 'ACTIVE',
+              couponReference: {
+                code: isPlan ? 'WIX-FO-PLN' : 'WIX-FO-FLT',
+                specification: { moneyOffAmount: isPlan ? 400 : 100 },
+              },
+            },
+          });
+        }
+        return jsonResponse({ extendedBookings: [], orders: [] });
+      })
+    );
+
+    expect(resolveLiveWixAccountRank({ tierPoints: 1800 })).toBe('first_officer');
+    const snap = await resolveMemberCrewClubSnapshot({ id: 'mem-fo-pts', contactId: 'c-fo-pts' }, NOW);
+    expect(snap.couponRank).toBe('first_officer');
+
+    const flightRes = await convertWixLoyaltyCreditsToCoupon({
+      memberId: 'mem-fo-pts',
+      contactId: 'c-fo-pts',
+      scope: 'flight',
+      amountIls: 100,
+      idempotencyKey: 'test-key-44444444',
+    });
+    expect(flightRes).toMatchObject({
+      code: 'WIX-FO-FLT',
+      amountIls: 100,
+      pointsSpent: 1000,
+      remainingBalanceIls: 3000,
+    });
+
+    const planRes = await convertWixLoyaltyCreditsToCoupon({
+      memberId: 'mem-fo-pts',
+      contactId: 'c-fo-pts',
+      scope: 'plan',
+      amountIls: 400,
+      idempotencyKey: 'test-key-55555555',
+    });
+    expect(planRes).toMatchObject({
+      code: 'WIX-FO-PLN',
+      amountIls: 400,
+      pointsSpent: 2700,
+      remainingBalanceIls: 300,
+    });
+    expect(redeemBodies).toHaveLength(2);
+
+    // #20a: Wix coupon timestamp 15s ahead of Worker clock still triggers duplicate guard (within -30s skew)
+    balance = 2000;
+    resetLoyaltyCouponIdempotencyForTests();
+    activeCoupons = [
+      {
+        id: 'lcpn-skew',
+        status: 'ACTIVE',
+        rewardId: 'rwd-flight-200',
+        createdDate: new Date(Date.now() + 15_000).toISOString(),
+        couponReference: { code: 'WIX-SKEW' },
+      },
+    ];
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({
+        memberId: 'mem-fo-pts',
+        contactId: 'c-fo-pts',
+        scope: 'flight',
+        amountIls: 100,
+        idempotencyKey: 'test-key-66666666',
+      })
+    ).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
   });
 });
 
@@ -2089,10 +2199,9 @@ describe('Fixed-shekel Crew Club loyalty claims, pricing provider & coupon non-s
 describe('lib/loyalty/member-copy', () => {
   const LOCALES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 
-  it('ships complete non-empty member copy (including convertPlanCta) across all 7 languages and falls back to English', () => {
-    expect(Object.keys(CREW_CLUB_MEMBER_COPY).sort()).toEqual([...LOCALES].sort());
+  it('ships complete non-empty member copy (including convertPlanCta) across all 7 languages and falls back to English', async () => {
     for (const lang of LOCALES) {
-      const copy = getCrewClubMemberCopy(lang);
+      const copy = await loadCrewClubMemberCopy(lang);
       const leaves = collectStrings(copy, lang);
       expect(leaves.length).toBeGreaterThan(20);
       expect(leaves.filter(([, text]) => text.trim() === '')).toEqual([]);
@@ -2100,7 +2209,7 @@ describe('lib/loyalty/member-copy', () => {
       expect(copy.dashboard.convertPlanCta, `${lang}.dashboard.convertPlanCta placeholder`).toContain('{amount}');
       expect(copy.dashboard.convertTierCta, `${lang}.dashboard.convertTierCta placeholder`).toContain('{amount}');
     }
-    expect(getCrewClubMemberCopy('xx' as Language)).toEqual(CREW_CLUB_MEMBER_COPY.en);
+    expect(await loadCrewClubMemberCopy('xx' as Language)).toEqual(CREW_CLUB_MEMBER_COPY_EN);
   });
 });
 

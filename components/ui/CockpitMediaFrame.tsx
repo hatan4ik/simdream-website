@@ -110,22 +110,34 @@ export function CockpitMediaFrame({
       setIsPlaying(false);
       return;
     }
+    let cancelled = false;
     claimActiveLoop(el);
     const playPromise = el.play();
     if (playPromise && typeof playPromise.then === 'function') {
       playPromise
-        .then(() => setIsPlaying(true))
-        .catch(() => setIsPlaying(false));
+        .then(() => {
+          if (!cancelled) setIsPlaying(true);
+        })
+        .catch(() => {
+          if (!cancelled) setIsPlaying(false);
+        });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [hasValidVideo, inView, reducedMotion]);
 
   useEffect(() => {
+    if (!hasValidVideo) return;
+    const el = videoRef.current;
+    if (!el) return;
     return () => {
-      if (activeLoopVideo && activeLoopVideo === videoRef.current) {
+      if (!el.paused) el.pause();
+      if (activeLoopVideo === el) {
         activeLoopVideo = null;
       }
     };
-  }, []);
+  }, [hasValidVideo]);
 
   if (!hasValidPoster) return null;
 

@@ -6,9 +6,11 @@ import {
   buildWixCheckoutDraftKey,
   pickActiveWixCheckoutDraft,
   prepareWixCheckoutDraft,
+  WixDraftPrepareError,
   type WixBirthdayClaimPilot,
   type WixCheckoutDraftState,
 } from '@/lib/booking/client';
+import { normalizeWixEmail, normalizeWixPhone, splitWixContactName } from '@/lib/wix/checkout-prefill';
 
 interface UseWixCheckoutDraftArgs {
   packageId: string;
@@ -82,6 +84,16 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
     }
     const run = (async () => {
       if (!selectedSlot) throw new Error(messages.errorSelectSlot);
+      // Validate contact details before minting any pricing-provider claim / loyalty hold.
+      if (!splitWixContactName(pilotName, true)) {
+        throw new WixDraftPrepareError('Please enter your first and last name to continue.');
+      }
+      if (!normalizeWixEmail(pilotEmail)) {
+        throw new WixDraftPrepareError('Enter a valid email address (for example name@example.com) to continue.');
+      }
+      if (!normalizeWixPhone(pilotPhone)) {
+        throw new WixDraftPrepareError('Enter a phone number with a country code, for example +972…');
+      }
       // The claim is bound to the same email and phone the Wix booking below carries.
       const birthdayPricingClaim = await createBirthdayPricingClaim?.({ email: pilotEmail, phone: pilotPhone });
       const prepared = await prepareWixCheckoutDraft({

@@ -24,8 +24,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 /** Step 3: a summary to check, the two declarations, and the honeypot only a script fills. */
 export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
-  const { values, setField, errors, verification, verified } = form;
-  const ok = verification.state === 'verified';
+  const { values, setField, errors } = form;
 
   const declaration = (field: 'acceptedTruth' | 'acceptedRules', label: React.ReactNode) => (
     <div className="space-y-1">
@@ -56,7 +55,6 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
           <span dir="ltr" className="inline-block font-mono">
             {values.orderReference}
           </span>
-          {verified?.packageTitle && <span className="block text-slate-300">{verified.packageTitle}</span>}
         </Row>
         <Row label={copy.review.summary.contact}>
           <span className="block">{values.name}</span>
@@ -83,7 +81,7 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
           )}
         </Row>
         <Row label={copy.review.summary.reason}>{values.reason ? copy.reason.options[values.reason].title : ''}</Row>
-        <Row label={copy.review.summary.check}>{ok ? copy.review.summary.checkVerified : copy.review.summary.checkUnverified}</Row>
+        <Row label={copy.review.summary.check}>{copy.review.summary.checkUnverified}</Row>
         {values.message && <Row label={copy.reason.messageLabel}>{values.message}</Row>}
       </dl>
 

@@ -23,6 +23,7 @@ import {
   WIX_LOYALTY_WEBHOOK_PUBLIC_KEY_ENV,
 } from '@/lib/wix/loyalty-config';
 import {
+  ensureWixLoyaltyAccountRevision,
   extractResolvedHoldIds,
   formatLoyaltyHoldDescription,
   LOYALTY_HOLD_TTL_MS,
@@ -1123,7 +1124,7 @@ describe('lib/wix/loyalty-webhooks', () => {
       eventType: 'order_paid',
       orderId: 'order-paid-status',
       hasAnyDiscount: true,
-      lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 0 }],
+      lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1 }],
     });
   });
 
@@ -2544,7 +2545,7 @@ describe('lib/wix/loyalty-settlement', () => {
     expect(reconcileConflict).toEqual({ releasedCount: 0, releasedIls: 0, updatedBalanceIls: 200 });
     expect(reconcileAdjustCalls).toBe(1); // stopped immediately on 409
 
-    // 2. reverseOrderLoyalty fetches revision upfront when accounts/query omits it and handles 409 conflict gracefully
+    // 2. Round-16 #3: reverseOrderLoyalty fetches revision upfront and propagates 409 (so webhook returns 503 for retry)
     resetManagedWixAppAuthForTests();
     let fetchedRevisionUpfront = false;
     let capturedRevokeRevision: unknown;
@@ -2573,12 +2574,70 @@ describe('lib/wix/loyalty-settlement', () => {
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
-    const reverseConflict = await reverseOrderLoyalty(
-      basePaidEvent({ eventType: 'order_refunded', orderId: 'ord-race-rev' }),
-      { claimSecret: CLAIM_SECRET }
-    );
+    await expect(
+      reverseOrderLoyalty(basePaidEvent({ eventType: 'order_refunded', orderId: 'ord-race-rev' }), { claimSecret: CLAIM_SECRET })
+    ).rejects.toMatchObject({ name: 'WixLoyaltyUpstreamError', status: 409 });
     expect(fetchedRevisionUpfront).toBe(true);
     expect(capturedRevokeRevision).toBe(9);
-    expect(reverseConflict).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 0, newBalanceIls: 300 });
+
+    // ensureWixLoyaltyAccountRevision throws WixLoyaltyUpstreamError on non-ok response instead of returning undefined
+    resetManagedWixAppAuthForTests();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rev-503', expires_in: 3600 });
+        return jsonResponse({ error: 'service unavailable' }, 503);
+      })
+    );
+    await expect(ensureWixLoyaltyAccountRevision('acc-rev-503')).rejects.toMatchObject({
+      name: 'WixLoyaltyUpstreamError',
+      status: 503,
+    });
+  });
+
+  it('Round-16 #7 & #13: guards blank finalPrice.amount in isBookingPaidWithPlan and preserves explicit ₪0 line items as ineligible-discounted', async () => {
+    // #7: Blank string finalPrice.amount must NOT evaluate to Number("") === 0 -> true
+    expect(isBookingPaidWithPlan({ paymentDetails: { balance: { finalPrice: { amount: '' } } } })).toBe(false);
+    expect(isBookingPaidWithPlan({ paymentDetails: { balance: { finalPrice: { amount: '   ' } } } })).toBe(false);
+    expect(isBookingPaidWithPlan({ paymentDetails: { balance: { finalPrice: { amount: '0' } } } })).toBe(true);
+
+    // #13: Multi-item order with comped ₪0 flight (totalPriceAfterTax=0, catalog price=690) + paid ₪90 add-on awards 0 points
+    const config = { appId: APP_ID, publicKey: primaryPublicPem };
+    const compedJwt = await signWebhookJwt({
+      data: {
+        eventType: 'ORDER_PAID',
+        entity: {
+          id: 'ord-comped-flight-addon',
+          paymentStatus: 'PAID',
+          buyerInfo: { contactId: 'contact-comp-1' },
+          priceSummary: { total: { amount: '90' } },
+          lineItems: [
+            {
+              catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID },
+              quantity: 1,
+              totalPriceAfterTax: { amount: '0' },
+              price: { amount: '690' },
+            },
+            {
+              catalogReference: { catalogItemId: '5c873a27-0e54-4736-bccd-9ed7755a23fc' },
+              quantity: 1,
+              totalPriceAfterTax: { amount: '90' },
+              price: { amount: '90' },
+            },
+          ],
+        },
+      },
+    });
+    const parsed = await verifyWixLoyaltyWebhookEvent(compedJwt, config, CLAIM_FIELD_ID, NOW);
+    expect(parsed?.lineItems[0]?.priceIls).toBe(0);
+    expect(parsed?.orderTotalIls).toBe(90);
+
+    const noopFetch = vi.fn();
+    vi.stubGlobal('fetch', noopFetch);
+    expect(await settlePaidOrderLoyalty(parsed!, { now: NOW })).toEqual({
+      action: 'ineligible-discounted',
+      earnedIls: 0,
+    });
+    expect(noopFetch).not.toHaveBeenCalled();
   });
 });

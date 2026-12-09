@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { UserProfile } from '@/types';
 import {
   hasStoredWixMemberSession,
@@ -31,22 +31,37 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const requestSeqRef = useRef(0);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const refreshWixMemberSession = useCallback(async (): Promise<UserProfile | null> => {
+    const seq = ++requestSeqRef.current;
+    const isCurrent = () => isMountedRef.current && seq === requestSeqRef.current;
+
     if (!isWixBrowserClientConfigured()) return null;
     if (!hasStoredWixMemberSession()) {
-      setUser(null);
+      if (isCurrent()) setUser(null);
       return null;
     }
     const wix = await loadWixMemberClient();
+    if (!isCurrent()) return null;
     try {
       const client = wix.getWixMemberClient();
       const accessToken = await wix.getWixMemberAccessToken();
+      if (!isCurrent()) return null;
       if (!accessToken || !client.auth.loggedIn()) {
         setUser(null);
         return null;
       }
       const result = await client.members.getCurrentMember({ fieldsets: ['FULL'] });
+      if (!isCurrent()) return null;
       const profile = userProfileFromWixMember(result.member);
       if (!profile) {
         setUser(null);
@@ -56,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return profile;
     } catch (err: unknown) {
       wix.clearIfWixSessionRejected(err);
-      setUser(null);
+      if (isCurrent()) setUser(null);
       return null;
     }
   }, []);
@@ -72,10 +87,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const refreshWixMember = () => {
-      if (active) setIsLoading(true);
-      void refreshWixMemberSession().then((profile) => {
-        if (active && !profile) setUser(null);
-        if (active) setIsLoading(false);
+      if (!active || !isMountedRef.current) return;
+      setIsLoading(true);
+      const pending = refreshWixMemberSession();
+      const seq = requestSeqRef.current;
+      void pending.then((profile) => {
+        if (!active || !isMountedRef.current || seq !== requestSeqRef.current) return;
+        if (!profile) setUser(null);
+        setIsLoading(false);
       });
     };
     refreshWixMember();
@@ -100,8 +119,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    requestSeqRef.current += 1;
     const hadUser = Boolean(user);
     setUser(null);
+    setIsLoading(false);
     if (!isWixBrowserClientConfigured() || (!hasStoredWixMemberSession() && !hadUser)) return;
     void loadWixMemberClient()
       .then(async (wix) => {

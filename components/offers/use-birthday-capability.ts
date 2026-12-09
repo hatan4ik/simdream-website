@@ -10,19 +10,22 @@ export function useBirthdayCapability(): boolean | null {
   const [enforceable, setEnforceable] = useState<boolean | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
-    fetch('/api/offers/capabilities')
+    fetch('/api/offers/capabilities', { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { birthdayDiscountEnforceable?: unknown } | null) => {
         if (!cancelled && typeof data?.birthdayDiscountEnforceable === 'boolean') {
           setEnforceable(data.birthdayDiscountEnforceable);
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.name === 'AbortError') return;
         // Unknown stays unknown: the page keeps its default copy.
       });
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, []);
 

@@ -110,14 +110,3 @@ export interface RefundCopy {
     fixFields: string;
   };
 }
-
-/** Subject and body of the acknowledgement email, in the customer's language. */
-export interface RefundEmailCopy {
-  subject: string;
-  greeting: string;
-  received: string;
-  referenceLabel: string;
-  next: string;
-  rulesLabel: string;
-  footer: string;
-}

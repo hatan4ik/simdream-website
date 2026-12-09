@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { WINGMAN_REFERRER_GIFTCARD_ILS } from '@/lib/loyalty/loyalty-rules';
 import { fetchManagedWixApi } from './managed-app-auth';
 
@@ -89,7 +89,10 @@ export async function issueWingmanReferrerGiftCard(
     },
     false
   );
-  if (!response.ok) throw new WixGiftCardIssueError(`Wix Gift Card creation returned HTTP ${response.status}.`, response.status);
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    throw new WixGiftCardIssueError(`Wix Gift Card creation returned HTTP ${response.status}.`, response.status);
+  }
   let parsed: z.infer<typeof createGiftCardResponseSchema>;
   try {
     parsed = createGiftCardResponseSchema.parse(await response.json());
@@ -127,7 +130,10 @@ export async function queryWixGiftCardsSince(
       true,
       Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs)
     );
-    if (!response.ok) throw new WixGiftCardIssueError(`Wix Gift Cards query returned HTTP ${response.status}.`, response.status);
+    if (!response.ok) {
+      await cancelResponseBody(response);
+      throw new WixGiftCardIssueError(`Wix Gift Cards query returned HTTP ${response.status}.`, response.status);
+    }
     const parsed = queryGiftCardsResponseSchema.parse(await response.json());
     for (const c of parsed.giftCards) {
       const id = (c.id ?? c._id ?? '').trim();

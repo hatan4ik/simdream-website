@@ -42,7 +42,7 @@ const CTA_META: Record<BlogCtaTarget, CtaMeta> = {
     accentColor: 'border-emerald-500/30 text-emerald-400',
   },
   general_booking: {
-    href: '/book?package=pkg-captain-60',
+    href: '/book?package=captains-command-60',
     icon: Plane,
     accentColor: 'border-sky-500/25 text-sky-400',
   },

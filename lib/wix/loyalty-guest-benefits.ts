@@ -2,7 +2,8 @@ import 'server-only';
 
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
-import { parseWixTierRankName, resolveWixPointsTierRank } from '@/lib/loyalty/loyalty-rules';
+import { cancelResponseBody } from '@/lib/http/timeouts';
+import { resolveLiveWixAccountRank } from './loyalty';
 import { listMemberWixLoyaltyCoupons } from './loyalty-coupon-convert';
 import { phoneDigitVariants } from './loyalty-referral-wix';
 import { fetchManagedWixApi } from './managed-app-auth';
@@ -41,7 +42,7 @@ const guestLoyaltyAccountSchema = z
   .object({
     id: z.string().min(1),
     tierName: z.string().optional(),
-    tier: z.object({ name: z.string().optional() }).loose().optional(),
+    tier: z.object({ id: z.string().optional(), name: z.string().optional(), points: numericLike.optional() }).loose().optional(),
     points: z
       .object({
         balance: numericLike.optional(),
@@ -92,7 +93,10 @@ async function queryFirstContactId(filter: Record<string, unknown>): Promise<str
       body: { query: { filter, paging: { limit: CONTACTS_QUERY_LIMIT } } },
       readOnly: true,
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      await cancelResponseBody(response);
+      return null;
+    }
     const parsed = contactsQueryResponseSchema.parse(await response.json());
     for (const contact of parsed.contacts) {
       const id = (contact.id ?? contact._id ?? '').trim();
@@ -136,7 +140,10 @@ async function fetchGuestLoyaltyAccount(contactId: string) {
       body: { query: { filter: { contactId: { $eq: contactId } }, paging: { limit: 1 } } },
       readOnly: true,
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      await cancelResponseBody(response);
+      return null;
+    }
     const parsed = guestLoyaltyAccountsResponseSchema.parse(await response.json());
     return (parsed.loyaltyAccounts ?? parsed.accounts ?? [])[0] ?? null;
   } catch {
@@ -171,8 +178,15 @@ export async function checkGuestLoyaltyBenefits(
 
     const totalEarnedIls = parseNonNegativeInt(account.points?.earned ?? account.points?.totalEarned);
     const tierName = (account.tier?.name ?? account.tierName ?? '').trim();
-    const wixTierRank = parseWixTierRankName(tierName);
-    if ((wixTierRank !== null && wixTierRank !== 'cadet') || resolveWixPointsTierRank(totalEarnedIls) !== 'cadet') {
+    const rawTierPoints = account.tier?.points;
+    const parsedTierPoints =
+      typeof rawTierPoints === 'number'
+        ? rawTierPoints
+        : typeof rawTierPoints === 'string' && rawTierPoints.trim()
+          ? Number(rawTierPoints)
+          : NaN;
+    const tierPoints = Number.isFinite(parsedTierPoints) ? Math.max(0, Math.round(parsedTierPoints)) : undefined;
+    if (resolveLiveWixAccountRank({ tierName, tierPoints, lifetimeEarnedIls: totalEarnedIls }) !== 'cadet') {
       detected.add('rank_perks');
     }
 

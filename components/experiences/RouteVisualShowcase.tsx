@@ -14,6 +14,7 @@ import {
   pickLocalizedMediaText,
 } from '@/lib/media/cockpit-media';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 
 /**
  * Interactive cockpit visual switcher for `/experiences#world-routes`.
@@ -24,6 +25,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
  */
 export function RouteVisualShowcase() {
   const { language, isRTL } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const activeScenario = EXPERIENCE_ROUTE_SCENARIOS[selectedIndex] ?? EXPERIENCE_ROUTE_SCENARIOS[0];
@@ -34,7 +36,7 @@ export function RouteVisualShowcase() {
   const mediaControls = MEDIA_CONTROL_COPY[language] || MEDIA_CONTROL_COPY.en;
   const illustrativeNote = pickLocalizedMediaText(activeScenario.illustrativeNote, language);
 
-  const bookHref = `/book?package=captains-command-60&addons=addon-extreme-airports&route=${encodeURIComponent(extremeRoute.id)}`;
+  const bookHref = localHref(`/book?package=captains-command-60&addons=addon-extreme-airports&route=${encodeURIComponent(extremeRoute.id)}`);
   const trioOffer = resolveWorldTrioOffer('addon-extreme-airports');
   const missionMinutes = trioOffer.totalMinutes;
   const missionPrice = formatCurrency(trioOffer.totalIls);

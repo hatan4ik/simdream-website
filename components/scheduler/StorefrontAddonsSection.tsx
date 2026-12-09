@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
 import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
 import type { StorefrontAddonCopy } from '@/components/scheduler/storefront-copy';
+import { STOREFRONT_EXPRESS_COPY, type StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import type { DurationAvailability } from '@/lib/scheduler/availability-view-model';
@@ -59,6 +60,7 @@ export interface StorefrontAddonsSectionProps {
   onSetAddons: (addonIds: string[]) => void;
   manifest: MissionManifestCalculation;
   addonCopy: StorefrontAddonCopy;
+  expressCopy?: StorefrontExpressCopy;
   stepCopy: SchedulerStep1Copy;
   promoCopy: UpgradePromoCopy;
   onScrollToSlots: () => void;
@@ -76,6 +78,7 @@ export function StorefrontAddonsSection({
   onSetAddons,
   manifest,
   addonCopy,
+  expressCopy = STOREFRONT_EXPRESS_COPY.en,
   stepCopy,
   promoCopy,
   onScrollToSlots,
@@ -167,12 +170,12 @@ export function StorefrontAddonsSection({
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs font-mono font-medium tabular-nums px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                      {`${combo.badge} • ${combinedDuration}m`}
+                      {expressCopy.comboBadgeDuration(combo.badge, combinedDuration)}
                     </span>
                     <span className="text-xs font-mono font-semibold tabular-nums text-emerald-400">
                       {comboPromo.discountPercent >= 15
-                        ? `${comboPromo.discountPercent}% off`
-                        : `${combinedDuration}m`}
+                        ? expressCopy.percentOff(comboPromo.discountPercent)
+                        : expressCopy.minutesCompact(combinedDuration)}
                     </span>
                   </div>
                   <h3 className="text-sm font-semibold text-white leading-snug">{combo.title}</h3>
@@ -181,7 +184,7 @@ export function StorefrontAddonsSection({
 
                 <div className="pt-3 mt-3 border-t border-slate-800/80 space-y-2">
                   <div className="flex items-baseline justify-between text-xs font-mono tabular-nums">
-                    <span className="text-slate-400">Combo Total ({combinedDuration}m):</span>
+                    <span className="text-slate-400">{expressCopy.comboTotal(combinedDuration)}</span>
                     <span className="flex items-baseline gap-1.5 tabular-nums">
                       {comboPromo.savingsIls > 0 && (
                         <span className="text-xs line-through text-slate-400 tabular-nums">
@@ -207,18 +210,18 @@ export function StorefrontAddonsSection({
                     }`}
                   >
                     {tierSoldOutToday ? (
-                      <span>No open {combinedDuration}m slots today</span>
+                      <span>{expressCopy.noOpenDurationSlotsToday(combinedDuration)}</span>
                     ) : !fitsSlot ? (
-                      <span>Needs {combinedDuration}m (Max {maxAvailableMinutes}m at slot)</span>
+                      <span>{expressCopy.needsDurationMaxSlot(combinedDuration, maxAvailableMinutes)}</span>
                     ) : isComboActive ? (
                       <>
                         <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Combo Active (Click to Reset)</span>
+                        <span>{expressCopy.comboActiveReset}</span>
                       </>
                     ) : (
                       <>
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span className="tabular-nums">Apply Combo ({formatCurrency(combinedPrice)})</span>
+                        <span className="tabular-nums">{expressCopy.applyCombo(formatCurrency(combinedPrice))}</span>
                       </>
                     )}
                   </button>
@@ -310,7 +313,7 @@ export function StorefrontAddonsSection({
                           </p>
                         ) : (
                           <p className="text-xs font-mono tabular-nums text-sky-300" dir="ltr">
-                            {addon.durationMinutes > 0 ? `+${addon.durationMinutes} min` : ''}
+                            {addon.durationMinutes > 0 ? expressCopy.plusMinutesLong(addon.durationMinutes) : ''}
                             {addon.durationMinutes > 0 ? ' • ' : ''}
                             +{formatCurrency(addon.priceIls)}
                           </p>
@@ -361,6 +364,7 @@ export function StorefrontAddonsSection({
                 isBundledInActivePromo={isBundledInActivePromo}
                 maxAvailableMinutes={maxAvailableMinutes}
                 selectedStartTime={selectedSlot?.startTime}
+                expressCopy={expressCopy}
                 promoCopy={promoCopy}
                 onToggle={() => onToggleAddon(addon.id)}
               />

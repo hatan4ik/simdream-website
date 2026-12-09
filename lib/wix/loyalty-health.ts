@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { isSendgridConfiguredNow } from '@/lib/sendgrid-transport';
 import { isWixBirthdayPricingProviderEnabled } from './birthday-pricing-config';
 import {
@@ -101,11 +101,13 @@ async function probeEndpoint(
   try {
     let response = await execute(initialToken);
     if (response.status === 401) {
+      await cancelResponseBody(response);
       invalidateManagedWixAppToken();
       const refreshedToken = await getManagedWixAppToken(creds, true);
       response = await execute(refreshedToken);
     }
     if (!response.ok) {
+      await cancelResponseBody(response);
       return { ok: false, status: response.status, detail: `HTTP ${response.status}` };
     }
     if (extractOk) {
@@ -117,6 +119,7 @@ async function probeEndpoint(
       }
       return { ok: true, status: response.status, ...extra };
     }
+    await cancelResponseBody(response);
     return { ok: true, status: response.status };
   } catch (error) {
     if (error instanceof WixManagedAppAuthError) {

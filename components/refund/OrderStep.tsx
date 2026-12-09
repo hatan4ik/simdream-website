@@ -28,9 +28,8 @@ function errorText(copy: RefundCopy, field: ErrorField, code: FieldErrorCode | u
 
 /** Step 1: what was bought, which order, and how to reach the customer. */
 export function OrderStep({ form, copy, idBase }: StepProps) {
-  const { values, setField, errors, verified } = form;
+  const { values, setField, errors } = form;
   const e = (field: ErrorField) => errorText(copy, field, errors[field]);
-  const locked = verified !== null && verified.sessionDate !== null;
 
   return (
     <div className="space-y-6">
@@ -143,7 +142,6 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
                 id={id}
                 type="date"
                 dir="ltr"
-                readOnly={locked}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
                 value={values.sessionDate}
@@ -158,7 +156,6 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
                 id={id}
                 type="time"
                 dir="ltr"
-                readOnly={locked}
                 aria-invalid={invalid}
                 aria-describedby={describedBy}
                 value={values.sessionTime}
