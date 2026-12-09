@@ -30,7 +30,7 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
       })
     ).toBeVisible();
     await expect(store.packageCard(45)).toContainText('No open slots today');
-    await expect(store.packageCard(45)).toContainText('✓ Selected');
+    await expect(store.packageCard(45)).toContainText('Selected');
   });
 
   test('offers the longer durations that still have open slots that Saturday', async ({ page, booking, schedule }) => {
@@ -80,7 +80,7 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
     await page.getByRole('button', { name: 'Check Next Day →' }).click();
 
     await expect(booking.storefront.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
-    await expect(booking.storefront.packageCard(45)).toContainText('✓ Selected');
+    await expect(booking.storefront.packageCard(45)).toContainText('Selected');
   });
 
   test.describe('for a visitor browsing from New York', () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { Sparkles } from 'lucide-react';
+import { Award } from 'lucide-react';
 import type { MissionUpgradePromo } from '@/types';
 import { getUpgradePromoCopy } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -29,12 +29,12 @@ export function PromoBanner({ promo, compact = false }: PromoBannerProps) {
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-400">
-          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-emerald-400">
+          <Award className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{title}</span>
         </span>
         {promo.savingsIls > 0 && (
-          <span className="text-[11px] font-mono font-bold text-emerald-300 shrink-0">
+          <span className="text-xs font-mono font-semibold tabular-nums text-emerald-300 shrink-0">
             {copy.saveAmount(formatCurrency(promo.savingsIls))}
           </span>
         )}

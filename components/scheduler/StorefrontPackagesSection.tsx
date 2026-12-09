@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ChevronRight, Layers, Sparkles } from 'lucide-react';
+import { Check, ChevronRight, Layers } from 'lucide-react';
 import type { SchedulerViewModel } from '@/components/scheduler/hooks';
 import type { StorefrontCalendarCopy } from '@/components/scheduler/storefront-copy';
 import type { SimulatorPackage } from '@/types';
@@ -43,15 +43,15 @@ export function StorefrontPackagesSection({
     <section ref={packagesSectionRef} className="p-4 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3.5">
         <div>
-          <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <Layers className="w-4 h-4 text-sky-400" />
+          <h2 className="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
+            <Layers className="w-4 h-4 text-sky-400" aria-hidden="true" />
             <span>{calendarCopy.selectPackageTitle}</span>
           </h2>
           <p className="text-xs text-slate-400">
             {calendarCopy.packagesAvailable(formatCalendarDate(selectedDate, language))}
           </p>
         </div>
-        <span className="text-xs font-mono text-slate-400">
+        <span className="text-xs font-mono tabular-nums text-slate-400">
           {calendarCopy.edition}:{' '}
           <strong className="text-amber-400">
             {selectedIdentityName} · <bdi dir="ltr">{calendarCopy.minutes(totalDurationMinutes)}</bdi>
@@ -74,9 +74,9 @@ export function StorefrontPackagesSection({
                 data-booking-package-card={pkg.durationMinutes}
                 aria-pressed={isSelected}
                 onClick={() => onSelectPackage(pkg)}
-                className={`flex-1 min-h-72 p-4 rounded-2xl border text-left rtl:text-right transition-all flex flex-col justify-between relative cursor-pointer ${
+                className={`flex-1 min-h-72 p-4 rounded-2xl border text-start transition-colors flex flex-col justify-between relative cursor-pointer ${
                   isSelected
-                    ? 'border-amber-400 bg-amber-500/10 shadow-lg ring-1 ring-amber-400/50'
+                    ? 'border-amber-400 bg-amber-500/10 ring-1 ring-amber-400/50'
                     : !isAvailable
                     ? 'border-slate-800/60 bg-slate-950/40 hover:border-slate-700'
                     : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'
@@ -84,7 +84,7 @@ export function StorefrontPackagesSection({
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="font-black text-base text-white leading-snug">{identity.name}</div>
+                    <div className="font-bold text-base text-white leading-snug">{identity.name}</div>
                     {!isAvailable ? (
                       <span className="shrink-0 text-[10px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded">
                         {calendarCopy.noSlotsToday}
@@ -115,14 +115,14 @@ export function StorefrontPackagesSection({
                 <div className="pt-3 mt-3 border-t border-slate-800/80 flex items-baseline justify-between gap-2">
                   <div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-lg font-black font-mono text-white">
+                      <span className="text-lg font-bold font-mono tabular-nums text-white">
                         {formatCurrency(displayPrice)}
                       </span>
-                      <span className="text-xs font-mono text-sky-300">
+                      <span className="text-xs font-mono tabular-nums text-sky-300">
                         <bdi dir="ltr">{calendarCopy.minutes(effectiveDurationMinutes ?? pkg.durationMinutes)}</bdi>
                       </span>
                     </div>
-                    <div className="text-[10px] font-mono">
+                    <div className="text-xs font-mono tabular-nums">
                       {!isAvailable ? (
                         <span className="text-amber-400">● {calendarCopy.noSlotsToday}</span>
                       ) : (
@@ -131,13 +131,20 @@ export function StorefrontPackagesSection({
                     </div>
                   </div>
                   <span
-                    className={`text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg shrink-0 ${
+                    className={`inline-flex items-center gap-1 text-xs font-mono font-semibold px-2.5 py-1 rounded-lg shrink-0 ${
                       isSelected
                         ? 'bg-amber-400 text-slate-950'
                         : 'bg-slate-800 text-slate-300'
                     }`}
                   >
-                    {isSelected ? `✓ ${calendarCopy.selected}` : calendarCopy.select}
+                    {isSelected ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>{calendarCopy.selected}</span>
+                      </>
+                    ) : (
+                      calendarCopy.select
+                    )}
                   </span>
                 </div>
               </button>
@@ -146,11 +153,10 @@ export function StorefrontPackagesSection({
                 type="button"
                 data-package-details-trigger
                 onClick={() => onOpenBlueprint(pkg)}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-bold text-sky-200 hover:border-sky-400/60 hover:bg-sky-500/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-semibold text-sky-200 hover:border-sky-400/60 hover:bg-sky-500/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation"
               >
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>{whatIncludedBtn}</span>
-                <ChevronRight className={`w-4 h-4 shrink-0 ${isRTL ? 'rotate-180' : ''}`} />
+                <ChevronRight className={`w-4 h-4 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
             </div>
           );

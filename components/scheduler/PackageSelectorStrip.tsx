@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Award, ChevronDown, ChevronRight, Clock, Sparkles, Users } from 'lucide-react';
+import { Award, ChevronDown, ChevronRight, Clock, Users } from 'lucide-react';
 import type { SimulatorPackage } from '@/types';
 import type { Language } from '@/lib/i18n/translations';
 import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
@@ -62,11 +62,11 @@ export function PackageSelectorStrip({
         className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg flex flex-wrap items-center justify-between gap-3"
       >
         <div className="min-w-0 space-y-1">
-          <p className="text-xs uppercase tracking-wider text-sky-400 font-bold">
+          <p className="text-xs font-medium text-sky-400">
             {copy.missionLockedLabel}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm sm:text-base font-bold text-white">{missionLockedSummary.title}</span>
+            <span className="text-sm sm:text-base font-semibold text-white">{missionLockedSummary.title}</span>
             <bdi
               dir="ltr"
               className="text-xs font-mono font-bold text-emerald-400 tabular-nums px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30"
@@ -90,7 +90,7 @@ export function PackageSelectorStrip({
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-6 space-y-4 shadow-lg">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+        <h2 className="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
           <Clock className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
           <span>{heading}</span>
         </h2>
@@ -107,9 +107,8 @@ export function PackageSelectorStrip({
           <button
             type="button"
             onClick={() => onOpenBlueprint(selectedPackage)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-bold text-sky-200 hover:border-sky-400/60 hover:bg-sky-500/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-semibold text-sky-200 hover:border-sky-400/60 hover:bg-sky-500/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation"
           >
-            <Sparkles className="w-4 h-4 text-amber-400" aria-hidden="true" />
             <span>{whatIncludedBtn}</span>
             <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
@@ -130,9 +129,9 @@ export function PackageSelectorStrip({
               data-package-id={pkg.id}
               aria-pressed={isSelected}
               onClick={() => onSelectPackage(pkg)}
-              className={`min-h-[84px] p-3 rounded-xl border text-start transition-all flex flex-col justify-between gap-2 cursor-pointer ${
+              className={`min-h-[84px] p-3 rounded-xl border text-start transition-colors flex flex-col justify-between gap-2 cursor-pointer ${
                 isSelected
-                  ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400 shadow-glow'
+                  ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400'
                   : isSoldOut
                   ? 'border-slate-800/60 bg-slate-950/40 text-slate-400 hover:border-slate-700'
                   : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700 hover:text-white'
@@ -141,7 +140,7 @@ export function PackageSelectorStrip({
               <div className="space-y-1 w-full">
                 {identity.flag && (
                   <span
-                    className={`inline-block text-xs font-semibold px-1.5 py-0.5 rounded border ${
+                    className={`inline-block text-xs font-medium px-1.5 py-0.5 rounded border ${
                       isBestValue
                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                         : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
@@ -150,7 +149,7 @@ export function PackageSelectorStrip({
                     {identity.flag}
                   </span>
                 )}
-                <div className="text-sm font-bold text-white leading-snug">{identity.name}</div>
+                <div className="text-sm font-semibold text-white leading-snug">{identity.name}</div>
                 {identity.hook && (
                   <p className="text-xs text-slate-300 leading-snug">{identity.hook}</p>
                 )}

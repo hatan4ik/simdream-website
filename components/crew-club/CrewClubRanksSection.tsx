@@ -21,7 +21,7 @@ export function CrewClubRanksSection({ copy }: { copy: CrewClubCopy }) {
   return (
     <section id="ranks" aria-labelledby="crew-ranks-title" className="scroll-mt-28 space-y-6" data-crew-club-ranks>
       <div className="space-y-2 max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
+        <p className="text-xs font-medium text-sky-400">
           <BidiText text={copy.ranksEyebrow} />
         </p>
         <h2 id="crew-ranks-title" className="text-2xl sm:text-3xl font-bold text-white">
@@ -44,7 +44,7 @@ export function CrewClubRanksSection({ copy }: { copy: CrewClubCopy }) {
               data-crew-rank={rankCopy.id}
               className={`rounded-2xl border p-6 flex flex-col justify-between gap-5 sd-card-lift ${
                 isTopTier
-                  ? 'border-orange-500/30 bg-gradient-to-br from-slate-900/80 to-slate-950'
+                  ? 'border-sky-500/25 bg-slate-900/80'
                   : 'border-slate-800 bg-slate-900/60'
               }`}
             >

@@ -88,29 +88,29 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
         ref={buyBoxFormRef}
         id="storefront-buy-box"
         onSubmit={onSubmitBooking}
-        className="rounded-2xl border-2 border-amber-500/40 bg-slate-900/95 p-4 sm:p-6 space-y-5 shadow-2xl"
+        className="rounded-2xl border border-amber-500/40 bg-slate-900/95 p-4 sm:p-6 space-y-5 shadow-xl"
       >
         {/* BUY BOX HEADER: LIVE TOTAL PRICE & DURATION */}
         <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-400">
-              <ShoppingCart className="w-3.5 h-3.5" />
-              <span>FLIGHT DISPATCH BUY BOX</span>
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400">
+              <ShoppingCart className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Flight dispatch buy box</span>
             </div>
             <div className="flex items-baseline gap-2 mt-1 font-mono tabular-nums">
               {manifest.upgradePromo?.isPromoActive && manifest.upgradePromo.savingsIls > 0 && (
-                <span className="text-base line-through text-slate-400">
+                <span className="text-base line-through text-slate-400 tabular-nums">
                   {formatCurrency(manifest.upgradePromo.strikeOutAnchorSubtotalIls)}
                 </span>
               )}
-              <span className="text-3xl font-black text-emerald-400">{formatCurrency(totalIls)}</span>
+              <span className="text-3xl font-bold text-emerald-400 tabular-nums">{formatCurrency(totalIls)}</span>
             </div>
             <div className="text-xs text-slate-400">Includes VAT • Certified Instructor Included</div>
           </div>
 
-          <div className="text-right rtl:text-left bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
-            <div className="text-xs uppercase text-slate-400">Total Flight</div>
-            <div className="text-lg font-black font-mono tabular-nums text-sky-400">{totalDurationMinutes} MIN</div>
+          <div className="text-end bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
+            <div className="text-xs text-slate-400">Total flight</div>
+            <div className="text-lg font-bold font-mono tabular-nums text-sky-400">{totalDurationMinutes} min</div>
             {!manifest.upgradePromo?.isPromoActive && addonsDurationMinutes > 0 && (
               <div className="text-xs font-mono tabular-nums text-slate-400">
                 {baseDurationMinutes}m + {addonsDurationMinutes}m
@@ -147,14 +147,14 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
           {/* Visual Slot Capacity Meter */}
           {selectedSlot && (
             <div className="pt-2 border-t border-slate-800/80 space-y-1">
-              <div className="flex justify-between text-xs text-slate-400">
+              <div className="flex justify-between text-xs text-slate-400 tabular-nums">
                 <span>Slot Time Used: {totalDurationMinutes}m</span>
                 <span>Max Window: {maxAvailableMinutes}m</span>
               </div>
               <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-300"
-                  style={{ width: `${slotCapacityPercent}%` }}
+                  className="h-full w-full bg-sky-400 transition-transform duration-300 origin-left rtl:origin-right"
+                  style={{ transform: `scaleX(${slotCapacityPercent / 100})` }}
                 />
               </div>
             </div>
@@ -163,7 +163,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
 
         {/* INTERACTIVE ITEMIZED CART BREAKDOWN */}
         <div className="space-y-2 pt-1 border-t border-slate-800 text-xs">
-          <div className="text-xs uppercase tracking-wider text-slate-400 font-semibold">
+          <div className="text-xs text-slate-400 font-medium">
             Selected Flight Manifest ({1 + manifest.selectedAddonItems.length}{' '}
             {manifest.selectedAddonItems.length === 0 ? 'item' : 'items'})
           </div>
@@ -171,12 +171,12 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
           {/* Base Package Line */}
           <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80">
             <div className="min-w-0">
-              <div className="font-bold text-white truncate">{effectiveIdentity.name}</div>
+              <div className="font-semibold text-white truncate">{effectiveIdentity.name}</div>
               <div className="text-xs font-mono tabular-nums text-sky-400">
                 <bdi dir="ltr">{stepCopy.minutesShort(effectiveMinutes)}</bdi>
               </div>
             </div>
-            <span className="font-mono font-bold text-white shrink-0">
+            <span className="font-mono font-semibold tabular-nums text-white shrink-0">
               {formatCurrency(
                 manifest.upgradePromo?.isPromoActive
                   ? manifest.upgradePromo.effectiveTierPriceIls
@@ -216,7 +216,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
                       <span className="font-bold text-emerald-400">{promoCopy.includedInPromo}</span>
                     </span>
                   ) : (
-                    <span className="font-mono font-bold text-emerald-400">
+                    <span className="font-mono font-semibold tabular-nums text-emerald-400">
                       {formatCurrency(item.priceIls)}
                     </span>
                   )}
@@ -239,7 +239,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
                 {voucher?.appliedCodeLabel ?? t.booking.voucherDiscount} (
                 {voucher?.appliedCodeDisplay || voucherCode})
               </span>
-              <span className="font-mono">-{formatCurrency(voucherDiscount)}</span>
+              <span className="font-mono tabular-nums">-{formatCurrency(voucherDiscount)}</span>
             </div>
           )}
           {extraDiscountLines}
@@ -247,7 +247,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
 
         {/* EXPRESS PILOT DETAILS FORM (INLINE IN BUY BOX) */}
         <fieldset className="space-y-3 pt-3 border-t border-slate-800">
-          <legend className="text-xs uppercase tracking-wider text-amber-400 font-bold mb-1">
+          <legend className="text-xs text-amber-400 font-semibold mb-1">
             4. Express Captain Manifest
           </legend>
 
@@ -303,7 +303,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
                 onChange={(e) => onChangePilotPhone(e.target.value)}
                 placeholder="055-507-1307"
                 dir="ltr"
-                className={`${FIELD_INPUT_CLS} text-left rtl:text-right`}
+                className={`${FIELD_INPUT_CLS} text-start`}
               />
             </div>
           </div>
@@ -358,8 +358,8 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
           disabled={isSwitchingGrid || isSubmitting || isVerifyingVoucher}
           className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300"
         >
-          <CreditCard className="w-5 h-5" />
-          <span>
+          <CreditCard className="w-5 h-5" aria-hidden="true" />
+          <span className="tabular-nums">
             {isSubmitting
               ? t.booking.processing
               : subscriptionCheckout?.cta ?? `${t.booking.proceedToPayment} (${formatCurrency(totalIls)})`}

@@ -228,12 +228,12 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
 
         {loading ? null : signedIn ? (
           <Button variant="outline" onClick={logout}>
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             <span>{copy.signOut}</span>
           </Button>
         ) : (
           <Button variant="primary" onClick={() => void signIn()}>
-            <LogIn className="h-4 w-4" />
+            <LogIn className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
             <span>{copy.signIn}</span>
           </Button>
         )}

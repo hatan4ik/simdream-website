@@ -15,7 +15,7 @@ export const CREW_CLUB_PROMO_COPY: LocalizedRecord<CrewClubPromoCopy> = {
   en: {
     badge: 'SimDream Crew Club',
     title: 'Every ₪1 flown earns 1 Flight Point — and points never expire',
-    body: 'Earn 2× points when you return within 90 days, unlock signup, social & birthday bonuses, save up to ₪800 on Flight Tracks, or invite a friend for a ₪100 Wingman Gift Card.',
+    body: 'Earn 2× points when you return within 90 days, claim signup, social & birthday bonuses, save up to ₪800 on Flight Tracks, or invite a friend for a ₪100 Wingman Gift Card.',
     cta: 'Explore Crew Club',
   },
   he: {

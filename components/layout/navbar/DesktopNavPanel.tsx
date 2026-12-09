@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ExternalLink } from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { isNavPathActive, type NavigationGroup } from './navigation-model';
 import type { NavbarDesktopMenu } from './use-navbar-menus';
@@ -52,9 +52,10 @@ export function DesktopNavPanel({ groups, pathname, menu }: DesktopNavPanelProps
                 {item.external ? (
                   <ExternalLink className="h-4 w-4 text-sky-400" aria-hidden="true" />
                 ) : (
-                  <span aria-hidden="true" className="text-sky-400 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1">
-                    →
-                  </span>
+                  <ArrowRight
+                    className="h-4 w-4 shrink-0 rtl:rotate-180 text-sky-400 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
+                    aria-hidden="true"
+                  />
                 )}
               </>
             );

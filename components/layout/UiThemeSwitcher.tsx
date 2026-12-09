@@ -38,7 +38,7 @@ export function UiThemeSwitcher({ variant = 'compact' }: { variant?: 'compact' |
         type="button"
         data-ui-theme-switcher="full"
         onClick={toggleTheme}
-        className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-slate-800 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono transition-all group touch-manipulation cursor-pointer"
+        className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl border border-slate-800 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono transition-colors group touch-manipulation cursor-pointer"
       >
         <div className="flex items-center gap-2.5">
           <div
@@ -75,7 +75,7 @@ export function UiThemeSwitcher({ variant = 'compact' }: { variant?: 'compact' |
       type="button"
       data-ui-theme-switcher="compact"
       onClick={toggleTheme}
-      className="flex shrink-0 items-center gap-2 px-2.5 py-[6px] rounded-lg border border-slate-800 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono transition-all duration-200 group shadow-sm touch-manipulation cursor-pointer"
+      className="flex shrink-0 items-center gap-2 px-2.5 py-[6px] rounded-lg border border-slate-800 bg-slate-900/80 hover:bg-slate-800 text-xs font-mono transition-colors duration-200 group shadow-sm touch-manipulation cursor-pointer"
       title={switchLabel}
       // Icon and state pill only: a visible name crowded the header. The full variant (drawer, footer) shows it.
       aria-label={`${themeName}, ${switchLabel}`}
@@ -88,7 +88,7 @@ export function UiThemeSwitcher({ variant = 'compact' }: { variant?: 'compact' |
         <Icon
           className={`w-[14px] h-[14px] transition-transform ${
             isStudioTheme
-              ? 'text-sky-500 group-hover:scale-110'
+              ? 'text-sky-500'
               : isBrandTheme
                 ? 'text-sky-500 group-hover:rotate-45'
                 : 'text-sky-400 group-hover:-rotate-12'

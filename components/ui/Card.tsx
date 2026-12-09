@@ -27,7 +27,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-xl border bg-slate-900/60 backdrop-blur-md p-6 text-slate-100 transition-all duration-200',
+        'rounded-xl border bg-slate-900/60 backdrop-blur-md p-6 text-slate-100 transition-[background-color,border-color,box-shadow,transform] duration-200',
         accents[borderAccent],
         glow && 'shadow-glow',
         interactive && 'sd-card-lift',

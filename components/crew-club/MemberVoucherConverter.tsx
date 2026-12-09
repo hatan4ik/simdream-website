@@ -319,7 +319,7 @@ export function MemberVoucherConverter({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="space-y-0.5 min-w-0">
             <h4 className="text-sm font-bold text-white flex items-center gap-2">
-              <Send className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
+              <Send className="w-3.5 h-3.5 text-orange-400 shrink-0 rtl:rotate-180" aria-hidden="true" />
               <span><BidiText text={vCopy.giftCardTitle} /></span>
             </h4>
             <p className="text-xs text-slate-400"><BidiText text={vCopy.giftCardSubtitle} /></p>

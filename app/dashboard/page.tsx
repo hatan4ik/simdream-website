@@ -184,7 +184,7 @@ export default function DashboardPage() {
   if (!authLoading && !user) {
     return (
       <Card className="p-10 text-center space-y-4">
-        <h1 className="text-2xl font-black text-white">{copy.signInTitle}</h1>
+        <h1 className="text-2xl font-semibold text-white">{copy.signInTitle}</h1>
         <p className="text-sm text-slate-400">{copy.signInSubtitle}</p>
         <Link
           href={localHref('/login')}
@@ -231,13 +231,21 @@ export default function DashboardPage() {
     </article>
   );
 
+  const displayName = user.fullName || copy.defaultPilotName;
+
   return (
     <div className="space-y-8">
-      <div className="rounded-2xl border border-slate-800 bg-gradient-to-r from-sky-950/40 via-slate-900 to-slate-900 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sd-panel-lift">
-        <div>
-          <span className="text-xs font-mono text-sky-400 uppercase font-semibold">{copy.secureBadge}</span>
-          <h1 className="text-2xl font-black text-white mt-1">{copy.welcomeBack.replace('{name}', () => user.fullName || copy.defaultPilotName)}</h1>
-          <p className="text-xs text-slate-400"><span dir="ltr">{user.email}</span> · {copy.verifiedEmailScope}</p>
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sd-panel-lift">
+        <div className="space-y-1">
+          <span className="text-xs font-medium text-sky-400">{copy.secureBadge}</span>
+          <h1 className="text-2xl font-semibold text-white">{t.nav.logbook}</h1>
+          <p className="text-xs text-slate-400">
+            <bdi className="font-medium text-slate-200">{displayName}</bdi>
+            {' · '}
+            <span dir="ltr">{user.email}</span>
+            {' · '}
+            {copy.verifiedEmailScope}
+          </p>
         </div>
         <Link
           href={localHref('/book')}
@@ -252,13 +260,13 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card className="p-4 space-y-1 sd-card-lift">
-          <span className="text-xs font-semibold text-slate-400 uppercase">{copy.stats.upcomingLabel}</span>
-          <p className="text-2xl font-black text-sky-400 font-mono tabular-nums">{upcomingBookings.length}</p>
+          <span className="text-xs font-medium text-slate-400">{copy.stats.upcomingLabel}</span>
+          <p className="text-2xl font-bold text-sky-400 font-mono tabular-nums">{upcomingBookings.length}</p>
           <p className="text-xs leading-relaxed text-slate-400">{copy.stats.upcomingHint}</p>
         </Card>
         <Card className="p-4 space-y-1 sd-card-lift">
-          <span className="text-xs font-semibold text-slate-400 uppercase">{copy.stats.recordsLabel}</span>
-          <p className="text-2xl font-black text-white font-mono tabular-nums">{bookings.length}</p>
+          <span className="text-xs font-medium text-slate-400">{copy.stats.recordsLabel}</span>
+          <p className="text-2xl font-bold text-white font-mono tabular-nums">{bookings.length}</p>
           <p className="text-xs leading-relaxed text-slate-400">{copy.stats.recordsHint}</p>
         </Card>
       </div>

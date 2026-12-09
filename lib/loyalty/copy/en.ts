@@ -86,7 +86,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
   redeemEyebrow: 'Three Clean Burn Paths',
   redeemTitle: 'Spend Your Flight Points Your Way',
   redeemLead:
-    'Redeem directly at /book (10 pts = ₪1), stretch points up to +45% further on tiered Flight Track Vouchers, gift a friend a ₪200 Bookings Gift Card, or unlock high-value cockpit perks.',
+    'Redeem directly at /book (10 pts = ₪1), stretch points up to +45% further on tiered Flight Track Vouchers, gift a friend a ₪200 Bookings Gift Card, or access high-value cockpit perks.',
   redeemPaths: [
     {
       id: 'checkout_offset',
@@ -139,7 +139,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
   wingmanEyebrow: 'Wingman Referral & Welcome Perk',
   wingmanTitle: 'Give ₪50, Earn a Real ₪100 Gift Card',
   wingmanLead:
-    'Once you complete your first paid flight, unlock your personal Wingman referral link in the Member Flight Deck. Friends opt in themselves — zero spam, full transparency.',
+    'Once you complete your first paid flight, activate your personal Wingman referral link in the Member Flight Deck. Friends opt in themselves — zero spam, full transparency.',
   wingmanFriendTitle: 'Your Friend Receives',
   wingmanFriendAmount: '₪50 PromoCode',
   wingmanFriendBody:
@@ -192,7 +192,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
     {
       question: 'When is my ₪100 Wingman Referral Gift Card issued?',
       answer:
-        'Your personal referral link unlocks after your first completed paid flight. When a strictly new friend books and completes their first paid 60m+ flight using your ₪50 PromoCode, your ₪100 Gift Card is automatically emailed 24h after their flight completes (up to 10 referrals per calendar year).',
+        'Your personal referral link activates after your first completed paid flight. When a strictly new friend books and completes their first paid 60m+ flight using your ₪50 PromoCode, your ₪100 Gift Card is automatically emailed 24h after their flight completes (up to 10 referrals per calendar year).',
     },
   ],
 
