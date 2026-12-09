@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.58.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.3) — 2026-12-09
+
+#### Bug Fixes
+
+- **loyalty,memory,ux:** resolve M1-M8 memory leaks and all 20 Round-16 ponytail-audit findings (#537) (129c2c5)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.3).
+
 ### [v1.58.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.2) — 2026-12-09
 
 #### Bug Fixes
