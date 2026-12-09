@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.59.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.59.0) — 2026-12-09
+
+#### Features
+
+- **ci:** add npm run gh:storage for GitHub Actions storage inventory and cleanup (#538) (a9624e3)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.59.0).
+
 ### [v1.58.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.58.3) — 2026-12-09
 
 #### Bug Fixes
