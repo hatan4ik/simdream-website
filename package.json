@@ -20,6 +20,7 @@
     "agents:verify": "tsx scripts/sync-agent-configs.ts --check",
     "releases:generate": "tsx scripts/release-ledger.ts",
     "releases:verify": "tsx scripts/release-ledger.ts --check",
+    "gh:storage": "tsx scripts/gh-storage.ts",
     "llms:generate": "tsx scripts/generate-llms-txt.ts",
     "preview": "next start",
     "typecheck": "tsc --noEmit",

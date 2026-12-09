@@ -26,6 +26,7 @@
 | `npm run wix:smoke` | Wix catalog reconciliation (run after touching the catalog or Wix services) |
 | `npm run wix:readiness` | Wix Headless readiness check, read-only |
 | `npm run test:staging:content:docker` | Read-only content check of the deployed staging site in the pinned Playwright image (run after every Wix publish) |
+| `npm run gh:storage -- inventory`, `clean artifacts`, `clean caches` | GitHub Actions storage of the private repository: what is there, then delete artifacts uploaded more than a day ago and dead caches; dry run until `--apply`, ledger under `test-results/` (`TESTING.md`, Artifacts) |
 | `npm run wix:check-blog-languages` | Live, read-only: every blog translation group has a post in all 7 languages (also runs nightly) |
 
 ## 3. Session rules
