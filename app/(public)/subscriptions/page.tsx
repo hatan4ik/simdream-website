@@ -212,7 +212,7 @@ export default function SubscriptionsPage() {
 
         <p className="text-xs text-slate-400 max-w-xl mx-auto pt-2">
           {pageCopy.bottomContactConcierge}:{' '}
-          <a href={FACILITY_INFO.contact.phoneHref} className="text-sky-400 hover:underline">
+          <a href={FACILITY_INFO.contact.phoneHref} className="text-sky-400 underline underline-offset-2">
             {FACILITY_INFO.contact.phoneDisplay}
           </a>
         </p>
