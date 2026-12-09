@@ -1,14 +1,9 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { WINGMAN_REFERRER_GIFTCARD_ILS } from '@/lib/loyalty/loyalty-rules';
-import {
-  getManagedWixAppCredentials,
-  getManagedWixAppToken,
-  invalidateManagedWixAppToken,
-  WixManagedAppAuthError,
-} from './managed-app-auth';
+import { fetchManagedWixApi } from './managed-app-auth';
 
 const WIX_GIFT_CARDS_CREATE_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards';
 const WIX_GIFT_CARDS_QUERY_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards/query';
@@ -58,35 +53,16 @@ export class WixGiftCardIssueError extends Error {
   }
 }
 
-async function postGiftCardsApi(url: string, body: unknown, readOnly: boolean, forceRefresh = false): Promise<Response> {
-  const creds = getManagedWixAppCredentials();
-  if (!creds) throw new WixGiftCardIssueError('Wix managed app credentials are required for Gift Cards API calls.', 503);
-  let token: string;
-  try {
-    token = await getManagedWixAppToken(creds, forceRefresh);
-  } catch (error) {
-    throw new WixGiftCardIssueError(
-      error instanceof WixManagedAppAuthError ? error.message : 'Wix Gift Cards authentication failed.',
-      error instanceof WixManagedAppAuthError ? error.status : 503
-    );
-  }
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method: 'POST',
-      headers: { Authorization: token, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      ...(readOnly ? { signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS) } : {}),
-    });
-  } catch (error) {
-    const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
-    throw new WixGiftCardIssueError(timedOut ? 'Wix Gift Cards API read timed out.' : 'Wix Gift Cards API request failed.', timedOut ? 504 : 502);
-  }
-  if (response.status === 401 && !forceRefresh) {
-    invalidateManagedWixAppToken();
-    return postGiftCardsApi(url, body, readOnly, true);
-  }
-  return response;
+const onGiftCardIssueError = (status: number, message: string) => new WixGiftCardIssueError(message, status);
+
+function postGiftCardsApi(url: string, body: unknown, readOnly: boolean, timeoutMs?: number): Promise<Response> {
+  return fetchManagedWixApi(url, {
+    method: 'POST',
+    body,
+    readOnly,
+    ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+    onError: onGiftCardIssueError,
+  });
 }
 
 /** Mints a never-expiring Wix Gift Card (default ₪100) via Gift Cards V1 with idempotency key `referral-gc:<friendOrderId>`. */
@@ -136,11 +112,21 @@ export async function queryWixGiftCardsSince(
   const records: WixGiftCardRecord[] = [];
   let cursor: string | undefined;
   let truncated = false;
+  const deadlineMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
   for (let page = 0; page < maxPages; page += 1) {
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs <= 0) {
+      throw new WixGiftCardIssueError('Wix Gift Cards query exceeded the total read deadline.', 504);
+    }
     const query = cursor
       ? { cursorPaging: { limit: 100, cursor } }
       : { filter: { createdDate: { $gte: sinceIso } }, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 100 } };
-    const response = await postGiftCardsApi(WIX_GIFT_CARDS_QUERY_URL, { query }, true);
+    const response = await postGiftCardsApi(
+      WIX_GIFT_CARDS_QUERY_URL,
+      { query },
+      true,
+      Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs)
+    );
     if (!response.ok) throw new WixGiftCardIssueError(`Wix Gift Cards query returned HTTP ${response.status}.`, response.status);
     const parsed = queryGiftCardsResponseSchema.parse(await response.json());
     for (const c of parsed.giftCards) {

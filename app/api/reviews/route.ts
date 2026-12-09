@@ -32,13 +32,14 @@ export async function GET(request: Request) {
   const language = isReviewLanguage(requested) ? requested : 'en';
   const page = parseReviewsPage(searchParams.get('page'));
   const data = await getCachedGoogleReviews(language, page);
+  const { translationsComplete, ...publicSnapshot } = data;
   const cacheControl =
-    data.reviews.length === 0
+    data.reviews.length === 0 || translationsComplete === false
       ? 'no-store'
       : data.totalReviewsCount > 0
         ? 'public, s-maxage=1800, stale-while-revalidate=3600'
         : 'public, s-maxage=60, stale-while-revalidate=30';
-  return NextResponse.json(data, {
+  return NextResponse.json(publicSnapshot, {
     headers: {
       'Cache-Control': cacheControl,
     },

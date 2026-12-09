@@ -10,8 +10,6 @@
 export const POINTS_PER_ILS_SPENT = 1;
 /** Direct checkout redemption ratio: 10 Flight Points = ₪1 off at /book checkout. */
 export const DIRECT_REDEEM_POINTS_PER_ILS = 10;
-/** @deprecated Legacy 1 credit/min constant retained for compatibility; Option 1 earns 1 pt per ₪1 spent. */
-export const FLIGHT_CREDIT_PER_MINUTE_ILS = 1;
 export const CURRENCY_BONUS_DAYS = 90;
 export const CURRENCY_BONUS_MULTIPLIER = 2;
 export const RANK_ROLLING_MONTHS = 24;
@@ -231,6 +229,30 @@ export function resolveCrewRank(input: CrewRankInput): CrewRankSpec {
   return CREW_RANKS[0];
 }
 
+/**
+ * Resolves the points/spend-only Wix Loyalty Tier rank (excluding SimDream's flight-count
+ * and 5/10-pack track shortcuts) so native Wix Loyalty Rewards V1 voucher conversions match
+ * the tier Wix enforces server-side.
+ */
+export function resolveWixPointsTierRank(qualifyingPoints24m: number): CrewRankId {
+  const pts = Number.isFinite(qualifyingPoints24m) ? Math.max(0, qualifyingPoints24m) : 0;
+  if (pts >= CREW_RANKS[3].minSpendIls24m) return 'fleet_captain';
+  if (pts >= CREW_RANKS[2].minSpendIls24m) return 'captain';
+  if (pts >= CREW_RANKS[1].minSpendIls24m) return 'first_officer';
+  return 'cadet';
+}
+
+/** Parses a Wix Loyalty Tier name (e.g. "First Officer", "Captain", "Fleet Captain") into a CrewRankId. */
+export function parseWixTierRankName(tierName: string | undefined): CrewRankId | null {
+  const normalized = tierName?.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+  if (!normalized) return null;
+  if (normalized.includes('fleet captain')) return 'fleet_captain';
+  if (normalized.includes('first officer')) return 'first_officer';
+  if (normalized.includes('captain')) return 'captain';
+  if (normalized.includes('cadet')) return 'cadet';
+  return null;
+}
+
 export function isWithinCurrencyWindow(lastCompletedFlightAt: Date | null, now: Date): boolean {
   if (!lastCompletedFlightAt) return false;
   const lastMs = lastCompletedFlightAt.getTime();
@@ -242,8 +264,7 @@ export function isWithinCurrencyWindow(lastCompletedFlightAt: Date | null, now: 
 
 export interface FlightCreditsEarnInput {
   packageId: string;
-  paidAmountIls?: number;
-  paidDurationMinutes?: number;
+  paidAmountIls: number;
   rankId: CrewRankId;
   withinCurrencyWindow: boolean;
   hasAnyDiscountApplied: boolean;
@@ -252,8 +273,7 @@ export interface FlightCreditsEarnInput {
 export function calculateFlightCreditsEarn(input: FlightCreditsEarnInput): number {
   if (input.hasAnyDiscountApplied) return 0;
   if (!isEligibleLoyaltyPackage(input.packageId)) return 0;
-  const baseAmount =
-    input.paidAmountIls !== undefined ? input.paidAmountIls : (input.paidDurationMinutes ?? 0);
+  const baseAmount = input.paidAmountIls;
   if (!Number.isFinite(baseAmount) || baseAmount <= 0) return 0;
 
   const rank = CREW_RANKS.find((candidate) => candidate.id === input.rankId) ?? CREW_RANKS[0];

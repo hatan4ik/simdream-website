@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     if (error instanceof CheckoutError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
-    console.error('Wix gift card checkout initialization failed', error);
+    console.error('Wix gift card checkout initialization failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json({ error: 'Unable to start checkout. Please try again.' }, { status: 503 });
   }
 }

@@ -23,6 +23,7 @@ export { ConsentBlock } from './ConsentBlock';
 export { ConsentRulesLabel } from './ConsentRulesLabel';
 export { DateSlotStep } from './DateSlotStep';
 export { GuestCrewClubPrompt } from './GuestCrewClubPrompt';
+export { GuestLoyaltyBenefitsBanner } from './GuestLoyaltyBenefitsBanner';
 export { LoyaltyDiscountLine, LoyaltyRedeemToggle } from './LoyaltyRedeemToggle';
 export { MediaReleaseDisclosure } from './MediaReleaseDisclosure';
 export { OrderSummary } from './OrderSummary';

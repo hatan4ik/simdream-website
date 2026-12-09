@@ -18,11 +18,10 @@ import { MULTILINGUAL_ALTERNATE_NAMES, STRUCTURED_DATA_COPY } from './structured
  * registries.
  */
 
-export const SITE_NAME = 'Sim Dream Israel | Boeing 737 Flight Simulator Tel Aviv';
-export const LOCAL_BUSINESS_NAME = 'Sim Dream Israel — Boeing 737 Flight Simulator Center';
+const LOCAL_BUSINESS_NAME = 'Sim Dream Israel — Boeing 737 Flight Simulator Center';
 
 /** The city, region and country fields that complete `FACILITY_INFO.address` for schema.org. */
-export const POSTAL_ADDRESS = {
+const POSTAL_ADDRESS = {
   '@type': 'PostalAddress',
   streetAddress: FACILITY_INFO.address.streetEn,
   addressLocality: 'Tel Aviv-Yafo',
@@ -34,7 +33,7 @@ export const POSTAL_ADDRESS = {
 const ILS = (amount: number) => `₪${amount.toLocaleString('en-US')}`;
 
 /** `₪450 - ₪4,500`: the cheapest and the most expensive catalogue package. */
-export function packagePriceRange(packages: readonly SimulatorPackage[] = SIMULATOR_PACKAGES): string {
+function packagePriceRange(packages: readonly SimulatorPackage[] = SIMULATOR_PACKAGES): string {
   const prices = packages.map((pkg) => pkg.priceIls);
   return `${ILS(Math.min(...prices))} - ${ILS(Math.max(...prices))}`;
 }
@@ -49,12 +48,12 @@ export function schemaClosingTime(close: string): string {
 }
 
 /** BCP-47 tags for all seven interface languages as spoken in Israel (`he-IL`, `en-IL`, …). */
-export function siteLanguageTags(): string[] {
+function siteLanguageTags(): string[] {
   return LANGUAGE_CODES.map((code) => `${code}-IL`);
 }
 
 /** Maps, the alternate domain, WhatsApp and the three social profiles from the facility config. */
-export function sameAsProfiles(): string[] {
+function sameAsProfiles(): string[] {
   return [
     FACILITY_INFO.googleMapsUrl,
     FACILITY_INFO.alternateDomain,
@@ -65,7 +64,7 @@ export function sameAsProfiles(): string[] {
   ];
 }
 
-export interface OfferSchema {
+interface OfferSchema {
   '@type': 'Offer';
   name: string;
   description: string;
@@ -75,7 +74,7 @@ export interface OfferSchema {
   url: string;
 }
 
-export function packageOffer(
+function packageOffer(
   pkg: SimulatorPackage,
   baseUrl: string = FACILITY_INFO.primaryDomain,
   language: Language = 'he'
@@ -94,9 +93,9 @@ export function packageOffer(
 const CONSUMER_CATEGORIES: ReadonlyArray<SimulatorPackage['category']> = ['recreational', 'fear_of_flying'];
 const PROFESSIONAL_CATEGORIES: ReadonlyArray<SimulatorPackage['category']> = ['training'];
 
-export const CONSUMER_OFFER_PACKAGES = SIMULATOR_PACKAGES.filter((pkg) => CONSUMER_CATEGORIES.includes(pkg.category));
+const CONSUMER_OFFER_PACKAGES = SIMULATOR_PACKAGES.filter((pkg) => CONSUMER_CATEGORIES.includes(pkg.category));
 /** The three PRO tiers (AGENTS.md §2). */
-export const PROFESSIONAL_OFFER_PACKAGES = SIMULATOR_PACKAGES.filter((pkg) => PROFESSIONAL_CATEGORIES.includes(pkg.category));
+const PROFESSIONAL_OFFER_PACKAGES = SIMULATOR_PACKAGES.filter((pkg) => PROFESSIONAL_CATEGORIES.includes(pkg.category));
 
 function walkingMinutesFrom(presetId: string): number {
   const preset = ROUTE_ORIGIN_PRESETS.find((candidate) => candidate.id === presetId);

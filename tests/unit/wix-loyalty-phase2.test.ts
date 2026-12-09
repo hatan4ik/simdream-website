@@ -43,6 +43,7 @@ import { runWixLoyaltyHealthCheck } from '@/lib/wix/loyalty-health';
 import {
   claimWingmanFriendCoupon,
   getMemberWingmanReferralStatus,
+  resetWingmanReferralReadCacheForTests,
   settleEligibleWingmanReferrals,
   WingmanReferralError,
 } from '@/lib/wix/loyalty-referral';
@@ -933,7 +934,7 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
       now: NOW,
     });
 
-    expect(result.code).toMatch(/^WINGMAN-[A-Z2-9]{8}$/);
+    expect(result.code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
     expect(result.discountIls).toBe(WINGMAN_FRIEND_PROMO_ILS);
     expect(result.minOrderIls).toBe(WELCOME_JUMPSEAT_MIN_ORDER_ILS);
     expect(couponAttempt).toBe(2);
@@ -1209,6 +1210,45 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
       })
     ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
     expect(mintCalls).toBe(0);
+  });
+
+  it('Audit #10 regression: maps concurrent duplicate-code 409/400 from Wix Coupons V2 to 409 existing-customer', async () => {
+    stubManagedAppEnv();
+    const referralCode = await issueWingmanReferralCode({
+      contactId: 'contact-race-ref',
+      memberId: 'member-race-ref',
+      secret: REFERRAL_SECRET,
+    });
+
+    for (const duplicateResponse of [
+      () => jsonResponse({ message: 'Conflict' }, 409),
+      () => jsonResponse({ message: 'Duplicate coupon code already exists' }, 400),
+    ]) {
+      resetManagedWixAppAuthForTests();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-dup-race', expires_in: 3600 });
+          if (url.endsWith('/contacts/v4/contacts/contact-race-ref')) {
+            return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
+          }
+          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+          if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
+          if (url.endsWith('/stores/v2/coupons')) return duplicateResponse();
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+      await expect(
+        claimWingmanFriendCoupon({
+          referralCode,
+          friendEmail: 'raced.friend@pilots.test',
+          friendPhone: '052-888-7777',
+          secret: REFERRAL_SECRET,
+          now: NOW,
+        })
+      ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    }
   });
 });
 
@@ -1681,6 +1721,150 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
     await expect(queryWixGiftCardsSince('2026-01-01T00:00:00Z', { maxPages: 1, strict: true })).rejects.toMatchObject({ status: 502 });
     const mkErr = (s: number, m: string) => new WingmanReferralError('upstream', s, m);
     await expect(searchPaidWixOrders(mkErr, { maxPages: 1, strict: true })).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('Audit #3 & #6 regression: signup bonus alone stays locked, Jan 1 rollover avoids Dec double-mint & resets annual cap, and status read cache bounds /dashboard fan-out', async () => {
+    stubManagedAppEnv();
+    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
+    resetWingmanReferralReadCacheForTests();
+
+    // 1. Audit #3: +50 signup bonus (totalEarnedIls > 0) with 0 flights & 0 spend must NOT unlock Wingman referral
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-signup', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-su', contactId: 'c-su', points: { balance: 50, earned: 50 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({
+            loyaltyTransactions: [{ id: 't-su', transactionType: 'EARN', amount: 50, description: 'Welcome bonus', createdDate: '2026-11-10T10:00:00Z' }],
+          });
+        }
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const lockedStatus = await getMemberWingmanReferralStatus({ memberId: 'm-su', contactId: 'c-su', now: NOW });
+    expect(lockedStatus.unlocked).toBe(false);
+    expect(lockedStatus.referralCode).toBeNull();
+
+    // 2. Audit #6: Jan 1, 2027 rollover — 180-day lookback covers Dec 2026 orders & Gift Cards,
+    //    prevents re-minting already-settled Dec 2026 order, and does NOT count 2026 Gift Cards toward 2027's cap of 10!
+    resetManagedWixAppAuthForTests();
+    const jan1Now = new Date('2027-01-01T12:00:00.000Z');
+    let capturedOrdersFilter: Record<string, unknown> | undefined;
+    let capturedGcFilter: Record<string, unknown> | undefined;
+    const mintedIds: string[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-jan1', expires_in: 3600 });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          capturedGcFilter = (JSON.parse(String(init?.body)) as { query: { filter: Record<string, unknown> } }).query.filter;
+          return jsonResponse({
+            giftCards: [
+              // 10 Gift Cards from 2026 (including Dec 28 order already settled) -> must NOT count toward 2027 annual cap!
+              ...Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
+                id: `gc-2026-${i}`,
+                createdDate: i === 0 ? '2026-12-29T10:00:00Z' : '2026-08-01T10:00:00Z',
+                notificationInfo: {
+                  personalizedMessage: `Reward [wingman-gc:${i === 0 ? 'ord-dec-settled' : `ord-2026-${i}`}] [ref:ref-jan1]`,
+                },
+              })),
+            ],
+            pagingMetadata: { hasNext: false },
+          });
+        }
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          capturedOrdersFilter = (JSON.parse(String(init?.body)) as { search: { filter: Record<string, unknown> } }).search.filter;
+          return jsonResponse({
+            orders: [
+              // Already settled on Dec 29, 2026 -> MUST SKIP on Jan 1, 2027!
+              {
+                id: 'ord-dec-settled',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-dec-1' },
+                coupon: { name: 'Wingman ref:ref-jan1' },
+                purchasedDate: '2026-12-28T10:00:00.000Z',
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+              // Unsettled Dec 30, 2026 order (> 24h old on Jan 1) -> SHOULD ISSUE in 2027 despite 10 cards in 2026!
+              {
+                id: 'ord-dec-new',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-dec-2' },
+                coupon: { name: 'Wingman ref:ref-jan1' },
+                purchasedDate: '2026-12-30T10:00:00.000Z',
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+              },
+            ],
+            metadata: { hasNext: false },
+          });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
+        if (url.endsWith('/contacts/v4/contacts/ref-jan1')) return jsonResponse({}, 404);
+        if (url.endsWith('/gift-cards/v1/gift-cards')) {
+          const body = JSON.parse(String(init?.body)) as { idempotencyKey: string };
+          mintedIds.push(body.idempotencyKey);
+          return jsonResponse({ giftCard: { id: 'gc-2027-1', code: 'GC-2027-1' } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const jan1Res = await settleEligibleWingmanReferrals({ now: jan1Now });
+    expect(jan1Res.issuedCount).toBe(1);
+    expect(jan1Res.issued[0]?.orderId).toBe('ord-dec-new');
+    expect(mintedIds).toEqual(['referral-gc:ord-dec-new']);
+    const expectedLookbackIso = new Date(jan1Now.getTime() - 180 * 24 * 60 * 60 * 1000).toISOString();
+    expect(capturedGcFilter).toEqual({ createdDate: { $gte: expectedLookbackIso } });
+    expect(capturedOrdersFilter).toEqual({ paymentStatus: { $eq: 'PAID' }, createdDate: { $gte: expectedLookbackIso } });
+
+    // 3. Audit #6: getMemberWingmanReferralStatus caches orders/gift-cards reads for 60s across repeat dashboard loads
+    resetManagedWixAppAuthForTests();
+    resetWingmanReferralReadCacheForTests();
+    let orderSearches = 0;
+    let gcQueries = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cache', expires_in: 3600 });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          gcQueries += 1;
+          return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
+        }
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          orderSearches += 1;
+          return jsonResponse({ orders: [], metadata: { hasNext: false } });
+        }
+        if (url === 'https://www.wixapis.com/referral-customers/v1/referring-customers') {
+          return jsonResponse({ referringCustomer: { id: 'rc-1', contactId: 'c-cache', referralCode: 'AbCdEf123456' } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const unlockedSnapshot = {
+      accountId: 'acc-cache',
+      balanceIls: 690,
+      totalEarnedIls: 690,
+      rank: { id: 'cadet' as const, minFlights24m: 0, minSpendIls24m: 0, multiplier: 1, trackShortcut: null, annualOffPeakUpgrades: 0, earlyAccessHours: 0 },
+      couponRank: 'cadet' as const,
+      nextRank: null,
+      qualifyingFlights24m: 1,
+      qualifyingSpendIls24m: 690,
+      withinCurrencyWindow: true,
+      currencyWindowEndsAt: '2027-02-01',
+      recentTransactions: [],
+    };
+    await getMemberWingmanReferralStatus({ memberId: 'm-c1', contactId: 'c-cache', snapshot: unlockedSnapshot, now: NOW });
+    await getMemberWingmanReferralStatus({ memberId: 'm-c1', contactId: 'c-cache', snapshot: unlockedSnapshot, now: NOW });
+    expect(gcQueries).toBe(1);
+    expect(orderSearches).toBe(1);
   });
 });
 

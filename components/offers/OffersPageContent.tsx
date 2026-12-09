@@ -5,7 +5,7 @@ import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { OFFERS_COPY_HE } from '@/lib/offers/copy/he';
 import type { OffersCopy } from '@/lib/offers/copy/types';
-import { loadOffersCopy } from '@/lib/offers/offers-copy';
+import { loadOffersCopy } from '@/lib/offers/load-offers-copy';
 import type { BirthdayExample, DaytimePromotion } from '@/lib/offers/offers-data';
 import { BirthdaySection } from './BirthdaySection';
 import { CrewClubBanner } from './CrewClubBanner';

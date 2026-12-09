@@ -18,9 +18,26 @@ import {
   REVIEW_NOUNS,
 } from './live-metar-bar-copy';
 
+const numberFormatCache = new Map<Language, Intl.NumberFormat>();
+const pluralRulesCache = new Map<Language, Intl.PluralRules>();
+
+function formatReviewCount(language: Language, count: number): string {
+  let formatter = numberFormatCache.get(language);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(localeFor(language));
+    numberFormatCache.set(language, formatter);
+  }
+  return formatter.format(count);
+}
+
 function reviewNoun(language: Language, count: number): string {
   const nouns = REVIEW_NOUNS[language];
-  return nouns[new Intl.PluralRules(localeFor(language)).select(count)] ?? nouns.other;
+  let rules = pluralRulesCache.get(language);
+  if (!rules) {
+    rules = new Intl.PluralRules(localeFor(language));
+    pluralRulesCache.set(language, rules);
+  }
+  return nouns[rules.select(count)] ?? nouns.other;
 }
 
 /** Five stars filled to the rating (partial for 4.6, as Google draws it); always left-to-right. */
@@ -93,7 +110,7 @@ export function LiveMetarBar() {
   const reviews = snapshot.reviews;
   // All available Google reviews, presented in a scrollable panel.
   const dropdownReviews = reviews;
-  const formattedCount = new Intl.NumberFormat(localeFor(language)).format(snapshot.totalReviewsCount);
+  const formattedCount = formatReviewCount(language, snapshot.totalReviewsCount);
 
   useEffect(() => {
     if (!isOpen) return;

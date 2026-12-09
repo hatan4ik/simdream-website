@@ -73,6 +73,49 @@ describe('GET /api/reviews', () => {
     expect(populated.headers.get('cache-control')).toBe('public, s-maxage=1800, stale-while-revalidate=3600');
   });
 
+  it('returns Cache-Control: no-store when translationsComplete is false and omits the internal flag from JSON', async () => {
+    vi.resetModules();
+    const getCachedGoogleReviews = vi.fn().mockResolvedValueOnce({
+      lastUpdated: '2026-11-09T09:00:00.000Z',
+      source: 'Google Business Profile API; originals only, Cloud Translation unavailable',
+      language: 'en' as const,
+      overallRating: 5,
+      totalReviewsCount: 455,
+      directReviewsUrl: 'https://g.page/r/simdream/review',
+      hasMore: false,
+      nextPage: null,
+      translationsComplete: false,
+      reviews: [
+        {
+          id: 'gbp-1',
+          author: 'Dana',
+          authorUrl: null,
+          authorPhotoUrl: null,
+          rating: 5,
+          quote: 'חוויה מדהימה!',
+          relativeTime: 'today',
+          publishedAt: '2026-11-09T08:00:00.000Z',
+          language: 'he' as const,
+          original: null,
+          characterCount: 13,
+        },
+      ],
+    });
+    vi.doMock('@/lib/reviews/google-reviews-cache', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@/lib/reviews/google-reviews-cache')>();
+      return { ...actual, getCachedGoogleReviews };
+    });
+
+    const { resetInMemoryRateLimitsForTests } = await import('@/lib/security/rate-limit');
+    resetInMemoryRateLimitsForTests();
+    const { GET } = await import('@/app/api/reviews/route');
+
+    const response = await readJson(await GET(apiRequest('/api/reviews?language=en&page=1')));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expectContract(reviewsSnapshot, response.body);
+  });
+
   it('normalizes the language query parameter and defaults unknown values to English', async () => {
     const app = await loadApp();
     await app.resetRateLimits();

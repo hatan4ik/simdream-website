@@ -9,7 +9,7 @@ import {
   OFFPEAK_UPGRADES,
   WINGMAN_ANNUAL_CAP,
 } from '@/lib/loyalty/loyalty-rules';
-import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import { getPtsUnit } from '@/lib/loyalty/points-unit';
 import { BidiText } from './BidiText';
 
 const REDEEM_ICONS: Record<
@@ -23,7 +23,7 @@ const REDEEM_ICONS: Record<
 
 export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
   const { language } = useLanguage();
-  const { ptsUnit } = getPointsGuideCopy(language);
+  const ptsUnit = getPtsUnit(language);
   return (
     <div className="space-y-16">
       {/* 1. HOW EARN WORKS */}

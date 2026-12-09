@@ -83,7 +83,7 @@ export interface WixErrorFields {
 }
 
 /** Reads the Wix error envelope `{ message, details: { applicationError: { code, description } } }`. */
-export function wixErrorFields(payload: unknown): WixErrorFields | null {
+function wixErrorFields(payload: unknown): WixErrorFields | null {
   if (!payload || typeof payload !== 'object') return null;
   const envelope = payload as {
     message?: unknown;

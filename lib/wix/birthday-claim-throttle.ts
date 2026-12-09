@@ -33,7 +33,7 @@ const LIMIT_PER_EMAIL = 5;
 const ADDRESS_SCOPE = 'birthday-claim-ip';
 const IDENTITY_SCOPE = 'birthday-claim-identity';
 
-export function birthdayClaimThrottleRules(request: Request, email: string): RateLimitRule[] {
+function birthdayClaimThrottleRules(request: Request, email: string): RateLimitRule[] {
   const client = rateLimitClientAddress(request);
   return [
     {
@@ -57,7 +57,7 @@ export async function throttleBirthdayClaim(request: Request, email: string): Pr
   try {
     decisions = await Promise.all(rules.map((rule) => consumeRateLimit(rule)));
   } catch (error) {
-    console.error('Birthday claim rate limiter failed', error);
+    console.error('Birthday claim rate limiter failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json({ error: UNAVAILABLE_MESSAGE }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 

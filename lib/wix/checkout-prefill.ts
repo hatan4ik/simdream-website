@@ -132,8 +132,7 @@ export async function patchWixCartCustomerInfo(
 
   // Fail-open retry without custom extendedFields if Wix rejects the site-configured field schema,
   // so Customer Details and Country = Israel still reach Hosted Checkout.
-  const detail = await response.text().catch(() => '');
-  console.warn('[wix:checkout-prefill] Non-fatal extendedFields birthDate prefill error:', response.status, detail.slice(0, 200));
+  console.warn('[wix:checkout-prefill] Non-fatal extendedFields birthDate prefill error:', response.status);
   return patchCart(baseCart);
 }
 
@@ -168,10 +167,9 @@ export async function patchWixCheckoutShippingContact(
       }),
     });
     if (!response.ok) {
-      const detail = await response.text().catch(() => '');
-      console.warn('[wix:checkout-prefill] Non-fatal shipping contactDetails prefill error:', response.status, detail.slice(0, 200));
+      console.warn('[wix:checkout-prefill] Non-fatal shipping contactDetails prefill error:', response.status);
     }
   } catch (err) {
-    console.warn('[wix:checkout-prefill] Non-fatal shipping contactDetails prefill error:', err);
+    console.warn('[wix:checkout-prefill] Non-fatal shipping contactDetails prefill error:', err instanceof Error ? err.name : 'unknown');
   }
 }

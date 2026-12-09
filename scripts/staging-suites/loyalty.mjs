@@ -162,8 +162,8 @@ async function checkPublicPlacementAndLegal(base, browser, logResult) {
     const placementChecks = [
       { path: '/offers', selector: '[data-offers-crew-club] a[href$="/crew-club"]', label: 'CrewClubBanner -> /crew-club' },
       { path: '/en/offers', selector: '[data-offers-crew-club] a[href$="/crew-club"]', label: 'CrewClubBanner -> /crew-club' },
-      { path: '/', selector: '[data-home-crew-club] a[href$="/crew-club"]', label: 'HomeCrewClubStrip -> /crew-club' },
-      { path: '/en', selector: '[data-home-crew-club] a[href$="/crew-club"]', label: 'HomeCrewClubStrip -> /crew-club' },
+      { path: '/', selector: '[data-home-crew-club] a[href$="/crew-club"]', label: 'HomeHero Crew Club -> /crew-club' },
+      { path: '/en', selector: '[data-home-crew-club] a[href$="/crew-club"]', label: 'HomeHero Crew Club -> /crew-club' },
     ];
     for (const { path, selector, label } of placementChecks) {
       const status = await openPage(path);

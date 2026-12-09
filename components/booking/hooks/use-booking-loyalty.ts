@@ -22,6 +22,7 @@ import {
   type OffPeakUpgradeSpec,
 } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
+import { getWixMemberAuthHeaders, getWixMemberBearerToken } from '@/lib/wix/member-auth-headers';
 import { useServerLoyaltyEnabled } from '../ServerIsraelToday';
 
 export interface UseBookingLoyaltyArgs {
@@ -29,7 +30,6 @@ export interface UseBookingLoyaltyArgs {
   flightDate: string;
   selectedSlot: FlightSlot | null;
   tierPriceIls: number;
-  paidDurationMinutes: number;
   canUseWixNativeCheckout: boolean;
   isWixSubscriptionRedemption: boolean;
   birthdayDiscountApplied: boolean;
@@ -69,7 +69,6 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
     flightDate,
     selectedSlot,
     tierPriceIls,
-    paidDurationMinutes,
     canUseWixNativeCheckout,
     isWixSubscriptionRedemption,
     birthdayDiscountApplied,
@@ -100,12 +99,7 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
 
     void (async () => {
       try {
-        const headers: Record<string, string> = {};
-        const { isWixBrowserClientConfigured, getWixMemberAccessToken } = await import('@/lib/wix/member-client');
-        if (isWixBrowserClientConfigured()) {
-          const token = await getWixMemberAccessToken();
-          if (token) headers.Authorization = `Bearer ${token}`;
-        }
+        const headers = await getWixMemberAuthHeaders();
         const response = await fetch('/api/loyalty/account', { headers, cache: 'no-store' });
         const data: unknown = await response.json().catch(() => null);
         if (active) setSnapshot(response.ok ? parseSnapshot(data) : DEFAULT_SNAPSHOT);
@@ -158,7 +152,6 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
     ? calculateFlightCreditsEarn({
         packageId,
         paidAmountIls: tierPriceIls,
-        paidDurationMinutes,
         rankId: snapshot.rankId,
         withinCurrencyWindow: snapshot.withinCurrencyWindow,
         hasAnyDiscountApplied: blockedByOtherOffer || discountIls > 0,
@@ -189,8 +182,7 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
     async (pilot: WixBirthdayClaimPilot): Promise<WixLoyaltyPricingClaimResult | null> => {
       if (!selectedSlot) return null;
       if (!selectedUpgrade && (!effectiveApplied || discountIls < REDEEM_MIN_ILS)) return null;
-      const { isWixBrowserClientConfigured, getWixMemberAccessToken } = await import('@/lib/wix/member-client');
-      const accessToken = isWixBrowserClientConfigured() ? await getWixMemberAccessToken() : null;
+      const accessToken = await getWixMemberBearerToken();
       if (!accessToken) throw new Error(copy.claimError);
       return requestWixLoyaltyPricingClaim(
         selectedUpgrade

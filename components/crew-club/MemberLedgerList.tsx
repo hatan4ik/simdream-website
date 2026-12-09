@@ -2,11 +2,11 @@
 
 import { History } from 'lucide-react';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
-import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
 import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
-import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import { getPtsUnit } from '@/lib/loyalty/points-unit';
 import { BidiText } from './BidiText';
+import { formatCrewDate } from './format-crew-date';
 
 export interface MemberLedgerTransaction {
   id: string;
@@ -22,30 +22,11 @@ interface MemberLedgerListProps {
 }
 
 const MAX_VISIBLE_TRANSACTIONS = 8;
-const INTERNAL_TAG_PATTERN = /\s*\[(?:hold|hold-release|wingman-gc|ref):[^\]]+\]/gi;
-
-const ledgerDateFormatters = new Map<Language, Intl.DateTimeFormat>();
+const INTERNAL_TAG_PATTERN =
+  /\s*\[(?:hold|hold-release|hold-settled|wingman-gc|ref|order|restore|revoke|conv|gc-conv):[^\]]+\]/gi;
 
 export function stripInternalLedgerTags(description: string): string {
   return description.replace(INTERNAL_TAG_PATTERN, '').trim();
-}
-
-function formatTransactionDate(iso: string, language: Language): string {
-  if (!iso) return '';
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
-  let formatter = ledgerDateFormatters.get(language);
-  if (!formatter) {
-    const baseLocale = CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en;
-    const locale = language === 'ar' ? `${baseLocale}-u-nu-latn` : baseLocale;
-    formatter = new Intl.DateTimeFormat(locale, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
-    ledgerDateFormatters.set(language, formatter);
-  }
-  return formatter.format(parsed);
 }
 
 function badgeMetaFor(
@@ -59,7 +40,7 @@ function badgeMetaFor(
 
 export function MemberLedgerList({ transactions, language }: MemberLedgerListProps) {
   const copy = getCrewClubPhase2Copy(language).ledger;
-  const { ptsUnit } = getPointsGuideCopy(language);
+  const ptsUnit = getPtsUnit(language);
   const visible = transactions.slice(0, MAX_VISIBLE_TRANSACTIONS);
 
   return (
@@ -81,7 +62,7 @@ export function MemberLedgerList({ transactions, language }: MemberLedgerListPro
           {visible.map((tx, index) => {
             const { variant, label } = badgeMetaFor(tx.type, copy);
             const cleanDescription = stripInternalLedgerTags(tx.description) || label;
-            const formattedDate = formatTransactionDate(tx.createdAt, language);
+            const formattedDate = formatCrewDate(tx.createdAt, language);
             const signedAmount = tx.type === 'REDEEM' ? -Math.abs(tx.amountIls) : tx.amountIls;
             const isPositive = signedAmount >= 0;
             const amountText = `${isPositive ? '+' : '-'}${Math.abs(signedAmount).toLocaleString('en-US')} ${ptsUnit}`;

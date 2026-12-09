@@ -1,0 +1,188 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowRight, CheckCircle2, ChevronDown, Loader2, Sparkles, TrendingUp } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
+import { Button, buttonClassName } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import type { SubscriptionPass, SubscriptionPassCopy } from '@/lib/data/subscription-passes';
+import { formatCurrency } from '@/lib/utils';
+import type { ProCopy } from './pro-copy';
+
+export interface ResolvedProTrack {
+  sourcePass: SubscriptionPass;
+  localizedCopy: SubscriptionPassCopy;
+  financials: {
+    standardValueIls: number;
+    savingsIls: number;
+    savingsPercent: number;
+  };
+}
+
+interface ProTracksAndBridgeSectionProps {
+  copy: ProCopy;
+  isRTL: boolean;
+  localHref: (path: string) => string;
+  proTracks: ResolvedProTrack[];
+  pendingPassId: string | null;
+  onBuyTrack: (pass: SubscriptionPass) => void;
+}
+
+export function ProTracksAndBridgeSection({
+  copy,
+  isRTL,
+  localHref,
+  proTracks,
+  pendingPassId,
+  onBuyTrack,
+}: ProTracksAndBridgeSectionProps) {
+  return (
+    <>
+      {/* 4. FACILITY & BOEING 737 MAX COCKPIT SPECIFICATIONS (CLEAN DISCLOSURE DRAWER) */}
+      <section className="pt-4 border-t border-slate-900">
+        <details className="group rounded-xl border border-slate-800/80 bg-slate-950/60 px-4 py-3 text-xs text-slate-400">
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-semibold text-slate-400 hover:text-slate-200">
+            <span>{copy.techSpecsSummary}</span>
+            <ChevronDown
+              aria-hidden="true"
+              className="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180 shrink-0"
+            />
+          </summary>
+          <div className="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs leading-relaxed text-slate-400">
+            <div>
+              <p className="text-slate-300 font-semibold mb-1">
+                {copy.techSpecsVisualsTitle}
+              </p>
+              <p>{copy.techSpecsVisualsDesc}</p>
+            </div>
+            <div>
+              <p className="text-slate-300 font-semibold mb-1">
+                {copy.techSpecsControlsTitle}
+              </p>
+              <p>{copy.techSpecsControlsDesc}</p>
+            </div>
+            <div>
+              <p className="text-slate-300 font-semibold mb-1">
+                {copy.techSpecsLocationTitle}
+              </p>
+              <p>{copy.techSpecsLocationDesc}</p>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      {/* 4b. PRO TRACKS: MULTI-SESSION AIRLINE INTERVIEW PREP (sold only here, never on /subscriptions) */}
+      <section id="pro-tracks" className="space-y-8 scroll-mt-24" data-pro-tracks>
+        <div className="max-w-3xl space-y-3">
+          <Badge variant="amber">{copy.proTracksBadge}</Badge>
+          <h2 className="text-2xl sm:text-4xl font-black text-white">{copy.proTracksTitle}</h2>
+          <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{copy.proTracksDesc}</p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {proTracks.map(({ sourcePass: track, localizedCopy, financials }) => (
+            <Card
+              key={track.id}
+              borderAccent="amber"
+              className="flex flex-col gap-6 bg-slate-950 sd-card-lift"
+              data-subscription-pass={track.id}
+            >
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Badge variant="amber">
+                    <span dir="ltr">{track.sessions} × {track.sessionMinutes}</span> PRO
+                  </Badge>
+                </div>
+                <h3 className="text-xl sm:text-2xl font-bold text-white">{localizedCopy.title}</h3>
+                <p className="text-sm leading-relaxed text-slate-300">{localizedCopy.summary}</p>
+              </div>
+
+              {/* Price box: registry-derived standard value and savings in ₪ and % */}
+              <div className="rounded-2xl border border-amber-500/30 bg-slate-900/70 p-5 space-y-3">
+                <div className="flex items-baseline justify-between gap-3 flex-wrap">
+                  <span className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+                    {formatCurrency(track.priceIls)}
+                  </span>
+                  <span className="text-xs font-medium text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-full">
+                    {formatCurrency(Math.round(track.priceIls / track.sessions))} / {copy.proTracksPerSessionLabel}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
+                  <span>
+                    {copy.proTracksStandardValueLabel}: <s>{formatCurrency(financials.standardValueIls)}</s>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold" data-pro-track-savings>
+                    <TrendingUp className="w-3.5 h-3.5" />
+                    {copy.proTracksSavingsLabel}: {formatCurrency(financials.savingsIls)} ({financials.savingsPercent}%)
+                  </span>
+                </div>
+                <div className="text-xs text-slate-400">
+                  <span dir="ltr">{track.sessions}</span> {copy.proTracksSessionsLabel} • {copy.proTracksFlexibility}
+                </div>
+              </div>
+
+              <ul className="space-y-2.5 text-xs sm:text-sm text-slate-200">
+                {localizedCopy.curriculum.map((item, i) => (
+                  <li key={i} className="flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <span className="leading-snug">{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-auto pt-2 space-y-3">
+                <p className="text-xs leading-relaxed text-slate-400">{copy.proTracksDisclosure}</p>
+                <Button
+                  variant="primary"
+                  className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300"
+                  onClick={() => onBuyTrack(track)}
+                  disabled={pendingPassId === track.id}
+                  data-action="buy-subscription"
+                >
+                  {pendingPassId === track.id ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{copy.proTracksRedirecting}</span>
+                    </span>
+                  ) : (
+                    <>
+                      <span>{copy.proTracksCta}</span>
+                      <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+                    </>
+                  )}
+                </Button>
+                <Link
+                  href={localHref(`/contact?subject=subscription&plan=${track.id}`)}
+                  className="text-xs text-slate-400 hover:text-amber-300 text-center block pt-1 underline"
+                >
+                  <span>{copy.proTracksDispatch}</span>
+                </Link>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. BOTTOM BRIDGE TO RECREATIONAL PACKAGES & B2B WORKSHOPS */}
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
+        <div className="space-y-1 text-center md:text-left rtl:md:text-right">
+          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-sky-400 font-bold uppercase">
+            <Sparkles className="w-4 h-4" />
+            <span>{copy.b2cBridgeBadge}</span>
+          </div>
+          <h3 className="text-xl font-bold text-white">
+            {copy.b2cBridgeTitle}
+          </h3>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <Link href={localHref('/experiences')} data-ui-control="button" data-button-variant="secondary" className={buttonClassName('secondary', 'sm')}>
+            <span>{copy.b2cBtn}</span>
+          </Link>
+          <Link href={localHref('/workshops')} data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'sm')}>
+            <span>{copy.b2bBtn}</span>
+          </Link>
+        </div>
+      </section>
+    </>
+  );
+}

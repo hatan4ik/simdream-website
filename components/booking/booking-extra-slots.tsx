@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BirthdayDiscountLine } from './BirthdayDiscountLine';
 import { BirthdayField } from './BirthdayField';
 import { ConsentBlock } from './ConsentBlock';
+import { GuestLoyaltyBenefitsBanner } from './GuestLoyaltyBenefitsBanner';
 import { LoyaltyDiscountLine, LoyaltyRedeemToggle } from './LoyaltyRedeemToggle';
 import type { BookingExtras } from './hooks';
 
@@ -25,6 +26,7 @@ export function bookingExtraSlots(extras: BookingExtras, variant: 'wizard' | 'st
       <>
         <BirthdayField birthday={extras.birthday} variant={variant} />
         <LoyaltyRedeemToggle loyalty={extras.loyalty} />
+        <GuestLoyaltyBenefitsBanner guestBenefits={extras.guestBenefits} />
       </>
     ),
     agreements: <ConsentBlock consent={extras.consent} />,

@@ -7,6 +7,7 @@ import {
   issueWixLoyaltyPricingClaimToken,
 } from '@/lib/wix/birthday-pricing-server';
 import { z } from 'zod';
+import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { readJsonBody } from '@/lib/http/read-json-body';
@@ -29,6 +30,7 @@ import {
   adjustWixLoyaltyPoints,
   formatTaggedLoyaltyDescription,
   getWixLoyaltyAccountByContactId,
+  WixLoyaltyUpstreamError,
 } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { formatLoyaltyHoldDescription } from '@/lib/wix/loyalty-hold-reconcile';
@@ -122,7 +124,7 @@ export async function POST(request: Request) {
   }
   if (!authenticated.emailVerified) {
     return NextResponse.json(
-      { error: 'Confirm your email address to redeem Flight Credits.' },
+      { error: 'Confirm your email address to redeem Flight Points.' },
       { status: 403, headers: PRIVATE_NO_STORE }
     );
   }
@@ -149,7 +151,13 @@ export async function POST(request: Request) {
     );
   }
 
-  const { packageId, flightDate, startTime, email, phone } = parsed.data;
+  const { packageId, flightDate, startTime, email } = parsed.data;
+  if (normalizeMemberEmail(email) !== normalizeMemberEmail(authenticated.email)) {
+    return NextResponse.json(
+      { error: 'Sign in with the same email address used for this booking to redeem Flight Points.' },
+      { status: 400, headers: PRIVATE_NO_STORE }
+    );
+  }
   const upgradeId: OffPeakUpgradeId | undefined = parsed.data.upgradeId;
   const redeemIls: number | undefined = parsed.data.redeemIls;
   const selectedAddonIds: readonly string[] =
@@ -159,7 +167,7 @@ export async function POST(request: Request) {
   const serviceId = wixServiceIdFor(packageId);
   if (!slotTariff || !pkg || !serviceId || !isEligibleLoyaltyPackage(packageId)) {
     return NextResponse.json(
-      { error: 'Selected package or departure is not eligible for Crew Club Flight Credits.' },
+      { error: 'Selected package or departure is not eligible for Crew Club Flight Points.' },
       { status: 400, headers: PRIVATE_NO_STORE }
     );
   }
@@ -185,7 +193,7 @@ export async function POST(request: Request) {
 
   if (!authenticated.contactId) {
     return NextResponse.json(
-      { error: 'Insufficient Flight Credits balance.' },
+      { error: 'Insufficient Flight Points balance.' },
       { status: 409, headers: PRIVATE_NO_STORE }
     );
   }
@@ -250,9 +258,16 @@ export async function POST(request: Request) {
       amount: -pointsToHold,
       description: formatLoyaltyHoldDescription(packageId, flightDate, holdId),
       idempotencyKey: `loyalty-claim:${authenticated.id}:${holdId}`,
-      ...(account.revision !== undefined ? { revision: account.revision } : {}),
+      revision: account.revision,
+      requireRevision: true,
     });
   } catch (error) {
+    if (error instanceof WixLoyaltyUpstreamError && error.status === 409) {
+      return NextResponse.json(
+        { error: 'Your Flight Points balance changed. Please try again.' },
+        { status: 409, headers: PRIVATE_NO_STORE }
+      );
+    }
     console.error('Crew Club claim point hold failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json(
       { error: 'Crew Club redemption is temporarily unavailable.' },
@@ -268,10 +283,7 @@ export async function POST(request: Request) {
       discountIls,
       holdId,
       ...(upgradeId ? { upgradeId } : {}),
-      identityContacts: [
-        { email, ...(phone ? { phone } : {}) },
-        { email: authenticated.email },
-      ],
+      identityContacts: [{ email: authenticated.email }],
       config,
     });
     return NextResponse.json(

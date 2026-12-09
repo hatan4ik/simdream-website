@@ -27,7 +27,6 @@ export interface PointsGuideHighlightCopy {
 
 export interface PointsGuideCopy {
   ptsUnit: string;
-  pointsName: string;
   checkoutValueHint: string;
   flightVoucherCta: string;
   planVoucherCta: string;
@@ -56,7 +55,7 @@ export interface PointsGuideCopy {
 
 export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
   en: {
-    ptsUnit: 'pts', pointsName: 'Flight Points',
+    ptsUnit: 'pts',
     checkoutValueHint: '≈ ₪{ils} at /book',
     flightVoucherCta: 'Flight Voucher: {pts} → ₪{ils}',
     planVoucherCta: 'Flight Track Voucher: {pts} → ₪{ils}',
@@ -89,7 +88,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     ctaBook: 'Book a Flight & Start Earning', ctaDashboard: 'Open My Crew Club Dashboard',
   },
   he: {
-    ptsUnit: 'נק׳', pointsName: 'נקודות טיסה',
+    ptsUnit: 'נק׳',
     checkoutValueHint: '≈ ₪{ils} בהזמנה ישירה',
     flightVoucherCta: 'שובר טיסה: {pts} → ₪{ils}',
     planVoucherCta: 'שובר מסלול טיסה: {pts} → ₪{ils}',
@@ -122,7 +121,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     ctaBook: 'הזמינו טיסה והתחילו לצבור', ctaDashboard: 'ללוח מועדון הצוות שלי',
   },
   ru: {
-    ptsUnit: 'б.', pointsName: 'Баллы полёта',
+    ptsUnit: 'б.',
     checkoutValueHint: '≈ ₪{ils} на /book',
     flightVoucherCta: 'Ваучер на полёт: {pts} → ₪{ils}',
     planVoucherCta: 'Ваучер на пакет: {pts} → ₪{ils}',
@@ -155,7 +154,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     ctaBook: 'Забронировать полёт и копить', ctaDashboard: 'Открыть мой Клуб пилотов',
   },
   fr: {
-    ptsUnit: 'pts', pointsName: 'Points de Vol',
+    ptsUnit: 'pts',
     checkoutValueHint: '≈ ₪{ils} sur /book',
     flightVoucherCta: 'Bon de vol : {pts} → ₪{ils}',
     planVoucherCta: 'Bon forfait : {pts} → ₪{ils}',
@@ -188,7 +187,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     ctaBook: 'Réserver un vol et cumuler', ctaDashboard: 'Ouvrir mon espace Crew Club',
   },
   ar: {
-    ptsUnit: 'نقطة', pointsName: 'نقاط الطيران',
+    ptsUnit: 'نقطة',
     checkoutValueHint: '≈ ₪{ils} عند الحجز',
     flightVoucherCta: 'قسيمة رحلة: {pts} → ₪{ils}',
     planVoucherCta: 'قسيمة مسار: {pts} → ₪{ils}',
@@ -221,7 +220,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     ctaBook: 'احجز رحلة وابدأ الجمع', ctaDashboard: 'افتح لوحة نادي الطاقم',
   },
   es: {
-    ptsUnit: 'pts', pointsName: 'Puntos de Vuelo',
+    ptsUnit: 'pts',
     checkoutValueHint: '≈ ₪{ils} en /book',
     flightVoucherCta: 'Bono de vuelo: {pts} → ₪{ils}',
     planVoucherCta: 'Bono de pack: {pts} → ₪{ils}',
@@ -254,7 +253,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     ctaBook: 'Reservar vuelo y empezar a sumar', ctaDashboard: 'Abrir mi panel Crew Club',
   },
   de: {
-    ptsUnit: 'Pkt.', pointsName: 'Flugpunkte',
+    ptsUnit: 'Pkt.',
     checkoutValueHint: '≈ ₪{ils} auf /book',
     flightVoucherCta: 'Flugvoucher: {pts} → ₪{ils}',
     planVoucherCta: 'Flugpaket-Voucher: {pts} → ₪{ils}',

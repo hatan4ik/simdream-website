@@ -21,6 +21,8 @@ import type { LocalizedRecord } from '@/lib/i18n/translations';
 import { ON_REQUEST_ROUTE_STATUS_COPY, getOnRequestRouteTitle } from '@/lib/data/on-request-route-index';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
+import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
+import { hasStoredWixMemberSession, isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
 import type { Booking } from '@/types';
 import { formatDate } from '@/lib/utils';
 
@@ -119,32 +121,27 @@ export default function DashboardPage() {
       setLoading(true);
       setLoadError(null);
       try {
-        const headers: HeadersInit = {};
-        const { isWixBrowserClientConfigured, getWixMemberAccessToken, notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
-        if (isWixBrowserClientConfigured()) {
-          const wixAccessToken = await getWixMemberAccessToken();
-          if (!wixAccessToken) {
-            const { hasStoredWixMemberSession } = await import('@/lib/wix/member-client-config');
-            if (!hasStoredWixMemberSession()) {
-              notifyWixMemberSessionChanged();
-              if (active) {
-                setBookings([]);
-                setLoadError('authRequired');
-              }
-            } else if (active) {
+        const headers = await getWixMemberAuthHeaders();
+        if (isWixBrowserClientConfigured() && !headers.Authorization) {
+          if (!hasStoredWixMemberSession()) {
+            const { notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
+            notifyWixMemberSessionChanged();
+            if (active) {
               setBookings([]);
-              setLoadError('bookingDataUnavailable');
+              setLoadError('authRequired');
             }
-            return;
+          } else if (active) {
+            setBookings([]);
+            setLoadError('bookingDataUnavailable');
           }
-          headers.Authorization = `Bearer ${wixAccessToken}`;
+          return;
         }
 
         const response = await fetch('/api/my-bookings', { headers, cache: 'no-store' });
         const data = await response.json().catch(() => null);
         if (!response.ok) {
           if (response.status === 401 && isWixBrowserClientConfigured()) {
-            const { clearWixMemberSession } = await import('@/lib/wix/member-client');
+            const { clearWixMemberSession, notifyWixMemberSessionChanged } = await import('@/lib/wix/member-client');
             clearWixMemberSession();
             notifyWixMemberSessionChanged();
           }

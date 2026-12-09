@@ -2,6 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { israelDateMinutes } from '@/lib/scheduler/israel-clock';
+import { verifyPromotionClaimForSettlement } from './birthday-pricing-claim';
 import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService } from './catalog';
 import {
@@ -14,6 +15,7 @@ import {
 /** Abandoned checkout holds expire after 20 minutes unless matched by a confirmed booking. */
 export const LOYALTY_HOLD_TTL_MS = 20 * 60 * 1000;
 
+const MINIMUM_CLAIM_SECRET_BYTES = 32;
 const HOLD_DESCRIPTION_PATTERN =
   /^Crew Club checkout hold \(([a-zA-Z0-9_-]+) (\d{4}-\d{2}-\d{2})\) \[hold:([a-zA-Z0-9_-]+)\]$/;
 const RESOLVED_TAG_PATTERN = /\[hold-(?:release|settled):([a-zA-Z0-9_-]+)\]/g;
@@ -30,6 +32,17 @@ const confirmedBookingEntrySchema = z
             slot: z.object({ serviceId: z.string().optional() }).loose().optional(),
           })
           .loose()
+          .optional(),
+        additionalFields: z
+          .array(
+            z
+              .object({
+                id: z.string().optional(),
+                _id: z.string().optional(),
+                value: z.string().optional(),
+              })
+              .loose()
+          )
           .optional(),
       })
       .loose()
@@ -95,7 +108,54 @@ function startDateLowerBoundIso(oldestHoldDate: string): string {
   return new Date(utcMidnightMs - 24 * 60 * 60 * 1000).toISOString();
 }
 
-async function fetchConfirmedPackageDatePairs(contactId: string, oldestHoldDate: string): Promise<Set<string>> {
+function decodeUnverifiedLoyaltyClaimHoldId(token: string): string | null {
+  const [encodedPayload, encodedSig, ...rest] = token.trim().split('.');
+  if (!encodedPayload || !encodedSig || rest.length > 0 || !/^[A-Za-z0-9_-]+$/.test(encodedPayload)) return null;
+  try {
+    const padded = encodedPayload.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (encodedPayload.length % 4)) % 4);
+    const parsed = JSON.parse(atob(padded)) as { v?: unknown; k?: unknown; h?: unknown };
+    if (parsed.v === 1 && parsed.k === 'loyalty' && typeof parsed.h === 'string' && parsed.h.trim()) {
+      return parsed.h.trim();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function extractBookingLoyaltyHoldId(
+  fields: NonNullable<NonNullable<z.infer<typeof confirmedBookingEntrySchema>['booking']>['additionalFields']> | undefined,
+  claimFieldId: string | undefined,
+  claimSecret: string | undefined
+): Promise<string | null> {
+  if (!fields || fields.length === 0) return null;
+  const usableSecret =
+    claimSecret && new TextEncoder().encode(claimSecret).byteLength >= MINIMUM_CLAIM_SECRET_BYTES ? claimSecret : undefined;
+  for (const field of fields) {
+    const fid = (field.id ?? field._id ?? '').trim();
+    if (claimFieldId && fid !== claimFieldId) continue;
+    const rawValue = field.value?.trim();
+    if (!rawValue) continue;
+    if (usableSecret) {
+      const verified = await verifyPromotionClaimForSettlement(rawValue, usableSecret);
+      if (verified?.promoKind === 'loyalty' && verified.holdId) return verified.holdId.trim();
+      continue;
+    }
+    const decoded = decodeUnverifiedLoyaltyClaimHoldId(rawValue);
+    if (decoded) return decoded;
+  }
+  return null;
+}
+
+interface ConfirmedBookingsMatchState {
+  confirmedHoldIds: Set<string>;
+  legacyConfirmedCountByPair: Map<string, number>;
+}
+
+async function fetchConfirmedBookingsMatchState(
+  contactId: string,
+  oldestHoldDate: string
+): Promise<ConfirmedBookingsMatchState> {
   const { extendedBookings } = await queryWixExtendedBookings(
     {
       $and: [
@@ -108,24 +168,38 @@ async function fetchConfirmedPackageDatePairs(contactId: string, oldestHoldDate:
     3
   );
 
-  const pairs = new Set<string>();
+  const claimFieldId = process.env.WIX_BIRTHDAY_CLAIM_FIELD_ID?.trim() || undefined;
+  const claimSecret = process.env.WIX_BIRTHDAY_CLAIM_SECRET?.trim() || undefined;
+  const confirmedHoldIds = new Set<string>();
+  const legacyConfirmedCountByPair = new Map<string, number>();
+
   for (const rawEntry of extendedBookings) {
     const parsed = confirmedBookingEntrySchema.safeParse(rawEntry);
     const booking = parsed.success ? parsed.data.booking : undefined;
     if (!booking || booking.status?.toUpperCase() !== 'CONFIRMED') continue;
+
+    const explicitHoldId = await extractBookingLoyaltyHoldId(booking.additionalFields, claimFieldId, claimSecret);
+    if (explicitHoldId) {
+      confirmedHoldIds.add(explicitHoldId);
+      continue;
+    }
+
     const serviceId = booking.bookedEntity?.slot?.serviceId?.trim();
     const packageId = serviceId ? packageIdForWixService(serviceId) : null;
     const flightDate = booking.startDate ? israelDateMinutes(booking.startDate)?.date : null;
     if (packageId && flightDate) {
-      pairs.add(`${packageId}|${flightDate}`);
+      const pairKey = `${packageId}|${flightDate}`;
+      legacyConfirmedCountByPair.set(pairKey, (legacyConfirmedCountByPair.get(pairKey) ?? 0) + 1);
     }
   }
-  return pairs;
+  return { confirmedHoldIds, legacyConfirmedCountByPair };
 }
 
 /**
- * Releases expired, unresolved checkout holds whose package + Israel flight date have no
- * confirmed booking for this contact. Makes zero upstream calls when no expired holds exist.
+ * Releases expired, unresolved checkout holds that are not matched by a confirmed booking's
+ * signed loyalty claim `holdId` (primary) or an unallocated legacy confirmed booking on the
+ * same package + Israel flight date (single newest hold per booking). Makes zero upstream calls
+ * when no expired holds exist.
  */
 export async function reconcileExpiredLoyaltyHolds(
   account: WixLoyaltyAccountSummary,
@@ -134,7 +208,7 @@ export async function reconcileExpiredLoyaltyHolds(
   const nowMs = now.getTime();
   const resolvedIds = extractResolvedHoldIds(account.transactions);
   const seenHoldIds = new Set<string>();
-  const expiredHolds: ParsedLoyaltyHold[] = [];
+  const expiredHolds: Array<{ hold: ParsedLoyaltyHold; createdMs: number }> = [];
 
   for (const tx of account.transactions) {
     const hold = parseLoyaltyHoldTransaction(tx);
@@ -142,7 +216,7 @@ export async function reconcileExpiredLoyaltyHolds(
     const createdMs = Date.parse(tx.createdAt);
     if (!Number.isFinite(createdMs) || nowMs - createdMs < LOYALTY_HOLD_TTL_MS) continue;
     seenHoldIds.add(hold.holdId);
-    expiredHolds.push(hold);
+    expiredHolds.push({ hold, createdMs });
   }
 
   if (expiredHolds.length === 0) {
@@ -153,16 +227,28 @@ export async function reconcileExpiredLoyaltyHolds(
     };
   }
 
-  const oldestHoldDate = expiredHolds.map((hold) => hold.flightDate).sort()[0]!;
-  const confirmedPairs = await fetchConfirmedPackageDatePairs(account.contactId, oldestHoldDate);
+  // Evaluate newest holds first so legacy pair fallback claims only the single newest hold per confirmed booking.
+  expiredHolds.sort((a, b) => b.createdMs - a.createdMs);
+
+  const oldestHoldDate = expiredHolds.map((entry) => entry.hold.flightDate).sort()[0]!;
+  const { confirmedHoldIds, legacyConfirmedCountByPair } = await fetchConfirmedBookingsMatchState(
+    account.contactId,
+    oldestHoldDate
+  );
 
   let releasedCount = 0;
   let releasedIls = 0;
   let updatedBalanceIls = account.balanceIls;
   let currentRevision = account.revision;
 
-  for (const hold of expiredHolds) {
-    if (confirmedPairs.has(`${hold.packageId}|${hold.flightDate}`)) continue;
+  for (const { hold } of expiredHolds) {
+    if (confirmedHoldIds.has(hold.holdId)) continue;
+    const pairKey = `${hold.packageId}|${hold.flightDate}`;
+    const legacyRemaining = legacyConfirmedCountByPair.get(pairKey) ?? 0;
+    if (legacyRemaining > 0) {
+      legacyConfirmedCountByPair.set(pairKey, legacyRemaining - 1);
+      continue;
+    }
     const adjusted = await adjustWixLoyaltyPoints({
       accountId: account.accountId,
       amount: hold.amountIls,

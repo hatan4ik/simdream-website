@@ -103,3 +103,71 @@ export async function getManagedWixAppToken(
   }
   return parsed.access_token;
 }
+
+/** Normalizes a raw or prefixed Bearer token for `Authorization` headers. */
+export function formatBearerHeader(token: string): string {
+  const trimmed = token.trim();
+  return /^Bearer\s+/i.test(trimmed) ? trimmed : `Bearer ${trimmed}`;
+}
+
+export interface FetchManagedWixApiOptions {
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  body?: unknown;
+  /** When true, attaches `AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS)` (8s). */
+  readOnly?: boolean;
+  /** Optional explicit timeout in ms (overrides `readOnly` default). */
+  timeoutMs?: number;
+  /** Optional extra headers merged with Authorization / Content-Type. */
+  headers?: Record<string, string>;
+  /** Custom error factory for missing credentials, auth failure, timeout (504), or transport failure (502). */
+  onError?: (status: number, message: string) => Error;
+}
+
+/**
+ * Shared Wix Managed App API transport: resolves OAuth2 credentials, injects token,
+ * applies read timeouts, translates timeouts into 504, and retries once on HTTP 401.
+ */
+export async function fetchManagedWixApi(
+  url: string,
+  options: FetchManagedWixApiOptions,
+  forceRefresh = false
+): Promise<Response> {
+  const makeError =
+    options.onError ?? ((status: number, message: string) => new WixManagedAppAuthError(message, status));
+  const creds = getManagedWixAppCredentials();
+  if (!creds) throw makeError(503, 'Wix managed app credentials are required.');
+
+  let token: string;
+  try {
+    token = await getManagedWixAppToken(creds, forceRefresh);
+  } catch (error) {
+    throw makeError(
+      error instanceof WixManagedAppAuthError && error.status ? error.status : 503,
+      'Wix authentication failed.'
+    );
+  }
+
+  const effectiveTimeoutMs = options.timeoutMs ?? (options.readOnly ? UPSTREAM_READ_TIMEOUT_MS : undefined);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: options.method,
+      headers: {
+        Authorization: token,
+        ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.headers ?? {}),
+      },
+      ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+      ...(effectiveTimeoutMs !== undefined ? { signal: AbortSignal.timeout(effectiveTimeoutMs) } : {}),
+    });
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
+    throw makeError(timedOut ? 504 : 502, timedOut ? 'Wix upstream read timed out.' : 'Wix upstream request failed.');
+  }
+
+  if (response.status === 401 && !forceRefresh) {
+    invalidateManagedWixAppToken();
+    return fetchManagedWixApi(url, options, true);
+  }
+  return response;
+}

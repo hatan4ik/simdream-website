@@ -96,6 +96,31 @@ describe('verifyWixVoucherOrCouponCode (read-only server verifier)', () => {
     await expect(verifyWixVoucherOrCouponCode('EXPIRED1234', new Date('2026-11-30T10:00:00Z'))).resolves.toBeNull();
   });
 
+  it('rejects a Wix Gift Card with disabledDate set even when status is omitted', async () => {
+    stubManagedAppEnv();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === OAUTH_TOKEN_URL) return Response.json({ access_token: 'app-token-1', expires_in: 14400 });
+        if (url === GIFT_CARDS_SEARCH_URL) {
+          return Response.json({
+            giftCards: [
+              {
+                codeSuffix: '9999',
+                disabledDate: '2026-11-01T12:00:00.000Z',
+                balance: { amount: '500' },
+              },
+            ],
+          });
+        }
+        return Response.json({ coupons: [], totalResults: 0 });
+      })
+    );
+
+    await expect(verifyWixVoucherOrCouponCode('DISABLED9999', new Date('2026-11-30T10:00:00Z'))).resolves.toBeNull();
+  });
+
   it('verifies an active percentage or fixed-amount Wix Coupon case-insensitively and skips inactive/exhausted coupons', async () => {
     stubManagedAppEnv();
     vi.stubGlobal(
@@ -368,9 +393,19 @@ describe('POST /api/wix/vouchers/verify route & client wrapper', () => {
     stubManagedAppEnv();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new TypeError('network down')));
+    const authFailure = await POST(makeReq());
+    expect(authFailure.status).toBe(503);
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        if (String(input) === OAUTH_TOKEN_URL) return Response.json({ access_token: 'app-token', expires_in: 14400 });
+        return { ok: true, status: 200, json: async () => { throw new TypeError('malformed'); } } as unknown as Response;
+      })
+    );
     const unexpectedError = await POST(makeReq());
     expect(unexpectedError.status).toBe(503);
-    expect(errorSpy).toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledWith('Wix voucher verification failed', 'TypeError');
 
     vi.stubGlobal(
       'fetch',

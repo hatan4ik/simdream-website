@@ -4,7 +4,6 @@ import { useState, type FormEvent } from 'react';
 import { Check, Clock, Copy, Gift, Mail, Send } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
 import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import {
@@ -16,8 +15,10 @@ import {
   type TierVoucherSpec,
 } from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy';
-import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
+import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { BidiText } from './BidiText';
+import { formatCrewDate } from './format-crew-date';
 
 type VoucherScope = 'flight' | 'plan';
 
@@ -42,13 +43,28 @@ export interface CreatedGiftCardResult {
   nextEligibleAt: string;
 }
 
+export interface GiftCardConvertPayloadInput {
+  friendName?: string;
+  friendEmail?: string;
+  personalMessage?: string;
+  idempotencyKey?: string;
+}
+
+export interface GiftCardConvertPayload {
+  amountIls: typeof FRIEND_GIFTCARD_CONVERSION_ILS;
+  idempotencyKey: string;
+  friendName?: string;
+  friendEmail?: string;
+  personalMessage?: string;
+}
+
 interface MemberVoucherConverterProps {
   language: Language;
   balanceIls: number;
   rankId?: CrewRankId;
   copy: CrewClubDashboardCopy;
   nextGiftCardEligibleAt?: string | null;
-  getAuthHeaders: () => Promise<HeadersInit>;
+  getAuthHeaders?: () => Promise<HeadersInit>;
   onBalanceUpdated: (remainingBalanceIls: number) => void;
   onVoucherCreated?: (voucher: CreatedVoucherResult) => void;
   onGiftCardCreated?: (gc: CreatedGiftCardResult) => void;
@@ -60,11 +76,56 @@ function makeIdempotencyKey(): string {
     : `crew-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function formatEligibleDate(iso: string, language: Language): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
-  const base = CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en;
-  return new Intl.DateTimeFormat(language === 'ar' ? `${base}-u-nu-latn` : base, { day: 'numeric', month: 'short', year: 'numeric' }).format(parsed);
+/** Builds the exact request contract accepted by `POST /api/loyalty/convert-gift-card`. */
+export function buildGiftCardConvertPayload(input: GiftCardConvertPayloadInput): GiftCardConvertPayload {
+  const trimmedName = input.friendName?.trim() ?? '';
+  const trimmedEmail = input.friendEmail?.trim() ?? '';
+  const trimmedMessage = input.personalMessage?.trim() ?? '';
+  return {
+    amountIls: FRIEND_GIFTCARD_CONVERSION_ILS,
+    idempotencyKey: input.idempotencyKey?.trim() || makeIdempotencyKey(),
+    ...(trimmedName ? { friendName: trimmedName } : {}),
+    ...(trimmedEmail ? { friendEmail: trimmedEmail } : {}),
+    ...(trimmedMessage ? { personalMessage: trimmedMessage } : {}),
+  };
+}
+
+/** Parses `POST /api/loyalty/convert-gift-card` responses and preserves submitted recipient metadata. */
+export function parseGiftCardConvertResult(
+  data: unknown,
+  submitted?: { friendName?: string; friendEmail?: string }
+): { result: CreatedGiftCardResult; remainingBalanceIls: number } | null {
+  const parsed = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
+  if (!parsed || typeof parsed.code !== 'string' || typeof parsed.remainingBalanceIls !== 'number') {
+    return null;
+  }
+  const id =
+    typeof parsed.giftCardId === 'string' && parsed.giftCardId.trim()
+      ? parsed.giftCardId.trim()
+      : typeof parsed.id === 'string' && parsed.id.trim()
+        ? parsed.id.trim()
+        : `gc-${Date.now()}`;
+  const recipientEmail =
+    typeof parsed.recipientEmail === 'string' && parsed.recipientEmail.trim()
+      ? parsed.recipientEmail.trim()
+      : submitted?.friendEmail?.trim() || undefined;
+  const recipientName =
+    typeof parsed.recipientName === 'string' && parsed.recipientName.trim()
+      ? parsed.recipientName.trim()
+      : submitted?.friendName?.trim() || undefined;
+  return {
+    remainingBalanceIls: parsed.remainingBalanceIls,
+    result: {
+      id,
+      code: parsed.code,
+      codeSuffix: typeof parsed.codeSuffix === 'string' && parsed.codeSuffix ? parsed.codeSuffix : parsed.code.slice(-4),
+      amountIls: typeof parsed.amountIls === 'number' ? parsed.amountIls : FRIEND_GIFTCARD_CONVERSION_ILS,
+      ...(recipientEmail ? { recipientEmail } : {}),
+      ...(recipientName ? { recipientName } : {}),
+      emailSent: parsed.emailSent === true,
+      nextEligibleAt: typeof parsed.nextEligibleAt === 'string' ? parsed.nextEligibleAt : '',
+    },
+  };
 }
 
 function isFutureIso(iso: string | null | undefined): iso is string {
@@ -74,10 +135,10 @@ function isFutureIso(iso: string | null | undefined): iso is string {
 }
 
 export function MemberVoucherConverter({
-  language, balanceIls, rankId = 'cadet', copy, nextGiftCardEligibleAt, getAuthHeaders, onBalanceUpdated, onVoucherCreated, onGiftCardCreated,
+  language, balanceIls, rankId = 'cadet', copy, nextGiftCardEligibleAt, getAuthHeaders = getWixMemberAuthHeaders, onBalanceUpdated, onVoucherCreated, onGiftCardCreated,
 }: MemberVoucherConverterProps) {
   const vCopy = getDashboardVouchersCopy(language);
-  const pointsCopy = getPointsGuideCopy(language);
+  const shortLabels = getConverterShortLabels(language);
   const [convertingKey, setConvertingKey] = useState<string | null>(null);
   const [convertError, setConvertError] = useState<string | null>(null);
   const [convertedVoucher, setConvertedVoucher] = useState<CreatedVoucherResult | null>(null);
@@ -98,25 +159,25 @@ export function MemberVoucherConverter({
 
   const flightSpec = FLIGHT_VOUCHER_BY_RANK[rankId] ?? FLIGHT_VOUCHER_BY_RANK.cadet;
   const planSpec = PLAN_VOUCHER_BY_RANK[rankId] ?? PLAN_VOUCHER_BY_RANK.cadet;
-  const formatPts = (pts: number) => `${pts.toLocaleString('en-US')} ${pointsCopy.ptsUnit}`;
+  const formatPts = (pts: number) => `${pts.toLocaleString('en-US')} ${shortLabels.ptsUnit}`;
 
   const options: Array<{ scope: VoucherScope; spec: TierVoucherSpec; label: string }> = [
     {
       scope: 'flight',
       spec: flightSpec,
-      label: pointsCopy.flightVoucherCta
+      label: shortLabels.flightVoucherCta
         .replace('{pts}', formatPts(flightSpec.pointsCost))
         .replace('{ils}', flightSpec.amountIls.toLocaleString('en-US')),
     },
     {
       scope: 'plan',
       spec: planSpec,
-      label: pointsCopy.planVoucherCta
+      label: shortLabels.planVoucherCta
         .replace('{pts}', formatPts(planSpec.pointsCost))
         .replace('{ils}', planSpec.amountIls.toLocaleString('en-US')),
     },
   ];
-  const friendGiftCardButtonLabel = pointsCopy.friendGiftCardCta.replace(
+  const friendGiftCardButtonLabel = shortLabels.friendGiftCardCta.replace(
     '{pts}',
     formatPts(FRIEND_GIFTCARD_CONVERSION_POINTS)
   );
@@ -171,12 +232,13 @@ export function MemberVoucherConverter({
     setCopiedCode(null);
     try {
       const authHeaders = await getAuthHeaders();
-      const payload = {
-        idempotencyKey: makeIdempotencyKey(),
-        ...(friendName.trim() ? { recipientName: friendName.trim() } : {}),
-        ...(friendEmail.trim() ? { recipientEmail: friendEmail.trim() } : {}),
-        ...(personalMessage.trim() ? { personalMessage: personalMessage.trim() } : {}),
-      };
+      const trimmedName = friendName.trim();
+      const trimmedEmail = friendEmail.trim();
+      const payload = buildGiftCardConvertPayload({
+        friendName: trimmedName,
+        friendEmail: trimmedEmail,
+        personalMessage,
+      });
       const response = await fetch('/api/loyalty/convert-gift-card', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders },
@@ -188,31 +250,20 @@ export function MemberVoucherConverter({
         if (typeof parsed?.nextEligibleAt === 'string' && parsed.nextEligibleAt) {
           setLocalCooldownAt(parsed.nextEligibleAt);
           setGiftCardOpen(false);
-          return setGiftCardError(vCopy.cooldownNotice.replace('{date}', formatEligibleDate(parsed.nextEligibleAt, language)));
+          return setGiftCardError(vCopy.cooldownNotice.replace('{date}', formatCrewDate(parsed.nextEligibleAt, language)));
         }
         return setGiftCardError(copy.insufficientBalanceError);
       }
-      if (!response.ok || !parsed || typeof parsed.code !== 'string' || typeof parsed.remainingBalanceIls !== 'number') {
-        return setGiftCardError(vCopy.giftCardError);
-      }
-      const result: CreatedGiftCardResult = {
-        id: typeof parsed.id === 'string' ? parsed.id : `gc-${Date.now()}`,
-        code: parsed.code,
-        codeSuffix: typeof parsed.codeSuffix === 'string' ? parsed.codeSuffix : parsed.code.slice(-4),
-        amountIls: typeof parsed.amountIls === 'number' ? parsed.amountIls : FRIEND_GIFTCARD_CONVERSION_ILS,
-        ...(typeof parsed.recipientEmail === 'string' && parsed.recipientEmail ? { recipientEmail: parsed.recipientEmail } : {}),
-        ...(typeof parsed.recipientName === 'string' && parsed.recipientName ? { recipientName: parsed.recipientName } : {}),
-        emailSent: parsed.emailSent === true,
-        nextEligibleAt: typeof parsed.nextEligibleAt === 'string' ? parsed.nextEligibleAt : '',
-      };
-      setCreatedGiftCard(result);
-      if (result.nextEligibleAt) setLocalCooldownAt(result.nextEligibleAt);
+      const converted = response.ok ? parseGiftCardConvertResult(data, { friendName: trimmedName, friendEmail: trimmedEmail }) : null;
+      if (!converted) return setGiftCardError(vCopy.giftCardError);
+      setCreatedGiftCard(converted.result);
+      if (converted.result.nextEligibleAt) setLocalCooldownAt(converted.result.nextEligibleAt);
       setGiftCardOpen(false);
       setFriendName('');
       setFriendEmail('');
       setPersonalMessage('');
-      onBalanceUpdated(parsed.remainingBalanceIls);
-      onGiftCardCreated?.(result);
+      onBalanceUpdated(converted.remainingBalanceIls);
+      onGiftCardCreated?.(converted.result);
     } catch {
       setGiftCardError(vCopy.giftCardError);
     } finally {
@@ -226,10 +277,13 @@ export function MemberVoucherConverter({
     <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-4">
       <div className="space-y-3">
         <div className="space-y-1">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Gift className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
-            <span><BidiText text={copy.convertTitle} /></span>
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <Gift className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+              <span><BidiText text={copy.convertTitle} /></span>
+            </h3>
+            <Badge variant="sky">{copy.rankNames[rankId]}</Badge>
+          </div>
           <p className="text-xs text-slate-400"><BidiText text={copy.convertSubtitle} /></p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -280,7 +334,7 @@ export function MemberVoucherConverter({
             <Clock className="w-3.5 h-3.5 shrink-0 text-amber-400" aria-hidden="true" />
             <span>
               <BidiText text={cooldownBefore} />
-              <bdi dir="ltr" className="font-semibold">{formatEligibleDate(effectiveCooldownAt, language)}</bdi>
+              <bdi dir="ltr" className="font-semibold">{formatCrewDate(effectiveCooldownAt, language)}</bdi>
               <BidiText text={cooldownAfter} />
             </span>
           </div>

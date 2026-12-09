@@ -1,14 +1,14 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import { CREW_RANKS, type CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
 import {
-  getManagedWixAppCredentials,
-  getManagedWixAppToken,
-  invalidateManagedWixAppToken,
-  WixManagedAppAuthError,
-} from './managed-app-auth';
+  CREW_RANKS,
+  parseWixTierRankName,
+  resolveWixPointsTierRank,
+  type CrewRankId,
+  type CrewRankSpec,
+} from '@/lib/loyalty/loyalty-rules';
+import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
 import { reconcileExpiredLoyaltyHolds } from './loyalty-hold-reconcile';
 import { computeCrewClubRankState, fetchMember24mRankHistory } from './loyalty-rank-history';
 
@@ -51,6 +51,7 @@ export interface WixLoyaltyAccountSummary {
   balanceIls: number;
   totalEarnedIls: number;
   revision?: string;
+  tierName?: string;
   lastActivityAt: string | null;
   transactions: WixLoyaltyTransaction[];
 }
@@ -60,6 +61,7 @@ export interface MemberCrewClubAccountSnapshot {
   balanceIls: number;
   totalEarnedIls: number;
   rank: CrewRankSpec;
+  couponRank: CrewRankId;
   nextRank: CrewRankSpec | null;
   qualifyingFlights24m: number;
   qualifyingSpendIls24m: number;
@@ -80,6 +82,8 @@ const loyaltyAccountSchema = z.object({
   id: z.string().min(1),
   contactId: z.string().optional(),
   revision: numericLike.optional(),
+  tierName: z.string().optional(),
+  tier: z.object({ id: z.string().optional(), name: z.string().optional() }).loose().optional(),
   lastActivityDate: z.string().nullable().optional(),
   updatedDate: z.string().nullable().optional(),
   points: z.object({ balance: numericLike.optional(), earned: numericLike.optional(), totalEarned: numericLike.optional() }).loose().optional(),
@@ -121,40 +125,10 @@ function normalizeTransactionType(rawType: string | undefined): 'EARN' | 'REDEEM
   return upper === 'EARN' || upper === 'REDEEM' || upper === 'ADJUST' ? upper : 'ADJUST';
 }
 
-async function callWixLoyaltyApi(
-  method: 'GET' | 'POST',
-  url: string,
-  body: unknown,
-  readOnly: boolean,
-  forceRefresh = false
-): Promise<Response> {
-  const creds = getManagedWixAppCredentials();
-  if (!creds) throw new WixLoyaltyUpstreamError('Wix managed app credentials are required for Loyalty API calls.', 503);
-  let token: string;
-  try {
-    token = await getManagedWixAppToken(creds, forceRefresh);
-  } catch (error) {
-    if (error instanceof WixManagedAppAuthError) throw new WixLoyaltyUpstreamError(error.message, error.status);
-    throw new WixLoyaltyUpstreamError('Wix Loyalty authentication failed.', 503);
-  }
+const onLoyaltyError = (status: number, message: string) => new WixLoyaltyUpstreamError(message, status);
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method,
-      headers: { Authorization: token, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      ...(readOnly ? { signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS) } : {}),
-    });
-  } catch (error) {
-    const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
-    throw new WixLoyaltyUpstreamError(timedOut ? 'Wix Loyalty API read timed out.' : 'Wix Loyalty API request failed.', timedOut ? 504 : 502);
-  }
-  if (response.status === 401 && !forceRefresh) {
-    invalidateManagedWixAppToken();
-    return callWixLoyaltyApi(method, url, body, readOnly, true);
-  }
-  return response;
+function callWixLoyaltyApi(method: 'GET' | 'POST', url: string, body: unknown, readOnly: boolean): Promise<Response> {
+  return fetchManagedWixApi(url, { method, body, readOnly, onError: onLoyaltyError });
 }
 
 async function queryAccountTransactions(
@@ -209,12 +183,14 @@ function normalizeLoyaltyAccount(
   transactions: WixLoyaltyTransaction[]
 ): WixLoyaltyAccountSummary {
   const revision = account.revision !== undefined ? String(account.revision).trim() : '';
+  const tierName = (account.tier?.name ?? account.tierName ?? '').trim();
   return {
     accountId: account.id,
     contactId: account.contactId?.trim() || fallbackContactId,
     balanceIls: parseRoundedInt(account.points?.balance, true),
     totalEarnedIls: parseRoundedInt(account.points?.earned ?? account.points?.totalEarned, true),
     ...(revision ? { revision } : {}),
+    ...(tierName ? { tierName } : {}),
     lastActivityAt: account.lastActivityDate ?? account.updatedDate ?? null,
     transactions,
   };
@@ -312,6 +288,7 @@ export async function adjustWixLoyaltyPoints(input: {
   description: string;
   idempotencyKey?: string;
   revision?: string;
+  requireRevision?: boolean;
   mode?: 'adjust' | 'earn';
 }): Promise<{ newBalanceIls: number; transactionId?: string; revision?: string }> {
   const accountId = input.accountId.trim();
@@ -335,7 +312,11 @@ export async function adjustWixLoyaltyPoints(input: {
     if (!creds) throw new WixLoyaltyUpstreamError('Wix managed app credentials are required for Loyalty API calls.', 503);
     response = await callWixLoyaltyApi('POST', `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(accountId)}/earn-points`, { amount: input.amount, description, appId: creds.clientId, idempotencyKey }, false);
   } else {
-    const revision = input.revision !== undefined ? parseRevisionNumber(input.revision) : await fetchAccountRevision(accountId);
+    const parsedRev = input.revision !== undefined ? parseRevisionNumber(input.revision) : undefined;
+    if (input.requireRevision && parsedRev === undefined) {
+      throw new WixLoyaltyUpstreamError('Account revision is required for optimistic concurrency.', 409);
+    }
+    const revision = input.revision !== undefined ? parsedRev : await fetchAccountRevision(accountId);
     response = await callWixLoyaltyApi('POST', `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(accountId)}/adjust-points`, { amount: input.amount, description, ...(revision !== undefined ? { revision } : {}) }, false);
   }
   if (!response.ok) throw new WixLoyaltyUpstreamError(`Wix Loyalty adjust-points returned HTTP ${response.status}.`, response.status);
@@ -363,6 +344,7 @@ function defaultCadetSnapshot(): MemberCrewClubAccountSnapshot {
     balanceIls: 0,
     totalEarnedIls: 0,
     rank: CREW_RANKS[0],
+    couponRank: 'cadet',
     nextRank: CREW_RANKS[1] ?? null,
     qualifyingFlights24m: 0,
     qualifyingSpendIls24m: 0,
@@ -386,11 +368,15 @@ export async function resolveMemberCrewClubSnapshot(
     fetchMember24mRankHistory(account.contactId, now, { memberId: member.id }),
   ]);
 
+  const rankState = computeCrewClubRankState(account.transactions, history, now);
+  const couponRank = parseWixTierRankName(account.tierName) ?? resolveWixPointsTierRank(rankState.qualifyingSpendIls24m);
+
   return {
     accountId: account.accountId,
     balanceIls: reconciled.updatedBalanceIls,
     totalEarnedIls: account.totalEarnedIls,
-    ...computeCrewClubRankState(account.transactions, history, now),
+    ...rankState,
+    couponRank,
     recentTransactions: account.transactions,
   };
 }

@@ -47,6 +47,14 @@ export async function POST(request: Request) {
     return crossOrigin;
   }
 
+  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-convert-ip');
+  if (!throttle.allowed) {
+    return NextResponse.json(
+      { error: 'Too many gift card conversion attempts. Please wait and try again.' },
+      { status: 429, headers: { 'Retry-After': String(throttle.retryAfterSeconds), ...PRIVATE_NO_STORE } }
+    );
+  }
+
   let authenticated;
   try {
     authenticated = await requireAuthenticatedUser(request);
@@ -71,14 +79,6 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: 'Confirm your email address to convert Flight Points.' },
       { status: 403, headers: PRIVATE_NO_STORE }
-    );
-  }
-
-  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-convert-ip');
-  if (!throttle.allowed) {
-    return NextResponse.json(
-      { error: 'Too many gift card conversion attempts. Please wait and try again.' },
-      { status: 429, headers: { 'Retry-After': String(throttle.retryAfterSeconds), ...PRIVATE_NO_STORE } }
     );
   }
 

@@ -160,8 +160,8 @@ describe('GET /api/loyalty/account', () => {
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonResponse({
             loyaltyTransactions: [
-              { id: 't1', transactionType: 'EARN', amount: 60, description: 'Flight 1', createdDate: '2026-10-20T10:00:00Z' },
-              { id: 't2', transactionType: 'EARN', amount: 120, description: 'Flight 2', createdDate: '2026-09-15T10:00:00Z' },
+              { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-1]', createdDate: '2026-10-20T10:00:00Z' },
+              { id: 't2', transactionType: 'EARN', amount: 120, description: 'Crew Club flight earn [order:ord-2]', createdDate: '2026-09-15T10:00:00Z' },
             ],
           });
         }
@@ -533,7 +533,7 @@ describe('POST /api/wix/loyalty/claim', () => {
     flightDate: '2026-11-15', // Sun
     startTime: '11:00',
     redeemIls: 200,
-    email: 'pilot@example.com',
+    email: 'captain@pilots.test',
     phone: '050-1234567',
   };
 
@@ -618,10 +618,11 @@ describe('POST /api/wix/loyalty/claim', () => {
     });
     const { POST: postRl } = await import('@/app/api/wix/loyalty/claim/route');
     const rlHeaders = { ...bearer('tok-nocontact'), 'x-forwarded-for': '203.0.113.77' };
+    const noContactClaim = { ...VALID_OFFPEAK_CLAIM, email: 'nocontact@pilots.test' };
     for (let i = 0; i < 10; i += 1) {
-      expect((await postClaim(postRl, VALID_OFFPEAK_CLAIM, rlHeaders)).status).toBe(409);
+      expect((await postClaim(postRl, noContactClaim, rlHeaders)).status).toBe(409);
     }
-    const limited = await postClaim(postRl, VALID_OFFPEAK_CLAIM, rlHeaders);
+    const limited = await postClaim(postRl, noContactClaim, rlHeaders);
     expect(limited.status).toBe(429);
     expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
   });
@@ -656,7 +657,9 @@ describe('POST /api/wix/loyalty/claim', () => {
     }
 
     // Missing contactId -> 409
-    expect((await postClaim(POST, VALID_OFFPEAK_CLAIM, bearer('tok-nocontact'))).status).toBe(409);
+    expect(
+      (await postClaim(POST, { ...VALID_OFFPEAK_CLAIM, email: 'nocontact@pilots.test' }, bearer('tok-nocontact'))).status
+    ).toBe(409);
 
     // Account read failure -> 503
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -841,10 +844,15 @@ describe('POST /api/wix/loyalty/claim', () => {
     });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.doMock('@/lib/wix/loyalty', () => ({
+      WixLoyaltyUpstreamError: class extends Error {
+        constructor(message: string, readonly status?: number) {
+          super(message);
+        }
+      },
       getWixLoyaltyAccountByContactId: vi
         .fn()
         .mockRejectedValueOnce('raw-read-err')
-        .mockResolvedValue({ accountId: 'acc-raw', contactId: 'contact-captain-1', balanceIls: 3000, totalEarnedIls: 3000, lastActivityAt: null, transactions: [] }),
+        .mockResolvedValue({ accountId: 'acc-raw', contactId: 'contact-captain-1', revision: '1', balanceIls: 3000, totalEarnedIls: 3000, lastActivityAt: null, transactions: [] }),
       adjustWixLoyaltyPoints: vi
         .fn()
         .mockRejectedValueOnce('raw-hold-err')
@@ -1654,7 +1662,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({
               loyaltyTransactions: [
-                { id: 't1', transactionType: 'EARN', amount: 60, description: 'Flight 1', createdDate: '2026-10-10T10:00:00Z' },
+                { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-ref-1]', createdDate: '2026-10-10T10:00:00Z' },
                 { id: 't2', transactionType: 'ADJUST', amount: 0, description: 'Wingman [wingman-gc:o1]', createdDate: '2026-10-12T10:00:00Z' },
               ],
             });
@@ -1864,7 +1872,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       });
       expect(ok.status).toBe(200);
       expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(String(ok.body.code)).toMatch(/^WINGMAN-[A-Z2-9]{8}$/);
+      expect(String(ok.body.code)).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
       expect(ok.body.discountIls).toBe(50);
       expect(ok.body.minOrderIls).toBe(690);
 
@@ -2073,7 +2081,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       flightDate: '2026-11-15', // Sun off-peak
       startTime: '11:00',
       upgradeId: 'offpeak_plus_30m',
-      email: 'pilot@example.com',
+      email: 'captain@pilots.test',
       phone: '050-1234567',
     };
 
@@ -2252,7 +2260,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           flightDate: '2026-11-18',
           startTime: '19:00',
           upgradeId: 'extra_jumpseat',
-          email: 'pilot@example.com',
+          email: 'captain@pilots.test',
         },
         bearer('tok-captain')
       );
@@ -2267,7 +2275,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           startTime: '19:00',
           upgradeId: 'extra_jumpseat',
           selectedAddonIds: ['addon-cold-dark'],
-          email: 'pilot@example.com',
+          email: 'captain@pilots.test',
         },
         bearer('tok-captain')
       );
@@ -2282,7 +2290,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           startTime: '19:00',
           upgradeId: 'extra_jumpseat',
           selectedAddonIds: ['addon-extra-seat'],
-          email: 'pilot@example.com',
+          email: 'captain@pilots.test',
         },
         bearer('tok-captain')
       );
@@ -2305,7 +2313,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           startTime: '11:00',
           upgradeId: 'offpeak_module',
           selectedAddonIds: ['addon-extra-seat'],
-          email: 'pilot@example.com',
+          email: 'captain@pilots.test',
         },
         bearer('tok-captain')
       );
@@ -2320,7 +2328,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           startTime: '19:00',
           upgradeId: 'offpeak_module',
           selectedAddonIds: ['addon-cold-dark'],
-          email: 'pilot@example.com',
+          email: 'captain@pilots.test',
         },
         bearer('tok-captain')
       );
@@ -2335,7 +2343,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           startTime: '11:00',
           upgradeId: 'offpeak_module',
           selectedAddonIds: ['addon-cold-dark'],
-          email: 'pilot@example.com',
+          email: 'captain@pilots.test',
         },
         bearer('tok-captain')
       );
@@ -2359,7 +2367,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           startTime: '11:00',
           upgradeId: 'offpeak_module',
           selectedAddonIds: ['addon-xwind-ifr'],
-          email: 'pilot@example.com',
+          email: 'captain@pilots.test',
         },
         bearer('tok-captain')
       );
@@ -2644,7 +2652,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
                 startTime: '11:00',
                 upgradeId: 'extra_jumpseat',
                 selectedAddonIds: ['addon-extra-seat'],
-                email: 'pilot@example.com',
+                email: 'captain@pilots.test',
               },
               headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
             })
@@ -2691,7 +2699,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({
               loyaltyTransactions: [
-                { id: 't1', transactionType: 'EARN', amount: 60, description: 'Flight 1', createdDate: '2026-10-10T10:00:00Z' },
+                { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-comb-1]', createdDate: '2026-10-10T10:00:00Z' },
               ],
             });
           }
@@ -2991,7 +2999,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({
               loyaltyTransactions: [
-                { id: 't-earn', transactionType: 'EARN', amount: 60, description: 'Flight 1', createdDate: '2026-10-10T10:00:00Z' },
+                { id: 't-earn', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-v-1]', createdDate: '2026-10-10T10:00:00Z' },
                 { id: 't-gc', transactionType: 'ADJUST', amount: -200, description: 'Friend Gift Card ₪200 [gc-conv:123456abcdef]', createdDate: fiveDaysAgoIso },
               ],
             });
@@ -3154,10 +3162,239 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       );
       expect(ok.status).toBe(200);
       expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(String(ok.body.code)).toMatch(/^WINGMAN-[A-Z2-9]{8}$/);
+      expect(String(ok.body.code)).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
       expect(ok.body.discountIls).toBe(50);
       expect(ok.body.minOrderIls).toBe(690);
       expect(referredFriendRegistered).toBe(true);
+    });
+  });
+
+  describe('Round 14 Ponytail audit (#2, #9, #16) & POST /api/loyalty/guest-benefits', () => {
+    it('Audit #2 & #16: rejects foreign email on /api/wix/loyalty/claim (400), binds only authenticated.email, and uses "Flight Points" in errors', async () => {
+      await loadApp({
+        members: LOYALTY_MEMBERS,
+        env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
+      });
+      const { POST: postClaim } = await import('@/app/api/wix/loyalty/claim/route');
+      const { POST: postConvert } = await import('@/app/api/loyalty/convert-coupon/route');
+
+      // Audit #16: unverified member messages say "Flight Points", never "Flight Credits"
+      const unverifiedClaim = await readJson<{ error: string }>(
+        await postClaim(
+          apiRequest('/api/wix/loyalty/claim', {
+            method: 'POST',
+            body: {},
+            headers: { origin: TEST_ORIGIN, ...bearer('tok-unverified') },
+          })
+        )
+      );
+      expect(unverifiedClaim.status).toBe(403);
+      expect(unverifiedClaim.body.error).toContain('Flight Points');
+      expect(unverifiedClaim.body.error).not.toContain('Flight Credits');
+
+      const unverifiedConvert = await readJson<{ error: string }>(
+        await postConvert(
+          apiRequest('/api/loyalty/convert-coupon', {
+            method: 'POST',
+            body: {},
+            headers: { origin: TEST_ORIGIN, ...bearer('tok-unverified') },
+          })
+        )
+      );
+      expect(unverifiedConvert.status).toBe(403);
+      expect(unverifiedConvert.body.error).toContain('Flight Points');
+      expect(unverifiedConvert.body.error).not.toContain('Flight Credits');
+
+      // Audit #2: foreign email in body is rejected with HTTP 400 before touching Wix!
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      const foreignRes = await readJson<{ error: string }>(
+        await postClaim(
+          apiRequest('/api/wix/loyalty/claim', {
+            method: 'POST',
+            body: {
+              packageId: 'pkg-captain-60',
+              flightDate: '2026-11-15',
+              startTime: '11:00',
+              redeemIls: 200,
+              email: 'victim-stranger@other.test',
+              phone: '050-9999999',
+            },
+            headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
+          })
+        )
+      );
+      expect(foreignRes.status).toBe(400);
+      expect(foreignRes.body.error).toBe('Sign in with the same email address used for this booking to redeem Flight Points.');
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      // Audit #2: valid claim binds ONLY authenticated.email (body phone is NOT bound to identityKeys)
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-bind', expires_in: 3600 });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-bind', contactId: 'contact-captain-1', revision: '2', points: { balance: 4000 } }] });
+          }
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
+          if (url.endsWith('/adjust-points')) {
+            return jsonResponse({ account: { id: 'acc-bind', revision: 3, points: { balance: 2000 } } });
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+      const okClaim = await readJson<{ token?: string }>(
+        await postClaim(
+          apiRequest('/api/wix/loyalty/claim', {
+            method: 'POST',
+            body: {
+              packageId: 'pkg-captain-60',
+              flightDate: '2026-11-15',
+              startTime: '11:00',
+              redeemIls: 200,
+              email: '  CAPTAIN@PILOTS.TEST ',
+              phone: '050-9999999',
+            },
+            headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
+          })
+        )
+      );
+      expect(okClaim.status).toBe(200);
+      const verified = await verifyPromotionClaim(String(okClaim.body.token), CLAIM_SECRET, new Date('2026-11-01T08:00:00+02:00'));
+      // Only 1 identity key (authenticated email) — unverified phone was NOT added!
+      expect(verified?.identityKeys).toHaveLength(1);
+    });
+
+    it('Audit #9: convert-coupon and convert-gift-card throttle BEFORE calling requireAuthenticatedUser', async () => {
+      for (const [routePath, ip, importRoute] of [
+        ['/api/loyalty/convert-coupon', '203.0.113.231', () => import('@/app/api/loyalty/convert-coupon/route')] as const,
+        ['/api/loyalty/convert-gift-card', '203.0.113.232', () => import('@/app/api/loyalty/convert-gift-card/route')] as const,
+      ]) {
+        await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
+        const authMock = vi.fn().mockResolvedValue(null);
+        vi.doMock('@/lib/auth/request-auth', () => ({ requireAuthenticatedUser: authMock }));
+        const { POST } = await importRoute();
+        const headers = { origin: TEST_ORIGIN, 'x-forwarded-for': ip };
+        for (let i = 0; i < 10; i += 1) {
+          expect((await POST(apiRequest(routePath, { method: 'POST', body: {}, headers }))).status).toBe(401);
+        }
+        expect(authMock).toHaveBeenCalledTimes(10);
+        const throttled = await POST(apiRequest(routePath, { method: 'POST', body: {}, headers }));
+        expect(throttled.status).toBe(429);
+        expect(authMock).toHaveBeenCalledTimes(10);
+      }
+    });
+
+    it('POST /api/loyalty/guest-benefits enforces CSRF (403), throttle (429 after 12), flag-off (200 empty), validation (400/415), and returns zero-PII benefitKinds', async () => {
+      // Flag off -> 200 empty
+      await loadApp({ env: { WIX_LOYALTY_ENABLED: 'false' } });
+      const { POST: postOff } = await import('@/app/api/loyalty/guest-benefits/route');
+      const offRes = await readJson<Record<string, unknown>>(
+        await postOff(
+          apiRequest('/api/loyalty/guest-benefits', {
+            method: 'POST',
+            body: { email: 'pilot@example.com' },
+            headers: { origin: TEST_ORIGIN },
+          })
+        )
+      );
+      expect(offRes.status).toBe(200);
+      expect(offRes.body).toEqual({ hasBenefits: false, benefitKinds: [] });
+      expect(offRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+      // Flag on
+      const app = await loadApp({ env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+      const { POST } = await import('@/app/api/loyalty/guest-benefits/route');
+
+      // Cross-origin -> 403
+      const csrf = await readJson(
+        await POST(
+          apiRequest('/api/loyalty/guest-benefits', {
+            method: 'POST',
+            body: { email: 'pilot@example.com' },
+            headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' },
+          })
+        )
+      );
+      expect(csrf.status).toBe(403);
+      expect(csrf.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+      // Non-JSON -> 415
+      const nonJson = await POST(
+        apiRequest('/api/loyalty/guest-benefits', {
+          method: 'POST',
+          rawBody: '{}',
+          headers: { origin: TEST_ORIGIN, 'content-type': 'text/plain' },
+        })
+      );
+      expect(nonJson.status).toBe(415);
+
+      // Validation errors -> 400
+      for (const badBody of [{}, { email: '', phone: '' }, { email: 'bad-email' }, { phone: '123' }]) {
+        expect(
+          (
+            await POST(
+              apiRequest('/api/loyalty/guest-benefits', {
+                method: 'POST',
+                body: badBody,
+                headers: { origin: TEST_ORIGIN },
+              })
+            )
+          ).status
+        ).toBe(400);
+      }
+
+      // Happy path -> 200 { hasBenefits: true, benefitKinds: ['points', 'vouchers'] }
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-gb-int', expires_in: 3600 });
+          if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') {
+            return jsonResponse({ contacts: [{ id: 'c-gb-int' }] });
+          }
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gb-int', contactId: 'c-gb-int', points: { balance: 850 } }] });
+          }
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
+          if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
+            return jsonResponse({
+              loyaltyCoupons: [{ id: 'lc-gb-1', status: 'ACTIVE', couponReference: { code: 'PRIVATE-CODE' } }],
+            });
+          }
+          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+      const ok = await readJson<Record<string, unknown>>(
+        await POST(
+          apiRequest('/api/loyalty/guest-benefits', {
+            method: 'POST',
+            body: { email: 'pilot@example.com' },
+            headers: { origin: TEST_ORIGIN },
+          })
+        )
+      );
+      expect(ok.status).toBe(200);
+      expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+      expect(ok.body).toEqual({ hasBenefits: true, benefitKinds: ['points', 'vouchers'] });
+      expect(JSON.stringify(ok.body)).not.toContain('PRIVATE-CODE');
+      expect(JSON.stringify(ok.body)).not.toContain('850');
+
+      // Rate limit: 12 per IP -> 13th returns 429
+      await app.resetRateLimits();
+      const rlHeaders = { origin: TEST_ORIGIN, 'x-forwarded-for': '203.0.113.240' };
+      for (let i = 0; i < 12; i += 1) {
+        expect(
+          (await POST(apiRequest('/api/loyalty/guest-benefits', { method: 'POST', body: {}, headers: rlHeaders }))).status
+        ).toBe(400);
+      }
+      const limited = await readJson<{ error: string }>(
+        await POST(apiRequest('/api/loyalty/guest-benefits', { method: 'POST', body: {}, headers: rlHeaders }))
+      );
+      expect(limited.status).toBe(429);
+      expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+      expect(limited.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     });
   });
 });

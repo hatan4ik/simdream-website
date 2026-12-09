@@ -637,7 +637,7 @@ describe('lib/wix/loyalty', () => {
                   id: `e-${idx}`,
                   transactionType: 'EARN',
                   amount: 60,
-                  description: 'Flight',
+                  description: `Crew Club flight earn [order:ord-${idx}]`,
                   createdDate,
                 })),
                 ...extraTx,
@@ -693,6 +693,53 @@ describe('lib/wix/loyalty', () => {
     expect(fcSnap.nextRank).toBeNull();
     expect(fcSnap.qualifyingFlights24m).toBe(7);
     expect(fcSnap.withinCurrencyWindow).toBe(true);
+  });
+
+  it('Audit #3 & #10 regression: ignores Wix engagement EARN bonuses (signup/social/birthday) for rank & 2× window and enforces requireRevision OCC', async () => {
+    stubManagedAppEnv();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-eng', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [{ id: 'acc-eng', contactId: 'c-eng', points: { balance: 450, earned: 450 } }],
+          });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({
+            loyaltyTransactions: [
+              { id: 'eng-1', transactionType: 'EARN', amount: 50, description: 'Sign up for SimDream Crew Club', createdDate: '2026-10-28T10:00:00Z' },
+              { id: 'eng-2', transactionType: 'EARN', amount: 50, description: 'Follow on Instagram', createdDate: '2026-10-29T10:00:00Z' },
+              { id: 'eng-3', transactionType: 'EARN', amount: 50, description: 'Follow on Facebook', createdDate: '2026-10-29T11:00:00Z' },
+              { id: 'eng-4', transactionType: 'EARN', amount: 150, description: 'Happy Birthday bonus', createdDate: '2026-10-30T10:00:00Z' },
+              { id: 'eng-5', transactionType: 'EARN', amount: 150, description: 'Manual bonus', createdDate: '2026-10-31T10:00:00Z' },
+            ],
+          });
+        }
+        return jsonResponse({ extendedBookings: [], orders: [] });
+      })
+    );
+
+    const engSnap = await resolveMemberCrewClubSnapshot({ id: 'm-eng', contactId: 'c-eng' }, NOW);
+    expect(engSnap.balanceIls).toBe(450);
+    expect(engSnap.qualifyingFlights24m).toBe(0);
+    expect(engSnap.rank.id).toBe('cadet');
+    expect(engSnap.withinCurrencyWindow).toBe(false);
+    expect(engSnap.currencyWindowEndsAt).toBeNull();
+
+    // Audit #10: requireRevision: true rejects missing/invalid revision with 409 without fetching fresh revision
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(
+      adjustWixLoyaltyPoints({
+        accountId: 'acc-occ',
+        amount: -250,
+        description: 'Hold',
+        requireRevision: true,
+      })
+    ).rejects.toMatchObject({ name: 'WixLoyaltyUpstreamError', status: 409 });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
@@ -1527,6 +1574,81 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     );
     await resolveMemberCrewClubSnapshot({ id: 'member-direct-42', contactId: 'c-m' }, NOW);
     expect(capturedPlansUrl).toContain('buyerIds=member-direct-42');
+  });
+
+  it('Audit #7 regression: enforces per-isolate idempotencyKey, re-fetches real Wix balance after redemption, and aligns Wix tier for 5-pack buyers', async () => {
+    stubManagedAppEnv();
+    let balance = 2750;
+    let revision = 5;
+    let redeemCalls = 0;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-a7', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [
+              {
+                id: 'acc-a7',
+                contactId: 'c-a7',
+                revision,
+                tier: { name: 'First Officer' },
+                points: { balance },
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({ loyaltyTransactions: [] });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
+          return jsonResponse(MOCK_WIX_REWARDS);
+        }
+        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons') {
+          redeemCalls += 1;
+          balance -= 2700;
+          revision += 1;
+          return jsonResponse({
+            coupon: {
+              id: 'lcpn-fo-400',
+              status: 'ACTIVE',
+              couponReference: { code: 'WIX-FO400', specification: { moneyOffAmount: 400 } },
+            },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    // 5-pack buyer has SimDream rank 'captain' (4,200 pts plan tier), but Wix tier is 'First Officer' (2,700 pts -> ₪400)
+    const first = await convertWixLoyaltyCreditsToCoupon({
+      memberId: 'mem-a7',
+      contactId: 'c-a7',
+      scope: 'plan',
+      rankId: 'captain',
+      idempotencyKey: 'test-key-11111111',
+    });
+    expect(first).toMatchObject({
+      code: 'WIX-FO400',
+      amountIls: 400,
+      pointsSpent: 2700,
+      remainingBalanceIls: 50,
+    });
+    expect(redeemCalls).toBe(1);
+
+    // Retry with identical idempotencyKey fails with 409 WixLoyaltyDuplicateConversionError without calling Wix redeem again
+    balance = 5000;
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({
+        memberId: 'mem-a7',
+        contactId: 'c-a7',
+        scope: 'plan',
+        rankId: 'captain',
+        idempotencyKey: 'test-key-11111111',
+      })
+    ).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
+    expect(redeemCalls).toBe(1);
   });
 });
 

@@ -20,6 +20,8 @@ export interface WixOrderWebhookEvent {
   eventType: WixOrderWebhookEventType;
   orderId: string;
   contactId: string | null;
+  memberId?: string | null;
+  orderTotalIls?: number | null;
   appliedCouponCodes: string[];
   hasAnyDiscount: boolean;
   lineItems: WixOrderWebhookLineItem[];
@@ -43,6 +45,27 @@ function parseAmount(value: unknown): number {
   const raw = isRecord(value) ? value.amount : value;
   const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
   return Number.isFinite(num) && num > 0 ? Math.round(num) : 0;
+}
+
+function parseNonNegativeAmountOrNull(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  const raw = isRecord(value) ? value.amount : value;
+  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+  return Number.isFinite(num) && num >= 0 ? Math.round(num) : null;
+}
+
+function extractOrderTotalIls(order: Record<string, unknown>): number | null {
+  if (isRecord(order.priceSummary)) {
+    const fromTotal = parseNonNegativeAmountOrNull(order.priceSummary.total);
+    if (fromTotal !== null) return fromTotal;
+    const fromTotalPrice = parseNonNegativeAmountOrNull(order.priceSummary.totalPrice);
+    if (fromTotalPrice !== null) return fromTotalPrice;
+  }
+  if (isRecord(order.totals)) {
+    const fromTotals = parseNonNegativeAmountOrNull(order.totals.total);
+    if (fromTotals !== null) return fromTotals;
+  }
+  return null;
 }
 
 function isCurrentJwt(payload: JWTPayload, now: Date): boolean {
@@ -175,6 +198,11 @@ export async function verifyWixLoyaltyWebhookEvent(
       (isRecord(inner.buyerInfo) ? nonEmpty(inner.buyerInfo.contactId) : undefined) ??
       nonEmpty(order.contactId) ??
       null;
+    const memberId =
+      (isRecord(order.buyerInfo) ? nonEmpty(order.buyerInfo.memberId) : undefined) ??
+      (isRecord(inner.buyerInfo) ? nonEmpty(inner.buyerInfo.memberId) : undefined) ??
+      nonEmpty(order.memberId);
+    const orderTotalIls = extractOrderTotalIls(order);
     const eventType = resolveEventType([outer.eventType, outer.slug, inner.eventType, inner.slug, payload.eventType], order);
     const { appliedCouponCodes, hasAnyDiscount } = extractDiscounts(order);
 
@@ -192,7 +220,16 @@ export async function verifyWixLoyaltyWebhookEvent(
       lineItems.push({ ...(serviceId ? { serviceId } : {}), ...(packageId ? { packageId } : {}), quantity, priceIls, ...(claimToken ? { claimToken } : {}) });
     }
 
-    return { eventType, orderId, contactId, appliedCouponCodes, hasAnyDiscount, lineItems };
+    return {
+      eventType,
+      orderId,
+      contactId,
+      ...(memberId ? { memberId } : {}),
+      ...(orderTotalIls !== null ? { orderTotalIls } : {}),
+      appliedCouponCodes,
+      hasAnyDiscount,
+      lineItems,
+    };
   } catch {
     return null;
   }

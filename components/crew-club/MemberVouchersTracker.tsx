@@ -5,10 +5,10 @@ import { Check, Copy, Gift, Mail, MessageCircle, Ticket } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
-import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
 import { getDashboardVouchersCopy, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { BidiText } from './BidiText';
+import { formatCrewDate } from './format-crew-date';
 
 export type MemberVoucherStatus = 'ACTIVE' | 'APPLIED' | 'PENDING' | 'ARCHIVED';
 
@@ -36,18 +36,6 @@ interface MemberVouchersTrackerProps {
   language: Language;
   vouchers: readonly MemberVoucherItem[];
   giftCards: readonly MemberGiftCardItem[];
-}
-
-function formatDate(iso: string | undefined, language: Language): string {
-  if (!iso) return '';
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
-  const base = CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en;
-  return new Intl.DateTimeFormat(language === 'ar' ? `${base}-u-nu-latn` : base, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(parsed);
 }
 
 function voucherStatusBadge(
@@ -113,7 +101,7 @@ export function MemberVouchersTracker({ language, vouchers, giftCards }: MemberV
             <ul className="divide-y divide-slate-800" data-crew-club-vouchers-list>
               {vouchers.map((voucher, index) => {
                 const statusMeta = voucherStatusBadge(voucher.status, copy);
-                const dateLabel = formatDate(voucher.createdAt, language);
+                const dateLabel = formatCrewDate(voucher.createdAt, language);
                 const scopeLabel = voucher.scope === 'plan' ? copy.planVoucherLabel : copy.flightVoucherLabel;
                 const shareText = voucher.status === 'ACTIVE' ? buildShareText(voucher) : '';
                 const waHref = shareText ? `https://wa.me/?text=${encodeURIComponent(shareText)}` : '';
@@ -175,7 +163,7 @@ export function MemberVouchersTracker({ language, vouchers, giftCards }: MemberV
               <ul className="divide-y divide-slate-800" data-crew-club-giftcards-list>
                 {giftCards.map((gc, index) => {
                   const statusMeta = giftCardStatusBadge(gc, copy);
-                  const dateLabel = formatDate(gc.createdAt, language);
+                  const dateLabel = formatCrewDate(gc.createdAt, language);
                   const balanceText = copy.balanceRemainingLabel
                     .replace('{balance}', `₪${gc.balanceIls.toLocaleString('en-US')}`)
                     .replace('{initial}', `₪${gc.initialValueIls.toLocaleString('en-US')}`);

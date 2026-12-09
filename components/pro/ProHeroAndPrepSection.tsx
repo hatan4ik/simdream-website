@@ -1,0 +1,199 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowRight, Award, Compass, Gauge, Radio, ShieldCheck, Users } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
+import { buttonClassName } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import type { ProCopy } from './pro-copy';
+
+interface ProHeroAndPrepSectionProps {
+  copy: ProCopy;
+  isRTL: boolean;
+  localHref: (path: string) => string;
+  priceForSlug: (slug: string) => string;
+}
+
+const PILLAR_ICONS = [Gauge, ShieldCheck, Compass, Users];
+
+export function ProHeroAndPrepSection({
+  copy,
+  isRTL,
+  localHref,
+  priceForSlug,
+}: ProHeroAndPrepSectionProps) {
+  return (
+    <>
+      {/* 1. PROFESSIONAL TRAINING HERO WITH PROMINENT BOOK CTA */}
+      <section className="text-center max-w-4xl mx-auto space-y-6 sm:space-y-8">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-xs font-mono text-amber-300 font-bold">
+          <Award className="w-4 h-4 text-amber-400" />
+          <span>{copy.heroBadge}</span>
+        </div>
+
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-tight">
+          {copy.heroTitle}
+        </h1>
+
+        <p className="text-slate-300 text-base sm:text-lg leading-relaxed max-w-3xl mx-auto">
+          {copy.heroSubtitle}
+        </p>
+
+        {/* Primary Booking & Information Actions */}
+        <div className="flex flex-row flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2">
+          <Link
+            href={localHref('/book?package=airline-prep-90-pro')}
+            data-ui-control="button"
+            data-button-variant="primary"
+            className={buttonClassName('primary', 'lg')}
+          >
+            {copy.heroCtaPrimary}
+          </Link>
+          <a
+            href="#why-prep"
+            data-ui-control="button"
+            data-button-variant="outline"
+            className={buttonClassName('outline', 'lg')}
+          >
+            {copy.heroCtaSecondary}
+          </a>
+        </div>
+
+        {/* Trust & Avionics Highlights Bar */}
+        <div className="pt-4 grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3.5 max-w-4xl mx-auto text-left rtl:text-right">
+          <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
+            <Compass className="w-4 h-4 text-sky-400 shrink-0" />
+            <span className="text-xs text-slate-200 font-semibold leading-tight">
+              {copy.trustFMC}
+            </span>
+          </div>
+          <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
+            <Users className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="text-xs text-slate-200 font-semibold leading-tight">
+              {copy.trustMentors}
+            </span>
+          </div>
+          <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
+            <Radio className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="text-xs text-slate-200 font-semibold leading-tight">
+              {copy.trustIOS}
+            </span>
+          </div>
+          <div className="p-3 rounded-xl border border-slate-800/80 bg-slate-900/60 flex items-center gap-2.5">
+            <ShieldCheck className="w-4 h-4 text-sky-400 shrink-0" />
+            <span className="text-xs text-slate-200 font-semibold leading-tight">
+              {copy.trustZeroNoise}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. WHY THEY NEED IT: HIGH-STAKES CHECKRIDE REALITY & EVALUATION DOMAINS */}
+      <section id="why-prep" className="space-y-10 scroll-mt-24">
+        <div className="text-center max-w-3xl mx-auto space-y-3">
+          <Badge variant="amber">{copy.whyBadge}</Badge>
+          <h2 className="text-2xl sm:text-4xl font-black text-white">
+            {copy.whyHeading}
+          </h2>
+          <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
+            {copy.whySubtitle}
+          </p>
+        </div>
+
+        {/* Screening Reality Callout Box */}
+        <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/30 via-slate-900/90 to-slate-950 p-6 sm:p-7 flex flex-col sm:flex-row items-start gap-4 sd-panel-lift">
+          <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+            <ShieldCheck className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="text-lg font-bold text-white">
+              {copy.whyCalloutTitle}
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              {copy.whyCalloutDesc}
+            </p>
+          </div>
+        </div>
+
+        {/* The 4 Checkride Preparation Pillars */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {copy.whyPillars.map((pillar, idx) => {
+            const IconComp = PILLAR_ICONS[idx] || Gauge;
+            return (
+              <Card
+                key={idx}
+                glow
+                borderAccent="amber"
+                className="p-6 sm:p-7 space-y-3.5 flex flex-col justify-between sd-card-lift"
+              >
+                <div className="space-y-3">
+                  <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                    <IconComp className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">
+                    {pillar.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    {pillar.desc}
+                  </p>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+
+        {/* Direct Booking Call-To-Action Banner */}
+        <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-br from-amber-950/40 via-slate-900 to-slate-950 p-6 sm:p-8 text-center space-y-5 shadow-2xl sd-panel-lift">
+          <div className="max-w-2xl mx-auto space-y-1.5">
+            <h3 className="text-xl sm:text-2xl font-black text-white">
+              {copy.bookDirectTitle}
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-300">
+              {copy.bookDirectSubtitle}
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+            <Link
+              href={localHref('/book?package=airline-prep-90-pro')}
+              data-ui-control="button"
+              data-button-variant="primary"
+              className={buttonClassName('primary', 'lg', 'w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300')}
+            >
+              <span>{copy.bookDirectCta(priceForSlug('airline-prep-90-pro'))}</span>
+              <ArrowRight className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
+            </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Link
+              href={localHref('/book?package=airline-prep-60-pro')}
+              data-ui-control="button"
+              data-button-variant="secondary"
+              className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
+            >
+              <span>{copy.bookDirect60(priceForSlug('airline-prep-60-pro'))}</span>
+            </Link>
+            <Link
+              href={localHref('/book?package=airline-assessment-prep')}
+              data-ui-control="button"
+              data-button-variant="secondary"
+              className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
+            >
+              <span>{copy.bookDirect120(priceForSlug('airline-assessment-prep'))}</span>
+            </Link>
+          </div>
+
+          <div className="pt-2">
+            <Link
+              href={localHref('/experiences')}
+              className="text-xs font-mono text-sky-400 hover:underline"
+            >
+              {copy.recreationalLink}
+            </Link>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

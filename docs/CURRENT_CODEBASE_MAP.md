@@ -121,11 +121,11 @@ The customer never needs to know that Wix is behind the screen; it is the busine
 1. Start with the customer page in `app/(public)/` (24 public pages).
 2. Find its feature components in `components/<feature>/`.
 3. Follow browser logic into `lib/booking/client/` or the relevant feature library.
-4. Find the server endpoint in `app/api/` (31 route files, including `ALL /api` and `POST /api/loyalty/convert-gift-card`).
+4. Find the server endpoint in `app/api/` (32 route files, including `ALL /api`, `POST /api/loyalty/convert-gift-card`, and `POST /api/loyalty/guest-benefits`).
 5. Follow business rules into `lib/scheduler/`, `lib/catalog/`, `lib/booking/`, `lib/auth/`, `lib/refund/`, or `lib/wix/`.
 6. Every Wix integration boundary lives under `lib/wix/`.
 
 ## Review evidence
 
-- `npm run docs:verify` passes: `GENESIS.md` **707/707** (100% source-derived checklist coverage), zero known-false claims, and a current Genesis fingerprint.
-- `npm run lint`, `npm run build`, and `npm run test:quick` pass (`187` Vitest files, `3,250` tests, `65` Playwright `*.spec.ts` files across 10 projects, `59` staging checks / `60` with `--expect-version`); Wix Worker measures `7.66 MiB` UTF-8 (`8.87 MiB` with `\u` escapes, `6.34 MiB` under the `14.00 MiB` budget, last recorded in `v1.46.0` publish run `47662770829`).
+- `npm run docs:verify` passes: `GENESIS.md` **720/720** (100% source-derived checklist coverage), zero known-false claims, and a current Genesis fingerprint.
+- `npm run lint`, `npm run build`, and `npm run test:quick` pass (`189` Vitest files, `3,280` tests, `65` Playwright `*.spec.ts` files across 10 projects, `59` staging checks / `60` with `--expect-version`); Wix Worker measures `7.66 MiB` UTF-8 (`8.87 MiB` with `\u` escapes, `6.34 MiB` under the `14.00 MiB` budget, last recorded in `v1.46.0` publish run `47662770829`).
