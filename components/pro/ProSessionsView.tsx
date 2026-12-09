@@ -57,10 +57,10 @@ export function ProSessionsView() {
       />
 
       {/* 3. SESSION DEPTH BREAKDOWN & DIRECT BOOKING OPTIONS */}
-      <section className="rounded-2xl border border-amber-400/25 bg-gradient-to-br from-amber-500/10 via-slate-900 to-slate-950 p-6 sm:p-8 space-y-8">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 space-y-8">
         <div className="max-w-4xl space-y-3">
           <Badge variant="amber">{copy.interviewGuideBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-black text-white">
+          <h2 className="text-2xl sm:text-4xl font-bold text-white">
             {copy.interviewGuideTitle}
           </h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
@@ -77,7 +77,7 @@ export function ProSessionsView() {
                 key={pkg.slug}
                 className={`rounded-2xl border p-6 flex flex-col justify-between space-y-5 sd-card-lift ${
                   isRecommended
-                    ? 'border-amber-400/80 bg-gradient-to-b from-amber-500/15 via-slate-950/90 to-slate-950 shadow-glowAmber'
+                    ? 'border-amber-500/30 bg-slate-900/80'
                     : 'border-slate-800 bg-slate-950/70'
                 }`}
               >
@@ -88,7 +88,7 @@ export function ProSessionsView() {
                       <span>{pkg.duration}</span>
                     </div>
                     {isRecommended && (
-                      <span className="text-xs font-bold uppercase tracking-wider text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                      <span className="text-xs font-semibold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
                         {copy.recommendedBadge}
                       </span>
                     )}
@@ -97,7 +97,7 @@ export function ProSessionsView() {
                   <div>
                     <h3 className="text-xl font-bold text-white">{pkg.title}</h3>
                     <div className="flex items-baseline gap-2 mt-2">
-                      <span className="text-2xl sm:text-3xl font-black font-mono text-white">
+                      <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
                         {price}
                       </span>
                       <span className="text-xs text-slate-400 font-mono">
@@ -126,7 +126,7 @@ export function ProSessionsView() {
                     className={buttonClassName(
                       isRecommended ? 'primary' : 'secondary',
                       'md',
-                      `w-full font-bold justify-between ${isRecommended ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300' : ''}`
+                      `w-full justify-between ${isRecommended ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300' : ''}`
                     )}
                   >
                     <span>{copy.bookBtn(pkg.title, price)}</span>

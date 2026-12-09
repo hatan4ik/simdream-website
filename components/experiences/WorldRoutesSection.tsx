@@ -3,8 +3,8 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight, BookOpen, Clock, CloudLightning, Compass, Globe, GraduationCap,
-  MapPin, Plane, Quote, Sparkles, Users, Video, Zap, type LucideIcon,
+  ArrowRight, BookOpen, Check, Clock, CloudLightning, Compass, Globe, GraduationCap,
+  MapPin, Plane, Quote, Users, Video, Zap, type LucideIcon,
 } from 'lucide-react';
 import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
@@ -60,7 +60,7 @@ export function WorldRoutesSection() {
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-4">
         <Badge variant="sky">{copy.badge}</Badge>
-        <h2 id="world-routes-title" className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+        <h2 id="world-routes-title" className="text-3xl sm:text-5xl font-bold text-white tracking-tight">
           {copy.title}
         </h2>
         <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{copy.subtitle}</p>
@@ -71,7 +71,7 @@ export function WorldRoutesSection() {
         <div className="shrink-0 flex h-11 w-11 items-center justify-center rounded-full border border-orange-500/40 bg-orange-500/10 text-orange-500">
           <Plane className="h-5 w-5" aria-hidden="true" />
         </div>
-        <blockquote className="text-slate-200 text-sm sm:text-base leading-relaxed italic">{copy.captainIntro}</blockquote>
+        <blockquote className="text-slate-200 text-sm sm:text-base leading-relaxed">{copy.captainIntro}</blockquote>
       </figure>
 
       {/* Stats */}
@@ -82,8 +82,8 @@ export function WorldRoutesSection() {
           { value: '24,000+', label: copy.statsWorldwide },
         ].map((stat) => (
           <div key={stat.label} className="rounded-xl border border-slate-800 bg-slate-900/60 px-2 py-3 sm:py-4 sd-card-lift">
-            <dt className="order-2 text-xs uppercase tracking-wider text-slate-400 leading-tight">{stat.label}</dt>
-            <dd className="text-xl sm:text-3xl font-black text-sky-400 font-mono" dir="ltr">
+            <dt className="order-2 text-xs text-slate-400 leading-tight">{stat.label}</dt>
+            <dd className="text-xl sm:text-3xl font-bold tabular-nums text-sky-400 font-mono" dir="ltr">
               {stat.value}
             </dd>
           </div>
@@ -103,9 +103,9 @@ export function WorldRoutesSection() {
               type="button"
               aria-pressed={active}
               onClick={() => setRegion(value)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold tracking-wide transition-all min-h-[44px] touch-manipulation cursor-pointer ${
+              className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] touch-manipulation cursor-pointer ${
                 active
-                  ? 'bg-sky-700 text-white shadow-glow'
+                  ? 'bg-sky-700 text-white'
                   : 'bg-slate-900/60 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
               }`}
             >
@@ -116,7 +116,7 @@ export function WorldRoutesSection() {
       </div>
 
       {/* Visual Explainer: Included Routes vs. Extended Missions */}
-      <div className="max-w-4xl mx-auto rounded-2xl border border-sky-500/20 bg-gradient-to-b from-sky-950/20 via-slate-900/60 to-slate-950/80 p-5 sm:p-6 space-y-4 sd-panel-lift">
+      <div className="max-w-4xl mx-auto rounded-2xl border border-sky-500/25 bg-slate-900/80 p-5 sm:p-6 space-y-4 sd-panel-lift">
         <div className="text-center space-y-1">
           <h3 className="text-base sm:text-lg font-bold text-white flex items-center justify-center gap-2">
             <Compass className="w-4 h-4 text-sky-400" />
@@ -131,7 +131,7 @@ export function WorldRoutesSection() {
           <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-2">
             <div className="flex items-center gap-2">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-bold">
-                ✓
+                <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </span>
               <h4 className="text-sm font-bold text-white">{copy.includedPillarTitle}</h4>
             </div>
@@ -145,7 +145,7 @@ export function WorldRoutesSection() {
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold">
                 +
               </span>
-              <h4 className="text-sm font-bold text-white">
+              <h4 className="text-sm font-bold text-white tabular-nums">
                 {copy.extendedPillarTitle(
                   sampleTrioOffer.totalMinutes,
                   formatCurrency(sampleTrioOffer.upgradeDeltaIls),
@@ -153,7 +153,7 @@ export function WorldRoutesSection() {
                 )}
               </h4>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-slate-300 leading-relaxed tabular-nums">
               {copy.extendedPillarDesc(
                 sampleTrioOffer.totalMinutes,
                 formatCurrency(sampleTrioOffer.savingsIls),
@@ -184,13 +184,13 @@ export function WorldRoutesSection() {
               >
                 {/* Region + status */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-mono text-sky-400 uppercase tracking-wider min-w-0">
+                  <div className="flex items-center gap-2 text-xs font-mono text-sky-400 min-w-0">
                     <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span className="leading-tight">{copy.regions[route.region]}</span>
                   </div>
                   {trioOffer ? (
                     <Badge variant="emerald" className="shrink-0">
-                      {copy.bookableBadge(trioOffer.totalMinutes)} • <span dir="ltr">{formatCurrency(trioOffer.totalIls)}</span>
+                      {copy.bookableBadge(trioOffer.totalMinutes)} • <span dir="ltr" className="tabular-nums">{formatCurrency(trioOffer.totalIls)}</span>
                     </Badge>
                   ) : (
                     <Badge variant="slate" className="shrink-0">{copy.onRequestBadge}</Badge>
@@ -250,11 +250,11 @@ export function WorldRoutesSection() {
 
                 {/* Captain's note */}
                 <figure className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 space-y-2">
-                  <figcaption className="flex items-center gap-2 text-xs uppercase tracking-wider text-orange-500">
+                  <figcaption className="flex items-center gap-2 text-xs font-semibold text-orange-500">
                     <Quote className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{copy.pilotNoteLabel}</span>
                   </figcaption>
-                  <blockquote className="text-sm text-slate-300 leading-relaxed italic">{text.pilotNote}</blockquote>
+                  <blockquote className="text-sm text-slate-300 leading-relaxed">{text.pilotNote}</blockquote>
                 </figure>
 
                 {/* Best for */}
@@ -270,7 +270,7 @@ export function WorldRoutesSection() {
                 {/* Footer */}
                 <div className="mt-auto pt-2 flex flex-col gap-3">
                   {trioOffer && (
-                    <div className="flex items-center gap-2 text-xs font-mono text-sky-400">
+                    <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-sky-400">
                       <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>
                         {copy.extraMinutes(
@@ -288,7 +288,7 @@ export function WorldRoutesSection() {
                       data-button-variant="primary"
                       className={buttonClassName('primary', 'md', 'w-full min-h-[44px]')}
                     >
-                      <span>{copy.bookTrioCta(trioOffer.totalMinutes, formatCurrency(trioOffer.totalIls))}</span>
+                      <span className="tabular-nums">{copy.bookTrioCta(trioOffer.totalMinutes, formatCurrency(trioOffer.totalIls))}</span>
                       <ArrowRight className={`w-4 h-4 ${arrowFlip}`} aria-hidden="true" />
                     </Link>
                   ) : (
@@ -317,7 +317,7 @@ export function WorldRoutesSection() {
       <div className="space-y-6 pt-4">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <Badge variant="amber">{copy.adventuresBadge}</Badge>
-          <h3 className="text-2xl sm:text-4xl font-black text-white">{copy.adventuresTitle}</h3>
+          <h3 className="text-2xl sm:text-4xl font-bold text-white">{copy.adventuresTitle}</h3>
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{copy.adventuresSubtitle}</p>
         </div>
 
@@ -341,7 +341,7 @@ export function WorldRoutesSection() {
                   <p className="text-sm text-slate-300 leading-relaxed">{text.description}</p>
                   <div className="mt-auto pt-2 flex flex-col gap-3">
                     <div className="flex items-center gap-2 text-xs font-mono text-amber-400">
-                      <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Compass className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{copy.fromSession(adventure.minimumSessionMinutes)}</span>
                     </div>
                     <Link

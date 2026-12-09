@@ -66,7 +66,7 @@ export function VoucherValueStep({
                 type="button"
                 onClick={() => onSelectCardPreset(preset)}
                 aria-pressed={isPresetSelected}
-                className={`relative max-sm:last:col-span-2 min-h-11 py-2.5 px-3 rounded-xl border text-center font-mono font-bold text-sm transition-[background-color,border-color,box-shadow,color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+                className={`relative max-sm:last:col-span-2 min-h-11 py-2.5 px-3 rounded-xl border text-center font-mono font-bold text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                   isPresetSelected
                     ? 'bg-sky-500/15 border-sky-500 text-white'
                     : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
@@ -97,7 +97,7 @@ export function VoucherValueStep({
       data-voucher-section="value"
       className="lg:col-span-7 bg-slate-900/70 border border-slate-800 rounded-2xl p-6 sm:p-8"
     >
-      <div className="flex items-center space-x-3 mb-6">
+      <div className="flex items-center gap-3 mb-6">
         <div data-voucher-step-badge className="w-8 h-8 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 font-bold text-sm">
           1
         </div>
@@ -118,18 +118,18 @@ export function VoucherValueStep({
               key={tier.amount}
               onClick={() => onSelectCertificateTier(tier.amount)}
               aria-pressed={isSelected}
-              className={`p-4 rounded-xl border text-left transition-[background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 relative ${
+              className={`p-4 rounded-xl border text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 relative ${
                 isSelected
-                  ? 'bg-sky-500/15 border-sky-500 shadow-lg shadow-sky-500/10'
+                  ? 'bg-sky-500/15 border-sky-500'
                   : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
               }`}
             >
               {tier.popular && (
-                <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-bold text-[10px] uppercase tracking-wider">
+                <span className="absolute -top-2.5 end-3 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-semibold text-[10px] uppercase tracking-wide">
                   {t.vouchers.popularBadge}
                 </span>
               )}
-              <div className="text-xl font-extrabold text-white mb-1" dir="ltr">
+              <div className="text-xl font-bold text-white mb-1 tabular-nums" dir="ltr">
                 {formatCurrency(tier.amount)}
               </div>
               <div className="text-xs text-slate-300 font-medium">{tier.label}</div>

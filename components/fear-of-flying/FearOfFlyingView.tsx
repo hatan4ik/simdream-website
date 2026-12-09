@@ -28,12 +28,12 @@ export function FearOfFlyingView() {
     <div className="flex-1 w-full min-w-0 py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-16 sm:space-y-20">
       {/* 1. CALM HERO: one message, one action */}
       <section className="text-center max-w-3xl mx-auto space-y-6 sm:space-y-8">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-500/40 text-xs font-mono text-sky-300 font-bold">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-500/40 text-xs font-mono text-sky-300 font-medium">
           <HeartHandshake className="w-4 h-4 text-sky-400" />
           <span>{copy.badge}</span>
         </div>
 
-        <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">{copy.title}</h1>
+        <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight leading-tight">{copy.title}</h1>
 
         <p className="text-slate-300 text-base sm:text-lg leading-relaxed">{copy.subtitle}</p>
 
@@ -56,7 +56,7 @@ export function FearOfFlyingView() {
           </a>
         </div>
 
-        <ul className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3.5 text-left rtl:text-right">
+        <ul className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3.5 text-start">
           {copy.reassurance.map((item) => (
             <li
               key={item}
@@ -117,7 +117,7 @@ export function FearOfFlyingView() {
               <h2 className="text-2xl sm:text-3xl font-bold text-white">{pkg.title}</h2>
               <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{pkg.description}</p>
             </div>
-            <h3 className="text-sm font-mono font-bold text-sky-300 uppercase tracking-wide">{copy.includedTitle}</h3>
+            <h3 className="text-sm font-mono font-semibold text-sky-300">{copy.includedTitle}</h3>
             <ul className="space-y-2.5">
               {pkg.features.map((feature) => (
                 <li key={feature} className="flex items-start gap-2.5 text-sm text-slate-200">
@@ -130,7 +130,7 @@ export function FearOfFlyingView() {
 
           <Card className="lg:col-span-2 p-6 sm:p-8 space-y-5 border-sky-500/30 sd-card-lift">
             <div className="flex items-baseline gap-2">
-              <span className="text-4xl font-black text-white" dir="ltr">
+              <span className="text-4xl font-bold tabular-nums text-white" dir="ltr">
                 {formatCurrency(pkg.priceIls)}
               </span>
               <span className="text-sm text-slate-400">{copy.perSession}</span>
@@ -171,7 +171,7 @@ export function FearOfFlyingView() {
 
       {/* 5. FINAL CTA */}
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
-        <div className="space-y-1 text-center md:text-left rtl:md:text-right">
+        <div className="space-y-1 text-center md:text-start">
           <h2 className="text-xl sm:text-2xl font-bold text-white">{copy.finalTitle}</h2>
           <p className="text-slate-400 text-sm">{copy.finalDesc}</p>
         </div>

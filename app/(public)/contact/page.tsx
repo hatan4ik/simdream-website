@@ -41,7 +41,7 @@ export default function ContactPage() {
       {/* 1. HEADER */}
       <div className="text-center max-w-3xl mx-auto space-y-4">
         <Badge variant="sky">{t.contact.badge}</Badge>
-        <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">
+        <h1 className="text-4xl sm:text-6xl font-bold text-white tracking-tight">
           {t.contact.title}
         </h1>
         <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
@@ -50,7 +50,7 @@ export default function ContactPage() {
       </div>
 
       {/* 2. KEY FACILITY RULES & MINIMUM AGE RIBBON (10+) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 sm:p-5 rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/20 via-slate-900/90 to-slate-900/90 sd-panel-lift">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 sm:p-5 rounded-2xl border border-slate-800 bg-slate-900/80 sd-panel-lift">
         <div className="flex items-center gap-3.5">
           <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-400 flex items-center justify-center shrink-0">
             <UserCheck aria-hidden="true" className="w-5 h-5" />
@@ -59,7 +59,7 @@ export default function ContactPage() {
             <div className="text-xs font-mono uppercase text-amber-400 font-bold">
               {c.minAgeLabel}
             </div>
-            <div className="text-sm sm:text-base font-black text-white">
+            <div className="text-sm sm:text-base font-bold text-white">
               {c.minAgeValue}
             </div>
           </div>
@@ -117,7 +117,7 @@ export default function ContactPage() {
               href={FACILITY_INFO.googleMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-mono font-bold transition-all"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-mono font-bold transition-colors"
             >
               <span>Google Maps</span>
               <ExternalLink aria-hidden="true" className="w-3.5 h-3.5" />
@@ -126,7 +126,7 @@ export default function ContactPage() {
               href={FACILITY_INFO.wazeNavigationUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-mono font-bold transition-all"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-mono font-bold transition-colors"
             >
               <span>Waze Navigation</span>
               <Navigation aria-hidden="true" className="w-3.5 h-3.5 text-sky-400" />
@@ -164,15 +164,15 @@ export default function ContactPage() {
             <div className="text-slate-200 text-xs font-mono space-y-1.5 bg-slate-950/70 p-3 rounded-xl border border-slate-800/80">
               <div className="flex justify-between">
                 <span className="text-slate-400">{c.sunThu}</span>
-                <span className="font-bold text-white" dir="ltr">09:00 – 24:00</span>
+                <span className="font-bold text-white tabular-nums" dir="ltr">09:00 – 24:00</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">{c.friday}</span>
-                <span className="font-bold text-white" dir="ltr">09:00 – 24:00</span>
+                <span className="font-bold text-white tabular-nums" dir="ltr">09:00 – 24:00</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">{c.saturday}</span>
-                <span className="font-bold text-amber-300" dir="ltr">09:00 – 24:00</span>
+                <span className="font-bold text-amber-300 tabular-nums" dir="ltr">09:00 – 24:00</span>
               </div>
             </div>
           </div>
@@ -230,7 +230,7 @@ export default function ContactPage() {
               href={FACILITY_INFO.contact.whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-mono font-bold transition-all"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 text-xs font-mono font-bold transition-colors"
             >
               <MessageCircle aria-hidden="true" className="w-4 h-4" />
               <span>{t.contact.chatWhatsApp}</span>
@@ -248,7 +248,10 @@ export default function ContactPage() {
           {/* Interactive Google Maps Embed for Gershon Shatz 36 */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-3 shadow-2xl space-y-2">
             <div className="flex items-center justify-between px-1 text-xs font-mono text-slate-300">
-              <span>📍 Gershon Shatz St 36, Tel Aviv-Yafo</span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin aria-hidden="true" className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                <span>Gershon Shatz St 36, Tel Aviv-Yafo</span>
+              </span>
               <a
                 href={FACILITY_INFO.googleMapsUrl}
                 target="_blank"

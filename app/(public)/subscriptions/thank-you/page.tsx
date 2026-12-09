@@ -3,7 +3,7 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, Calendar, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, Calendar, ArrowRight, Award, ShieldCheck } from 'lucide-react';
 import { buttonClassName } from '@/components/ui/Button';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -139,11 +139,11 @@ function ThankYouContent() {
         </div>
 
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-sky-500/30 bg-sky-500/10 text-sky-300 text-xs font-semibold">
-          <Sparkles className="w-3.5 h-3.5" />
+          <Award className="w-3.5 h-3.5" />
           <span>{copy.badge}</span>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
           {copy.title}
         </h1>
 

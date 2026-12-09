@@ -72,7 +72,7 @@ export default function ExperiencesPage() {
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-5">
         <Badge variant="sky">{t.experiences.badge}</Badge>
-        <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">
+        <h1 className="text-4xl sm:text-6xl font-bold text-white tracking-tight">
           {t.experiences.title}
         </h1>
         <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
@@ -98,9 +98,9 @@ export default function ExperiencesPage() {
           <button
             key={cat.id}
             onClick={() => setSelectedCategory(cat.id)}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all min-h-[44px] touch-manipulation cursor-pointer ${
+            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors min-h-[44px] touch-manipulation cursor-pointer ${
               selectedCategory === cat.id
-                ? 'bg-sky-700 text-white shadow-glow'
+                ? 'bg-sky-700 text-white'
                 : 'bg-slate-900/60 text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
@@ -115,7 +115,6 @@ export default function ExperiencesPage() {
           {filteredPackages.map((pkg) => (
             <Card
               key={pkg.id}
-              glow={pkg.featured}
               borderAccent={pkg.featured ? 'sky' : 'none'}
               // backdrop-blur-none: this page stacks ~30 cards; software-rendered WebKit cannot repaint that many blurs.
               className="flex flex-col justify-between relative overflow-hidden backdrop-blur-none sd-card-lift"
@@ -142,10 +141,10 @@ export default function ExperiencesPage() {
                 <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80">
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <span className="text-3xl font-black text-white">{formatCurrency(pkg.priceIls)}</span>
-                      <span className="text-xs text-slate-400 font-mono ml-1 rtl:mr-1">{t.experiences.perFlight}</span>
+                      <span className="text-3xl font-bold tabular-nums text-white">{formatCurrency(pkg.priceIls)}</span>
+                      <span className="text-xs text-slate-400 font-mono ms-1">{t.experiences.perFlight}</span>
                     </div>
-                    <span className="text-xs font-mono text-slate-400">{t.experiences.approxUsd} ${pkg.priceUsd} USD</span>
+                    <span className="text-xs font-mono tabular-nums text-slate-400">{t.experiences.approxUsd} ${pkg.priceUsd} USD</span>
                   </div>
                   <div className="flex items-center gap-4 mt-2 text-xs text-slate-400">
                     <span className="flex items-center gap-1">
@@ -212,7 +211,7 @@ export default function ExperiencesPage() {
         <section className="space-y-8 pt-4">
           <div className="text-center max-w-3xl mx-auto space-y-3">
             <Badge variant="sky">{subscriptionCopy.badge}</Badge>
-            <h2 className="text-2xl sm:text-4xl font-black text-white">
+            <h2 className="text-2xl sm:text-4xl font-bold text-white">
               {subscriptionCopy.title}
             </h2>
             <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
@@ -234,7 +233,7 @@ export default function ExperiencesPage() {
                       {pass.sessions} × {pass.sessionMinutes} {t.experiences.minutesTime}
                     </Badge>
                     <span className="text-xs text-slate-400">
-                      <span dir="ltr">{pass.sessions * pass.sessionMinutes}</span>{' '}
+                      <span dir="ltr" className="tabular-nums">{pass.sessions * pass.sessionMinutes}</span>{' '}
                       {subscriptionCopy.totalFlightTimeLabel}
                     </span>
                   </div>
@@ -244,14 +243,14 @@ export default function ExperiencesPage() {
 
                 <div className="rounded-xl border border-slate-700/80 bg-slate-950/60 p-4 space-y-2">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-3xl font-black text-white">{formatCurrency(pass.priceIls)}</span>
+                    <span className="text-3xl font-bold tabular-nums text-white">{formatCurrency(pass.priceIls)}</span>
                     <span className="text-xs text-slate-400">{subscriptionCopy.flexibilityLabel}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
-                    <span>
+                    <span className="tabular-nums">
                       {subscriptionCopy.standardValueLabel}: {formatCurrency(pass.financials.standardValueIls)}
                     </span>
-                    <span className="text-sky-300">
+                    <span className="text-sky-300 tabular-nums">
                       {subscriptionCopy.savingsLabel}: {formatCurrency(pass.financials.savingsIls)} ({pass.financials.savingsPercent}%)
                     </span>
                   </div>
@@ -323,8 +322,8 @@ export default function ExperiencesPage() {
       )}
 
       {/* 3. Professional Pilot Assessment Bridge Banner */}
-      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/40 via-slate-900 to-slate-950 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl sd-panel-lift">
-        <div className="space-y-2 text-center md:text-left rtl:md:text-right">
+      <div className="rounded-2xl border border-orange-500/30 bg-slate-900/80 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
+        <div className="space-y-2 text-center md:text-start">
           <Badge variant="amber">{t.experiences.proBridgeBadge}</Badge>
           <h3 className="text-xl sm:text-2xl font-bold text-white">
             {t.experiences.proBridgeTitle}
@@ -345,8 +344,8 @@ export default function ExperiencesPage() {
       </div>
 
       {/* 4. B2B / Corporate Aviation Workshops Dedicated Bridge Card */}
-      <div className="rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-950/40 via-slate-900 to-amber-950/40 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl sd-panel-lift">
-        <div className="space-y-2 text-center md:text-left rtl:md:text-right">
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
+        <div className="space-y-2 text-center md:text-start">
           <Badge variant="amber">{t.experiences.b2bBadge}</Badge>
           <h3 className="text-xl sm:text-2xl font-bold text-white">
             {t.experiences.b2bTitle}
@@ -367,13 +366,13 @@ export default function ExperiencesPage() {
       </div>
 
       {/* 5. Gift Voucher Teaser Banner */}
-      <div className="rounded-2xl border border-sky-500/30 bg-gradient-to-r from-sky-950/60 via-slate-900 to-sky-950/60 p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 shadow-glow sd-panel-lift">
-        <div className="space-y-2 text-center md:text-left rtl:md:text-right">
-          <div className="inline-flex items-center gap-2 text-xs font-mono text-sky-400 font-bold uppercase">
+      <div className="rounded-2xl border border-sky-500/25 bg-slate-900/80 p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
+        <div className="space-y-2 text-center md:text-start">
+          <div className="inline-flex items-center gap-2 text-xs font-mono text-sky-400 font-semibold">
             <Gift className="w-4 h-4" />
             <span>{t.experiences.giftTeaserBadge}</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-white">{t.experiences.giftTeaserTitle}</h2>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white">{t.experiences.giftTeaserTitle}</h2>
           <p className="text-slate-300 text-sm max-w-xl">
             {t.experiences.giftTeaserDesc}
           </p>

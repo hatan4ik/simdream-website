@@ -32,14 +32,14 @@ export function VoucherFormatSwitcher({
           type="button"
           onClick={onSelectCertificate}
           aria-pressed={giftMode === 'certificate'}
-          className={`text-start p-6 rounded-2xl border transition-[background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 relative overflow-hidden ${
+          className={`text-start p-6 rounded-2xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 relative overflow-hidden ${
             giftMode === 'certificate'
-              ? 'bg-sky-500/15 border-sky-500 shadow-lg shadow-sky-500/10'
+              ? 'bg-sky-500/15 border-sky-500'
               : 'bg-slate-900/70 border-slate-800 hover:border-slate-700'
           }`}
         >
           <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-400 border border-amber-500/30">
               <Award className="w-3.5 h-3.5" />
               {t.vouchers.certOptionBadge}
             </span>
@@ -53,7 +53,7 @@ export function VoucherFormatSwitcher({
               <Check className="w-3.5 h-3.5" />
             </div>
           </div>
-          <h3 className="text-lg font-extrabold text-white mb-1.5 flex items-center gap-2">
+          <h3 className="text-lg font-bold text-white mb-1.5 flex items-center gap-2">
             <Plane className="w-5 h-5 text-sky-400 shrink-0" />
             <span>{t.vouchers.certOptionTitle}</span>
           </h3>
@@ -81,14 +81,14 @@ export function VoucherFormatSwitcher({
           type="button"
           onClick={onSelectCard}
           aria-pressed={giftMode === 'card'}
-          className={`text-start p-6 rounded-2xl border transition-[background-color,border-color,box-shadow] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 relative overflow-hidden ${
+          className={`text-start p-6 rounded-2xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 relative overflow-hidden ${
             giftMode === 'card'
-              ? 'bg-sky-500/15 border-sky-500 shadow-lg shadow-sky-500/10'
+              ? 'bg-sky-500/15 border-sky-500'
               : 'bg-slate-900/70 border-slate-800 hover:border-slate-700'
           }`}
         >
           <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-sky-500/15 text-sky-400 border border-sky-500/30">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold uppercase tracking-wide bg-sky-500/15 text-sky-400 border border-sky-500/30">
               <CreditCard className="w-3.5 h-3.5" />
               {t.vouchers.cardOptionBadge}
             </span>
@@ -102,7 +102,7 @@ export function VoucherFormatSwitcher({
               <Check className="w-3.5 h-3.5" />
             </div>
           </div>
-          <h3 className="text-lg font-extrabold text-white mb-1.5 flex items-center gap-2">
+          <h3 className="text-lg font-bold text-white mb-1.5 flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-orange-400 shrink-0" />
             <span>{t.vouchers.cardOptionTitle}</span>
           </h3>

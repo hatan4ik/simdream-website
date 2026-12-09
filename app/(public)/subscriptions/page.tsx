@@ -80,7 +80,7 @@ export default function SubscriptionsPage() {
             <button
               type="button"
               onClick={() => setSelectedFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 selectedFilter === 'all'
                   ? 'bg-sky-700 text-white'
                   : 'text-slate-400 hover:text-white'
@@ -91,7 +91,7 @@ export default function SubscriptionsPage() {
             <button
               type="button"
               onClick={() => setSelectedFilter('5')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 selectedFilter === '5'
                   ? 'bg-sky-700 text-white'
                   : 'text-slate-400 hover:text-white'
@@ -102,7 +102,7 @@ export default function SubscriptionsPage() {
             <button
               type="button"
               onClick={() => setSelectedFilter('10')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 selectedFilter === '10'
                   ? 'bg-sky-700 text-white'
                   : 'text-slate-400 hover:text-white'
@@ -142,7 +142,7 @@ export default function SubscriptionsPage() {
           faqs={pageCopy.faqs}
         />
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-sky-400 text-xs font-mono uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 text-sky-400 text-xs font-mono">
             <HelpCircle className="w-4 h-4" />
             <span>{pageCopy.faqEyebrow}</span>
           </div>
@@ -156,15 +156,15 @@ export default function SubscriptionsPage() {
             return (
               <div
                 key={index}
-                className="rounded-2xl border border-slate-800 bg-slate-900/40 overflow-hidden transition-all"
+                className="rounded-2xl border border-slate-800 bg-slate-900/40 overflow-hidden transition-colors"
               >
                 <button
                   type="button"
                   onClick={() => toggleFaq(index)}
-                  className="w-full flex items-center justify-between p-5 text-left rtl:text-right font-semibold text-white hover:text-sky-300 transition-colors"
+                  className="w-full flex items-center justify-between p-5 text-start font-semibold text-white hover:text-sky-300 transition-colors"
                   aria-expanded={isOpen}
                 >
-                  <span className="text-sm sm:text-base pr-4 rtl:pr-0 rtl:pl-4">{faq.question}</span>
+                  <span className="text-sm sm:text-base pe-4">{faq.question}</span>
                   <ChevronDown
                     className={`w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0 ${
                       isOpen ? 'rotate-180 text-sky-400' : ''
@@ -183,10 +183,10 @@ export default function SubscriptionsPage() {
       </section>
 
       {/* 7. BOTTOM CONVERSION CTA BANNER */}
-      <section className="rounded-3xl border border-sky-500/30 bg-gradient-to-br from-sky-950/40 via-slate-900 to-slate-950 p-8 sm:p-12 text-center space-y-6 shadow-2xl sd-panel-lift">
+      <section className="rounded-3xl border border-sky-500/25 bg-slate-900/80 p-8 sm:p-12 text-center space-y-6 sd-panel-lift">
         <div className="max-w-2xl mx-auto space-y-3">
           <Badge variant="sky">{pageCopy.bottomCtaBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
+          <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight">
             {pageCopy.bottomCtaTitle}
           </h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
@@ -212,7 +212,7 @@ export default function SubscriptionsPage() {
 
         <p className="text-xs text-slate-400 max-w-xl mx-auto pt-2">
           {pageCopy.bottomContactConcierge}:{' '}
-          <a href={FACILITY_INFO.contact.phoneHref} className="text-sky-400 hover:underline">
+          <a href={FACILITY_INFO.contact.phoneHref} className="text-sky-400 underline underline-offset-2">
             {FACILITY_INFO.contact.phoneDisplay}
           </a>
         </p>

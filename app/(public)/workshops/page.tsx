@@ -87,7 +87,7 @@ export default function WorkshopsPage() {
       {/* Header */}
       <div className="text-center max-w-4xl mx-auto space-y-4">
         <Badge variant="amber">{t.workshops.badge}</Badge>
-        <h1 className="text-4xl sm:text-6xl font-black text-white tracking-tight">
+        <h1 className="text-4xl sm:text-6xl font-bold text-white tracking-tight">
           {t.workshops.title}
         </h1>
         <p className="text-slate-300 text-lg leading-relaxed">
@@ -131,7 +131,7 @@ export default function WorkshopsPage() {
       {/* Workshop Formats */}
       <div className="space-y-8">
         <div className="text-center max-w-2xl mx-auto space-y-2">
-          <h2 className="text-3xl font-black text-white">{t.workshops.formatsTitle}</h2>
+          <h2 className="text-3xl font-bold text-white">{t.workshops.formatsTitle}</h2>
           <p className="text-slate-400 text-sm">{t.workshops.formatsSubtitle}</p>
         </div>
 
@@ -143,7 +143,7 @@ export default function WorkshopsPage() {
                 <h3 className="text-2xl font-bold text-white mt-2">{t.workshops.mod1Title}</h3>
                 <p className="text-xs font-mono text-slate-400">{t.workshops.mod1Meta}</p>
               </div>
-              <span className="text-2xl font-black text-white font-mono">₪4,500</span>
+              <span className="text-2xl font-bold text-white font-mono tabular-nums" dir="ltr">₪4,500</span>
             </div>
 
             <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
@@ -163,7 +163,7 @@ export default function WorkshopsPage() {
                 <h3 className="text-2xl font-bold text-white mt-2">{t.workshops.mod2Title}</h3>
                 <p className="text-xs font-mono text-slate-400">{t.workshops.mod2Meta}</p>
               </div>
-              <span className="text-2xl font-black text-white font-mono">₪8,500</span>
+              <span className="text-2xl font-bold text-white font-mono tabular-nums" dir="ltr">₪8,500</span>
             </div>
 
             <ul className="space-y-2.5 text-sm leading-relaxed text-slate-300">
@@ -182,7 +182,7 @@ export default function WorkshopsPage() {
       <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-8 sm:p-12 space-y-8 max-w-4xl mx-auto shadow-2xl">
         <div className="text-center space-y-2">
           <Badge variant="emerald">{t.workshops.inquiryBadge}</Badge>
-          <h2 className="text-3xl font-black text-white">{t.workshops.inquiryTitle}</h2>
+          <h2 className="text-3xl font-bold text-white">{t.workshops.inquiryTitle}</h2>
           <p className="text-slate-400 text-sm">
             {t.workshops.inquirySubtitle}
           </p>
@@ -213,7 +213,7 @@ export default function WorkshopsPage() {
                   {t.workshops.companyName}
                 </label>
                 <div className="relative">
-                  <Building2 className="w-4 h-4 text-slate-500 absolute left-3 rtl:left-auto rtl:right-3 top-3.5" />
+                  <Building2 className="w-4 h-4 text-slate-500 absolute start-3 top-3.5" aria-hidden="true" />
                   <input
                     id={`${fieldId}-company`}
                     name="companyName"
@@ -254,7 +254,7 @@ export default function WorkshopsPage() {
                   {t.workshops.workEmail}
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-500 absolute left-3 rtl:left-auto rtl:right-3 top-3.5" />
+                  <Mail className="w-4 h-4 text-slate-500 absolute start-3 top-3.5" aria-hidden="true" />
                   <input
                     id={`${fieldId}-email`}
                     name="email"
@@ -281,7 +281,7 @@ export default function WorkshopsPage() {
                   {t.workshops.workPhone}
                 </label>
                 <div className="relative">
-                  <Phone className="w-4 h-4 text-slate-500 absolute left-3 rtl:left-auto rtl:right-3 top-3.5" />
+                  <Phone className="w-4 h-4 text-slate-500 absolute start-3 top-3.5" aria-hidden="true" />
                   <input
                     id={`${fieldId}-phone`}
                     name="phone"
@@ -296,7 +296,7 @@ export default function WorkshopsPage() {
                     }}
                     placeholder="+972-54-000-0000"
                     dir="ltr"
-                    className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500 text-left rtl:text-right"
+                    className="w-full rounded-lg bg-slate-950 border border-slate-800 px-10 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500 text-start"
                   />
                 </div>
               </div>
@@ -323,7 +323,7 @@ export default function WorkshopsPage() {
                   {t.workshops.targetDate}
                 </label>
                 <div className="relative">
-                  <Calendar className="w-4 h-4 text-slate-500 absolute left-3 rtl:left-auto rtl:right-3 top-3.5" />
+                  <Calendar className="w-4 h-4 text-slate-500 absolute start-3 top-3.5" aria-hidden="true" />
                   <input
                     id={`${fieldId}-target-date`}
                     type="date"
@@ -378,7 +378,7 @@ export default function WorkshopsPage() {
               isLoading={isSubmitting}
               className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950"
             >
-              <Send className="w-4 h-4 text-slate-950" />
+              <Send aria-hidden="true" className="w-4 h-4 text-slate-950 rtl:rotate-180" />
               <span>{isSubmitting ? t.workshops.submitting : t.workshops.submitInquiry}</span>
             </Button>
           </form>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2, ChevronDown, Loader2, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowRight, Award, CheckCircle2, ChevronDown, Loader2, TrendingUp } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -75,7 +75,7 @@ export function ProTracksAndBridgeSection({
       <section id="pro-tracks" className="space-y-8 scroll-mt-24" data-pro-tracks>
         <div className="max-w-3xl space-y-3">
           <Badge variant="amber">{copy.proTracksBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-black text-white">{copy.proTracksTitle}</h2>
+          <h2 className="text-2xl sm:text-4xl font-bold text-white">{copy.proTracksTitle}</h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{copy.proTracksDesc}</p>
         </div>
 
@@ -100,18 +100,18 @@ export function ProTracksAndBridgeSection({
               {/* Price box: registry-derived standard value and savings in ₪ and % */}
               <div className="rounded-2xl border border-amber-500/30 bg-slate-900/70 p-5 space-y-3">
                 <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                  <span className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+                  <span className="text-3xl sm:text-4xl font-bold tabular-nums text-white tracking-tight">
                     {formatCurrency(track.priceIls)}
                   </span>
-                  <span className="text-xs font-medium text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-full">
+                  <span className="text-xs font-medium tabular-nums text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-full">
                     {formatCurrency(Math.round(track.priceIls / track.sessions))} / {copy.proTracksPerSessionLabel}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
-                  <span>
+                  <span className="tabular-nums">
                     {copy.proTracksStandardValueLabel}: <s>{formatCurrency(financials.standardValueIls)}</s>
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold" data-pro-track-savings>
+                  <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold tabular-nums" data-pro-track-savings>
                     <TrendingUp className="w-3.5 h-3.5" />
                     {copy.proTracksSavingsLabel}: {formatCurrency(financials.savingsIls)} ({financials.savingsPercent}%)
                   </span>
@@ -165,9 +165,9 @@ export function ProTracksAndBridgeSection({
 
       {/* 5. BOTTOM BRIDGE TO RECREATIONAL PACKAGES & B2B WORKSHOPS */}
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
-        <div className="space-y-1 text-center md:text-left rtl:md:text-right">
-          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-sky-400 font-bold uppercase">
-            <Sparkles className="w-4 h-4" />
+        <div className="space-y-1 text-center md:text-start">
+          <div className="inline-flex items-center gap-1.5 text-xs font-mono text-sky-400 font-semibold">
+            <Award className="w-4 h-4" />
             <span>{copy.b2cBridgeBadge}</span>
           </div>
           <h3 className="text-xl font-bold text-white">

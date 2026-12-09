@@ -43,7 +43,7 @@ export function AboutExperienceView() {
   const mediaControls = MEDIA_CONTROL_COPY[language] || MEDIA_CONTROL_COPY.en;
 
   const profileIcons = [Users, Compass, HeartHandshake, Briefcase];
-  const profileAccents = ['sky', 'emerald', 'amber', 'purple'] as const;
+  const profileAccents = ['sky', 'emerald', 'amber', 'sky'] as const;
 
   return (
     <div className="flex-1 w-full min-w-0 py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-16">
@@ -54,7 +54,7 @@ export function AboutExperienceView() {
           <span>{copy.heroBadge}</span>
         </div>
 
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-tight">
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-tight">
           {copy.heroTitle}
         </h1>
 
@@ -99,7 +99,7 @@ export function AboutExperienceView() {
       <section className="space-y-8">
         <div className="text-center max-w-3xl mx-auto space-y-2">
           <Badge variant="sky">{copy.stepsBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-black text-white">
+          <h2 className="text-2xl sm:text-4xl font-bold text-white">
             {copy.stepsTitle}
           </h2>
           <p className="text-slate-400 text-sm sm:text-base">
@@ -109,11 +109,11 @@ export function AboutExperienceView() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {copy.missionSteps.map((item) => (
-            <Card key={item.step} glow borderAccent="sky" className="flex flex-col justify-between space-y-4 sd-card-lift">
+            <Card key={item.step} borderAccent="sky" className="flex flex-col justify-between space-y-4 sd-card-lift">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-2xl font-black font-mono tabular-nums text-sky-400">{item.step}</span>
-                  <span className="text-xs uppercase px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 font-semibold">
+                  <span className="text-2xl font-bold font-mono tabular-nums text-sky-400">{item.step}</span>
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-300 font-medium">
                     {item.badge}
                   </span>
                 </div>
@@ -129,7 +129,7 @@ export function AboutExperienceView() {
       <section className="space-y-8">
         <div className="text-center max-w-3xl mx-auto space-y-2">
           <Badge variant="emerald">{copy.audienceBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-black text-white">
+          <h2 className="text-2xl sm:text-4xl font-bold text-white">
             {copy.audienceTitle}
           </h2>
         </div>
@@ -157,7 +157,7 @@ export function AboutExperienceView() {
       <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8 sd-panel-lift">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-amber-400 font-mono text-xs uppercase font-bold">
+            <div className="flex items-center gap-2 text-amber-400 font-mono text-xs font-semibold">
               <Clock className="w-4 h-4" />
               <span>{copy.hoursTitle}</span>
             </div>
@@ -166,7 +166,7 @@ export function AboutExperienceView() {
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sky-400 font-mono text-xs uppercase font-bold">
+            <div className="flex items-center gap-2 text-sky-400 font-mono text-xs font-semibold">
               <ShieldCheck className="w-4 h-4" />
               <span>{copy.ageTitle}</span>
             </div>
@@ -175,7 +175,7 @@ export function AboutExperienceView() {
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-emerald-400 font-mono text-xs uppercase font-bold">
+            <div className="flex items-center gap-2 text-emerald-400 font-mono text-xs font-semibold">
               <Globe className="w-4 h-4" />
               <span>{copy.locTitle}</span>
             </div>
@@ -188,7 +188,7 @@ export function AboutExperienceView() {
       {/* 5. Official Social Channels & External Reel Poster Teasers (no social iframes) */}
       <section aria-labelledby="official-socials" className="rounded-2xl border border-sky-500/30 bg-sky-950/20 p-6 sm:p-8 text-center space-y-6 sd-panel-lift">
         <div className="max-w-2xl mx-auto space-y-2">
-          <h2 id="official-socials" className="text-2xl sm:text-3xl font-black text-white">
+          <h2 id="official-socials" className="text-2xl sm:text-3xl font-bold text-white">
             {copy.socialTitle}
           </h2>
           <p className="text-sm text-slate-300 leading-relaxed">{copy.socialSubtitle}</p>
@@ -261,8 +261,8 @@ export function AboutExperienceView() {
       </section>
 
       {/* 6. CTA BOX */}
-      <section className="text-center bg-gradient-to-r from-sky-900/30 via-slate-900/80 to-sky-900/30 border border-sky-500/30 rounded-2xl p-8 sm:p-10 space-y-6 sd-panel-lift">
-        <h2 className="text-2xl sm:text-3xl font-black text-white">{t.cta.title}</h2>
+      <section className="text-center bg-slate-900/80 border border-slate-800 rounded-2xl p-8 sm:p-10 space-y-6 sd-panel-lift">
+        <h2 className="text-2xl sm:text-3xl font-bold text-white">{t.cta.title}</h2>
         <p className="text-slate-300 max-w-xl mx-auto text-sm">{t.cta.subtitle}</p>
         <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
           <Link

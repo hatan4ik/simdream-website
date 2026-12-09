@@ -26,7 +26,7 @@ export function CrewClubBanner({ language }: CrewClubBannerProps) {
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-3 max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/20 px-3 py-1 text-xs font-semibold text-sky-300">
+          <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/30 bg-sky-500/20 px-3 py-1 text-xs font-medium text-sky-300">
             <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{copy.badge}</span>
           </div>

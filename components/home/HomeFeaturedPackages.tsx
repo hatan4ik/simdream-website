@@ -23,7 +23,7 @@ export function HomeFeaturedPackages() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
             <Badge variant="sky">{t.experiences.badge}</Badge>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-white mt-2">
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white mt-2">
               {t.experiences.title}
             </h2>
             <p className="text-slate-400 text-base max-w-xl mt-2">
@@ -49,11 +49,10 @@ export function HomeFeaturedPackages() {
                 key={pkg.id}
                 data-package-card
                 data-featured={isFlagship ? 'true' : 'false'}
-                glow={isFlagship}
                 borderAccent={isFlagship ? 'orange' : 'none'}
                 className={`flex flex-col justify-between relative overflow-hidden sd-card-lift ${
                   isFlagship
-                    ? 'border-orange-500/80 ring-2 ring-orange-500/30 bg-slate-900/90 shadow-2xl'
+                    ? 'border-orange-500/80 ring-2 ring-orange-500/30 bg-slate-900/90'
                     : 'border-slate-800/80 bg-slate-900/50 hover:border-slate-700/80'
                 }`}
               >
@@ -67,7 +66,7 @@ export function HomeFeaturedPackages() {
                   </div>
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span data-package-eyebrow className={`text-xs font-mono font-bold uppercase tracking-wider rtl:tracking-normal ${
+                      <span data-package-eyebrow className={`text-xs font-mono font-semibold tracking-wider rtl:tracking-normal ${
                         isFlagship ? 'text-orange-400' : 'text-sky-400'
                       }`}>
                         {pkg.durationMinutes} {t.experiences.minutesTime}
@@ -82,7 +81,7 @@ export function HomeFeaturedPackages() {
                   <div className="py-3 px-3.5 rounded-xl border border-slate-800 bg-slate-950/70">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                       <div className="flex items-baseline gap-1.5">
-                        <span className={`text-3xl sm:text-4xl xl:text-3xl font-black font-mono tabular-nums tracking-tight ${
+                        <span className={`text-3xl sm:text-4xl xl:text-3xl font-bold font-mono tabular-nums tracking-tight ${
                           isFlagship ? 'text-white' : 'text-slate-100'
                         }`}>
                           {formatCurrency(pkg.priceIls)}

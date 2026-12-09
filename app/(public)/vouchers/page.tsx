@@ -65,11 +65,11 @@ export default function GiftVouchersPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-mono uppercase tracking-widest mb-4">
-            <Gift className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-mono uppercase tracking-wide mb-4">
+            <Gift className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t.vouchers.giftTeaserBadge}</span>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-4">
+          <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight mb-4">
             {t.vouchers.giftTeaserTitle}
           </h1>
           <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
@@ -160,7 +160,7 @@ export default function GiftVouchersPage() {
                     type="button"
                     onClick={() => setDeliveryMethod('direct')}
                     aria-pressed={deliveryMethod === 'direct'}
-                    className={`p-3.5 rounded-xl border text-start transition-all ${
+                    className={`p-3.5 rounded-xl border text-start transition-colors ${
                       deliveryMethod === 'direct'
                         ? 'bg-sky-500/15 border-sky-500 text-white'
                         : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
@@ -177,7 +177,7 @@ export default function GiftVouchersPage() {
                     type="button"
                     onClick={() => setDeliveryMethod('print')}
                     aria-pressed={deliveryMethod === 'print'}
-                    className={`p-3.5 rounded-xl border text-start transition-all ${
+                    className={`p-3.5 rounded-xl border text-start transition-colors ${
                       deliveryMethod === 'print'
                         ? 'bg-sky-500/15 border-sky-500 text-white'
                         : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
@@ -231,7 +231,7 @@ export default function GiftVouchersPage() {
                       onChange={(e) => setRecipientEmail(e.target.value)}
                       onBlur={syncAriaInvalid}
                       placeholder={t.vouchers.recipientEmailPlaceholder}
-                      className="w-full max-sm:min-h-11 ps-10 pe-4 rtl:pe-10 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 text-left rtl:text-right"
+                      className="w-full max-sm:min-h-11 ps-10 pe-4 rtl:pe-10 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500 text-start"
                       dir="ltr"
                     />
                   </div>
@@ -319,7 +319,7 @@ export default function GiftVouchersPage() {
                   t.vouchers.processing
                 ) : (
                   <>
-                    {t.vouchers.proceedToPayment} (<bdi dir="ltr">{checkoutAmount}</bdi>)
+                    {t.vouchers.proceedToPayment} (<bdi dir="ltr" className="tabular-nums">{checkoutAmount}</bdi>)
                   </>
                 )}
               </span>

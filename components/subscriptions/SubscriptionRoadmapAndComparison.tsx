@@ -27,10 +27,10 @@ export function SubscriptionRoadmapAndComparison({ pageCopy }: SubscriptionRoadm
               className="relative rounded-2xl border border-slate-800 bg-slate-900/50 p-5 flex flex-col justify-between space-y-3 hover:border-slate-700 sd-card-lift"
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold tracking-wider text-sky-400 uppercase">
+                <span className="text-xs font-mono font-semibold text-sky-400">
                   {stage.stage}
                 </span>
-                <span className="text-xs font-mono text-slate-400">0{idx + 1}/05</span>
+                <span className="text-xs font-mono tabular-nums text-slate-400">0{idx + 1}/05</span>
               </div>
               <h3 className="text-sm font-bold text-white leading-snug">{stage.title}</h3>
               <p className="text-xs text-slate-300 leading-relaxed flex-1">
@@ -53,9 +53,9 @@ export function SubscriptionRoadmapAndComparison({ pageCopy }: SubscriptionRoadm
         </div>
 
         <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950">
-          <table className="w-full text-left rtl:text-right border-collapse text-sm">
+          <table className="w-full text-start border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-800 bg-slate-900/80 text-xs font-semibold uppercase tracking-wider text-slate-300">
+              <tr className="border-b border-slate-800 bg-slate-900/80 text-xs font-semibold text-slate-300">
                 <th className="py-4 px-6">{pageCopy.comparisonHeaders.feature}</th>
                 <th className="py-4 px-6 text-slate-400">{pageCopy.comparisonHeaders.singleFlight}</th>
                 <th className="py-4 px-6 text-sky-400 font-bold">{pageCopy.comparisonHeaders.sub5}</th>

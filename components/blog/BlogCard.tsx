@@ -88,7 +88,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
             alt={post.title}
             fill
             sizes="(max-width: 1024px) 100vw, 60vw"
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            className="object-cover"
             priority
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent lg:hidden" />
@@ -98,7 +98,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
           <div>
             <div className="flex items-center gap-3 mb-4">
               <span
-                className={`px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider border ${categoryMeta.badgeColor}`}
+                className={`px-3 py-1 rounded-full text-xs font-mono font-semibold uppercase tracking-wide border ${categoryMeta.badgeColor}`}
               >
                 {categoryLabel}
               </span>
@@ -110,7 +110,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
               </span>
             </div>
 
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white group-hover:text-sky-400 transition-colors leading-tight mb-3">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white group-hover:text-sky-400 transition-colors leading-tight mb-3">
               <Link href={postUrl} className="focus:outline-none focus:underline">
                 {post.title}
               </Link>
@@ -142,7 +142,7 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
   return (
     <article
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="group relative rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-sky-500/40 overflow-hidden flex flex-col h-full shadow-lg hover:shadow-sky-500/5 sd-card-lift"
+      className="group relative rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-sky-500/40 overflow-hidden flex flex-col h-full shadow-lg sd-card-lift"
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-950">
         <Image
@@ -150,11 +150,11 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
           alt={post.title}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-105"
+          className="object-cover"
         />
-        <div className={`absolute top-3 ${isRTL ? 'right-3' : 'left-3'}`}>
+        <div className="absolute top-3 start-3">
           <span
-            className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border backdrop-blur-md shadow ${categoryMeta.badgeColor}`}
+            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide border backdrop-blur-md shadow ${categoryMeta.badgeColor}`}
           >
             {categoryLabel}
           </span>

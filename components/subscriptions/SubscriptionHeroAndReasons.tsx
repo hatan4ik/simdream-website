@@ -28,12 +28,12 @@ export function SubscriptionHeroAndReasons({ pageCopy, memberPanel }: Subscripti
     <>
       {/* 1. HERO SECTION (Google Cloud / Google Store style) */}
       <section className="text-center max-w-4xl mx-auto space-y-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 text-sky-300 text-xs sm:text-sm font-semibold tracking-wide">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 text-sky-300 text-xs sm:text-sm font-semibold">
           <Plane className="w-3.5 h-3.5" />
           <span>{pageCopy.eyebrow}</span>
         </div>
 
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.15]">
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-[1.15]">
           {pageCopy.heroTitle}
         </h1>
 
@@ -85,7 +85,7 @@ export function SubscriptionHeroAndReasons({ pageCopy, memberPanel }: Subscripti
             return (
               <Card
                 key={idx}
-                className="p-6 flex flex-col justify-between border-slate-800/80 bg-gradient-to-b from-slate-900/60 to-slate-950 sd-card-lift"
+                className="p-6 flex flex-col justify-between border-slate-800 bg-slate-900/80 sd-card-lift"
               >
                 <div className="space-y-3">
                   <div className="h-10 w-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
