@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.58.1](https://github.com/hatan4ik/simdream-website/compare/v1.58.0...v1.58.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **loyalty,security,perf:** resolve audit [#1](https://github.com/hatan4ik/simdream-website/issues/1)-18 and add anonymous checkout guest benefit detection ([#529](https://github.com/hatan4ik/simdream-website/issues/529)) ([2e0fe15](https://github.com/hatan4ik/simdream-website/commit/2e0fe150aed71e78575f629677830780efd542a2))
+
 ## [1.58.0](https://github.com/hatan4ik/simdream-website/compare/v1.57.0...v1.58.0) (2026-12-08)
 
 
