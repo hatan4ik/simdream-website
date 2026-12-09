@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { safeWixCallbackReturnPath } from '@/lib/wix/member-callback-return';
 
 /**
  * The Flight Deck has one customer identity authority: Wix Members. The Wix
@@ -35,7 +36,9 @@ export default function LoginPage() {
     setIsLoading(true);
     setHasError(false);
     try {
-      await startWixMemberSignIn('/dashboard');
+      const rawReturnTo = new URLSearchParams(window.location.search).get('returnTo');
+      const returnPath = safeWixCallbackReturnPath(rawReturnTo, window.location.origin);
+      await startWixMemberSignIn(returnPath);
     } catch {
       setHasError(true);
       setIsLoading(false);

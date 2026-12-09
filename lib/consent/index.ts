@@ -35,7 +35,6 @@ export {
 
 /** The current decision, or `null` (none, outdated, expired). */
 export const getConsent = (): ConsentRecord | null => getDefaultConsentStore().getConsent();
-export const subscribe = (listener: () => void): (() => void) => getDefaultConsentStore().subscribe(listener);
 export const acceptAll = (): ConsentRecord => getDefaultConsentStore().acceptAll();
 export const rejectNonEssential = (): ConsentRecord => getDefaultConsentStore().rejectNonEssential();
 export const savePreferences = (choices: ConsentChoices): ConsentRecord => getDefaultConsentStore().savePreferences(choices);

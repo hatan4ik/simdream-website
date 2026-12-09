@@ -1,13 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import {
-  getManagedWixAppCredentials,
-  getManagedWixAppToken,
-  invalidateManagedWixAppToken,
-  WixManagedAppAuthError,
-} from './managed-app-auth';
+import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
 import type { VerifiedVoucherOrCodeResult } from './verify-voucher-or-code';
 
 const GIFT_CARDS_SEARCH_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards/search';
@@ -23,6 +17,7 @@ const giftCardSearchResponseSchema = z
             code: z.string().optional(),
             codeSuffix: z.string().optional(),
             status: z.string().optional(),
+            disabledDate: z.string().nullable().optional(),
             expirationDate: z.string().nullable().optional(),
             balance: z.object({ amount: z.union([z.string(), z.number()]).optional() }).loose().optional(),
             initialValue: z.object({ amount: z.union([z.string(), z.number()]).optional() }).loose().optional(),
@@ -106,47 +101,13 @@ function maskedGiftCardCode(rawCode: string, wixCode?: string, codeSuffix?: stri
   return `****${suffix}`;
 }
 
-async function postReadOnlyWixJson(url: string, body: unknown, forceRefresh = false): Promise<Response> {
-  const creds = getManagedWixAppCredentials();
-  if (!creds) {
-    throw new WixVoucherVerifyUnavailableError(
-      'Wix managed app credentials are required for read-only code verification.',
-      503
-    );
-  }
-  let token: string;
-  try {
-    token = await getManagedWixAppToken(creds, forceRefresh);
-  } catch (error) {
-    if (error instanceof WixManagedAppAuthError) {
-      throw new WixVoucherVerifyUnavailableError(error.message, error.status);
-    }
-    throw error;
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: token,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'TimeoutError') {
-      throw new WixVoucherVerifyUnavailableError('Wix verification read timed out.', 504);
-    }
-    throw new WixVoucherVerifyUnavailableError('Wix verification request failed.', 502);
-  }
-
-  if (response.status === 401 && !forceRefresh) {
-    invalidateManagedWixAppToken();
-    return postReadOnlyWixJson(url, body, true);
-  }
-  return response;
+function postReadOnlyWixJson(url: string, body: unknown): Promise<Response> {
+  return fetchManagedWixApi(url, {
+    method: 'POST',
+    body,
+    readOnly: true,
+    onError: (status, message) => new WixVoucherVerifyUnavailableError(message, status),
+  });
 }
 
 async function lookupWixGiftCard(normalizedCode: string, nowMs: number): Promise<VerifiedVoucherOrCodeResult | null> {
@@ -161,6 +122,7 @@ async function lookupWixGiftCard(normalizedCode: string, nowMs: number): Promise
   }
   const parsed = giftCardSearchResponseSchema.parse(await response.json());
   for (const card of parsed.giftCards) {
+    if (card.disabledDate?.trim()) continue;
     if (card.status && card.status.toUpperCase() !== 'ACTIVE') continue;
     const expiryMs = parseTimestampMs(card.expirationDate);
     if (expiryMs !== null && expiryMs <= nowMs) continue;

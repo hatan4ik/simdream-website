@@ -14,7 +14,7 @@ import {
 import {
   AddonsStep, BookingAccountNotice, BookingErrorAlert, BookingLoadingFallback, BookingStepper,
   BookingStorefrontView, BookingViewSwitcher, DateSlotStep, PilotManifestStep, RouteIntentBanner,
-  WixSubscriptionBanner, useAddonControls, bookingExtraSlots, useBookingCheckout, useBookingExtras,
+  WixSubscriptionBanner, useAddonControls, bookingExtraSlots, resolveWixPaidAddonIds, useBookingCheckout, useBookingExtras,
   useBookingManifest, useBookingPricing, useBookingSchedule, useBookingSelection, useBookingStep,
   useBookingUrlIntent, usePilotDetails, type BookingViewMode,
 } from '@/components/booking';
@@ -46,6 +46,7 @@ function BookContent() {
     wixBookingFrontendActive: isWixBrowserClientConfigured(),
     effectivePackageWixMapped: Boolean(wixServiceIdFor(effectivePackageId)),
   });
+  const wixPaidAddonIds = resolveWixPaidAddonIds(selectedAddons, upgradePromo);
   const extras = useBookingExtras({
     // The tier actually bought: a promo upgraded by add-ons is a normal 90/120 booking, not the Discounted Promotion.
     packageId: effectivePackageId,
@@ -57,10 +58,11 @@ function BookContent() {
     canUseWixNativeCheckout,
     isWixSubscriptionRedemption,
     selectedSlot,
-    paidDurationMinutes: upgradePromo?.isPromoActive ? upgradePromo.effectiveDurationMinutes : activePackage.durationMinutes,
     isNoiseFreeBooking,
     hasCouponApplied,
-    selectedAddonIds: selectedAddons,
+    selectedAddonIds: wixPaidAddonIds,
+    pilotEmail: pilot.pilotEmail,
+    pilotPhone: pilot.pilotPhone,
   });
   const { wixDraft, voucher, manifest, displayManifest, displayTotalAmount } = useBookingPricing({
     manifestInput,

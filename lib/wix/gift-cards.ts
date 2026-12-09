@@ -119,7 +119,7 @@ export async function listWixGiftCardProducts(): Promise<WixGiftCardProduct[]> {
     }
     return products;
   } catch (err) {
-    console.warn('[wix:gift-cards] Failed to query Wix gift card products:', err);
+    console.warn('[wix:gift-cards] Failed to query Wix gift card products:', err instanceof Error ? err.name : 'unknown');
     return [];
   }
 }
@@ -252,11 +252,10 @@ export async function createWixGiftCardCheckout(
       UPSTREAM_READ_TIMEOUT_MS
     );
     if (!patchResponse.ok) {
-      const detail = await patchResponse.text().catch(() => '');
-      console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', patchResponse.status, detail.slice(0, 200));
+      console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', patchResponse.status);
     }
   } catch (err) {
-    console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', err);
+    console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', err instanceof Error ? err.name : 'unknown');
   }
 
   const checkoutResponse = await wixPost<WixCheckoutUrlResponse>(

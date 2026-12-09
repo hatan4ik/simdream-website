@@ -4,6 +4,7 @@ import { readJsonBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { getWixLoyaltyReferralSecret, isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
+import { extractBearerToken } from '@/lib/wix/loyalty-cron-auth';
 import { claimWingmanFriendCoupon, WingmanReferralError } from '@/lib/wix/loyalty-referral';
 import { isWixNativeReferralCode } from '@/lib/wix/wix-referral-program';
 
@@ -11,12 +12,6 @@ export const dynamic = 'force-dynamic';
 
 const MAX_BODY_BYTES = 4 * 1024;
 const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
-
-function extractBearerToken(request: Request): string | null {
-  const auth = request.headers.get('authorization') || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length).trim() : '';
-  return token || null;
-}
 
 const claimReferralSchema = z.object({
   referralCode: z.string().trim().min(1).max(256),

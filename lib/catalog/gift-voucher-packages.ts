@@ -14,9 +14,9 @@ export const GIFT_CERTIFICATE_PACKAGE_IDS = [
 
 export type GiftCertificatePackageId = (typeof GIFT_CERTIFICATE_PACKAGE_IDS)[number];
 
-export const DEFAULT_GIFT_CERTIFICATE_PACKAGE_ID: GiftCertificatePackageId = 'pkg-captain-60';
+const DEFAULT_GIFT_CERTIFICATE_PACKAGE_ID: GiftCertificatePackageId = 'pkg-captain-60';
 
-export function isGiftCertificatePackageId(packageId: string): packageId is GiftCertificatePackageId {
+function isGiftCertificatePackageId(packageId: string): packageId is GiftCertificatePackageId {
   return (GIFT_CERTIFICATE_PACKAGE_IDS as readonly string[]).includes(packageId);
 }
 

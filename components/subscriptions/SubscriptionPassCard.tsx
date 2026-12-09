@@ -1,0 +1,177 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { ArrowRight, Award, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import type { SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
+import type {
+  SubscriptionPass,
+  SubscriptionPassCopy,
+  SubscriptionSectionCopy,
+} from '@/lib/data/subscription-passes';
+import { formatCurrency } from '@/lib/utils';
+
+export interface ResolvedSubscriptionPass extends Omit<SubscriptionPass, 'copy'> {
+  copy: SubscriptionPassCopy;
+  financials: {
+    standardValueIls: number;
+    savingsIls: number;
+    savingsPercent: number;
+  };
+  trainingAddons: Array<{ id: string; name: string } | undefined>;
+}
+
+interface SubscriptionPassCardProps {
+  pass: ResolvedSubscriptionPass;
+  sourcePass: SubscriptionPass;
+  pageCopy: SubscriptionPageCopy;
+  sectionCopy: SubscriptionSectionCopy;
+  isRTL: boolean;
+  isPending: boolean;
+  onBuy: (pass: SubscriptionPass) => void;
+  consultHref: string;
+}
+
+export function SubscriptionPassCard({
+  pass,
+  sourcePass,
+  pageCopy,
+  sectionCopy,
+  isRTL,
+  isPending,
+  onBuy,
+  consultHref,
+}: SubscriptionPassCardProps) {
+  const isRecommended = pass.id === 'advanced-captain-5x90';
+  const perSessionPrice = Math.round(pass.priceIls / pass.sessions);
+
+  return (
+    <Card
+      borderAccent={isRecommended ? 'sky' : 'none'}
+      className={`flex flex-col gap-6 relative sd-card-lift ${
+        isRecommended
+          ? 'ring-1 ring-sky-500/50 bg-gradient-to-b from-sky-950/20 via-slate-950 to-slate-950'
+          : 'bg-slate-950'
+      }`}
+      data-subscription-pass={pass.id}
+    >
+      {/* Header & Badges */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Badge variant={pass.sessions === 10 ? 'sky' : 'slate'}>
+              {pass.sessions} × {pass.sessionMinutes} {pageCopy.minutesLabel}
+            </Badge>
+            {isRecommended && (
+              <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                <Sparkles className="w-3 h-3" />
+                {pageCopy.recommendedBadge}
+              </span>
+            )}
+          </div>
+          <span className="text-xs font-mono text-slate-400">
+            <span dir="ltr">{pass.sessions * pass.sessionMinutes}</span>{' '}
+            {pageCopy.totalMinutesLabel}
+          </span>
+        </div>
+
+        <h3 className="text-xl sm:text-2xl font-bold text-white">{pass.copy.title}</h3>
+        <p className="text-sm leading-relaxed text-slate-300">{pass.copy.summary}</p>
+      </div>
+
+      {/* Pricing Box with Breakdown */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
+        <div className="flex items-baseline justify-between gap-3 flex-wrap">
+          <span className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+            {formatCurrency(pass.priceIls)}
+          </span>
+          <span className="text-xs font-medium text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-full">
+            {formatCurrency(perSessionPrice)} / {pageCopy.perSessionLabel}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
+          <span>
+            {sectionCopy.standardValueLabel}: {formatCurrency(pass.financials.standardValueIls)}
+          </span>
+          <span className="text-emerald-400 font-semibold">
+            {sectionCopy.savingsLabel}: {formatCurrency(pass.financials.savingsIls)} ({pass.financials.savingsPercent}%)
+          </span>
+        </div>
+
+        <div className="text-xs text-slate-400 flex items-center gap-4">
+          <span>{pass.sessions} {sectionCopy.sessionLabel}</span>
+          <span>•</span>
+          <span>{sectionCopy.flexibilityLabel}</span>
+        </div>
+      </div>
+
+      {/* Curriculum Milestones */}
+      <div className="space-y-3">
+        <p className="text-sm font-bold text-white tracking-wide">
+          {sectionCopy.curriculumLabel}
+        </p>
+        <ul className="space-y-2.5 text-xs sm:text-sm text-slate-200">
+          {pass.copy.curriculum.map((item, i) => (
+            <li key={i} className="flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+              <span className="leading-snug">{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Training Themes */}
+      <div className="space-y-3 rounded-xl border border-sky-500/20 bg-sky-500/5 p-4">
+        <p className="text-xs font-bold text-white uppercase tracking-wider">
+          {sectionCopy.trainingModulesLabel}
+        </p>
+        <ul className="space-y-2 text-xs text-slate-300">
+          {pass.trainingAddons.map((addon) =>
+            addon ? (
+              <li key={addon.id} className="flex items-start gap-2">
+                <Award className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
+                <span>{addon.name}</span>
+              </li>
+            ) : null
+          )}
+        </ul>
+      </div>
+
+      {/* Action CTA */}
+      <div className="mt-auto pt-4 space-y-3">
+        <p className="text-xs leading-relaxed text-slate-400">
+          {sectionCopy.educationalDisclosure}
+        </p>
+        <Button
+          variant={isRecommended || pass.sessions === 10 ? 'primary' : 'outline'}
+          className="w-full"
+          onClick={() => onBuy(sourcePass)}
+          disabled={isPending}
+          data-action="buy-subscription"
+        >
+          {isPending ? (
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>{sectionCopy.redirectingToPayment}</span>
+            </span>
+          ) : (
+            <>
+              <span>{sectionCopy.requestEnrollment}</span>
+              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+            </>
+          )}
+        </Button>
+        <Link
+          href={consultHref}
+          className="text-xs text-slate-400 hover:text-sky-400 text-center block pt-1 underline"
+        >
+          <span>{sectionCopy.consultDispatch}</span>
+        </Link>
+      </div>
+    </Card>
+  );
+}

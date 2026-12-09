@@ -3,7 +3,6 @@ import 'server-only';
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { SUBSCRIPTION_PASSES, type SubscriptionPass } from '@/lib/data/subscription-passes';
-import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
   CREW_RANKS,
   CURRENCY_BONUS_DAYS,
@@ -15,13 +14,14 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService, subscriptionPassIdForWixPlan } from './catalog';
-import { getManagedWixAppCredentials, getManagedWixAppToken, invalidateManagedWixAppToken } from './managed-app-auth';
+import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
 
 const PRICING_PLANS_ORDERS_LIST_URL = 'https://www.wixapis.com/pricing-plans/v2/orders';
 const PRICING_PLANS_PAGE_SIZE = 50;
 const PRICING_PLANS_MAX_PAGES = 10;
 const QUALIFYING_PLAN_STATUSES = new Set(['ACTIVE', 'ENDED']);
 
+const FLIGHT_EARN_TAG_RE = /\[order:[^\]]+\]|crew club (?:flight )?earn/i;
 const PLAN_PURCHASE_EARN_RE = /flight track|plan earn/i;
 
 export interface FetchMemberRankHistoryOptions {
@@ -188,26 +188,11 @@ async function fetchCompletedBookings24m(
   }
 }
 
-async function getPricingPlansOrdersPage(
-  offset: number,
-  memberId?: string,
-  forceRefresh = false
-): Promise<Response | null> {
-  const creds = getManagedWixAppCredentials();
-  if (!creds) return null;
-  const token = await getManagedWixAppToken(creds, forceRefresh);
+async function getPricingPlansOrdersPage(offset: number, memberId?: string): Promise<Response | null> {
+  if (!getManagedWixAppCredentials()) return null;
   const buyerQuery = memberId?.trim() ? `buyerIds=${encodeURIComponent(memberId.trim())}&` : '';
   const url = `${PRICING_PLANS_ORDERS_LIST_URL}?${buyerQuery}orderStatuses=ACTIVE&orderStatuses=ENDED&limit=${PRICING_PLANS_PAGE_SIZE}&offset=${offset}&sorting.fieldName=createdDate&sorting.order=DESC`;
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: { Authorization: token },
-    signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
-  });
-  if (response.status === 401 && !forceRefresh) {
-    invalidateManagedWixAppToken();
-    return getPricingPlansOrdersPage(offset, memberId, true);
-  }
-  return response;
+  return fetchManagedWixApi(url, { method: 'GET', readOnly: true });
 }
 
 async function fetchPricingPlanTracks24m(
@@ -308,7 +293,8 @@ export function computeCrewClubRankState(
   let lastEarnMs: number | null = null;
   for (const tx of transactions) {
     if (tx.type !== 'EARN' || tx.amountIls <= 0) continue;
-    if (tx.description && PLAN_PURCHASE_EARN_RE.test(tx.description)) continue;
+    const desc = tx.description ?? '';
+    if (!FLIGHT_EARN_TAG_RE.test(desc) || PLAN_PURCHASE_EARN_RE.test(desc)) continue;
     const createdMs = Date.parse(tx.createdAt);
     if (!Number.isFinite(createdMs) || createdMs > nowMs) continue;
     if (createdMs >= cutoffMs) txEarnCount24m += 1;

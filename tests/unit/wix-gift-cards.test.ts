@@ -312,8 +312,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(result.cartId).toBe('cart-warn-500');
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining('[wix:gift-cards] Non-fatal customerInfo prefill error'),
-      500,
-      'upstream error'
+      500
     );
   });
 

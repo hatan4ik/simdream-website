@@ -13,6 +13,7 @@ import {
   WINGMAN_REFERRER_GIFTCARD_ILS,
 } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubPhase2Copy } from '@/lib/loyalty/phase2-copy';
+import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { BidiText } from './BidiText';
 import { WingmanInviteComposer } from './WingmanInviteComposer';
 
@@ -101,12 +102,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
 
     void (async () => {
       try {
-        const headers: Record<string, string> = {};
-        const { isWixBrowserClientConfigured, getWixMemberAccessToken } = await import('@/lib/wix/member-client');
-        if (isWixBrowserClientConfigured()) {
-          const token = await getWixMemberAccessToken();
-          if (token) headers.Authorization = `Bearer ${token}`;
-        }
+        const headers = await getWixMemberAuthHeaders();
         const response = await fetch('/api/loyalty/referral', { headers, cache: 'no-store' });
         const data: unknown = await response.json().catch(() => null);
         if (active) setStatus(response.ok ? parseReferralStatus(data) : null);

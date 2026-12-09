@@ -50,6 +50,8 @@ export interface GoogleReviewsSnapshot {
   hasMore: boolean;
   /** Next 1-based page number to request, or null when all available reviews have been served. */
   nextPage: number | null;
+  /** False when Cloud Translation was configured but failed or was skipped due to in-flight cooldown. */
+  translationsComplete?: boolean;
 }
 
 /** Upper bound on paginated GBP pages per window (25 × 50 = 1,250 reviews). */
@@ -124,6 +126,7 @@ function toPlacesSnapshot(stored: StoredReviewsSnapshot, language: ReviewLanguag
     reviews: page === 1 ? (stored.reviewsByLanguage[language] ?? []) : [],
     hasMore: false,
     nextPage: null,
+    translationsComplete: stored.translationsComplete !== false,
   };
 }
 
@@ -165,9 +168,13 @@ async function ensureGbpPage(
   const sameWindow = gbpWindow?.windowId === windowId;
   if (sameWindow && gbpWindow) {
     if (targetPage <= gbpWindow.rawPages.length || gbpWindow.exhausted) return gbpWindow;
+    // Advance at most one uncached GBP page per request so a single request cannot crawl 25 pages sequentially.
+    if (targetPage > gbpWindow.rawPages.length + 1) return gbpWindow;
     if (gbpRetryAfterMs > nowMs) return gbpWindow;
-  } else if (gbpRetryAfterMs > nowMs) {
-    return gbpWindow;
+  } else {
+    // On a cold start or new window, never jump directly past page 1.
+    if (targetPage > 1) return gbpWindow;
+    if (gbpRetryAfterMs > nowMs) return gbpWindow;
   }
   // Guard cold starts, boundary refreshes, and same-window pagination against concurrent stampedes.
   gbpRetryAfterMs = nowMs + LIVE_INFLIGHT_COOLDOWN_MS;
@@ -187,29 +194,31 @@ async function ensureGbpPage(
       };
 
   try {
-    let nextIndex = working.rawPages.length;
-    while (nextIndex < targetPage && !working.exhausted) {
+    const nextIndex = working.rawPages.length;
+    if (nextIndex < targetPage && !working.exhausted) {
       const prevToken = nextIndex === 0 ? null : working.rawPages[nextIndex - 1]?.nextPageToken ?? null;
       if (nextIndex > 0 && !prevToken) {
         working.exhausted = true;
-        break;
-      }
-      const { overallRating, totalReviewsCount, page } = await fetchNextNonEmptyGbpPage(config, prevToken, nowMs, deadlineMs);
-      if (overallRating > 0) working.overallRating = overallRating;
-      if (totalReviewsCount > 0) working.totalReviewsCount = totalReviewsCount;
-      working.rawPages[nextIndex] = page;
-      nextIndex += 1;
-      if (!page.nextPageToken || working.rawPages.length >= MAX_REVIEWS_PAGES) {
-        working.exhausted = true;
+      } else {
+        const { overallRating, totalReviewsCount, page } = await fetchNextNonEmptyGbpPage(config, prevToken, nowMs, deadlineMs);
+        if (overallRating > 0) working.overallRating = overallRating;
+        if (totalReviewsCount > 0) working.totalReviewsCount = totalReviewsCount;
+        working.rawPages[nextIndex] = page;
+        if (!page.nextPageToken || working.rawPages.length >= MAX_REVIEWS_PAGES) {
+          working.exhausted = true;
+        }
       }
     }
     gbpWindow = working;
     gbpRetryAfterMs = 0;
     return gbpWindow;
   } catch (error: unknown) {
+    if (working.rawPages.length > 0) {
+      gbpWindow = working;
+    }
     gbpRetryAfterMs = nowMs + LIVE_ERROR_RETRY_BACKOFF_MS;
     console.warn('Google Business Profile reviews read failed; serving previous window if any', errorDetail(error));
-    return sameWindow ? working : gbpWindow;
+    return working.rawPages.length > 0 ? working : gbpWindow;
   }
 }
 
@@ -221,7 +230,22 @@ async function resolveGbpSnapshot(
 ): Promise<GoogleReviewsSnapshot | null> {
   const windowId = snapshotWindowId(new Date(nowMs));
   const state = await ensureGbpPage(config, windowId, page, nowMs);
-  if (!state || state.rawPages.length === 0) return null;
+  if (!state || state.rawPages.length === 0) {
+    if (page > 1) {
+      return {
+        lastUpdated: new Date(nowMs).toISOString(),
+        source: `Google Business Profile API (${windowId} Israel window)`,
+        language,
+        overallRating: 0,
+        totalReviewsCount: 0,
+        directReviewsUrl: FACILITY_INFO.googleReviewsDirectUrl,
+        reviews: [],
+        hasMore: false,
+        nextPage: null,
+      };
+    }
+    return null;
+  }
 
   const rawPage = state.rawPages[page - 1];
   const hasMore = Boolean(
@@ -293,6 +317,7 @@ async function resolveGbpSnapshot(
     reviews: entry.reviews,
     hasMore,
     nextPage,
+    translationsComplete: entry.translationsComplete,
   };
 }
 

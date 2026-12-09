@@ -45,7 +45,7 @@ export function blogPostCanonicalUrl(
 }
 
 /** `Person` entity for the post's byline; `sameAs` lists only official Sim Dream profiles. */
-export function buildBlogAuthorJsonLd(post: Pick<BlogPost, 'authorId'>) {
+function buildBlogAuthorJsonLd(post: Pick<BlogPost, 'authorId'>) {
   const author = getBlogAuthor(post.authorId);
   return {
     '@type': 'Person',

@@ -12,7 +12,7 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
 import { getCrewClubPhase2Copy, type CrewClubBookingUpgradesCopy } from '@/lib/loyalty/phase2-copy';
-import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import { getPtsUnit } from '@/lib/loyalty/points-unit';
 import { formatCurrency } from '@/lib/utils';
 import type { BookingLoyalty } from './hooks/use-booking-loyalty';
 
@@ -32,7 +32,7 @@ export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
 
   const copy = getCrewClubMemberCopy(language).booking;
   const upgradesCopy = getCrewClubPhase2Copy(language).bookingUpgrades;
-  const { ptsUnit } = getPointsGuideCopy(language);
+  const ptsUnit = getPtsUnit(language);
   const showUpgrades = !loyalty.isNoiseFreeBooking && loyalty.availableUpgrades.length > 0 && !loyalty.blockedByOtherOffer;
   const showRedeemBox =
     loyalty.signedIn &&

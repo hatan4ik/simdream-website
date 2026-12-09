@@ -1,43 +1,26 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import {
-  CheckCircle2,
-  Award,
-  ArrowRight,
-  Calendar,
-  ShieldCheck,
-  CreditCard,
-  TrendingUp,
-  ChevronDown,
-  Plane,
-  Clock,
-  Compass,
-  Heart,
-  GraduationCap,
-  MessageSquare,
-  Sparkles,
-  HelpCircle,
-  Loader2,
-} from 'lucide-react';
-import { Button, buttonClassName } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
+import { ArrowRight, ChevronDown, HelpCircle, MessageSquare } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
-import { formatCurrency } from '@/lib/utils';
-import { useLanguage } from '@/lib/i18n/language-context';
+import { FaqPageJsonLd } from '@/components/seo/FaqPageJsonLd';
+import { SubscriptionHeroAndReasons } from '@/components/subscriptions/SubscriptionHeroAndReasons';
+import { SubscriptionPassCard } from '@/components/subscriptions/SubscriptionPassCard';
+import { SubscriptionRoadmapAndComparison } from '@/components/subscriptions/SubscriptionRoadmapAndComparison';
+import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
+import { Badge } from '@/components/ui/Badge';
+import { buttonClassName } from '@/components/ui/Button';
+import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscriptionPanel';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import {
   CONSUMER_SUBSCRIPTION_PASSES,
   getSubscriptionPassFinancials,
   SUBSCRIPTION_SECTION_COPY,
 } from '@/lib/data/subscription-passes';
-import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
-import { FaqPageJsonLd } from '@/components/seo/FaqPageJsonLd';
-import { PAGE_SEO_DEFINITIONS } from '@/lib/seo/seo-config';
-import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscriptionPanel';
-import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
+import { useLanguage } from '@/lib/i18n/language-context';
+import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { siteUrl } from '@/lib/seo/site-routes';
 
 export default function SubscriptionsPage() {
   const { language, isRTL, localizedAddons } = useLanguage();
@@ -51,18 +34,21 @@ export default function SubscriptionsPage() {
   const pageCopyLanguage = SUBSCRIPTION_PAGE_COPY[language] ? language : 'en';
   const sectionCopy = SUBSCRIPTION_SECTION_COPY[language] || SUBSCRIPTION_SECTION_COPY.en;
 
-  const passes = CONSUMER_SUBSCRIPTION_PASSES.map((pass) => ({
-    ...pass,
-    copy: pass.copy[language] || pass.copy.en,
-    financials: getSubscriptionPassFinancials(pass),
-    trainingAddons: pass.trainingAddonIds.map((addonId) =>
-      localizedAddons.find((addon) => addon.id === addonId)
-    ),
+  const passes = CONSUMER_SUBSCRIPTION_PASSES.map((sourcePass) => ({
+    sourcePass,
+    resolved: {
+      ...sourcePass,
+      copy: sourcePass.copy[language] || sourcePass.copy.en,
+      financials: getSubscriptionPassFinancials(sourcePass),
+      trainingAddons: sourcePass.trainingAddonIds.map((addonId) =>
+        localizedAddons.find((addon) => addon.id === addonId)
+      ),
+    },
   }));
 
-  const filteredPasses = passes.filter((pass) => {
-    if (selectedFilter === '5') return pass.sessions === 5;
-    if (selectedFilter === '10') return pass.sessions === 10;
+  const filteredPasses = passes.filter(({ sourcePass }) => {
+    if (selectedFilter === '5') return sourcePass.sessions === 5;
+    if (selectedFilter === '10') return sourcePass.sessions === 10;
     return true;
   });
 
@@ -72,82 +58,10 @@ export default function SubscriptionsPage() {
 
   return (
     <div className="flex-1 w-full min-w-0 py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-20">
-      {/* 1. HERO SECTION (Google Cloud / Google Store style) */}
-      <section className="text-center max-w-4xl mx-auto space-y-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 text-sky-300 text-xs sm:text-sm font-semibold tracking-wide">
-          <Plane className="w-3.5 h-3.5" />
-          <span>{pageCopy.eyebrow}</span>
-        </div>
-
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.15]">
-          {pageCopy.heroTitle}
-        </h1>
-
-        <p className="text-slate-300 text-base sm:text-lg lg:text-xl leading-relaxed max-w-3xl mx-auto font-normal">
-          {pageCopy.heroSubtitle}
-        </p>
-
-        {/* Quick Stats Ribbon (4 metric pills) */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 pt-4 max-w-4xl mx-auto">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1 sd-card-lift">
-            <CreditCard className="w-5 h-5 text-sky-400 mx-auto mb-1" />
-            <p className="text-sm font-bold text-white">{pageCopy.stats.paymentValue}</p>
-            <p className="text-xs text-slate-400">{pageCopy.stats.paymentLabel}</p>
-          </div>
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1 sd-card-lift">
-            <Calendar className="w-5 h-5 text-orange-400 mx-auto mb-1" />
-            <p className="text-sm font-bold text-white">{pageCopy.stats.paceValue}</p>
-            <p className="text-xs text-slate-400">{pageCopy.stats.paceLabel}</p>
-          </div>
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1 sd-card-lift">
-            <ShieldCheck className="w-5 h-5 text-sky-400 mx-auto mb-1" />
-            <p className="text-sm font-bold text-white">{pageCopy.stats.mentorshipValue}</p>
-            <p className="text-xs text-slate-400">{pageCopy.stats.mentorshipLabel}</p>
-          </div>
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-center space-y-1 sd-card-lift">
-            <TrendingUp className="w-5 h-5 text-emerald-400 mx-auto mb-1" />
-            <p className="text-sm font-bold text-white">{pageCopy.stats.savingsValue}</p>
-            <p className="text-xs text-slate-400">{pageCopy.stats.savingsLabel}</p>
-          </div>
-        </div>
-      </section>
-
-      <WixMemberSubscriptionPanel language={language} />
-
-      {/* 2. "WHY WOULD I NEED THIS?" — four first-person reasons, each pointing at a track */}
-      <section className="space-y-8" data-subscription-reasons>
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">
-            {pageCopy.reasonsTitle}
-          </h2>
-          <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-            {pageCopy.reasonsSubtitle}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {pageCopy.pillars.map((pillar, idx) => {
-            const icons = [Compass, Clock, GraduationCap, Heart];
-            const Icon = icons[idx] || Award;
-            return (
-              <Card
-                key={idx}
-                className="p-6 flex flex-col justify-between border-slate-800/80 bg-gradient-to-b from-slate-900/60 to-slate-950 sd-card-lift"
-              >
-                <div className="space-y-3">
-                  <div className="h-10 w-10 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-bold text-white leading-snug">{pillar.title}</h3>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    {pillar.description}
-                  </p>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
+      <SubscriptionHeroAndReasons
+        pageCopy={pageCopy}
+        memberPanel={<WixMemberSubscriptionPanel language={language} />}
+      />
 
       {/* 3. SUBSCRIPTION CARDS GRID (With Interactive Filter) */}
       <section className="space-y-8" id="plans">
@@ -201,211 +115,29 @@ export default function SubscriptionsPage() {
 
         {/* Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {filteredPasses.map((pass) => {
-            const isRecommended = pass.id === 'advanced-captain-5x90';
-            const perSessionPrice = Math.round(pass.priceIls / pass.sessions);
-
-            return (
-              <Card
-                key={pass.id}
-                borderAccent={isRecommended ? 'sky' : 'none'}
-                className={`flex flex-col gap-6 relative sd-card-lift ${
-                  isRecommended
-                    ? 'ring-1 ring-sky-500/50 bg-gradient-to-b from-sky-950/20 via-slate-950 to-slate-950'
-                    : 'bg-slate-950'
-                }`}
-                data-subscription-pass={pass.id}
-              >
-                {/* Header & Badges */}
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Badge variant={pass.sessions === 10 ? 'sky' : 'slate'}>
-                        {pass.sessions} × {pass.sessionMinutes} {pageCopy.minutesLabel}
-                      </Badge>
-                      {isRecommended && (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">
-                          <Sparkles className="w-3 h-3" />
-                          {pageCopy.recommendedBadge}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-xs font-mono text-slate-400">
-                      <span dir="ltr">{pass.sessions * pass.sessionMinutes}</span>{' '}
-                      {pageCopy.totalMinutesLabel}
-                    </span>
-                  </div>
-
-                  <h3 className="text-xl sm:text-2xl font-bold text-white">{pass.copy.title}</h3>
-                  <p className="text-sm leading-relaxed text-slate-300">{pass.copy.summary}</p>
-                </div>
-
-                {/* Pricing Box with Breakdown */}
-                <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
-                  <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                    <span className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-                      {formatCurrency(pass.priceIls)}
-                    </span>
-                    <span className="text-xs font-medium text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2.5 py-1 rounded-full">
-                      {formatCurrency(perSessionPrice)} / {pageCopy.perSessionLabel}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
-                    <span>
-                      {sectionCopy.standardValueLabel}: {formatCurrency(pass.financials.standardValueIls)}
-                    </span>
-                    <span className="text-emerald-400 font-semibold">
-                      {sectionCopy.savingsLabel}: {formatCurrency(pass.financials.savingsIls)} ({pass.financials.savingsPercent}%)
-                    </span>
-                  </div>
-
-                  <div className="text-xs text-slate-400 flex items-center gap-4">
-                    <span>{pass.sessions} {sectionCopy.sessionLabel}</span>
-                    <span>•</span>
-                    <span>{sectionCopy.flexibilityLabel}</span>
-                  </div>
-                </div>
-
-                {/* Curriculum Milestones */}
-                <div className="space-y-3">
-                  <p className="text-sm font-bold text-white tracking-wide">
-                    {sectionCopy.curriculumLabel}
-                  </p>
-                  <ul className="space-y-2.5 text-xs sm:text-sm text-slate-200">
-                    {pass.copy.curriculum.map((item, i) => (
-                      <li key={i} className="flex items-start gap-2.5">
-                        <CheckCircle2 className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                        <span className="leading-snug">{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Training Themes */}
-                <div className="space-y-3 rounded-xl border border-sky-500/20 bg-sky-500/5 p-4">
-                  <p className="text-xs font-bold text-white uppercase tracking-wider">
-                    {sectionCopy.trainingModulesLabel}
-                  </p>
-                  <ul className="space-y-2 text-xs text-slate-300">
-                    {pass.trainingAddons.map((addon) =>
-                      addon ? (
-                        <li key={addon.id} className="flex items-start gap-2">
-                          <Award className="w-3.5 h-3.5 text-sky-400 shrink-0 mt-0.5" />
-                          <span>{addon.name}</span>
-                        </li>
-                      ) : null
-                    )}
-                  </ul>
-                </div>
-
-                {/* Action CTA */}
-                <div className="mt-auto pt-4 space-y-3">
-                  <p className="text-xs leading-relaxed text-slate-400">
-                    {sectionCopy.educationalDisclosure}
-                  </p>
-                  <Button
-                    variant={isRecommended || pass.sessions === 10 ? 'primary' : 'outline'}
-                    className="w-full"
-                    onClick={() => buySubscription(pass)}
-                    disabled={pendingPassId === pass.id}
-                    data-action="buy-subscription"
-                  >
-                    {pendingPassId === pass.id ? (
-                      <span className="inline-flex items-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>{sectionCopy.redirectingToPayment}</span>
-                      </span>
-                    ) : (
-                      <>
-                        <span>{sectionCopy.requestEnrollment}</span>
-                        <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
-                      </>
-                    )}
-                  </Button>
-                  <Link
-                    href={localHref(`/contact?subject=subscription&plan=${pass.id}`)}
-                    className="text-xs text-slate-400 hover:text-sky-400 text-center block pt-1 underline"
-                  >
-                    <span>{sectionCopy.consultDispatch}</span>
-                  </Link>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 4. THE 5-STAGE FLIGHT DECK LEARNING ROADMAP (Visual Stepper) */}
-      <section className="space-y-8 pt-6">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <Badge variant="sky">{pageCopy.roadmapTitle}</Badge>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">
-            {pageCopy.roadmapSubtitle}
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-          {pageCopy.stages.map((stage, idx) => (
-            <div
-              key={idx}
-              className="relative rounded-2xl border border-slate-800 bg-slate-900/50 p-5 flex flex-col justify-between space-y-3 hover:border-slate-700 sd-card-lift"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold tracking-wider text-sky-400 uppercase">
-                  {stage.stage}
-                </span>
-                <span className="text-xs font-mono text-slate-400">0{idx + 1}/05</span>
-              </div>
-              <h3 className="text-sm font-bold text-white leading-snug">{stage.title}</h3>
-              <p className="text-xs text-slate-300 leading-relaxed flex-1">
-                {stage.description}
-              </p>
-            </div>
+          {filteredPasses.map(({ sourcePass, resolved }) => (
+            <SubscriptionPassCard
+              key={sourcePass.id}
+              pass={resolved}
+              sourcePass={sourcePass}
+              pageCopy={pageCopy}
+              sectionCopy={sectionCopy}
+              isRTL={isRTL}
+              isPending={pendingPassId === sourcePass.id}
+              onBuy={buySubscription}
+              consultHref={localHref(`/contact?subject=subscription&plan=${sourcePass.id}`)}
+            />
           ))}
         </div>
       </section>
 
-      {/* 5. COMPARISON MATRIX (Single Flight vs 5-Flight vs 10-Flight) */}
-      <section className="space-y-8 pt-4">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">
-            {pageCopy.comparisonTitle}
-          </h2>
-          <p className="text-sm text-slate-400">
-            {pageCopy.comparisonSubtitle}
-          </p>
-        </div>
-
-        <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950">
-          <table className="w-full text-left rtl:text-right border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-slate-800 bg-slate-900/80 text-xs font-semibold uppercase tracking-wider text-slate-300">
-                <th className="py-4 px-6">{pageCopy.comparisonHeaders.feature}</th>
-                <th className="py-4 px-6 text-slate-400">{pageCopy.comparisonHeaders.singleFlight}</th>
-                <th className="py-4 px-6 text-sky-400 font-bold">{pageCopy.comparisonHeaders.sub5}</th>
-                <th className="py-4 px-6 text-emerald-400 font-bold">{pageCopy.comparisonHeaders.sub10}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/80 text-xs sm:text-sm">
-              {pageCopy.comparisonRows.map((row, i) => (
-                <tr key={i} className="hover:bg-slate-900/40 transition-colors">
-                  <td className="py-4 px-6 font-semibold text-white">{row.feature}</td>
-                  <td className="py-4 px-6 text-slate-400">{row.single}</td>
-                  <td className="py-4 px-6 text-sky-300 font-medium">{row.sub5}</td>
-                  <td className="py-4 px-6 text-emerald-300 font-medium">{row.sub10}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <SubscriptionRoadmapAndComparison pageCopy={pageCopy} />
 
       {/* 6. GOOGLE-STYLE EXPANDABLE FAQ ACCORDION */}
       <section className="max-w-3xl mx-auto space-y-8 pt-4">
         {/* FAQPage markup from the very array rendered below, in the visitor's language (AGENTS.md §8). */}
         <FaqPageJsonLd
-          url={`${FACILITY_INFO.primaryDomain}${PAGE_SEO_DEFINITIONS.subscriptions.path}`}
+          url={siteUrl(FACILITY_INFO.primaryDomain, localizeInternalHref('/subscriptions', pageCopyLanguage))}
           language={pageCopyLanguage}
           faqs={pageCopy.faqs}
         />

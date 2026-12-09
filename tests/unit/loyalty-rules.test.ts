@@ -13,7 +13,6 @@ import {
   ENGAGEMENT_SIGNUP_POINTS,
   ENGAGEMENT_SOCIAL_FOLLOW_POINTS,
   EXTRA_JUMPSEAT_ADDON_ID,
-  FLIGHT_CREDIT_PER_MINUTE_ILS,
   FLIGHT_VOUCHER_BY_RANK,
   FRIEND_GIFTCARD_COOLDOWN_DAYS,
   FRIEND_GIFTCARD_CONVERSION_ILS,
@@ -47,8 +46,10 @@ import {
   getCrewClubPromoCopy,
   isUpgradeEligibleForSelection,
   isWithinCurrencyWindow,
+  parseWixTierRankName,
   pointsRequiredForDirectRedeemIls,
   resolveCrewRank,
+  resolveWixPointsTierRank,
 } from '@/lib/loyalty';
 import {
   DASHBOARD_VOUCHERS_COPY,
@@ -97,7 +98,6 @@ describe('SimDream Crew Club — authoritative constants', () => {
   it('matches all owner-approved values from LOYALTY_PROGRAM_SPEC.md', () => {
     expect(POINTS_PER_ILS_SPENT).toBe(1);
     expect(DIRECT_REDEEM_POINTS_PER_ILS).toBe(10);
-    expect(FLIGHT_CREDIT_PER_MINUTE_ILS).toBe(1);
     expect(CURRENCY_BONUS_DAYS).toBe(90);
     expect(CURRENCY_BONUS_MULTIPLIER).toBe(2);
     expect(RANK_ROLLING_MONTHS).toBe(24);
@@ -307,6 +307,27 @@ describe('resolveCrewRank', () => {
   it('sanitizes negative or non-finite inputs safely to Cadet', () => {
     expect(resolveCrewRank({ qualifyingFlights24m: -5, qualifyingSpendIls24m: Number.NaN }).id).toBe('cadet');
   });
+
+  it('resolves Wix points-only tier rank and parses Wix tier names accurately', () => {
+    expect(resolveWixPointsTierRank(0)).toBe('cadet');
+    expect(resolveWixPointsTierRank(1499)).toBe('cadet');
+    expect(resolveWixPointsTierRank(1500)).toBe('first_officer');
+    expect(resolveWixPointsTierRank(2750)).toBe('first_officer'); // 5-pack spend is First Officer in Wix points tiers
+    expect(resolveWixPointsTierRank(3500)).toBe('captain');
+    expect(resolveWixPointsTierRank(5999)).toBe('captain');
+    expect(resolveWixPointsTierRank(6000)).toBe('fleet_captain');
+    expect(resolveWixPointsTierRank(-100)).toBe('cadet');
+    expect(resolveWixPointsTierRank(Number.NaN)).toBe('cadet');
+
+    expect(parseWixTierRankName('Cadet')).toBe('cadet');
+    expect(parseWixTierRankName('First Officer')).toBe('first_officer');
+    expect(parseWixTierRankName('first_officer')).toBe('first_officer');
+    expect(parseWixTierRankName('Captain')).toBe('captain');
+    expect(parseWixTierRankName('Fleet Captain')).toBe('fleet_captain');
+    expect(parseWixTierRankName('fleet-captain')).toBe('fleet_captain');
+    expect(parseWixTierRankName('')).toBeNull();
+    expect(parseWixTierRankName('Unknown Tier')).toBeNull();
+  });
 });
 
 describe('isWithinCurrencyWindow', () => {
@@ -328,29 +349,29 @@ describe('isWithinCurrencyWindow', () => {
 });
 
 describe('calculateFlightCreditsEarn', () => {
-  it('earns 1 Flight Credit per paid minute at Cadet 1× across all 8 eligible packages', () => {
+  it('earns 1 Flight Point per ₪1 paid at Cadet 1× across all 8 eligible packages', () => {
     const cases: Array<[string, number]> = [
-      ['pkg-discovery-30', 30],
-      ['pkg-captain-60', 60],
-      ['pkg-ultimate-90', 90],
-      ['pkg-grand-120', 120],
-      ['pkg-fear-of-flying-90', 60],
-      ['pkg-pro-60', 60],
-      ['pkg-pro-90', 90],
-      ['pkg-assessment-prep-120', 120],
+      ['pkg-discovery-30', 450],
+      ['pkg-captain-60', 690],
+      ['pkg-ultimate-90', 850],
+      ['pkg-grand-120', 1200],
+      ['pkg-fear-of-flying-90', 850],
+      ['pkg-pro-60', 850],
+      ['pkg-pro-90', 1100],
+      ['pkg-assessment-prep-120', 1350],
     ];
     expect(cases.map(([id]) => id).sort()).toEqual([...ELIGIBLE_LOYALTY_PACKAGE_IDS].sort());
 
-    for (const [packageId, minutes] of cases) {
+    for (const [packageId, paidAmountIls] of cases) {
       expect(
         calculateFlightCreditsEarn({
           packageId,
-          paidDurationMinutes: minutes,
+          paidAmountIls,
           rankId: 'cadet',
           withinCurrencyWindow: false,
           hasAnyDiscountApplied: false,
         })
-      ).toBe(minutes);
+      ).toBe(paidAmountIls);
     }
   });
 
@@ -358,30 +379,30 @@ describe('calculateFlightCreditsEarn', () => {
     expect(
       calculateFlightCreditsEarn({
         packageId: 'pkg-captain-60',
-        paidDurationMinutes: 60,
+        paidAmountIls: 690,
         rankId: 'first_officer',
         withinCurrencyWindow: false,
         hasAnyDiscountApplied: false,
       })
-    ).toBe(75);
+    ).toBe(863);
     expect(
       calculateFlightCreditsEarn({
         packageId: 'pkg-captain-60',
-        paidDurationMinutes: 60,
+        paidAmountIls: 690,
         rankId: 'captain',
         withinCurrencyWindow: false,
         hasAnyDiscountApplied: false,
       })
-    ).toBe(90);
+    ).toBe(1035);
     expect(
       calculateFlightCreditsEarn({
         packageId: 'pkg-grand-120',
-        paidDurationMinutes: 120,
+        paidAmountIls: 1200,
         rankId: 'fleet_captain',
         withinCurrencyWindow: false,
         hasAnyDiscountApplied: false,
       })
-    ).toBe(180);
+    ).toBe(1800);
   });
 
   it('enforces the 90-day 2× currency ceiling and NEVER stacks to 3×', () => {
@@ -389,21 +410,21 @@ describe('calculateFlightCreditsEarn', () => {
       expect(
         calculateFlightCreditsEarn({
           packageId: 'pkg-captain-60',
-          paidDurationMinutes: 60,
+          paidAmountIls: 690,
           rankId,
           withinCurrencyWindow: true,
           hasAnyDiscountApplied: false,
         })
-      ).toBe(120);
+      ).toBe(1380);
       expect(
         calculateFlightCreditsEarn({
           packageId: 'pkg-ultimate-90',
-          paidDurationMinutes: 90,
+          paidAmountIls: 850,
           rankId,
           withinCurrencyWindow: true,
           hasAnyDiscountApplied: false,
         })
-      ).toBe(180);
+      ).toBe(1700);
     }
   });
 
@@ -411,7 +432,7 @@ describe('calculateFlightCreditsEarn', () => {
     expect(
       calculateFlightCreditsEarn({
         packageId: 'pkg-captain-60',
-        paidDurationMinutes: 60,
+        paidAmountIls: 690,
         rankId: 'fleet_captain',
         withinCurrencyWindow: true,
         hasAnyDiscountApplied: true,
@@ -430,7 +451,7 @@ describe('calculateFlightCreditsEarn', () => {
       expect(
         calculateFlightCreditsEarn({
           packageId: ineligibleId,
-          paidDurationMinutes: 60,
+          paidAmountIls: 690,
           rankId: 'captain',
           withinCurrencyWindow: true,
           hasAnyDiscountApplied: false,

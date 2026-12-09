@@ -624,8 +624,7 @@ describe('Wix native booking checkout client', () => {
     expect(draft).toEqual({ cartId: 'cart-1', price: { discountIls: 0, totalIls: 890 } });
     expect(warnSpy).toHaveBeenCalledWith(
       expect.stringContaining('[wix:checkout-prefill] Non-fatal shipping contactDetails prefill error'),
-      500,
-      expect.any(String)
+      500
     );
     warnSpy.mockRestore();
   });

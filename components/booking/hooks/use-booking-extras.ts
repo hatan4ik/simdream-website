@@ -1,11 +1,25 @@
 'use client';
 
-import type { FlightSlot } from '@/types';
+import type { FlightSlot, MissionUpgradePromo } from '@/types';
 import { buildWixConsentNote, resolveBirthdayDiscountBaseIls } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingBirthday } from './use-booking-birthday';
 import { useBookingConsent } from './use-booking-consent';
 import { useBookingLoyalty } from './use-booking-loyalty';
+import { useGuestLoyaltyBenefits } from './use-guest-loyalty-benefits';
+
+/**
+ * Returns only the add-on IDs sent to Wix as standalone paid line items.
+ * When `resolveMissionUpgradePromo` bundles a mission module into the next
+ * duration tier, that module is no longer billed separately on Wix, so Crew
+ * Club Burn Path #3 must not offer `offpeak_module` against it (Audit #4).
+ */
+export function resolveWixPaidAddonIds(
+  selectedAddons: readonly string[],
+  upgradePromo?: Pick<MissionUpgradePromo, 'isPromoActive' | 'standalonePaidAddonIds'> | null
+): readonly string[] {
+  return upgradePromo?.isPromoActive ? upgradePromo.standalonePaidAddonIds : selectedAddons;
+}
 
 interface UseBookingExtrasArgs {
   packageId: string;
@@ -22,14 +36,16 @@ interface UseBookingExtrasArgs {
   isWixSubscriptionRedemption: boolean;
   /** Selected departure slot for off-peak Crew Club calculations. */
   selectedSlot?: FlightSlot | null;
-  /** Paid flight duration in minutes for Crew Club Flight Credits earn preview. */
-  paidDurationMinutes?: number;
   /** Suppresses earn-preview copy on PRO / Fear of Flying flows. */
   isNoiseFreeBooking?: boolean;
   /** True while a Wix coupon is active on the cart draft (No Double Discounts). */
   hasCouponApplied?: boolean;
-  /** Currently selected mission add-on IDs for Crew Club Burn Path #3 upgrade binding. */
+  /** Standalone paid add-on IDs billed on Wix for Crew Club Burn Path #3 upgrade binding. */
   selectedAddonIds?: readonly string[];
+  /** Pilot contact email entered during guest checkout for silent Crew Club benefit detection. */
+  pilotEmail?: string;
+  /** Pilot mobile phone entered during guest checkout for silent Crew Club benefit detection. */
+  pilotPhone?: string;
 }
 
 /**
@@ -57,13 +73,17 @@ export function useBookingExtras(args: UseBookingExtrasArgs) {
     flightDate: args.flightDate,
     selectedSlot: args.selectedSlot ?? null,
     tierPriceIls,
-    paidDurationMinutes: args.paidDurationMinutes ?? 0,
     canUseWixNativeCheckout: args.canUseWixNativeCheckout,
     isWixSubscriptionRedemption: args.isWixSubscriptionRedemption,
     birthdayDiscountApplied: birthday.discountIls > 0,
     hasCouponApplied: args.hasCouponApplied ?? false,
     isNoiseFreeBooking: args.isNoiseFreeBooking ?? false,
     selectedAddonIds: args.selectedAddonIds,
+  });
+  const guestBenefits = useGuestLoyaltyBenefits({
+    enabled: loyalty.enabled,
+    pilotEmail: args.pilotEmail,
+    pilotPhone: args.pilotPhone,
   });
   const consent = useBookingConsent();
 
@@ -77,6 +97,7 @@ export function useBookingExtras(args: UseBookingExtrasArgs) {
   return {
     birthday,
     loyalty,
+    guestBenefits,
     consent,
     validate,
     /** The Wix cart note for the hosted checkout (the booker has just confirmed, so "now" is the stamp). */

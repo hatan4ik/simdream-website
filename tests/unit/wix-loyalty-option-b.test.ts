@@ -366,6 +366,9 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
             if (mode === 'missing-code') return jsonRes({ giftCard: { id: 'gc-no-code' } });
             return jsonRes({ error: 'wix gift cards down' }, 500);
           }
+          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-no-code/disable') {
+            return jsonRes({ giftCard: { id: 'gc-no-code', disabledDate: '2026-11-15T12:00:00Z' } });
+          }
           throw new Error(`Unexpected URL: ${url}`);
         })
       );
@@ -386,6 +389,52 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       ]);
     }
     expect(errSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('Audit #10 regression: disables created Gift Card before rollback and SKIPS points refund if disable fails (preventing live card + refunded points leak)', async () => {
+    stubManagedEnv();
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const adjustCalls: Array<Record<string, unknown>> = [];
+    let disableCalls = 0;
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-dis-fail', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonRes({ loyaltyAccounts: [{ id: 'acc-df', revision: 7, points: { balance: 2500 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonRes({ loyaltyTransactions: [] });
+        }
+        if (url.endsWith('/adjust-points')) {
+          adjustCalls.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return jsonRes({ account: { id: 'acc-df', revision: 8, points: { balance: 300 } } });
+        }
+        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
+          return jsonRes({ giftCard: { id: 'gc-orphan-1' } });
+        }
+        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-orphan-1/disable') {
+          disableCalls += 1;
+          return jsonRes({ error: 'disable failed' }, 500);
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    await expect(
+      convertWixLoyaltyCreditsToGiftCard({
+        memberId: 'mem-df',
+        contactId: 'c-df',
+        idempotencyKey: 'retry-gc-disable-fail',
+        nowMs: NOW_MS,
+      })
+    ).rejects.toMatchObject({ name: 'WixGiftCardConversionError', status: 502 });
+
+    expect(disableCalls).toBe(1);
+    expect(adjustCalls).toHaveLength(1);
+    expect(adjustCalls[0]?.amount).toBe(-2200);
+    expect(errSpy).toHaveBeenCalled();
   });
 });
 

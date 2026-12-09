@@ -27,12 +27,7 @@ const DATA_FILES: Readonly<Record<string, string>> = {
 
 /** Current offenders and the line count they may not exceed. Lower an entry when the file shrinks; delete it at 400 or less. */
 const SIZE_ALLOWLIST: Readonly<Record<string, number>> = {
-  'components/pro/ProSessionsView.tsx': 481,
   'lib/wix/backend-blueprint.ts': 732,
-  'app/(public)/subscriptions/page.tsx': 492,
-  // Lowered from 537 when its Cart V2 transport moved to lib/wix/cart-v2-shared.ts; what is left is
-  // booking-flow logic (Wix price interpretation, DST-safe time conversion), not transport.
-  'lib/wix/booking-checkout-client.ts': 482,
 };
 
 /** The booking page is a thin orchestrator; its modules are the reference for the convention. */

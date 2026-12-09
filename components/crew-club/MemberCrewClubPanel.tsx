@@ -7,12 +7,13 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
-import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
-import { useLanguage, type Language } from '@/lib/i18n/language-context';
+import { useLanguage } from '@/lib/i18n/language-context';
 import { DIRECT_REDEEM_POINTS_PER_ILS, type CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
 import { getCrewClubMemberCopy } from '@/lib/loyalty/member-copy';
-import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
+import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { BidiText } from './BidiText';
+import { formatCrewDate } from './format-crew-date';
 import { MemberLedgerList, type MemberLedgerTransaction } from './MemberLedgerList';
 import { MemberRankPerksBar } from './MemberRankPerksBar';
 import { MemberVoucherConverter } from './MemberVoucherConverter';
@@ -25,6 +26,7 @@ interface LoyaltyAccountResponse {
   balanceIls: number;
   totalEarnedIls: number;
   rank: CrewRankSpec;
+  couponRank?: CrewRankSpec;
   nextRank: CrewRankSpec | null;
   qualifyingFlights24m: number;
   qualifyingSpendIls24m: number;
@@ -110,29 +112,12 @@ function parseRecentTransactions(raw: unknown): MemberLedgerTransaction[] {
   return items;
 }
 
-function formatCurrencyEndDate(iso: string, language: Language): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return iso.slice(0, 10);
-  const base = CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en;
-  return new Intl.DateTimeFormat(language === 'ar' ? `${base}-u-nu-latn` : base, { day: 'numeric', month: 'short', year: 'numeric' }).format(parsed);
-}
-
-async function getMemberAuthHeaders(): Promise<HeadersInit> {
-  const headers: Record<string, string> = {};
-  const { isWixBrowserClientConfigured, getWixMemberAccessToken } = await import('@/lib/wix/member-client');
-  if (isWixBrowserClientConfigured()) {
-    const token = await getWixMemberAccessToken();
-    if (token) headers.Authorization = `Bearer ${token}`;
-  }
-  return headers;
-}
-
 export function MemberCrewClubPanel() {
   const { user } = useAuth();
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = getCrewClubMemberCopy(language).dashboard;
-  const pointsCopy = getPointsGuideCopy(language);
+  const shortLabels = getConverterShortLabels(language);
 
   const [loading, setLoading] = useState(true);
   const [account, setAccount] = useState<LoyaltyAccountResponse | null>(null);
@@ -150,7 +135,7 @@ export function MemberCrewClubPanel() {
       }
       setLoading(true);
       try {
-        const headers = await getMemberAuthHeaders();
+        const headers = await getWixMemberAuthHeaders();
         const response = await fetch('/api/loyalty/account?include=referral,vouchers', { headers, cache: 'no-store' });
         const data: unknown = await response.json().catch(() => null);
         if (!response.ok) {
@@ -280,12 +265,12 @@ export function MemberCrewClubPanel() {
           <span className="text-xs font-semibold text-slate-400">{copy.balanceLabel}</span>
           <p className="text-2xl font-black text-sky-400 font-mono tabular-nums">
             <bdi dir="ltr">
-              {account.balanceIls.toLocaleString('en-US')} {pointsCopy.ptsUnit}
+              {account.balanceIls.toLocaleString('en-US')} {shortLabels.ptsUnit}
             </bdi>
           </p>
           <p className="text-xs font-mono text-slate-300 tabular-nums">
             <BidiText
-              text={pointsCopy.checkoutValueHint.replace(
+              text={shortLabels.checkoutValueHint.replace(
                 '{ils}',
                 Math.floor(account.balanceIls / DIRECT_REDEEM_POINTS_PER_ILS).toLocaleString('en-US')
               )}
@@ -317,7 +302,7 @@ export function MemberCrewClubPanel() {
           {account.withinCurrencyWindow && account.currencyWindowEndsAt ? (
             <p className="text-sm font-semibold text-emerald-400">
               <BidiText text={currencyBefore} />
-              <bdi dir="ltr">{formatCurrencyEndDate(account.currencyWindowEndsAt, language)}</bdi>
+              <bdi dir="ltr">{formatCrewDate(account.currencyWindowEndsAt, language)}</bdi>
               <BidiText text={currencyAfter} />
             </p>
           ) : (
@@ -331,10 +316,10 @@ export function MemberCrewClubPanel() {
       <MemberVoucherConverter
         language={language}
         balanceIls={account.balanceIls}
-        rankId={account.rank.id}
+        rankId={account.couponRank?.id ?? account.rank.id}
         copy={copy}
         nextGiftCardEligibleAt={account.nextGiftCardEligibleAt ?? null}
-        getAuthHeaders={getMemberAuthHeaders}
+        getAuthHeaders={getWixMemberAuthHeaders}
         onBalanceUpdated={(remainingBalanceIls) => setAccount((prev) => (prev ? { ...prev, balanceIls: remainingBalanceIls } : prev))}
         onVoucherCreated={handleVoucherCreated}
         onGiftCardCreated={handleGiftCardCreated}

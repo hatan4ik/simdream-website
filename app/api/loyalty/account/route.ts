@@ -4,6 +4,7 @@ import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { resolveMemberCrewClubSnapshot } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { listMemberWixLoyaltyCoupons } from '@/lib/wix/loyalty-coupon-convert';
+import { extractBearerToken } from '@/lib/wix/loyalty-cron-auth';
 import {
   computeNextGiftCardEligibleAt,
   listMemberLoyaltyGiftCards,
@@ -15,14 +16,8 @@ export const dynamic = 'force-dynamic';
 
 const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
-function extractBearerToken(request: Request): string | null {
-  const auth = request.headers.get('authorization') || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length).trim() : '';
-  return token || null;
-}
-
 /**
- * Returns the authenticated member's SimDream Crew Club Flight Credits balance,
+ * Returns the authenticated member's SimDream Crew Club Flight Points balance,
  * rank progression, currency-bonus window, and recent ledger transactions.
  */
 export async function GET(request: Request) {

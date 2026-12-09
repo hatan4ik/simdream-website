@@ -8,8 +8,8 @@ export interface CrewClubPromoCopy {
 }
 
 /**
- * Compact 7-language promotional copy for Home (`HomeCrewClubStrip`) and `/offers`
- * (`OffersCrewClubBanner`). Kept lean so neither page loads the full `/crew-club` copy bundle.
+ * Compact 7-language promotional copy for Home (`HomeHero` Crew Club callout) and `/offers`
+ * (`CrewClubBanner`). Kept lean so neither page loads the full `/crew-club` copy bundle.
  */
 export const CREW_CLUB_PROMO_COPY: LocalizedRecord<CrewClubPromoCopy> = {
   en: {

@@ -71,11 +71,11 @@ flowchart TD
         ReviewsCache["Google Reviews Window Cache<br/>lib/reviews/ - Per-isolate 06:00/17:00 Israel window, 15s boundary cooldown & redacted key logs"]
     end
 
-    subgraph APILayer["Next.js Route Handlers (31 Route Files)"]
+    subgraph APILayer["Next.js Route Handlers (32 Route Files)"]
         BookingAPIs["Booking, Gift Card and Capacity APIs<br/>GET /api/slots (Wix-mode throttled 25/1m burst & 120/10m + 20s plain-value cache) • GET /api/packages<br/>POST /api/checkout (Wix Gift Cards; 409 for bookings) • ALL /api & ALL /api/[...slug] (404 JSON catch-all)"]
         SubscriptionAPIs["Subscription Checkout API<br/>POST and GET /api/subscriptions/checkout<br/>Throttled 10/10m per client address"]
-        MemberAPIs["Member Flight Deck & Crew Club APIs<br/>GET /api/my-bookings (Bookings Reader V2 + Calendar V3; 503 on transient Wix auth error)<br/>GET /api/loyalty/account (?include=referral,vouchers) • GET /api/loyalty/referral • POST /api/loyalty/referral/claim<br/>POST /api/loyalty/convert-coupon • POST /api/loyalty/convert-gift-card (fail-closed behind WIX_LOYALTY_ENABLED)"]
-        ContentAPIs["Content, Offers and Diagnostics APIs<br/>GET /api/blog • GET /api/offers/capabilities (birthday + wixLoyaltyEnabled) • GET /api/diagnostics/client-address • GET /api/reviews (reviews-ip 60/1m, no-store when empty)"]
+        MemberAPIs["Member Flight Deck & Crew Club APIs<br/>GET /api/my-bookings (Bookings Reader V2 + Calendar V3; 503 on transient Wix auth error)<br/>GET /api/loyalty/account (?include=referral,vouchers) • GET /api/loyalty/referral • POST /api/loyalty/referral/claim<br/>POST /api/loyalty/convert-coupon • POST /api/loyalty/convert-gift-card • POST /api/loyalty/guest-benefits (coarse kinds only)"]
+        ContentAPIs["Content, Offers and Diagnostics APIs<br/>GET /api/blog • GET /api/offers/capabilities (birthday + wixLoyaltyEnabled) • GET /api/diagnostics/client-address • GET /api/reviews (reviews-ip 60/1m, no-store when empty/untranslated)"]
         InquiryAPIs["Public Inquiry and Refund APIs (SendGrid)<br/>POST /api/contact • POST /api/workshops • POST /api/ground-school/inquiries<br/>POST /api/refund-requests (pre-schema honeypot 400, acknowledged: false unverified, 409 retry, 503 fail-closed throttle)"]
         WixAPIs["Wix Pricing, Loyalty, Verification and Booking APIs<br/>POST /api/wix/bookings/checkout (throttled 30/10m)<br/>POST /api/wix/vouchers/verify (read-only, throttled 20/10m per IP, indexed $hasSome lookup)<br/>POST /api/wix/birthday/claim • POST /api/wix/loyalty/claim (cash offset or add-on-bound upgradeId hold + rollback)<br/>POST /api/wix/loyalty/reconcile-holds (20m hold release) • POST /api/wix/loyalty/referrals/settle (24h Gift Card cron)<br/>GET /api/wix/loyalty/health (6-API read-only scope & program probe)<br/>POST /api/wix/loyalty/webhooks/order-paid • POST /api/wix/loyalty/webhooks/order-reversed (RS256)<br/>POST /api/wix/birthday-pricing/v1/calculate-price (birthday + fixed-shekel/upgrade loyalty)<br/>POST /api/wix/ecom-validations/v1/get-validation-violations"]
     end
@@ -446,7 +446,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 187 files (3,250 tests) and TypeScript strict"]
+    DevCommit["Code Commit"] --> Gate1["1. Fast Math and Typecheck<br/>Vitest 189 files (3,280 tests) and TypeScript strict"]
     Gate1 --> Gate2["2. Sandboxed Production Build<br/>Isolated build to .next-test directory"]
     Gate2 --> Gate3["3. Real Browser Validation<br/>Playwright across 5 browsers and Axe-Core A11y"]
     Gate3 --> Gate4["4. Load and Web Vitals<br/>Autocannon concurrency and Lighthouse CWV"]

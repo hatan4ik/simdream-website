@@ -12,18 +12,13 @@ import {
   WixLoyaltyDuplicateConversionError,
   WixLoyaltyInsufficientBalanceError,
 } from '@/lib/wix/loyalty-coupon-convert';
+import { extractBearerToken } from '@/lib/wix/loyalty-cron-auth';
 import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
 export const dynamic = 'force-dynamic';
 
 const MAX_BODY_BYTES = 4 * 1024;
 const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
-
-function extractBearerToken(request: Request): string | null {
-  const auth = request.headers.get('authorization') || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice('Bearer '.length).trim() : '';
-  return token || null;
-}
 
 const idempotencyKeySchema = z
   .string()
@@ -68,6 +63,20 @@ export async function POST(request: Request) {
     return crossOrigin;
   }
 
+  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-convert-ip');
+  if (!throttle.allowed) {
+    return NextResponse.json(
+      { error: 'Too many voucher conversion attempts. Please wait and try again.' },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(throttle.retryAfterSeconds),
+          ...PRIVATE_NO_STORE,
+        },
+      }
+    );
+  }
+
   let authenticated;
   try {
     authenticated = await requireAuthenticatedUser(request);
@@ -90,22 +99,8 @@ export async function POST(request: Request) {
   }
   if (!authenticated.emailVerified) {
     return NextResponse.json(
-      { error: 'Confirm your email address to convert Flight Credits.' },
+      { error: 'Confirm your email address to convert Flight Points.' },
       { status: 403, headers: PRIVATE_NO_STORE }
-    );
-  }
-
-  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-convert-ip');
-  if (!throttle.allowed) {
-    return NextResponse.json(
-      { error: 'Too many voucher conversion attempts. Please wait and try again.' },
-      {
-        status: 429,
-        headers: {
-          'Retry-After': String(throttle.retryAfterSeconds),
-          ...PRIVATE_NO_STORE,
-        },
-      }
     );
   }
 
@@ -138,10 +133,9 @@ export async function POST(request: Request) {
   }
 
   const memberAccessToken = extractBearerToken(request);
-  const rankId =
-    parsed.data.amountIls === undefined
-      ? (await resolveMemberCrewClubSnapshot(authenticated).catch(() => null))?.rank.id
-      : undefined;
+  const snapshot =
+    parsed.data.amountIls === undefined ? await resolveMemberCrewClubSnapshot(authenticated).catch(() => null) : null;
+  const rankId = snapshot?.couponRank ?? snapshot?.rank.id;
   try {
     const result = await convertWixLoyaltyCreditsToCoupon({
       memberId: authenticated.id,

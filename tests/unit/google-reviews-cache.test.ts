@@ -874,7 +874,98 @@ describe('Google Business Profile paginated reviews', () => {
       // Subsequent request hits cached German translation without calling Google Translation again
       const deCached = await getCachedGoogleReviews('de', 2);
       expect(deCached.reviews[0]?.quote).toBe('[de] חוויה מעולה!');
+      expect(deCached.translationsComplete).toBe(true);
+      expect(deConcurrent.translationsComplete).toBe(false);
       expect(deTranslateCalls).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('refuses cold ?page=25 crawls, preserves cached page 1 on page-2 failure, and marks incomplete translations', async () => {
+    vi.useFakeTimers({ now: new Date('2026-11-10T09:00:00Z') });
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      stubGbpEnv();
+      let failPage2 = false;
+      let failTranslation = false;
+      const baseFetch = gbpFetch([
+        {
+          averageRating: 5,
+          totalReviewCount: 455,
+          nextPageToken: 'page-1',
+          reviews: [
+            {
+              reviewId: 'r-p1',
+              reviewer: { displayName: 'Yael' },
+              starRating: 'FIVE',
+              comment: 'טיסה מדהימה!',
+              updateTime: '2026-11-10T10:00:00Z',
+            },
+          ],
+        },
+        {
+          averageRating: 5,
+          totalReviewCount: 455,
+          reviews: [
+            {
+              reviewId: 'r-p2',
+              reviewer: { displayName: 'Dan' },
+              starRating: 'FIVE',
+              comment: 'חוויה מעולה!',
+              updateTime: '2026-11-09T10:00:00Z',
+            },
+          ],
+        },
+      ]);
+
+      const fetchSpy = vi.fn().mockImplementation((input: string | URL, init?: RequestInit) => {
+        const url = new URL(String(input));
+        if (url.hostname === 'mybusiness.googleapis.com' && url.searchParams.get('pageToken') === 'page-1' && failPage2) {
+          return Promise.resolve(new Response('gateway timeout', { status: 504 }));
+        }
+        if (url.hostname === 'translation.googleapis.com' && failTranslation) {
+          return Promise.resolve(new Response(JSON.stringify({ error: { code: 503, status: 'UNAVAILABLE' } }), { status: 503 }));
+        }
+        return baseFetch(input, init);
+      });
+      vi.stubGlobal('fetch', fetchSpy);
+      vi.resetModules();
+      const { getCachedGoogleReviews, resetGoogleReviewsCacheForTests } = await import('@/lib/reviews/google-reviews-cache');
+      resetGoogleReviewsCacheForTests();
+
+      // 1. Cold ?page=25 must make zero GBP calls and return empty snapshot cleanly.
+      const coldJump = await getCachedGoogleReviews('en', 25);
+      expect(coldJump.reviews).toEqual([]);
+      expect(coldJump.hasMore).toBe(false);
+      expect(coldJump.nextPage).toBeNull();
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      // 2. Populate page 1; jumping directly to page 25 still makes zero additional GBP calls.
+      const page1 = await getCachedGoogleReviews('he', 1);
+      expect(page1.reviews).toHaveLength(1);
+      const callsAfterPage1 = fetchSpy.mock.calls.length;
+      const warmJump = await getCachedGoogleReviews('he', 25);
+      expect(warmJump.reviews).toEqual([]);
+      expect(warmJump.totalReviewsCount).toBe(455);
+      expect(fetchSpy).toHaveBeenCalledTimes(callsAfterPage1);
+
+      // 3. Page 2 failure must preserve cached page 1 without refetching page 1.
+      failPage2 = true;
+      const failedPage2 = await getCachedGoogleReviews('he', 2);
+      expect(failedPage2.reviews).toEqual([]);
+      expect(failedPage2.totalReviewsCount).toBe(455);
+      const callsAfterFailedPage2 = fetchSpy.mock.calls.length;
+
+      const cachedPage1 = await getCachedGoogleReviews('he', 1);
+      expect(cachedPage1.reviews).toHaveLength(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(callsAfterFailedPage2);
+
+      // 4. Transient Cloud Translation failure sets translationsComplete: false so CDN returns no-store.
+      failTranslation = true;
+      const untranslatedEn = await getCachedGoogleReviews('en', 1);
+      expect(untranslatedEn.reviews).toHaveLength(1);
+      expect(untranslatedEn.translationsComplete).toBe(false);
     } finally {
       vi.useRealTimers();
     }

@@ -34,8 +34,8 @@ anything**: every request goes to a person (`needsStaffConfirmation` is always `
 | Presentation (pure) | `lib/refund/refund-presenter.ts` (evaluation to panel text), `refund-format.ts` (dates per language) |
 | Server only | `lib/refund/refund-repository.ts`, `refund-order-lookup.ts`, `refund-notify.ts`, `refund-service.ts`, `refund-request-guard.ts` |
 | Entries | `lib/refund/index.ts` (client-safe), `lib/refund/server.ts` (server-only), `components/refund/index.ts` |
-| Copy | `lib/refund/copy/{he,en,ru,fr,ar,es}.ts`, `copy/email.ts`, `copy/refund-copy-types.ts`, `copy/fill-copy.ts`, `copy/index.ts` |
-| UI | `components/refund/*` (`RefundRequestView`, `OrderStep`, `ReasonStep`, `ReviewStep`, `ExpectationPanel`, `RefundSuccess`, `RefundUnavailable`, `RefundStepper`, `RefundPageHeader`, `FormField`, `ChoiceCard`, `ContactLinks`, `use-refund-form.ts`, `refund-form-types.ts`) |
+| Copy | `lib/refund/copy/{he,en,ru,fr,ar,es,de}.ts`, `copy/loader.ts`, `copy/email.ts`, `copy/refund-copy-types.ts`, `copy/fill-copy.ts`, `copy/index.ts` |
+| UI | `components/refund/*` (`RefundRequestView`, `OrderStep`, `ReasonStep`, `ReviewStep`, `ExpectationPanel`, `RefundSuccess`, `RefundUnavailable`, `RefundStepper`, `FormField`, `ChoiceCard`, `ContactLinks`, `use-refund-form.ts`, `refund-form-types.ts`) |
 | Database | `lib/db/migrations/011_refund_requests.sql`, mirrored in `lib/db/schema.sql` |
 | Tests | `tests/unit/refund-*.test.ts` (4 files), `tests/integration/refund-requests*.test.ts` (2), `tests/support/fake-refund-supabase.ts`, `tests/e2e/refund-form.spec.ts`, `tests/a11y/refund-states.spec.ts` (+ keys in `tests/a11y/support/scan-keys.ts` and `a11y-baseline.json`) |
 
@@ -252,7 +252,7 @@ also needs a stamp after merging everything):
   `business-days`, `israel-time`, `subscription-refund`, `refund-fields`, `refund-schema`, `refund-reference`,
   `refund-format`, `refund-presenter`, `refund-repository`, `refund-order-lookup`, `refund-notify`,
   `refund-service`, `refund-request-guard`, `copy/refund-copy-types`, `copy/fill-copy`, `copy/es`
-- Components: `RefundRequestView`, `RefundPageHeader`, `OrderStep`, `ReasonStep`, `ReviewStep`,
+- Components: `RefundRequestView`, `OrderStep`, `ReasonStep`, `ReviewStep`,
   `ExpectationPanel`, `RefundStepper`, `RefundSuccess`, `RefundUnavailable`, `FormField`, `ChoiceCard`, `ContactLinks`
 
 Suggested paragraph (routing table / modules section):

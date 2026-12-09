@@ -8,7 +8,9 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { getGuestBenefitsCopy } from '@/lib/loyalty/guest-benefits-copy';
 import { getCrewClubPhase2Copy, type CrewClubReferralClaimCopy } from '@/lib/loyalty/phase2-copy';
+import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { BidiText } from './BidiText';
 
 export function resolveReferralClaim409Message(
@@ -38,6 +40,7 @@ export function WingmanFriendClaimCard() {
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = getCrewClubPhase2Copy(language).referralClaim;
+  const guestBenefitsCopy = getGuestBenefitsCopy(language);
 
   const referralCode = searchParams.get('ref')?.trim() ?? '';
 
@@ -45,6 +48,7 @@ export function WingmanFriendClaimCard() {
   const [friendPhone, setFriendPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isExistingCustomerError, setIsExistingCustomerError] = useState(false);
   const [claimed, setClaimed] = useState<ClaimedReferralCode | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -62,18 +66,21 @@ export function WingmanFriendClaimCard() {
 
     setSubmitting(true);
     setErrorMessage(null);
+    setIsExistingCustomerError(false);
     setCopied(false);
 
     try {
+      const authHeaders = await getWixMemberAuthHeaders();
       const response = await fetch('/api/loyalty/referral/claim', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ referralCode, friendEmail: email, friendPhone: phone }),
       });
       const data: unknown = await response.json().catch(() => null);
 
       if (response.status === 409) {
         const errorCode = data && typeof data === 'object' ? (data as { code?: unknown }).code : undefined;
+        setIsExistingCustomerError(errorCode === 'existing-customer');
         setErrorMessage(resolveReferralClaim409Message(errorCode, copy));
         return;
       }
@@ -161,7 +168,7 @@ export function WingmanFriendClaimCard() {
               <span>{copied ? copy.copiedLabel : copy.copyCodeLabel}</span>
             </Button>
             <Link
-              href={localHref('/book')}
+              href={localHref(`/book?voucher=${encodeURIComponent(claimed.code)}`)}
               data-ui-control="button"
               data-button-variant="primary"
               className={buttonClassName('primary', 'sm')}
@@ -206,9 +213,22 @@ export function WingmanFriendClaimCard() {
           </div>
 
           {errorMessage && (
-            <p role="alert" className="text-xs font-semibold text-red-300">
-              <BidiText text={errorMessage} />
-            </p>
+            <div role="alert" className="text-xs font-semibold text-red-300 space-y-1.5">
+              <p>
+                <BidiText text={errorMessage} />
+              </p>
+              {isExistingCustomerError && (
+                <p>
+                  <Link
+                    href={localHref('/login')}
+                    data-wingman-existing-customer-login
+                    className="text-sky-400 hover:text-sky-300 underline underline-offset-2"
+                  >
+                    <BidiText text={guestBenefitsCopy.existingCustomerSignInCta} />
+                  </Link>
+                </p>
+              )}
+            </div>
           )}
 
           <Button type="submit" variant="primary" size="md" disabled={submitting}>

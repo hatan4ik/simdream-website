@@ -2,11 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import {
-  getManagedWixAppCredentials,
-  getManagedWixAppToken,
-  invalidateManagedWixAppToken,
-} from './managed-app-auth';
+import { fetchManagedWixApi, formatBearerHeader } from './managed-app-auth';
 
 const WIX_REFERRING_CUSTOMERS_URL = 'https://www.wixapis.com/referral-customers/v1/referring-customers';
 const WIX_REFERRED_FRIENDS_URL = 'https://www.wixapis.com/referral_friends/v1/referred-friends';
@@ -36,11 +32,6 @@ export function isWixNativeReferralCode(referralCode: string): boolean {
   return WIX_NATIVE_REFERRAL_CODE_RE.test(referralCode.trim());
 }
 
-function formatBearerHeader(token: string): string {
-  const trimmed = token.trim();
-  return /^Bearer\s+/i.test(trimmed) ? trimmed : `Bearer ${trimmed}`;
-}
-
 function parseReferringCustomer(raw: unknown): WixReferringCustomer | null {
   const wrapped = referringCustomerEnvelopeSchema.safeParse(raw);
   const candidate = wrapped.success && wrapped.data.referringCustomer
@@ -56,33 +47,13 @@ function parseReferringCustomer(raw: unknown): WixReferringCustomer | null {
 async function callManagedReferralProgramApi(
   method: 'GET' | 'POST',
   url: string,
-  body?: unknown,
-  forceRefresh = false
+  body?: unknown
 ): Promise<Response | null> {
-  const creds = getManagedWixAppCredentials();
-  if (!creds) return null;
-  let token: string;
   try {
-    token = await getManagedWixAppToken(creds, forceRefresh);
+    return await fetchManagedWixApi(url, { method, body, readOnly: true });
   } catch {
     return null;
   }
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method,
-      headers: { Authorization: token, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-      signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
-    });
-  } catch {
-    return null;
-  }
-  if (response.status === 401 && !forceRefresh) {
-    invalidateManagedWixAppToken();
-    return callManagedReferralProgramApi(method, url, body, true);
-  }
-  return response;
 }
 
 /**

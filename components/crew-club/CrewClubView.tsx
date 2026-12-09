@@ -12,7 +12,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { CREW_CLUB_COPY_HE } from '@/lib/loyalty/copy/he';
 import type { CrewClubCopy } from '@/lib/loyalty/copy/types';
-import { loadCrewClubCopy } from '@/lib/loyalty/crew-club-copy';
+import { loadCrewClubCopy } from '@/lib/loyalty/load-crew-club-copy';
 import { siteUrl } from '@/lib/seo/site-routes';
 import { BidiText } from './BidiText';
 import { CrewClubEarnBurnSection } from './CrewClubEarnBurnSection';
