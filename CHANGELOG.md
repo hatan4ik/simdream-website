@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.62.0](https://github.com/hatan4ik/simdream-website/compare/v1.61.0...v1.62.0) (2026-12-10)
+
+
+### Features
+
+* **home,loyalty:** 7-locale 3DoF home copy, 2 jumpseats, unlimited gift cards & Wingman contacts upsert ([#547](https://github.com/hatan4ik/simdream-website/issues/547)) ([ad4cc89](https://github.com/hatan4ik/simdream-website/commit/ad4cc896e44a80556adaea7159f48c9773880846))
+
 ## [1.61.0](https://github.com/hatan4ik/simdream-website/compare/v1.60.0...v1.61.0) (2026-12-10)
 
 
