@@ -208,7 +208,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
   build:
     name: Sandboxed production build
-    runs-on: ${{ vars.CI_HEAVY_RUNNER || 'ubuntu-24.04-arm' }}
+    # Stays hosted: the folded-in load smoke asserts p99 latency budgets, which only hold on a
+    # dedicated quiet machine (self-hosted trial breached them, run 48442149825 attempt 2).
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -432,7 +434,8 @@ jobs:
       contains(github.event.pull_request.labels.*.name, 'cross-browser') &&
       needs.release-integrity.outputs.fast_path != 'true' &&
       needs.release-integrity.outputs.docs_only != 'true'
-    runs-on: ${{ vars.CI_HEAVY_RUNNER || 'ubuntu-24.04-arm' }}
+    # Stays hosted: Lighthouse budgets are performance measurements, meaningless on a shared machine.
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
