@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Award, History, Ticket, Users, Zap } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, Award, History, Ticket, Users, Zap } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge } from '@/components/ui/Badge';
-import { buttonClassName } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
@@ -15,9 +15,12 @@ import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
 import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
+import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
 import { BidiText } from './BidiText';
 import { formatCrewDate } from './format-crew-date';
 import {
+  applyLocalGiftCardCreated,
+  applyLocalVoucherCreated,
   parseLoyaltyAccountResponse,
   resolveConverterRankId,
   type LoyaltyAccountResponse,
@@ -25,12 +28,9 @@ import {
 import { MemberLedgerList } from './MemberLedgerList';
 import { MemberRankPerksBar } from './MemberRankPerksBar';
 import { MemberVoucherConverter } from './MemberVoucherConverter';
-import {
-  MemberVouchersTracker,
-  type MemberGiftCardItem,
-  type MemberVoucherItem,
-} from './MemberVouchersTracker';
+import { MemberVouchersTracker } from './MemberVouchersTracker';
 import { MemberWingmanReferralCard } from './MemberWingmanReferralCard';
+import { clearUnauthorizedWixSession } from './voucher-converter-helpers';
 
 export {
   parseCrewRankId,
@@ -63,8 +63,12 @@ export function MemberCrewClubPanel() {
   const shortLabels = getConverterShortLabels(language);
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadSeq, setReloadSeq] = useState(0);
   const [account, setAccount] = useState<LoyaltyAccountResponse | null>(null);
   const [activeTab, setActiveTab] = useState<CrewClubTab>('wallet');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const handleRefreshAccount = () => setReloadSeq((n) => n + 1);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,16 +76,18 @@ export function MemberCrewClubPanel() {
 
     async function loadAccount() {
       if (!user) {
-        if (active) {
-          setAccount(null);
-          setLoading(false);
-        }
+        if (active) { setAccount(null); setLoadError(false); setLoading(false); }
         return;
       }
       setLoading(true);
+      setLoadError(false);
       try {
         const headers = await getWixMemberAuthHeaders();
         if (!active || controller.signal.aborted) return;
+        if (isWixBrowserClientConfigured() && !headers.Authorization) {
+          if (active) { setAccount(null); setLoadError(false); }
+          return;
+        }
         const response = await fetch('/api/loyalty/account?include=referral,vouchers', {
           headers,
           cache: 'no-store',
@@ -91,21 +97,24 @@ export function MemberCrewClubPanel() {
         if (!active || controller.signal.aborted) return;
         if (!response.ok) {
           if (response.status === 401) {
-            const { isWixBrowserClientConfigured, clearWixMemberSession, notifyWixMemberSessionChanged } = await import(
-              '@/lib/wix/member-client'
-            );
-            if (isWixBrowserClientConfigured()) {
-              clearWixMemberSession();
-              notifyWixMemberSessionChanged();
-            }
+            await clearUnauthorizedWixSession();
+            if (active) { setAccount(null); setLoadError(false); }
+            return;
           }
-          if (active) setAccount(null);
+          if (active) setLoadError(true);
           return;
         }
-        if (active) setAccount(parseLoyaltyAccountResponse(data));
+        if (!data || typeof data !== 'object') {
+          if (active) setLoadError(true);
+          return;
+        }
+        if (active) {
+          setAccount(parseLoyaltyAccountResponse(data));
+          setLoadError(false);
+        }
       } catch (err: unknown) {
         if (err instanceof Error && err.name === 'AbortError') return;
-        if (active) setAccount(null);
+        if (active) setLoadError(true);
       } finally {
         if (active) setLoading(false);
       }
@@ -116,12 +125,30 @@ export function MemberCrewClubPanel() {
       active = false;
       controller.abort();
     };
-  }, [user?.id]);
+  }, [user?.id, reloadSeq]);
 
-  if (loading) {
+  if (loading && !account) {
     return (
       <section aria-label={copy.title} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 text-sm text-slate-400">
         {copy.loading}
+      </section>
+    );
+  }
+
+  if (!account && loadError) {
+    return (
+      <section
+        aria-label={copy.title}
+        data-crew-club-load-error
+        className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      >
+        <div className="flex items-start gap-2.5 min-w-0">
+          <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="text-sm text-slate-300 leading-relaxed"><BidiText text={vCopy.loadErrorNotice} /></p>
+        </div>
+        <Button type="button" variant="outline" size="sm" onClick={handleRefreshAccount} className="whitespace-nowrap shrink-0">
+          {vCopy.retryCta}
+        </Button>
       </section>
     );
   }
@@ -152,19 +179,10 @@ export function MemberCrewClubPanel() {
   const activeGiftCardsCount = (account.giftCards ?? []).filter((gc) => !gc.disabled && gc.balanceIls > 0).length;
   const walletActiveCount = activeVouchersCount + activeGiftCardsCount;
 
-  const handleVoucherCreated = (voucher: { id?: string; code: string; amountIls: number; scope: 'flight' | 'plan' }) =>
-    setAccount((prev) => {
-      if (!prev) return prev;
-      const nextItem: MemberVoucherItem = {
-        id: voucher.id ?? `voucher-${Date.now()}`,
-        code: voucher.code,
-        amountIls: voucher.amountIls,
-        scope: voucher.scope,
-        status: 'ACTIVE',
-        createdAt: new Date().toISOString(),
-      };
-      return { ...prev, vouchers: [nextItem, ...(prev.vouchers ?? []).filter((item) => item.code !== voucher.code)] };
-    });
+  const handleVoucherCreated = (
+    voucher: { id?: string; code: string; amountIls: number; scope: 'flight' | 'plan' },
+    pointsSpent: number
+  ) => setAccount((prev) => (prev ? applyLocalVoucherCreated(prev, voucher, pointsSpent, vCopy) : prev));
 
   const handleGiftCardCreated = (gc: {
     id: string;
@@ -173,33 +191,26 @@ export function MemberCrewClubPanel() {
     recipientEmail?: string;
     recipientName?: string;
     nextEligibleAt: string | null;
-  }) =>
-    setAccount((prev) => {
-      if (!prev) return prev;
-      const nextCard: MemberGiftCardItem = {
-        id: gc.id,
-        codeSuffix: gc.codeSuffix,
-        initialValueIls: gc.amountIls,
-        balanceIls: gc.amountIls,
-        disabled: false,
-        recipientEmail: gc.recipientEmail ?? null,
-        recipientName: gc.recipientName ?? null,
-        senderEmail: user?.email ?? null,
-        senderName: user?.fullName ?? null,
-        createdAt: new Date().toISOString(),
-      };
-      return {
-        ...prev,
-        giftCards: [nextCard, ...(prev.giftCards ?? []).filter((item) => item.id !== gc.id)],
-        nextGiftCardEligibleAt: gc.nextEligibleAt ?? null,
-      };
-    });
+  }) => setAccount((prev) => (prev ? applyLocalGiftCardCreated(prev, gc, user, vCopy.giftCardTitle) : prev));
 
   const tabs: Array<{ id: CrewClubTab; label: string; count?: number; icon: typeof Ticket }> = [
     { id: 'wallet', label: vCopy.tabWallet, ...(walletActiveCount > 0 ? { count: walletActiveCount } : {}), icon: Ticket },
     { id: 'wingman', label: vCopy.tabWingman, icon: Users },
     { id: 'activity', label: vCopy.tabActivity, ...(account.recentTransactions.length > 0 ? { count: account.recentTransactions.length } : {}), icon: History },
   ];
+
+  const isRtl = language === 'he' || language === 'ar';
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex = -1;
+    if (event.key === 'ArrowRight') nextIndex = (index + (isRtl ? -1 : 1) + tabs.length) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index + (isRtl ? 1 : -1) + tabs.length) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex < 0) return;
+    event.preventDefault();
+    setActiveTab(tabs[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
+  };
 
   return (
     <section aria-label={copy.title} className="rounded-2xl border border-sky-500/25 bg-slate-900/80 p-5 sm:p-6 space-y-5" data-crew-club-panel>
@@ -284,17 +295,20 @@ export function MemberCrewClubPanel() {
           aria-label={copy.title}
           className="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-slate-950/60 p-1.5"
         >
-          {tabs.map(({ id, label, count, icon: Icon }) => {
+          {tabs.map(({ id, label, count, icon: Icon }, index) => {
             const selected = activeTab === id;
             return (
               <button
                 key={id}
+                ref={(el) => { tabRefs.current[index] = el; }}
                 id={`crew-tab-${id}`}
                 type="button"
                 role="tab"
+                tabIndex={selected ? 0 : -1}
                 aria-selected={selected}
                 aria-controls={`crew-panel-${id}`}
                 onClick={() => setActiveTab(id)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={`flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                   selected
                     ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
@@ -325,21 +339,23 @@ export function MemberCrewClubPanel() {
               language={language}
               balanceIls={account.balanceIls}
               rankId={resolveConverterRankId(account)}
+              memberRankId={account.rank.id}
               copy={copy}
-              nextGiftCardEligibleAt={account.nextGiftCardEligibleAt ?? null}
               getAuthHeaders={getWixMemberAuthHeaders}
               onBalanceUpdated={(remainingBalanceIls) =>
                 setAccount((prev) => (prev ? { ...prev, balanceIls: remainingBalanceIls } : prev))
               }
               onVoucherCreated={handleVoucherCreated}
               onGiftCardCreated={handleGiftCardCreated}
+              onRefreshAccount={handleRefreshAccount}
+              onUnauthorized={clearUnauthorizedWixSession}
             />
           </div>
         )}
 
         {activeTab === 'wingman' && (
           <div id="crew-panel-wingman" role="tabpanel" aria-labelledby="crew-tab-wingman">
-            <MemberWingmanReferralCard language={language} prefetchedStatus={account.referral ?? null} />
+            <MemberWingmanReferralCard language={language} prefetchedStatus={account.referral} />
           </div>
         )}
 

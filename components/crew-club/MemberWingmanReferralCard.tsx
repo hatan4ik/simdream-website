@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Check, Clock, Copy, Lock, Users } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AlertCircle, Check, Clock, Copy, Lock, Users } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import type { Language } from '@/lib/i18n/translations';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import {
   WINGMAN_ANNUAL_CAP,
   WINGMAN_FRIEND_PROMO_ILS,
@@ -83,11 +84,17 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
   const { user } = useAuth();
   const localHref = useLocalizedInternalHref();
   const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).referralDashboard;
+  const vCopy = getDashboardVouchersCopy(language);
 
   const [status, setStatus] = useState<ReferralStatusResponse | null>(() =>
     prefetchedStatus ? normalizeReferralFields(prefetchedStatus as unknown as Record<string, unknown>) : null
   );
   const [copied, setCopied] = useState(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+  }, []);
 
   useEffect(() => {
     if (prefetchedStatus !== undefined) {
@@ -126,9 +133,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
     };
   }, [user?.id, prefetchedStatus]);
 
-  if (!status) return null;
-
-  const sharePath = status.referralCode
+  const sharePath = status?.referralCode
     ? `${localHref('/crew-club')}?ref=${encodeURIComponent(status.referralCode)}`
     : '';
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
@@ -139,6 +144,8 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopied(true);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopied(false), 2500);
     } catch {
       // Clipboard may be unavailable; the link remains visible for manual copy.
     }
@@ -161,7 +168,17 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
         </p>
       </div>
 
-      {!status.unlocked || !status.referralCode ? (
+      {!status ? (
+        <div
+          className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 flex items-start gap-2.5 text-xs text-slate-300"
+          data-wingman-unavailable
+        >
+          <AlertCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="leading-relaxed">
+            <BidiText text={vCopy.referralUnavailableNotice} />
+          </p>
+        </div>
+      ) : !status.unlocked ? (
         <div
           className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 flex items-start gap-2.5 text-xs text-slate-300"
           data-wingman-locked
@@ -169,6 +186,16 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
           <Lock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
           <p className="leading-relaxed">
             <BidiText text={copy.lockedNotice} />
+          </p>
+        </div>
+      ) : !status.referralCode ? (
+        <div
+          className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 flex items-start gap-2.5 text-xs text-slate-300"
+          data-wingman-unavailable
+        >
+          <AlertCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+          <p className="leading-relaxed">
+            <BidiText text={vCopy.referralUnavailableNotice} />
           </p>
         </div>
       ) : (

@@ -7,7 +7,7 @@ export const CREW_CLUB_MEMBER_COPY_DE: CrewClubMemberCopy = {
     loading: 'Crew-Club-Status wird geladen…',
     rulesLink: 'Programmregeln',
     balanceLabel: 'Flight-Points-Guthaben',
-    neverExpiresHint: 'Verfällt nie · 10 pts = ₪1 (ab 250 pts = ₪25)',
+    neverExpiresHint: 'Verfällt nie · 10 Pkt. = ₪1 (ab 250 Pkt. = ₪25)',
     rankLabel: 'Crew-Rang (24 Mon. rollierend)',
     rankNames: {
       cadet: 'Cadet',
@@ -32,12 +32,12 @@ export const CREW_CLUB_MEMBER_COPY_DE: CrewClubMemberCopy = {
     insufficientBalanceError: 'Nicht genügend Flight Points für diese Gutscheinstufe.',
     convertError: 'Flight Points konnten gerade nicht umgewandelt werden. Bitte versuchen Sie es erneut.',
     previewTitle: 'SimDream Crew Club',
-    previewSubtitle: 'Sammeln Sie 1 Flight Point pro bezahltem ₪1 auf reguläre Flüge und Flugpakete (plus Anmelde-, Social- & Geburtstagsboni), steigen Sie im Crew-Rang auf und lösen Sie zu 10 pts = ₪1 bis zu 30% regulär oder 50% Off-Peak ein (max. ₪300/Flug) oder bis zu ₪800 auf Flugpakete.',
+    previewSubtitle: 'Sammeln Sie 1 Flight Point pro bezahltem ₪1 auf reguläre Flüge und Flugpakete (plus Anmelde-, Social- & Geburtstagsboni), steigen Sie im Crew-Rang auf und lösen Sie zu 10 Pkt. = ₪1 bis zu 30% regulär oder 50% Off-Peak ein (max. ₪300/Flug) oder bis zu ₪800 auf Flugpakete.',
     previewCta: 'Crew Club entdecken',
   },
   booking: {
     toggleTitle: 'SimDream Crew Club Flight Points',
-    toggleSubtitle: '{amount} auf diesen Flug anrechnen zu 10 pts = ₪1 (Obergrenze {cap}, max. ₪300 pro Flug, ab 250 pts = ₪25).',
+    toggleSubtitle: '{amount} auf diesen Flug anrechnen zu 10 Pkt. = ₪1 (Obergrenze {cap}, max. ₪300 pro Flug, ab 250 Pkt. = ₪25).',
     applyLabel: 'Flight Points anwenden',
     appliedLabel: '{amount} in Flight Points angewendet',
     removeLabel: 'Entfernen',
@@ -50,7 +50,7 @@ export const CREW_CLUB_MEMBER_COPY_DE: CrewClubMemberCopy = {
   success: {
     badge: 'SimDream Crew Club',
     title: 'Flight Points verfolgen & einlösen',
-    subtitle: 'Melden Sie sich als Sim Dream Mitglied an, um unverfallbare Flight Points (1 ₪ = 1 pt) auf reguläre Flüge und Flugpakete zu sammeln, Ihren Rang zu sehen und zu 10 pts = ₪1 (bis zu 50% Off-Peak, max. ₪300) oder bis zu ₪800 auf Flugpakete einzulösen.',
+    subtitle: 'Melden Sie sich als Sim Dream Mitglied an, um unverfallbare Flight Points (1 ₪ = 1 Pkt.) auf reguläre Flüge und Flugpakete zu sammeln, Ihren Rang zu sehen und zu 10 Pkt. = ₪1 (bis zu 50% Off-Peak, max. ₪300) oder bis zu ₪800 auf Flugpakete einzulösen.',
     signInCta: 'Im Flight Deck anmelden',
     learnMoreCta: 'So funktioniert der Crew Club',
   },

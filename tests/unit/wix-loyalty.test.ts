@@ -236,6 +236,7 @@ describe('lib/wix/loyalty', () => {
       balanceIls: 240,
       totalEarnedIls: 0,
       revision: '7',
+      tierId: null,
       lastActivityAt: '2026-10-20T10:00:00Z',
       transactions: [
         { id: 'tx-1', type: 'EARN', amountIls: 120, description: 'Captain 60', createdAt: '2026-10-20T10:00:00Z' },
@@ -293,7 +294,7 @@ describe('lib/wix/loyalty', () => {
       query: {
         filter: { accountId: { $eq: 'acc-v1' } },
         sort: [{ fieldName: 'createdDate', order: 'DESC' }],
-        paging: { limit: 25 },
+        cursorPaging: { limit: 25 },
       },
     });
     expect(summary).toEqual({
@@ -302,6 +303,7 @@ describe('lib/wix/loyalty', () => {
       balanceIls: 180,
       totalEarnedIls: 420,
       revision: '12',
+      tierId: null,
       lastActivityAt: '2026-10-25T14:30:00Z',
       transactions: [
         {
@@ -343,6 +345,7 @@ describe('lib/wix/loyalty', () => {
       contactId: 'contact-2',
       balanceIls: 0,
       totalEarnedIls: 90,
+      tierId: null,
       lastActivityAt: null,
       transactions: [],
     });
@@ -1402,7 +1405,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         code: 'CODE-Q1',
         name: '₪200 Flight',
         amountIls: 200,
-        scope: 'other',
+        scope: 'flight',
         status: 'PENDING',
         createdAt: '',
       },
@@ -1589,9 +1592,9 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     expect(formatted.length).toBeLessThanOrEqual(100);
     expect(formatted.endsWith('[order:11111111-2222-3333-4444-555555555555]')).toBe(true);
 
-    // Multi-page transaction pagination & strict error propagation
+    // Multi-page cursor transaction pagination & strict error propagation
     stubManagedAppEnv();
-    const txOffsets: Array<number | undefined> = [];
+    const txCursors: Array<string | undefined> = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
@@ -1600,9 +1603,9 @@ describe('lib/wix/loyalty-coupon-convert', () => {
           return jsonResponse({ loyaltyAccounts: [{ id: 'acc-pg', contactId: 'c-pg', points: { balance: 300 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { paging: { offset?: number } } };
-          txOffsets.push(body.query.paging.offset);
-          if (!body.query.paging.offset) {
+          const body = JSON.parse(String(init?.body)) as { query: { cursorPaging: { limit: number; cursor?: string } } };
+          txCursors.push(body.query.cursorPaging.cursor);
+          if (!body.query.cursorPaging.cursor) {
             return jsonResponse({
               loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({
                 id: `tx-${i}`,
@@ -1611,12 +1614,14 @@ describe('lib/wix/loyalty-coupon-convert', () => {
                 description: `Item ${i}`,
                 createdDate: '2026-10-01T10:00:00Z',
               })),
+              pagingMetadata: { hasNext: true, cursors: { next: 'tx-cursor-2' } },
             });
           }
           return jsonResponse({
             loyaltyTransactions: [
               { id: 'tx-25', transactionType: 'EARN', amount: 60, description: 'Older [order:ord-old]', createdDate: '2026-09-01T10:00:00Z' },
             ],
+            pagingMetadata: { hasNext: false },
           });
         }
         throw new Error(`Unexpected URL: ${url}`);
@@ -1624,7 +1629,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     );
 
     const acc = await getWixLoyaltyAccountByContactId('c-pg', { strict: true, maxPages: 5 });
-    expect(txOffsets).toEqual([undefined, 25]);
+    expect(txCursors).toEqual([undefined, 'tx-cursor-2']);
     expect(acc?.transactions).toHaveLength(26);
     expect(acc?.transactions[25]?.description).toContain('[order:ord-old]');
 

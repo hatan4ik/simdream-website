@@ -32,8 +32,14 @@ import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
 import {
   issueWingmanReferrerGiftCard,
   queryWixGiftCardsSince,
+  sendWixGiftCardEmail,
   WixGiftCardIssueError,
 } from '@/lib/wix/gift-card-issuer';
+import {
+  getOrCreateWixReferringCustomer,
+  lookupWixReferringCustomerByCode,
+  WixReferralProgramError,
+} from '@/lib/wix/wix-referral-program';
 import {
   getWixLoyaltyReferralSecret,
   WIX_LOYALTY_REFERRAL_SECRET_ENV,
@@ -54,6 +60,7 @@ import {
 } from '@/lib/wix/loyalty-referral-token';
 import {
   callManagedWixReferralApi,
+  extractReferrerContactId,
   fetchWixReferralContact,
   phoneDigitVariants,
   searchPaidWixOrders,
@@ -951,7 +958,136 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
       active: true,
     });
     expect(spec).not.toHaveProperty('scope');
-    expect(String(spec.name)).toMatch(/^Wingman ref:contact-referrer-1 \[friend:[0-9a-f]{12}\] \[phone:[0-9a-f]{12}\]$/);
+    expect(String(spec.name)).toBe('Wingman ref:contact-referrer-1');
+    expect(String(spec.name).length).toBeLessThanOrEqual(50);
+  });
+
+  it('keeps WINGMAN-* specification.name <= 50 chars for real 36-char UUIDs, caches strict annual gift cards, dedupes phone via Contacts V4, and maps referral lookup 503 to upstream', async () => {
+    stubManagedAppEnv();
+    resetWingmanReferralReadCacheForTests();
+    const UUID_REFERRER = '11111111-2222-4333-8444-555555555555';
+    const referralCode = await issueWingmanReferralCode({
+      contactId: UUID_REFERRER,
+      memberId: 'member-uuid-1',
+      secret: REFERRAL_SECRET,
+    });
+
+    // 1. 36-char UUID -> specification.name is 48 chars (<= 50) & extractReferrerContactId recovers full UUID; 2nd claim reuses 60s gift card cache
+    let gcQueryCount = 0;
+    const capturedSpecs: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-uuid', expires_in: 3600 });
+        if (url.endsWith(`/contacts/v4/contacts/${UUID_REFERRER}`)) {
+          return jsonResponse({ contact: { primaryInfo: { email: 'cap.uuid@pilots.test', phone: '+972501112233' } } });
+        }
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          gcQueryCount += 1;
+          return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
+        }
+        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
+        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
+        if (url.endsWith('/stores/v2/coupons')) {
+          const body = JSON.parse(String(init?.body)) as { specification: Record<string, unknown> };
+          capturedSpecs.push(body.specification);
+          return jsonResponse({ id: `cpn-uuid-${capturedSpecs.length}` });
+        }
+        if (url.endsWith('/contacts/v4/labels') || url.endsWith('/contacts/v4/contacts')) {
+          return jsonResponse({}, 403);
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const first = await claimWingmanFriendCoupon({
+      referralCode,
+      friendEmail: 'friend.one@pilots.test',
+      friendPhone: '052-101-2020',
+      secret: REFERRAL_SECRET,
+      now: NOW,
+    });
+    const second = await claimWingmanFriendCoupon({
+      referralCode,
+      friendEmail: 'friend.two@pilots.test',
+      friendPhone: '052-303-4040',
+      secret: REFERRAL_SECRET,
+      now: NOW,
+    });
+    expect(first.code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
+    expect(second.code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
+    expect(gcQueryCount).toBe(1);
+    const couponName = String(capturedSpecs[0]?.name ?? '');
+    expect(couponName).toBe(`Wingman ref:${UUID_REFERRER}`);
+    expect(couponName.length).toBe(48);
+    expect(couponName.length).toBeLessThanOrEqual(50);
+    expect(
+      extractReferrerContactId({ coupon: { name: couponName }, appliedDiscounts: [], lineItems: [] })
+    ).toBe(UUID_REFERRER);
+
+    // 2. Contacts V4 phone dedupe catches repeat phone with a burner email -> 409 existing-customer
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ph', expires_in: 3600 });
+        if (url.endsWith(`/contacts/v4/contacts/${UUID_REFERRER}`)) {
+          return jsonResponse({ contact: { primaryInfo: { email: 'cap.uuid@pilots.test', phone: '+972501112233' } } });
+        }
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
+        if (url.endsWith('/contacts/v4/contacts/query')) {
+          return jsonResponse({
+            contacts: [{ id: 'c-prev-friend', info: { labelKeys: { items: ['custom.wingman-referred'] } } }],
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(
+      claimWingmanFriendCoupon({
+        referralCode,
+        friendEmail: 'burner.new@pilots.test',
+        friendPhone: '052-101-2020',
+        secret: REFERRAL_SECRET,
+        now: NOW,
+      })
+    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+
+    // 3. lookupWixReferringCustomerByCode: 404 -> null, 503/403 -> throws WixReferralProgramError -> claim returns 503 upstream (NOT 400 invalid-code!)
+    resetManagedWixAppAuthForTests();
+    let postReferringSignal: AbortSignal | null | undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ref-err', expires_in: 3600 });
+        if (url.endsWith('/referral-customers/v1/referring-customers') && init?.method === 'POST') {
+          postReferringSignal = init.signal;
+          return jsonResponse({ referringCustomer: { id: 'rc-post', contactId: UUID_REFERRER, referralCode: 'AbCdEf123456' } });
+        }
+        if (url.endsWith('/code/MissingCode1')) return jsonResponse({ error: 'not found' }, 404);
+        if (url.endsWith('/code/OutageCode12')) return jsonResponse({ error: 'service unavailable' }, 503);
+        if (url.endsWith('/code/ForbidCode12')) return jsonResponse({ error: 'forbidden' }, 403);
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    expect(await getOrCreateWixReferringCustomer(UUID_REFERRER)).toEqual({
+      id: 'rc-post',
+      contactId: UUID_REFERRER,
+      referralCode: 'AbCdEf123456',
+    });
+    expect(postReferringSignal).toBeUndefined();
+    expect(await lookupWixReferringCustomerByCode('MissingCode1')).toBeNull();
+    await expect(lookupWixReferringCustomerByCode('OutageCode12')).rejects.toBeInstanceOf(WixReferralProgramError);
+    await expect(lookupWixReferringCustomerByCode('ForbidCode12')).rejects.toMatchObject({ status: 403 });
+    await expect(
+      claimWingmanFriendCoupon({
+        referralCode: 'OutageCode12',
+        friendEmail: 'friend.outage@pilots.test',
+        friendPhone: '052-555-0001',
+        now: NOW,
+      })
+    ).rejects.toMatchObject({ code: 'upstream', status: 503 });
   });
 
   it('rejects invalid/tampered code (400) and missing referrer contact (400)', async () => {
@@ -1182,6 +1318,7 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
     expect(mintCalls).toBe(0);
 
     // 2. Friend email already has an existing Wingman coupon -> 409 existing-customer (never mints second coupon)
+    resetWingmanReferralReadCacheForTests();
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
@@ -1677,9 +1814,11 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
     );
 
     const result = await settleEligibleWingmanReferrals({ now: settledNow });
-    expect(result.inspectedCount).toBe(13);
+    expect(result.inspectedCount).toBe(12);
     expect(result.issuedCount).toBe(3);
-    expect(result.skippedCount).toBe(10);
+    expect(result.skippedCount).toBe(9);
+    expect(result.failedCount).toBe(0);
+    expect(result.failed).toEqual([]);
     expect(result.issued).toEqual([
       {
         orderId: 'ord-valid-60m',
@@ -1718,16 +1857,40 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
     });
   });
 
-  it('wraps WixGiftCardIssueError into WingmanReferralError upstream during settlement', async () => {
+  it('isolates per-order settlement failures, skips disabledDate gift cards, sends Wix /send-email for masked codes, and caps pendingCount at WINGMAN_ANNUAL_CAP', async () => {
     stubManagedAppEnv();
+    resetWingmanReferralReadCacheForTests();
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
+
+    const wixSendEmailCalls: Array<{ url: string; body: Record<string, unknown> }> = [];
+    const sendgridCalls: string[] = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-fail', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === 'https://api.sendgrid.com/v3/mail/send') {
+          sendgridCalls.push(url);
+          return new Response(null, { status: 202 });
+        }
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-iso', expires_in: 3600 });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          // 10 disabled cards for ref-ok + 1 disabled card for ord-gc-ok -> NONE should count toward cap or block re-issue!
+          return jsonResponse({
+            giftCards: Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
+              id: `gc-disabled-${i}`,
+              createdDate: '2026-08-01T10:00:00Z',
+              disabledDate: '2026-08-02T10:00:00Z',
+              notificationInfo: {
+                personalizedMessage: `Reward [wingman-gc:${i === 0 ? 'ord-gc-ok' : `ord-dis-${i}`}] [ref:ref-ok]`,
+              },
+            })),
+            pagingMetadata: { hasNext: false },
+          });
+        }
         if (url.endsWith('/ecom/v1/orders/search')) {
           return jsonResponse({
             orders: [
+              // Order 1 fails gift card creation with 502 -> isolated into `failed`
               {
                 id: 'ord-gc-fail',
                 status: 'APPROVED',
@@ -1737,21 +1900,111 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
                 purchasedDate: '2026-11-10T10:00:00.000Z',
                 lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
               },
+              // Order 2 still settles and returns masked code -> calls Wix /send-email instead of SendGrid!
+              {
+                id: 'ord-gc-ok',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'friend-ok' },
+                coupon: { name: 'Wingman ref:ref-ok' },
+                purchasedDate: '2026-11-10T10:00:00.000Z',
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
+              },
             ],
+            metadata: { hasNext: false },
           });
         }
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
         if (url.endsWith('/contacts/v4/contacts/ref-x')) return jsonResponse({}, 404);
-        if (url.endsWith('/gift-cards/v1/gift-cards')) return jsonResponse({ error: 'gc down' }, 502);
+        if (url.endsWith('/contacts/v4/contacts/ref-ok')) {
+          return jsonResponse({ contact: { primaryInfo: { email: 'masked.ref@pilots.test' } } });
+        }
+        if (url.endsWith('/gift-cards/v1/gift-cards')) {
+          const body = JSON.parse(String(init?.body)) as { idempotencyKey: string };
+          if (body.idempotencyKey === 'referral-gc:ord-gc-fail') return jsonResponse({ error: 'gc down' }, 502);
+          return jsonResponse({ giftCard: { id: 'gc-masked-1', code: '****-9876' } });
+        }
+        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-masked-1/send-email') {
+          wixSendEmailCalls.push({ url, body: JSON.parse(String(init?.body)) as Record<string, unknown> });
+          return jsonResponse({});
+        }
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
 
-    await expect(settleEligibleWingmanReferrals({ now: NOW })).rejects.toMatchObject({
-      name: 'WingmanReferralError',
-      code: 'upstream',
-      status: 502,
+    const settled = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(settled).toEqual({
+      inspectedCount: 2,
+      issuedCount: 1,
+      skippedCount: 0,
+      failedCount: 1,
+      issued: [{ orderId: 'ord-gc-ok', referrerContactId: 'ref-ok', giftCardId: 'gc-masked-1', code: '****-9876', amountIls: 100 }],
+      failed: [{ orderId: 'ord-gc-fail', referrerContactId: 'ref-x', status: 502 }],
     });
+    expect(wixSendEmailCalls).toEqual([
+      { url: 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-masked-1/send-email', body: { recipientEmail: 'masked.ref@pilots.test' } },
+    ]);
+    expect(sendgridCalls).toHaveLength(0);
+    expect(errSpy).toHaveBeenCalled();
+
+    // Direct sendWixGiftCardEmail guard on blank id
+    expect(await sendWixGiftCardEmail('   ')).toBe(false);
+
+    // getMemberWingmanReferralStatus caps pendingCount at Math.max(0, WINGMAN_ANNUAL_CAP - annualRewardedCount)
+    resetManagedWixAppAuthForTests();
+    resetWingmanReferralReadCacheForTests();
+    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cap-pend', expires_in: 3600 });
+        if (url.endsWith('/referral-customers/v1/referring-customers')) return jsonResponse({}, 404);
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
+          return jsonResponse({
+            giftCards: Array.from({ length: WINGMAN_ANNUAL_CAP - 1 }, (_, i) => ({
+              id: `gc-near-cap-${i}`,
+              createdDate: '2026-08-01T10:00:00Z',
+              notificationInfo: { personalizedMessage: `Reward [wingman-gc:ord-done-${i}] [ref:ref-near-cap]` },
+            })),
+            pagingMetadata: { hasNext: false },
+          });
+        }
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          return jsonResponse({
+            orders: ['p1', 'p2', 'p3'].map((id) => ({
+              id: `ord-${id}`,
+              status: 'APPROVED',
+              paymentStatus: 'PAID',
+              buyerInfo: { contactId: `friend-${id}` },
+              coupon: { name: 'Wingman ref:ref-near-cap' },
+              lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
+            })),
+            metadata: { hasNext: false },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const nearCapStatus = await getMemberWingmanReferralStatus({
+      memberId: 'm-nc',
+      contactId: 'ref-near-cap',
+      snapshot: {
+        accountId: 'acc-nc',
+        balanceIls: 690,
+        totalEarnedIls: 690,
+        rank: { id: 'cadet', minFlights24m: 0, minSpendIls24m: 0, multiplier: 1, trackShortcut: null, annualOffPeakUpgrades: 0, earlyAccessHours: 0 },
+        couponRank: 'cadet',
+        nextRank: null,
+        qualifyingFlights24m: 1,
+        qualifyingSpendIls24m: 690,
+        withinCurrencyWindow: true,
+        currencyWindowEndsAt: '2027-02-01',
+        recentTransactions: [],
+      },
+      now: NOW,
+    });
+    expect(nearCapStatus.annualRewardedCount).toBe(WINGMAN_ANNUAL_CAP - 1);
+    expect(nearCapStatus.pendingCount).toBe(1);
   });
 
   it('sends SendGrid Wingman Gift Card email when SENDGRID_API_KEY is configured, skips when unconfigured, and never fails settlement on SendGrid 500', async () => {
@@ -2295,7 +2548,7 @@ describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
     expect(oauthFail.probes.loyaltyProgram).toMatchObject({ ok: false, status: 401 });
   });
 
-  it('reports ok: true when all 6 read-only probes succeed (including 401 token refresh) and ok: false when any probe returns 403/500, leaking zero secrets', async () => {
+  it('reports ok: true when all 8 read-only probes succeed (including 401 token refresh) and ok: false when any probe returns 403/500, leaking zero secrets', async () => {
     const lowEntropyCron = 'test-cron-secret-0000000000000000';
     const lowEntropyToken = 'test-oauth-access-token-0000';
     stubManagedAppEnv();
@@ -2322,6 +2575,8 @@ describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
           if (accountsCalls === 1) return jsonResponse({ error: 'expired' }, 401);
           return jsonResponse({ loyaltyAccounts: [] });
         }
+        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') return jsonResponse({ rewards: [] });
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonResponse({ contacts: [] });
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
         if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
         if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
@@ -2347,6 +2602,8 @@ describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
       programName: 'SimDream Crew Club',
     });
     expect(healthy.probes.loyaltyAccounts).toEqual({ ok: true, status: 200 });
+    expect(healthy.probes.loyaltyRewards).toEqual({ ok: true, status: 200 });
+    expect(healthy.probes.contacts).toEqual({ ok: true, status: 200 });
     expect(healthy.probes.giftCards).toEqual({ ok: true, status: 200 });
     expect(healthy.probes.ecomOrders).toEqual({ ok: true, status: 200 });
     expect(healthy.probes.pricingPlans).toEqual({ ok: true, status: 200 });
@@ -2369,6 +2626,8 @@ describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
           return jsonResponse({ loyaltyProgram: { status: 'ACTIVE' } });
         }
         if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
+        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') return jsonResponse({ error: 'rewards-forbidden' }, 403);
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonResponse({ contacts: [] });
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ error: 'forbidden-raw-body' }, 403);
         if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ error: 'internal-raw-body' }, 500);
         if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
@@ -2381,8 +2640,10 @@ describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
 
     const degraded = await runWixLoyaltyHealthCheck(NOW);
     expect(degraded.ok).toBe(false);
+    expect(degraded.probes.loyaltyRewards).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
     expect(degraded.probes.giftCards).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
     expect(degraded.probes.ecomOrders).toEqual({ ok: false, status: 500, detail: 'HTTP 500' });
+    expect(JSON.stringify(degraded)).not.toContain('rewards-forbidden');
     expect(JSON.stringify(degraded)).not.toContain('forbidden-raw-body');
     expect(JSON.stringify(degraded)).not.toContain('internal-raw-body');
   });
@@ -2406,6 +2667,8 @@ describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
           });
         }
         if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
+        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') return jsonResponse({ rewards: [] });
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonResponse({ contacts: [] });
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
         if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
         if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });

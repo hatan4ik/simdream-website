@@ -43,6 +43,7 @@ export interface WixLoyaltyAccountSummary {
   balanceIls: number;
   totalEarnedIls: number;
   revision?: string;
+  tierId?: string | null;
   tierName?: string;
   tierPoints?: number;
   lastActivityAt: string | null;
@@ -87,22 +88,16 @@ const accountsQueryResponseSchema = z.object({
 }).loose();
 const createAccountResponseSchema = z.object({ account: loyaltyAccountSchema.optional() }).loose();
 const loyaltyTransactionSchema = z.object({
-  id: z.string().optional(),
-  _id: z.string().optional(),
-  transactionType: z.string().optional(),
-  type: z.string().optional(),
-  amount: numericLike.optional(),
-  description: z.string().optional(),
-  createdDate: z.string().optional(),
-  _createdDate: z.string().optional(),
+  id: z.string().optional(), _id: z.string().optional(), transactionType: z.string().optional(), type: z.string().optional(),
+  amount: numericLike.optional(), description: z.string().optional(), createdDate: z.string().optional(), _createdDate: z.string().optional(),
 }).loose();
+const cursorMetaSchema = z.object({ hasNext: z.boolean().optional(), cursors: z.object({ next: z.string().optional() }).loose().optional() }).loose();
 const transactionsQueryResponseSchema = z.object({
-  loyaltyTransactions: z.array(loyaltyTransactionSchema).optional(),
-  transactions: z.array(loyaltyTransactionSchema).optional(),
+  loyaltyTransactions: z.array(loyaltyTransactionSchema).optional(), transactions: z.array(loyaltyTransactionSchema).optional(),
+  pagingMetadata: cursorMetaSchema.optional(), metadata: cursorMetaSchema.optional(),
 }).loose();
 const adjustPointsResponseSchema = z.object({
-  account: loyaltyAccountSchema.optional(),
-  transactionId: z.string().optional(),
+  account: loyaltyAccountSchema.optional(), transactionId: z.string().optional(),
   transaction: z.object({ id: z.string().optional(), _id: z.string().optional() }).loose().optional(),
 }).loose();
 
@@ -120,7 +115,7 @@ function parseOptionalNonNegativeInt(value: number | string | undefined): number
 
 /** Resolves a live Wix Loyalty V1 account's Crew Club tier rank (tierName -> tier.points -> spend/earned fallback). */
 export function resolveLiveWixAccountRank(
-  account: { tierName?: string; tierPoints?: number; lifetimeEarnedIls?: number } | null | undefined,
+  account: { tierName?: string; tierPoints?: number; totalEarnedIls?: number; lifetimeEarnedIls?: number } | null | undefined,
   fallbackSpendIls = 0
 ): CrewRankId {
   const byName = parseWixTierRankName(account?.tierName);
@@ -128,7 +123,7 @@ export function resolveLiveWixAccountRank(
   if (typeof account?.tierPoints === 'number' && Number.isFinite(account.tierPoints)) {
     return resolveWixPointsTierRank(account.tierPoints);
   }
-  return resolveWixPointsTierRank(fallbackSpendIls || account?.lifetimeEarnedIls || 0);
+  return resolveWixPointsTierRank(fallbackSpendIls || account?.totalEarnedIls || account?.lifetimeEarnedIls || 0);
 }
 
 const onLoyaltyError = (status: number, message: string) => new WixLoyaltyUpstreamError(message, status);
@@ -152,14 +147,14 @@ async function queryAccountTransactions(
   const maxPages = Math.max(1, options.maxPages ?? 1);
   const strict = options.strict === true;
   const collected: WixLoyaltyTransaction[] = [];
+  let cursor: string | undefined;
   try {
     for (let page = 0; page < maxPages; page += 1) {
-      const offset = page * TRANSACTIONS_LIMIT;
       const response = await callWixLoyaltyApi('POST', LOYALTY_TRANSACTIONS_QUERY_URL, {
         query: {
           filter: { accountId: { $eq: accountId } },
           sort: [{ fieldName: 'createdDate', order: 'DESC' }],
-          paging: offset > 0 ? { limit: TRANSACTIONS_LIMIT, offset } : { limit: TRANSACTIONS_LIMIT },
+          cursorPaging: cursor ? { limit: TRANSACTIONS_LIMIT, cursor } : { limit: TRANSACTIONS_LIMIT },
         },
       }, true);
       if (!response.ok) {
@@ -178,7 +173,10 @@ async function queryAccountTransactions(
           createdAt: tx.createdDate ?? tx._createdDate ?? '',
         });
       }
-      if (rows.length < TRANSACTIONS_LIMIT) break;
+      const meta = parsed.pagingMetadata ?? parsed.metadata;
+      const nextCursor = meta?.cursors?.next?.trim();
+      if (rows.length < TRANSACTIONS_LIMIT || !meta?.hasNext || !nextCursor) break;
+      cursor = nextCursor;
     }
     return collected;
   } catch (error) {
@@ -193,6 +191,7 @@ function normalizeLoyaltyAccount(
   transactions: WixLoyaltyTransaction[]
 ): WixLoyaltyAccountSummary {
   const revision = account.revision !== undefined ? String(account.revision).trim() : '';
+  const tierId = account.tier?.id?.trim() || null;
   const tierName = (account.tier?.name ?? account.tierName ?? '').trim();
   const tierPoints = parseOptionalNonNegativeInt(account.tier?.points);
   return {
@@ -201,6 +200,7 @@ function normalizeLoyaltyAccount(
     balanceIls: parseRoundedInt(account.points?.balance, true),
     totalEarnedIls: parseRoundedInt(account.points?.earned ?? account.points?.totalEarned, true),
     ...(revision ? { revision } : {}),
+    tierId,
     ...(tierName ? { tierName } : {}),
     ...(tierPoints !== undefined ? { tierPoints } : {}),
     lastActivityAt: account.lastActivityDate ?? account.updatedDate ?? null,
@@ -285,7 +285,9 @@ async function fetchAccountRevision(accountId: string): Promise<number | undefin
 /**
  * Mutating point write against Wix Loyalty Accounts V1:
  * - `mode: 'earn'` (positive amounts) calls `earn-points` with `appId` + `idempotencyKey` (`EARN` tx).
- * - Default (`adjust-points`) sends numeric `revision` and <= 100-char `description`.
+ * - Default (`adjust-points`) sends numeric `revision` and <= 100-char `description`; Wix `adjust-points`
+ *   has no `idempotencyKey` field, so `idempotencyKey` is sent ONLY on `mode: 'earn'` (callers in
+ *   `adjust` mode rely on optimistic concurrency `revision` + ledger description tags).
  * Deliberately carries no abort timeout so an in-flight write is never dropped client-side.
  */
 export async function adjustWixLoyaltyPoints(input: {
@@ -346,17 +348,9 @@ export async function adjustWixLoyaltyPoints(input: {
 
 function defaultCadetSnapshot(): MemberCrewClubAccountSnapshot {
   return {
-    accountId: null,
-    balanceIls: 0,
-    totalEarnedIls: 0,
-    rank: CREW_RANKS[0],
-    couponRank: 'cadet',
-    nextRank: CREW_RANKS[1] ?? null,
-    qualifyingFlights24m: 0,
-    qualifyingSpendIls24m: 0,
-    withinCurrencyWindow: false,
-    currencyWindowEndsAt: null,
-    recentTransactions: [],
+    accountId: null, balanceIls: 0, totalEarnedIls: 0, rank: CREW_RANKS[0], couponRank: 'cadet',
+    nextRank: CREW_RANKS[1] ?? null, qualifyingFlights24m: 0, qualifyingSpendIls24m: 0,
+    withinCurrencyWindow: false, currencyWindowEndsAt: null, recentTransactions: [],
   };
 }
 

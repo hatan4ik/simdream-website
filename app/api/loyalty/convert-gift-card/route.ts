@@ -109,6 +109,12 @@ export async function POST(request: Request) {
       { status: 409, headers: PRIVATE_NO_STORE }
     );
   }
+  if (!parsed.data.friendEmail && !authenticated.email?.trim()) {
+    return NextResponse.json(
+      { error: 'Provide a recipient email address for the ₪200 Friend Gift Card.' },
+      { status: 400, headers: PRIVATE_NO_STORE }
+    );
+  }
 
   try {
     const result = await convertWixLoyaltyCreditsToGiftCard({
