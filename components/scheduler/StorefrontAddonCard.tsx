@@ -56,15 +56,15 @@ export function StorefrontAddonCard({
         isDisabled
           ? 'border-slate-800/50 bg-slate-950/40'
           : isChecked
-          ? 'border-amber-400 bg-amber-500/10 ring-1 ring-amber-400/40'
+          ? 'border-sky-400 bg-sky-500/10 ring-1 ring-sky-400/40'
           : hasSelectedAddons
-          ? 'border-slate-800/70 bg-slate-950/55 opacity-45 hover:opacity-80 hover:border-slate-700'
+          ? 'border-slate-800/80 bg-slate-950/60 hover:border-slate-700'
           : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'
       }`}
     >
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
             {icon}
             <span className="text-xs font-medium text-slate-400">
               {isWorldBundle
@@ -78,7 +78,7 @@ export function StorefrontAddonCard({
           <div className="flex items-center gap-1.5 shrink-0">
             {addonMin > 0 && (
               <span className="text-xs font-mono font-semibold tabular-nums text-sky-300 px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30">
-                {expressCopy.plusMinutesLong(addonMin)}
+                <bdi dir="ltr">{expressCopy.plusMinutesLong(addonMin)}</bdi>
               </span>
             )}
             {isChecked && isBundledInActivePromo ? (
@@ -87,7 +87,7 @@ export function StorefrontAddonCard({
               </span>
             ) : (
               <span className="text-sm font-mono font-bold tabular-nums text-emerald-400 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
-                +{formatCurrency(addon.priceIls)}
+                <bdi dir="ltr">+{formatCurrency(addon.priceIls)}</bdi>
               </span>
             )}
           </div>
@@ -110,12 +110,12 @@ export function StorefrontAddonCard({
                 : promoCopy.promoUpgradeBadge(previewPromo.effectiveDurationMinutes)}
             </span>
             <span className="flex items-center gap-1.5 tabular-nums">
-              <span className="line-through text-slate-400 tabular-nums">
+              <bdi dir="ltr" className="line-through text-slate-400 tabular-nums">
                 {formatCurrency(previewPromo.strikeOutAnchorSubtotalIls)}
-              </span>
-              <span className="font-bold text-emerald-400 tabular-nums">
+              </bdi>
+              <bdi dir="ltr" className="font-bold text-emerald-400 tabular-nums">
                 {formatCurrency(previewPromo.promoSubtotalIls)}
-              </span>
+              </bdi>
             </span>
           </div>
         )}
@@ -123,19 +123,19 @@ export function StorefrontAddonCard({
 
       <div className="pt-4 mt-3 border-t border-slate-800/80 flex items-center justify-between gap-3">
         {wouldExceedCap ? (
-          <span className="text-[11px] font-mono text-amber-300 leading-snug">
+          <span className="text-xs font-mono text-amber-300 leading-snug">
             {promoCopy.maxUpgradesReached}
           </span>
         ) : tierSoldOutToday ? (
-          <span className="text-[11px] font-mono text-amber-400">
+          <span className="text-xs font-mono text-amber-400">
             {expressCopy.noOpenDurationSlotsToday(preview.effectiveDurationAfterAdd)}
           </span>
         ) : !fitsSlot ? (
-          <span className="text-[11px] font-mono text-amber-400">
+          <span className="text-xs font-mono text-amber-400">
             {expressCopy.exceedsSlotWindow(maxAvailableMinutes, selectedStartTime)}
           </span>
         ) : (
-          <span className="text-[11px] font-mono text-slate-400">
+          <span className="text-xs font-mono text-slate-400">
             {addonMin > 0 ? expressCopy.extendsFlightBy(addonMin) : expressCopy.includedDuringSession}
           </span>
         )}
@@ -145,12 +145,12 @@ export function StorefrontAddonCard({
           disabled={isDisabled}
           onClick={onToggle}
           aria-pressed={isChecked}
-          className={`min-h-11 px-3.5 py-2 rounded-lg font-mono text-xs font-semibold transition-colors shrink-0 flex items-center gap-1.5 ${
+          className={`min-h-11 px-3.5 py-2 rounded-lg font-mono text-xs font-semibold transition-colors shrink-0 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
             isDisabled
-              ? 'bg-slate-900 text-slate-600 cursor-not-allowed'
+              ? 'bg-slate-900 text-slate-400 opacity-60 cursor-not-allowed'
               : isChecked
-              ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-              : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+              ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400 cursor-pointer'
+              : 'bg-sky-500 text-slate-950 hover:bg-sky-400 cursor-pointer'
           }`}
         >
           {isChecked ? (

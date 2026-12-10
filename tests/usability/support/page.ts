@@ -66,7 +66,7 @@ export async function gotoSettled(page: Page, route: string): Promise<void> {
 
 /** Departure-slot buttons of the default one-page storefront, whatever the active UI language. */
 export function storefrontSlotButtons(page: Page): Locator {
-  return page.getByRole('button', { name: /^\d{2}:\d{2}\s/ });
+  return page.getByRole('button', { name: /(^|\s)\d{2}:\d{2}\s/ });
 }
 
 /** Heading of the actionable zero-slots recovery panel in the storefront. */

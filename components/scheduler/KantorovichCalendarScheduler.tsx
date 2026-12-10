@@ -191,7 +191,6 @@ export function KantorovichCalendarScheduler({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="border-sky-500/50 text-sky-300 hover:bg-sky-500/10"
                 disabled={nextDay.beyondHorizon}
                 onClick={() => handleSelectDate(nextDay.date)}
               >
@@ -207,7 +206,6 @@ export function KantorovichCalendarScheduler({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="border-sky-500/50 text-sky-300 hover:bg-sky-500/10"
                 disabled={nextDay.beyondHorizon}
                 onClick={() => {
                   handleSelectDate(nextDay.date);

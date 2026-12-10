@@ -95,16 +95,20 @@ export function VoucherRedeem({
               data-applied-code-kind="coupon"
               className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3"
             >
-              <div>
-                <p className="flex items-center gap-1.5 text-xs font-mono font-semibold text-emerald-400">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-1.5 text-xs font-mono font-semibold text-emerald-400">
                   <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>
-                    {appliedCouponCode}
-                    {appliedCouponPercentageOff ? ` (${appliedCouponPercentageOff}% OFF)` : ''}
+                    <bdi dir="ltr">{appliedCouponCode}</bdi>
+                    {appliedCouponPercentageOff ? (
+                      <>
+                        {' '}(<bdi dir="ltr">-{appliedCouponPercentageOff}%</bdi>)
+                      </>
+                    ) : null}
                   </span>
                 </p>
                 <p className="text-xs font-mono tabular-nums text-emerald-300">
-                  -{formatCurrency(appliedCouponDiscountIls)} ({t.booking.discountApplied})
+                  <bdi dir="ltr">-{formatCurrency(appliedCouponDiscountIls)}</bdi> ({t.booking.discountApplied})
                 </p>
               </div>
               <Button
@@ -124,13 +128,13 @@ export function VoucherRedeem({
               data-applied-code-kind="gift-card"
               className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3"
             >
-              <div>
+              <div className="min-w-0">
                 <p className="flex items-center gap-1.5 text-xs font-mono font-semibold text-emerald-400">
                   <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{appliedGiftCardCode}</span>
+                  <bdi dir="ltr">{appliedGiftCardCode}</bdi>
                 </p>
                 <p className="text-xs font-mono tabular-nums text-emerald-300">
-                  -{formatCurrency(appliedGiftCardCreditIls)} ({t.booking.wixGiftCardCredit})
+                  <bdi dir="ltr">-{formatCurrency(appliedGiftCardCreditIls)}</bdi> ({t.booking.wixGiftCardCredit})
                 </p>
               </div>
               <Button
@@ -197,8 +201,8 @@ export function VoucherRedeem({
               dir="ltr"
               className={
                 compact
-                  ? 'max-lg:scroll-mb-24 flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-base sm:text-sm text-white uppercase font-mono focus:outline-none focus:border-amber-400'
-                  : 'flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-base sm:text-sm text-white uppercase font-mono focus:outline-none focus:border-sky-500'
+                  ? 'max-lg:scroll-mb-24 flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-base sm:text-sm text-white text-left rtl:text-right uppercase font-mono focus:outline-none focus:border-sky-500'
+                  : 'flex-1 min-w-0 rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-base sm:text-sm text-white text-left rtl:text-right uppercase font-mono focus:outline-none focus:border-sky-500'
               }
             />
             <Button
@@ -215,7 +219,7 @@ export function VoucherRedeem({
       )}
 
       {voucherSuccess && (
-        <p className={compact ? 'text-[11px] text-emerald-400 font-mono' : 'text-xs text-emerald-400 font-mono'}>
+        <p className="text-xs text-emerald-400 font-mono">
           {voucherSuccess}
         </p>
       )}
@@ -223,7 +227,7 @@ export function VoucherRedeem({
         <p
           id={errorId}
           role="alert"
-          className={compact ? 'text-[11px] text-red-400 font-mono' : 'text-xs text-red-400 font-mono'}
+          className="text-xs text-red-400 font-mono"
         >
           {voucherError}
         </p>
