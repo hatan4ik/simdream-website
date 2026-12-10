@@ -196,11 +196,34 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       notificationInfo: {
         recipient: { email: 'yael@friend.test', name: 'Yael' },
         sender: { email: 'captain@simdream.test', name: 'Captain Dana' },
-        personalizedMessage: `Enjoy your 737 MAX flight! ${tag}`,
+        personalizedMessage: 'Enjoy your 737 MAX flight!',
       },
     });
+    expect(String((cardPayload.notificationInfo as Record<string, unknown>).personalizedMessage)).not.toContain('[gc-conv:');
     expect(emailUrl).toBe('https://www.wixapis.com/gift-cards/v1/gift-cards/gc-id-1/send-email');
     expect(emailBody).toEqual({ recipientEmail: 'yael@friend.test' });
+  });
+
+  it('flags codeObfuscated when Wix returns a masked gift card code', async () => {
+    stubManagedEnv();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-gc-mask', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonRes({ loyaltyAccounts: [{ id: 'acc-m', revision: 1, points: { balance: 2500 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
+        if (url.endsWith('/adjust-points')) return jsonRes({ account: { id: 'acc-m', revision: 2, points: { balance: 300 } } });
+        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
+          return jsonRes({ giftCard: { id: 'gc-masked', code: '************4444', codeSuffix: '4444' } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const res = await convertWixLoyaltyCreditsToGiftCard({ memberId: 'mem-m', contactId: 'c-m', nowMs: NOW_MS });
+    expect(res.codeObfuscated).toBe(true);
+    expect(res.codeSuffix).toBe('4444');
   });
 
   it('returns emailSent: false without losing the card when friendEmail is omitted or send-email fails/throws', async () => {
@@ -520,7 +543,10 @@ describe('listMemberLoyaltyGiftCards', () => {
                 initialValue: { amount: '200' },
                 balance: { amount: 150 },
                 createdDate: '2026-11-10T10:00:00Z',
-                notificationInfo: { recipient: { email: 'friend@test.io', name: 'Noam' } },
+                notificationInfo: {
+                  recipient: { email: 'friend@test.io', name: 'Noam' },
+                  sender: { email: 'pilot+vip@test.io', name: 'Captain Pilot' },
+                },
               },
               {
                 _id: 'gc-2',
@@ -549,6 +575,8 @@ describe('listMemberLoyaltyGiftCards', () => {
         balanceIls: 150,
         recipientEmail: 'friend@test.io',
         recipientName: 'Noam',
+        senderEmail: 'pilot+vip@test.io',
+        senderName: 'Captain Pilot',
         createdAt: '2026-11-10T10:00:00Z',
         disabled: false,
       },

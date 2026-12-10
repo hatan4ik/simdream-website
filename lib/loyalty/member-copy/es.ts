@@ -3,7 +3,7 @@ import type { CrewClubMemberCopy } from './types';
 export const CREW_CLUB_MEMBER_COPY_ES: CrewClubMemberCopy = {
   dashboard: {
     title: 'SimDream Crew Club',
-    subtitle: '1 ₪ gastado = 1 Flight Point en vuelos y recorridos a precio completo · 10 pts = ₪1 en /book. Nunca caducan.',
+    subtitle: '1 ₪ gastado = 1 Flight Point en vuelos y recorridos a precio completo · 10 pts = ₪1 al reservar. Nunca caducan.',
     loading: 'Cargando tu estado de Crew Club…',
     rulesLink: 'Reglas del programa',
     balanceLabel: 'Saldo de Flight Points',
@@ -21,11 +21,11 @@ export const CREW_CLUB_MEMBER_COPY_ES: CrewClubMemberCopy = {
     currencyActive: 'Acumulación 2× activa hasta {date}',
     currencyInactive: 'Vuela de nuevo en 90 días para activar 2× Flight Points',
     convertTitle: 'Bonos escalonados de vuelo y recorrido',
-    convertSubtitle: 'Convierte Flight Points consolidados en bonos transferibles de un solo uso para vuelos (600→₪50, 1,000→₪100, 1,800→₪200) o bonos de recorrido con valor extra (1,500→₪200, 2,700→₪400, 5,200→₪800) — no acumulables, sin caducidad.',
+    convertSubtitle: 'Convierte Flight Points consolidados en bonos transferibles de un solo uso para vuelos (600→₪50, 1,000→₪100, 1,400→₪150, 1,800→₪200) o bonos de recorrido con valor extra (1,500→₪200, 2,700→₪400, 4,200→₪650, 5,200→₪800) — no acumulables, sin caducidad.',
     convertTierCta: 'Convertir en bono de vuelo ₪{amount}',
     convertPlanCta: 'Convertir en bono de recorrido ₪{amount}',
     convertingLabel: 'Convirtiendo…',
-    convertMinOrderHint: 'Bonos de vuelo (600–1,800 pts → ₪50–₪200): vuelos desde ₪450 · bonos de recorrido (1,500–5,200 pts → ₪200–₪800, hasta +45% valor): packs desde ₪2,500 · máx. 1/pedido, sin caducidad.',
+    convertMinOrderHint: 'Bonos de vuelo (600–1,800 pts → ₪50–₪200): vuelos desde ₪450 · bonos de recorrido (1,500–5,200 pts → ₪200–₪800, hasta +54% valor): packs desde ₪2,500 · máx. 1/pedido, sin caducidad.',
     convertedCodeTitle: 'Tu código de bono de vuelo compartible',
     copyCodeLabel: 'Copiar código',
     copiedLabel: 'Copiado',

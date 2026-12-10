@@ -80,7 +80,7 @@ export function MemberLedgerList({ transactions, language }: MemberLedgerListPro
                     <Badge variant={variant}>{label}</Badge>
                     {formattedDate && (
                       <time dateTime={tx.createdAt} className="text-xs text-slate-400">
-                        <bdi dir="ltr">{formattedDate}</bdi>
+                        <bdi>{formattedDate}</bdi>
                       </time>
                     )}
                   </div>

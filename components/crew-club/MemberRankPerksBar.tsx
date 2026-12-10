@@ -34,11 +34,11 @@ export function MemberRankPerksBar({ rank, language }: MemberRankPerksBarProps) 
 
   return (
     <div
-      className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-2.5"
+      className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-800/80"
       data-crew-rank-perks-bar
     >
-      <div className="flex items-center gap-2 text-xs font-semibold text-sky-400">
-        <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+      <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 me-1">
+        <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         <span>{copy.sectionTitle}</span>
       </div>
       <ul className="flex flex-wrap gap-2">

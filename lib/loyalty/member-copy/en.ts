@@ -3,7 +3,7 @@ import type { CrewClubMemberCopy } from './types';
 export const CREW_CLUB_MEMBER_COPY_EN: CrewClubMemberCopy = {
   dashboard: {
     title: 'SimDream Crew Club',
-    subtitle: '1 ₪ Spent = 1 Flight Point on full-price flights & Flight Tracks · 10 pts = ₪1 at /book. Points never expire.',
+    subtitle: '1 ₪ Spent = 1 Flight Point on full-price flights & Flight Tracks · 10 pts = ₪1 at checkout. Points never expire.',
     loading: 'Loading your Crew Club status…',
     rulesLink: 'Program rules',
     balanceLabel: 'Flight Points balance',
@@ -21,11 +21,11 @@ export const CREW_CLUB_MEMBER_COPY_EN: CrewClubMemberCopy = {
     currencyActive: '2× earn active until {date}',
     currencyInactive: 'Fly again within 90 days to earn 2× Flight Points',
     convertTitle: 'Tiered Flight & Flight Track Vouchers',
-    convertSubtitle: 'Convert settled Flight Points into single-use, transferable Flight Vouchers (600→₪50, 1,000→₪100, 1,800→₪200) or bonus-value Flight Track Vouchers (1,500→₪200, 2,700→₪400, 5,200→₪800) — non-stackable, never expire.',
+    convertSubtitle: 'Convert settled Flight Points into single-use, transferable Flight Vouchers (600→₪50, 1,000→₪100, 1,400→₪150, 1,800→₪200) or bonus-value Flight Track Vouchers (1,500→₪200, 2,700→₪400, 4,200→₪650, 5,200→₪800) — non-stackable, never expire.',
     convertTierCta: 'Convert ₪{amount} Flight Voucher',
     convertPlanCta: 'Convert ₪{amount} Plan Voucher',
     convertingLabel: 'Converting…',
-    convertMinOrderHint: 'Flight Vouchers (600–1,800 pts → ₪50–₪200): eligible flights ₪450+ · Track Vouchers (1,500–5,200 pts → ₪200–₪800, up to +45% value): Flight Tracks ₪2,500+ · max 1/order, non-stackable, never expire.',
+    convertMinOrderHint: 'Flight Vouchers (600–1,800 pts → ₪50–₪200): eligible flights ₪450+ · Track Vouchers (1,500–5,200 pts → ₪200–₪800, up to +54% value): Flight Tracks ₪2,500+ · max 1/order, non-stackable, never expire.',
     convertedCodeTitle: 'Your shareable Flight Voucher code',
     copyCodeLabel: 'Copy code',
     copiedLabel: 'Copied',

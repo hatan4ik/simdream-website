@@ -63,18 +63,23 @@ export default function LoginPage() {
 
         <div className="space-y-3">
           <Button type="button" size="md" isLoading={isLoading} onClick={() => void beginSignIn()} className="w-full">
-            <ShieldCheck className="h-4 w-4" />
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>{copy.signInSubmit}</span>
-            <ArrowRight className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} />
+            <ArrowRight className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </Button>
-          <p className="text-center text-xs text-slate-400">{copy.guestLine}</p>
+          {(() => {
+            const [before, after = ''] = copy.guestLine.split('{link}');
+            return (
+              <p className="text-center text-xs text-slate-400">
+                {before}
+                <Link href={localHref('/book')} className="font-semibold text-sky-400 hover:text-sky-300 hover:underline">
+                  {copy.guestLink}
+                </Link>
+                {after}
+              </p>
+            );
+          })()}
         </div>
-
-        <p className="text-center text-xs text-slate-400">
-          <Link href={localHref('/book')} className="font-semibold text-sky-400 hover:text-sky-300 hover:underline">
-            {copy.guestLink}
-          </Link>
-        </p>
       </Card>
     </div>
   );

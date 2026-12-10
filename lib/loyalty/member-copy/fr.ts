@@ -3,7 +3,7 @@ import type { CrewClubMemberCopy } from './types';
 export const CREW_CLUB_MEMBER_COPY_FR: CrewClubMemberCopy = {
   dashboard: {
     title: 'SimDream Crew Club',
-    subtitle: '1 ₪ dépensé = 1 Flight Point sur les vols et parcours au plein tarif · 10 pts = ₪1 sur /book. Sans expiration.',
+    subtitle: '1 ₪ dépensé = 1 Flight Point sur les vols et parcours au plein tarif · 10 pts = ₪1 lors de la réservation. Sans expiration.',
     loading: 'Chargement de votre statut Crew Club…',
     rulesLink: 'Règles du programme',
     balanceLabel: 'Solde Flight Points',
@@ -21,11 +21,11 @@ export const CREW_CLUB_MEMBER_COPY_FR: CrewClubMemberCopy = {
     currencyActive: 'Cumul 2× actif jusqu’au {date}',
     currencyInactive: 'Volez à nouveau sous 90 jours pour débloquer 2× Flight Points',
     convertTitle: 'Bons vol & parcours par paliers',
-    convertSubtitle: 'Convertissez vos Flight Points acquis en bons vol transférables à usage unique (600→₪50, 1,000→₪100, 1,800→₪200) ou en bons parcours à valeur bonifiée (1,500→₪200, 2,700→₪400, 5,200→₪800) — non cumulables, sans expiration.',
+    convertSubtitle: 'Convertissez vos Flight Points acquis en bons vol transférables à usage unique (600→₪50, 1,000→₪100, 1,400→₪150, 1,800→₪200) ou en bons parcours à valeur bonifiée (1,500→₪200, 2,700→₪400, 4,200→₪650, 5,200→₪800) — non cumulables, sans expiration.',
     convertTierCta: 'Convertir en bon vol ₪{amount}',
     convertPlanCta: 'Convertir en bon parcours ₪{amount}',
     convertingLabel: 'Conversion…',
-    convertMinOrderHint: 'Bons vol (600–1,800 pts → ₪50–₪200) : vols dès ₪450 · bons parcours (1,500–5,200 pts → ₪200–₪800, jusqu’à +45% de valeur) : parcours dès ₪2,500 · max 1/commande, non cumulables, sans expiration.',
+    convertMinOrderHint: 'Bons vol (600–1,800 pts → ₪50–₪200) : vols dès ₪450 · bons parcours (1,500–5,200 pts → ₪200–₪800, jusqu’à +54% de valeur) : parcours dès ₪2,500 · max 1/commande, non cumulables, sans expiration.',
     convertedCodeTitle: 'Votre code de bon de vol partageable',
     copyCodeLabel: 'Copier le code',
     copiedLabel: 'Copié',

@@ -11,7 +11,7 @@ This specification is the architectural blueprint for reproducing the **SimDream
 > **Instructions for AI Agent**:
 > You are tasked with implementing or reproducing the **Member Flight Deck (`/dashboard`)** for **Sim Dream LTD** (`simdream.co.il`), a Boeing 737 Flight Simulation Center in Tel Aviv, running on **Pure Wix Headless**.
 >
-> The Member Flight Deck is the customer-facing portal for authenticated Wix Site Members to view their upcoming flight missions, historical flight log, and active Wix Pricing Plan subscriptions (`WixMemberSubscriptionPanel`).
+> The Member Flight Deck is the customer-facing portal for authenticated Wix Site Members to view their upcoming flight missions, active Wix Pricing Plan subscriptions (`WixMemberSubscriptionPanel` in `compact` mode), **SimDream Crew Club** loyalty hub (`MemberCrewClubPanel`), and historical flight log.
 >
 > Follow the exact Pure Wix Headless authentication flow (Wix Site Members OAuth PKCE), `GET /api/my-bookings` projection (Wix Bookings Reader V2 + Wix Calendar V3 `memberId/me`), stale-session `401` cleanup, 4 mapped localized error keys, 3 interface themes (Brand Daylight default, Cockpit Night with Classic/Cobalt/Squadron tones, Clean Studio), and 7 languages (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) detailed below. Do **not** build `/admin` routes, `paidSpend` KPIs, or Stripe receipt controls.
 
@@ -27,8 +27,10 @@ flowchart TD
     API --> Calendar["Wix Calendar V3<br/>(/events/memberId/me)"]
     Reader --> Merge["lib/wix/member-bookings.ts<br/>Deduplicated Mission Projection"]
     Calendar --> Merge
-    Merge --> FlightDeck["Member Flight Deck (/dashboard)<br/>Upcoming Missions • Flight Log History"]
-    OAuth --> SubPanel["WixMemberSubscriptionPanel<br/>Active Wix Pricing Plan Orders & Covered-Session Links"]
+    Merge --> FlightDeck["Member Flight Deck (/dashboard)<br/>Pilot Command Header • Upcoming Missions (paginated)<br/>Compact Flight Tracks • Tabbed Crew Club Hub • Flight Log History"]
+    OAuth --> SubPanel["WixMemberSubscriptionPanel (compact)<br/>Active Wix Pricing Plan Orders & Covered-Session Links"]
+    OAuth --> LoyaltyAPI["GET /api/loyalty/account?include=referral,vouchers<br/>POST /api/loyalty/convert-coupon & convert-gift-card"]
+    LoyaltyAPI --> CrewClub["MemberCrewClubPanel<br/>Wallet & Rewards • Wingman Referrals • Points Activity"]
     API -.->|HTTP 401| ClearSession["clearWixMemberSession()<br/>notifyWixMemberSessionChanged()"]
 ```
 
@@ -41,15 +43,19 @@ Back-office staff operations (bookings CRUD, vouchers/gift cards, Pricing Plans,
 ### A. Route & Component Architecture
 - **Layout**: [`app/dashboard/layout.tsx`](app/dashboard/layout.tsx)
   - Client component (`'use client'`) inside the shared site shell (`Navbar` + `Footer` carry the official logo, language switcher, theme switcher, and Cockpit tone switcher).
-  - Renders the left Pilot Sidebar with pilot display name, LTR-isolated truncated email, active-flyer status badge, navigation links (`Logbook`, `Book New Mission`, `Voucher Portal`), and `Sign Out` button.
+  - Renders the sticky (`lg:sticky lg:top-24`) left Pilot Sidebar with pilot display name, LTR-isolated truncated email, active-flyer status badge (proportional font, never `font-mono` in RTL), localized navigation links (`useLocalizedInternalHref()` for `/dashboard`, `/book`, `/vouchers`, inside `<nav aria-label=... data-dashboard-nav="">` excluded from global header-glass rules), and `Sign Out` button.
 - **Page Component**: [`app/dashboard/page.tsx`](app/dashboard/page.tsx)
   - Client component (`'use client'`).
-  - Consumes `useAuth()` and `useLanguage()`.
-  - Dynamically imports `lib/wix/member-client.ts` (`isWixBrowserClientConfigured`, `getWixMemberAccessToken`, `clearWixMemberSession`, `notifyWixMemberSessionChanged`) so anonymous visitors on other routes do not pay the Wix SDK bundle cost.
+  - Consumes `useAuth()`, `useLanguage()`, and `useLocalizedInternalHref()`.
+  - Uses `lib/wix/member-auth-headers.ts` (`getWixMemberAuthHeaders`), `lib/wix/member-client-config.ts` (`hasStoredWixMemberSession`, `isWixBrowserClientConfigured`), and dynamically imports `lib/wix/member-client.ts` (`clearWixMemberSession`, `notifyWixMemberSessionChanged`) only on `401` cleanup so anonymous visitors on other routes do not pay the Wix SDK bundle cost.
   - Unauthenticated state renders an inline sign-in prompt card linking to `/login` (and a loading card while auth resolves).
   - Date filtering uses Israeli calendar time (`israelToday()` from `lib/scheduler/israel-clock.ts`, timezone `Asia/Jerusalem`).
-  - Renders **two KPI summary cards** (`upcomingBookings.length` and total `bookings.length`) — **no `paidSpend` KPI** and **no Stripe receipt or boarding-pass buttons**.
-  - Renders [`components/wix/WixMemberSubscriptionPanel.tsx`](components/wix/WixMemberSubscriptionPanel.tsx) for the member's active Wix Pricing Plan orders and duration-matched covered-session booking links (`/book?subscription=wix&package=...`).
+  - Pilot-first vertical hierarchy:
+    1. **Compact Pilot Command Header** with inline telemetry pills (`upcomingBookings.length`, `bookings.length`), `<bdi dir="ltr">` email, and the page's sole `primary` CTA (`Book next mission`) — **no `paidSpend` KPI** and **no Stripe receipt or boarding-pass buttons**.
+    2. **Upcoming Missions** (`<section aria-labelledby="upcoming-missions-heading">`) with inline `loadError` alert and clean 5-row pagination (`Show all ({count})` / `Show fewer`).
+    3. **Active Flight Tracks** via [`components/wix/WixMemberSubscriptionPanel.tsx`](components/wix/WixMemberSubscriptionPanel.tsx) (`compact` prop — omits duplicate `Sign out`, redundant member name, and verbose signup blurb).
+    4. **SimDream Crew Club Hub** via [`components/crew-club/MemberCrewClubPanel.tsx`](components/crew-club/MemberCrewClubPanel.tsx) (3-stat summary strip with direct checkout link, BiDi-safe `<bdi dir="ltr">` rank fractions, inline `MemberRankPerksBar`, and accessible 3-tab segmented workspace: `Wallet & Rewards` [`MemberVouchersTracker` with 1-click redeem links and received-vs-sent Gift Card distinction + 2-card `MemberVoucherConverter` for Coupons vs. ₪200 Friend Gift Card], `Wingman Referrals` [`MemberWingmanReferralCard` + `WingmanInviteComposer`], and `Points Activity` [`MemberLedgerList`]).
+    5. **Flight Log History** (`<section aria-labelledby="flight-history-heading">`) with 5-row pagination, sentence-case status badges (all 5 `BookingStatusKey` states including `completed` and `paymentStatus === 'refunded'`), and `receiptNotice` / `guestBookingsNotice`.
 
 ### B. Data Model & State Machine
 ```typescript

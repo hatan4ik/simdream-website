@@ -36,6 +36,7 @@ export interface ConvertLoyaltyGiftCardResult {
   giftCardId: string;
   code: string;
   codeSuffix: string;
+  codeObfuscated?: boolean;
   amountIls: typeof FRIEND_GIFTCARD_CONVERSION_ILS;
   pointsSpent: typeof FRIEND_GIFTCARD_CONVERSION_POINTS;
   emailSent: boolean;
@@ -50,16 +51,19 @@ export interface MemberGiftCardRecord {
   balanceIls: number;
   recipientEmail?: string;
   recipientName?: string;
+  senderEmail?: string;
+  senderName?: string;
   createdAt: string;
   disabled: boolean;
 }
 
 const amountSchema = z.object({ amount: z.union([z.string(), z.number()]).optional() }).loose();
+const partySchema = z.object({ email: z.string().optional(), name: z.string().optional() }).loose();
 const giftCardItemSchema = z.object({
   id: z.string().optional(), _id: z.string().optional(), code: z.string().optional(), codeSuffix: z.string().optional(),
   initialValue: amountSchema.optional(), balance: amountSchema.optional(),
   createdDate: z.string().optional(), _createdDate: z.string().optional(), disabledDate: z.string().nullable().optional(),
-  notificationInfo: z.object({ recipient: z.object({ email: z.string().optional(), name: z.string().optional() }).loose().optional() }).loose().optional(),
+  notificationInfo: z.object({ recipient: partySchema.optional(), sender: partySchema.optional() }).loose().optional(),
 }).loose();
 const createGiftCardResponseSchema = z.object({ giftCard: giftCardItemSchema.optional(), id: z.string().optional(), code: z.string().optional() }).loose();
 const listGiftCardsResponseSchema = z.object({ giftCards: z.array(giftCardItemSchema).default([]) }).loose();
@@ -146,10 +150,11 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
   const senderEmail = input.senderEmail?.trim();
   const senderName = input.senderName?.trim();
   const baseMessage = input.personalMessage?.trim() || DEFAULT_GIFT_CARD_MESSAGE;
-  const personalizedMessage = `${baseMessage.slice(0, MAX_PERSONALIZED_MESSAGE_LENGTH - gcTag.length - 1).trimEnd()} ${gcTag}`;
+  const personalizedMessage = baseMessage.slice(0, MAX_PERSONALIZED_MESSAGE_LENGTH).trimEnd();
 
   let giftCardId = '';
   let code = '';
+  let codeSuffix = '';
   try {
     const response = await callManagedGiftCardsApi('POST', WIX_GIFT_CARDS_BASE_URL, {
       giftCard: {
@@ -171,6 +176,7 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
     const parsed = createGiftCardResponseSchema.parse(await response.json());
     giftCardId = (parsed.giftCard?.id ?? parsed.giftCard?._id ?? parsed.id ?? '').trim();
     code = (parsed.giftCard?.code ?? parsed.code ?? '').trim();
+    codeSuffix = (parsed.giftCard?.codeSuffix ?? '').trim() || code.slice(-4);
     if (!giftCardId || !code) throw new WixGiftCardConversionError('Wix Gift Card creation response missing id or code.', 502);
   } catch (error) {
     if (giftCardId) {
@@ -218,17 +224,19 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
   let emailSent = false;
   if (friendEmail) {
     try {
-      const emailRes = await callManagedGiftCardsApi('POST', `${WIX_GIFT_CARDS_BASE_URL}/${encodeURIComponent(giftCardId)}/send-email`, { recipientEmail: friendEmail }, true);
+      const emailRes = await callManagedGiftCardsApi('POST', `${WIX_GIFT_CARDS_BASE_URL}/${encodeURIComponent(giftCardId)}/send-email`, { recipientEmail: friendEmail }, false);
       emailSent = emailRes.ok;
       await cancelResponseBody(emailRes);
     } catch {
       emailSent = false;
     }
   }
+  const codeObfuscated = code.includes('*');
   return {
     giftCardId,
     code,
-    codeSuffix: code.slice(-4),
+    codeSuffix: codeSuffix || code.slice(-4),
+    ...(codeObfuscated ? { codeObfuscated: true } : {}),
     amountIls: FRIEND_GIFTCARD_CONVERSION_ILS,
     pointsSpent: FRIEND_GIFTCARD_CONVERSION_POINTS,
     emailSent,
@@ -252,6 +260,8 @@ export async function listMemberLoyaltyGiftCards(memberEmail: string): Promise<M
     if (!id) return acc;
     const recipientEmail = card.notificationInfo?.recipient?.email?.trim();
     const recipientName = card.notificationInfo?.recipient?.name?.trim();
+    const senderEmail = card.notificationInfo?.sender?.email?.trim();
+    const senderName = card.notificationInfo?.sender?.name?.trim();
     acc.push({
       id,
       codeSuffix: card.codeSuffix?.trim() || (card.code ? card.code.trim().slice(-4) : ''),
@@ -259,6 +269,8 @@ export async function listMemberLoyaltyGiftCards(memberEmail: string): Promise<M
       balanceIls: parseAmountIls(card.balance?.amount),
       ...(recipientEmail ? { recipientEmail } : {}),
       ...(recipientName ? { recipientName } : {}),
+      ...(senderEmail ? { senderEmail } : {}),
+      ...(senderName ? { senderName } : {}),
       createdAt: card.createdDate ?? card._createdDate ?? '',
       disabled: Boolean(card.disabledDate),
     });
