@@ -20,7 +20,7 @@ export interface VoucherValueStepProps {
   onSelectCertificateTier: (amount: number) => void;
 }
 
-/** Step 1 of `/vouchers`: select a Gift Card preset balance or a named Flight Certificate tier. */
+/** Step 1 of `/gifts`: select a Gift Card preset balance or a named Flight Certificate tier. */
 export function VoucherValueStep({
   isCardMode,
   giftMode,

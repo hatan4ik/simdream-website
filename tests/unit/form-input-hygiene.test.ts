@@ -126,7 +126,7 @@ describe("the gift voucher's recipient is a different person from the sender", (
     ['recipientName', 'section-recipient name'],
     ['recipientEmail', 'section-recipient email'],
   ])('%s sits in its own autofill section', (name, token) => {
-    const input = jsxInputs('app/(public)/vouchers/page.tsx').find((el) => stringAttr(el, 'name') === name);
+    const input = jsxInputs('app/(public)/gifts/page.tsx').find((el) => stringAttr(el, 'name') === name);
     expect(input, `an <input name="${name}">`).toBeDefined();
     expect(stringAttr(input!, 'autoComplete')).toBe(token);
   });

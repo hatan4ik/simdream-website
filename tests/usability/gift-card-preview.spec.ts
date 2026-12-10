@@ -11,8 +11,8 @@ test.use({ reducedMotion: 'reduce', video: 'off' });
 
 async function openMonetaryCard(page: Page, baseURL: string | undefined) {
   await isolateFromThirdParties(page, baseURL);
-  await gotoSettled(page, '/vouchers');
-  await page.getByRole('button', { name: /Flexible Monetary Gift Card/ }).click();
+  await gotoSettled(page, '/gifts');
+  await page.getByRole('button', { name: /Digital Gift Card/ }).click();
 }
 
 async function choose(page: Page, id: string): Promise<Locator> {

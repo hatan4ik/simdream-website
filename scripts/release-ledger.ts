@@ -153,7 +153,7 @@ export function renderWixPublicationEvidence(evidence: WixPublicationEvidence): 
     `| Release tag | \`${evidence.tag}\` |`,
     `| Tag commit | \`${evidence.commit}\` |`,
     `| Published (UTC) | ${publishedAt.toISOString()} |`,
-    '| Result | Published and smoke-tested (`/`, `/book`, `/vouchers`) |',
+    '| Result | Published and smoke-tested (`/`, `/book`, `/gifts`) |',
     `| Wix site | ${evidence.siteUrl} |`,
     `| Workflow evidence | ${evidence.workflowRunUrl} |`,
     '| Business configuration | Not asserted: this workflow does not activate or inspect Bookings, payments, coupons, members, or other Wix business settings. |',

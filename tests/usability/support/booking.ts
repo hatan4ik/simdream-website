@@ -150,7 +150,7 @@ export async function openWizardStep(page: Page, step: 1 | 2 | 3): Promise<void>
 /** Voucher field and apply button of the storefront buy box. */
 export function storefrontVoucher(page: Page): { input: Locator; apply: Locator } {
   return {
-    input: page.getByLabel('Have a Gift Voucher or Promo Code?'),
+    input: page.getByLabel('Gift Code or Promo Code'),
     apply: page.getByRole('button', { name: 'Apply', exact: true }),
   };
 }

@@ -384,7 +384,7 @@ export default function ExperiencesPage() {
         </div>
         {/* Wraps on phones: a no-wrap label made the page ~359px wide at 320px. */}
         <Link
-          href={localHref('/vouchers')}
+          href={localHref('/gifts')}
           data-ui-control="button"
           data-button-variant="primary"
           className={buttonClassName('primary', 'lg', 'text-center sm:whitespace-nowrap min-h-[44px]')}

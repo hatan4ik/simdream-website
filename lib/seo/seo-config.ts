@@ -36,7 +36,7 @@ export const PAGE_SEO_PATHS: Record<SeoPageKey, string> = {
   groundSchool: '/ground-school',
   fearOfFlying: '/fear-of-flying',
   workshops: '/workshops',
-  vouchers: '/vouchers',
+  vouchers: '/gifts',
   contact: '/contact',
   rules: '/rules',
   privacy: '/privacy-policy',

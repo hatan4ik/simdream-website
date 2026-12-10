@@ -139,7 +139,7 @@ export function buildSiteStructuredData(
         email: FACILITY_INFO.contact.email,
         priceRange: packagePriceRange(),
         currenciesAccepted: 'ILS, USD, EUR',
-        paymentAccepted: 'Credit Card, Apple Pay, Google Pay, Bit, Gift Voucher',
+        paymentAccepted: 'Credit Card, Apple Pay, Google Pay, Bit, Gift Card',
         knowsLanguage: languageTags,
         areaServed: [
           { '@type': 'City', name: 'Tel Aviv-Yafo' },

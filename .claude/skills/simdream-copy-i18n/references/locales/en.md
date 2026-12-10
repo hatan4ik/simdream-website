@@ -3,7 +3,7 @@
 Distilled from `blader/humanizer` and `gencharitaci/humanize-skills` (`en.md`) for SimDream.
 
 ## 1. Voice & Register
-- **Consumer / Gift (`/`, `/experiences`, `/vouchers`, `/subscriptions`):** Direct, vivid, grounded English — concrete 737 MAX cockpit reality over vague superlatives. Short active verbs ("Take the left seat", "Fly Ben Gurion to Kai Tak with an active airline captain beside you").
+- **Consumer / Gift (`/`, `/experiences`, `/gifts`, `/subscriptions`):** Direct, vivid, grounded English — concrete 737 MAX cockpit reality over vague superlatives. Short active verbs ("Take the left seat", "Fly Ben Gurion to Kai Tak with an active airline captain beside you").
 - **Fear of Flying (`/fear-of-flying`):** Calm, plain-spoken, reassuring. Explain what happens in the flight deck without clinical or therapeutic promises.
 - **PRO / Booking / Legal (`/pro`, `/book`, `/rules`, errors):** Crisp ICAO/Boeing operational tone — zero exclamation marks, zero hype, one clear action per sentence.
 
@@ -14,5 +14,5 @@ Distilled from `blader/humanizer` and `gencharitaci/humanize-skills` (`en.md`) f
 
 ## 3. SimDream English Precision
 - Use `Captain's seat` (left seat), `airline captain` / `First Officer` (right seat), `cockpit jumpseat` (2 free observer seats on 45m–120m).
-- Distinguish **PromoCode / Voucher** (discount code, no stacking) vs **Gift Card** (stored NIS balance).
+- Follow SimDream's canonical gift taxonomy: Hub **Gifts & Gift Cards** (`/gifts`), CTA **Gift a Flight**, Product 1 **Flight Gift Certificate**, Product 2 **Digital Gift Card** (stored NIS balance), and Checkout **Gift Code or Promo Code** (keeping **Promo Code / Crew Club Loyalty Voucher** discount codes distinct from **Digital Gift Card** cash tender and `/rules` legal definitions).
 - Always render ILS cleanly as `₪690` (or `ILS` in technical notes), never `$` unless quoting the explicit USD catalog column.

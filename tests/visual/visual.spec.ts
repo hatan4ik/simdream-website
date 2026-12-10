@@ -13,7 +13,7 @@ const PAGES = [
   { route: '/about', name: 'about' },
   { route: '/pro', name: 'pro' },
   { route: '/book', name: 'book' },
-  { route: '/vouchers', name: 'vouchers' },
+  { route: '/gifts', name: 'gifts' },
 ] as const;
 const THEMES: readonly UiTheme[] = ['cockpit', 'brand'];
 const LANGUAGES: readonly Language[] = ['en', 'he'];

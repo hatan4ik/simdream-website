@@ -58,8 +58,8 @@ flowchart TD
 
     subgraph RoutingLayer["Edge Routing and Next.js 16 App Router"]
         EdgeProxy["Edge Security & Locale Proxy (proxy.ts)<br/>Strict CSP Nonce • /api Exclusions & 404 JSON on /lang/api/* (+ /api/[...slug] 404 JSON) • Locale Rewrites • Preview Headers"]
-        CanonicalRedirects["Configured 301 Permanent Redirects (8)<br/>/simulator and /training -> /pro • /aerophobia -> /fear-of-flying<br/>/book-online -> /book • /לקנות-כמתנה -> /vouchers<br/>/cooperation -> /workshops • /pricing-plans/list -> /subscriptions • /blog/:slug -> /post/:slug"]
-        PublicPages["Public Pages (21 Routes)<br/>/ (Home Route Gate with 6 Intent Funnels) • /about • /pro • /experiences • /book • /book/success<br/>/offers • /crew-club • /subscriptions • /subscriptions/thank-you • /workshops • /simulator (redirect)<br/>/vouchers • /ground-school • /contact • /rules • /privacy-policy<br/>/refund • /fear-of-flying • /blog • /post/(segments)"]
+        CanonicalRedirects["Configured 301 Permanent Redirects (10)<br/>/simulator and /training -> /pro • /aerophobia -> /fear-of-flying<br/>/book-online -> /book • /vouchers, /:lang/vouchers and /לקנות-כמתנה -> /gifts<br/>/cooperation -> /workshops • /pricing-plans/list -> /subscriptions • /blog/:slug -> /post/:slug"]
+        PublicPages["Public Pages (21 Routes)<br/>/ (Home Route Gate with 6 Intent Funnels) • /about • /pro • /experiences • /book • /book/success<br/>/offers • /crew-club • /subscriptions • /subscriptions/thank-you • /workshops • /simulator (redirect)<br/>/gifts • /ground-school • /contact • /rules • /privacy-policy<br/>/refund • /fear-of-flying • /blog • /post/(segments)"]
         MemberPages["Member Area (3 Routes)<br/>/dashboard • /login • /wix/members/callback"]
     end
 

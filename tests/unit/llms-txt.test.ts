@@ -140,7 +140,7 @@ describe('public/llms.txt is generated from the registries', () => {
     for (const post of getAllBlogPosts()) {
       expect(generated).toContain(`- [${post.title}](${siteUrl(base, blogPostPath(post.slug))}) — published ${post.datePublished}`);
     }
-    for (const missing of ['/fear-of-flying', '/blog', '/subscriptions', '/vouchers', '/about', '/crew-club']) {
+    for (const missing of ['/fear-of-flying', '/blog', '/subscriptions', '/gifts', '/about', '/crew-club']) {
       expect(generated).toContain(`${base}${missing})`);
     }
     for (const utility of ['/login', '/dashboard', '/admin', '/book/success', '/subscriptions/thank-you', '/simulator']) {

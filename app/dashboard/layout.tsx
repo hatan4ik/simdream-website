@@ -76,7 +76,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </Link>
 
             <Link
-              href={localHref('/vouchers')}
+              href={localHref('/gifts')}
               className="flex items-center gap-2 px-3 py-2 lg:py-2.5 rounded-full lg:rounded-lg bg-slate-950/60 lg:bg-transparent border border-slate-800 lg:border-0 text-slate-300 hover:text-white hover:bg-slate-800 transition-colors min-h-[40px] lg:min-h-0"
             >
               <Gift className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />

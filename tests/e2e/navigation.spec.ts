@@ -7,7 +7,7 @@ const PRIMARY_NAV = [
   { link: 'Flight Experiences', path: '/experiences', heading: 'Popular Simulator Packages' },
   { link: 'Professional Training', path: '/pro', heading: /^Professional Training — Airline Assessment/ },
   { link: 'Corporate CRM (B2B)', path: '/workshops', heading: 'Crew Resource Management in the Cockpit' },
-  { link: 'Gift Vouchers', path: '/vouchers', heading: 'Give the Ultimate Flight Experience' },
+  { link: 'Gifts & Gift Cards', path: '/gifts', heading: 'Give the Ultimate Flight Experience' },
   { link: 'Location & Contact', path: '/contact', heading: 'Visit Us in Tel Aviv' },
 ] as const;
 
@@ -22,7 +22,10 @@ const LEGACY_ALIASES = [
   { alias: '/training', destination: '/pro' },
   { alias: '/aerophobia', destination: '/fear-of-flying' },
   { alias: '/book-online', destination: '/book' },
-  { alias: '/לקנות-כמתנה', destination: '/vouchers' },
+  { alias: '/לקנות-כמתנה', destination: '/gifts' },
+  { alias: '/vouchers', destination: '/gifts' },
+  { alias: '/en/vouchers', destination: '/en/gifts' },
+  { alias: '/ru/vouchers', destination: '/ru/gifts' },
   { alias: '/cooperation', destination: '/workshops' },
   { alias: '/pricing-plans/list', destination: '/subscriptions' },
 ] as const;

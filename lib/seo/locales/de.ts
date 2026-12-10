@@ -16,7 +16,8 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Erlebnis Tel Aviv',
-      'Flugsimulator Gutschein Israel',
+      'Flugsimulator Geschenk Israel',
+      'Flugsimulator Geschenkkarte Tel Aviv',
       'Boeing 737 Cockpit Tel Aviv',
     ],
   },
@@ -51,9 +52,9 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'Angebote & Vorteile | Geburtstagsrabatt, Tages-Special & Gutscheine | Sim Dream',
+    title: 'Angebote & Vorteile | Geburtstagsrabatt, Tages-Special & Geschenkkarten | Sim Dream',
     description:
-      `Klare Konditionen bei Sim Dream Tel Aviv: bis zu ${F.birthdayMaxPercent} % Geburtstagsrabatt, das ${F.promo45Min}-Minuten-Tages-Special für ${F.promo45Price}, Flug-Track-Vorteile und digitale Geschenkgutscheine.`,
+      `Klare Konditionen bei Sim Dream Tel Aviv: bis zu ${F.birthdayMaxPercent} % Geburtstagsrabatt, das ${F.promo45Min}-Minuten-Tages-Special für ${F.promo45Price}, Flug-Track-Vorteile sowie Flug-Zertifikate und digitale Geschenkkarten.`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Geburtstagsrabatt Flugsimulator Tel Aviv',
@@ -132,12 +133,13 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Flugsimulator-Gutscheine & digitale Geschenkkarten | Sim Dream Tel Aviv',
+    title: 'Fluggeschenke & digitale Geschenkkarten Boeing 737 MAX | Sim Dream Tel Aviv',
     description:
-      `Verschenken Sie einen Flug im Boeing 737 MAX Simulator in Tel Aviv: Fluggutscheine (${F.discovery30Price}–${F.pro120Price}) oder flexible Geschenkkarten (${F.giftCardMin}–${F.giftCardMax}), sofort per E-Mail. 12 Monate gültig, freie Terminwahl.`,
+      `Verschenken Sie einen Flug im Boeing 737 MAX Simulator in Tel Aviv: Flug-Geschenkzertifikate (${F.discovery30Price}–${F.pro120Price}) oder flexible digitale Geschenkkarten (${F.giftCardMin}–${F.giftCardMax}), sofort per E-Mail. 12 Monate gültig, freie Terminwahl.`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
-      'Geschenkgutschein Flugsimulator Israel',
+      'Flugsimulator Geschenkkarte Israel',
+      'Flug Geschenkzertifikat Tel Aviv',
       'Geschenkidee Tel Aviv',
     ],
   },

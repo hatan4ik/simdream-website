@@ -200,7 +200,7 @@ async function probeFocusIndicator(page: Page): Promise<{ label: string; indicat
 
 test.describe('visible focus', () => {
   const THEMES: readonly UiTheme[] = ['cockpit', 'brand', 'studio'];
-  const ROUTES = ['/', '/book', '/vouchers', '/contact', '/workshops', '/login'];
+  const ROUTES = ['/', '/book', '/gifts', '/contact', '/workshops', '/login'];
   const TAB_STOPS = 60;
 
   for (const theme of THEMES) {
@@ -264,7 +264,7 @@ test.describe('visible focus', () => {
 });
 
 test.describe('no keyboard traps', () => {
-  for (const route of ['/', '/book', '/contact', '/vouchers']) {
+  for (const route of ['/', '/book', '/contact', '/gifts']) {
     test(`lets Tab travel through and out of ${route}`, async ({ page }) => {
       await gotoSettled(page, route);
       const tabbable = await page.evaluate(

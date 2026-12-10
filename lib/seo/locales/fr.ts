@@ -51,9 +51,9 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'Offres et avantages | Réduction anniversaire, vol de journée et bons cadeaux | Sim Dream',
+    title: 'Offres et avantages | Réduction anniversaire, vol de journée et cartes cadeaux | Sim Dream',
     description:
-      `Les offres Sim Dream Tel-Aviv en toute clarté : jusqu’à ${F.birthdayMaxPercent} % de réduction pendant votre mois d’anniversaire, vol de journée ${F.promo45Min} min à ${F.promo45Price}, parcours de vol et bons cadeaux.`,
+      `Les offres Sim Dream Tel-Aviv en toute clarté : jusqu’à ${F.birthdayMaxPercent} % de réduction pendant votre mois d’anniversaire, vol de journée ${F.promo45Min} min à ${F.promo45Price}, parcours de vol, certificats et cartes cadeaux.`,
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'réduction anniversaire simulateur de vol',
@@ -132,13 +132,14 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Bons cadeaux et cartes cadeaux simulateur Boeing 737 MAX | Sim Dream',
+    title: 'Cadeaux et cartes cadeaux simulateur Boeing 737 MAX | Sim Dream Tel-Aviv',
     description:
-      `Offrez un vol en simulateur Boeing 737 MAX à Tel-Aviv : bons de vol (${F.discovery30Price}–${F.pro120Price}) ou cartes cadeaux numériques (${F.giftCardMin}–${F.giftCardMax}), envoyés immédiatement par e-mail. Valables 12 mois, date libre.`,
+      `Offrez un vol en simulateur Boeing 737 MAX à Tel-Aviv : certificats cadeaux de vol (${F.discovery30Price}–${F.pro120Price}) ou cartes cadeaux numériques (${F.giftCardMin}–${F.giftCardMax}), envoyés immédiatement par e-mail. Valables 12 mois, date libre.`,
     keywords: [
       ...COMMON_FR_KEYWORDS,
-      'bon cadeau simulateur de vol Israël',
+      'certificat cadeau simulateur de vol Israël',
       'carte cadeau avion Tel-Aviv',
+      'cadeau vol Boeing 737 Tel-Aviv',
     ],
   },
   contact: {

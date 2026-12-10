@@ -44,10 +44,14 @@
   - 5 × 60m: **₪4,165** (save ₪585 / 12%)
 - **Validity phrasing:** 12-month commercial validity is disclosed **only** in the billing FAQ — never lead marketing headlines or bullet lists with expiry pressure.
 
-### Gift Vouchers, Gift Cards, Offers & Loyalty
-- **Named Gift Vouchers:** ₪450 (30m), ₪690 (60m, default), ₪850 (90m), ₪1,590 (PRO 120m).
-- **Digital Gift Cards:** ₪50, ₪100, ₪200, ₪300, ₪500, ₪700, ₪1,000 (stored NIS tender).
-- **Internal Platform Debranding & Terminology:** Never expose the internal `"Wix"` platform brand in customer-facing copy across any of the 7 locales (the sole exception is mandatory third-party hosting/sub-processor disclosure of `Wix.com` in `/privacy-policy`). Internally: **Voucher / PromoCode** = Coupon (discount code; enforces No Double Discounts), and **Gift Card** = stored NIS cash tender.
+### Gifts, Gift Cards, Offers & Loyalty (`/gifts`)
+- **Canonical Gift Taxonomy (7 Locales):**
+  - **Hub / Nav:** **Gifts & Gift Cards** (`/gifts`; permanent `301` redirects from `/vouchers`, `/:lang/vouchers`, `/לקנות-כמתנה`)
+  - **CTA:** **Gift a Flight**
+  - **Product 1 — Flight Gift Certificate:** ₪450 (30m), ₪690 (60m, default), ₪850 (90m), ₪1,590 (PRO 120m).
+  - **Product 2 — Digital Gift Card:** ₪50, ₪100, ₪200, ₪300, ₪500, ₪700, ₪1,000 (stored NIS tender).
+  - **Checkout Input (`/book`):** **Gift Code or Promo Code** (keeps Crew Club loyalty vouchers and `/rules` legal definitions distinct).
+- **Internal Platform Debranding & Terminology:** Never expose the internal `"Wix"` platform brand in customer-facing copy across any of the 7 locales (the sole exception is mandatory third-party hosting/sub-processor disclosure of `Wix.com` in `/privacy-policy`). Internally: **Promo Code / Loyalty Voucher** = Coupon (discount code; enforces No Double Discounts), and **Digital Gift Card** = stored NIS cash tender.
 - **No Double Discounts (`/rules` 8.1):** Only one offer applies per booking (Birthday OR PromoCode OR 45m Promo OR Flight Track OR Loyalty Redemption).
 - **Birthday Discount:** 10% on 60m, 15% on 90m/120m, 0% on bare 30m/45m; recreational only; birthday in the **flight date's** calendar month or up to 14 days before the flight date (pilot age 10–110).
 - **SimDream Crew Club (Live — Option 1 Flight Points Economy, `docs/LOYALTY_PROGRAM_SPEC.md`, Rev 10):** **`1 ₪ spent = 1 Flight Point`** on eligible full-price single flights and flat `1×` on full-price Flight Tracks; points **never expire**. Direct `/book` checkout offset at **`10 pts = ₪1`** (min `250 pts = ₪25`, max `Math.min(30% peak / 50% off-peak, ₪300)` / `3,000 pts`); 4 spend-matched 24-month Crew Ranks (`Cadet 0 / 1.0×`, `First Officer 1,500 pts / 1.25×`, `Captain 3,500 pts / 1.5×`, `Fleet Captain 6,000 pts / 1.5×` + priority perks; 90-day `2×` Currency Bonus on eligible full-price single flights); tiered Flight (`600→₪50`, `1,000→₪100`, `1,400→₪150`, `1,800→₪200`) and Flight Track (`1,500→₪200`, `2,700→₪400`, `4,200→₪650`, `5,200→₪800`) Vouchers, unlimited `2,200 pts → ₪200` Friend Gift Card (no 30-day cap), Cockpit Perks (`450 / 900 / 1,100 pts`), and Wingman Referral (`₪50` friend coupon + Wix Contacts `"Wingman Referred"` upsert + 24h post-flight `₪100` Gift Card).
@@ -84,7 +88,7 @@ NEVER write, imply, or translate any of the following:
 
 | Persona | Routes | Tone & Style | Never Do |
 | :--- | :--- | :--- | :--- |
-| **1. Consumer & Gift Buyers** | `/`, `/experiences`, `/vouchers`, `/about`, `/subscriptions` | Warm, vivid, grounded spoken register. Concrete 737 MAX sensory detail (70 tons, motorized throttles, captain beside you, 2 free jumpseats). | Never sound poetic/cheesy; never inject PRO jargon (`SOP`, `QRH`, `V1`, `Raw Data`, `ATPL`, airline interviews) on `/subscriptions`. |
+| **1. Consumer & Gift Buyers** | `/`, `/experiences`, `/gifts`, `/about`, `/subscriptions` | Warm, vivid, grounded spoken register. Concrete 737 MAX sensory detail (70 tons, motorized throttles, captain beside you, 2 free jumpseats). | Never sound poetic/cheesy; never inject PRO jargon (`SOP`, `QRH`, `V1`, `Raw Data`, `ATPL`, airline interviews) on `/subscriptions`. |
 | **2. Anxious Flyers** | `/fear-of-flying` | Calm, unhurried, reassuring, plain-spoken demystification of how the aircraft, sounds, and redundancy work. | Never use clinical/medical cure language; never push extreme-weather or engine-failure adrenaline copy. |
 | **3. Pilots, Cadets & Operational / Legal** | `/pro`, `/ground-school`, `/book`, `/rules`, `/privacy-policy`, UI errors | Crisp operational precision (ASD-STE100 style): active voice, one instruction per sentence, exact ICAO terms, zero tourist hype. | Never link PRO pilots to consumer `/subscriptions`; never renumber legal clauses `1–15`; never bury prerequisites. |
 | **4. Value Seekers & Returning Flyers** | `/offers`, `/dashboard`, Loyalty / Referral copy | Transparent, plain-spoken math (`1 ₪ → 1 Flight Point`, `10 pts = ₪1`, `One offer per booking`, `Never expires`). | Never hardcode registry numbers in copy files that expect placeholders; never use trick phrasing or fake urgency. |

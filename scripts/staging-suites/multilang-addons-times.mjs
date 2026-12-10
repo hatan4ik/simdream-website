@@ -333,8 +333,8 @@ async function main() {
     await submitAndWait(page);
   });
 
-  // Vouchers across remaining languages (DE, FR, RU, AR)
-  for (const vLang of ['/de/vouchers', '/fr/vouchers', '/ru/vouchers', '/ar/vouchers']) {
+  // Gifts across remaining languages (DE, FR, RU, AR)
+  for (const vLang of ['/de/gifts', '/fr/gifts', '/ru/gifts', '/ar/gifts']) {
     await runCase(browser, `V. Voucher checkout (${vLang})`, async (page) => {
       await page.goto(`${BASE_URL}${vLang}`, { waitUntil: 'domcontentloaded' });
       const inputs = page.locator('form input:visible');

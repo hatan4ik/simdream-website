@@ -10,11 +10,11 @@ export const SCAN_THEMES: readonly UiTheme[] = ['cockpit', 'brand', 'studio'];
 export const PUBLIC_SCAN_LANGUAGES: ReadonlyArray<{ language: Language; routes: readonly string[] }> = [
   { language: 'en', routes: PUBLIC_ROUTES },
   { language: 'he', routes: PUBLIC_ROUTES },
-  { language: 'ar', routes: ['/', '/book', '/vouchers'] },
+  { language: 'ar', routes: ['/', '/book', '/gifts'] },
 ];
-export const MOBILE_SCAN_ROUTES = ['/', '/book', '/vouchers'] as const;
+export const MOBILE_SCAN_ROUTES = ['/', '/book', '/gifts'] as const;
 export const BOOKING_SCAN_STATES = ['add-on step', 'manifest with errors', 'zero-slot state', 'wizard manifest step'] as const;
-/** /vouchers states a plain page scan never reaches: the certificate flow is the default, so the Gift Card flow is scanned here. */
+/** /gifts states a plain page scan never reaches: the certificate flow is the default, so the Gift Card flow is scanned here. */
 export const VOUCHER_SCAN_STATES = ['gift card flow'] as const;
 /** Pages outside PUBLIC_ROUTES that customers still land on: post-checkout, member and error pages. */
 export const SECONDARY_SCAN_STATES = [

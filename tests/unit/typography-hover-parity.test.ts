@@ -17,7 +17,7 @@ const TAILWIND_CONFIG = readRepoFile('tailwind.config.ts');
 const NAVBAR_TSX = readRepoFile('components/layout/Navbar.tsx');
 const FOOTER_TSX = readRepoFile('components/layout/Footer.tsx');
 const MOBILE_NAV_TSX = readRepoFile('components/layout/navbar/MobileNavigation.tsx');
-const VOUCHERS_PAGE_TSX = readRepoFile('app/(public)/vouchers/page.tsx');
+const VOUCHERS_PAGE_TSX = readRepoFile('app/(public)/gifts/page.tsx');
 
 describe('typography, text-scale, and font-stack contracts', () => {
   it('opts into OS text-scale in app/layout.tsx without overriding root font-size', () => {

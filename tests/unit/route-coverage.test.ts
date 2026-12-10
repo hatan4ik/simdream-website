@@ -87,7 +87,7 @@ const sitemapPaths = sitemapEntries.map((entry) => {
 describe('public route coverage: sitemap vs app/(public)', () => {
   it('reads every public page (sanity)', () => {
     expect(publicPages.map((p) => p.route)).toEqual(
-      expect.arrayContaining(['/', '/book', '/blog', '/post/[...segments]', '/fear-of-flying', '/subscriptions', '/vouchers', '/crew-club'])
+      expect.arrayContaining(['/', '/book', '/blog', '/post/[...segments]', '/fear-of-flying', '/subscriptions', '/gifts', '/crew-club'])
     );
     expect(PUBLIC_SITE_ROUTES).toHaveLength(16);
     expect(posts).toHaveLength(39);

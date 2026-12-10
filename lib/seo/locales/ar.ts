@@ -16,7 +16,8 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'تجربة طيران في تل أبيب',
-      'قسيمة هدية محاكي طيران',
+      'بطاقة هدية محاكي طيران',
+      'هدية محاكي طيران تل أبيب',
       'قمرة قيادة Boeing 737 تل أبيب',
     ],
   },
@@ -51,9 +52,9 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'العروض والمزايا | خصم عيد الميلاد والرحلة النهارية وقسائم الهدايا | Sim Dream',
+    title: 'العروض والمزايا | خصم عيد الميلاد والرحلة النهارية وبطاقات الهدايا | Sim Dream',
     description:
-      `عروض Sim Dream تل أبيب بوضوح: خصم حتى ${F.birthdayMaxPercent}% في شهر عيد ميلادك، رحلة نهارية ${F.promo45Min} دقيقة بسعر ${F.promo45Price}، توفير مسارات الطيران وقسائم الهدايا الرقمية.`,
+      `عروض Sim Dream تل أبيب بوضوح: خصم حتى ${F.birthdayMaxPercent}% في شهر عيد ميلادك، رحلة نهارية ${F.promo45Min} دقيقة بسعر ${F.promo45Price}، توفير مسارات الطيران وشهادات وبطاقات الهدايا الرقمية.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'خصم عيد الميلاد محاكي طيران',
@@ -132,13 +133,14 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'قسائم هدايا وبطاقات هدايا رقمية لمحاكي Boeing 737 MAX | Sim Dream',
+    title: 'هدايا الطيران وبطاقات الهدايا الرقمية لمحاكي Boeing 737 MAX | Sim Dream',
     description:
-      `أهدِ رحلة في محاكي Boeing 737 MAX في تل أبيب: قسائم رحلة (${F.discovery30Price}–${F.pro120Price}) أو بطاقات هدايا رقمية (${F.giftCardMin}–${F.giftCardMax}) تصل فوراً بالبريد الإلكتروني. صالحة 12 شهراً والمستلم يختار الموعد.`,
+      `أهدِ رحلة في محاكي Boeing 737 MAX في تل أبيب: شهادات هدايا للرحلات (${F.discovery30Price}–${F.pro120Price}) أو بطاقات هدايا رقمية مرنة (${F.giftCardMin}–${F.giftCardMax}) تصل فوراً بالبريد الإلكتروني. صالحة 12 شهراً والمستلم يختار الموعد.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
-      'قسيمة هدية محاكي طيران تل أبيب',
+      'شهادة هدية محاكي طيران تل أبيب',
       'بطاقة هدية تجربة طيران',
+      'هدايا طيران تل أبيب',
     ],
   },
   contact: {

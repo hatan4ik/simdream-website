@@ -18,7 +18,8 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
       ...COMMON_EN_KEYWORDS,
       'things to do in Tel Aviv',
       'Boeing 737 cockpit experience',
-      'flight simulator gift voucher Israel',
+      'flight simulator gift card Israel',
+      'flight gift certificate Tel Aviv',
       'family experience Tel Aviv',
     ],
   },
@@ -58,10 +59,10 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'Offers & Benefits | Birthday Discount, Daytime Special & Gift Vouchers | Sim Dream',
+    title: 'Offers & Benefits | Birthday Discount, Daytime Special & Gift Cards | Sim Dream',
     description:
       `Sim Dream Tel Aviv offers in plain words: up to ${F.birthdayMaxPercent}% off a Boeing 737 MAX flight in your birthday month, ` +
-      `the ${F.promo45Min}-minute Daytime Special (${F.promo45Price}), Flight Track savings, and digital gift vouchers.`,
+      `the ${F.promo45Min}-minute Daytime Special (${F.promo45Price}), Flight Track savings, and flight gift certificates & digital gift cards.`,
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'flight simulator offers Israel',
@@ -148,13 +149,14 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Flight Simulator Gift Vouchers & Digital Gift Cards | Sim Dream Tel Aviv',
+    title: 'Flight Gift Certificates & Digital Gift Cards | Sim Dream Tel Aviv',
     description:
-      `Gift a real Boeing 737 MAX simulator flight in Tel Aviv. Flight vouchers (${F.discovery30Price}–${F.pro120Price}) or flexible digital gift cards (${F.giftCardMin}–${F.giftCardMax}), sent instantly by email. Valid 12 months; recipient picks the date.`,
+      `Gift a real Boeing 737 MAX simulator flight in Tel Aviv. Flight gift certificates (${F.discovery30Price}–${F.pro120Price}) or flexible digital gift cards (${F.giftCardMin}–${F.giftCardMax}), sent instantly by email. Valid 12 months; recipient picks the date.`,
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'flight simulator gift card Israel',
-      'aviation gift voucher Tel Aviv',
+      'flight gift certificate Tel Aviv',
+      'aviation gifts Tel Aviv',
       'birthday gift experience Israel',
     ],
   },

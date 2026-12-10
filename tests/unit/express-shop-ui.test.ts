@@ -40,7 +40,7 @@ describe('Express Shop 7-locale copy & Spanish /es/book localization', () => {
     expect(esBooking.wixCheckoutNotice).toContain('invitado');
     expect(esBooking.wixCouponCodeType).toBe('Código promocional');
     expect(esBooking.wixGiftCardCodeType).toBe('Tarjeta regalo');
-    expect(esBooking.removeVoucher).toBe('Quitar vale');
+    expect(esBooking.removeVoucher).toBe('Quitar código');
     expect(esBooking.discountApplied).toBe('descuento aplicado');
     expect(esBooking.resetVoucher).toBe('Restablecer');
     expect(esBooking.guestCheckoutNotice).toContain('invitado');

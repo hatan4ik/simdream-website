@@ -73,7 +73,7 @@ test.describe('Offers & Benefits page', () => {
     await expect(page.locator('[data-offer-card="pro-tracks"]')).toContainText(`${pro.minPercent}% to ${pro.maxPercent}%`);
     await expect(page.locator('[data-offer-card="pro-tracks"] a')).toHaveAttribute('href', '/pro#pro-tracks');
     await expect(page.locator('[data-offer-card="vouchers"]')).toContainText(`${ils(gifts.minIls)} to ${ils(gifts.maxIls)}`);
-    await expect(page.locator('[data-offer-card="vouchers"] a')).toHaveAttribute('href', '/vouchers');
+    await expect(page.locator('[data-offer-card="vouchers"] a')).toHaveAttribute('href', '/gifts');
   });
 
   test.describe('birthday calculator', () => {

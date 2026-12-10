@@ -87,8 +87,18 @@ const nextConfig = {
       {
         // Next matches URL-encoded request paths in redirects().
         source: '/%D7%9C%D7%A7%D7%A0%D7%95%D7%AA-%D7%9B%D7%9E%D7%AA%D7%A0%D7%94',
-        destination: '/vouchers',
+        destination: '/gifts',
         permanent: true,
+      },
+      {
+        source: '/vouchers',
+        destination: '/gifts',
+        statusCode: 301,
+      },
+      {
+        source: '/:lang(en|ru|fr|ar|es|de)/vouchers',
+        destination: '/:lang/gifts',
+        statusCode: 301,
       },
       {
         source: '/cooperation',

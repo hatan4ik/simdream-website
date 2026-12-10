@@ -473,14 +473,14 @@ async function main() {
     }
   );
 
-  // 16. Gift Vouchers /en/vouchers & /vouchers
+  // 16. Gifts & Gift Cards /en/gifts & /gifts
   await runCase(
     browser,
-    '16a. /en/vouchers Gift Card checkout',
+    '16a. /en/gifts Gift Card checkout',
     { type: 'checkout' },
     {
       fn: async (page) => {
-        await page.goto(`${BASE_URL}/en/vouchers`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${BASE_URL}/en/gifts`, { waitUntil: 'domcontentloaded' });
         await page.getByPlaceholder('e.g. Aviad Stern').fill('Recipient Nat');
         await page.getByPlaceholder('aviad@example.com').fill('recipient-v1296@example.com');
         await page.getByPlaceholder('e.g. Danielle Cohen').fill('Nat Nat');
@@ -493,11 +493,11 @@ async function main() {
 
   await runCase(
     browser,
-    '16b. /vouchers (Hebrew) Gift Card checkout',
+    '16b. /gifts (Hebrew) Gift Card checkout',
     { type: 'checkout' },
     {
       fn: async (page) => {
-        await page.goto(`${BASE_URL}/vouchers`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${BASE_URL}/gifts`, { waitUntil: 'domcontentloaded' });
         const inputs = page.locator('form input:visible');
         await inputs.nth(0).fill('יעד נסיון');
         await inputs.nth(1).fill('recipient-he-v1296@example.com');

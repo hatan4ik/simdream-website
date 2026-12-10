@@ -53,7 +53,7 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   offers: {
     title: 'Скидки и спецпредложения | День рождения, дневной полёт и сертификаты | Sim Dream',
     description:
-      `Прозрачные условия Sim Dream Тель-Авив: скидка до ${F.birthdayMaxPercent}% в месяц дня рождения, дневной полёт ${F.promo45Min} мин за ${F.promo45Price}, экономия на сериях полётов и подарочные сертификаты.`,
+      `Прозрачные условия Sim Dream Тель-Авив: скидка до ${F.birthdayMaxPercent}% в месяц дня рождения, дневной полёт ${F.promo45Min} мин за ${F.promo45Price}, экономия на сериях полётов, подарочные сертификаты и карты.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'скидка на день рождения авиасимулятор',
@@ -134,10 +134,11 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
   vouchers: {
     title: 'Подарочные сертификаты и карты на полёт Boeing 737 MAX | Sim Dream',
     description:
-      `Подарите полёт в симуляторе Boeing 737 MAX в Тель-Авиве: сертификаты на полёт (${F.discovery30Price}–${F.pro120Price}) или подарочные карты (${F.giftCardMin}–${F.giftCardMax}). Мгновенная доставка на email, срок 12 месяцев, дату выбирает получатель.`,
+      `Подарите полёт в симуляторе Boeing 737 MAX в Тель-Авиве: подарочные сертификаты на полёт (${F.discovery30Price}–${F.pro120Price}) или цифровые подарочные карты (${F.giftCardMin}–${F.giftCardMax}). Мгновенная доставка на email, срок 12 месяцев, дату выбирает получатель.`,
     keywords: [
       ...COMMON_RU_KEYWORDS,
       'подарочный сертификат авиасимулятор Израиль',
+      'подарочная карта авиасимулятор Тель-Авив',
       'оригинальный подарок Тель-Авив',
     ],
   },

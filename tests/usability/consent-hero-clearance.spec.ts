@@ -83,10 +83,10 @@ async function openFirstVisit(page: Page, baseURL: string | undefined, language:
   await afterNextPaint(page);
 }
 
-function expectActionsClear(clearance: Clearance, label: string, required: readonly string[] = ['/book', '/about', '/vouchers']): void {
+function expectActionsClear(clearance: Clearance, label: string, required: readonly string[] = ['/book', '/about', '/gifts']): void {
   expect(clearance.panel, `${label}: the notice is showing`).not.toBeNull();
   expect(clearance.scrollY, `${label}: the page is at the top`).toBe(0);
-  expect(clearance.actions.map((action) => action.href), label).toEqual(['/book', '/about', '/vouchers']);
+  expect(clearance.actions.map((action) => action.href), label).toEqual(['/book', '/about', '/gifts']);
   for (const action of clearance.actions.filter((candidate) => required.includes(String(candidate.href)))) {
     const where = `${label} ${action.href} (${Math.round(action.top)} to ${Math.round(action.bottom)}, notice from ${Math.round(clearance.panel?.top ?? 0)})`;
     expect(action.covered, `${where}: under the notice`).toBe(false);

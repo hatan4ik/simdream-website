@@ -51,15 +51,15 @@ export const OFFERS_COPY_FR: OffersCopy = {
   proTracksTitle: 'Parcours professionnels',
   proTracksBody: 'Les parcours multi-séances de préparation aux sélections en compagnie aérienne permettent d’économiser de {min} % à {max} % par rapport aux séances à l’unité.',
   proTracksCta: 'Voir les parcours professionnels',
-  vouchersTitle: 'Bons et cartes cadeaux',
+  vouchersTitle: 'Cadeaux et cartes cadeaux',
   vouchersBody:
-    'Offrez un bon de vol ou une carte cadeau de {min} à {max}, livrés immédiatement par voie numérique. Le bénéficiaire choisit sa date, aucune expérience de vol n’est requise.',
+    'Offrez un certificat cadeau de vol ou une carte cadeau numérique de {min} à {max}, livrés immédiatement par email. Le bénéficiaire choisit sa date, aucune expérience de vol n’est requise.',
   vouchersCta: 'Voir les idées cadeaux',
 
   termsTitle: 'Conditions',
   terms: [
-    'Une offre à la fois : les offres et codes promo ne se cumulent pas. La remise anniversaire n’est pas cumulable avec un coupon de réduction et ne s’applique ni aux vols découverte, ni au vol promotionnel de jour, ni aux vols payés via un parcours, ni à l’achat d’un bon cadeau.',
-    'Les bons et cartes cadeaux représentent un crédit prépayé — un moyen de paiement, et non une remise promotionnelle. La remise anniversaire est déduite en premier, puis votre crédit cadeau couvre le solde.',
+    'Une offre à la fois : les offres et codes promo ne se cumulent pas. La remise anniversaire n’est pas cumulable avec un coupon de réduction et ne s’applique ni aux vols découverte, ni au vol promotionnel de jour, ni aux vols payés via un parcours, ni à l’achat d’un cadeau.',
+    'Les certificats cadeaux de vol et cartes cadeaux représentent un crédit prépayé — un moyen de paiement, et non une remise promotionnelle. La remise anniversaire est déduite en premier, puis votre crédit cadeau couvre le solde.',
     'La date de naissance est celle du commandant de bord, la personne qui pilotera. L’accès au simulateur est possible dès {minAge} ans, âge à atteindre au plus tard à la date du vol.',
     'L’offre dépend de la date du vol, pas de la date de réservation. Seuls les vols situés dans votre fenêtre d’anniversaire sont éligibles, quel que soit le moment de la réservation.',
     'La remise s’applique au total de la réservation, vol et options compris. Une offre ne bloque pas de date : réservez tôt pour choisir votre créneau.',

@@ -15,9 +15,9 @@ test.use({ reducedMotion: 'reduce', video: 'off', viewport: { width: 1440, heigh
 test.describe.configure({ timeout: 90_000 });
 
 const GATE = '[data-route-gate]';
-const ROUTES = ['/experiences', '/vouchers', '/subscriptions', '/pro', '/fear-of-flying', '/workshops'];
+const ROUTES = ['/experiences', '/gifts', '/subscriptions', '/pro', '/fear-of-flying', '/workshops'];
 const GROUPS = [
-  { id: 'consumer', routes: ['/experiences', '/vouchers', '/subscriptions'] },
+  { id: 'consumer', routes: ['/experiences', '/gifts', '/subscriptions'] },
   { id: 'specialist', routes: ['/pro', '/fear-of-flying', '/workshops'] },
 ];
 const WIDTHS = [320, 390, 820, 1024, 1440, 1920];

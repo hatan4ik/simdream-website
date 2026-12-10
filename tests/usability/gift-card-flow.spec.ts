@@ -4,9 +4,9 @@ import { expect, preferLanguage, type Language } from '../support/e2e';
 import { test } from './support/fixtures';
 import { expectLanguageRendered, gotoSettled, isolateFromThirdParties } from './support/page';
 
-// /vouchers has two formats. A flight certificate picks a named package value (step 1) and then
+// /gifts has two formats. A flight certificate picks a named package value (step 1) and then
 // personalises the voucher (step 2). A flexible Gift Card has no package value to pick: it goes
-// straight to a quick-select credit balance (step 1) and the "Personalized Gift Card Details" (step 2).
+// straight to a quick-select credit balance (step 1) and the "Personalize Your Gift Card" (step 2).
 // The checkout action is the site's primary pill (components/ui/Button.tsx), never a bespoke button.
 test.use({ reducedMotion: 'reduce', video: 'off' });
 
@@ -18,7 +18,7 @@ const copy = (language: Language) => translations[language].vouchers;
 async function openVouchers(page: Page, baseURL: string | undefined, language: Language) {
   await isolateFromThirdParties(page, baseURL);
   await preferLanguage(page, language);
-  await gotoSettled(page, '/vouchers');
+  await gotoSettled(page, '/gifts');
   await expectLanguageRendered(page, language);
 }
 
@@ -89,7 +89,7 @@ for (const language of LANGUAGES) {
       const details = heading(page, v.cardDetailsTitle);
       await expect(details).toBeVisible();
       await expect(heading(page, v.customizeDesignTitle)).toHaveCount(0);
-      if (language === 'en') await expect(details).toHaveText('Personalized Gift Card Details');
+      if (language === 'en') await expect(details).toHaveText('Personalize Your Gift Card');
       await expect(page.locator('[data-voucher-step-badge]')).toHaveText(['1', '2']);
 
       await expectPrimaryButton(page);

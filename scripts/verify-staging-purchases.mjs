@@ -392,11 +392,11 @@ async function runCouponAndGiftCardSuite() {
     }
   );
 
-  // CG5: /vouchers Bottom Balance & Code Verification Drawer — Verify Gift Card 8AQMJWNT1V5RK98D, Coupon 100-OFF (100% OFF), and Coupon 15-OFF (15% OFF)
+  // CG5: /gifts Bottom Balance & Code Verification Drawer — Verify Gift Card 8AQMJWNT1V5RK98D, Coupon 100-OFF (100% OFF), and Coupon 15-OFF (15% OFF)
   await runCase(
-    'CG5. /vouchers Bottom Verification Drawer: Verify Gift Card (8AQMJWNT1V5RK98D), Coupon (100-OFF = 100% OFF), and Coupon (15-OFF = 15% OFF)',
+    'CG5. /gifts Bottom Verification Drawer: Verify Gift Card (8AQMJWNT1V5RK98D), Coupon (100-OFF = 100% OFF), and Coupon (15-OFF = 15% OFF)',
     async (page) => {
-      await page.goto(`${BASE_URL}/en/vouchers?check=1`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${BASE_URL}/en/gifts?check=1`, { waitUntil: 'domcontentloaded' });
       const drawer = page.locator('[data-voucher-balance-drawer]');
       await drawer.scrollIntoViewIfNeeded();
       await page.waitForTimeout(800);
@@ -416,7 +416,7 @@ async function runCouponAndGiftCardSuite() {
       await c100.waitFor({ state: 'visible', timeout: 25_000 });
       const text100 = await c100.innerText();
       if (!text100.includes('100-OFF') || !text100.includes('100% OFF')) {
-        throw new Error(`Expected 100-OFF to report 100% OFF on /vouchers, got: ${text100}`);
+        throw new Error(`Expected 100-OFF to report 100% OFF on /gifts, got: ${text100}`);
       }
 
       await input.fill(COUPON_SECONDARY);
@@ -425,7 +425,7 @@ async function runCouponAndGiftCardSuite() {
       await c100.waitFor({ state: 'visible', timeout: 25_000 });
       const text15 = await c100.innerText();
       if (!text15.includes('15-OFF') || !text15.includes('15% OFF')) {
-        throw new Error(`Expected 15-OFF to report 15% OFF on /vouchers, got: ${text15}`);
+        throw new Error(`Expected 15-OFF to report 15% OFF on /gifts, got: ${text15}`);
       }
     },
     { expectCheckout: false }

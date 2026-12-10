@@ -2,7 +2,7 @@
 
 Distilled from `skills-il/localization` (`hebrew-ai-text-humanizer` + `bidi.md`) for SimDream's Tel Aviv audience.
 
-> **Scope:** Use on `/`, `/experiences`, `/vouchers`, `/about`, `/offers`, `/fear-of-flying`, `/subscriptions`, and Crew Club emails. For `/pro`, `/book`, `/ground-school`, `/rules`, `/privacy-policy`, and UI error messages, use `references/hebrew-operational-ste.md` instead.
+> **Scope:** Use on `/`, `/experiences`, `/gifts`, `/about`, `/offers`, `/fear-of-flying`, `/subscriptions`, and Crew Club emails. For `/pro`, `/book`, `/ground-school`, `/rules`, `/privacy-policy`, and UI error messages, use `references/hebrew-operational-ste.md` instead.
 
 ---
 

@@ -142,7 +142,7 @@ unverifiable customer flows.
   defaults **Aviad Stern** and **Danielle Cohen**. They are editable before
   checkout and make the boarding-pass concept immediately understandable; they
   must never be presented as real customer data.
-- Gift Cards on `/vouchers` map 1:1 across 7 signature visual designs (`skyline` ₪50 through `pearl` ₪1,000) to native Wix Gift Card product variants (`lib/catalog/gift-card-designs.ts`, `lib/wix/gift-cards.ts`). Redemption at booking checkout uses the Wix Cart V2 `add-gift-card` / `Calculate Cart` path, which returns the authoritative payable total and masks the code.
+- Gift Cards on `/gifts` map 1:1 across 7 signature visual designs (`skyline` ₪50 through `pearl` ₪1,000) to native Wix Gift Card product variants (`lib/catalog/gift-card-designs.ts`, `lib/wix/gift-cards.ts`). Redemption at booking checkout uses the Wix Cart V2 `add-gift-card` / `Calculate Cart` path, which returns the authoritative payable total and masks the code.
 
 ### Search and migration safety
 
@@ -157,7 +157,7 @@ unverifiable customer flows.
 | `/simulator`, `/training` | `/pro` | **Implemented & Active** | Canonical professional-training route. |
 | `/aerophobia` | `/fear-of-flying` | **Implemented & Active** | Dedicated, clinically safe fear-of-flying route. |
 | `/book-online` | `/book` | **Implemented & Active** | Same appointment intent. |
-| `/לקנות-כמתנה` | `/vouchers` | **Implemented & Active** | Same gift-purchase intent. |
+| `/vouchers`, `/:lang/vouchers`, `/לקנות-כמתנה` | `/gifts` | **Implemented & Active** | Canonical gifts route (preserves legacy voucher & Hebrew gift-purchase URLs with 301). |
 | `/cooperation` | `/workshops` | **Implemented & Active** | Same B2B inquiry intent. |
 | `/pricing-plans/list` | `/subscriptions` | **Implemented & Active** | Dedicated subscription destination. |
 | `/blog/:slug` | `/post/:slug` | **Implemented & Active** | Canonical article route (legacy long slugs 301 to short canonical URLs). |
@@ -235,7 +235,7 @@ All Wix backend definitions (**10** Bookings services including `pkg-grand-120`,
 
 1. **Duplicate Services & Orphaned Bookings / Plan Benefits**: Calling `POST /_api/bookings/v2/services` or `POST /pricing-plans/v3/plans` against an already-populated Wix site creates duplicate services and plans with new UUIDs. Existing customer bookings stay bound to the old service IDs, active Pricing Plan benefit links break, and staff calendars split across duplicate services.
 2. **Physical Simulator Capacity Desynchronization**: If a newly created service is not bound to the exact same shared `Boeing 737 Flight Simulator` resource type ID, a 60-minute booking and a 90-minute booking can double-book the physical simulator at the same time.
-3. **Gift Card Variant UUID Churn**: Recreating or overwriting `presetVariants` on the Wix Gift Card product without preserving existing variant UUIDs invalidates `WIX_GIFT_CARD_VARIANT_IDS` in [`lib/wix/catalog.ts`](../lib/wix/catalog.ts), breaking signature card design selection in `/vouchers`.
+3. **Gift Card Variant UUID Churn**: Recreating or overwriting `presetVariants` on the Wix Gift Card product without preserving existing variant UUIDs invalidates `WIX_GIFT_CARD_VARIANT_IDS` in [`lib/wix/catalog.ts`](../lib/wix/catalog.ts), breaking signature card design selection in `/gifts`.
 4. **Cross-Site Contamination**: Running mutations against the live Wix Editor site (`simdream.co.il`) or the retired Headless site (`4c5e1c7a-163c-48ce-8278-cdc42e4deed4`) violates [`AGENTS.md` §6.7](../AGENTS.md).
 
 ### 5-Layer Safety Gate Built into `lib/wix/backend-blueprint.ts` & `scripts/wix-provision.ts`

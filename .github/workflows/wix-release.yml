@@ -176,7 +176,7 @@ jobs:
         run: |
           # A Wix route can briefly return its platform 404 while a release
           # propagates. Wait up to 150 seconds without accepting a bad route.
-          for path in / /book /vouchers; do
+          for path in / /book /gifts; do
             curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error "$SITE_URL$path" > /dev/null
           done
           # A request that carries a cookie takes a different code path (the middleware cookie parser). Without it the

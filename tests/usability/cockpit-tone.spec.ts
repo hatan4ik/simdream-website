@@ -102,7 +102,7 @@ test.describe('Cockpit Night palette tone switcher (Classic, Cobalt Navy, Squadr
   });
 
   for (const tone of ['cobalt', 'squadron'] as const) {
-    for (const route of ['/', '/book', '/pro', '/vouchers', '/about', '/experiences', '/subscriptions', '/contact'] as const) {
+    for (const route of ['/', '/book', '/pro', '/gifts', '/about', '/experiences', '/subscriptions', '/contact'] as const) {
       test(`${route} has zero WCAG 2.x A/AA violations in ${tone} Cockpit tone`, async ({
         page,
         baseURL,

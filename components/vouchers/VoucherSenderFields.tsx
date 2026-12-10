@@ -16,7 +16,7 @@ export interface VoucherSenderFieldsProps {
 const INPUT_CLASS =
   'w-full max-sm:min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500';
 
-/** Buyer (sender) contact inputs collected on `/vouchers` and forwarded to Wix Hosted Checkout. */
+/** Buyer (sender) contact inputs collected on `/gifts` and forwarded to Wix Hosted Checkout. */
 export function VoucherSenderFields({
   senderName,
   onSenderNameChange,

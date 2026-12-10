@@ -39,7 +39,7 @@ export const POPULAR_GIFT_CARD_AMOUNT = 200;
 const INITIAL_GIFT_CARD_DESIGN_ID =
   giftCardDesignForAmount(DEFAULT_GIFT_CARD_AMOUNT)?.id ?? DEFAULT_GIFT_CARD_DESIGN_ID;
 
-/** Client state machine and checkout orchestration for `/vouchers`. */
+/** Client state machine and checkout orchestration for `/gifts`. */
 export function useVoucherCheckout() {
   const { t, isRTL, localizedPackages } = useLanguage();
 
@@ -201,7 +201,7 @@ export function useVoucherCheckout() {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
-        setCheckoutError(data.error || 'Unable to start gift voucher checkout. Please try again.');
+        setCheckoutError(data.error || 'Unable to start gift checkout. Please try again.');
         inFlightRef.current = false;
         setIsSubmitting(false);
         return;
@@ -215,7 +215,7 @@ export function useVoucherCheckout() {
       setCheckoutError(
         offline
           ? t.booking.offlineError
-          : 'Unable to start gift voucher checkout. Please try again.'
+          : 'Unable to start gift checkout. Please try again.'
       );
       inFlightRef.current = false;
       setIsSubmitting(false);
