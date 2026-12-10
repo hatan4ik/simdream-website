@@ -5,3 +5,4 @@
 export { OffersPageContent } from './OffersPageContent';
 export { BirthdayOfferLink } from './BirthdayOfferLink';
 export { CrewClubBanner } from './CrewClubBanner';
+export { SaluteHeroesSection } from './SaluteHeroesSection';

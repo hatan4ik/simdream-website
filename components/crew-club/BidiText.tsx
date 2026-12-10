@@ -1,12 +1,12 @@
 import React from 'react';
 
 /**
- * Isolates mixed-direction aviation designations, shekel figures, multipliers,
+ * Isolates mixed-direction aviation designations, brand marks, shekel figures, multipliers,
  * durations, percentages, and time ranges in `<bdi dir="ltr">` so RTL locales
  * (`he`, `ar`) never invert punctuation or digits (AGENTS.md §5).
  */
 const LTR_TOKEN_PATTERN =
-  /(Boeing\s+737\s+MAX|737\s+MAX|Cold\s*&\s*Dark|X-Wind\/IFR|60m→90m|\d{1,2}:\d{2}[–-]\d{1,2}:\d{2}|₪[\d,]+\s*→\s*₪[\d,]+|₪[\d,]+(?:[–-]₪?[\d,]+)?(?:\s*\/\s*\w+)?|\d+(?:\.\d+)?×|\d+(?:[–-]\d+)?(?:m\+?|h|%)|1:1|\bPRO\b|\b\d[\d,]*(?:\.\d+)?\b)/g;
+  /(Boeing\s+737\s+MAX|737\s+MAX|Cold\s*&\s*Dark|X-Wind\/IFR|Sim\s*Dream|Crew\s+Club|Flight\s+Points|Flight\s+Tracks?|Flight\s+Deck|Wingman|Instagram|Facebook|TikTok|BRAVO15|60m→90m|\d+×\d+|\d{1,2}:\d{2}[–-]\d{1,2}:\d{2}|₪[\d,]+\s*→\s*₪[\d,]+|₪[\d,]+(?:[–-]₪?[\d,]+)?(?:\s*\/\s*\w+)?|[+]?\d+(?:[–-]\d+)?%|\d+(?:\.\d+)?×|[+]?\d[\d,]*(?:\.\d+)?(?:m\+?|h)|\b1:1\b|\bPRO\b|\bpts\b|\b\d[\d,]*(?:\.\d+)?\b)/g;
 
 export function BidiText({ text }: { text: string }) {
   const parts = text.split(LTR_TOKEN_PATTERN);

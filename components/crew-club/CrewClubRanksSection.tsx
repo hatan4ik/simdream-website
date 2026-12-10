@@ -1,9 +1,18 @@
 'use client';
 
 import React from 'react';
-import { Award, CheckCircle2, Compass, Crown, Shield } from 'lucide-react';
+import { Award, Cake, CheckCircle2, Compass, Crown, Shield } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
+import { useLanguage } from '@/lib/i18n/language-context';
 import type { CrewClubCopy } from '@/lib/loyalty/crew-club-copy';
-import { CREW_RANKS, type CrewRankId } from '@/lib/loyalty/loyalty-rules';
+import {
+  CREW_RANKS,
+  ENGAGEMENT_BIRTHDAY_POINTS_BY_RANK,
+  FLIGHT_VOUCHER_BY_RANK,
+  PLAN_VOUCHER_BY_RANK,
+  type CrewRankId,
+} from '@/lib/loyalty/loyalty-rules';
+import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import { BidiText } from './BidiText';
 
 const RANK_ICONS: Record<CrewRankId, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>> = {
@@ -17,7 +26,16 @@ function formatMultiplier(multiplier: number): string {
   return `${Number.isInteger(multiplier) ? multiplier.toFixed(1) : multiplier}×`;
 }
 
+/**
+ * Unified 2×2 Crew Ranks & Unlocked Rewards grid (`#ranks`).
+ * Consolidates the former overflowing 5-column rewards table directly into each mobile-safe
+ * rank card so every pilot sees earn rate, qualification, Flight & Flight Track vouchers,
+ * birthday bonus, and perks in one authoritative home.
+ */
 export function CrewClubRanksSection({ copy }: { copy: CrewClubCopy }) {
+  const { language } = useLanguage();
+  const guide = getPointsGuideCopy(language);
+
   return (
     <section id="ranks" aria-labelledby="crew-ranks-title" className="scroll-mt-28 space-y-6" data-crew-club-ranks>
       <div className="space-y-2 max-w-3xl">
@@ -37,6 +55,9 @@ export function CrewClubRanksSection({ copy }: { copy: CrewClubCopy }) {
           const spec = CREW_RANKS.find((item) => item.id === rankCopy.id) ?? CREW_RANKS[0];
           const Icon = RANK_ICONS[rankCopy.id];
           const isTopTier = rankCopy.id === 'fleet_captain';
+          const flightVoucher = FLIGHT_VOUCHER_BY_RANK[rankCopy.id];
+          const planVoucher = PLAN_VOUCHER_BY_RANK[rankCopy.id];
+          const birthdayPts = ENGAGEMENT_BIRTHDAY_POINTS_BY_RANK[rankCopy.id];
 
           return (
             <article
@@ -81,6 +102,44 @@ export function CrewClubRanksSection({ copy }: { copy: CrewClubCopy }) {
                   </p>
                 </div>
 
+                {/* Unlocked tier rewards mini-grid (registry-driven, zero horizontal overflow) */}
+                <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs">
+                  <div className="space-y-0.5">
+                    <dt className="text-slate-400">{guide.colFlightVoucher}</dt>
+                    <dd className="font-mono font-semibold text-sky-400 tabular-nums">
+                      <bdi dir="ltr">
+                        {flightVoucher.pointsCost.toLocaleString('en-US')} {guide.ptsUnit} → ₪{flightVoucher.amountIls}
+                      </bdi>
+                    </dd>
+                  </div>
+                  <div className="space-y-0.5">
+                    <dt className="flex flex-wrap items-center gap-1.5 text-slate-400">
+                      <span>{guide.colPlanVoucher}</span>
+                      {isTopTier && (
+                        <Badge variant="orange" className="normal-case">
+                          <BidiText text={guide.bestValueBadge} />
+                        </Badge>
+                      )}
+                    </dt>
+                    <dd className="font-mono font-bold text-orange-400 tabular-nums">
+                      <bdi dir="ltr">
+                        {planVoucher.pointsCost.toLocaleString('en-US')} {guide.ptsUnit} → ₪{planVoucher.amountIls}
+                      </bdi>
+                    </dd>
+                  </div>
+                  <div className="space-y-0.5">
+                    <dt className="inline-flex items-center gap-1 text-slate-400">
+                      <Cake className="h-3.5 w-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+                      <span>{guide.colBirthday}</span>
+                    </dt>
+                    <dd className="font-mono font-semibold text-emerald-400 tabular-nums">
+                      <bdi dir="ltr">
+                        +{birthdayPts.toLocaleString('en-US')} {guide.ptsUnit}
+                      </bdi>
+                    </dd>
+                  </div>
+                </dl>
+
                 <ul className="space-y-2.5">
                   {rankCopy.perks.map((perk) => (
                     <li key={perk} className="flex items-start gap-2.5 text-sm text-slate-300 leading-relaxed">
@@ -96,6 +155,10 @@ export function CrewClubRanksSection({ copy }: { copy: CrewClubCopy }) {
           );
         })}
       </div>
+
+      <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+        <BidiText text={guide.tableLead} />
+      </p>
     </section>
   );
 }

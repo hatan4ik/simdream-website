@@ -53,7 +53,7 @@ export const CREW_CLUB_PHASE2_COPY_AR: CrewClubPhase2Copy = {
     cashModeLabel: 'خصم نقاط الطيران (10 نقاط = ₪1)',
     extraJumpseatLabel: 'مقعد مراقب إضافي (450 نقطة → ₪90)',
     plus30mLabel: 'ترقية نهارية +30m (900 نقطة → ₪160 · الأحد–الثلاثاء 10:00–18:00)',
-    moduleLabel: 'وحدة Cold & Dark أو X-Wind/IFR (1,100 نقطة → ₪200 · الأحد–الثلاثاء 10:00–18:00)',
+    moduleLabel: 'وحدة Cold & Dark أو X-Wind/IFR (1,100 نقطة → ₪200–₪250 · الأحد–الثلاثاء 10:00–18:00)',
     offPeakOnlyHint:
       'اختر موعداً من الأحد إلى الثلاثاء 10:00–18:00 لفتح ترقية +30m ووحدات القمرة.',
   },

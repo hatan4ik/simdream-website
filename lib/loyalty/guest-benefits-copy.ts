@@ -35,7 +35,7 @@ export const GUEST_BENEFITS_COPY: LocalizedRecord<GuestBenefitsCopy> = {
   },
   he: {
     badge: 'מועדון הצוות — SimDream Crew Club',
-    title: 'יש לכם הטבות Crew Club שממתינות בחשבון',
+    title: 'ממתינות לכם הטבות במועדון הצוות',
     body: 'זיהינו {kinds} המשויכים לפרטים שהזנתם. התחברו לחשבון כדי לצפות ביתרה ולהחיל אותם על ההזמנה.',
     kinds: {
       points: 'נקודות טיסה',
@@ -50,18 +50,18 @@ export const GUEST_BENEFITS_COPY: LocalizedRecord<GuestBenefitsCopy> = {
   },
   ru: {
     badge: 'SimDream Crew Club',
-    title: 'На вашем аккаунте Crew Club уже есть бонусы',
-    body: 'По указанным контактам найдены {kinds}. Войдите в аккаунт, чтобы увидеть баланс и применить их к этому бронированию.',
+    title: 'В вашем личном кабинете Клуба пилотов уже есть бонусы',
+    body: 'По указанным контактам найдены {kinds}. Войдите в личный кабинет, чтобы увидеть баланс и применить их к этому бронированию.',
     kinds: {
-      points: 'баллы Flight Points',
-      vouchers: 'полётные ваучеры',
+      points: 'баллы полёта',
+      vouchers: 'ваучеры на полёты',
       rank_perks: 'привилегии ранга экипажа',
     },
     listSeparator: ', ',
     listLastSeparator: ' и ',
     signInCta: 'Войти и применить бонусы',
     signingInLabel: 'Переход ко входу…',
-    existingCustomerSignInCta: 'Войти в аккаунт Crew Club',
+    existingCustomerSignInCta: 'Войти в личный кабинет Клуба пилотов',
   },
   fr: {
     badge: 'SimDream Crew Club',
