@@ -56,7 +56,7 @@ test.describe('keyboard-only booking journey', () => {
     const preselected = (await selectedWindow.innerText()).slice('Selected Window: '.length, 'Selected Window: '.length + 5);
     const startTime = openStartTimes.find((time) => time !== preselected);
     expect(startTime, 'a second open slot to choose by keyboard').toBeDefined();
-    await tabTo(page, page.getByRole('button', { name: `${startTime} Up to`, exact: false }));
+    await tabTo(page, page.getByRole('button', { name: new RegExp(`\\b${startTime}\\b.*Up to`) }));
     await page.keyboard.press('Enter');
     await expect(selectedWindow).toHaveText(new RegExp(`^Selected Window: ${startTime}–`));
 

@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import type { MissionManifestCalculation } from '@/types';
+import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { BookingAccountNotice } from './BookingAccountNotice';
 import { BookingLoadingFallback } from './BookingLoadingFallback';
 import type { BookingExtraSlots } from './booking-extra-slots';
@@ -32,6 +33,8 @@ interface BookingStorefrontViewProps {
   extraSlots?: BookingExtraSlots;
   /** Present while redeeming a Wix subscription: replaces the payment call to action. */
   subscriptionCheckout?: { notice: string; cta: string };
+  /** Collapses the package selector when arriving from a bookable World Trio CTA. */
+  missionLockedSummary?: MissionLockedSummary | null;
 }
 
 /**
@@ -52,6 +55,7 @@ export function BookingStorefrontView({
   displayManifest,
   extraSlots,
   subscriptionCheckout,
+  missionLockedSummary = null,
 }: BookingStorefrontViewProps) {
   return (
     <AmazonFlightStorefront
@@ -90,6 +94,7 @@ export function BookingStorefrontView({
       checkoutError={checkout.bookingError}
       onSubmitBooking={checkout.handleCompleteBooking}
       subscriptionCheckout={subscriptionCheckout}
+      missionLockedSummary={missionLockedSummary}
       {...extraSlots}
     />
   );

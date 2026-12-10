@@ -1,9 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { History } from 'lucide-react';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
 import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
 import { getPtsUnit } from '@/lib/loyalty/points-unit';
@@ -42,8 +45,11 @@ function badgeMetaFor(
 
 export function MemberLedgerList({ transactions, language }: MemberLedgerListProps) {
   const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).ledger;
+  const vCopy = getDashboardVouchersCopy(language);
   const ptsUnit = getPtsUnit(language);
-  const visible = transactions.slice(0, MAX_VISIBLE_TRANSACTIONS);
+  const [showAll, setShowAll] = useState(false);
+  const hasMore = transactions.length > MAX_VISIBLE_TRANSACTIONS;
+  const visible = showAll ? transactions : transactions.slice(0, MAX_VISIBLE_TRANSACTIONS);
 
   return (
     <div
@@ -99,6 +105,22 @@ export function MemberLedgerList({ transactions, language }: MemberLedgerListPro
             );
           })}
         </ul>
+      )}
+
+      {hasMore && (
+        <div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowAll((prev) => !prev)}
+            data-crew-club-ledger-toggle
+          >
+            {showAll
+              ? vCopy.showFewerLabel
+              : vCopy.showAllLabel.replace('{count}', String(transactions.length))}
+          </Button>
+        </div>
       )}
     </div>
   );

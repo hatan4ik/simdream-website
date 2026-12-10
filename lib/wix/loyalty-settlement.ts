@@ -184,7 +184,7 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
     return { action: 'ineligible-discounted', earnedIls: 0 };
   }
 
-  const eligibleFlightItems: Array<{ item: WixOrderWebhookLineItem; pkg: SimulatorPackage }> = [];
+  const eligibleFlightItems: Array<{ item: WixOrderWebhookLineItem; pkg: SimulatorPackage; bookingPaidPriceIls?: number }> = [];
   const eligiblePlanItems: Array<{ item: WixOrderWebhookLineItem; pass: SubscriptionPass }> = [];
   const unresolvedBookingItems: Array<{ item: WixOrderWebhookLineItem; candidateBookingId: string }> = [];
 
@@ -231,7 +231,7 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
         const lineDiscounted = typeof item.priceIls === 'number' && item.priceIls < pkg.priceIls * item.quantity;
         const bookingDiscounted = bookingInfo?.paidPriceIls !== undefined && bookingInfo.paidPriceIls < pkg.priceIls;
         if (lineDiscounted || bookingDiscounted) return { action: 'ineligible-discounted', earnedIls: 0 };
-        eligibleFlightItems.push({ item, pkg });
+        eligibleFlightItems.push({ item, pkg, ...(bookingInfo?.paidPriceIls !== undefined ? { bookingPaidPriceIls: bookingInfo.paidPriceIls } : {}) });
       }
     }
   }
@@ -250,30 +250,28 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
   const orderTag = `[order:${event.orderId}]`;
   let earnedIls = 0;
   const earnedIds: string[] = [];
+  let remainingOrderCapIls = typeof event.orderTotalIls === 'number' && Number.isFinite(event.orderTotalIls) && event.orderTotalIls >= 0 ? event.orderTotalIls : null;
+  const capPaid = (rawIls: number): number => {
+    const capped = remainingOrderCapIls !== null ? Math.min(rawIls, remainingOrderCapIls) : rawIls;
+    if (remainingOrderCapIls !== null) remainingOrderCapIls = Math.max(0, remainingOrderCapIls - capped);
+    return capped;
+  };
 
   if (eligibleFlightItems.length > 0 && history) {
     const rankState = computeCrewClubRankState(account.transactions.filter((tx) => !tx.description.includes(orderTag)), history, now);
-    for (const { item, pkg } of eligibleFlightItems) {
-      const perFlightEarn = calculateFlightCreditsEarn({
-        packageId: pkg.id,
-        paidAmountIls: pkg.priceIls,
-        rankId: rankState.rank.id,
-        withinCurrencyWindow: rankState.withinCurrencyWindow,
-        hasAnyDiscountApplied: false,
-      });
-      if (perFlightEarn > 0) {
-        earnedIls += perFlightEarn * item.quantity;
-        earnedIds.push(pkg.id);
-      }
+    for (const { item, pkg, bookingPaidPriceIls } of eligibleFlightItems) {
+      const rawPaid = typeof item.priceIls === 'number' && Number.isFinite(item.priceIls) && item.priceIls > 0
+        ? item.priceIls
+        : bookingPaidPriceIls !== undefined && bookingPaidPriceIls > 0 ? bookingPaidPriceIls * item.quantity : pkg.priceIls * item.quantity;
+      const lineEarn = calculateFlightCreditsEarn({ packageId: pkg.id, paidAmountIls: capPaid(rawPaid), rankId: rankState.rank.id, withinCurrencyWindow: rankState.withinCurrencyWindow, hasAnyDiscountApplied: false });
+      if (lineEarn > 0) { earnedIls += lineEarn; earnedIds.push(pkg.id); }
     }
   }
 
   for (const { item, pass } of eligiblePlanItems) {
-    const perPlanEarn = calculatePlanOrderCreditsEarn({ paidAmountIls: pass.priceIls, hasAnyDiscountApplied: false });
-    if (perPlanEarn > 0) {
-      earnedIls += perPlanEarn * item.quantity;
-      earnedIds.push(pass.id);
-    }
+    const rawPaid = typeof item.priceIls === 'number' && Number.isFinite(item.priceIls) && item.priceIls > 0 ? item.priceIls : pass.priceIls * item.quantity;
+    const linePlanEarn = calculatePlanOrderCreditsEarn({ paidAmountIls: capPaid(rawPaid), hasAnyDiscountApplied: false });
+    if (linePlanEarn > 0) { earnedIls += linePlanEarn; earnedIds.push(pass.id); }
   }
 
   if (earnedIls <= 0) return { action: 'zero-earn', earnedIls: 0 };
@@ -317,32 +315,54 @@ export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: 
   const loyaltyClaims = verifiedClaims.filter(
     (claim) => claim.promoKind === 'loyalty' && (!claim.holdId || !resolvedHoldIds.has(claim.holdId.trim()))
   );
-  const spendToRestore = loyaltyClaims
-    .filter((claim) => (claim.discountIls ?? 0) > 0)
-    .reduce((sum, claim) => {
-      if (claim.holdId) {
-        const holdTx = account.transactions.find((tx) => tx.amountIls < 0 && tx.description.includes(`[hold:${claim.holdId}]`));
-        if (holdTx) return sum + Math.abs(holdTx.amountIls);
-      }
-      if (claim.upgradeId) {
-        const spec = OFFPEAK_UPGRADES.find((item) => item.id === claim.upgradeId);
-        return sum + (spec ? spec.creditsCostIls : 0);
-      }
-      return sum + pointsRequiredForDirectRedeemIls(claim.discountIls ?? 0);
-    }, 0);
-  const loyaltyHoldIds = [...new Set(loyaltyClaims.map((claim) => claim.holdId?.trim()).filter((id): id is string => Boolean(id)))];
+  const pointsForClaim = (claim: VerifiedPromotionClaim): number => {
+    if ((claim.discountIls ?? 0) <= 0) return 0;
+    if (claim.holdId) {
+      const holdTx = account.transactions.find((tx) => tx.amountIls < 0 && tx.description.includes(`[hold:${claim.holdId}]`));
+      if (holdTx) return Math.abs(holdTx.amountIls);
+    }
+    if (claim.upgradeId) return OFFPEAK_UPGRADES.find((item) => item.id === claim.upgradeId)?.creditsCostIls ?? 0;
+    return pointsRequiredForDirectRedeemIls(claim.discountIls ?? 0);
+  };
+  const restoreByHold = new Map<string, number>();
+  let unheldRestore = 0;
+  for (const claim of loyaltyClaims) {
+    const pts = pointsForClaim(claim);
+    if (pts <= 0) continue;
+    const holdId = claim.holdId?.trim();
+    if (holdId) restoreByHold.set(holdId, (restoreByHold.get(holdId) ?? 0) + pts);
+    else unheldRestore += pts;
+  }
 
   let currentBalance = account.balanceIls;
   let restoredIls = 0;
   let revokedIls = 0;
 
   const restoreTag = `[restore:${event.orderId}]`;
-  if (spendToRestore > 0 && !account.transactions.some((tx) => tx.description.includes(restoreTag))) {
-    const holdReleaseTags = loyaltyHoldIds.map((holdId) => `[hold-release:${holdId}]`).join(' ');
-    const restored = await adjustWixLoyaltyPoints({ accountId: account.accountId, amount: spendToRestore, description: formatTaggedLoyaltyDescription('Crew Club order reversal restore', holdReleaseTags ? `${restoreTag} ${holdReleaseTags}` : restoreTag), idempotencyKey: `restore:${event.orderId}`, revision: currentRevision, requireRevision: true });
-    restoredIls = spendToRestore;
+  const postRestore = async (amount: number, holdId?: string) => {
+    const holdTag = holdId ? `[hold-release:${holdId}]` : '';
+    const tags = holdTag ? (`${restoreTag} ${holdTag}`.length <= 100 ? `${restoreTag} ${holdTag}` : holdTag) : restoreTag;
+    const restored = await adjustWixLoyaltyPoints({
+      accountId: account.accountId, amount,
+      description: formatTaggedLoyaltyDescription('Crew Club order reversal restore', tags),
+      idempotencyKey: holdId ? `restore:${event.orderId}:${holdId}` : `restore:${event.orderId}`,
+      revision: currentRevision, requireRevision: true,
+    });
+    restoredIls += amount;
     currentBalance = restored.newBalanceIls;
     if (restored.revision !== undefined) currentRevision = restored.revision;
+  };
+  const hasBlanketRestore = account.transactions.some(
+    (tx) => tx.description.includes(restoreTag) && (restoreByHold.size <= 1 || !/\[hold-release:/i.test(tx.description))
+  );
+  if (!hasBlanketRestore) {
+    if (restoreByHold.size > 1) {
+      for (const [holdId, amount] of restoreByHold) await postRestore(amount, holdId);
+      if (unheldRestore > 0) await postRestore(unheldRestore);
+    } else {
+      const totalRestore = [...restoreByHold.values()].reduce((s, n) => s + n, unheldRestore);
+      if (totalRestore > 0) await postRestore(totalRestore, restoreByHold.keys().next().value);
+    }
   }
 
   const revokeTag = `[revoke:${event.orderId}]`;

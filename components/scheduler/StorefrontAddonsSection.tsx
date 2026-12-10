@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, CloudLightning, Compass, Globe, HeartHandshake, Layers, Mountain, Plane, Plus, ShieldCheck, Target, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { BidiText } from '@/components/crew-club/BidiText';
 import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
 import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
 import type { StorefrontAddonCopy } from '@/components/scheduler/storefront-copy';
@@ -126,7 +127,7 @@ export function StorefrontAddonsSection({
       <section className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/80 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
           <div className="space-y-0.5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-400">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400">
               <Layers className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{addonCopy.bundlesEyebrow}</span>
             </span>
@@ -161,52 +162,53 @@ export function StorefrontAddonsSection({
                 key={combo.id}
                 className={`p-4 rounded-xl border flex flex-col justify-between transition-colors ${
                   isComboActive
-                    ? 'border-amber-400 bg-amber-500/15'
+                    ? 'border-sky-400 bg-sky-500/15'
                     : fitsSlot
-                    ? 'border-slate-800 bg-slate-950/85 hover:border-amber-500/50'
+                    ? 'border-slate-800 bg-slate-950/85 hover:border-sky-500/50'
                     : 'border-slate-800/50 bg-slate-950/40'
                 }`}
               >
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-mono font-medium tabular-nums px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="text-xs font-mono font-medium tabular-nums px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
                       {expressCopy.comboBadgeDuration(combo.badge, combinedDuration)}
                     </span>
-                    <span className="text-xs font-mono font-semibold tabular-nums text-emerald-400">
+                    <bdi dir="ltr" className="text-xs font-mono font-semibold tabular-nums text-emerald-400">
                       {comboPromo.discountPercent >= 15
                         ? expressCopy.percentOff(comboPromo.discountPercent)
                         : expressCopy.minutesCompact(combinedDuration)}
-                    </span>
+                    </bdi>
                   </div>
                   <h3 className="text-sm font-semibold text-white leading-snug">{combo.title}</h3>
                   <p className="text-xs text-slate-400 leading-relaxed">{combo.subtitle}</p>
                 </div>
 
                 <div className="pt-3 mt-3 border-t border-slate-800/80 space-y-2">
-                  <div className="flex items-baseline justify-between text-xs font-mono tabular-nums">
+                  <div className="flex flex-wrap items-baseline justify-between gap-1.5 text-xs font-mono tabular-nums">
                     <span className="text-slate-400">{expressCopy.comboTotal(combinedDuration)}</span>
                     <span className="flex items-baseline gap-1.5 tabular-nums">
                       {comboPromo.savingsIls > 0 && (
-                        <span className="text-xs line-through text-slate-400 tabular-nums">
+                        <bdi dir="ltr" className="text-xs line-through text-slate-400 tabular-nums">
                           {formatCurrency(anchorPrice)}
-                        </span>
+                        </bdi>
                       )}
-                      <span className="text-base font-bold text-emerald-400 tabular-nums">
+                      <bdi dir="ltr" className="text-base font-bold text-emerald-400 tabular-nums">
                         {formatCurrency(combinedPrice)}
-                      </span>
+                      </bdi>
                     </span>
                   </div>
 
                   <button
                     type="button"
+                    aria-pressed={isComboActive}
                     disabled={!fitsSlot}
                     onClick={() => onSetAddons(isComboActive ? [] : combo.addonIds)}
-                    className={`w-full py-2 px-3 rounded-lg font-mono text-xs font-semibold tabular-nums transition-colors flex items-center justify-center gap-1.5 ${
+                    className={`w-full py-2 px-3 rounded-lg font-mono text-xs font-semibold tabular-nums transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                       !fitsSlot
                         ? 'bg-slate-900 text-amber-400/80 cursor-not-allowed'
                         : isComboActive
-                        ? 'bg-emerald-500 text-slate-950'
-                        : 'bg-amber-400 hover:bg-amber-300 text-slate-950'
+                        ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer'
+                        : 'bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer'
                     }`}
                   >
                     {tierSoldOutToday ? (
@@ -221,7 +223,9 @@ export function StorefrontAddonsSection({
                     ) : (
                       <>
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span className="tabular-nums">{expressCopy.applyCombo(formatCurrency(combinedPrice))}</span>
+                        <span className="tabular-nums">
+                          <BidiText text={expressCopy.applyCombo(formatCurrency(combinedPrice))} />
+                        </span>
                       </>
                     )}
                   </button>
@@ -258,8 +262,9 @@ export function StorefrontAddonsSection({
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={addonFilter === tab.id}
                 onClick={() => setAddonFilter(tab.id as AddonFilterTab)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium tabular-nums transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium tabular-nums transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   addonFilter === tab.id
                     ? 'bg-sky-500 text-slate-950 font-semibold'
                     : 'bg-slate-950 text-slate-300 border border-slate-800 hover:border-slate-700'
@@ -276,17 +281,17 @@ export function StorefrontAddonsSection({
           <div
             data-selected-addons
             aria-live="polite"
-            className="rounded-xl border border-amber-400/45 bg-amber-500/10 p-4 sm:p-5 space-y-3"
+            className="rounded-xl border border-sky-400/45 bg-sky-500/10 p-4 sm:p-5 space-y-3"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="space-y-1">
-                <div className="text-xs font-medium text-amber-300">
+                <div className="text-xs font-medium text-sky-300">
                   {addonCopy.selectedPlanEyebrow}
                 </div>
                 <h3 className="text-sm sm:text-base font-semibold text-white">{addonCopy.selectedPlanTitle}</h3>
                 <p className="text-xs text-slate-300 leading-relaxed">{addonCopy.selectedPlanSubtitle}</p>
               </div>
-              <Badge variant="amber" className="shrink-0">
+              <Badge variant="sky" className="shrink-0">
                 {selectedAddonItems.length} {addonCopy.selected}
               </Badge>
             </div>
@@ -301,7 +306,7 @@ export function StorefrontAddonsSection({
                   <li
                     key={addon.id}
                     data-selected-addon={addon.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/35 bg-slate-950/70 px-3 py-3"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-sky-400/35 bg-slate-950/70 px-3 py-3"
                   >
                     <div className="min-w-0 flex items-start gap-2">
                       <span className="mt-0.5 shrink-0">{getAddonIcon(addon)}</span>
@@ -309,13 +314,18 @@ export function StorefrontAddonsSection({
                         <p className="text-sm font-semibold text-white leading-snug">{addon.name}</p>
                         {isBundled ? (
                           <p className="text-xs font-mono text-emerald-400">
-                            {stepCopy.includedInTier(totalDurationMinutes)} · {promoCopy.includedInPromo}
+                            {stepCopy.includedInTier(totalDurationMinutes)}{' '}
+                            <span aria-hidden="true">·</span> {promoCopy.includedInPromo}
                           </p>
                         ) : (
-                          <p className="text-xs font-mono tabular-nums text-sky-300" dir="ltr">
-                            {addon.durationMinutes > 0 ? expressCopy.plusMinutesLong(addon.durationMinutes) : ''}
-                            {addon.durationMinutes > 0 ? ' • ' : ''}
-                            +{formatCurrency(addon.priceIls)}
+                          <p className="text-xs font-mono tabular-nums text-sky-300">
+                            {addon.durationMinutes > 0 && (
+                              <>
+                                <bdi dir="ltr">{expressCopy.plusMinutesLong(addon.durationMinutes)}</bdi>{' '}
+                                <span aria-hidden="true">•</span>{' '}
+                              </>
+                            )}
+                            <bdi dir="ltr">+{formatCurrency(addon.priceIls)}</bdi>
                           </p>
                         )}
                       </div>
@@ -324,7 +334,7 @@ export function StorefrontAddonsSection({
                       type="button"
                       onClick={() => onToggleAddon(addon.id)}
                       aria-label={addonCopy.removeFromSelectedPlan(addon.name)}
-                      className="min-h-11 shrink-0 rounded-lg border border-slate-700 px-3 text-xs font-mono font-semibold text-slate-200 transition-colors hover:border-red-400/70 hover:bg-red-500/10 hover:text-red-200"
+                      className="min-h-11 shrink-0 rounded-lg border border-slate-700 px-3 text-xs font-mono font-semibold text-slate-200 transition-colors cursor-pointer hover:border-red-400/70 hover:bg-red-500/10 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
                     >
                       {addonCopy.remove}
                     </button>

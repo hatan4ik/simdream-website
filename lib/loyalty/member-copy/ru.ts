@@ -32,12 +32,12 @@ export const CREW_CLUB_MEMBER_COPY_RU: CrewClubMemberCopy = {
     insufficientBalanceError: 'Недостаточно Flight Points для этого номинала.',
     convertError: 'Не удалось конвертировать Flight Points. Попробуйте ещё раз.',
     previewTitle: 'SimDream Crew Club',
-    previewSubtitle: 'Получайте 1 Flight Point за каждый оплаченный ₪1 на разовых полётах и полётных треках (плюс бонусы за регистрацию, соцсети и день рождения), повышайте ранг и списывайте по курсу 10 pts = ₪1 до 30% в пик или 50% днём (макс. ₪300) либо до ₪800 на треки.',
+    previewSubtitle: 'Получайте 1 Flight Point за каждый оплаченный ₪1 на разовых полётах и полётных треках (плюс бонусы за регистрацию, соцсети и день рождения), повышайте ранг и списывайте по курсу 10 б. = ₪1 до 30% в пик или 50% днём (макс. ₪300) либо до ₪800 на треки.',
     previewCta: 'Подробнее о Crew Club',
   },
   booking: {
     toggleTitle: 'Flight Points — SimDream Crew Club',
-    toggleSubtitle: 'Спишите {amount} с этого полёта по курсу 10 pts = ₪1 (лимит {cap}, макс. ₪300 за полёт, от 250 pts = ₪25).',
+    toggleSubtitle: 'Спишите {amount} с этого полёта по курсу 10 б. = ₪1 (лимит {cap}, макс. ₪300 за полёт, от 250 б. = ₪25).',
     applyLabel: 'Применить Flight Points',
     appliedLabel: 'Применено {amount} Flight Points',
     removeLabel: 'Убрать',
@@ -50,7 +50,7 @@ export const CREW_CLUB_MEMBER_COPY_RU: CrewClubMemberCopy = {
   success: {
     badge: 'SimDream Crew Club',
     title: 'Копите и списывайте Flight Points',
-    subtitle: 'Войдите как участник Sim Dream, чтобы копить бессрочные Flight Points (1 ₪ = 1 pt) за полёты и треки по полной цене, отслеживать ранг и списывать по курсу 10 pts = ₪1 (до 50% днём, макс. ₪300) или до ₪800 на треки.',
+    subtitle: 'Войдите как участник Sim Dream, чтобы копить бессрочные Flight Points (1 ₪ = 1 б.) за полёты и треки по полной цене, отслеживать ранг и списывать по курсу 10 б. = ₪1 (до 50% днём, макс. ₪300) или до ₪800 на треки.',
     signInCta: 'Войти в личную кабину',
     learnMoreCta: 'Как работает Crew Club',
   },

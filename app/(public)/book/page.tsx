@@ -101,7 +101,13 @@ function BookContent() {
     copy: t.booking,
     birthdayDiscountApplied: extras.birthday.discountIls > 0,
     loyaltyDiscountApplied: extras.loyalty.discountIls > 0,
-    onSlotMissing: () => setCurrentStep(STEP_DATE_SLOT),
+    onSlotMissing: () => {
+      if (bookingViewMode === 'storefront') {
+        document.getElementById('storefront-departure-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        setCurrentStep(STEP_DATE_SLOT);
+      }
+    },
     extraValidation: extras.validate,
     wixCartNote: extras.wixCartNote,
   });
@@ -165,6 +171,7 @@ function BookContent() {
           displayManifest={displayManifest}
           extraSlots={bookingExtraSlots(extras, 'storefront')}
           subscriptionCheckout={subscriptionCheckout}
+          missionLockedSummary={missionLockedSummary}
         />
       ) : (
         <>

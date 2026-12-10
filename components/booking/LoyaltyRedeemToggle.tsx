@@ -84,8 +84,8 @@ function LoyaltyRedeemToggleContent({ loyalty }: { loyalty: BookingLoyalty }) {
                       <BidiText text={upgradesCopy.cashModeLabel} />
                     </p>
                   )}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                    <p className="text-xs text-slate-300 leading-relaxed">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <p className="min-w-0 flex-1 text-xs text-slate-300 leading-relaxed">
                       <BidiText
                         text={copy.toggleSubtitle.replace('{amount}', maxAmountLabel).replace('{cap}', capLabel)}
                       />
@@ -96,7 +96,7 @@ function LoyaltyRedeemToggleContent({ loyalty }: { loyalty: BookingLoyalty }) {
                       size="sm"
                       aria-pressed={loyalty.applied}
                       onClick={loyalty.toggleApplied}
-                      className="whitespace-nowrap shrink-0"
+                      className="max-w-full shrink-0"
                     >
                       {loyalty.applied ? (
                         <>

@@ -738,6 +738,7 @@ describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', (
       balanceIls: 0,
       totalEarnedIls: 0,
       revision: '1',
+      tierId: null,
       lastActivityAt: null,
       transactions: [],
     });

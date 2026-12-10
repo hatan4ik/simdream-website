@@ -14,8 +14,8 @@ No secrets, Wix API credentials, or SendGrid keys are needed. Every test runs in
 
 | Layer | Tool | Location | Guards |
 | --- | --- | --- | --- |
-| Unit / domain | Vitest, fast-check | `tests/unit` | Scheduler and gap optimiser, pricing, validation, Israel clock, Wix adapters & birthday provider, safe redirects, catalog and i18n integrity |
-| API integration | Vitest | `tests/integration` | Route handler contracts: slots, packages, Wix checkout/vouchers, contact, workshops, Ground School, refund requests, blog, reviews, members, body-byte caps |
+| Unit / domain | Vitest, fast-check | `tests/unit` | Scheduler and gap optimiser, pricing, validation, Israel clock, Wix adapters & birthday provider, loyalty & referral rules, catalog and i18n integrity |
+| API integration | Vitest | `tests/integration` | Route handler contracts: slots, packages, Wix checkout/vouchers, loyalty & referrals, contact, workshops, Ground School, refund requests, blog, reviews, members, body-byte caps |
 | Security | Vitest | `tests/security` | Authorization matrix, input fuzzing, error disclosure, secrets hygiene (including client bundle scan) |
 | Reliability | Vitest | `tests/reliability` | DST and midnight calendar edges |
 | Browser journeys | Playwright | `tests/e2e` | Booking (storefront and wizard), success page, vouchers, workshops, contact, member handoff, language and theme, navigation, mobile. The shared suite runs on Chromium, Firefox and WebKit; Pixel 7 and iPhone 15 run the dedicated touch journey `tests/e2e/mobile.spec.ts`, because phones get the Guided Wizard only and never show the desktop Express Shop. In `ci.yml`, `e2e` runs Chromium and `mobile-chrome` on pull requests, while `e2e-cross-browser` (Firefox, WebKit shards, `mobile-safari`) runs on PRs with the `cross-browser` label and in `nightly.yml` |

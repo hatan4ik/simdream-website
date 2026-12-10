@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
+import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { StorefrontAddonsSection } from '@/components/scheduler/StorefrontAddonsSection';
 import { StorefrontBuyBox } from '@/components/scheduler/StorefrontBuyBox';
 import { StorefrontDepartureSection } from '@/components/scheduler/StorefrontDepartureSection';
@@ -19,6 +20,18 @@ import type { DurationAvailability } from '@/lib/scheduler/availability-view-mod
 import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { getUpgradePromoCopy, type SlotAdjustment } from '@/lib/booking/client';
 import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
+
+const HERO_LTR_TOKENS = /(Boeing\s+737\s+MAX(?:-8)?|1:1|10\+|\b\d+\b)/g;
+
+function renderHeroBidiText(text: string) {
+  return text.split(HERO_LTR_TOKENS).map((part, idx) =>
+    !part ? null : idx % 2 === 1 ? (
+      <bdi key={idx} dir="ltr">{part}</bdi>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    )
+  );
+}
 
 interface AmazonFlightStorefrontProps {
   selectedDate: string;
@@ -70,6 +83,8 @@ interface AmazonFlightStorefrontProps {
   agreements?: React.ReactNode;
   /** Extra discount rows (birthday), under the voucher row of the manifest. */
   extraDiscountLines?: React.ReactNode;
+  /** Collapses the package selector when arriving from a bookable World Trio CTA. */
+  missionLockedSummary?: MissionLockedSummary | null;
 }
 
 export function AmazonFlightStorefront({
@@ -111,6 +126,7 @@ export function AmazonFlightStorefront({
   extraFields,
   agreements,
   extraDiscountLines,
+  missionLockedSummary = null,
 }: AmazonFlightStorefrontProps) {
   const { language, isRTL } = useLanguage();
   const bpCopy = BOOKING_BLUEPRINT_COPY[language] || BOOKING_BLUEPRINT_COPY.en;
@@ -169,6 +185,16 @@ export function AmazonFlightStorefront({
     basePriceIls,
     totalIls,
   } = manifest;
+  const isPromoActive = Boolean(manifest.upgradePromo?.isPromoActive);
+  const effectivePackageId =
+    isPromoActive && manifest.upgradePromo ? manifest.upgradePromo.effectivePackageId : selectedPackage.id;
+  const effectiveIdentity = getPackageIdentity(effectivePackageId, language, cleanPackageTitle);
+  const heroTitle = isPromoActive ? effectiveIdentity.name : cleanPackageTitle;
+  const heroPriceIls =
+    isPromoActive && manifest.upgradePromo ? manifest.upgradePromo.effectiveTierPriceIls : basePriceIls;
+  const heroDurationMinutes =
+    isPromoActive && manifest.upgradePromo ? manifest.upgradePromo.effectiveDurationMinutes : baseDurationMinutes;
+  const effectiveSlotPriceIls = isPromoActive || manifest.addonsPriceIls > 0 ? manifest.subtotalIls : undefined;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
@@ -180,21 +206,21 @@ export function AmazonFlightStorefront({
         <div className="p-4 sm:p-5 rounded-2xl border border-slate-800 bg-slate-900/80 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-medium">
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/40 text-sky-300 text-xs font-medium">
+                <ShieldCheck className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
                 <span>{expressCopy.heroBadgePrimary}</span>
                 <span className="hidden sm:inline">{expressCopy.heroBadgeSecondary}</span>
               </span>
             </div>
             <span className="hidden sm:inline-flex text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
-              {expressCopy.heroSpecsPill}
+              {renderHeroBidiText(expressCopy.heroSpecsPill)}
             </span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                {cleanPackageTitle}
+                {heroTitle}
               </h1>
               <p className="text-xs sm:text-sm text-slate-300 mt-0.5 leading-relaxed line-clamp-2 lg:line-clamp-1">
                 {selectedPackage.shortDesc}
@@ -203,11 +229,16 @@ export function AmazonFlightStorefront({
             <div className="shrink-0 flex sm:flex-col items-baseline sm:items-end justify-between gap-2 sm:gap-0.5 bg-slate-950/80 border border-slate-800 px-3.5 py-2 rounded-xl">
               <span className="text-xs text-slate-400">{calendarCopy.basePackagePrice}</span>
               <div className="flex items-baseline gap-2">
-                <span className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-white">
-                  {formatCurrency(basePriceIls)}
-                </span>
+                {isPromoActive && manifest.upgradePromo && manifest.upgradePromo.savingsIls > 0 && (
+                  <bdi dir="ltr" className="text-xs line-through font-mono tabular-nums text-slate-400">
+                    {formatCurrency(manifest.upgradePromo.strikeOutAnchorSubtotalIls)}
+                  </bdi>
+                )}
+                <bdi dir="ltr" className="text-xl sm:text-2xl font-bold font-mono tabular-nums text-white">
+                  {formatCurrency(heroPriceIls)}
+                </bdi>
                 <span className="text-xs font-mono tabular-nums text-sky-400 font-semibold">
-                  / {calendarCopy.minutes(baseDurationMinutes)}
+                  / <bdi dir="ltr">{calendarCopy.minutes(heroDurationMinutes)}</bdi>
                 </span>
               </div>
             </div>
@@ -219,14 +250,16 @@ export function AmazonFlightStorefront({
           selectedDate={selectedDate}
           calendarTodayYmd={calendarTodayYmd}
           viewModel={viewModel}
+          selectedPackage={selectedPackage}
           selectedSlot={selectedSlot}
+          effectiveSlotPriceIls={effectiveSlotPriceIls}
           onSelectSlot={onSelectSlot}
           onSelectPackage={onSelectPackage}
           onClearDurationAddons={onClearDurationAddons}
           loadingSlots={loadingSlots}
           slotsLoadFailed={slotsLoadFailed}
           onRetrySlots={onRetrySlots}
-          cleanPackageTitle={cleanPackageTitle}
+          cleanPackageTitle={heroTitle}
           effectiveEndTime={effectiveEndTime}
           maxAvailableMinutes={maxAvailableMinutes}
           totalDurationMinutes={totalDurationMinutes}
@@ -243,7 +276,7 @@ export function AmazonFlightStorefront({
         <StorefrontPackagesSection
           packagesSectionRef={packagesSectionRef}
           selectedDate={selectedDate}
-          selectedIdentityName={selectedIdentity.name}
+          selectedIdentityName={isPromoActive ? effectiveIdentity.name : selectedIdentity.name}
           totalDurationMinutes={totalDurationMinutes}
           visiblePackages={viewModel.packageOptions}
           onSelectPackage={onSelectPackage}
@@ -252,6 +285,7 @@ export function AmazonFlightStorefront({
           whatIncludedBtn={bpCopy.whatIncludedBtn}
           language={language}
           isRTL={isRTL}
+          missionLockedSummary={missionLockedSummary}
         />
 
         {/* SECTION 3 & 4: QUICK COMBOS & CATEGORIZED ADD-ON MARKETPLACE */}
@@ -274,38 +308,45 @@ export function AmazonFlightStorefront({
         />
 
         {/* STICKY MOBILE FLIGHT SUMMARY & QUICK-JUMP BAR (Parks above the Buy Box on scroll) */}
-        <div className="lg:hidden sticky bottom-safe-area-3 z-30 p-3.5 rounded-2xl border border-amber-500/40 bg-slate-950/95 backdrop-blur-md shadow-xl flex items-center justify-between gap-3">
+        <div className="lg:hidden sticky bottom-safe-area-3 z-30 p-3.5 rounded-2xl border border-sky-500/40 bg-slate-950/95 backdrop-blur-md shadow-xl flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-slate-300 truncate">
-              <span className="font-semibold text-sky-400">{expressCopy.minutesCompact(totalDurationMinutes)}</span>
-              <span>•</span>
+              <bdi dir="ltr" className="font-semibold text-sky-400">
+                {expressCopy.minutesCompact(totalDurationMinutes)}
+              </bdi>
+              <span aria-hidden="true">•</span>
               <span className="truncate">{formatCalendarDate(selectedDate, language)}</span>
               {selectedSlot?.available && (
-                <bdi dir="ltr" className="text-amber-400 font-semibold shrink-0">
-                  • {selectedSlot.startTime}
-                </bdi>
+                <>
+                  <span aria-hidden="true">•</span>
+                  <bdi dir="ltr" className="text-sky-400 font-semibold shrink-0">
+                    {selectedSlot.startTime}
+                  </bdi>
+                </>
               )}
             </div>
-            <div className="text-base font-mono font-bold tabular-nums text-emerald-400 leading-tight">
+            <bdi dir="ltr" className="text-base font-mono font-bold tabular-nums text-emerald-400 leading-tight block">
               {formatCurrency(totalIls)}
-            </div>
+            </bdi>
           </div>
           <button
             type="button"
             onClick={selectedSlot?.available ? scrollToBuyBox : scrollToSlotsPanel}
-            className="shrink-0 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 touch-manipulation cursor-pointer"
+            className="shrink-0 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-mono text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 touch-manipulation cursor-pointer"
           >
             {selectedSlot?.available ? calendarCopy.jumpToCheckout : calendarCopy.jumpToTimes}
           </button>
         </div>
       </div>
 
-      {/* RIGHT 4 COLUMNS: STICKY AMAZON "BUY BOX" & EXPRESS PILOT CHECKOUT */}
+      {/* RIGHT 4 COLUMNS: STICKY EXPRESS "BUY BOX" & EXPRESS PILOT CHECKOUT */}
       <StorefrontBuyBox
         buyBoxFormRef={buyBoxFormRef}
         selectedDate={selectedDate}
         selectedPackage={selectedPackage}
         selectedSlot={selectedSlot}
+        slotAdjustment={slotAdjustment}
+        onChangeSlotTime={scrollToSlotsPanel}
         manifest={manifest}
         expressCopy={expressCopy}
         stepCopy={stepCopy}

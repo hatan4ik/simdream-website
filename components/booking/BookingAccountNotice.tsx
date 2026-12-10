@@ -15,6 +15,10 @@ export function BookingAccountNotice({ framed = false }: { framed?: boolean }) {
   const { user } = useAuth();
   const localHref = useLocalizedInternalHref();
 
+  const linkClassName = framed
+    ? 'font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded'
+    : 'inline-flex items-center min-h-9 font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded';
+
   const notice = user ? (
     <>
       <span>
@@ -23,12 +27,12 @@ export function BookingAccountNotice({ framed = false }: { framed?: boolean }) {
         {user.fullName && user.email ? <span className="text-slate-400"> (<span dir="ltr">{user.email}</span>)</span> : null}.
         {' '}{t.booking.bookingAsSuffix}
       </span>
-      <Link href={localHref('/dashboard')} className="font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap">{t.booking.viewFlightDeck}</Link>
+      <Link href={localHref('/dashboard')} className={linkClassName}>{t.booking.viewFlightDeck}</Link>
     </>
   ) : (
     <>
       <span>{t.booking.guestCheckoutNotice}</span>
-      <Link href={localHref('/login')} className="font-semibold text-sky-400 hover:text-sky-300 whitespace-nowrap">{t.booking.signInToSaveBookings}</Link>
+      <Link href={localHref('/login')} className={linkClassName}>{t.booking.signInToSaveBookings}</Link>
     </>
   );
 

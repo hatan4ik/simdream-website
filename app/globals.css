@@ -491,7 +491,8 @@ html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-emerald-400 {
   color: #6ee7b7 !important;
 }
 
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-amber-400 {
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-amber-400,
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-amber-400\/80 {
   color: #fcd34d !important;
 }
 
@@ -613,7 +614,7 @@ html[data-ui="brand"] .bg-slate-950\/98 {
 }
 
 /* Full-screen dialog scrims carry no text: keep them dimming the page behind the dialog. */
-html[data-ui="brand"] .fixed.inset-0.bg-slate-950\/80 {
+html[data-ui="brand"] :is(.fixed.inset-0, dialog).bg-slate-950\/80 {
   background-color: rgba(15, 23, 42, 0.45) !important;
 }
 
@@ -1237,6 +1238,7 @@ html[data-look="studio"] .bg-slate-900\/60,
 html[data-look="studio"] .bg-slate-900\/70,
 html[data-look="studio"] .bg-slate-900\/80,
 html[data-look="studio"] .bg-slate-900\/90,
+html[data-look="studio"] .bg-slate-900\/95,
 html[data-look="studio"] .bg-slate-800,
 html[data-look="studio"] .bg-slate-800\/50,
 html[data-look="studio"] .bg-slate-800\/60 {
