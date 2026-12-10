@@ -19,6 +19,9 @@ runs:
 
     - id: pw-cache
       name: Cache Playwright browser binaries
+      # Self-hosted runners keep the browsers on a Docker volume (scripts/ci-runner/), so the
+      # network cache restore would only overwrite warm local files with a slow download.
+      if: runner.environment == 'github-hosted'
       uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
       with:
         path: ~/.cache/ms-playwright
