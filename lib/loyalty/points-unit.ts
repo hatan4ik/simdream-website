@@ -16,7 +16,7 @@ export interface ConverterShortLabels {
 export const CONVERTER_SHORT_LABELS: LocalizedRecord<ConverterShortLabels> = {
   en: {
     ptsUnit: 'pts',
-    checkoutValueHint: '≈ ₪{ils} at /book',
+    checkoutValueHint: '≈ ₪{ils} at checkout',
     flightVoucherCta: 'Flight Voucher: {pts} → ₪{ils}',
     planVoucherCta: 'Flight Track Voucher: {pts} → ₪{ils}',
     friendGiftCardCta: 'Send ₪200 Friend Gift Card ({pts})',
@@ -30,17 +30,17 @@ export const CONVERTER_SHORT_LABELS: LocalizedRecord<ConverterShortLabels> = {
   },
   ru: {
     ptsUnit: 'б.',
-    checkoutValueHint: '≈ ₪{ils} на /book',
+    checkoutValueHint: '≈ ₪{ils} при бронировании',
     flightVoucherCta: 'Ваучер на полёт: {pts} → ₪{ils}',
-    planVoucherCta: 'Ваучер на пакет: {pts} → ₪{ils}',
+    planVoucherCta: 'Ваучер на абонемент: {pts} → ₪{ils}',
     friendGiftCardCta: 'Карта другу на ₪200 ({pts})',
   },
   fr: {
     ptsUnit: 'pts',
-    checkoutValueHint: '≈ ₪{ils} sur /book',
+    checkoutValueHint: '≈ ₪{ils} à la réservation',
     flightVoucherCta: 'Bon de vol : {pts} → ₪{ils}',
-    planVoucherCta: 'Bon forfait : {pts} → ₪{ils}',
-    friendGiftCardCta: 'Carte cadeau ami ₪200 ({pts})',
+    planVoucherCta: 'Bon parcours : {pts} → ₪{ils}',
+    friendGiftCardCta: 'Carte cadeau proche ₪200 ({pts})',
   },
   ar: {
     ptsUnit: 'نقطة',
@@ -51,14 +51,14 @@ export const CONVERTER_SHORT_LABELS: LocalizedRecord<ConverterShortLabels> = {
   },
   es: {
     ptsUnit: 'pts',
-    checkoutValueHint: '≈ ₪{ils} en /book',
+    checkoutValueHint: '≈ ₪{ils} al reservar',
     flightVoucherCta: 'Bono de vuelo: {pts} → ₪{ils}',
-    planVoucherCta: 'Bono de pack: {pts} → ₪{ils}',
+    planVoucherCta: 'Bono de recorrido: {pts} → ₪{ils}',
     friendGiftCardCta: 'Tarjeta regalo amigo ₪200 ({pts})',
   },
   de: {
     ptsUnit: 'Pkt.',
-    checkoutValueHint: '≈ ₪{ils} auf /book',
+    checkoutValueHint: '≈ ₪{ils} beim Buchen',
     flightVoucherCta: 'Flugvoucher: {pts} → ₪{ils}',
     planVoucherCta: 'Flugpaket-Voucher: {pts} → ₪{ils}',
     friendGiftCardCta: '₪200 Freunde-Geschenkkarte ({pts})',

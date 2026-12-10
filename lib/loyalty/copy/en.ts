@@ -7,7 +7,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
     'Simple, rewarding Flight Points for returning Boeing 737 MAX pilots: earn 1 Flight Point for every ₪1 spent on full-price single flights and Flight Tracks — plus signup, social, and birthday bonus points — and your points never expire.',
   neverExpireBadge: 'Flight Points Never Expire',
   neverExpireNote:
-    'No inactivity clawbacks and no expiry deadlines on earned Flight Points, converted Flight or Track Vouchers, Friend Gift Cards, or Wingman Referral Gift Cards.',
+    'Earned points, vouchers, and referral gift cards never expire.',
   bookCta: 'Book a flight',
   dashboardCta: 'Open Flight Deck',
   jumpEarn: 'How you earn',
@@ -19,7 +19,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
   earnEyebrow: 'Transparent Math',
   earnTitle: '1 ₪ Spent = 1 Flight Point',
   earnLead:
-    'Fly any eligible full-price single session — recreational, Fear of Flying, or PRO — or enroll in a full-price Flight Track to earn 1 Flight Point per ₪1 paid (Flight Tracks earn flat 1×; discounted or coupon orders earn 0 pts). Kick-start your balance with +50 pts on sign-up, +50 pts each for following Instagram, Facebook, and TikTok (+150 pts total), and +150 to +600 birthday bonus points by Crew Rank.',
+    'Every ₪1 spent on eligible full-price single flights or Flight Tracks earns 1 Flight Point (Flight Tracks earn flat 1×; discounted orders earn 0 pts). Start with 50 welcome pts, up to 150 pts for social follows, and 150–600 birthday pts by Crew Rank.',
   earnEquationLabel: 'Flight Points (1 ₪ Spent = 1 pt)',
   earnBaseColumnLabel: 'Base 1× Earn',
   earnCurrencyColumnLabel: '90-Day 2× Currency',
@@ -47,8 +47,8 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
       qualification: 'Free enrollment (0–1 flights)',
       multiplierNote: '1.0× base earn (1 ₪ = 1 pt)',
       perks: [
-        'Welcome perks: +50 pts on sign-up, up to +150 pts for social follows, and 1 free Extra Jumpseat Guest (₪90 value) on your first paid flight of ₪690+',
-        '+150 pts annual Birthday Bonus and a never-expiring Flight Points balance in your Member Flight Deck',
+        'Welcome perks: 50 pts on sign-up, up to 150 pts for social follows, and 1 free Extra Jumpseat Guest (₪90 value) on your first paid flight of ₪690+',
+        '150 pts annual Birthday Bonus and a never-expiring Flight Points balance in your Member Flight Deck',
       ],
     },
     {
@@ -57,8 +57,8 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
       qualification: '2 flights or ₪1,500 (1,500 pts)',
       multiplierNote: '1.25× standard earn (2× within 90 days)',
       perks: [
-        '1 free Extra Jumpseat Guest on every flight + Digital Flight Deck Logbook Summary',
-        '+250 pts annual Birthday Bonus',
+        '1 free Extra Jumpseat Guest on every flight and a Digital Flight Deck Logbook Summary',
+        '250 pts annual Birthday Bonus',
       ],
     },
     {
@@ -67,8 +67,8 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
       qualification: '4 flights, ₪3,500 (3,500 pts), or any 5-Pack Track',
       multiplierNote: '1.5× standard earn (2× within 90 days)',
       perks: [
-        'All First Officer perks + 1 annual Off-Peak Upgrade Credit (60m→90m, Sun–Tue 10:00–18:00)',
-        'Priority Captain instructor request + +400 pts annual Birthday Bonus',
+        'All First Officer perks and 1 annual Off-Peak Upgrade Credit (60m→90m, Sun–Tue 10:00–18:00)',
+        'Priority Captain instructor request and 400 pts annual Birthday Bonus',
       ],
     },
     {
@@ -77,8 +77,8 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
       qualification: '7 flights, ₪6,000 (6,000 pts), or any 10-Pack Track',
       multiplierNote: '1.5× standard earn (2× within 90 days)',
       perks: [
-        'All Captain perks + 2 annual Off-Peak Upgrade Credits (60m→90m, Sun–Tue 10:00–18:00)',
-        '48h early access to Friday/Saturday peak slots + +600 pts annual Birthday Bonus',
+        'All Captain perks and 2 annual Off-Peak Upgrade Credits (60m→90m, Sun–Tue 10:00–18:00)',
+        '48h early access to Friday/Saturday peak slots and 600 pts annual Birthday Bonus',
       ],
     },
   ],
@@ -86,12 +86,12 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
   redeemEyebrow: 'Three Clean Burn Paths',
   redeemTitle: 'Spend Your Flight Points Your Way',
   redeemLead:
-    'Redeem directly at /book (10 pts = ₪1), stretch points up to +45% further on tiered Flight Track Vouchers, gift a friend a ₪200 Bookings Gift Card, or access high-value cockpit perks.',
+    'Redeem directly at checkout (10 pts = ₪1), stretch points up to +54% further on tiered Flight Track Vouchers, gift a friend a ₪200 Bookings Gift Card, or access high-value cockpit perks.',
   redeemPaths: [
     {
       id: 'checkout_offset',
-      title: '1-Click Offset at /book (10 pts = ₪1)',
-      badge: '10 pts = ₪1 • Up to 30% peak / 50% off-peak (max ₪300)',
+      title: '1-Click Checkout Offset (10 pts = ₪1)',
+      badge: '10 pts = ₪1 · Max ₪300',
       summary:
         'Apply Flight Points directly at checkout at 10 pts = ₪1 (minimum 250 pts = ₪25), up to 30% peak or 50% off-peak, capped at ₪300 (3,000 pts) per single flight. Caps apply to the order — never to your remaining balance.',
       highlights: [
@@ -103,19 +103,19 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
     {
       id: 'shareable_voucher',
       title: 'Tiered Flight, Track Vouchers & Friend Gift Card',
-      badge: 'Up to +45% bonus value on Flight Tracks',
+      badge: 'Up to +54% on Flight Tracks',
       summary:
         'Convert settled Flight Points in your Flight Deck into single-use, transferable, non-stackable Sim Dream Vouchers with zero expiry — or issue an official ₪200 Bookings-only Friend Gift Card (max 1 per 30 days).',
       highlights: [
-        'Flight Vouchers (eligible flights ₪450+): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,800 pts → ₪200 (max 1/order)',
-        'Flight Track Plan Vouchers (tracks ₪2,500+, up to +45% bonus value): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 5,200 pts → ₪800',
+        'Flight Vouchers (eligible flights ₪450+): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (max 1/order)',
+        'Flight Track Plan Vouchers (tracks ₪2,500+, up to +54% bonus value): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800',
         'Capped Friend Gift Card: 2,200 pts → ₪200 official Sim Dream Bookings Gift Card (limit 1 per 30 days, never expires)',
       ],
     },
     {
       id: 'offpeak_upgrades',
       title: 'High-Value Cockpit Perks & Off-Peak Upgrades',
-      badge: 'Up to +127% bonus value per point',
+      badge: 'Up to +127% per point',
       summary:
         'Get the highest value per point by redeeming for an Extra Jumpseat passenger on any recreational slot or daytime Sun–Tue 10:00–18:00 cockpit upgrades.',
       highlights: [
@@ -131,9 +131,9 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
   upgradesColValue: 'Retail Value',
   upgradesColWindow: 'Eligible Window',
   upgrades: [
-    { id: 'extra_jumpseat', title: 'Extra Jumpseat Passenger (450 pts)', valueLabel: '₪90', windowLabel: 'Any recreational slot' },
-    { id: 'offpeak_plus_30m', title: 'Off-Peak +30m Upgrade (60m→90m · 900 pts)', valueLabel: '₪160', windowLabel: 'Sun–Tue 10:00–18:00' },
-    { id: 'offpeak_module', title: 'Cold & Dark or X-Wind/IFR Module (1,100 pts)', valueLabel: '₪200–₪250', windowLabel: 'Sun–Tue 10:00–18:00' },
+    { id: 'extra_jumpseat', title: 'Extra Jumpseat Passenger', valueLabel: '₪90', windowLabel: 'Any recreational slot' },
+    { id: 'offpeak_plus_30m', title: 'Off-Peak +30m Upgrade (60m→90m)', valueLabel: '₪160', windowLabel: 'Sun–Tue 10:00–18:00' },
+    { id: 'offpeak_module', title: 'Cold & Dark or X-Wind/IFR Module', valueLabel: '₪200–₪250', windowLabel: 'Sun–Tue 10:00–18:00' },
   ],
 
   wingmanEyebrow: 'Wingman Referral & Welcome Perk',
@@ -156,7 +156,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
 
   finePrintTitle: 'One Offer Per Booking & Program Rules',
   finePrintItems: [
-    'One offer per booking (No Double Discounts): Flight Points redemptions, converted Flight Vouchers (₪50/₪100/₪200) or Track Plan Vouchers (₪200/₪400/₪800, max 1 per order), Wingman ₪50 PromoCodes, Birthday discounts (10%/15%), Daytime 45m Promo, and Flight Tracks cannot be combined on the same order.',
+    'One offer per booking (No Double Discounts): Flight Points redemptions, converted Flight Vouchers (₪50/₪100/₪150/₪200) or Track Plan Vouchers (₪200/₪400/₪650/₪800, max 1 per order), Wingman ₪50 PromoCodes, Birthday discounts (10%/15%), Daytime 45m Promo, and Flight Tracks cannot be combined on the same order.',
     'Full-price eligible single flights and Flight Track plans earn 1 Flight Point per ₪1 paid (Flight Tracks earn flat 1× without multipliers; single flights earn up to 1.5× by rank or 2× within 90 days) and count toward your 24-month Crew Rank. Any order using a discount, PromoCode, voucher, Flight Points redemption, Daytime 45m Promo, Gift Card purchase, or Corporate Workshop earns 0 new Flight Points.',
     'Flight Points, converted Flight & Track Vouchers, capped ₪200 Friend Gift Cards (2,200 pts, Bookings-only, max 1 per 30 days), and Wingman Referral Gift Cards never expire. Direct checkout redemption at 10 pts = ₪1 is capped at ₪300 (3,000 pts) max per single flight; Flight Points are non-cash loyalty value.',
     'Wingman Referral ₪100 Gift Cards are issued strictly 24h after the referred friend’s first completed paid 60m+ flight (cancelled or refunded bookings do not qualify; cap of 10 per calendar year).',
@@ -187,7 +187,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
     {
       question: 'How do tiered Flight Vouchers, Track Vouchers, and Friend Gift Cards work?',
       answer:
-        'In your Flight Deck you can convert settled points into never-expiring, non-stackable Sim Dream Coupons (max 1/order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 on flights ₪450+) or high-value Flight Track Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 on tracks ₪2,500+ — up to +45% higher value per point). You can also convert 2,200 pts into an official ₪200 Bookings-only Friend Gift Card (limit 1 per 30 days).',
+        'In your Flight Deck you can convert settled points into never-expiring, non-stackable Sim Dream Coupons (max 1/order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 on flights ₪450+) or high-value Flight Track Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 on tracks ₪2,500+ — up to +54% higher value per point). You can also convert 2,200 pts into an official ₪200 Bookings-only Friend Gift Card (limit 1 per 30 days).',
     },
     {
       question: 'When is my ₪100 Wingman Referral Gift Card issued?',

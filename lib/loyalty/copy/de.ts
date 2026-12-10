@@ -7,7 +7,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
     'Klare, lohnende Flight Points für wiederkehrende Boeing 737 MAX Piloten: Sammeln Sie 1 Flight Point für jeden ausgegebenen ₪1 bei regulären Einzelflügen und Flugpaketen — plus Anmelde-, Social- und Geburtstagsboni — dauerhaft ohne Verfall.',
   neverExpireBadge: 'Flight Points verfallen nie',
   neverExpireNote:
-    'Keine Abzüge bei Pausen und kein Ablaufdatum für gesammelte Flight Points, umgewandelte Flug- oder Paketvoucher, Freunde-Geschenkkarten oder Wingman-Empfehlungskarten.',
+    'Gesammelte Punkte, Voucher und Geschenkkarten verfallen nie.',
   bookCta: 'Flug buchen',
   dashboardCta: 'Flight Deck öffnen',
   jumpEarn: 'Sammeln',
@@ -19,7 +19,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
   earnEyebrow: 'Klare Rechnung',
   earnTitle: '1 ₪ ausgegeben = 1 Flight Point',
   earnLead:
-    'Fliegen Sie eine berechtigte reguläre Einzelsession — Erlebnisflug, Flugangst-Coaching oder PRO — oder buchen Sie ein reguläres Flugpaket und sammeln Sie 1 Flight Point pro bezahltem ₪1 (Flugpakete pauschal 1×; rabattierte oder Coupon-Bestellungen bringen 0 pts). Starten Sie direkt mit +50 pts bei Registrierung, +50 pts je Social-Follow auf Instagram, Facebook und TikTok (+150 pts gesamt) sowie +150 bis +600 Geburtstags-Bonuspunkten nach Crew-Rang.',
+    'Jeder ₪1 für berechtigte reguläre Einzelflüge oder Flugpakete bringt 1 Flight Point (Flugpakete pauschal 1×; rabattierte Buchungen 0 pts). Starten Sie mit 50 Anmeldepunkten, bis zu 150 pts für Social-Follows und 150–600 Geburtstagspunkten nach Rang.',
   earnEquationLabel: 'Flight Points (1 ₪ = 1 pt)',
   earnBaseColumnLabel: 'Basis 1×',
   earnCurrencyColumnLabel: '90-Tage-Bonus (2×)',
@@ -47,8 +47,8 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
       qualification: 'Kostenlose Teilnahme (0–1 Flug)',
       multiplierNote: '1.0× Standard (1 ₪ = 1 pt)',
       perks: [
-        'Willkommensvorteile: +50 pts bei Registrierung, bis zu +150 pts für Social-Follows und 1 kostenloser Cockpit-Jumpseat (Wert ₪90) beim ersten bezahlten Flug ab ₪690',
-        '+150 pts jährlicher Geburtstagsbonus und unverfallbare Flight Points im Flight Deck',
+        'Willkommensvorteile: 50 pts bei Registrierung, bis zu 150 pts für Social-Follows und 1 kostenloser Cockpit-Jumpseat (Wert ₪90) beim ersten bezahlten Flug ab ₪690',
+        '150 pts jährlicher Geburtstagsbonus und unverfallbare Flight Points im Flight Deck',
       ],
     },
     {
@@ -57,8 +57,8 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
       qualification: '2 Flüge oder ₪1,500 (1,500 pts)',
       multiplierNote: '1.25× Standard (2× innerhalb von 90 Tagen)',
       perks: [
-        '1 kostenloser zusätzlicher Cockpit-Jumpseat bei jedem Flug + digitale Flight-Deck-Logbuch-Zusammenfassung',
-        '+250 pts jährlicher Geburtstagsbonus',
+        '1 kostenloser zusätzlicher Cockpit-Jumpseat bei jedem Flug und digitale Flight-Deck-Logbuch-Zusammenfassung',
+        '250 pts jährlicher Geburtstagsbonus',
       ],
     },
     {
@@ -67,8 +67,8 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
       qualification: '4 Flüge, ₪3,500 (3,500 pts) oder ein 5er-Flugpaket',
       multiplierNote: '1.5× Standard (2× innerhalb von 90 Tagen)',
       perks: [
-        'Alle Vorteile des First Officer + 1 jährlicher Off-Peak-Upgrade-Credit (60m→90m, So–Di 10:00–18:00)',
-        'Bevorzugter Flugkapitän-Wunsch + +400 pts jährlicher Geburtstagsbonus',
+        'Alle Vorteile des First Officer und 1 jährlicher Off-Peak-Upgrade-Credit (60m→90m, So–Di 10:00–18:00)',
+        'Bevorzugter Flugkapitän-Wunsch und 400 pts jährlicher Geburtstagsbonus',
       ],
     },
     {
@@ -77,8 +77,8 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
       qualification: '7 Flüge, ₪6,000 (6,000 pts) oder ein 10er-Flugpaket',
       multiplierNote: '1.5× Standard (2× innerhalb von 90 Tagen)',
       perks: [
-        'Alle Vorteile des Captain + 2 jährliche Off-Peak-Upgrade-Credits (60m→90m, So–Di 10:00–18:00)',
-        '48h Vorabzugang zu Freitags-/Samstags-Slots + +600 pts jährlicher Geburtstagsbonus',
+        'Alle Vorteile des Captain und 2 jährliche Off-Peak-Upgrade-Credits (60m→90m, So–Di 10:00–18:00)',
+        '48h Vorabzugang zu Freitags-/Samstags-Slots und 600 pts jährlicher Geburtstagsbonus',
       ],
     },
   ],
@@ -86,12 +86,12 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
   redeemEyebrow: 'Drei klare Einlösewege',
   redeemTitle: 'Lösen Sie Ihre Flight Points flexibel ein',
   redeemLead:
-    'Lösen Sie direkt auf /book ein (10 pts = ₪1), erzielen Sie bis zu +45% höheren Punktewert bei Flugpaket-Vouchern, schenken Sie Freunden eine ₪200 Geschenkkarte oder nutzen Sie wertstarke Cockpit-Vorteile.',
+    'Lösen Sie direkt beim Buchen ein (10 pts = ₪1), erzielen Sie bis zu +54% höheren Punktewert bei Flugpaket-Vouchern, schenken Sie Freunden eine ₪200 Geschenkkarte oder nutzen Sie wertstarke Cockpit-Vorteile.',
   redeemPaths: [
     {
       id: 'checkout_offset',
-      title: '1-Klick-Abzug auf /book (10 pts = ₪1)',
-      badge: '10 pts = ₪1 • Bis zu 30% regulär / 50% Off-Peak (max. ₪300)',
+      title: '1-Klick-Abzug beim Buchen (10 pts = ₪1)',
+      badge: '10 pts = ₪1 · Max. ₪300',
       summary:
         'Lösen Sie Flight Points direkt beim Checkout zu 10 pts = ₪1 ein (Mindestbetrag 250 pts = ₪25) — bis zu 30% regulär oder 50% Off-Peak, begrenzt auf maximal ₪300 (3,000 pts) pro Einzelflug. Die Obergrenze gilt für die Bestellung, nie für Ihr Restguthaben.',
       highlights: [
@@ -102,20 +102,20 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
     },
     {
       id: 'shareable_voucher',
-      title: 'Gestaffelte Flug- & Paketvoucher + Freunde-Karte',
-      badge: 'Bis zu +45% Bonuswert auf Flugpakete',
+      title: 'Gestaffelte Flug- und Paketvoucher sowie Freunde-Karte',
+      badge: 'Bis +54% bei Flugpaketen',
       summary:
         'Wandeln Sie bestätigte Flight Points im Flight Deck in einmalige, übertragbare, nicht kombinierbare Sim Dream Coupons ohne Ablaufdatum um — oder stellen Sie eine offizielle ₪200 Freunde-Geschenkkarte für Flugbuchungen aus (max. 1 pro 30 Tage).',
       highlights: [
-        'Flugvoucher (Flüge ab ₪450): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,800 pts → ₪200 (max. 1/Bestellung)',
-        'Flugpaket-Voucher (Pakete ab ₪2,500, bis zu +45% Bonuswert): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 5,200 pts → ₪800',
+        'Flugvoucher (Flüge ab ₪450): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (max. 1/Bestellung)',
+        'Flugpaket-Voucher (Pakete ab ₪2,500, bis zu +54% Bonuswert): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800',
         'Limitierte Freunde-Geschenkkarte: 2,200 pts → offizielle ₪200 Sim Dream Buchungs-Geschenkkarte (1 pro 30 Tage, ohne Verfall)',
       ],
     },
     {
       id: 'offpeak_upgrades',
       title: 'Cockpit-Vorteile & Off-Peak-Upgrades',
-      badge: 'Bis zu +127% Mehrwert pro Punkt',
+      badge: 'Bis +127% pro Punkt',
       summary:
         'Holen Sie den höchsten Gegenwert aus Ihren Punkten — mit einem zusätzlichen Cockpit-Jumpseat auf jedem Erlebnis-Slot oder Off-Peak-Upgrades von Sonntag bis Dienstag zwischen 10:00–18:00.',
       highlights: [
@@ -131,9 +131,9 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
   upgradesColValue: 'Regulärer Wert',
   upgradesColWindow: 'Gültiges Zeitfenster',
   upgrades: [
-    { id: 'extra_jumpseat', title: 'Zusätzlicher Cockpit-Jumpseat (450 pts)', valueLabel: '₪90', windowLabel: 'Jeder Erlebnis-Slot' },
-    { id: 'offpeak_plus_30m', title: 'Off-Peak +30m Upgrade (60m→90m · 900 pts)', valueLabel: '₪160', windowLabel: 'So–Di 10:00–18:00' },
-    { id: 'offpeak_module', title: 'Cold & Dark-Start oder X-Wind/IFR-Modul (1,100 pts)', valueLabel: '₪200–₪250', windowLabel: 'So–Di 10:00–18:00' },
+    { id: 'extra_jumpseat', title: 'Zusätzlicher Cockpit-Jumpseat', valueLabel: '₪90', windowLabel: 'Jeder Erlebnis-Slot' },
+    { id: 'offpeak_plus_30m', title: 'Off-Peak +30m Upgrade (60m→90m)', valueLabel: '₪160', windowLabel: 'So–Di 10:00–18:00' },
+    { id: 'offpeak_module', title: 'Cold & Dark-Start oder X-Wind/IFR-Modul', valueLabel: '₪200–₪250', windowLabel: 'So–Di 10:00–18:00' },
   ],
 
   wingmanEyebrow: 'Wingman-Empfehlung & Willkommensvorteil',
@@ -156,7 +156,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
 
   finePrintTitle: 'Ein Angebot pro Buchung & wichtige Regeln',
   finePrintItems: [
-    'Ein Angebot pro Buchung (keine Doppelrabatte): Flight-Points-Einlösungen, Flugvoucher (₪50/₪100/₪200) oder Paketvoucher (₪200/₪400/₪800, max. 1 pro Bestellung), Wingman ₪50 PromoCodes, Geburtstagsrabatt (10%/15%), 45m Tagesangebot und Flugpakete sind nicht miteinander kombinierbar.',
+    'Ein Angebot pro Buchung (keine Doppelrabatte): Flight-Points-Einlösungen, Flugvoucher (₪50/₪100/₪150/₪200) oder Paketvoucher (₪200/₪400/₪650/₪800, max. 1 pro Bestellung), Wingman ₪50 PromoCodes, Geburtstagsrabatt (10%/15%), 45m Tagesangebot und Flugpakete sind nicht miteinander kombinierbar.',
     'Reguläre berechtigte Einzelflüge und Flugpakete bringen 1 Flight Point pro bezahltem ₪1 (Flugpakete pauschal 1×; Einzelflüge bis zu 1.5× je nach Rang oder 2× innerhalb von 90 Tagen) und zählen für den 24-Monats-Rang. Bestellungen mit Rabatt, PromoCode, Voucher, Punkteeinlösung, 45m Tagesangebot, Geschenkkartenkauf oder Firmen-Workshop sammeln 0 neue Punkte.',
     'Flight Points, umgewandelte Flug- und Paketvoucher, limitierte ₪200 Freunde-Geschenkkarten (2,200 pts, nur Flugbuchungen, max. 1 pro 30 Tage) und Wingman-Geschenkkarten verfallen nie. Die direkte Einlösung (10 pts = ₪1) ist auf max. ₪300 (3,000 pts) pro Einzelflug begrenzt; Flight Points sind nicht bar auszahlbar.',
     'Die ₪100 Wingman-Geschenkkarte wird erst 24h nach Abschluss des ersten bezahlten 60m+-Flugs des geworbenen Freundes ohne Stornierung oder Erstattung ausgestellt (maximal 10 pro Kalenderjahr).',
@@ -187,7 +187,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
     {
       question: 'Wie funktionieren gestaffelte Voucher und die Freunde-Geschenkkarte?',
       answer:
-        'Im Flight Deck wandeln Sie bestätigte Punkte in einmalige, nicht kombinierbare Sim Dream Coupons ohne Verfall um (max. 1/Bestellung): Flugvoucher (600 pts → ₪50, 1,000 pts → ₪100, 1,800 pts → ₪200 ab ₪450) oder besonders wertstarke Flugpaket-Voucher (1,500 pts → ₪200, 2,700 pts → ₪400, 5,200 pts → ₪800 ab ₪2,500 — bis zu +45% mehr Wert pro Punkt). Zudem lassen sich 2,200 pts in eine offizielle ₪200 Freunde-Geschenkkarte nur für Flugbuchungen umwandeln (1 pro 30 Tage).',
+        'Im Flight Deck wandeln Sie bestätigte Punkte in einmalige, nicht kombinierbare Sim Dream Coupons ohne Verfall um (max. 1/Bestellung): Flugvoucher (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 ab ₪450) oder besonders wertstarke Flugpaket-Voucher (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 ab ₪2,500 — bis zu +54% mehr Wert pro Punkt). Zudem lassen sich 2,200 pts in eine offizielle ₪200 Freunde-Geschenkkarte nur für Flugbuchungen umwandeln (1 pro 30 Tage).',
     },
     {
       question: 'Wann erhalte ich meine ₪100 Wingman-Geschenkkarte?',

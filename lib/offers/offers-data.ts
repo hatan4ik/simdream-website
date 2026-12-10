@@ -57,3 +57,29 @@ export function getGiftCardRange(): { minIls: number; maxIls: number } {
   const amounts = GIFT_CARD_DESIGNS.map((design) => design.amountIls);
   return { minIls: Math.min(...amounts), maxIls: Math.max(...amounts) };
 }
+
+export interface SaluteHeroesOffer {
+  packageId: string;
+  slug: string;
+  durationMinutes: number;
+  priceIls: number;
+  discountPercent: number;
+  couponCode: string;
+}
+
+/**
+ * Saluting Our Heroes (`BRAVO15`): 15% off the 90-minute Captains' Challenge (`pkg-ultimate-90`)
+ * for active security, military, rescue, and emergency volunteers. Price & slug come from the registry.
+ */
+export function getSaluteHeroesOffer(): SaluteHeroesOffer {
+  const pkg = SIMULATOR_PACKAGES.find((item) => item.id === 'pkg-ultimate-90');
+  if (!pkg) throw new Error('The package registry has no pkg-ultimate-90 for Saluting Our Heroes.');
+  return {
+    packageId: pkg.id,
+    slug: pkg.slug,
+    durationMinutes: pkg.durationMinutes,
+    priceIls: pkg.priceIls,
+    discountPercent: 15,
+    couponCode: 'BRAVO15',
+  };
+}

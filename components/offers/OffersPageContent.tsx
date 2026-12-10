@@ -7,18 +7,20 @@ import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import { OFFERS_COPY_HE } from '@/lib/offers/copy/he';
 import type { OffersCopy } from '@/lib/offers/copy/types';
 import { loadOffersCopy } from '@/lib/offers/load-offers-copy';
-import type { BirthdayExample, DaytimePromotion } from '@/lib/offers/offers-data';
+import type { BirthdayExample, DaytimePromotion, SaluteHeroesOffer } from '@/lib/offers/offers-data';
 import { BirthdaySection } from './BirthdaySection';
 import { CrewClubBanner } from './CrewClubBanner';
 import { FinePrintSection } from './FinePrintSection';
 import { MoreOffersSection } from './MoreOffersSection';
 import { OffersHero } from './OffersHero';
+import { SaluteHeroesSection } from './SaluteHeroesSection';
 import { useBirthdayCapability } from './use-birthday-capability';
 
 export interface OffersPageContentProps {
   initialLanguage?: Language;
   initialCopy?: OffersCopy;
   birthdayExample: BirthdayExample;
+  saluteHeroesOffer: SaluteHeroesOffer;
   daytimePromo: DaytimePromotion;
   giftCardRange: { minIls: number; maxIls: number };
   consumerTrackSavingPercent: number;
@@ -31,6 +33,7 @@ export function OffersPageContent({
   initialLanguage,
   initialCopy,
   birthdayExample,
+  saluteHeroesOffer,
   daytimePromo,
   giftCardRange,
   consumerTrackSavingPercent,
@@ -51,6 +54,7 @@ export function OffersPageContent({
       <OffersHero copy={copy} />
       <BirthdaySection copy={copy} language={language} enforceable={enforceable} example={birthdayExample} />
       <CrewClubBanner language={language} />
+      <SaluteHeroesSection language={language} offer={saluteHeroesOffer} />
       <MoreOffersSection
         copy={copy}
         daytimePromo={daytimePromo}

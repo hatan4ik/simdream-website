@@ -2446,7 +2446,7 @@ describe('components/crew-club/MemberLedgerList & stripInternalLedgerTags', () =
       React.createElement(MemberLedgerList, { transactions: [], language: 'en' })
     );
     expect(emptyHtml).toContain('data-crew-club-ledger-empty');
-    expect(emptyHtml).toContain(CREW_CLUB_PHASE2_COPY_EN.ledger.empty);
+    expect(emptyHtml.replace(/<[^>]+>/g, '')).toContain(CREW_CLUB_PHASE2_COPY_EN.ledger.empty);
 
     const transactions = [
       {

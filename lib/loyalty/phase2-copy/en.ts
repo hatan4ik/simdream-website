@@ -53,7 +53,7 @@ export const CREW_CLUB_PHASE2_COPY_EN: CrewClubPhase2Copy = {
     cashModeLabel: 'Flight Points offset (10 pts = ₪1)',
     extraJumpseatLabel: 'Extra Jumpseat (450 pts → ₪90)',
     plus30mLabel: '+30m Off-Peak Upgrade (900 pts → ₪160 · Sun–Tue 10:00–18:00)',
-    moduleLabel: 'Cold & Dark / X-Wind/IFR Module (1,100 pts → ₪200 · Sun–Tue 10:00–18:00)',
+    moduleLabel: 'Cold & Dark / X-Wind/IFR Module (1,100 pts → ₪200–₪250 · Sun–Tue 10:00–18:00)',
     offPeakOnlyHint:
       'Choose a Sun–Tue 10:00–18:00 departure to enable +30m and Cockpit Module upgrades.',
   },

@@ -16,9 +16,8 @@ import type { CrewClubCopy } from '@/lib/loyalty/copy/types';
 import { loadCrewClubCopy } from '@/lib/loyalty/load-crew-club-copy';
 import { siteUrl } from '@/lib/seo/site-routes';
 import { BidiText } from './BidiText';
-import { CrewClubEarnBurnSection } from './CrewClubEarnBurnSection';
+import { CrewClubEarnBurnSection, CrewClubWingmanSection } from './CrewClubEarnBurnSection';
 import { CrewClubHero } from './CrewClubHero';
-import { CrewClubPointsGuideSection } from './CrewClubPointsGuideSection';
 import { CrewClubRanksSection } from './CrewClubRanksSection';
 import { WingmanFriendClaimCard } from './WingmanFriendClaimCard';
 
@@ -52,13 +51,67 @@ export function CrewClubView({ initialLanguage, initialCopy }: CrewClubViewProps
         <WingmanFriendClaimCard />
       </Suspense>
 
-      <CrewClubPointsGuideSection />
-
+      {/* #earn + #redeem */}
       <CrewClubEarnBurnSection copy={copy} />
 
+      {/* #ranks (unified 2×2 Rank & Rewards cards) */}
       <CrewClubRanksSection copy={copy} />
 
-      {/* ONE-OFFER-PER-BOOKING / FINE PRINT SUMMARY */}
+      {/* #wingman (2-card referral split) */}
+      <CrewClubWingmanSection copy={copy} />
+
+      {/* VISIBLE FAQ ACCORDION + SYNCED FAQPAGE JSON-LD */}
+      <section id="faq" aria-labelledby="crew-faq-title" className="scroll-mt-28 max-w-3xl mx-auto space-y-6" data-crew-club-faq>
+        <FaqPageJsonLd url={canonicalUrl} language={language} faqs={copy.faqs} />
+        <div className="text-center space-y-2">
+          <div className="inline-flex items-center gap-1.5 text-sky-400 text-xs font-medium">
+            <HelpCircle className="h-4 w-4" aria-hidden="true" />
+            <span>{copy.faqEyebrow}</span>
+          </div>
+          <h2 id="crew-faq-title" className="text-2xl sm:text-3xl font-bold text-white">
+            <BidiText text={copy.faqTitle} />
+          </h2>
+          <p className="text-sm sm:text-base text-slate-300">
+            <BidiText text={copy.faqLead} />
+          </p>
+        </div>
+
+        <div className="space-y-3">
+          {copy.faqs.map((faq, index) => {
+            const isOpen = openFaqIndex === index;
+            return (
+              <div
+                key={faq.question}
+                className="rounded-2xl border border-slate-800 bg-slate-900/40 overflow-hidden transition-colors"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleFaq(index)}
+                  className="w-full flex items-center justify-between gap-4 p-5 text-start font-semibold text-white hover:text-sky-300 transition-colors cursor-pointer"
+                  aria-expanded={isOpen}
+                >
+                  <span className="text-sm sm:text-base">
+                    <BidiText text={faq.question} />
+                  </span>
+                  <ChevronDown
+                    className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-sky-400' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {isOpen && (
+                  <div className="border-t border-slate-800 px-5 pb-5 pt-3 text-sm text-slate-300 leading-relaxed">
+                    <BidiText text={faq.answer} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ONE-OFFER-PER-BOOKING / KEY PROGRAM RULES */}
       <section id="terms" aria-labelledby="crew-terms-title" className="scroll-mt-28 space-y-5" data-crew-club-terms>
         <h2 id="crew-terms-title" className="text-2xl sm:text-3xl font-bold text-white">
           <BidiText text={copy.finePrintTitle} />
@@ -92,53 +145,6 @@ export function CrewClubView({ initialLanguage, initialCopy }: CrewClubViewProps
             <span>{copy.finePrintOffersLink}</span>
             <ArrowRight className={`h-4 w-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
           </Link>
-        </div>
-      </section>
-
-      {/* VISIBLE FAQ ACCORDION + SYNCED FAQPAGE JSON-LD */}
-      <section id="faq" aria-labelledby="crew-faq-title" className="scroll-mt-28 max-w-3xl mx-auto space-y-6" data-crew-club-faq>
-        <FaqPageJsonLd url={canonicalUrl} language={language} faqs={copy.faqs} />
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-sky-400 text-xs font-medium">
-            <HelpCircle className="h-4 w-4" aria-hidden="true" />
-            <span>{copy.faqEyebrow}</span>
-          </div>
-          <h2 id="crew-faq-title" className="text-2xl sm:text-3xl font-bold text-white">
-            {copy.faqTitle}
-          </h2>
-          <p className="text-sm sm:text-base text-slate-300">{copy.faqLead}</p>
-        </div>
-
-        <div className="space-y-3">
-          {copy.faqs.map((faq, index) => {
-            const isOpen = openFaqIndex === index;
-            return (
-              <div
-                key={faq.question}
-                className="rounded-2xl border border-slate-800 bg-slate-900/40 overflow-hidden transition-colors"
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(index)}
-                  className="w-full flex items-center justify-between gap-4 p-5 text-start font-semibold text-white hover:text-sky-300 transition-colors cursor-pointer"
-                  aria-expanded={isOpen}
-                >
-                  <span className="text-sm sm:text-base">{faq.question}</span>
-                  <ChevronDown
-                    className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-sky-400' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-                {isOpen && (
-                  <div className="border-t border-slate-800 px-5 pb-5 pt-3 text-sm text-slate-300 leading-relaxed">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
-            );
-          })}
         </div>
       </section>
 

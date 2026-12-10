@@ -53,7 +53,7 @@ export const CREW_CLUB_PHASE2_COPY_ES: CrewClubPhase2Copy = {
     cashModeLabel: 'Descuento con Flight Points (10 pts = ₪1)',
     extraJumpseatLabel: 'Asiento observador extra (450 pts → ₪90)',
     plus30mLabel: 'Ampliación +30m horario valle (900 pts → ₪160 · dom.–mar. 10:00–18:00)',
-    moduleLabel: 'Módulo Cold & Dark / X-Wind/IFR (1,100 pts → ₪200 · dom.–mar. 10:00–18:00)',
+    moduleLabel: 'Módulo Cold & Dark / X-Wind/IFR (1,100 pts → ₪200–₪250 · dom.–mar. 10:00–18:00)',
     offPeakOnlyHint:
       'Elige un horario dom.–mar. 10:00–18:00 para desbloquear la ampliación +30m y los módulos de cabina.',
   },

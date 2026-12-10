@@ -2,10 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Award, Infinity as InfinityIcon } from 'lucide-react';
+import { Award, Infinity as InfinityIcon, Plane, Zap } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
+import { useLanguage } from '@/lib/i18n/language-context';
 import type { CrewClubCopy } from '@/lib/loyalty/crew-club-copy';
+import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import { BidiText } from './BidiText';
 
 const chipClass =
@@ -13,12 +15,17 @@ const chipClass =
 
 export function CrewClubHero({ copy }: { copy: CrewClubCopy }) {
   const localHref = useLocalizedInternalHref();
+  const { language } = useLanguage();
+  const guide = getPointsGuideCopy(language);
+  const checkoutHighlight = guide.highlights.find((item) => item.id === 'checkout');
 
   return (
     <section className="text-center max-w-4xl mx-auto space-y-6" data-crew-club-hero>
       <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 text-sky-300 text-xs sm:text-sm font-medium">
         <Award className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        <span>{copy.heroEyebrow}</span>
+        <span>
+          <BidiText text={copy.heroEyebrow} />
+        </span>
       </div>
 
       <h1 className="text-3xl sm:text-5xl font-semibold text-white tracking-tight leading-[1.15]">
@@ -29,18 +36,51 @@ export function CrewClubHero({ copy }: { copy: CrewClubCopy }) {
         <BidiText text={copy.heroLead} />
       </p>
 
+      {/* Compact 3-stat value strip: Earn · Value in ₪ · Never Expire */}
       <div
-        className="mx-auto max-w-2xl rounded-2xl border border-slate-800 bg-slate-900/80 px-5 py-4 text-start flex items-start gap-3.5"
+        className="grid gap-3 sm:grid-cols-3 text-start"
         data-crew-club-never-expire
       >
-        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-orange-500/30 bg-orange-500/10 text-orange-500">
-          <InfinityIcon className="h-5 w-5" aria-hidden="true" />
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 px-4 py-3.5 flex items-start gap-3">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/20 bg-sky-500/10 text-sky-400">
+            <Plane className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div className="space-y-0.5 min-w-0">
+            <p className="text-sm font-bold text-white">
+              <BidiText text={copy.earnEquationLabel} />
+            </p>
+            <p className="text-xs text-slate-400 leading-snug">
+              <BidiText text={copy.currencyBonusBadge} />
+            </p>
+          </div>
         </div>
-        <div className="space-y-1">
-          <p className="text-sm sm:text-base font-bold text-white">{copy.neverExpireBadge}</p>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            <BidiText text={copy.neverExpireNote} />
-          </p>
+
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 px-4 py-3.5 flex items-start gap-3">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/20 bg-sky-500/10 text-sky-400">
+            <Zap className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div className="space-y-0.5 min-w-0">
+            <p className="text-sm font-bold text-white">
+              <BidiText text={checkoutHighlight?.badge ?? '10 pts = ₪1'} />
+            </p>
+            <p className="text-xs text-slate-400 leading-snug">
+              <BidiText text={guide.bestValueBadge} />
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 px-4 py-3.5 flex items-start gap-3">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-orange-500/30 bg-orange-500/10 text-orange-500">
+            <InfinityIcon className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div className="space-y-0.5 min-w-0">
+            <p className="text-sm font-bold text-white">
+              <BidiText text={copy.neverExpireBadge} />
+            </p>
+            <p className="text-xs text-slate-400 leading-snug">
+              <BidiText text={copy.neverExpireNote} />
+            </p>
+          </div>
         </div>
       </div>
 
@@ -63,6 +103,7 @@ export function CrewClubHero({ copy }: { copy: CrewClubCopy }) {
         </Link>
       </div>
 
+      {/* Jump links in exact DOM section order: Earn -> Redeem -> Ranks -> Wingman -> FAQ */}
       <ul className="flex flex-wrap justify-center gap-2 pt-2">
         <li>
           <a href="#earn" className={chipClass}>
@@ -70,13 +111,13 @@ export function CrewClubHero({ copy }: { copy: CrewClubCopy }) {
           </a>
         </li>
         <li>
-          <a href="#ranks" className={chipClass}>
-            {copy.jumpRanks}
+          <a href="#redeem" className={chipClass}>
+            {copy.jumpRedeem}
           </a>
         </li>
         <li>
-          <a href="#redeem" className={chipClass}>
-            {copy.jumpRedeem}
+          <a href="#ranks" className={chipClass}>
+            {copy.jumpRanks}
           </a>
         </li>
         <li>

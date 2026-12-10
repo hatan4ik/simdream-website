@@ -7,6 +7,7 @@ import {
   getDaytimePromotion,
   getGiftCardRange,
   getProTrackSavingRange,
+  getSaluteHeroesOffer,
 } from '@/lib/offers/offers-data';
 import { resolveRequestLanguage } from '@/lib/seo/request-locale';
 
@@ -19,6 +20,7 @@ export default async function OffersPage() {
       initialLanguage={initialLanguage}
       initialCopy={initialCopy}
       birthdayExample={getBirthdayExample()}
+      saluteHeroesOffer={getSaluteHeroesOffer()}
       daytimePromo={getDaytimePromotion()}
       giftCardRange={getGiftCardRange()}
       consumerTrackSavingPercent={getConsumerTrackSavingPercent()}
