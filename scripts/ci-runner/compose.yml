@@ -19,8 +19,10 @@ services:
       # restart policy brings up a fresh one, so no job inherits a workspace.
       EPHEMERAL: 'true'
       DISABLE_AUTO_UPDATE: 'true'
-      LABELS: self-hosted,linux,x64,simdream-mac
-      RUNNER_NAME_PREFIX: mac-i9
+      # runner.sh computes machine-correct values (architecture, hostname); these
+      # defaults only serve a bare `docker compose up` on an x64 machine.
+      LABELS: ${RUNNER_LABELS:-self-hosted,linux,x64,simdream-runner}
+      RUNNER_NAME_PREFIX: ${RUNNER_NAME_PREFIX:-simdream-runner}
     volumes:
       # Node installs, Playwright browsers and the npm cache outlive the ephemeral
       # containers; jobs run as root in this image, so the caches live under /root.
