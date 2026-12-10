@@ -11,20 +11,24 @@ import { describe, expect, it } from 'vitest';
 const SLIM = 'ubuntu-slim';
 const ARM = 'ubuntu-24.04-arm';
 const X64 = 'ubuntu-latest';
+// Heavy PR jobs run on the Mac's self-hosted runner when the repo variable CI_HEAVY_RUNNER is set
+// (scripts/ci-runner/), and fall back to hosted arm64 the moment it is cleared. Nightly keeps hosted
+// arm64 because it fires at 02:00 UTC, when the Mac may be asleep.
+const HEAVY = "${{ vars.CI_HEAVY_RUNNER || 'ubuntu-24.04-arm' }}";
 
 const EXPECTED: Record<string, Record<string, string>> = {
   'ci.yml': {
     'release-integrity': SLIM,
-    quality: ARM,
+    quality: HEAVY,
     'secret-scan': SLIM,
-    build: ARM,
-    'wix-bundle': ARM,
-    e2e: ARM,
+    build: HEAVY,
+    'wix-bundle': HEAVY,
+    e2e: HEAVY,
     // WebKit timed out on scroll-clearance predicates on arm64 (nightly run 47933930563, webkit-1: 2 failed),
     // so the Firefox/WebKit matrix stays on x64; it runs nightly and on `cross-browser` PRs only.
     'e2e-cross-browser': X64,
-    'web-quality': ARM,
-    lighthouse: ARM,
+    'web-quality': HEAVY,
+    lighthouse: HEAVY,
     report: SLIM,
     // Publishes to Wix with the production CLI: kept on the runner it was proven on.
     'wix-preview': X64,
@@ -66,7 +70,7 @@ function jobBlocks(file: string): Array<[string, string]> {
     .filter(([name]) => name !== '');
 }
 
-const runsOn = (block: string): string | undefined => /^ {4}runs-on:\s*(\S+)/m.exec(block)?.[1];
+const runsOn = (block: string): string | undefined => /^ {4}runs-on:\s*(.+?)\s*$/m.exec(block)?.[1];
 
 describe('GitHub Actions runner assignment', () => {
   it('classifies every workflow in the policy table', () => {
@@ -88,6 +92,17 @@ describe('GitHub Actions runner assignment', () => {
         }
       }
     }
+  });
+
+  it('keeps a hosted fallback on every self-hosted assignment', () => {
+    // Clearing the one repo variable must route every heavy job back to a GitHub-hosted runner.
+    for (const jobs of Object.values(EXPECTED)) {
+      for (const runner of Object.values(jobs)) {
+        if (!runner.includes('vars.')) continue;
+        expect(runner).toBe(HEAVY);
+      }
+    }
+    expect(HEAVY).toContain("|| 'ubuntu-24.04-arm'");
   });
 
   it('runs CodeQL weekly and on demand, not on every push to main', () => {

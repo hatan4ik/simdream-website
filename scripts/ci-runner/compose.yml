@@ -1,0 +1,34 @@
+# Ephemeral self-hosted GitHub Actions runners for the heavy CI jobs (README.md).
+# Jobs that use them: the six ci.yml jobs whose runs-on reads vars.CI_HEAVY_RUNNER.
+# None of those jobs runs Docker, so the host socket is deliberately not mounted.
+services:
+  runner:
+    build: .
+    image: simdream-ci-runner:noble
+    restart: always
+    environment:
+      # A GitHub token with repo scope, used only to mint short-lived registration
+      # tokens. Pass it from the shell at `up` time (it bakes into the container and
+      # survives restarts and reboots) or put ACCESS_TOKEN=... in a gitignored .env
+      # here, which compose reads for this substitution. Never commit it.
+      # Left empty the container exits with a clear registration error instead of running.
+      ACCESS_TOKEN: ${ACCESS_TOKEN:-}
+      REPO_URL: https://github.com/hatan4ik/simdream-website
+      RUNNER_SCOPE: repo
+      # One job per registration: the runner de-registers after every job and the
+      # restart policy brings up a fresh one, so no job inherits a workspace.
+      EPHEMERAL: 'true'
+      DISABLE_AUTO_UPDATE: 'true'
+      LABELS: self-hosted,linux,x64,simdream-mac
+      RUNNER_NAME_PREFIX: mac-i9
+    volumes:
+      # Node installs, Playwright browsers and the npm cache outlive the ephemeral
+      # containers; jobs run as root in this image, so the caches live under /root.
+      - toolcache:/opt/hostedtoolcache
+      - ms-playwright:/root/.cache/ms-playwright
+      - npm-cache:/root/.npm
+
+volumes:
+  toolcache:
+  ms-playwright:
+  npm-cache:
