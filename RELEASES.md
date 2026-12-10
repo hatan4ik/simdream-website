@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.60.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.60.0) — 2026-12-10
+
+#### Features
+
+- **offers,crew-club:** add BRAVO15 heroes offer, restructure /crew-club, and polish 7-locale copy (#542) (9501711)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.60.0).
+
 ### [v1.59.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.59.0) — 2026-12-09
 
 #### Features
