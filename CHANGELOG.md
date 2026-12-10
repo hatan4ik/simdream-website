@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.61.0](https://github.com/hatan4ik/simdream-website/compare/v1.60.0...v1.61.0) (2026-12-10)
+
+
+### Features
+
+* **dashboard:** redesign Flight Deck UX, harden Wix Gift Card/Coupon flow & sync docs ([#545](https://github.com/hatan4ik/simdream-website/issues/545)) ([afa4df7](https://github.com/hatan4ik/simdream-website/commit/afa4df74cad7697a1aac289ca9c3ed5c755079a3))
+
 ## [1.60.0](https://github.com/hatan4ik/simdream-website/compare/v1.59.0...v1.60.0) (2026-12-10)
 
 
