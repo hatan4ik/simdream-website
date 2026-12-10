@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.62.1](https://github.com/hatan4ik/simdream-website/compare/v1.62.0...v1.62.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **loyalty,dashboard:** resolve ponytail audit findings across Crew Club UI, Wix V1/V2 APIs & Wingman referrals ([#551](https://github.com/hatan4ik/simdream-website/issues/551)) ([22f1461](https://github.com/hatan4ik/simdream-website/commit/22f146159991c1878a531aa3b55fc13d1bb1f0bb))
+
 ## [1.62.0](https://github.com/hatan4ik/simdream-website/compare/v1.61.0...v1.62.0) (2026-12-10)
 
 
