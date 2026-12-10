@@ -41,7 +41,7 @@ export interface ConvertLoyaltyGiftCardResult {
   pointsSpent: typeof FRIEND_GIFTCARD_CONVERSION_POINTS;
   emailSent: boolean;
   remainingBalanceIls: number;
-  nextEligibleAt: string;
+  nextEligibleAt: string | null;
 }
 
 export interface MemberGiftCardRecord {
@@ -88,8 +88,9 @@ function callManagedGiftCardsApi(
   return fetchManagedWixApi(url, { method, body, readOnly, onError: onGiftCardConversionError });
 }
 
-/** Returns ISO timestamp when member is next eligible for a ₪200 Friend Gift Card, or `null` if eligible now. */
+/** Returns ISO timestamp when member is next eligible for a ₪200 Friend Gift Card, or `null` when unlimited / eligible now. */
 export function computeNextGiftCardEligibleAt(transactions: readonly WixLoyaltyTransaction[], nowMs: number = Date.now()): string | null {
+  if (COOLDOWN_MS <= 0) return null;
   const rolledBackTags = new Set<string>();
   for (const tx of transactions) {
     if (tx.amountIls <= 0) continue;
@@ -109,7 +110,7 @@ export function computeNextGiftCardEligibleAt(transactions: readonly WixLoyaltyT
   return Number.isFinite(mostRecentMs) ? new Date(mostRecentMs + COOLDOWN_MS).toISOString() : null;
 }
 
-/** Atomically converts 2,200 Flight Points into a never-expiring ₪200 Wix Friend Gift Card (max 1 per 30 days). */
+/** Atomically converts 2,200 Flight Points into a never-expiring ₪200 Wix Friend Gift Card (unlimited conversions). */
 export async function convertWixLoyaltyCreditsToGiftCard(input: {
   memberId: string;
   contactId: string;
@@ -241,7 +242,7 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
     pointsSpent: FRIEND_GIFTCARD_CONVERSION_POINTS,
     emailSent,
     remainingBalanceIls: adjusted.newBalanceIls,
-    nextEligibleAt: new Date(nowMs + COOLDOWN_MS).toISOString(),
+    nextEligibleAt: COOLDOWN_MS > 0 ? new Date(nowMs + COOLDOWN_MS).toISOString() : null,
   };
 }
 

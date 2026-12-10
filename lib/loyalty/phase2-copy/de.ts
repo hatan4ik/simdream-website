@@ -26,6 +26,7 @@ export const CREW_CLUB_PHASE2_COPY_DE: CrewClubPhase2Copy = {
     title: 'Sichern Sie sich Ihren ₪50 Erstflug-PromoCode',
     subtitle:
       'Von einem Sim Dream Piloten eingeladen? Geben Sie Ihre Daten ein, um einen einmaligen ₪50 PromoCode für Ihren ersten bezahlten 60m+-Flug zu erhalten.',
+    nameLabel: 'Ihr Name (optional)',
     emailLabel: 'Ihre E-Mail-Adresse',
     phoneLabel: 'Ihre Mobilnummer',
     submitCta: 'Meinen ₪50 Code anfordern',

@@ -113,7 +113,7 @@ describe('SimDream Crew Club — authoritative constants', () => {
     expect(PLAN_VOUCHER_MIN_ORDER_ILS).toBe(2500);
     expect(FRIEND_GIFTCARD_CONVERSION_ILS).toBe(200);
     expect(FRIEND_GIFTCARD_CONVERSION_POINTS).toBe(2200);
-    expect(FRIEND_GIFTCARD_COOLDOWN_DAYS).toBe(30);
+    expect(FRIEND_GIFTCARD_COOLDOWN_DAYS).toBe(0);
     expect(ENGAGEMENT_SIGNUP_POINTS).toBe(50);
     expect(ENGAGEMENT_SOCIAL_FOLLOW_POINTS).toBe(50);
     expect(ENGAGEMENT_BIRTHDAY_POINTS_BY_RANK).toEqual({

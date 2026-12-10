@@ -26,12 +26,12 @@ export const SIMULATOR_PACKAGES: SimulatorPackage[] = [
       'Guided takeoff, visual navigation and manual landing with a captain',
       'Pre-flight primary controls & safety briefing included',
       'Build a longer mission with optional cockpit and route upgrades in Step 2',
-      '1 Guest/Observer seated in cockpit jumpseat',
+      'Up to 2 guests/observers in cockpit jumpseats included FREE',
       '1-on-1 guidance from an active airline captain',
     ],
     includesBriefing: true,
     instructorIncluded: true,
-    guestSeats: 1,
+    guestSeats: 2,
   },
   {
     id: 'pkg-promo-45',
@@ -162,7 +162,7 @@ export const SIMULATOR_PACKAGES: SimulatorPackage[] = [
     ],
     includesBriefing: true,
     instructorIncluded: true,
-    guestSeats: 1,
+    guestSeats: 2,
   },
   {
     id: 'pkg-pro-90',
@@ -188,7 +188,7 @@ export const SIMULATOR_PACKAGES: SimulatorPackage[] = [
     ],
     includesBriefing: true,
     instructorIncluded: true,
-    guestSeats: 1,
+    guestSeats: 2,
   },
   {
     id: 'pkg-assessment-prep-120',
@@ -215,7 +215,7 @@ export const SIMULATOR_PACKAGES: SimulatorPackage[] = [
     ],
     includesBriefing: true,
     instructorIncluded: true,
-    guestSeats: 1,
+    guestSeats: 2,
   },
   {
     id: 'pkg-fear-of-flying-90',

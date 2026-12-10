@@ -21,7 +21,7 @@ export interface CreatedGiftCardResult {
   recipientEmail?: string;
   recipientName?: string;
   emailSent: boolean;
-  nextEligibleAt: string;
+  nextEligibleAt: string | null;
 }
 
 export interface GiftCardConvertPayloadInput {
@@ -99,7 +99,7 @@ export function parseGiftCardConvertResult(
       ...(recipientEmail ? { recipientEmail } : {}),
       ...(recipientName ? { recipientName } : {}),
       emailSent: parsed.emailSent === true,
-      nextEligibleAt: typeof parsed.nextEligibleAt === 'string' ? parsed.nextEligibleAt : '',
+      nextEligibleAt: typeof parsed.nextEligibleAt === 'string' && parsed.nextEligibleAt.trim() ? parsed.nextEligibleAt : null,
     },
   };
 }

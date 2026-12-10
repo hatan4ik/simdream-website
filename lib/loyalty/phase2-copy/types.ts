@@ -23,6 +23,7 @@ export interface CrewClubReferralClaimCopy {
   badge: string;
   title: string;
   subtitle: string;
+  nameLabel: string;
   emailLabel: string;
   phoneLabel: string;
   submitCta: string;

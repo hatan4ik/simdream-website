@@ -105,11 +105,11 @@ export const CREW_CLUB_COPY_ES: CrewClubCopy = {
       title: 'Bonos escalonados de vuelo, recorrido y tarjeta amigo',
       badge: 'Hasta +54% en recorridos',
       summary:
-        'Convierte Flight Points consolidados en tu Flight Deck en cupones Sim Dream de un solo uso, transferibles, no acumulables y sin caducidad — o emite una tarjeta regalo oficial para un amigo de ₪200 (solo reservas, 1 cada 30 días).',
+        'Convierte Flight Points consolidados en tu Flight Deck en cupones Sim Dream de un solo uso, transferibles, no acumulables y sin caducidad — o emite una tarjeta regalo oficial para un amigo de ₪200 (solo reservas, sin límite de conversiones).',
       highlights: [
         'Bonos de vuelo (vuelos desde ₪450): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (máx. 1/pedido)',
         'Bonos de recorrido (packs desde ₪2,500, hasta +54% de valor extra): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800',
-        'Tarjeta regalo para amigo: 2,200 pts → tarjeta oficial Sim Dream de ₪200 solo para reservas (1 cada 30 días, sin caducidad)',
+        'Tarjeta regalo para amigo: 2,200 pts → tarjeta oficial Sim Dream de ₪200 solo para reservas (sin límite de conversiones, sin caducidad)',
       ],
     },
     {
@@ -158,7 +158,7 @@ export const CREW_CLUB_COPY_ES: CrewClubCopy = {
   finePrintItems: [
     'Una oferta por reserva (sin descuentos dobles): canje de Flight Points, bonos de vuelo (₪50/₪100/₪150/₪200) o de recorrido (₪200/₪400/₪650/₪800, máx. 1 por pedido), código Wingman de ₪50, oferta de cumpleaños (10%/15%), vuelo diurno de 45m y recorridos de vuelo no se acumulan en un mismo pedido.',
     'Los vuelos individuales elegibles y recorridos a precio completo suman 1 Flight Point por cada ₪1 pagado (recorridos a tasa fija 1×; vuelos individuales hasta 1.5× según rango o 2× en 90 días) y cuentan para el rango de 24 meses. Cualquier pedido con descuento, código promocional, bono, canje de puntos, vuelo diurno de 45m, compra de tarjeta regalo o taller corporativo genera 0 nuevos puntos.',
-    'Los Flight Points, bonos de vuelo y recorrido convertidos, tarjeta regalo para amigo de ₪200 (2,200 pts, solo reservas, máx. 1 cada 30 días) y tarjetas regalo Wingman nunca caducan. El canje directo (10 pts = ₪1) tiene un tope de ₪300 (3,000 pts) por vuelo individual; los Flight Points no son canjeables por efectivo.',
+    'Los Flight Points, bonos de vuelo y recorrido convertidos, tarjetas regalo para amigo de ₪200 (2,200 pts, solo reservas, sin límite de conversiones) y tarjetas regalo Wingman nunca caducan. El canje directo (10 pts = ₪1) tiene un tope de ₪300 (3,000 pts) por vuelo individual; los Flight Points no son canjeables por efectivo.',
     'La tarjeta regalo Wingman de ₪100 se emite estrictamente 24h después de finalizar el primer vuelo pagado de 60m+ del amigo sin cancelación ni reembolso (máximo 10 por año natural).',
     'Sim Dream podrá actualizar las condiciones con aviso previo en las Condiciones generales. El texto vinculante completo figura en la cláusula 16 (/rules#loyalty).',
   ],
@@ -187,7 +187,7 @@ export const CREW_CLUB_COPY_ES: CrewClubCopy = {
     {
       question: '¿Cómo funcionan los bonos escalonados y la tarjeta regalo para amigos?',
       answer:
-        'En tu Flight Deck puedes convertir puntos consolidados en cupones Sim Dream de un solo uso, no acumulables y sin caducidad (máx. 1/pedido): bonos de vuelo (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 desde ₪450) o bonos de recorrido con gran ventaja (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 desde ₪2,500 — hasta +54% más valor por punto). También puedes convertir 2,200 pts en una tarjeta regalo oficial de ₪200 para un amigo (solo reservas, 1 cada 30 días).',
+        'En tu Flight Deck puedes convertir puntos consolidados en cupones Sim Dream de un solo uso, no acumulables y sin caducidad (máx. 1/pedido): bonos de vuelo (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 desde ₪450) o bonos de recorrido con gran ventaja (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 desde ₪2,500 — hasta +54% más valor por punto). También puedes convertir 2,200 pts en una tarjeta regalo oficial de ₪200 para un amigo (solo reservas, sin límite de conversiones).',
     },
     {
       question: '¿Cuándo recibo mi tarjeta regalo Wingman de ₪100?',

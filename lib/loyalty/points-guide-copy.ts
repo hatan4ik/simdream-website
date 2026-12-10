@@ -83,7 +83,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlights: [
       { id: 'checkout', badge: '10 pts = ₪1', title: 'Direct Checkout', detail: 'Min 250 pts (₪25), up to ₪300 off any eligible single flight (30% peak / 50% off-peak).' },
       { id: 'perks', badge: 'Best Value', title: 'Cockpit Perks', detail: 'Extra Jumpseat 450 pts (₪90 value) · Off-Peak +30 min 900 pts (₪160) · Cold & Dark / IFR 1,100 pts (₪200–₪250).' },
-      { id: 'giftcard', badge: '2,200 pts → ₪200', title: 'Shareable Friend Gift Card', detail: 'Official SimDream Bookings Gift Card — shareable, never expires, 1 per 30 days.' },
+      { id: 'giftcard', badge: '2,200 pts → ₪200', title: 'Shareable Friend Gift Card', detail: 'Official SimDream Bookings Gift Card — shareable, unlimited conversions, never expires.' },
     ],
     ctaBook: 'Book a Flight & Start Earning', ctaDashboard: 'Open Flight Deck',
   },
@@ -116,7 +116,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlights: [
       { id: 'checkout', badge: '10 נק׳ = ₪1', title: 'מימוש ישיר בהזמנה', detail: 'מינימום 250 נק׳ (₪25), עד ₪300 הנחה לטיסה בודדת (30% שיא / 50% שעות היום).' },
       { id: 'perks', badge: 'שווי מרבי', title: 'שדרוגי קוקפיט', detail: 'מושב משקיף נוסף 450 נק׳ (שווי ₪90) · 30 דק׳ נוספות בשעות היום 900 נק׳ (₪160) · Cold & Dark / IFR ב-1,100 נק׳ (₪200–₪250).' },
-      { id: 'giftcard', badge: '2,200 נק׳ → ₪200', title: 'כרטיס מתנה לחבר לשיתוף', detail: 'כרטיס מתנה רשמי להזמנת טיסה בלבד — ניתן להעברה, ללא תפוגה, 1 בכל 30 יום.' },
+      { id: 'giftcard', badge: '2,200 נק׳ → ₪200', title: 'כרטיס מתנה לחבר לשיתוף', detail: 'כרטיס מתנה רשמי להזמנת טיסה בלבד — ניתן להעברה, ללא הגבלת כמות וללא תפוגה.' },
     ],
     ctaBook: 'הזמינו טיסה והתחילו לצבור', ctaDashboard: 'תא הטייס האישי',
   },
@@ -149,7 +149,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlights: [
       { id: 'checkout', badge: '10 б. = ₪1', title: 'Скидка при бронировании', detail: 'От 250 б. (₪25), до ₪300 скидки на разовый полёт (30% в пик / 50% днём).' },
       { id: 'perks', badge: 'Макс. выгода', title: 'Апгрейды в кабине', detail: 'Доп. кресло в кабине 450 б. (ценность ₪90) · +30 мин днём 900 б. (₪160) · Cold & Dark / IFR 1 100 б. (₪200–₪250).' },
-      { id: 'giftcard', badge: '2 200 б. → ₪200', title: 'Подарочная карта другу', detail: 'Официальная карта SimDream на бронирования — можно передать, без срока, 1 раз в 30 дней.' },
+      { id: 'giftcard', badge: '2 200 б. → ₪200', title: 'Подарочная карта другу', detail: 'Официальная карта SimDream на бронирования — можно передать, без ограничений и без срока.' },
     ],
     ctaBook: 'Забронировать полёт и копить', ctaDashboard: 'Открыть личный кабинет',
   },
@@ -182,7 +182,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlights: [
       { id: 'checkout', badge: '10 pts = ₪1', title: 'À la réservation', detail: 'Min. 250 pts (₪25), jusqu’à ₪300 de remise sur un vol (30 % pointe / 50 % heures creuses).' },
       { id: 'perks', badge: 'Meilleure valeur', title: 'Avantages Cockpit', detail: 'Siège observateur 450 pts (valeur ₪90) · +30 min heures creuses 900 pts (₪160) · Cold & Dark / IFR 1 100 pts (₪200–₪250).' },
-      { id: 'giftcard', badge: '2 200 pts → ₪200', title: 'Carte cadeau pour un proche', detail: 'Carte cadeau officielle SimDream (réservations) — partageable, sans expiration, 1 tous les 30 jours.' },
+      { id: 'giftcard', badge: '2 200 pts → ₪200', title: 'Carte cadeau pour un proche', detail: 'Carte cadeau officielle SimDream (réservations) — partageable, sans limite et sans expiration.' },
     ],
     ctaBook: 'Réserver un vol et cumuler', ctaDashboard: 'Ouvrir le Flight Deck',
   },
@@ -215,7 +215,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlights: [
       { id: 'checkout', badge: '10 نقاط = ₪1', title: 'خصم مباشر عند الحجز', detail: 'بحد أدنى 250 نقطة (₪25) وحتى خصم ₪300 لرحلة فردية (30% ذروة / 50% خارج الذروة).' },
       { id: 'perks', badge: 'أعلى قيمة', title: 'ترقيات قمرة القيادة', detail: 'مقعد مراقب إضافي 450 نقطة (قيمة ₪90) · +30 دقيقة نهاراً 900 نقطة (₪160) · Cold & Dark / IFR بـ 1,100 نقطة (₪200–₪250).' },
-      { id: 'giftcard', badge: '2,200 نقطة → ₪200', title: 'بطاقة هدية لصديق قابلة للمشاركة', detail: 'بطاقة هدية رسمية لحجوزات SimDream — قابلة للمشاركة، بلا انتهاء، بطاقة 1 كل 30 يوماً.' },
+      { id: 'giftcard', badge: '2,200 نقطة → ₪200', title: 'بطاقة هدية لصديق قابلة للمشاركة', detail: 'بطاقة هدية رسمية لحجوزات SimDream — قابلة للمشاركة، بلا حد للعدد وبلا انتهاء.' },
     ],
     ctaBook: 'احجز رحلة وابدأ الجمع', ctaDashboard: 'افتح قمرة الأعضاء',
   },
@@ -248,7 +248,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlights: [
       { id: 'checkout', badge: '10 pts = ₪1', title: 'Descuento directo al reservar', detail: 'Mín. 250 pts (₪25), hasta ₪300 de descuento por vuelo (30% punta / 50% valle).' },
       { id: 'perks', badge: 'Mejor valor', title: 'Ventajas de cabina', detail: 'Asiento de observador extra 450 pts (valor ₪90) · +30 min valle 900 pts (₪160) · Cold & Dark / IFR 1,100 pts (₪200–₪250).' },
-      { id: 'giftcard', badge: '2,200 pts → ₪200', title: 'Tarjeta regalo para amigo', detail: 'Tarjeta oficial SimDream solo para reservas — compartible, no caduca, 1 cada 30 días.' },
+      { id: 'giftcard', badge: '2,200 pts → ₪200', title: 'Tarjeta regalo para amigo', detail: 'Tarjeta oficial SimDream solo para reservas — compartible, sin límite y sin caducidad.' },
     ],
     ctaBook: 'Reservar vuelo y empezar a sumar', ctaDashboard: 'Abrir Flight Deck',
   },
@@ -281,7 +281,7 @@ export const POINTS_GUIDE_COPY: LocalizedRecord<PointsGuideCopy> = {
     highlights: [
       { id: 'checkout', badge: '10 Pkt. = ₪1', title: 'Direkt beim Buchen', detail: 'Ab 250 Pkt. (₪25), bis zu ₪300 Rabatt pro Einzelflug (30% Peak / 50% Off-Peak).' },
       { id: 'perks', badge: 'Bester Wert', title: 'Cockpit-Upgrades', detail: 'Extra Jumpseat 450 Pkt. (₪90 Wert) · Off-Peak +30 Min. 900 Pkt. (₪160) · Cold & Dark / IFR 1,100 Pkt. (₪200–₪250).' },
-      { id: 'giftcard', badge: '2,200 Pkt. → ₪200', title: 'Freunde-Geschenkkarte', detail: 'Offizielle SimDream Buchungs-Geschenkkarte — übertragbar, kein Verfall, 1 pro 30 Tage.' },
+      { id: 'giftcard', badge: '2,200 Pkt. → ₪200', title: 'Freunde-Geschenkkarte', detail: 'Offizielle SimDream Buchungs-Geschenkkarte — übertragbar, unbegrenzt oft, kein Verfall.' },
     ],
     ctaBook: 'Flug buchen & Punkte sammeln', ctaDashboard: 'Flight Deck öffnen',
   },

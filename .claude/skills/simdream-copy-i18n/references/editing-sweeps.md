@@ -32,7 +32,7 @@ Run these **7 focused passes** before committing any new headline, hero block, p
 ## Pass 6 — Cross-Locale Parity Matrix
 Audit every edited section side-by-side across all 7 locales (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`) for exact factual and structural parity:
 - **Prices & Discounts:** every `₪` amount and `%` matches the live registries identically in every locale.
-- **Guest Seats:** jumpseat counts match `SIMULATOR_PACKAGES` (`1` on 30m/PRO, `2` free on 45m/60m/90m/120m/Fear of Flying).
+- **Guest Seats:** jumpseat counts match `SIMULATOR_PACKAGES` (`2` free on all recreational, PRO, and Fear of Flying sessions; `4–12` participants on corporate workshops).
 - **Briefing Inclusion (`/rules` Clause 1.4):** never claim "pure / net / נטו / чистого flight time"; session duration includes the pre-flight cockpit briefing.
 - **Minimum Age & Supervision:** `10+` pilots (`10–15` with accompanying adult; `18+` booking/cardholder).
 - **Arrival Window (`/rules` Clause 3.5):** arrive `5` minutes before the scheduled session (`>10` minutes late shortens the flight or incurs reschedule fee).

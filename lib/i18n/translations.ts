@@ -51,7 +51,7 @@ const baseTranslations = {
       titleHighlight: 'Boeing 737 MAX',
       titlePart2: 'in Tel Aviv',
       subtitle:
-        'Fly our 1:1 Boeing 737 MAX simulator in Tel Aviv with an airline captain from takeoff to landing. Ages 10+, zero experience, up to 2 guests free.',
+        'Take command of the sky in our 3DoF-motion 1:1 Boeing 737 MAX flight simulator in Tel Aviv. Feel your pulse rise over dramatic landscapes and real flight challenges beside an airline captain — up to 2 guests free.',
       bookFlight: 'Book a Flight',
       cockpitSpecs: 'About & How It Works',
     },
@@ -63,8 +63,8 @@ const baseTranslations = {
       pillar1Badge: 'FULL COMMAND',
       pillar1Title: '70 Tons of Real Airliner Power',
       pillar1Desc:
-        'An exact 1:1 replica of the Boeing 737 MAX flight deck. Every switch, button and indicator works like the real airliner — fly it by hand without leaning on autopilot.',
-      pillar1Points: ['Hand-fly without autopilot assist', 'Feel real aerodynamic control feedback'],
+        'An exact 1:1 replica of the Boeing 737 MAX flight deck on a 3DoF motion platform. Every switch, button and indicator works like the real airliner — fly it by hand without leaning on autopilot.',
+      pillar1Points: ['3DoF motion platform & manual flight without autopilot assist', 'Feel real aerodynamic control feedback'],
       pillar2Badge: '1-ON-1 COACHING',
       pillar2Title: 'Active Airline Pilot Mentorship',
       pillar2Desc:
@@ -173,7 +173,7 @@ const baseTranslations = {
       'pkg-discovery-30': {
         title: 'Discovery Flight — 30-Minute Boeing 737 Experience',
         badge: 'Discovery 30m • ₪450',
-        shortDesc: 'Ideal for one first-time pilot who wants a real taste of the flight deck: takeoff, hand-flying and landing with an airline captain beside you and 1 cockpit guest.',
+        shortDesc: 'Ideal for one first-time pilot who wants a real taste of the flight deck: takeoff, hand-flying and landing with an airline captain beside you and up to 2 cockpit guests free.',
         description: 'Take the Captain’s seat in our 1:1 scale Boeing 737 MAX cockpit for a complete 30-minute discovery mission. After a concise controls briefing, you will take off, hand-fly a visual route and land with an active airline captain beside you. Build a longer custom mission with optional upgrades during booking.',
         features: [
           '30 minutes of hands-on pilot-in-command flight time',
@@ -181,7 +181,7 @@ const baseTranslations = {
           'Guided takeoff, visual navigation and manual landing',
           'Pre-flight primary controls & safety briefing included',
           'Build a longer mission with optional cockpit and route upgrades during booking',
-          '1 guest/observer seated in the cockpit jumpseat',
+          'Up to 2 guests/observers in cockpit jumpseats included FREE',
           '1-on-1 guidance from a commercial pilot instructor',
         ],
       },
@@ -508,7 +508,7 @@ const baseTranslations = {
       certOptionDesc: 'Gift a personalized Boeing 737 MAX flight session in Tel Aviv with an active airline captain, presented as a customized boarding pass voucher.',
       certOptionPerk1: 'Personalized Flight Mission & Duration',
       certOptionPerk2: 'Recipient chooses their own flight date — zero experience needed',
-      certOptionPerk3: 'Up to 2 free cockpit jumpseats (60m & 90m)',
+      certOptionPerk3: 'Up to 2 free cockpit jumpseats included',
       cardOptionBadge: 'MAXIMUM FLEXIBILITY',
       cardOptionTitle: 'Flexible Monetary Gift Card',
       cardOptionDesc: 'Load one of seven preset NIS balances (₪50–₪1,000). Recipient chooses their own flight package, date, PRO prep, or available cockpit add-ons.',
@@ -618,7 +618,7 @@ const baseTranslations = {
     },
     footer: {
       missionDesc:
-        "Israel's premier Boeing 737 MAX flight simulation center at Gershon Shatz St 36, Tel Aviv-Yafo. Minimum Pilot Age: 10+ • Advance booking required.",
+        "Israel's premier 3DoF-motion Boeing 737 MAX flight simulation center at Gershon Shatz St 36, Tel Aviv-Yafo. Advance booking required.",
       flightExperiences: 'Flight Experiences',
       aviationCorporate: 'Aviation & Corporate',
       locationHours: 'Center Location & Hours',
@@ -756,7 +756,7 @@ const baseTranslations = {
       titleHighlight: 'הבואינג 737 MAX',
       titlePart2: 'בלב תל אביב',
       subtitle:
-        'שבו במושב הקברניט בסימולטור בואינג 737 MAX בתל אביב, עם טייס חברת תעופה לצידכם מההמראה ועד הנחיתה. מגיל 10, ללא ניסיון קודם, ועד 2 אורחים חינם בקוקפיט.',
+        'קחו שליטה על השמיים בסימולטור בואינג 737 MAX ביחס 1:1 על פלטפורמת תנועה 3DoF בתל אביב. תרגישו את הדופק עולה מעל נופים מרהיבים ואתגרי טיסה אמיתיים לצד קברניט פעיל — ללא ניסיון קודם ועם עד 2 אורחים חינם בקוקפיט.',
       bookFlight: 'להזמנת טיסה',
       cockpitSpecs: 'אודות ומהלך הטיסה',
     },
@@ -768,8 +768,8 @@ const baseTranslations = {
       pillar1Badge: 'שליטה מלאה',
       pillar1Title: 'פיקוד על מטוס נוסעים של 70 טון',
       pillar1Desc:
-        'העתק מדויק ביחס 1:1 של תא הטייס של בואינג 737 MAX. כל מתג, כפתור ומנורה פועלים כמו במציאות — בלי תלות בטייס אוטומטי.',
-      pillar1Points: ['הטסה ידנית מלאה ללא תלות בטייס אוטומטי', 'תחושת הטסה אותנטית ותגובת מנועים מציאותית'],
+        'העתק מדויק ביחס 1:1 של תא הטייס של בואינג 737 MAX על פלטפורמת תנועה 3DoF. כל מתג, כפתור ומנורה פועלים כמו במציאות — בלי תלות בטייס אוטומטי.',
+      pillar1Points: ['פלטפורמת תנועה 3DoF והטסה ידנית ללא תלות בטייס אוטומטי', 'תחושת הטסה אותנטית ותגובת מנועים מציאותית'],
       pillar2Badge: 'ליווי אישי',
       pillar2Title: 'הדרכה אישית 1-על-1 מטייסי חברות תעופה',
       pillar2Desc:
@@ -878,7 +878,7 @@ const baseTranslations = {
       'pkg-discovery-30': {
         title: 'טיסת טעימה — בואינג 737 (30 דק׳)',
         badge: 'טיסת טעימה 30 דק׳ • ₪450',
-        shortDesc: 'מתאים למטיס אחד — וגם אם אתם עדיין מתלבטים, אבל ממש רוצים לנסות. המראה, הטסה ידנית ונחיתה עם מדריך צמוד ואורח אחד בקוקפיט.',
+        shortDesc: 'מתאים למטיס אחד — וגם אם אתם עדיין מתלבטים, אבל ממש רוצים לנסות. המראה, הטסה ידנית ונחיתה עם מדריך צמוד ועד 2 אורחים חינם בקוקפיט.',
         description: 'שבו במושב הקברניט בתא הטייס של בואינג 737 MAX בקנה מידה 1:1 למשימת היכרות מלאה של 30 דקות. אחרי תדריך קצר על ההגאים תמריאו, תטיסו נתיב ראייתי ותנחתו בליווי קברניט פעיל. אפשר לבנות משימה ארוכה יותר עם שדרוגים לבחירתכם במהלך ההזמנה.',
         features: [
           '30 דקות הטסה מעשית במושב הקברניט',
@@ -886,7 +886,7 @@ const baseTranslations = {
           'המראה מודרכת, ניווט ראייתי ונחיתה ידנית',
           'תדריך בטיחות והיכרות עם ההגאים לפני הטיסה',
           'אפשרות להרחיב את המשימה עם שדרוגי קוקפיט ונתיבים במהלך ההזמנה',
-          'אורח אחד במושב משקיף בתא הטייס',
+          'עד 2 אורחים במושבי משקיפים בתא הטייס — חינם',
           'טייס חברת תעופה פעיל לצידכם כקצין ראשון',
         ],
       },
@@ -1213,7 +1213,7 @@ const baseTranslations = {
       certOptionDesc: 'העניקו טיסת בואינג 737 MAX מוגדרת מראש בתל אביב בליווי קברניט פעיל, בעיצוב כרטיס עלייה למטוס אישי.',
       certOptionPerk1: 'משימת טיסה ומשך זמן מוגדרים',
       certOptionPerk2: 'בחירת תאריך הטיסה בידי המקבלים — ללא צורך בניסיון קודם',
-      certOptionPerk3: 'עד 2 מושבי משקיפים בחינם (בטיסות 60 ו-90 דק׳)',
+      certOptionPerk3: 'עד 2 מושבי משקיפים בתא הטייס — חינם',
       cardOptionBadge: 'גמישות מקסימלית',
       cardOptionTitle: 'גיפט קארד כספי גמיש',
       cardOptionDesc: 'טענו אחד משבעה סכומים מוכנים (₪50–₪1,000). המקבלים בוחרים בעצמם את חבילת הטיסה, התאריך, אימון ה-PRO או תוספות תא טייס זמינות.',
@@ -1323,7 +1323,7 @@ const baseTranslations = {
     },
     footer: {
       missionDesc:
-        'מרכז סימולטור הטיסה בואינג 737 MAX המוביל בישראל ברחוב גרשון ש"ץ 36, תל אביב-יפו. גיל מינימלי: 10+ • נדרשת הזמנה מראש.',
+        'מרכז סימולטור הטיסה בואינג 737 MAX על פלטפורמת תנועה 3DoF המוביל בישראל, ברחוב גרשון ש"ץ 36, תל אביב-יפו. נדרשת הזמנה מראש.',
       flightExperiences: 'חוויות טיסה',
       aviationCorporate: 'תעופה וסדנאות הנהלה',
       locationHours: 'מיקום ושעות פעילות',
@@ -1461,7 +1461,7 @@ const baseTranslations = {
       titleHighlight: 'Boeing 737 MAX',
       titlePart2: 'в Тель-Авиве',
       subtitle:
-        'Сядьте в кресло командира авиатренажёра Boeing 737 MAX 1:1 в Тель-Авиве с пилотом рядом от взлёта до посадки. С 10 лет, без опыта, до 2 гостей бесплатно.',
+        'Возьмите небо под контроль в авиатренажёре 3DoF 1:1: яркие пейзажи, реальные задачи и учащённый пульс с командиром — до 2 гостей бесплатно.',
       bookFlight: 'Забронировать полёт',
       cockpitSpecs: 'О центре и ходе полёта',
     },
@@ -1473,8 +1473,8 @@ const baseTranslations = {
       pillar1Badge: 'ПОЛНОЕ УПРАВЛЕНИЕ',
       pillar1Title: 'Мощь 70-тонного реактивного лайнера',
       pillar1Desc:
-        'Точная копия кабины Boeing 737 MAX в масштабе 1:1. Каждый тумблер, кнопка и индикатор работают как в настоящем лайнере — пилотируйте вручную без опоры на автопилот.',
-      pillar1Points: ['Ручное пилотирование без автопилота', 'Реалистичное ощущение управления и живая реакция двигателей'],
+        'Точная копия кабины Boeing 737 MAX в масштабе 1:1 на платформе подвижности 3DoF. Каждый тумблер, кнопка и индикатор работают как в настоящем лайнере — пилотируйте вручную без опоры на автопилот.',
+      pillar1Points: ['Платформа подвижности 3DoF и ручное пилотирование без автопилота', 'Реалистичное ощущение управления и живая реакция двигателей'],
       pillar2Badge: 'ПЕРСОНАЛЬНЫЙ НАСТАВНИК',
       pillar2Title: 'Обучение 1-на-1 с действующим пилотом',
       pillar2Desc:
@@ -1583,7 +1583,7 @@ const baseTranslations = {
       'pkg-discovery-30': {
         title: 'Ознакомительный полёт на Boeing 737 MAX — 30 минут',
         badge: '30 минут • ₪450',
-        shortDesc: 'Отличный первый шаг для одного пилота: взлёт, ручное пилотирование и посадка рядом с командиром и 1 гостем в кабине.',
+        shortDesc: 'Отличный первый шаг для одного пилота: взлёт, ручное пилотирование и посадка рядом с командиром и до 2 гостей в кабине бесплатно.',
         description: 'Займите кресло командира в кабине Boeing 737 MAX масштаба 1:1 для полноценной 30-минутной ознакомительной миссии. После краткого брифинга вы взлетите, вручную проведёте самолёт по визуальному маршруту и выполните посадку вместе с действующим пилотом авиакомпании.',
         features: [
           '30 минут практического пилотирования в кресле командира',
@@ -1591,7 +1591,7 @@ const baseTranslations = {
           'Управляемые взлёт, визуальная навигация и ручная посадка',
           'Краткий инструктаж по органам управления и безопасности перед полётом',
           'Возможность расширить миссию с модулями кабины и маршрутами при бронировании',
-          '1 гость на откидном кресле наблюдателя (Jumpseat)',
+          'До 2 гостей на откидных креслах в кабине — бесплатно',
           'Опытный пилот-инструктор в роли второго пилота',
         ],
       },
@@ -1918,7 +1918,7 @@ const baseTranslations = {
       certOptionDesc: 'Подарите конкретный полёт в кабине Boeing 737 MAX в Тель-Авиве с действующим командиром, оформленный как именной посадочный талон.',
       certOptionPerk1: 'Именная программа и длительность полёта',
       certOptionPerk2: 'Получатель сам выбирает дату полёта — опыт не требуется',
-      certOptionPerk3: 'До 2 гостей в кабине бесплатно (60 и 90 мин)',
+      certOptionPerk3: 'До 2 гостей в кабине бесплатно',
       cardOptionBadge: 'МАКСИМАЛЬНАЯ СВОБОДА ВЫБОРА',
       cardOptionTitle: 'Гибкая подарочная карта',
       cardOptionDesc: 'Пополните баланс на один из семи готовых номиналов (₪50–₪1,000). Получатель сам выберет программу полёта, дату, подготовку PRO или доступные опции кабины.',
@@ -2028,7 +2028,7 @@ const baseTranslations = {
     },
     footer: {
       missionDesc:
-        'Ведущий центр авиасимуляторов Boeing 737 MAX в Тель-Авиве (ул. Гершон Шац, 36). Минимальный возраст: 10+ • По предварительной записи.',
+        'Ведущий центр авиасимуляторов Boeing 737 MAX с платформой 3DoF в Тель-Авиве (ул. Гершон Шац, 36). По предварительной записи.',
       flightExperiences: 'Программы полётов',
       aviationCorporate: 'Авиация и бизнес',
       locationHours: 'Адрес и часы работы',
@@ -2167,7 +2167,7 @@ const baseTranslations = {
       titleHighlight: 'Boeing 737 MAX',
       titlePart2: 'À Tel Aviv',
       subtitle:
-        'Pilotez notre simulateur Boeing 737 MAX 1:1 à Tel Aviv avec un commandant du décollage à l’atterrissage. Dès 10 ans, sans expérience, 2 invités gratuits.',
+        'Prenez les commandes du ciel dans notre simulateur Boeing 737 MAX 1:1 sur plateforme 3DoF à Tel-Aviv. Sentez votre pouls s’accélérer au-dessus de paysages saisissants et de vrais défis de vol aux côtés d’un commandant — sans expérience, jusqu’à 2 invités gratuits.',
       bookFlight: 'Réserver un vol',
       cockpitSpecs: 'À propos et déroulement',
     },
@@ -2179,8 +2179,8 @@ const baseTranslations = {
       pillar1Badge: 'COMMANDEMENT TOTAL',
       pillar1Title: 'La puissance brute d’un avion de 70 tonnes',
       pillar1Desc:
-        'Une réplique exacte à l’échelle 1:1 du cockpit du Boeing 737 MAX. Chaque interrupteur, bouton et voyant fonctionne comme en réel — pilotez à la main sans dépendre du pilote automatique.',
-      pillar1Points: ['Pilotage manuel sans assistance du pilote automatique', 'Sensation authentique de pilotage et réponse réaliste des moteurs'],
+        'Une réplique exacte à l’échelle 1:1 du cockpit du Boeing 737 MAX montée sur plateforme de mouvement 3DoF. Chaque interrupteur, bouton et voyant fonctionne comme en réel — pilotez à la main sans dépendre du pilote automatique.',
+      pillar1Points: ['Plateforme de mouvement 3DoF et pilotage manuel sans pilote automatique', 'Sensation authentique de pilotage et réponse réaliste des moteurs'],
       pillar2Badge: 'MENTORAT 1-SUR-1',
       pillar2Title: 'Encadré par un pilote de ligne en activité',
       pillar2Desc:
@@ -2289,7 +2289,7 @@ const baseTranslations = {
       'pkg-discovery-30': {
         title: 'Vol Découverte Boeing 737 MAX — 30 minutes',
         badge: '30 minutes • ₪450',
-        shortDesc: 'Idéal pour un premier vol en solo : décollage, pilotage manuel et atterrissage aux côtés d’un commandant avec 1 invité en cockpit.',
+        shortDesc: 'Idéal pour un premier vol en solo : décollage, pilotage manuel et atterrissage aux côtés d’un commandant avec jusqu’à 2 invités gratuits en cockpit.',
         description: 'Prenez place au siège du commandant de notre Boeing 737 MAX à l’échelle 1:1 pour une mission découverte complète de 30 minutes. Après un briefing concis, vous décollerez, piloterez une route visuelle à la main et atterrirez avec un commandant de ligne à vos côtés.',
         features: [
           '30 minutes de pilotage pratique depuis le siège du commandant',
@@ -2297,7 +2297,7 @@ const baseTranslations = {
           'Décollage guidé, navigation visuelle et atterrissage manuel',
           'Briefing concis sur les commandes principales et la sécurité avant le vol',
           'Personnalisez votre mission avec des modules cockpit et routes lors de la réservation',
-          '1 invité installé en siège observateur (jumpseat)',
+          'Jusqu’à 2 invités en sièges observateurs (jumpseats) inclus gratuitement',
           'Instructeur de vol qualifié agissant comme copilote',
         ],
       },
@@ -2624,7 +2624,7 @@ const baseTranslations = {
       certOptionDesc: 'Offrez une séance Boeing 737 MAX précise à Tel Aviv avec un commandant de ligne, présentée comme une carte d’embarquement personnalisée.',
       certOptionPerk1: 'Mission de vol & durée dédiées',
       certOptionPerk2: 'Le bénéficiaire choisit librement sa date — aucune expérience requise',
-      certOptionPerk3: 'Jusqu’à 2 sièges observateurs gratuits (60 min & 90 min)',
+      certOptionPerk3: 'Jusqu’à 2 sièges observateurs (jumpseats) gratuits',
       cardOptionBadge: 'LIBERTÉ TOTALE',
       cardOptionTitle: 'Carte cadeau à montant flexible',
       cardOptionDesc: 'Chargez l’un des sept montants prédéfinis (₪50–₪1,000). Le bénéficiaire choisit librement son forfait, sa date, sa prépa PRO ou les options cockpit disponibles.',
@@ -2734,7 +2734,7 @@ const baseTranslations = {
     },
     footer: {
       missionDesc:
-        'Premier centre de simulation Boeing 737 MAX au 36 rue Gershon Shatz, Tel Aviv-Yafo. Âge minimum : 10 ans et + • Sur réservation.',
+        'Premier centre de simulation Boeing 737 MAX sur plateforme 3DoF au 36 rue Gershon Shatz, Tel Aviv-Yafo. Sur réservation.',
       flightExperiences: 'Expériences de vol',
       aviationCorporate: 'Aviation & Entreprise',
       locationHours: 'Adresse & Horaires',
@@ -2872,7 +2872,7 @@ const baseTranslations = {
       titleHighlight: 'بوينغ 737 MAX',
       titlePart2: 'في قلب تل أبيب',
       subtitle:
-        'اجلس في مقعد القبطان في محاكي بوينغ 737 MAX بمقياس 1:1 في تل أبيب مع قبطان من الإقلاع حتى الهبوط. من عمر 10 سنوات، بلا خبرة مسبقة، وضيفان مجاناً.',
+        'تولَّ زمام السماء في محاكي طيران بوينغ 737 MAX بمقياس 1:1 على منصة حركة 3DoF في تل أبيب. اشعر بتسارع نبضك فوق مناظر خلابة وتحديات طيران حقيقية بجانب قبطان خطوط جوية — دون خبرة سابقة ومع حتى ضيفين مجاناً في القمرة.',
       bookFlight: 'احجز رحلة',
       cockpitSpecs: 'عن المركز وكيف تطير',
     },
@@ -2884,8 +2884,8 @@ const baseTranslations = {
       pillar1Badge: 'قيادة حقيقية',
       pillar1Title: 'قوة وتحكم بطائرة نفاثة تزن 70 طناً',
       pillar1Desc:
-        'نسخة طبق الأصل بمقياس 1:1 لقمرة قيادة بوينغ 737 MAX. كل مفتاح وزر ومؤشر يعمل كما في الواقع — لتقود الطائرة بيديك دون الاعتماد على الطيار الآلي.',
-      pillar1Points: ['طيران يدوي حر ومباشر دون الاعتماد على الطيار الآلي', 'محاكاة ديناميكية حقيقية لمقاومة الهواء على أجهزة التحكم'],
+        'نسخة طبق الأصل بمقياس 1:1 لقمرة قيادة بوينغ 737 MAX على منصة حركة 3DoF. كل مفتاح وزر ومؤشر يعمل كما في الواقع — لتقود الطائرة بيديك دون الاعتماد على الطيار الآلي.',
+      pillar1Points: ['منصة حركة 3DoF وطيران يدوي مباشر دون الاعتماد على الطيار الآلي', 'محاكاة ديناميكية حقيقية لمقاومة الهواء على أجهزة التحكم'],
       pillar2Badge: 'توجيه فردي',
       pillar2Title: 'تدريب شخصي 1-على-1 مع طيارين محترفين',
       pillar2Desc:
@@ -2994,7 +2994,7 @@ const baseTranslations = {
       'pkg-discovery-30': {
         title: 'رحلة استكشاف بوينغ 737 MAX — 30 دقيقة',
         badge: '30 دقيقة • ₪450',
-        shortDesc: 'مثالية لطيار واحد يخوض التجربة لأول مرة: إقلاع وطيران يدوي وهبوط بجانب قبطان خطوط جوية مع ضيف واحد في القمرة.',
+        shortDesc: 'مثالية لطيار واحد يخوض التجربة لأول مرة: إقلاع وطيران يدوي وهبوط بجانب قبطان خطوط جوية مع حتى ضيفين مجاناً في القمرة.',
         description: 'اجلس في مقعد القبطان داخل قمرة بوينغ 737 MAX بمقياس 1:1 لمهمة استكشافية كاملة مدتها 30 دقيقة. بعد موجز مختصر عن أدوات التحكم ستقلع، وتقود مساراً بصرياً يدوياً، وتهبط برفقة قبطان خطوط جوية فعلي.',
         features: [
           '30 دقيقة من الطيران العملي من مقعد القبطان',
@@ -3002,7 +3002,7 @@ const baseTranslations = {
           'إقلاع موجه وملاحة بصرية وهبوط يدوي',
           'إحاطة موجزة حول أدوات التحكم الأساسية والسلامة قبل الرحلة',
           'إمكانية توسيع مهمتك بترقيات القمرة والمسارات أثناء الحجز',
-          'مرافق واحد يجلس على مقعد المراقب (Jumpseat) داخل القمرة',
+          'حتى ضيفين مجاناً على مقاعد المراقب (Jumpseat) داخل القمرة',
           'مدرب طيران معتمد يرافقك كمساعد طيار محترف',
         ],
       },
@@ -3329,7 +3329,7 @@ const baseTranslations = {
       certOptionDesc: 'أهدِ رحلة محددة في قمرة بوينغ 737 MAX بتل أبيب مع قبطان فعلي، مصممة كبطاقة صعود رسمية باسم المستلم.',
       certOptionPerk1: 'مهمة طيران ومدة محددة باسم المستلم',
       certOptionPerk2: 'يختار المستلم موعد رحلته بنفسه — دون الحاجة لخبرة مسبقة',
-      certOptionPerk3: 'تشمل حتى ضيفين مجاناً في مقاعد المراقب (60 و90 دقيقة)',
+      certOptionPerk3: 'تشمل حتى ضيفين مجاناً في مقاعد المراقب داخل القمرة',
       cardOptionBadge: 'مرونة كاملة للمستلم',
       cardOptionTitle: 'بطاقة هدايا برصيد مرن',
       cardOptionDesc: 'اشحن أحد الأرصدة السبعة الجاهزة (₪50–₪1,000). يختار المستلم بنفسه باقة الطيران أو الموعد أو تدريب الطيارين أو إضافات قمرة القيادة المتاحة.',
@@ -3439,7 +3439,7 @@ const baseTranslations = {
     },
     footer: {
       missionDesc:
-        'مركز محاكاة بوينغ 737 ماكس الرائد في شارع غيرشون شاتس 36، تل أبيب-يافا. الحد الأدنى للعمر: 10+ سنوات • بالحجز المسبق.',
+        'مركز محاكاة بوينغ 737 ماكس بمنصة حركة 3DoF الرائد في شارع غيرشون شاتس 36، تل أبيب-يافا. بالحجز المسبق.',
       flightExperiences: 'تجارب الطيران',
       aviationCorporate: 'الطيران والشركات',
       locationHours: 'العنوان وساعات العمل',
@@ -3581,7 +3581,7 @@ const spanishTranslations = {
     titlePart1: 'Toma el mando de un',
     titleHighlight: 'Boeing 737 MAX',
     titlePart2: 'en Tel Aviv',
-    subtitle: 'Pilota nuestro simulador Boeing 737 MAX 1:1 en Tel Aviv junto a un comandante del despegue al aterrizaje. Desde 10 años, sin experiencia, 2 invitados gratis.',
+    subtitle: 'Toma el control del cielo en nuestro simulador Boeing 737 MAX 1:1 con movimiento 3DoF en Tel Aviv. Siente cómo sube el pulso sobre paisajes impactantes y retos reales de vuelo junto a un comandante — sin experiencia previa y hasta 2 invitados gratis.',
     bookFlight: 'Reservar un vuelo',
     cockpitSpecs: 'Cómo funciona',
   },
@@ -3592,8 +3592,8 @@ const spanishTranslations = {
     subtitle: 'Toma el asiento del comandante en nuestro simulador de vuelo Boeing 737 MAX 1:1 en Tel Aviv, guiado 1 a 1 por un piloto de aerolínea en activo.',
     pillar1Badge: 'CONTROL TOTAL',
     pillar1Title: '70 toneladas de potencia real de avión de línea',
-    pillar1Desc: 'Réplica exacta a escala 1:1 de la cabina del Boeing 737 MAX. Cada interruptor, botón e indicador funciona como en el avión real, para volar a mano sin depender del piloto automático.',
-    pillar1Points: ['Vuelo manual sin piloto automático', 'Sensación aerodinámica y fuerzas reales de control'],
+    pillar1Desc: 'Réplica exacta a escala 1:1 de la cabina del Boeing 737 MAX sobre plataforma de movimiento 3DoF. Cada interruptor, botón e indicador funciona como en el avión real, para volar a mano sin depender del piloto automático.',
+    pillar1Points: ['Plataforma de movimiento 3DoF y vuelo manual sin piloto automático', 'Sensación aerodinámica y fuerzas reales de control'],
     pillar2Badge: 'INSTRUCCIÓN PERSONALIZADA',
     pillar2Title: 'Mentoría de pilotos comerciales en activo',
     pillar2Desc: 'Un comandante en activo se sienta a tu lado como copiloto durante toda la sesión y te guía con calma y claridad, sin necesidad de experiencia previa.',
@@ -3696,7 +3696,7 @@ const spanishTranslations = {
     'pkg-discovery-30': {
       title: 'Vuelo de Descubrimiento — Experiencia Boeing 737 de 30 minutos',
       badge: 'Discovery 30m • ₪450',
-      shortDesc: 'Ideal para un primer vuelo individual: despegue, pilotaje manual y aterrizaje junto a un comandante en activo y 1 acompañante en cabina.',
+      shortDesc: 'Ideal para un primer vuelo individual: despegue, pilotaje manual y aterrizaje junto a un comandante en activo y hasta 2 invitados gratis en cabina.',
       description: 'Toma el asiento del comandante en nuestra cabina Boeing 737 MAX a escala 1:1 para una misión de descubrimiento de 30 minutos. Tras una breve orientación, despegarás, volarás una ruta visual a mano y aterrizarás junto a un comandante en activo. Amplía tu misión con mejoras opcionales durante la reserva.',
       features: [
         '30 minutos de vuelo práctico como piloto al mando',
@@ -3704,7 +3704,7 @@ const spanishTranslations = {
         'Despegue guiado, navegación visual y aterrizaje manual',
         'Orientación previa sobre controles principales y seguridad incluida',
         'Amplía tu misión con mejoras de cabina y rutas durante la reserva',
-        '1 invitado en el asiento de observador (jumpseat)',
+        'Hasta 2 invitados en asientos de observador (jumpseat) incluidos GRATIS',
         'Guía individual de un comandante instructor en activo',
       ],
     },
@@ -3901,7 +3901,7 @@ const spanishTranslations = {
     certOptionDesc: 'Regala una sesión concreta en el Boeing 737 MAX en Tel Aviv junto a un comandante en activo, presentada como tarjeta de embarque personalizada.',
     certOptionPerk1: 'Misión de vuelo y duración definidas',
     certOptionPerk2: 'Quien lo recibe elige su fecha — sin experiencia previa',
-    certOptionPerk3: 'Hasta 2 asientos de observador gratis (60m y 90m)',
+    certOptionPerk3: 'Hasta 2 asientos de observador (jumpseat) gratis',
     cardOptionBadge: 'MÁXIMA FLEXIBILIDAD',
     cardOptionTitle: 'Tarjeta Regalo Flexible',
     cardOptionDesc: 'Carga uno de los siete saldos predefinidos (₪50–₪1,000). Quien lo recibe elige su paquete de vuelo, fecha, preparación PRO o complementos de cabina disponibles.',
@@ -3977,6 +3977,8 @@ const spanishTranslations = {
   },
   footer: {
     ...baseTranslations.en.footer,
+    missionDesc:
+      'Centro líder de simulación de vuelo Boeing 737 MAX con movimiento 3DoF en Gershon Shatz St 36, Tel Aviv-Yafo. Se requiere reserva previa.',
     hoursWeek: 'Dom–Sáb: 09:00–24:00',
   },
   member: {

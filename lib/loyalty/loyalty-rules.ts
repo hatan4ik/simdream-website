@@ -27,7 +27,8 @@ export const PLAN_VOUCHER_CONVERSION_TIERS = [200, 400, 650, 800] as const;
 export const PLAN_VOUCHER_MIN_ORDER_ILS = 2500;
 export const FRIEND_GIFTCARD_CONVERSION_ILS = 200;
 export const FRIEND_GIFTCARD_CONVERSION_POINTS = 2200;
-export const FRIEND_GIFTCARD_COOLDOWN_DAYS = 30;
+/** Unlimited conversions: 0 disables any per-period cooldown between ₪200 Friend Gift Cards. */
+export const FRIEND_GIFTCARD_COOLDOWN_DAYS = 0;
 
 export const ENGAGEMENT_SIGNUP_POINTS = 50;
 export const ENGAGEMENT_SOCIAL_FOLLOW_POINTS = 50;

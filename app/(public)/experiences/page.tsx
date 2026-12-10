@@ -16,6 +16,7 @@ import { Card } from '@/components/ui/Card';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { WorldRoutesSection } from '@/components/experiences/WorldRoutesSection';
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 import {
@@ -149,7 +150,11 @@ export default function ExperiencesPage() {
                   <div className="flex items-center gap-4 mt-2 text-xs text-slate-400">
                     <span className="flex items-center gap-1">
                       <Users className="w-3.5 h-3.5 text-sky-400" />
-                      <span>{pkg.guestSeats} {t.experiences.jumpseatGuests}</span>
+                      <span>
+                        {pkg.category === 'corporate'
+                          ? `${pkg.guestSeats} ${t.experiences.jumpseatGuests}`
+                          : SCHEDULER_STEP1_COPY[language].guestsIncluded(pkg.guestSeats)}
+                      </span>
                     </span>
                     <span className="flex items-center gap-1">
                       <Award className="w-3.5 h-3.5 text-emerald-400" />

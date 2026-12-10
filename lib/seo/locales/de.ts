@@ -12,7 +12,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   home: {
     title: 'Sim Dream Israel | Boeing 737 MAX Flugsimulator in Tel Aviv',
     description:
-      `Nehmen Sie im 1:1 Boeing 737 MAX Flugsimulator in ${F.streetEn}, Tel Aviv, auf dem Kapitänssitz Platz. 1:1-Begleitung durch einen aktiven Airline-Kapitän, ab ${F.minAge} Jahren, ohne Vorkenntnisse und bis zu ${F.maxGuests} Begleitpersonen kostenlos.`,
+      `Übernehmen Sie die Kontrolle am Himmel in unserem 1:1 Boeing 737 MAX Flugsimulator mit 3DoF-Bewegung in ${F.streetEn}, Tel Aviv. 1:1-Begleitung durch einen aktiven Airline-Kapitän, ohne Vorkenntnisse und bis zu ${F.maxGuests} Begleitpersonen kostenlos.`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Erlebnis Tel Aviv',

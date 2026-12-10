@@ -12,7 +12,7 @@ export const SEO_COPY_FR: LocaleSeoDictionary = {
   home: {
     title: 'Sim Dream Israël | Simulateur de vol Boeing 737 MAX à Tel-Aviv',
     description:
-      `Prenez le siège du commandant dans un simulateur Boeing 737 MAX à l’échelle 1:1 au ${F.streetEn}, Tel-Aviv. Accompagnement individuel par un pilote de ligne, dès ${F.minAge} ans, sans expérience requise et jusqu’à ${F.maxGuests} invités gratuits.`,
+      `Prenez les commandes du ciel dans notre simulateur Boeing 737 MAX à l’échelle 1:1 sur plateforme 3DoF au ${F.streetEn}, Tel-Aviv. Accompagnement individuel par un pilote de ligne, sans expérience requise et jusqu’à ${F.maxGuests} invités gratuits.`,
     keywords: [
       ...COMMON_FR_KEYWORDS,
       'activité insolite Tel-Aviv',

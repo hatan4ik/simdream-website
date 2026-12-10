@@ -26,6 +26,7 @@ export const CREW_CLUB_PHASE2_COPY_RU: CrewClubPhase2Copy = {
     title: 'Получите промокод ₪50 на первый полёт',
     subtitle:
       'Вас пригласил пилот Sim Dream? Укажите контакты, чтобы получить одноразовый промокод ₪50 на первый оплаченный полёт от 60 мин.',
+    nameLabel: 'Ваше имя (необязательно)',
     emailLabel: 'Ваш e-mail',
     phoneLabel: 'Ваш мобильный телефон',
     submitCta: 'Получить промокод ₪50',

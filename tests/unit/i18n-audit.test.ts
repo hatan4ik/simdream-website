@@ -660,15 +660,21 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       expect(t.workshops.mod1Points.join(' '), `${lang}.workshops.mod1Points`).not.toMatch(/certificate|תעוד|сертификат|certificat|شهادة|certificado|zertifikat/i);
       expect(t.packages['pkg-fear-of-flying-90'].features.join(' '), `${lang}.fof.features`).not.toMatch(/workbook|audio|חוברת|אודיו|рабоч.*тетрад|аудио|cahier|كراس|cuaderno|arbeitsbuch/i);
       expect(FEAR_COPY[lang].steps.map((s) => s.desc).join(' '), `FEAR_COPY.${lang}`).not.toMatch(/workbook|relaxation audio|חוברת|אודיו|тетрад|аудио|cahier|كراس|cuaderno|arbeitsbuch/i);
-      // Motorized control loading removed everywhere; 3DoF motion platform disclosed strictly in /about & /pro specs drawers, NEVER on Home
+      // Motorized control loading removed everywhere; 3DoF motion platform highlighted on Home as well as /about & /pro specs drawers
       expect(BOOKING_BLUEPRINT_COPY[lang].handsOnDesc(60), `blueprint.${lang}`).not.toMatch(/control[- ]loading|הגאים ממונעים|моторизованн.*управлен/i);
       expect(ABOUT_COPY[lang].specsControlsDesc, `about.specsControlsDesc.${lang}`).not.toMatch(/control[- ]loading|משוב עומס|загрузк.*усили|retour d['’]effort|محاكاة الأحمال|carga dinámica|Steuerkraft/i);
       expect(PRO_COPY[lang].techSpecsControlsDesc, `pro.techSpecsControlsDesc.${lang}`).not.toMatch(/control[- ]loading|משוב עומס|загрузк.*усили|retour d['’]effort|محاكاة الأحمال|carga dinámica|Steuerkraft/i);
       expect(ABOUT_COPY[lang].specsVisualsDesc, `about.specsVisualsDesc.${lang}`).toContain('3DoF');
       expect(PRO_COPY[lang].techSpecsVisualsDesc, `pro.techSpecsVisualsDesc.${lang}`).toContain('3DoF');
+      expect(t.hero.subtitle, `Home hero.subtitle.${lang} should mention 3DoF`).toContain('3DoF');
       const homeText = JSON.stringify([t.hero, t.whyUs, t.routeGate, t.howItWorks, t.experiences]);
-      expect(homeText, `Home ${lang} must not mention 3DoF`).not.toMatch(/3dof/i);
       expect(homeText, `Home ${lang} must not mention control loading`).not.toMatch(/control[- ]loading|עומס בקרה|загрузк.*орган/i);
+      // Minimum age (10+) stays on /about & /rules only — never on Home hero or footer mission blurb
+      const homeAndFooterLead = `${t.hero.badge} ${t.hero.subtitle} ${t.footer.missionDesc}`;
+      expect(homeAndFooterLead, `Home/footer ${lang} must not mention min age 10+`).not.toMatch(/מגיל 10|גיל מינימלי|ages?\s*10|10\+|с 10 лет|dès 10 ans|من عمر 10|desde 10 años|ab 10 Jahren|mindestalter/i);
+      // Every flight package includes at least 2 free cockpit jumpseats (never 1)
+      expect(SIMULATOR_PACKAGES.every((p) => p.guestSeats >= 2)).toBe(true);
+      expect(t.packages['pkg-discovery-30'].features.join(' '), `pkg-discovery-30.${lang} jumpseats`).not.toMatch(/\b1\s+(?:guest|invit|гост|gast)|אורח אחד|مرافق واحد/i);
       // Misleading Ben Gurion (LLBG) facility address removed from booking step 2 & confirmation badge
       expect(t.booking.step2Subtitle, `${lang}.booking.step2Subtitle`).not.toContain('LLBG');
       expect(t.bookingSuccess.manifestBadge, `${lang}.bookingSuccess.manifestBadge`).not.toContain('LLBG');

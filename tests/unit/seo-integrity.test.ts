@@ -296,7 +296,10 @@ describe('7-language SEO metadata, canonicals, hreflang & OG images', () => {
       const combined = `${copy.title} ${copy.description}`;
       expect(combined, `${language}.${key} forbidden Stripe`).not.toMatch(/\bstripe\b/i);
       expect(combined, `${language}.${key} forbidden Discounted Promotion`).not.toMatch(/discounted promotion/i);
-      if (key === 'home') expect(combined, `${language}.home 3DoF`).not.toMatch(/3dof/i);
+      if (key === 'home') {
+        expect(combined, `${language}.home 3DoF`).toMatch(/3dof/i);
+        expect(combined, `${language}.home minAge`).not.toMatch(/מגיל 10|ages?\s*10|10\+|от 10|dès 10|من عمر 10|desde 10|ab 10/i);
+      }
       if (key !== 'fearOfFlying') expect(combined, `${language}.${key} clinical`).not.toMatch(FORBIDDEN_CLINICAL);
       if (language === 'he') {
         expect(copy.title, `he.${key}`).toMatch(HEBREW);
