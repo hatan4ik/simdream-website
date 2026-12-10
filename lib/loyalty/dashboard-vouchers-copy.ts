@@ -66,7 +66,7 @@ export interface DashboardVouchersCopy {
 export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   en: {
     giftCardTitle: '₪200 Friend Gift Card',
-    giftCardSubtitle: 'Convert 2,200 Flight Points into an official ₪200 Sim Dream Gift Card emailed to a friend — limit 1 per 30 days.',
+    giftCardSubtitle: 'Convert 2,200 Flight Points into an official ₪200 Sim Dream Gift Card emailed to a friend — unlimited conversions, never expires.',
     friendNameLabel: 'Friend’s name (optional)', friendNamePlaceholder: 'e.g. Dana',
     friendEmailLabel: 'Friend’s email (optional — sends official Gift Card)', friendEmailPlaceholder: 'friend@example.com',
     personalMessageLabel: 'Personal note (optional, max 300 chars)', personalMessagePlaceholder: 'Enjoy your Boeing 737 MAX flight in Tel Aviv.',
@@ -104,7 +104,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   he: {
     giftCardTitle: 'כרטיס מתנה לחבר ב-₪200',
-    giftCardSubtitle: 'המירו 2,200 נקודות טיסה לכרטיס מתנה רשמי ב-₪200 של Sim Dream הנשלח במייל לחבר — מוגבל לכרטיס 1 בכל 30 יום.',
+    giftCardSubtitle: 'המירו 2,200 נקודות טיסה לכרטיס מתנה רשמי ב-₪200 של Sim Dream הנשלח במייל לחבר — ללא הגבלת כמות וללא תפוגה.',
     friendNameLabel: 'שם החבר/ה (אופציונלי)', friendNamePlaceholder: 'לדוגמה: דנה',
     friendEmailLabel: 'אימייל החבר/ה (אופציונלי — שולח כרטיס מתנה רשמי)', friendEmailPlaceholder: 'friend@example.com',
     personalMessageLabel: 'הקדשה אישית (אופציונלי, עד 300 תווים)', personalMessagePlaceholder: 'טיסה מהנה ב-Boeing 737 MAX בתל אביב.',
@@ -142,7 +142,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   ru: {
     giftCardTitle: 'Подарочная карта другу на ₪200',
-    giftCardSubtitle: 'Обменяйте 2,200 Flight Points на официальную подарочную карту Sim Dream на ₪200 с отправкой другу — не более 1 за 30 дней.',
+    giftCardSubtitle: 'Обменяйте 2 200 б. на официальную подарочную карту Sim Dream на ₪200 с отправкой другу — без ограничений по количеству и без срока действия.',
     friendNameLabel: 'Имя друга (необязательно)', friendNamePlaceholder: 'Например, Анна',
     friendEmailLabel: 'Email друга (необязательно — отправит официальную карту)', friendEmailPlaceholder: 'friend@example.com',
     personalMessageLabel: 'Личное сообщение (необязательно, до 300 симв.)', personalMessagePlaceholder: 'Удачного полёта на Boeing 737 MAX в Тель-Авиве.',
@@ -180,7 +180,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   fr: {
     giftCardTitle: 'Carte cadeau proche de ₪200',
-    giftCardSubtitle: 'Convertissez 2,200 Flight Points en carte cadeau officielle Sim Dream de ₪200 envoyée à un proche — limite 1 tous les 30 jours.',
+    giftCardSubtitle: 'Convertissez 2 200 Flight Points en carte cadeau officielle Sim Dream de ₪200 envoyée à un proche — sans limite de quantité et sans expiration.',
     friendNameLabel: 'Prénom de votre proche (facultatif)', friendNamePlaceholder: 'ex. Claire',
     friendEmailLabel: 'E-mail de votre proche (facultatif — envoie la carte officielle)', friendEmailPlaceholder: 'ami@exemple.com',
     personalMessageLabel: 'Message personnel (facultatif, 300 car. max)', personalMessagePlaceholder: 'Bon vol en Boeing 737 MAX à Tel-Aviv.',
@@ -218,7 +218,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   ar: {
     giftCardTitle: 'بطاقة هدية لصديق بقيمة ₪200',
-    giftCardSubtitle: 'حوّل 2,200 نقطة طيران إلى بطاقة هدية رسمية من Sim Dream بقيمة ₪200 تُرسل بالبريد لصديق — بحد أقصى بطاقة 1 كل 30 يوماً.',
+    giftCardSubtitle: 'حوّل 2,200 نقطة طيران إلى بطاقة هدية رسمية من Sim Dream بقيمة ₪200 تُرسل بالبريد لصديق — بلا حد للعدد وبلا انتهاء صلاحية.',
     friendNameLabel: 'اسم الصديق (اختياري)', friendNamePlaceholder: 'مثال: سارة',
     friendEmailLabel: 'البريد الإلكتروني للصديق (اختياري — يرسل البطاقة الرسمية)', friendEmailPlaceholder: 'friend@example.com',
     personalMessageLabel: 'رسالة شخصية (اختياري، حتى 300 حرف)', personalMessagePlaceholder: 'رحلة ممتعة في محاكي Boeing 737 MAX في تل أبيب.',
@@ -256,7 +256,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   es: {
     giftCardTitle: 'Tarjeta regalo para amigo de ₪200',
-    giftCardSubtitle: 'Convierte 2,200 Flight Points en una tarjeta regalo oficial de Sim Dream de ₪200 enviada a un amigo — límite 1 cada 30 días.',
+    giftCardSubtitle: 'Convierte 2,200 Flight Points en una tarjeta regalo oficial de Sim Dream de ₪200 enviada a un amigo — sin límite de conversiones y sin caducidad.',
     friendNameLabel: 'Nombre de tu amigo (opcional)', friendNamePlaceholder: 'p. ej. Ana',
     friendEmailLabel: 'Email de tu amigo (opcional — envía la tarjeta oficial)', friendEmailPlaceholder: 'amigo@ejemplo.com',
     personalMessageLabel: 'Mensaje personal (opcional, máx. 300 car.)', personalMessagePlaceholder: 'Disfruta tu vuelo en Boeing 737 MAX en Tel Aviv.',
@@ -294,7 +294,7 @@ export const DASHBOARD_VOUCHERS_COPY: LocalizedRecord<DashboardVouchersCopy> = {
   },
   de: {
     giftCardTitle: '₪200 Freunde-Geschenkkarte',
-    giftCardSubtitle: 'Wandeln Sie 2,200 Flight Points in eine offizielle ₪200 Sim Dream Geschenkkarte per E-Mail an Freunde um — maximal 1 pro 30 Tage.',
+    giftCardSubtitle: 'Wandeln Sie 2,200 Flight Points in eine offizielle ₪200 Sim Dream Geschenkkarte per E-Mail an Freunde um — unbegrenzt oft und ohne Verfall.',
     friendNameLabel: 'Name des Empfängers (optional)', friendNamePlaceholder: 'z. B. Max',
     friendEmailLabel: 'E-Mail des Empfängers (optional — sendet offizielle Karte)', friendEmailPlaceholder: 'freund@beispiel.de',
     personalMessageLabel: 'Persönliche Nachricht (optional, max. 300 Zeichen)', personalMessagePlaceholder: 'Viel Spaß im Boeing 737 MAX Simulator in Tel Aviv.',

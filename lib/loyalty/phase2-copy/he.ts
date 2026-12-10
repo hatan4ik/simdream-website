@@ -26,6 +26,7 @@ export const CREW_CLUB_PHASE2_COPY_HE: CrewClubPhase2Copy = {
     title: 'קבלו קוד הנחה ב-₪50 לטיסה הראשונה',
     subtitle:
       'הוזמנתם על ידי טייס ב-Sim Dream? הזינו פרטים וקבלו קוד הנחה חד-פעמי ב-₪50 לטיסה הראשונה בתשלום (60 דקות ומעלה).',
+    nameLabel: 'שם מלא (אופציונלי)',
     emailLabel: 'כתובת אימייל',
     phoneLabel: 'טלפון נייד',
     submitCta: 'לקבלת קוד ₪50',

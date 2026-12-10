@@ -10,6 +10,10 @@ import {
   WixGiftCardCooldownError,
   WixGiftCardDuplicateError,
 } from '@/lib/wix/loyalty-gift-card-convert';
+import {
+  resetWingmanContactLabelCacheForTests,
+  upsertWixWingmanFriendContact,
+} from '@/lib/wix/loyalty-referral-contacts';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import {
   getOrCreateWixReferringCustomer,
@@ -56,35 +60,28 @@ afterEach(() => {
 });
 
 describe('computeNextGiftCardEligibleAt', () => {
-  it('returns active 30-day cooldown ISO timestamp from the most recent non-rolled-back conversion', () => {
+  it('always returns null (unlimited Friend Gift Card conversions, no 30-day cooldown)', () => {
     const txs: WixLoyaltyTransaction[] = [
       {
         id: 'tx-older',
         type: 'ADJUST',
-        amountIls: -200,
+        amountIls: -2200,
         description: 'Friend Gift Card ₪200 [gc-conv:aaaa1111bbbb]',
         createdAt: new Date(NOW_MS - 20 * DAY_MS).toISOString(),
       },
       {
         id: 'tx-newer',
         type: 'REDEEM',
-        amountIls: -200,
+        amountIls: -2200,
         description: 'Friend Gift Card ₪200 [gc-conv:cccc2222dddd]',
         createdAt: new Date(NOW_MS - 5 * DAY_MS).toISOString(),
       },
     ];
-    expect(computeNextGiftCardEligibleAt(txs, NOW_MS)).toBe(new Date(NOW_MS + 25 * DAY_MS).toISOString());
+    expect(computeNextGiftCardEligibleAt(txs, NOW_MS)).toBeNull();
   });
 
-  it('returns null when cooldown (> 30 days) has expired or only non-gc / EARN transactions exist', () => {
+  it('returns null when only non-gc / EARN / rolled-back transactions exist', () => {
     const txs: WixLoyaltyTransaction[] = [
-      {
-        id: 'tx-expired',
-        type: 'ADJUST',
-        amountIls: -200,
-        description: 'Friend Gift Card ₪200 [gc-conv:111122223333]',
-        createdAt: new Date(NOW_MS - 30 * DAY_MS).toISOString(),
-      },
       {
         id: 'tx-earn',
         type: 'EARN',
@@ -93,29 +90,16 @@ describe('computeNextGiftCardEligibleAt', () => {
         createdAt: new Date(NOW_MS - DAY_MS).toISOString(),
       },
       {
-        id: 'tx-bad-date',
-        type: 'ADJUST',
-        amountIls: -200,
-        description: 'Friend Gift Card ₪200 [gc-conv:444455556666]',
-        createdAt: 'not-a-date',
-      },
-    ];
-    expect(computeNextGiftCardEligibleAt(txs, NOW_MS)).toBeNull();
-  });
-
-  it('ignores rolled-back [gc-conv:<hex>] pairs even within 30 days', () => {
-    const txs: WixLoyaltyTransaction[] = [
-      {
         id: 'tx-deduct',
         type: 'ADJUST',
-        amountIls: -200,
+        amountIls: -2200,
         description: 'Friend Gift Card ₪200 [gc-conv:abcdef123456]',
         createdAt: new Date(NOW_MS - 2 * DAY_MS).toISOString(),
       },
       {
         id: 'tx-rollback',
         type: 'ADJUST',
-        amountIls: 200,
+        amountIls: 2200,
         description: 'Friend Gift Card ₪200 rollback [gc-conv:ABCDEF123456]',
         createdAt: new Date(NOW_MS - 2 * DAY_MS + 1000).toISOString(),
       },
@@ -182,7 +166,7 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       pointsSpent: 2200,
       emailSent: true,
       remainingBalanceIls: 300,
-      nextEligibleAt: new Date(NOW_MS + 30 * DAY_MS).toISOString(),
+      nextEligibleAt: null,
     });
     expect(adjustBodies).toEqual([
       { amount: -2200, description: `Friend Gift Card ₪200 ${tag}`, revision: 4 },
@@ -298,13 +282,13 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       convertWixLoyaltyCreditsToGiftCard({ memberId: 'm1', contactId: 'c1', idempotencyKey: dupReqId, nowMs: NOW_MS })
     ).rejects.toMatchObject({ name: 'WixGiftCardDuplicateError', code: 'duplicate-request', status: 409 });
 
-    // 2. Active 30-day cooldown
+    // 2. Back-to-back conversion succeeds (no 30-day cooldown limit!)
     const recentIso = new Date(NOW_MS - 10 * DAY_MS).toISOString();
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string) => {
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-cd', points: { balance: 2500 } }] });
+          return jsonRes({ loyaltyAccounts: [{ id: 'acc-cd', revision: 7, points: { balance: 2500 } }] });
         }
         if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
           return jsonRes({
@@ -313,17 +297,20 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
             ],
           });
         }
-        throw new Error(`Unexpected mutating URL: ${url}`);
+        if (url.endsWith('/adjust-points')) return jsonRes({ account: { id: 'acc-cd', revision: 8, points: { balance: 300 } } });
+        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
+          return jsonRes({ giftCard: { id: 'gc-unlimited-2', code: 'WIX-UNLIM-2222' } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
       })
     );
-    await expect(
-      convertWixLoyaltyCreditsToGiftCard({ memberId: 'm1', contactId: 'c1', nowMs: NOW_MS })
-    ).rejects.toMatchObject({
-      name: 'WixGiftCardCooldownError',
-      code: 'cooldown',
-      status: 409,
-      nextEligibleAt: new Date(NOW_MS + 20 * DAY_MS).toISOString(),
+    const unlimitedRes = await convertWixLoyaltyCreditsToGiftCard({
+      memberId: 'm1',
+      contactId: 'c1',
+      idempotencyKey: 'second-gc-in-same-month',
+      nowMs: NOW_MS,
     });
+    expect(unlimitedRes).toMatchObject({ giftCardId: 'gc-unlimited-2', code: 'WIX-UNLIM-2222', nextEligibleAt: null });
     expect(new WixGiftCardCooldownError('2026-12-01T00:00:00.000Z')).toBeInstanceOf(Error);
     expect(new WixGiftCardDuplicateError()).toBeInstanceOf(Error);
 
@@ -729,5 +716,84 @@ describe('normalizeWhatsAppPhone', () => {
     expect(normalizeWhatsAppPhone('abc-def')).toBe('');
     expect(normalizeWhatsAppPhone('12345')).toBe('');
     expect(normalizeWhatsAppPhone('1234567890123456')).toBe('');
+  });
+});
+
+describe('upsertWixWingmanFriendContact', () => {
+  beforeEach(() => resetWingmanContactLabelCacheForTests());
+
+  it('creates a new Wix Contact V4 with name, Israeli mobile phone, and Wingman Referred label', async () => {
+    stubManagedEnv();
+    let capturedCreateBody: Record<string, unknown> | undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-wm-c', expires_in: 3600 });
+        if (url === 'https://www.wixapis.com/contacts/v4/labels') {
+          return jsonRes({ label: { key: 'custom.wingman-referred', displayName: 'Wingman Referred' } });
+        }
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonRes({ contacts: [] });
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts') {
+          capturedCreateBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          return jsonRes({ contact: { id: 'ct-new-1' } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const res = await upsertWixWingmanFriendContact({
+      friendEmail: '  Noa.Cohen@Example.com ',
+      friendPhone: '052-123-4567',
+      friendName: 'Noa Cohen',
+    });
+    expect(res).toEqual({ contactId: 'ct-new-1', created: true, labeled: true });
+    expect(capturedCreateBody).toEqual({
+      info: {
+        name: { first: 'Noa', last: 'Cohen' },
+        emails: { items: [{ tag: 'MAIN', email: 'noa.cohen@example.com', primary: true }] },
+        phones: { items: [{ tag: 'MOBILE', countryCode: 'IL', phone: '052-123-4567', primary: true }] },
+        labelKeys: { items: ['custom.wingman-referred'] },
+      },
+      allowDuplicates: false,
+    });
+  });
+
+  it('labels an existing contact instead of creating a duplicate, and falls back gracefully on label/write failures', async () => {
+    stubManagedEnv();
+    let labelPostUrl = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-wm-c2', expires_in: 3600 });
+        if (url === 'https://www.wixapis.com/contacts/v4/labels') {
+          return jsonRes({ label: { key: 'custom.wingman-referred' } });
+        }
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') {
+          return jsonRes({ contacts: [{ id: 'ct-existing-9' }] });
+        }
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/ct-existing-9/labels') {
+          labelPostUrl = url;
+          return jsonRes({ contact: { id: 'ct-existing-9' } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const existing = await upsertWixWingmanFriendContact({
+      friendEmail: 'existing@example.com',
+      friendPhone: '+14155550100',
+    });
+    expect(existing).toEqual({ contactId: 'ct-existing-9', created: false, labeled: true });
+    expect(labelPostUrl).toBe('https://www.wixapis.com/contacts/v4/contacts/ct-existing-9/labels');
+
+    // Graceful null when Contacts write permission is missing (403)
+    resetWingmanContactLabelCacheForTests();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonRes({ contacts: [] });
+        return jsonRes({ error: 'forbidden' }, 403);
+      })
+    );
+    expect(await upsertWixWingmanFriendContact({ friendEmail: 'no-perm@example.com', friendPhone: '050-000-0000' })).toBeNull();
   });
 });

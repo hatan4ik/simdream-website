@@ -6,7 +6,7 @@
 
 ## 1. The 5 Customer Value Pillars (`AGENTS.md §1`)
 
-1. **Full Captain's Command:** 70 tons of Boeing 737 MAX (LEAP-1B) airliner power and authentic full-scale cockpit immersion — never framed as an arcade game, amusement ride, or plastic toy. *(Hardware truth: the physical 3DoF motion platform exists, and is disclosed **ONLY** inside the `/pro` and `/about` technical specs drawers — **NEVER** on the `/` Home page. Never claim "motorized control loading".)*
+1. **Full Captain's Command:** 70 tons of Boeing 737 MAX (LEAP-1B) airliner power and authentic full-scale 1:1 cockpit immersion on a **3DoF motion platform** — never framed as an arcade game, amusement ride, or plastic toy. *(Hardware truth: the physical 3DoF motion platform is highlighted on Home as well as inside `/pro` and `/about` technical specs drawers. Never claim "motorized control loading". Keep minimum pilot age `10+` details on `/about` and `/rules`, never on the `/` Home page.)*
 2. **Active Airline Captain Mentorship:** 1-on-1 personal coaching beside an active commercial airline captain; zero prior flight experience required for recreational flyers.
 3. **Unrestricted Global Freedom:** 24,000+ real-world airports (Ben Gurion `LLBG`, Kai Tak `VHHX`, Paro `VQPR`, Innsbruck `LOWI`) with live or custom extreme weather.
 4. **Transformative Milestones & Fear of Flying:** Bucket-list birthday/anniversary gifts, executive CRM workshops, and calm, non-clinical flight-anxiety coaching.
@@ -19,15 +19,15 @@
 ### Flight Packages (`lib/catalog/flight-catalog.ts`)
 | ID | Category | Flight / Reserved | Price (ILS) | Jumpseats | Hard Rule |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| `pkg-discovery-30` | Recreational | 30m / 45m | ₪450 | 1 | Bare 30m excluded from birthday discount |
-| `pkg-promo-45` | Recreational | 45m / 60m | ₪490 | 2 | **Sun–Tue only, 10:00–18:00 inclusive**; bare promo excluded from birthday/loyalty |
+| `pkg-discovery-30` | Recreational | 30m / 45m | ₪450 | 2 free | Bare 30m excluded from birthday discount |
+| `pkg-promo-45` | Recreational | 45m / 60m | ₪490 | 2 free | **Sun–Tue only, 10:00–18:00 inclusive**; bare promo excluded from birthday/loyalty |
 | `pkg-captain-60` | Recreational | 60m / 75m | ₪690 | 2 free | #1 bestseller; 10% birthday eligible |
 | `pkg-ultimate-90` | Recreational | 90m / 105m | ₪850 | 2 free | Flat all-day price; 1–2 pilots; 15% birthday eligible |
 | `pkg-grand-120` | Recreational | 120m / 150m | ₪1,200 | 2 free | 1–2 pilots; 15% birthday eligible |
-| `pkg-pro-60` | PRO Training | 60m / 75m | ₪950 | 1 | 2-step noise-free flow (no recreational add-ons) |
-| `pkg-pro-90` | PRO Training | 90m / 105m | ₪1,285 | 1 | Most popular PRO; 2-step noise-free flow |
-| `pkg-assessment-prep-120` | PRO Training | 120m / 150m | ₪1,590 | 1 | Full 2-hr PRO block; 2-step noise-free flow |
-| `pkg-fear-of-flying-90` | Fear of Flying | **60m** / 75m | ₪690 | 2 | 2-step noise-free flow; gentle non-clinical coaching |
+| `pkg-pro-60` | PRO Training | 60m / 75m | ₪950 | 2 free | 2-step noise-free flow (no recreational add-ons) |
+| `pkg-pro-90` | PRO Training | 90m / 105m | ₪1,285 | 2 free | Most popular PRO; 2-step noise-free flow |
+| `pkg-assessment-prep-120` | PRO Training | 120m / 150m | ₪1,590 | 2 free | Full 2-hr PRO block; 2-step noise-free flow |
+| `pkg-fear-of-flying-90` | Fear of Flying | **60m** / 75m | ₪690 | 2 free | 2-step noise-free flow; gentle non-clinical coaching |
 | `pkg-corporate-crm` | Corporate B2B | 240m / 255m | ₪4,500 | 4–12 pax | `/workshops` only (not consumer `/book`) |
 
 - **Mission Add-ons (recreational only; max 2 time-extending add-ons):** Cold & Dark (+30m, ₪200), Crosswind & IFR (+30m, ₪250), World Trio routes (+25m/+40m, ₪450), Extra Jumpseat (+0m, ₪90 — excluded from the 2-add-on cap).
@@ -50,7 +50,7 @@
 - **Internal Platform Debranding & Terminology:** Never expose the internal `"Wix"` platform brand in customer-facing copy across any of the 7 locales (the sole exception is mandatory third-party hosting/sub-processor disclosure of `Wix.com` in `/privacy-policy`). Internally: **Voucher / PromoCode** = Coupon (discount code; enforces No Double Discounts), and **Gift Card** = stored NIS cash tender.
 - **No Double Discounts (`/rules` 8.1):** Only one offer applies per booking (Birthday OR PromoCode OR 45m Promo OR Flight Track OR Loyalty Redemption).
 - **Birthday Discount:** 10% on 60m, 15% on 90m/120m, 0% on bare 30m/45m; recreational only; birthday in the **flight date's** calendar month or up to 14 days before the flight date (pilot age 10–110).
-- **SimDream Crew Club (Live — Option 1 Flight Points Economy, `docs/LOYALTY_PROGRAM_SPEC.md`, Rev 10):** **`1 ₪ spent = 1 Flight Point`** on eligible full-price single flights and flat `1×` on full-price Flight Tracks; points **never expire**. Direct `/book` checkout offset at **`10 pts = ₪1`** (min `250 pts = ₪25`, max `Math.min(30% peak / 50% off-peak, ₪300)` / `3,000 pts`); 4 spend-matched 24-month Crew Ranks (`Cadet 0 / 1.0×`, `First Officer 1,500 pts / 1.25×`, `Captain 3,500 pts / 1.5×`, `Fleet Captain 6,000 pts / 1.5×` + priority perks; 90-day `2×` Currency Bonus on eligible full-price single flights); tiered Flight (`600→₪50`, `1,000→₪100`, `1,400→₪150`, `1,800→₪200`) and Flight Track (`1,500→₪200`, `2,700→₪400`, `4,200→₪650`, `5,200→₪800`) Vouchers, capped `2,200 pts → ₪200` Friend Gift Card (1/30d), Cockpit Perks (`450 / 900 / 1,100 pts`), and Wingman Referral (`₪50` friend coupon + 24h post-flight `₪100` Gift Card).
+- **SimDream Crew Club (Live — Option 1 Flight Points Economy, `docs/LOYALTY_PROGRAM_SPEC.md`, Rev 10):** **`1 ₪ spent = 1 Flight Point`** on eligible full-price single flights and flat `1×` on full-price Flight Tracks; points **never expire**. Direct `/book` checkout offset at **`10 pts = ₪1`** (min `250 pts = ₪25`, max `Math.min(30% peak / 50% off-peak, ₪300)` / `3,000 pts`); 4 spend-matched 24-month Crew Ranks (`Cadet 0 / 1.0×`, `First Officer 1,500 pts / 1.25×`, `Captain 3,500 pts / 1.5×`, `Fleet Captain 6,000 pts / 1.5×` + priority perks; 90-day `2×` Currency Bonus on eligible full-price single flights); tiered Flight (`600→₪50`, `1,000→₪100`, `1,400→₪150`, `1,800→₪200`) and Flight Track (`1,500→₪200`, `2,700→₪400`, `4,200→₪650`, `5,200→₪800`) Vouchers, unlimited `2,200 pts → ₪200` Friend Gift Card (no 30-day cap), Cockpit Perks (`450 / 900 / 1,100 pts`), and Wingman Referral (`₪50` friend coupon + Wix Contacts `"Wingman Referred"` upsert + 24h post-flight `₪100` Gift Card).
 
 ### Facility & Policies (`lib/config/facility-info.ts`, `lib/legal/policy-constants.ts`)
 - **Brand vs Legal Entity Rule:**
@@ -74,7 +74,7 @@ NEVER write, imply, or translate any of the following:
 - Retired **"Stripe"** mentions or internal **"Wix"** platform branding in customer-facing copy (only `/privacy-policy` names `Wix.com` as third-party hosting/sub-processor).
 - **"Ben Gurion (LLBG)"** as the facility address (the simulator is at **Gershon Shatz St 36, Tel Aviv-Yafo**; `LLBG` is only a virtual flight destination).
 - Clinical **"therapy" / `טיפול`** wording, psychiatric/medical claims, or guaranteed "cures" for Fear of Flying (always frame as calm, non-clinical aviation coaching).
-- **"Motorized control loading"** claims anywhere, or disclosing the **3DoF motion platform** / hardware vendor attribution on `/` Home page cards (the 3DoF motion platform and hardware specs live strictly inside `/pro` and `/about` technical specs drawers).
+- **"Motorized control loading"** claims anywhere, or hardware vendor attribution on `/` Home page cards (the 3DoF motion platform is highlighted on Home as well as `/pro` and `/about` technical specs drawers).
 - Arcade/game/amusement-ride framing.
 - Unverified star ratings, hardcoded Google review counts, fake testimonials, or artificial countdown scarcity ("Only 2 slots left!").
 

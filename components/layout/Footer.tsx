@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { MapPin, Phone, Mail, Clock, UserCheck, ChevronDown, FileText, ShieldCheck, ArrowRight } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, ChevronDown, FileText, ShieldCheck, ArrowRight } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import { LanguageSelector } from './LanguageSelector';
@@ -232,12 +232,6 @@ export function Footer() {
                 >
                   {FACILITY_INFO.contact.email}
                 </a>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <UserCheck className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-amber-300 font-medium">
-                  {t.footer.minAgeLabel}
-                </span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-sky-400 shrink-0" />

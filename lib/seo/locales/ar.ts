@@ -12,7 +12,7 @@ export const SEO_COPY_AR: LocaleSeoDictionary = {
   home: {
     title: 'Sim Dream إسرائيل | محاكي طيران Boeing 737 MAX في تل أبيب',
     description:
-      `اجلس في مقعد القبطان داخل محاكي طيران Boeing 737 MAX بمقياس 1:1 في ${F.streetEn}، تل أبيب. إرشاد فردي مع قبطان طيران نشط، من عمر ${F.minAge}+ سنوات، دون خبرة سابقة ومع حتى ${F.maxGuests} ضيوف مجاناً في القمرة.`,
+      `تولَّ زمام السماء في محاكي طيران Boeing 737 MAX بمقياس 1:1 على منصة حركة 3DoF في ${F.streetEn}، تل أبيب. إرشاد فردي مع قبطان طيران نشط، دون خبرة سابقة ومع حتى ${F.maxGuests} ضيوف مجاناً في القمرة.`,
     keywords: [
       ...COMMON_AR_KEYWORDS,
       'تجربة طيران في تل أبيب',

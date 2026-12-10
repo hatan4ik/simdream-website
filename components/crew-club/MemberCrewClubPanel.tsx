@@ -172,7 +172,7 @@ export function MemberCrewClubPanel() {
     amountIls: number;
     recipientEmail?: string;
     recipientName?: string;
-    nextEligibleAt: string;
+    nextEligibleAt: string | null;
   }) =>
     setAccount((prev) => {
       if (!prev) return prev;
@@ -191,7 +191,7 @@ export function MemberCrewClubPanel() {
       return {
         ...prev,
         giftCards: [nextCard, ...(prev.giftCards ?? []).filter((item) => item.id !== gc.id)],
-        nextGiftCardEligibleAt: gc.nextEligibleAt || prev.nextGiftCardEligibleAt || null,
+        nextGiftCardEligibleAt: gc.nextEligibleAt ?? null,
       };
     });
 

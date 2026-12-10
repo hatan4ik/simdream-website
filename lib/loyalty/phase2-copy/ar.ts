@@ -26,6 +26,7 @@ export const CREW_CLUB_PHASE2_COPY_AR: CrewClubPhase2Copy = {
     title: 'احصل على رمز خصم ₪50 لرحلتك الأولى',
     subtitle:
       'هل دعاك أحد طياري Sim Dream؟ أدخل بياناتك لإصدار رمز خصم لمرة واحدة بقيمة ₪50 على أول رحلة مدفوعة مدتها 60m+.',
+    nameLabel: 'الاسم (اختياري)',
     emailLabel: 'البريد الإلكتروني',
     phoneLabel: 'رقم الهاتف المحمول',
     submitCta: 'احصل على رمز ₪50',

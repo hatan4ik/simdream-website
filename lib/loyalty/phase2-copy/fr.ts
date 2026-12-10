@@ -26,6 +26,7 @@ export const CREW_CLUB_PHASE2_COPY_FR: CrewClubPhase2Copy = {
     title: 'Recevez votre code promo de ₪50',
     subtitle:
       'Invité par un pilote Sim Dream ? Indiquez vos coordonnées pour recevoir un code promo à usage unique de ₪50 sur votre premier vol payé de 60 min ou plus.',
+    nameLabel: 'Votre nom (facultatif)',
     emailLabel: 'Votre e-mail',
     phoneLabel: 'Votre téléphone mobile',
     submitCta: 'Obtenir mon code ₪50',

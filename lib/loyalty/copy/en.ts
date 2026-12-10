@@ -105,11 +105,11 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
       title: 'Tiered Flight, Track Vouchers & Friend Gift Card',
       badge: 'Up to +54% on Flight Tracks',
       summary:
-        'Convert settled Flight Points in your Flight Deck into single-use, transferable, non-stackable Sim Dream Vouchers with zero expiry — or issue an official ₪200 Bookings-only Friend Gift Card (max 1 per 30 days).',
+        'Convert settled Flight Points in your Flight Deck into single-use, transferable, non-stackable Sim Dream Vouchers with zero expiry — or issue an official ₪200 Bookings-only Friend Gift Card (unlimited conversions).',
       highlights: [
         'Flight Vouchers (eligible flights ₪450+): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (max 1/order)',
         'Flight Track Plan Vouchers (tracks ₪2,500+, up to +54% bonus value): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800',
-        'Capped Friend Gift Card: 2,200 pts → ₪200 official Sim Dream Bookings Gift Card (limit 1 per 30 days, never expires)',
+        'Shareable Friend Gift Card: 2,200 pts → ₪200 official Sim Dream Bookings Gift Card (unlimited conversions, never expires)',
       ],
     },
     {
@@ -158,7 +158,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
   finePrintItems: [
     'One offer per booking (No Double Discounts): Flight Points redemptions, converted Flight Vouchers (₪50/₪100/₪150/₪200) or Track Plan Vouchers (₪200/₪400/₪650/₪800, max 1 per order), Wingman ₪50 PromoCodes, Birthday discounts (10%/15%), Daytime 45m Promo, and Flight Tracks cannot be combined on the same order.',
     'Full-price eligible single flights and Flight Track plans earn 1 Flight Point per ₪1 paid (Flight Tracks earn flat 1× without multipliers; single flights earn up to 1.5× by rank or 2× within 90 days) and count toward your 24-month Crew Rank. Any order using a discount, PromoCode, voucher, Flight Points redemption, Daytime 45m Promo, Gift Card purchase, or Corporate Workshop earns 0 new Flight Points.',
-    'Flight Points, converted Flight & Track Vouchers, capped ₪200 Friend Gift Cards (2,200 pts, Bookings-only, max 1 per 30 days), and Wingman Referral Gift Cards never expire. Direct checkout redemption at 10 pts = ₪1 is capped at ₪300 (3,000 pts) max per single flight; Flight Points are non-cash loyalty value.',
+    'Flight Points, converted Flight & Track Vouchers, ₪200 Friend Gift Cards (2,200 pts, Bookings-only, unlimited conversions), and Wingman Referral Gift Cards never expire. Direct checkout redemption at 10 pts = ₪1 is capped at ₪300 (3,000 pts) max per single flight; Flight Points are non-cash loyalty value.',
     'Wingman Referral ₪100 Gift Cards are issued strictly 24h after the referred friend’s first completed paid 60m+ flight (cancelled or refunded bookings do not qualify; cap of 10 per calendar year).',
     'Sim Dream may update program mechanics with advance notice in the Terms & Conditions. Full binding terms live in Clause 16 (/rules#loyalty).',
   ],
@@ -187,7 +187,7 @@ export const CREW_CLUB_COPY_EN: CrewClubCopy = {
     {
       question: 'How do tiered Flight Vouchers, Track Vouchers, and Friend Gift Cards work?',
       answer:
-        'In your Flight Deck you can convert settled points into never-expiring, non-stackable Sim Dream Coupons (max 1/order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 on flights ₪450+) or high-value Flight Track Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 on tracks ₪2,500+ — up to +54% higher value per point). You can also convert 2,200 pts into an official ₪200 Bookings-only Friend Gift Card (limit 1 per 30 days).',
+        'In your Flight Deck you can convert settled points into never-expiring, non-stackable Sim Dream Coupons (max 1/order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 on flights ₪450+) or high-value Flight Track Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 on tracks ₪2,500+ — up to +54% higher value per point). You can also convert 2,200 pts into an official ₪200 Bookings-only Friend Gift Card (unlimited conversions).',
     },
     {
       question: 'When is my ₪100 Wingman Referral Gift Card issued?',

@@ -36,7 +36,7 @@ Every task states these four things; when the request leaves one out, state your
 | Everything a rebuild must reproduce | [`GENESIS.md`](GENESIS.md) (`npm run docs:verify`) |
 | Scheduler rules and slot study | [`KANTOROVICH_SCHEDULER_SPEC.md`](KANTOROVICH_SCHEDULER_SPEC.md), [`docs/agents/slot-utilization-study.md`](docs/agents/slot-utilization-study.md) |
 | Member Flight Deck (`/dashboard`) | [`DASHBOARD_REPRODUCTION_SPEC.md`](DASHBOARD_REPRODUCTION_SPEC.md) |
-| Loyalty & referral program ("SimDream Crew Club", Rev 10 — Option 1 Flight Points Economy + Option B Native Wix Loyalty Coupons & Tiers V1 + Capped ₪200 Friend Gift Card + Wix Referral Program V1, live in `v1.57.0`–`v1.59.0`; only Phase 4 silent historical backfill pending owner sign-off) | [`docs/LOYALTY_PROGRAM_SPEC.md`](docs/LOYALTY_PROGRAM_SPEC.md) |
+| Loyalty & referral program ("SimDream Crew Club", Rev 10 — Option 1 Flight Points Economy + Option B Native Wix Loyalty Coupons & Tiers V1 + Unlimited ₪200 Friend Gift Card + Wix Referral Program V1 + Wix Contacts V4 friend CRM upsert, live in `v1.57.0`–`v1.60.0`; only Phase 4 silent historical backfill pending owner sign-off) | [`docs/LOYALTY_PROGRAM_SPEC.md`](docs/LOYALTY_PROGRAM_SPEC.md) |
 | Tests, quality gates, baselines | [`TESTING.md`](TESTING.md) |
 | Module pattern (400-line rule) | [`docs/MODULARITY.md`](docs/MODULARITY.md), per-feature notes in [`docs/modules/`](docs/modules/) |
 | Wix backend, pricing provider, cutover | [`docs/modules/wix-adapter.md`](docs/modules/wix-adapter.md), [`docs/WIX_HEADLESS_ARCHITECTURE.md`](docs/WIX_HEADLESS_ARCHITECTURE.md), [`docs/WIX_BIRTHDAY_PRICING_PROVIDER.md`](docs/WIX_BIRTHDAY_PRICING_PROVIDER.md), [`docs/WIX_HEADLESS_CUTOVER_RUNBOOK.md`](docs/WIX_HEADLESS_CUTOVER_RUNBOOK.md) |
@@ -57,7 +57,7 @@ Every task states these four things; when the request leaves one out, state your
 ## 1. Core Brand Architecture & Customer Value Pillars
 
 Any customer-facing copy, landing page, or layout must reinforce the **5 Customer Value Pillars**:
-1. **Full Captain's Command**: 70 tons of Boeing 737 MAX LEAP-1B airliner power and authentic full-scale cockpit immersion — not an arcade game, amusement ride, or plastic toy. (The physical 3DoF motion platform is disclosed inside the `/pro` and `/about` technical specs drawers only, never on the `/` Home page.)
+1. **Full Captain's Command**: 70 tons of Boeing 737 MAX LEAP-1B airliner power and authentic full-scale 1:1 cockpit immersion on a 3DoF motion platform — not an arcade game, amusement ride, or plastic toy. (Minimum pilot age `10+` details live on `/about` and `/rules`, not on the `/` Home page; every flight package includes up to 2 free cockpit jumpseats.)
 2. **Active Airline Captain Mentorship**: 1-on-1 personal coaching with real commercial airline pilots; zero flight experience required for consumers.
 3. **Unrestricted Global Freedom**: 24,000+ real-world airports (Ben Gurion LLBG, Hong Kong Kai Tak VHHX, Paro VQPR, Innsbruck LOWI) with live or custom extreme weather.
 4. **Transformative Milestones & Fear of Flying**: Bucket-list birthday/anniversary gifts, corporate CRM leadership offsites, and calm, non-clinical flight anxiety coaching.

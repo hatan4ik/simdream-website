@@ -38,7 +38,7 @@ export const germanTranslations = {
     titleHighlight: 'Boeing 737 MAX',
     titlePart2: 'in Tel Aviv',
     subtitle:
-      'Im 1:1-Flugsimulator der Boeing 737 MAX in Tel Aviv fliegen Sie mit Kapitän vom Start bis zur Landung — ab 10 Jahren, ohne Vorkenntnisse, 2 Gäste gratis.',
+      'Übernehmen Sie die Kontrolle am Himmel in unserem 1:1-Flugsimulator der Boeing 737 MAX mit 3DoF-Bewegung in Tel Aviv. Spüren Sie Ihren Puls über eindrucksvollen Landschaften und echten Flug-Challenges neben einem Kapitän — ohne Vorkenntnisse, bis zu 2 Gäste gratis.',
     bookFlight: 'Flug buchen',
     cockpitSpecs: 'Über uns & Ablauf',
   },
@@ -50,8 +50,8 @@ export const germanTranslations = {
     pillar1Badge: 'VOLLES KOMMANDO',
     pillar1Title: '70 Tonnen echte Verkehrsflugzeug-Kraft',
     pillar1Desc:
-      'Ein originalgetreuer 1:1-Nachbau des Boeing 737 MAX Cockpits. Jeder Schalter, Knopf und jede Anzeige funktioniert wie im echten Jet — von Hand geflogen, ohne sich auf den Autopiloten zu verlassen.',
-    pillar1Points: ['Manuelles Fliegen ohne Autopilot-Hilfe', 'Authentisches Steuergefühl und realistische Triebwerksreaktion'],
+      'Ein originalgetreuer 1:1-Nachbau des Boeing 737 MAX Cockpits auf einer 3DoF-Bewegungsplattform. Jeder Schalter, Knopf und jede Anzeige funktioniert wie im echten Jet — von Hand geflogen, ohne sich auf den Autopiloten zu verlassen.',
+    pillar1Points: ['3DoF-Bewegungsplattform & manuelles Fliegen ohne Autopilot-Hilfe', 'Authentisches Steuergefühl und realistische Triebwerksreaktion'],
     pillar2Badge: '1-ZU-1-COACHING',
     pillar2Title: 'Begleitung durch aktive Verkehrspiloten',
     pillar2Desc:
@@ -66,7 +66,7 @@ export const germanTranslations = {
     pillar4Title: 'Meilensteine & Überwindung von Flugangst',
     pillar4Desc:
       'Bis zu 2 Freunde oder Familienmitglieder schauen kostenlos aus dem Cockpit zu und fotografieren — und bei 90- und 120-Minuten-Flügen können sich zwei Piloten am Steuer abwechseln.',
-    pillar4Points: ['Sofortige digitale Fluggutscheine & Geschenkkarten', 'Flugangst-Coaching durch Flugkapitäne'],
+    pillar4Points: ['Sofortige digitale Fluggutscheine & Geschenkkarten', 'Bis zu 2 kostenlose Cockpit-Jumpseats & Flugangst-Coaching'],
     proTrainingSpecs: 'Profi-Pilotentraining & 1:1 Cockpit-Spezifikationen',
     pillar5Badge: 'ECHTE FLUGINTEGRITÄT',
     pillar5Title: 'Strikte Treue zu Boeing- und ICAO-Verfahren',
@@ -161,7 +161,7 @@ export const germanTranslations = {
       title: 'Entdeckerflug — 30 Minuten Boeing 737 Erlebnis',
       badge: 'Discovery 30 Min. • ₪450',
       shortDesc:
-        'Ideal für einen Einsteiger zum Kennenlernen: Start, manuelles Fliegen und Landung neben einem Verkehrspiloten inklusive 1 Cockpit-Gast.',
+        'Ideal für einen Einsteiger zum Kennenlernen: Start, manuelles Fliegen und Landung neben einem Verkehrspiloten inklusive bis zu 2 kostenlosen Cockpit-Gästen.',
       description:
         'Nehmen Sie auf dem Kapitänssitz unserer Boeing 737 MAX im Maßstab 1:1 für eine komplette 30-minütige Entdeckermission Platz. Nach einer kompakten Einweisung starten Sie, fliegen eine Sichtflugroute von Hand und landen mit einem aktiven Verkehrspiloten an Ihrer Seite. Bei der Buchung können Sie Ihre Mission mit optionalen Upgrades erweitern.',
       features: [
@@ -170,7 +170,7 @@ export const germanTranslations = {
         'Geführter Start, Sichtnavigation und manuelle Landung',
         'Einweisung in die wichtigsten Steuerflächen und Sicherheit inklusive',
         'Erweitern Sie Ihre Mission bei der Buchung mit Cockpit- & Routen-Upgrades',
-        '1 Gast/Beobachter auf dem Cockpit-Jumpseat',
+        'Bis zu 2 Gäste/Beobachter auf den Cockpit-Jumpseats kostenlos inklusive',
         '1-zu-1-Begleitung durch einen Verkehrspiloten als Instruktor',
       ],
     },
@@ -536,7 +536,7 @@ export const germanTranslations = {
       'Verschenken Sie ein konkretes Boeing 737 MAX Flugpaket als personalisierte digitale Bordkarte — die beschenkte Person wählt ihr Wunschdatum selbst.',
     certOptionPerk1: 'Konkrete Flugmission & Dauer',
     certOptionPerk2: 'Freie Terminwahl — keine Vorkenntnisse nötig',
-    certOptionPerk3: 'Bis zu 2 kostenlose Cockpit-Jumpseats (60 & 90 Min.)',
+    certOptionPerk3: 'Bis zu 2 kostenlose Cockpit-Jumpseats inklusive',
     cardOptionBadge: 'MAXIMALE FLEXIBILITÄT',
     cardOptionTitle: 'Flexible Wert-Geschenkkarte',
     cardOptionDesc:
@@ -662,7 +662,7 @@ export const germanTranslations = {
   },
   footer: {
     missionDesc:
-      'Israels führendes Boeing 737 MAX Flugsimulationszentrum in der Gershon Shatz St 36, Tel Aviv-Yafo. Mindestalter: 10+ • Voranmeldung erforderlich.',
+      'Israels führendes Boeing 737 MAX Flugsimulationszentrum mit 3DoF-Bewegungsplattform in der Gershon Shatz St 36, Tel Aviv-Yafo. Voranmeldung erforderlich.',
     flightExperiences: 'Flugerlebnisse',
     aviationCorporate: 'Luftfahrt & Business',
     locationHours: 'Standort & Öffnungszeiten',

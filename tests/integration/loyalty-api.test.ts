@@ -2850,7 +2850,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       expect(Number(throttled.headers.get('retry-after'))).toBeGreaterThan(0);
     });
 
-    it('POST /api/loyalty/convert-gift-card handles 200 happy path, 409 cooldown/duplicate/insufficient-balance, and 503 upstream failure', async () => {
+    it('POST /api/loyalty/convert-gift-card handles 200 unlimited conversions, 409 duplicate/insufficient-balance, and 503 upstream failure', async () => {
       const app = await loadApp({
         members: LOYALTY_MEMBERS,
         env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
@@ -2904,7 +2904,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         pointsSpent: 2200,
         emailSent: true,
         remainingBalanceIls: 300,
-        nextEligibleAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+        nextEligibleAt: null,
       });
 
       // Blank optional strings preprocess to undefined and succeed with emailSent: false
@@ -2916,13 +2916,13 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       expect(okBlankOpt.status).toBe(200);
       expect(okBlankOpt.body.emailSent).toBe(false);
 
-      // 2. 409 cooldown with nextEligibleAt
+      // 2. Back-to-back conversion succeeds even within 30 days (unlimited Friend Gift Cards!)
       const tenDaysAgoIso = new Date(Date.now() - 10 * 86_400_000).toISOString();
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string) => {
           if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', points: { balance: 2500 } }] });
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', revision: 4, points: { balance: 2500 } }] });
           }
           if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
             return jsonResponse({
@@ -2931,14 +2931,21 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
               ],
             });
           }
+          if (url.endsWith('/adjust-points')) {
+            return jsonResponse({ account: { id: 'acc-gc', revision: 5, points: { balance: 300 } } });
+          }
+          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
+            return jsonResponse({ giftCard: { id: 'gc-int-2', code: 'WIX-GC-2027' } });
+          }
           throw new Error(`Unexpected URL: ${url}`);
         })
       );
-      const cooldownRes = await postGiftCard(POST, { amountIls: 200 }, bearer('tok-captain'));
-      expect(cooldownRes.status).toBe(409);
-      expect(cooldownRes.body).toMatchObject({
-        code: 'cooldown',
-        nextEligibleAt: new Date(Date.parse(tenDaysAgoIso) + 30 * 86_400_000).toISOString(),
+      const secondCardRes = await postGiftCard(POST, { amountIls: 200 }, bearer('tok-captain'));
+      expect(secondCardRes.status).toBe(200);
+      expect(secondCardRes.body).toMatchObject({
+        giftCardId: 'gc-int-2',
+        code: 'WIX-GC-2027',
+        nextEligibleAt: null,
       });
 
       // 3. 409 duplicate-request
@@ -3095,7 +3102,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
             disabled: false,
           },
         ],
-        nextGiftCardEligibleAt: new Date(Date.parse(fiveDaysAgoIso) + 30 * 86_400_000).toISOString(),
+        nextGiftCardEligibleAt: null,
       });
 
       // Graceful degradation when coupon/gift-card/referral list endpoints fail (200 with empty arrays)
@@ -3133,6 +3140,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       const { POST } = await import('@/app/api/loyalty/referral/claim/route');
 
       let referredFriendRegistered = false;
+      let createdFriendContact = false;
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string, init?: RequestInit) => {
@@ -3151,6 +3159,19 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
           if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
           if (url.endsWith('/stores/v2/coupons')) return jsonResponse({ id: 'cpn-wm-native' });
+          if (url === 'https://www.wixapis.com/contacts/v4/labels') {
+            return jsonResponse({ label: { key: 'custom.wingman-referred', displayName: 'Wingman Referred' } });
+          }
+          if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') {
+            return jsonResponse({ contacts: [] });
+          }
+          if (url === 'https://www.wixapis.com/contacts/v4/contacts') {
+            const body = JSON.parse(String(init?.body)) as { info?: { name?: { first?: string }; emails?: { items?: Array<{ email?: string }> } } };
+            expect(body.info?.name?.first).toBe('Noa');
+            expect(body.info?.emails?.items?.[0]?.email).toBe('native.friend@pilots.test');
+            createdFriendContact = true;
+            return jsonResponse({ contact: { id: 'contact-new-friend-1' } });
+          }
           if (url === 'https://www.wixapis.com/referral_friends/v1/referred-friends') {
             const body = JSON.parse(String(init?.body)) as { referralCode?: string };
             expect(body.referralCode).toBe('zu9EAVVQPYDi');
@@ -3168,6 +3189,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
             method: 'POST',
             body: {
               referralCode: 'zu9EAVVQPYDi',
+              friendName: 'Noa Levi',
               friendEmail: 'native.friend@pilots.test',
               friendPhone: '052-777-8899',
             },
@@ -3181,6 +3203,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       expect(ok.body.discountIls).toBe(50);
       expect(ok.body.minOrderIls).toBe(690);
       expect(referredFriendRegistered).toBe(true);
+      expect(createdFriendContact).toBe(true);
     });
   });
 

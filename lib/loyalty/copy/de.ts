@@ -105,11 +105,11 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
       title: 'Gestaffelte Flug- und Paketvoucher sowie Freunde-Karte',
       badge: 'Bis +54% bei Flugpaketen',
       summary:
-        'Wandeln Sie bestätigte Flight Points im Flight Deck in einmalige, übertragbare, nicht kombinierbare Sim Dream Coupons ohne Ablaufdatum um — oder stellen Sie eine offizielle ₪200 Freunde-Geschenkkarte für Flugbuchungen aus (max. 1 pro 30 Tage).',
+        'Wandeln Sie bestätigte Flight Points im Flight Deck in einmalige, übertragbare, nicht kombinierbare Sim Dream Coupons ohne Ablaufdatum um — oder stellen Sie eine offizielle ₪200 Freunde-Geschenkkarte für Flugbuchungen aus (unbegrenzt oft).',
       highlights: [
         'Flugvoucher (Flüge ab ₪450): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (max. 1/Bestellung)',
         'Flugpaket-Voucher (Pakete ab ₪2,500, bis zu +54% Bonuswert): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800',
-        'Limitierte Freunde-Geschenkkarte: 2,200 pts → offizielle ₪200 Sim Dream Buchungs-Geschenkkarte (1 pro 30 Tage, ohne Verfall)',
+        'Übertragbare Freunde-Geschenkkarte: 2,200 pts → offizielle ₪200 Sim Dream Buchungs-Geschenkkarte (unbegrenzt oft, ohne Verfall)',
       ],
     },
     {
@@ -158,7 +158,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
   finePrintItems: [
     'Ein Angebot pro Buchung (keine Doppelrabatte): Flight-Points-Einlösungen, Flugvoucher (₪50/₪100/₪150/₪200) oder Paketvoucher (₪200/₪400/₪650/₪800, max. 1 pro Bestellung), Wingman ₪50 PromoCodes, Geburtstagsrabatt (10%/15%), 45m Tagesangebot und Flugpakete sind nicht miteinander kombinierbar.',
     'Reguläre berechtigte Einzelflüge und Flugpakete bringen 1 Flight Point pro bezahltem ₪1 (Flugpakete pauschal 1×; Einzelflüge bis zu 1.5× je nach Rang oder 2× innerhalb von 90 Tagen) und zählen für den 24-Monats-Rang. Bestellungen mit Rabatt, PromoCode, Voucher, Punkteeinlösung, 45m Tagesangebot, Geschenkkartenkauf oder Firmen-Workshop sammeln 0 neue Punkte.',
-    'Flight Points, umgewandelte Flug- und Paketvoucher, limitierte ₪200 Freunde-Geschenkkarten (2,200 pts, nur Flugbuchungen, max. 1 pro 30 Tage) und Wingman-Geschenkkarten verfallen nie. Die direkte Einlösung (10 pts = ₪1) ist auf max. ₪300 (3,000 pts) pro Einzelflug begrenzt; Flight Points sind nicht bar auszahlbar.',
+    'Flight Points, umgewandelte Flug- und Paketvoucher, ₪200 Freunde-Geschenkkarten (2,200 pts, nur Flugbuchungen, unbegrenzt oft) und Wingman-Geschenkkarten verfallen nie. Die direkte Einlösung (10 pts = ₪1) ist auf max. ₪300 (3,000 pts) pro Einzelflug begrenzt; Flight Points sind nicht bar auszahlbar.',
     'Die ₪100 Wingman-Geschenkkarte wird erst 24h nach Abschluss des ersten bezahlten 60m+-Flugs des geworbenen Freundes ohne Stornierung oder Erstattung ausgestellt (maximal 10 pro Kalenderjahr).',
     'Sim Dream kann Programmbedingungen mit Vorankündigung in den AGB anpassen. Die vollständigen verbindlichen Bedingungen stehen in Ziffer 16 (/rules#loyalty).',
   ],
@@ -187,7 +187,7 @@ export const CREW_CLUB_COPY_DE: CrewClubCopy = {
     {
       question: 'Wie funktionieren gestaffelte Voucher und die Freunde-Geschenkkarte?',
       answer:
-        'Im Flight Deck wandeln Sie bestätigte Punkte in einmalige, nicht kombinierbare Sim Dream Coupons ohne Verfall um (max. 1/Bestellung): Flugvoucher (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 ab ₪450) oder besonders wertstarke Flugpaket-Voucher (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 ab ₪2,500 — bis zu +54% mehr Wert pro Punkt). Zudem lassen sich 2,200 pts in eine offizielle ₪200 Freunde-Geschenkkarte nur für Flugbuchungen umwandeln (1 pro 30 Tage).',
+        'Im Flight Deck wandeln Sie bestätigte Punkte in einmalige, nicht kombinierbare Sim Dream Coupons ohne Verfall um (max. 1/Bestellung): Flugvoucher (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 ab ₪450) oder besonders wertstarke Flugpaket-Voucher (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 ab ₪2,500 — bis zu +54% mehr Wert pro Punkt). Zudem lassen sich 2,200 pts in eine offizielle ₪200 Freunde-Geschenkkarte nur für Flugbuchungen umwandeln (unbegrenzt oft).',
     },
     {
       question: 'Wann erhalte ich meine ₪100 Wingman-Geschenkkarte?',

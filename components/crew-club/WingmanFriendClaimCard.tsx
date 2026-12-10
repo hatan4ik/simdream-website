@@ -7,6 +7,7 @@ import { Check, Copy, Gift } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
+import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import { getGuestBenefitsCopy } from '@/lib/loyalty/guest-benefits-copy';
@@ -46,11 +47,13 @@ export function WingmanFriendClaimCard() {
 }
 
 function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string }) {
+  const { user } = useAuth();
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).referralClaim;
   const guestBenefitsCopy = getGuestBenefitsCopy(language);
 
+  const [friendName, setFriendName] = useState('');
   const [friendEmail, setFriendEmail] = useState('');
   const [friendPhone, setFriendPhone] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -75,11 +78,21 @@ function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string 
     setCopied(false);
 
     try {
-      const authHeaders = await getWixMemberAuthHeaders();
+      // Only attach the active member token when the signed-in member IS the friend claiming
+      // (never send a logged-in referrer's own session token for a friend's invite claim).
+      const signedInMatchesFriend =
+        Boolean(user?.email) && user!.email.trim().toLowerCase() === email.toLowerCase();
+      const authHeaders = signedInMatchesFriend ? await getWixMemberAuthHeaders() : {};
+      const trimmedName = friendName.trim();
       const response = await fetch('/api/loyalty/referral/claim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders },
-        body: JSON.stringify({ referralCode, friendEmail: email, friendPhone: phone }),
+        body: JSON.stringify({
+          referralCode,
+          ...(trimmedName ? { friendName: trimmedName } : {}),
+          friendEmail: email,
+          friendPhone: phone,
+        }),
       });
       const data: unknown = await response.json().catch(() => null);
 
@@ -184,7 +197,21 @@ function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string 
         </div>
       ) : (
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3" noValidate>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <label htmlFor="wingman-claim-name" className="block text-xs font-semibold text-slate-300">
+                {copy.nameLabel}
+              </label>
+              <input
+                id="wingman-claim-name"
+                type="text"
+                autoComplete="name"
+                maxLength={100}
+                value={friendName}
+                onChange={(event) => setFriendName(event.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
             <div className="space-y-1">
               <label htmlFor="wingman-claim-email" className="block text-xs font-semibold text-slate-300">
                 {copy.emailLabel}

@@ -13,8 +13,12 @@ export const dynamic = 'force-dynamic';
 const MAX_BODY_BYTES = 4 * 1024;
 const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
+const emptyToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
 const claimReferralSchema = z.object({
   referralCode: z.string().trim().min(1).max(256),
+  friendName: z.preprocess(emptyToUndefined, z.string().trim().max(100).optional()),
   friendEmail: z.string().trim().email().max(254),
   friendPhone: z
     .string()
@@ -92,6 +96,7 @@ export async function POST(request: Request) {
       referralCode: parsed.data.referralCode,
       friendEmail: parsed.data.friendEmail,
       friendPhone: parsed.data.friendPhone,
+      ...(parsed.data.friendName ? { friendName: parsed.data.friendName } : {}),
       ...(secret ? { secret } : {}),
       ...(memberAccessToken ? { memberAccessToken } : {}),
     });

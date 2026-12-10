@@ -124,11 +124,11 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
       title: 'Bons de vol, bons parcours de vol et carte cadeau',
       badge: 'Jusqu’à +54 % sur les parcours',
       summary:
-        'Convertissez vos Flight Points dans le Flight Deck en bons Sim Dream à usage unique, transférables et sans expiration — ou créez une carte cadeau officielle de ₪200 pour un proche (réservations uniquement, 1 tous les 30 jours).',
+        'Convertissez vos Flight Points dans le Flight Deck en bons Sim Dream à usage unique, transférables et sans expiration — ou créez une carte cadeau officielle de ₪200 pour un proche (réservations uniquement, sans limite de quantité).',
       highlights: [
         'Bons de vol (vols dès ₪450) : 600 pts → ₪50 · 1 000 pts → ₪100 · 1 400 pts → ₪150 · 1 800 pts → ₪200 (max 1 par commande)',
         'Bons parcours de vol (parcours dès ₪2 500, jusqu’à +54 % de valeur) : 1 500 pts → ₪200 · 2 700 pts → ₪400 · 4 200 pts → ₪650 · 5 200 pts → ₪800',
-        'Carte cadeau pour un proche (1 tous les 30 jours) : 2 200 pts → carte officielle Sim Dream de ₪200 pour réservations, sans expiration',
+        'Carte cadeau pour un proche : 2 200 pts → carte officielle Sim Dream de ₪200 pour réservations (sans limite de quantité, sans expiration)',
       ],
     },
     {
@@ -177,7 +177,7 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
   finePrintItems: [
     'Une seule offre par réservation : déduction de Flight Points, bons de vol (₪50/₪100/₪150/₪200), bons parcours de vol (₪200/₪400/₪650/₪800, max 1 par commande), code Wingman de ₪50, offre anniversaire (10 % / 15 %), vol de journée 45 min et parcours de vol ne se cumulent pas.',
     'Les vols individuels et parcours de vol au plein tarif rapportent 1 Flight Point par ₪1 payé (taux fixe 1× sur les parcours ; jusqu’à 1,5× par rang ou 2× sous 90 jours sur les vols individuels) et comptent pour le rang sur 24 mois. Toute commande avec remise, code promo, bon, points utilisés, vol de journée 45 min, carte cadeau ou atelier entreprise rapporte 0 nouveau point.',
-    'Les Flight Points, bons de vol, bons parcours de vol, cartes cadeaux pour un proche de ₪200 (2 200 pts, réservations uniquement, 1 tous les 30 jours) et cartes Wingman n’expirent jamais. La déduction directe (10 pts = ₪1) est plafonnée à ₪300 (3 000 pts) par vol individuel et non convertible en espèces.',
+    'Les Flight Points, bons de vol, bons parcours de vol, cartes cadeaux pour un proche de ₪200 (2 200 pts, réservations uniquement, sans limite de quantité) et cartes Wingman n’expirent jamais. La déduction directe (10 pts = ₪1) est plafonnée à ₪300 (3 000 pts) par vol individuel et non convertible en espèces.',
     'La carte cadeau Wingman de ₪100 est envoyée 24 h après le premier vol payé de 60 min ou plus du filleul, hors annulation ou remboursement (plafond de 10 par année civile).',
     'Sim Dream peut ajuster les modalités avec préavis dans les Conditions générales ; le règlement complet figure à l’article 16 (/rules#loyalty).',
   ],
@@ -206,7 +206,7 @@ export const CREW_CLUB_COPY_FR: CrewClubCopy = {
     {
       question: 'Comment fonctionnent les bons par paliers et la carte cadeau pour un proche ?',
       answer:
-        'Dans le Flight Deck, convertissez vos points en coupons Sim Dream à usage unique, non cumulables et sans expiration (max 1 par commande) : bons de vol dès ₪450 (600 pts → ₪50, 1 000 pts → ₪100, 1 400 pts → ₪150, 1 800 pts → ₪200) ou bons parcours de vol dès ₪2 500 avec jusqu’à +54 % de valeur par point (1 500 pts → ₪200, 2 700 pts → ₪400, 4 200 pts → ₪650, 5 200 pts → ₪800). Vous pouvez aussi convertir 2 200 pts en carte cadeau officielle Sim Dream de ₪200 pour un proche (réservations uniquement, 1 tous les 30 jours).',
+        'Dans le Flight Deck, convertissez vos points en coupons Sim Dream à usage unique, non cumulables et sans expiration (max 1 par commande) : bons de vol dès ₪450 (600 pts → ₪50, 1 000 pts → ₪100, 1 400 pts → ₪150, 1 800 pts → ₪200) ou bons parcours de vol dès ₪2 500 avec jusqu’à +54 % de valeur par point (1 500 pts → ₪200, 2 700 pts → ₪400, 4 200 pts → ₪650, 5 200 pts → ₪800). Vous pouvez aussi convertir 2 200 pts en carte cadeau officielle Sim Dream de ₪200 pour un proche (réservations uniquement, sans limite de quantité).',
     },
     {
       question: 'Quand vais-je recevoir ma carte cadeau Wingman de ₪100 ?',

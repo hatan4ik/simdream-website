@@ -26,6 +26,7 @@ export const CREW_CLUB_PHASE2_COPY_ES: CrewClubPhase2Copy = {
     title: 'Consigue tu código de ₪50 para el primer vuelo',
     subtitle:
       '¿Te invitó un piloto de Sim Dream? Introduce tus datos para generar un código de un solo uso de ₪50 en tu primer vuelo pagado de 60m+.',
+    nameLabel: 'Tu nombre (opcional)',
     emailLabel: 'Tu correo electrónico',
     phoneLabel: 'Tu teléfono móvil',
     submitCta: 'Obtener mi código ₪50',
