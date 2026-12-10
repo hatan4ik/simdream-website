@@ -42,8 +42,8 @@ const FORMS: readonly FormUnderTest[] = [
   },
   { form: 'contact form (/contact)', open: (page) => gotoSettled(page, '/contact') },
   {
-    form: 'gift voucher purchase (/vouchers)',
-    open: (page) => gotoSettled(page, '/vouchers'),
+    form: 'gift voucher purchase (/gifts)',
+    open: (page) => gotoSettled(page, '/gifts'),
   },
   {
     form: 'corporate workshop inquiry (/workshops)',
@@ -183,7 +183,7 @@ test.describe('validation and error feedback', () => {
   });
 
   test('announces a failed gift voucher purchase in an alert', async ({ page }) => {
-    await gotoSettled(page, '/vouchers');
+    await gotoSettled(page, '/gifts');
     await page.getByPlaceholder('e.g. Aviad Stern').fill('Gift Recipient');
     await page.getByPlaceholder('e.g. Danielle Cohen').fill('Gift Sender');
     await page.getByPlaceholder('aviad@example.com').fill('gift.recipient@example.com');
@@ -198,8 +198,8 @@ test.describe('validation and error feedback', () => {
   });
 
   test('accepts a gift voucher order that leaves the optional recipient email empty', async ({ page }) => {
-    await gotoSettled(page, '/vouchers');
-    await expect(page.getByText('Leave empty if you wish to print and present the voucher yourself.')).toBeVisible();
+    await gotoSettled(page, '/gifts');
+    await expect(page.getByText('Leave empty if you want to print and present the gift yourself.')).toBeVisible();
     await page.getByPlaceholder('e.g. Aviad Stern').fill('Gift Recipient');
     await page.getByPlaceholder('e.g. Danielle Cohen').fill('Gift Sender');
     await page.getByPlaceholder('danielle@example.com').fill('gift.sender@example.com');

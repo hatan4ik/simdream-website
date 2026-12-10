@@ -63,7 +63,7 @@ export function HomeHero() {
               {t.hero.cockpitSpecs}
             </Link>
             <Link
-              href={localHref('/vouchers')}
+              href={localHref('/gifts')}
               className={buttonClassName('outline', 'lg')}
               data-ui-control="button"
               data-button-variant="outline"

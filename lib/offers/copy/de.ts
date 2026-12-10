@@ -62,15 +62,15 @@ export const OFFERS_COPY_DE: OffersCopy = {
   proTracksTitle: 'Profi-Programme',
   proTracksBody: 'Mehrteilige Programme zur Vorbereitung auf Airline-Assessments sparen {min}% bis {max}% gegenüber Einzelsessions.',
   proTracksCta: 'Profi-Programme ansehen',
-  vouchersTitle: 'Geschenkgutscheine & Geschenkkarten',
+  vouchersTitle: 'Geschenke & Geschenkkarten',
   vouchersBody:
-    'Verschenken Sie einen Fluggutschein oder eine Geschenkkarte von {min} bis {max} mit sofortigem digitalem Versand. Der Beschenkte wählt das Datum frei – Vorkenntnisse sind nicht nötig.',
+    'Verschenken Sie ein Flug-Geschenkzertifikat oder eine digitale Geschenkkarte von {min} bis {max} mit sofortigem digitalem Versand. Der Beschenkte wählt das Datum frei – Vorkenntnisse sind nicht nötig.',
   vouchersCta: 'Geschenkoptionen ansehen',
 
   termsTitle: 'Das Kleingedruckte',
   terms: [
-    'Immer nur ein Angebot: Angebote und Promo-Codes sind nicht kombinierbar. Der Geburtstagsrabatt lässt sich nicht mit Rabattcoupons verbinden und gilt nicht für Schnupperflüge, den Tages-Aktionsflug, Flüge aus einem Flugprogramm oder den Kauf eines Geschenkgutscheins.',
-    'Geschenkgutscheine und Geschenkkarten sind vorausbezahltes Guthaben – ein Zahlungsmittel, kein Aktionsrabatt. Zuerst wird der Geburtstagsrabatt abgezogen, anschließend deckt Ihr Geschenkguthaben den Restbetrag.',
+    'Immer nur ein Angebot: Angebote und Promo-Codes sind nicht kombinierbar. Der Geburtstagsrabatt lässt sich nicht mit Rabattcoupons verbinden und gilt nicht für Schnupperflüge, den Tages-Aktionsflug, Flüge aus einem Flugprogramm oder den Kauf eines Geschenks.',
+    'Flug-Geschenkzertifikate und Geschenkkarten sind vorausbezahltes Guthaben – ein Zahlungsmittel, kein Aktionsrabatt. Zuerst wird der Geburtstagsrabatt abgezogen, anschließend deckt Ihr Geschenkguthaben den Restbetrag.',
     'Maßgeblich ist das Geburtsdatum des Pilot in Command, also der Person, die fliegt. Zutritt zum Simulator ab {minAge} Jahren – dieses Alter muss am Flugtag erreicht sein.',
     'Das Angebot richtet sich nach dem Flugdatum, nicht nach dem Buchungsdatum. Nur Flüge innerhalb Ihres Geburtstagsfensters sind berechtigt, unabhängig vom Buchungstag.',
     'Der Rabatt gilt auf die Buchungssumme aus Flug und Extras. Ein Angebot reserviert keinen Termin: Buchen Sie frühzeitig Ihr Wunschfenster.',

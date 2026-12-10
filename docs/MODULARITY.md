@@ -127,6 +127,6 @@ Suggested order: `ProSessionsView.tsx` (P1, static presentation), then `booking-
 `subscriptions/page.tsx` (P2), then `backend-blueprint.ts` (P3) when the area is otherwise quiet. (Previously
 allowlisted files `AboutExperienceView.tsx`, `auth-context.tsx`, `RulesContentView.tsx`, `LiveMetarBar.tsx`,
 `experiences/page.tsx`, and PR #491's five splits — `AmazonFlightStorefront.tsx` (369),
-`KantorovichCalendarScheduler.tsx` (331), `app/(public)/vouchers/page.tsx` (339), `app/(public)/contact/page.tsx`
+`KantorovichCalendarScheduler.tsx` (331), `app/(public)/gifts/page.tsx` (339, formerly `vouchers/page.tsx`), `app/(public)/contact/page.tsx`
 (276), and `lib/scheduler/kantorovich-engine.ts` (368) — were split to ≤400 lines and removed from `SIZE_ALLOWLIST`;
 retired `lib/db/seed-data.ts`, `lib/db/store.ts`, and `app/admin/page.tsx` were deleted in PR #437.)

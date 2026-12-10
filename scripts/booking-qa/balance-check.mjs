@@ -1,4 +1,4 @@
-// Read-only: asks the site's own "check balance" drawer on /vouchers about each gift card. Codes never printed.
+// Read-only: asks the site's own "check balance" drawer on /gifts about each gift card. Codes never printed.
 import { chromium } from '/work/node_modules/playwright/index.mjs';
 import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 const SITE = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
@@ -16,7 +16,7 @@ for (const [label, code] of cards) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'en-US' });
   const page = await ctx.newPage();
   try {
-    await page.goto(`${SITE}/en/vouchers`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.goto(`${SITE}/en/gifts`, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.locator('[data-voucher-balance-drawer]').waitFor({ timeout: 90000 });
     const input = page.locator('#voucher-balance-code');
     await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});

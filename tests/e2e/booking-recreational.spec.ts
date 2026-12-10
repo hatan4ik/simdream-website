@@ -144,7 +144,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await wizard.slot(slot.startTime).click();
     await wizard.continueToAddons().click();
     await wizard.continueToPilot().click();
-    const code = page.getByPlaceholder('Enter voucher code (e.g. SD-VOUCHER-...)');
+    const code = page.getByPlaceholder('Enter gift or promo code');
     const apply = page.getByRole('button', { name: 'Apply', exact: true });
 
     await code.fill('SD-VOUCH-ZZZZZZZZZZZZZZZZZZ');

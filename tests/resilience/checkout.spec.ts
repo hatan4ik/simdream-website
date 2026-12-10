@@ -41,7 +41,7 @@ async function openVoucherForm(page: Page, baseURL: string | undefined) {
   if (!baseURL) throw new Error('baseURL is required');
   await blockThirdPartyRequests(page, baseURL);
   await preferLanguage(page, 'en');
-  await page.goto('/vouchers');
+  await page.goto('/gifts');
   // The voucher form has no programmatic labels yet; placeholders are its only accessible hooks.
   // Names start empty (the preview shows a labelled sample), so a purchase must type them.
   await page.getByPlaceholder('e.g. Aviad Stern').fill('Resilience Recipient');
@@ -93,7 +93,7 @@ test.describe('/book checkout', () => {
   });
 });
 
-test.describe('/vouchers purchase', () => {
+test.describe('/gifts purchase', () => {
   test('explains that online payment is unavailable and re-enables the purchase button', async ({ page, baseURL }) => {
     await openVoucherForm(page, baseURL);
 
@@ -114,7 +114,7 @@ test.describe('/vouchers purchase', () => {
     await openVoucherForm(page, baseURL);
 
     await voucherPurchaseButton(page).dblclick();
-    await expect(page.getByRole('button', { name: 'Generating Voucher...' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Preparing Your Gift...' })).toBeDisabled();
     release.open();
 
     await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_DISABLED_MESSAGE })).toBeVisible();

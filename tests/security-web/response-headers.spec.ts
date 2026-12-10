@@ -91,7 +91,7 @@ test.describe('technology disclosure and transport hardening', () => {
       if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
     });
 
-    for (const path of ['/', '/book', '/vouchers', '/contact']) {
+    for (const path of ['/', '/book', '/gifts', '/contact']) {
       await page.goto(path);
       // React attaches its fiber to interactive elements once hydration has run.
       await expect

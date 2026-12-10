@@ -2,13 +2,13 @@
 
 Distilled from `g4lb/asd-ste100-hebrew-skill` (aerospace ASD-STE100 adapted for Hebrew).
 
-> **Strict Scope:** Apply **ONLY** to `/pro`, `/ground-school`, `/book`, `/rules`, `/privacy-policy`, `/refund`, checkout disclosures, and UI error/status messages. **Never** apply to marketing/gift pages (`/`, `/experiences`, `/vouchers`, `/offers`, `/fear-of-flying`), where `hebrew-marketing.md` governs.
+> **Strict Scope:** Apply **ONLY** to `/pro`, `/ground-school`, `/book`, `/rules`, `/privacy-policy`, `/refund`, checkout disclosures, and UI error/status messages. **Never** apply to marketing/gift pages (`/`, `/experiences`, `/gifts`, `/offers`, `/fear-of-flying`), where `hebrew-marketing.md` governs.
 
 ---
 
 ## 1. Core Operational Rules
 
-1. **One concept = one canonical term:** Use the exact SimDream Hebrew aviation glossary (`מושב הקברניט`, `קצין ראשון`, `התנעה קרה (Cold & Dark)`, `טיסה ידנית (Raw Data)`, `הזמנה`, `קוד קופון`, `כרטיס מתנה`). Never alternate synonyms for the same UI action or policy object.
+1. **One concept = one canonical term:** Use the exact SimDream Hebrew aviation glossary (`מושב הקברניט`, `קצין ראשון`, `התנעה קרה (Cold & Dark)`, `טיסה ידנית (Raw Data)`, `הזמנה`, `קוד מתנה או קוד הטבה`, `שובר מתנה לטיסה`, `כרטיס מתנה דיגיטלי`). Never alternate synonyms for the same UI action or policy object.
 2. **Active voice & direct verbs:** Ban bureaucratic `לבצע + שם פעולה` padding:
    - Write `הזמינו` / `בחרו` / `הזינו` / `אשרו` — never `בצעו הזמנה`, `בצעו בחירה`, `יש לבצע הזנה`.
    - Write `המערכת בודקת זמינות` — not `בדיקת הזמינות מתבצעת על ידי המערכת`.

@@ -1274,7 +1274,7 @@ html[data-look="studio"] .text-slate-300 {
 }
 html[data-look="studio"] .text-slate-400,
 html[data-look="studio"] .text-slate-500 {
-  /* apple.com's #6e6e73 is 4.39:1 on the sky-100 wells (/vouchers); #616166 clears 4.5:1 everywhere. */
+  /* apple.com's #6e6e73 is 4.39:1 on the sky-100 wells (/gifts); #616166 clears 4.5:1 everywhere. */
   color: #616166 !important;
 }
 /* .text-white / .text-slate-100/200 are already darkened by the daylight overrides, except inside

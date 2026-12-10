@@ -19,7 +19,7 @@ export class GiftVoucherPage {
   constructor(readonly page: Page) {}
 
   async goto(): Promise<void> {
-    await this.page.goto('/vouchers');
+    await this.page.goto('/gifts');
     await expect(this.page.getByRole('heading', { level: 1, name: 'Give the Ultimate Flight Experience' })).toBeVisible();
     await waitUntilInteractive(this.submit());
   }

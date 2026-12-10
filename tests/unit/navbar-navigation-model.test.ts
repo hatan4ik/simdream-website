@@ -50,7 +50,7 @@ describe('navigation model: structure', () => {
 
   it('lists each group destination in order', () => {
     const hrefs = Object.fromEntries(groups.map((group) => [group.id, group.items.map((item) => item.href)]));
-    expect(hrefs.experiences).toEqual(['/experiences', '/offers', '/crew-club', '/subscriptions', '/vouchers', '/fear-of-flying']);
+    expect(hrefs.experiences).toEqual(['/experiences', '/offers', '/crew-club', '/subscriptions', '/gifts', '/fear-of-flying']);
     expect(hrefs.professional).toEqual(['/pro', '/ground-school', '/workshops']);
     expect(hrefs.visit).toEqual(['/contact', '/about', '/blog']);
     expect(hrefs.social).toHaveLength(3);
@@ -65,7 +65,7 @@ describe('navigation model: structure', () => {
       '/pro',
       '/ground-school',
       '/workshops',
-      '/vouchers',
+      '/gifts',
       '/contact',
       '/fear-of-flying',
       '/blog',

@@ -66,7 +66,7 @@ describe('release ledger', () => {
     expect(second.match(new RegExp(WIX_PUBLICATION_BEGIN, 'g'))).toHaveLength(1);
     expect(second.match(new RegExp(WIX_PUBLICATION_END, 'g'))).toHaveLength(1);
     expect(second).toContain('2026-11-13T14:00:00.000Z');
-    expect(second).toContain('Published and smoke-tested (`/`, `/book`, `/vouchers`)');
+    expect(second).toContain('Published and smoke-tested (`/`, `/book`, `/gifts`)');
     expect(second).toContain('Business configuration | Not asserted');
   });
 

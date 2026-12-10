@@ -11,7 +11,7 @@ export const BLOG_SSR_MAX_BYTES = 260_000;
 export const CORE_LIVE_ROUTES = [
   '/experiences',
   '/pro',
-  '/vouchers',
+  '/gifts',
   '/offers',
   '/subscriptions',
   '/fear-of-flying',

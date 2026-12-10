@@ -109,7 +109,7 @@ describe('post-deploy staging verification wiring', () => {
     expect(mod.BLOG_SSR_MAX_BYTES).toBeGreaterThan(100_000);
     expect(mod.BLOG_SSR_MAX_BYTES).toBeLessThan(350_000);
     expect(mod.CORE_LIVE_ROUTES).toContain('/experiences');
-    expect(mod.CORE_LIVE_ROUTES).toContain('/vouchers');
+    expect(mod.CORE_LIVE_ROUTES).toContain('/gifts');
     expect(mod.CORE_LIVE_ROUTES).toContain('/subscriptions');
   });
 });

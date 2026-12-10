@@ -188,7 +188,7 @@ test.describe('cookies', () => {
   });
 
   test('a browsing session through the public site leaves no cookies, so none can lack HttpOnly/Secure/SameSite', async ({ page, context }) => {
-    for (const path of ['/', '/book', '/vouchers', '/login']) {
+    for (const path of ['/', '/book', '/gifts', '/login']) {
       const response = await page.goto(path);
       expect(response?.status(), path).toBe(200);
     }
@@ -197,7 +197,7 @@ test.describe('cookies', () => {
   });
 
   test('a saved language preference remains browser-local and never creates a cookie', async ({ page, context }) => {
-    await page.goto('/vouchers');
+    await page.goto('/gifts');
     await page.evaluate(() => localStorage.setItem('simdream_lang', 'ar'));
     await page.reload();
 

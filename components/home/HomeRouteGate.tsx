@@ -53,9 +53,9 @@ export function HomeRouteGate() {
     readoutColors: ['text-sky-300', 'text-emerald-400', 'text-white', 'text-amber-400'],
   };
 
-  // Group 1, secondary: Gift Vouchers
+  // Group 1, secondary: Gifts & Gift Cards
   const vouchersCard: RouteCardItem = {
-    href: '/vouchers',
+    href: '/gifts',
     badge: rg.vouchersBadge,
     title: rg.vouchersTitle,
     desc: rg.vouchersDesc,

@@ -19,6 +19,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
       'חוויית טיסה בתל אביב',
       'מתנה מקורית בתל אביב',
       'שובר מתנה סימולטור טיסה',
+      'גיפט קארד סימולטור טיסה',
       'אטרקציות בתל אביב',
     ],
   },
@@ -58,7 +59,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
   offers: {
     title: 'הטבות ומבצעים | הנחת יום הולדת, טיסת יום ושוברי מתנה | סים דרים',
     description:
-      `כל ההטבות של סים דרים תל אביב בשפה פשוטה: עד ${F.birthdayMaxPercent}% הנחת יום הולדת (10% על 60 דק׳, ${F.birthdayMaxPercent}% על 90/120 דק׳), טיסת יום ${F.promo45Min} דק׳ ב-${F.promo45Price}, מסלולי טיסה ושוברי מתנה.`,
+      `כל ההטבות של סים דרים תל אביב בשפה פשוטה: עד ${F.birthdayMaxPercent}% הנחת יום הולדת (10% על 60 דק׳, ${F.birthdayMaxPercent}% על 90/120 דק׳), טיסת יום ${F.promo45Min} דק׳ ב-${F.promo45Price}, מסלולי טיסה, שוברי מתנה וגיפט קארד.`,
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'הנחת יום הולדת סימולטור טיסה',
@@ -147,7 +148,7 @@ export const SEO_COPY_HE: LocaleSeoDictionary = {
   vouchers: {
     title: 'שוברי מתנה וגיפט קארד לסימולטור טיסה בואינג 737 MAX | סים דרים',
     description:
-      `העניקו טיסה בבואינג 737 MAX בתל אביב: שוברי טיסה (${F.discovery30Price}–${F.pro120Price}) או גיפט קארד דיגיטלי (${F.giftCardMin}–${F.giftCardMax}), נשלח מיידית למייל. תוקף 12 חודשים והמקבלים בוחרים תאריך בעצמם.`,
+      `העניקו טיסה בבואינג 737 MAX בתל אביב: שוברי מתנה לטיסה (${F.discovery30Price}–${F.pro120Price}) או גיפט קארד דיגיטלי (${F.giftCardMin}–${F.giftCardMax}), נשלח מיידית למייל. תוקף 12 חודשים והמקבלים בוחרים תאריך בעצמם.`,
     keywords: [
       ...COMMON_HE_KEYWORDS,
       'שובר מתנה סימולטור טיסה',

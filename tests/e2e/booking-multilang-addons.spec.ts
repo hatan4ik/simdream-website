@@ -218,7 +218,7 @@ test.describe('multilingual multi-addon booking matrix (CI guard)', () => {
   test('localized gift voucher checkouts submit with the active page language across all 7 locales', async ({ page }) => {
     for (const { lang } of LANGUAGES) {
       await preferPageLanguage(page, lang);
-      const path = localizeInternalHref('/vouchers', lang);
+      const path = localizeInternalHref('/gifts', lang);
       await page.goto(path);
       await expect(page.locator('html')).not.toHaveAttribute('data-language-pending', /.*/);
       const nameInputs = page.locator('input[type="text"]:visible');

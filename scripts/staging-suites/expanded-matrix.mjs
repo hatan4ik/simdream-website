@@ -392,9 +392,9 @@ async function runVoucherCase(browser, name, path, { viewport = { width: 1280, h
   });
 
   // REMAINING VOUCHER LOCALES + MOBILE VOUCHER
-  await runVoucherCase(browser, 'V1. Voucher /en/vouchers Desktop', '/en/vouchers', { email: 'nat-v1@gmail.com' });
-  await runVoucherCase(browser, 'V2. Voucher /vouchers Mobile HE RTL', '/vouchers', { viewport: { width: 390, height: 844 }, email: 'nat-v2@gmail.com' });
-  await runVoucherCase(browser, 'V3. Voucher /es/vouchers Desktop', '/es/vouchers', { email: 'nat-v3@gmail.com' });
+  await runVoucherCase(browser, 'V1. Gift /en/gifts Desktop', '/en/gifts', { email: 'nat-v1@gmail.com' });
+  await runVoucherCase(browser, 'V2. Gift /gifts Mobile HE RTL', '/gifts', { viewport: { width: 390, height: 844 }, email: 'nat-v2@gmail.com' });
+  await runVoucherCase(browser, 'V3. Gift /es/gifts Desktop', '/es/gifts', { email: 'nat-v3@gmail.com' });
 
   await browser.close();
   const passed = results.filter((r) => r.status === 'PASS').length;

@@ -37,7 +37,7 @@ export function VoucherBalanceCheckDrawer() {
       const result = await verifyVoucherOrWixCode(trimmed);
       setVerifiedVoucher(result);
     } catch (err: unknown) {
-      setLookupError(err instanceof Error ? err.message : 'Unable to check voucher balance right now.');
+      setLookupError(err instanceof Error ? err.message : 'Unable to check gift code balance right now.');
     } finally {
       setIsCheckingBalance(false);
     }

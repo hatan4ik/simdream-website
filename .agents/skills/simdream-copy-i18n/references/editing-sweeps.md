@@ -15,7 +15,7 @@ Run these **7 focused passes** before committing any new headline, hero block, p
 - Cut throat-clearing intros ("In today's fast-paced world…", "Whether you're a beginner or…"). Start with what the visitor actually gets or does.
 
 ## Pass 3 — Route & Persona Voice Fit
-- **Consumer / Gift (`/`, `/experiences`, `/vouchers`, `/subscriptions`):** Does it read like a sharp human Tel Aviv/London/Moscow copywriter talking to a real buyer?
+- **Consumer / Gift (`/`, `/experiences`, `/gifts`, `/subscriptions`):** Does it read like a sharp human Tel Aviv/London/Moscow copywriter talking to a real buyer?
 - **Fear of Flying (`/fear-of-flying`):** Is the pace calm, grounded, and non-clinical? Would an anxious passenger feel respected rather than sold to?
 - **PRO / Booking / Legal (`/pro`, `/book`, `/rules`, errors):** Is every sentence active, unambiguous, and free of tourist fluff? (For Hebrew, apply `hebrew-operational-ste.md`.)
 - **Offers (`/offers`, loyalty):** Is the rule transparent in one read (`One offer per booking`, `Sun–Tue 10:00–18:00`)?
@@ -26,7 +26,7 @@ Run these **7 focused passes** before committing any new headline, hero block, p
 - Check RTL/LTR `<bdi dir="ltr">` wrappers on `he` and `ar`, Hebrew prefix hyphens (`ב-737 MAX`), and Arabic Western Latin digits (`0–9`).
 
 ## Pass 5 — Action & Microcopy Precision
-- CTAs describe the exact action ("Book a 60-minute flight", "Choose a gift voucher"), not vague slogans ("Begin your journey").
+- CTAs describe the exact action ("Book a 60-minute flight", "Gift a Flight"), not vague slogans ("Begin your journey").
 - Error states tell the visitor **what happened** and **what to do next** in plain words — never leak raw stack traces or generic blame.
 
 ## Pass 6 — Cross-Locale Parity Matrix
@@ -45,5 +45,5 @@ Audit every edited section side-by-side across all 7 locales (`he`, `en`, `ru`, 
 SimDream is a full-scale Boeing 737 MAX flight deck beside an active airline captain — never cheapen the experience with discount-warehouse or awkward calque phrasing:
 - Never write **"Discounted Promotion"** — use **"Daytime Special"** (and natural high-trust equivalents per locale).
 - Never use bureaucratic **"tariff"** in consumer copy — use "price", "rate", or "package".
-- Never use translation calques like **"Named flight vouchers"** — write natural gift-voucher phrasing ("Personal gift vouchers", "Gift vouchers for a specific flight").
+- Never use translation calques like **"Named flight vouchers"** — use SimDream's canonical gift taxonomy across all 7 locales: Hub **Gifts & Gift Cards** (`/gifts`), CTA **Gift a Flight**, Product 1 **Flight Gift Certificate**, Product 2 **Digital Gift Card**, and Checkout **Gift Code or Promo Code** (keeping Crew Club loyalty vouchers and `/rules` legal definitions distinct).
 - Never drop raw **`+` signs** into customer prose or bullet copy (e.g., avoid `Briefing + flight + debrief` — write natural conjunctions). Reserve `+` strictly for age floors (`10+`, `18+`), airport counts (`24,000+`), and additive add-on durations (`+30 min`).

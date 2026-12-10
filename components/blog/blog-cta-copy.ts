@@ -33,10 +33,10 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       buttonLabel: 'גלו את נתיבי העולם',
     },
     vouchers: {
-      badge: 'מתנה בלתי נשכחת',
+      badge: 'מתנת טיסה ב-737 MAX',
       title: 'מחפשים מתנה מיוחדת ליום הולדת, דייט או יום נישואין?',
-      description: 'העניקו שובר טיסה יוקרתי או גיפט קארד דיגיטלי מעוצב לתא הטייס של בואינג 737. תקף ל-12 חודשים עם תיאום מועד גמיש.',
-      buttonLabel: 'הזמנת שובר מתנה עכשיו',
+      description: 'העניקו שובר טיסה אישי או גיפט קארד גמיש לתא הטייס של בואינג 737 MAX. תקף ל-12 חודשים עם תיאום מועד גמיש.',
+      buttonLabel: 'העניקו טיסה במתנה',
     },
     fear_of_flying: {
       badge: 'התמודדות עם חרדת טיסה',
@@ -65,10 +65,10 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       buttonLabel: 'Explore world routes',
     },
     vouchers: {
-      badge: 'Unforgettable Gift',
+      badge: 'Boeing 737 MAX Gift',
       title: 'Looking for a standout birthday or anniversary gift?',
-      description: 'Give a Boeing 737 flight certificate or digital gift card, valid for 12 months with flexible scheduling in Tel Aviv.',
-      buttonLabel: 'Order a gift voucher',
+      description: 'Give a Boeing 737 MAX Flight Gift Certificate or Digital Gift Card, valid for 12 months with flexible scheduling in Tel Aviv.',
+      buttonLabel: 'Gift a Flight',
     },
     fear_of_flying: {
       badge: 'Fear of Flying Coaching',
@@ -97,10 +97,10 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       buttonLabel: 'Выбрать мировые маршруты',
     },
     vouchers: {
-      badge: 'Незабываемый подарок',
+      badge: 'Подарок на Boeing 737 MAX',
       title: 'Ищете особенный подарок на день рождения или годовщину?',
-      description: 'Подарите сертификат на полёт в кабине Boeing 737 или подарочную карту — срок действия 12 месяцев и гибкая запись.',
-      buttonLabel: 'Оформить подарочный сертификат',
+      description: 'Подарите сертификат на полёт в кабине Boeing 737 MAX или подарочную карту — срок действия 12 месяцев и гибкая запись.',
+      buttonLabel: 'Подарить полёт',
     },
     fear_of_flying: {
       badge: 'Преодоление аэрофобии',
@@ -129,10 +129,10 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       buttonLabel: 'Découvrir les routes',
     },
     vouchers: {
-      badge: 'Cadeau Inoubliable',
+      badge: 'Cadeau Boeing 737 MAX',
       title: 'Un cadeau unique pour un anniversaire ou une occasion spéciale ?',
-      description: 'Offrez un bon de vol ou une carte cadeau numérique Boeing 737, valable 12 mois avec réservation flexible à Tel-Aviv.',
-      buttonLabel: 'Commander un bon cadeau',
+      description: 'Offrez un certificat cadeau de vol ou une carte cadeau numérique Boeing 737 MAX, valable 12 mois avec réservation flexible à Tel-Aviv.',
+      buttonLabel: 'Offrir un vol',
     },
     fear_of_flying: {
       badge: 'Peur de l’avion',
@@ -161,10 +161,10 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       buttonLabel: 'Explorar rutas del mundo',
     },
     vouchers: {
-      badge: 'Regalo Inolvidable',
+      badge: 'Regalo Boeing 737 MAX',
       title: '¿Buscas un regalo especial de cumpleaños o aniversario?',
-      description: 'Regala un certificado de vuelo o tarjeta regalo digital de Boeing 737, válido 12 meses con reserva flexible en Tel Aviv.',
-      buttonLabel: 'Pedir bono regalo',
+      description: 'Regala un certificado de regalo de vuelo o una tarjeta regalo digital de Boeing 737 MAX, válido 12 meses con reserva flexible en Tel Aviv.',
+      buttonLabel: 'Regalar un vuelo',
     },
     fear_of_flying: {
       badge: 'Miedo a Volar',
@@ -193,10 +193,10 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       buttonLabel: 'اكتشف المسارات العالمية',
     },
     vouchers: {
-      badge: 'هدية لا تُنسى',
+      badge: 'هدية بوينغ 737 MAX',
       title: 'تبحث عن هدية مميزة لعيد ميلاد أو مناسبة خاصة؟',
-      description: 'أهدِ قسيمة طيران أو بطاقة هدية رقمية لقمرة بوينغ 737 صالحة لمدة 12 شهراً مع حجز مرن في تل أبيب.',
-      buttonLabel: 'اطلب قسيمة هدية الآن',
+      description: 'أهدِ شهادة هدية طيران أو بطاقة هدية رقمية لقمرة بوينغ 737 MAX صالحة لمدة 12 شهراً مع حجز مرن في تل أبيب.',
+      buttonLabel: 'أهدِ تجربة طيران',
     },
     fear_of_flying: {
       badge: 'التغلب على رهبة الطيران',
@@ -225,10 +225,10 @@ export const BLOG_CTA_COPY: Record<Language, Record<BlogCtaTarget, LocalizedBlog
       buttonLabel: 'Weltrouten entdecken',
     },
     vouchers: {
-      badge: 'Unvergessliches Geschenk',
+      badge: 'Boeing 737 MAX Geschenk',
       title: 'Suchen Sie ein besonderes Geburtstags- oder Jubiläumsgeschenk?',
-      description: 'Verschenken Sie einen Boeing-737-Fluggutschein oder eine digitale Geschenkkarte – 12 Monate gültig mit flexibler Terminwahl.',
-      buttonLabel: 'Gutschein bestellen',
+      description: 'Verschenken Sie ein Boeing-737-MAX-Flug-Geschenkzertifikat oder eine digitale Geschenkkarte – 12 Monate gültig mit flexibler Terminwahl.',
+      buttonLabel: 'Einen Flug verschenken',
     },
     fear_of_flying: {
       badge: 'Coaching gegen Flugangst',

@@ -20,7 +20,7 @@ export interface VoucherLivePreviewProps {
   personalMessage: string;
 }
 
-/** Live boarding-pass flight certificate preview and live monetary gift card preview for `/vouchers`. */
+/** Live boarding-pass flight certificate preview and live monetary gift card preview for `/gifts`. */
 export function VoucherLivePreview({
   giftMode,
   activeAmount,

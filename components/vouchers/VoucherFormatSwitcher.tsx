@@ -11,7 +11,7 @@ export interface VoucherFormatSwitcherProps {
   onSelectCard: () => void;
 }
 
-/** Flight Gift Certificate vs Flexible Monetary Gift Card format selector for `/vouchers`. */
+/** Flight Gift Certificate vs Flexible Monetary Gift Card format selector for `/gifts`. */
 export function VoucherFormatSwitcher({
   giftMode,
   onSelectCertificate,

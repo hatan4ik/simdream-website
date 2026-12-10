@@ -51,9 +51,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   offers: {
-    title: 'Ofertas y ventajas | Descuento de cumpleaños, vuelo de día y vales | Sim Dream',
+    title: 'Ofertas y ventajas | Descuento de cumpleaños, vuelo de día y tarjetas regalo | Sim Dream',
     description:
-      `Ofertas claras en Sim Dream Tel Aviv: hasta ${F.birthdayMaxPercent}% de descuento en tu mes de cumpleaños, vuelo de día de ${F.promo45Min} min por ${F.promo45Price}, ahorro en Rutas de vuelo y vales de regalo.`,
+      `Ofertas claras en Sim Dream Tel Aviv: hasta ${F.birthdayMaxPercent}% de descuento en tu mes de cumpleaños, vuelo de día de ${F.promo45Min} min por ${F.promo45Price}, ahorro en Rutas de vuelo, certificados y tarjetas regalo.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'descuento cumpleaños simulador de vuelo',
@@ -132,12 +132,13 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   vouchers: {
-    title: 'Vales de regalo y tarjetas digitales Boeing 737 MAX | Sim Dream Tel Aviv',
+    title: 'Regalos de vuelo y tarjetas regalo digitales Boeing 737 MAX | Sim Dream',
     description:
-      `Regala un vuelo en simulador Boeing 737 MAX en Tel Aviv: vales de vuelo (${F.discovery30Price}–${F.pro120Price}) o tarjetas digitales (${F.giftCardMin}–${F.giftCardMax}), entrega inmediata por correo. Validez de 12 meses y fecha flexible.`,
+      `Regala un vuelo en simulador Boeing 737 MAX en Tel Aviv: certificados regalo de vuelo (${F.discovery30Price}–${F.pro120Price}) o tarjetas regalo digitales (${F.giftCardMin}–${F.giftCardMax}), entrega inmediata por correo. Validez de 12 meses y fecha flexible.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
-      'vale regalo simulador de vuelo Israel',
+      'tarjeta regalo simulador de vuelo Israel',
+      'certificado regalo vuelo Tel Aviv',
       'regalo original Tel Aviv',
     ],
   },

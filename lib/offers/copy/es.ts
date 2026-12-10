@@ -51,15 +51,15 @@ export const OFFERS_COPY_ES: OffersCopy = {
   proTracksTitle: 'Planes profesionales',
   proTracksBody: 'Los planes de varias sesiones para preparar evaluaciones de aerolíneas permiten ahorrar del {min}% al {max}% frente a las sesiones sueltas.',
   proTracksCta: 'Ver planes profesionales',
-  vouchersTitle: 'Bonos y tarjetas de regalo',
+  vouchersTitle: 'Regalos y tarjetas regalo',
   vouchersBody:
-    'Regala un bono de vuelo o una tarjeta de regalo de {min} a {max} con entrega digital inmediata. Quien lo recibe elige su fecha y no necesita experiencia previa.',
+    'Envía un certificado de regalo de vuelo o una tarjeta regalo digital de {min} a {max} con entrega digital inmediata. Quien lo recibe elige su fecha y no necesita experiencia previa.',
   vouchersCta: 'Ver opciones de regalo',
 
   termsTitle: 'Condiciones',
   terms: [
-    'Una oferta por reserva: las ofertas y códigos promocionales no son acumulables. El descuento de cumpleaños no puede combinarse con cupones de descuento ni aplica a vuelos de descubrimiento, al vuelo promocional diurno, a vuelos pagados con un plan de vuelos ni a la compra de un bono de regalo.',
-    'Los bonos y tarjetas de regalo son saldo prepagado: un medio de pago, no un descuento promocional. Primero se aplica el descuento de cumpleaños y tu saldo de regalo cubre la diferencia.',
+    'Una oferta por reserva: las ofertas y códigos promocionales no son acumulables. El descuento de cumpleaños no puede combinarse con cupones de descuento ni aplica a vuelos de descubrimiento, al vuelo promocional diurno, a vuelos pagados con un plan de vuelos ni a la compra de un regalo.',
+    'Los certificados de regalo de vuelo y tarjetas regalo son saldo prepagado: un medio de pago, no un descuento promocional. Primero se aplica el descuento de cumpleaños y tu saldo de regalo cubre la diferencia.',
     'La fecha de nacimiento es la del piloto al mando, la persona que volará. El acceso al simulador es a partir de {minAge} años, edad que el piloto debe tener en la fecha del vuelo.',
     'La oferta depende de la fecha del vuelo, no de la fecha de reserva. Solo aplican los vuelos dentro de tu ventana de cumpleaños, sea cual sea el momento en que reserves.',
     'El descuento se aplica al total de la reserva, vuelo y extras. Una oferta no reserva fecha: reserva con antelación para elegir tu horario.',

@@ -20,7 +20,7 @@ export const PUBLIC_ROUTES = [
   '/subscriptions',
   '/offers',
   '/book',
-  '/vouchers',
+  '/gifts',
   '/workshops',
   '/contact',
   '/rules',

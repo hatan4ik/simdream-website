@@ -103,7 +103,7 @@ export function MoreOffersSection({
           icon={Gift}
           title={copy.vouchersTitle}
           body={fillOffersTemplate(copy.vouchersBody, { min: formatIls(giftCardRange.minIls), max: formatIls(giftCardRange.maxIls) })}
-          href={localHref('/vouchers')}
+          href={localHref('/gifts')}
           cta={copy.vouchersCta}
         />
       </div>

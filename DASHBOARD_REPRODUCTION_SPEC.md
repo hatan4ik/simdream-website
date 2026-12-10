@@ -43,7 +43,7 @@ Back-office staff operations (bookings CRUD, vouchers/gift cards, Pricing Plans,
 ### A. Route & Component Architecture
 - **Layout**: [`app/dashboard/layout.tsx`](app/dashboard/layout.tsx)
   - Client component (`'use client'`) inside the shared site shell (`Navbar` + `Footer` carry the official logo, language switcher, theme switcher, and Cockpit tone switcher).
-  - Renders the sticky (`lg:sticky lg:top-24`) left Pilot Sidebar with pilot display name, LTR-isolated truncated email, active-flyer status badge (proportional font, never `font-mono` in RTL), localized navigation links (`useLocalizedInternalHref()` for `/dashboard`, `/book`, `/vouchers`, inside `<nav aria-label=... data-dashboard-nav="">` excluded from global header-glass rules), and `Sign Out` button.
+  - Renders the sticky (`lg:sticky lg:top-24`) left Pilot Sidebar with pilot display name, LTR-isolated truncated email, active-flyer status badge (proportional font, never `font-mono` in RTL), localized navigation links (`useLocalizedInternalHref()` for `/dashboard`, `/book`, `/gifts`, inside `<nav aria-label=... data-dashboard-nav="">` excluded from global header-glass rules), and `Sign Out` button.
 - **Page Component**: [`app/dashboard/page.tsx`](app/dashboard/page.tsx)
   - Client component (`'use client'`).
   - Consumes `useAuth()`, `useLanguage()`, and `useLocalizedInternalHref()`.

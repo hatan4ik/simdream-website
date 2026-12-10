@@ -32,7 +32,7 @@ const CTA_META: Record<BlogCtaTarget, CtaMeta> = {
     accentColor: 'border-orange-500/30 text-orange-400',
   },
   vouchers: {
-    href: '/vouchers',
+    href: '/gifts',
     icon: Gift,
     accentColor: 'border-amber-500/30 text-amber-400',
   },

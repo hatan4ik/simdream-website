@@ -24,7 +24,7 @@ test.describe('language switcher', () => {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await page.goto('/vouchers');
+      await page.goto('/gifts');
       await expect(page.locator('html')).toHaveAttribute('lang', 'he');
       await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(COPY.he.vouchersTitle);
@@ -39,14 +39,14 @@ test.describe('language switcher', () => {
     const startFrom: Language = language === 'en' ? 'he' : 'en';
 
     test(`switches to ${language} (${dir}) and keeps it across reload and navigation`, async ({ page, chrome }) => {
-      await page.goto('/vouchers');
+      await page.goto('/gifts');
       if (startFrom !== 'en') await chrome.switchLanguage(startFrom);
       const title = page.getByRole('heading', { level: 1 });
       await expect(title).toHaveText(COPY[startFrom].vouchersTitle);
 
       await chrome.switchLanguage(language);
 
-      await expect(page).toHaveURL(localePath(language, '/vouchers'));
+      await expect(page).toHaveURL(localePath(language, '/gifts'));
       await expect(chrome.html()).toHaveAttribute('lang', language);
       await expect(chrome.html()).toHaveAttribute('dir', dir);
       await expect(title).toHaveText(COPY[language].vouchersTitle);
@@ -65,7 +65,7 @@ test.describe('language switcher', () => {
 
   test('applies a previously chosen language on the first page load', async ({ page, chrome }) => {
     await preferLanguage(page, 'ar');
-    await page.goto('/vouchers');
+    await page.goto('/gifts');
 
     await expect(chrome.html()).toHaveAttribute('lang', 'ar');
     await expect(chrome.html()).toHaveAttribute('dir', 'rtl');
@@ -76,9 +76,9 @@ test.describe('language switcher', () => {
 
   for (const language of ['en', 'ru', 'fr', 'ar', 'es', 'de'] as const) {
     test(`renders ${language} directly from its Wix subdirectory URL`, async ({ page, chrome }) => {
-      await page.goto(localePath(language, '/vouchers'));
+      await page.goto(localePath(language, '/gifts'));
 
-      await expect(page).toHaveURL(localePath(language, '/vouchers'));
+      await expect(page).toHaveURL(localePath(language, '/gifts'));
       await expect(chrome.html()).toHaveAttribute('lang', language);
       await expect(chrome.html()).toHaveAttribute('dir', directionOf(language));
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(COPY[language].vouchersTitle);
@@ -88,7 +88,7 @@ test.describe('language switcher', () => {
 
 test.describe('interface theme switcher', () => {
   test('uses brand daylight by default and keeps a visitor-selected studio theme across reload and navigation', async ({ page, chrome }) => {
-    await page.goto('/vouchers');
+    await page.goto('/gifts');
     await expect(chrome.html()).toHaveAttribute('data-ui', 'brand');
 
     await chrome.toggleTheme();

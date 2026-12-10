@@ -31,7 +31,7 @@ export function HomeCtaRibbon() {
             {t.cta.bookFlight}
           </Link>
           <Link
-            href={localHref('/vouchers')}
+            href={localHref('/gifts')}
             className={buttonClassName('outline', 'lg')}
             data-ui-control="button"
             data-button-variant="outline"

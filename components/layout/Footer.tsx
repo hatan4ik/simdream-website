@@ -140,7 +140,7 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href={localHref('/vouchers')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-sky-400 font-semibold">
+                <Link href={localHref('/gifts')} className="inline-flex min-h-11 md:min-h-0 items-center gap-1 py-1.5 md:py-1 hover:text-sky-400 transition-colors text-sky-400 font-semibold">
                   <span>{t.nav.vouchers}</span>
                   <ArrowRight className={`w-3.5 h-3.5 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </Link>

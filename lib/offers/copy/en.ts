@@ -51,15 +51,15 @@ export const OFFERS_COPY_EN: OffersCopy = {
   proTracksTitle: 'Professional tracks',
   proTracksBody: 'Multi-session airline assessment prep tracks save from {min}% to {max}% against single sessions.',
   proTracksCta: 'See professional tracks',
-  vouchersTitle: 'Gift vouchers and cards',
+  vouchersTitle: 'Gifts and gift cards',
   vouchersBody:
-    'Send a flight voucher or a gift card from {min} to {max} with instant digital delivery. The recipient chooses their date, and zero flight experience is needed.',
+    'Send a flight gift certificate or a digital gift card from {min} to {max} with instant email delivery. The recipient chooses their date, and zero flight experience is needed.',
   vouchersCta: 'See gift options',
 
   termsTitle: 'The fine print',
   terms: [
-    'One offer at a time: offers and promo codes do not combine. The birthday discount cannot be stacked with discount coupons, and does not apply to discovery flights, the daytime promotion flight, flights paid with a flight track, or gift voucher purchases.',
-    'Gift vouchers and gift cards are prepaid credit—a payment method, not a promotional discount. The birthday discount comes off first, and your gift credit covers the remaining balance.',
+    'One offer at a time: offers and promo codes do not combine. The birthday discount cannot be stacked with discount coupons, and does not apply to discovery flights, the daytime promotion flight, flights paid with a flight track, or gift purchases.',
+    'Flight gift certificates and digital gift cards are prepaid credit—a payment method, not a promotional discount. The birthday discount comes off first, and your gift credit covers the remaining balance.',
     'The date of birth is the Pilot in Command’s, the person who will fly. Entry to the simulator is from age {minAge}, and the pilot must have reached it by the flight date.',
     'The offer follows the flight date, not the booking date. Only flights inside your birthday window qualify, whenever you book them.',
     'The discount applies to the booking total, the flight and its add-ons. An offer does not hold a date: book early to choose your slot.',

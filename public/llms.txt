@@ -97,9 +97,9 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - **Airline Interview Prep · 3 × 90 PRO** (3 × 90 min): ₪2,565 single payment (saves ₪1,290 / 33% vs. single bookings; 12-month validity).
 - **Airline Interview Prep · 5 × 60 PRO** (5 × 60 min): ₪4,165 single payment (saves ₪585 / 12% vs. single bookings; 12-month validity).
 
-## Gift Vouchers, Digital Gift Cards & Offers
-- **Flight Gift Vouchers** (https://www.simdream.co.il/vouchers): Personalized vouchers for 30m (₪450), 60m (₪690), 90m (₪850), 120m (₪1,590). Instant email delivery, valid 12 months, and the recipient selects their preferred flight date later.
-- **Flexible Digital Gift Cards** (https://www.simdream.co.il/vouchers): Stored NIS credit in ₪50, ₪100, ₪200, ₪300, ₪500, ₪700, ₪1,000 usable toward any flight package, cockpit add-on, or PRO session.
+## Flight Gift Certificates, Digital Gift Cards & Offers
+- **Flight Gift Certificates** (https://www.simdream.co.il/gifts): Personalized flight certificates for 30m (₪450), 60m (₪690), 90m (₪850), 120m (₪1,590). Instant email delivery, valid 12 months, and the recipient selects their preferred flight date later.
+- **Flexible Digital Gift Cards** (https://www.simdream.co.il/gifts): Stored NIS credit in ₪50, ₪100, ₪200, ₪300, ₪500, ₪700, ₪1,000 usable toward any flight package, cockpit add-on, or PRO session.
 - **Birthday Discount** (https://www.simdream.co.il/offers): 10% off 60-min flights and 15% off 90-min and 120-min consumer flights when the pilot's birthday falls in the flight month or within 14 days before the flight date (30-min Discovery and 45-min Daytime Special excluded; one offer per booking, no stacking).
 
 ## SimDream Crew Club (Loyalty & Referrals)
@@ -121,14 +121,14 @@ Single-payment multi-session packages with an airline captain, booked at the cus
 - [Express Online Booking (calendar, packages and add-ons)](https://www.simdream.co.il/book)
 - [Experience Flights, Flight Packages and World Route Catalog](https://www.simdream.co.il/experiences)
 - [Flight Tracks (multi-flight subscription passes)](https://www.simdream.co.il/subscriptions)
-- [Offers & Benefits (birthday discount, flight tracks, gift vouchers)](https://www.simdream.co.il/offers)
+- [Offers & Benefits (birthday discount, flight tracks, gifts & gift cards)](https://www.simdream.co.il/offers)
 - [SimDream Crew Club (loyalty Flight Points, Crew Ranks & Wingman Referrals)](https://www.simdream.co.il/crew-club)
 - [Flight Deck Journal (aviation blog, Hebrew)](https://www.simdream.co.il/blog)
 - [About Sim Dream and the Customer Flight Experience](https://www.simdream.co.il/about)
 - [Professional Training and Airline Assessment Prep (PRO tiers)](https://www.simdream.co.il/pro)
 - [FAA and EASA Ground School Theory and Oral Preparation](https://www.simdream.co.il/ground-school)
 - [Fear of Flying Course](https://www.simdream.co.il/fear-of-flying)
-- [Gift Vouchers and Gift Cards](https://www.simdream.co.il/vouchers)
+- [Gifts and Gift Cards](https://www.simdream.co.il/gifts)
 - [Corporate CRM Leadership Workshops](https://www.simdream.co.il/workshops)
 - [Contact, Map and Arrival Calculator](https://www.simdream.co.il/contact)
 - [Facility Rules and Terms (תקנון)](https://www.simdream.co.il/rules)

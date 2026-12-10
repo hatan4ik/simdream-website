@@ -11,7 +11,7 @@ test.describe('mobile affordances', () => {
 
   test('opens the menu drawer by touch and closes it after navigating', async ({ page, chrome }) => {
     await page.goto('/');
-    const vouchersLink = chrome.navbar.getByRole('link', { name: 'Gift Vouchers', exact: true });
+    const vouchersLink = chrome.navbar.getByRole('link', { name: 'Gifts & Gift Cards', exact: true });
     await expect(vouchersLink).toBeHidden();
 
     await chrome.openMenu('tap');
@@ -27,8 +27,8 @@ test.describe('mobile affordances', () => {
     await expect(chrome.navbar.getByRole('button', { name: /Switch UI Interface/ }).filter({ visible: true })).toHaveCount(1);
     await expect(chrome.languageButton()).toBeVisible();
 
-    await follow(vouchersLink, '/vouchers', 'tap');
-    await expect(page).toHaveURL('/vouchers');
+    await follow(vouchersLink, '/gifts', 'tap');
+    await expect(page).toHaveURL('/gifts');
     await expect(page.getByRole('heading', { level: 1, name: 'Give the Ultimate Flight Experience' })).toBeVisible();
     await expect(vouchersLink).toBeHidden();
   });
@@ -45,7 +45,7 @@ test.describe('mobile affordances', () => {
     const drawer = chrome.navbar.locator('[data-mobile-navigation]');
     await expect(drawer).toBeVisible();
     await expect(drawer).toHaveCSS('position', 'absolute');
-    await expect(drawer.getByRole('link', { name: 'Gift Vouchers', exact: true })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: 'Gifts & Gift Cards', exact: true })).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');

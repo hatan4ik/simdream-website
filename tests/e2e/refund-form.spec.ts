@@ -58,7 +58,7 @@ test.describe('refund request form', () => {
     await expect(page.locator('a[href="/refund"], a[href^="/refund?"], a[href^="/refund#"]')).toHaveCount(0);
 
     // The rules page may link here (its refund clause is the one intended entry point), so it is not scanned.
-    for (const route of ['/', '/privacy-policy', '/contact', '/book', '/vouchers']) {
+    for (const route of ['/', '/privacy-policy', '/contact', '/book', '/gifts']) {
       await page.goto(route);
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
       await expect(page.locator('a[href^="/refund"], a[href*="simdream.co.il/refund"]')).toHaveCount(0);
