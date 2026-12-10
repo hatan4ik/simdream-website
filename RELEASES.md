@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.62.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.62.0) — 2026-12-10
+
+#### Features
+
+- **home,loyalty:** 7-locale 3DoF home copy, 2 jumpseats, unlimited gift cards & Wingman contacts upsert (#547) (ad4cc89)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.62.0).
+
 ### [v1.61.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.61.0) — 2026-12-10
 
 #### Features
