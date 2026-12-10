@@ -1,6 +1,13 @@
 import type { Language } from '@/lib/i18n/translations';
-import { FRIEND_GIFTCARD_CONVERSION_ILS } from '@/lib/loyalty/loyalty-rules';
+import {
+  FLIGHT_VOUCHER_BY_RANK,
+  FRIEND_GIFTCARD_CONVERSION_ILS,
+  PLAN_VOUCHER_BY_RANK,
+  type CrewRankId,
+  type TierVoucherSpec,
+} from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy/types';
+import type { ConverterShortLabels } from '@/lib/loyalty/points-unit';
 import { formatCrewDate } from './format-crew-date';
 
 export type VoucherScope = 'flight' | 'plan';
@@ -127,22 +134,75 @@ export function resolveCoupon409Error(
     : copy.insufficientBalanceError;
 }
 
+export const BASIC_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function isValidEmail(raw: string): boolean {
+  return BASIC_EMAIL_PATTERN.test(raw.trim());
+}
+
+export async function clearUnauthorizedWixSession(): Promise<void> {
+  const { isWixBrowserClientConfigured, clearWixMemberSession, notifyWixMemberSessionChanged } = await import(
+    '@/lib/wix/member-client'
+  );
+  if (isWixBrowserClientConfigured()) {
+    clearWixMemberSession();
+    notifyWixMemberSessionChanged();
+  }
+}
+
+export function formatPointsLabel(pts: number, ptsUnit: string): string {
+  return `${pts.toLocaleString('en-US')} ${ptsUnit}`;
+}
+
+export function buildVoucherConverterOptions(
+  rankId: CrewRankId,
+  shortLabels: Pick<ConverterShortLabels, 'ptsUnit' | 'flightVoucherCta' | 'planVoucherCta'>
+): Array<{ scope: VoucherScope; spec: TierVoucherSpec; label: string }> {
+  const flightSpec = FLIGHT_VOUCHER_BY_RANK[rankId] ?? FLIGHT_VOUCHER_BY_RANK.cadet;
+  const planSpec = PLAN_VOUCHER_BY_RANK[rankId] ?? PLAN_VOUCHER_BY_RANK.cadet;
+  return [
+    {
+      scope: 'flight',
+      spec: flightSpec,
+      label: shortLabels.flightVoucherCta
+        .replace('{pts}', formatPointsLabel(flightSpec.pointsCost, shortLabels.ptsUnit))
+        .replace('{ils}', flightSpec.amountIls.toLocaleString('en-US')),
+    },
+    {
+      scope: 'plan',
+      spec: planSpec,
+      label: shortLabels.planVoucherCta
+        .replace('{pts}', formatPointsLabel(planSpec.pointsCost, shortLabels.ptsUnit))
+        .replace('{ils}', planSpec.amountIls.toLocaleString('en-US')),
+    },
+  ];
+}
+
+export function parseCouponConvertResult(
+  parsed: Record<string, unknown> | null,
+  fallbackAmountIls: number,
+  scope: VoucherScope
+): { voucher: CreatedVoucherResult; remainingBalanceIls: number } | null {
+  if (!parsed || typeof parsed.code !== 'string' || typeof parsed.remainingBalanceIls !== 'number') return null;
+  const id = typeof parsed.id === 'string' ? parsed.id : typeof parsed.couponId === 'string' ? parsed.couponId : undefined;
+  const amountIls =
+    typeof parsed.amountIls === 'number' && Number.isFinite(parsed.amountIls) ? parsed.amountIls : fallbackAmountIls;
+  return {
+    remainingBalanceIls: parsed.remainingBalanceIls,
+    voucher: { ...(id ? { id } : {}), code: parsed.code, amountIls, scope },
+  };
+}
+
 export function resolveGiftCard409Error(
   parsed: Record<string, unknown> | null,
-  copy: { insufficientBalanceError: string; giftCardError: string; cooldownNotice: string },
+  copy: { insufficientBalanceError: string; giftCardError: string; cooldownNotice?: string },
   language: Language
 ): { message: string; cooldownAt?: string } {
-  if (typeof parsed?.nextEligibleAt === 'string' && parsed.nextEligibleAt) {
+  if (typeof parsed?.nextEligibleAt === 'string' && parsed.nextEligibleAt && copy.cooldownNotice) {
     return {
       cooldownAt: parsed.nextEligibleAt,
       message: copy.cooldownNotice.replace('{date}', formatCrewDate(parsed.nextEligibleAt, language)),
     };
   }
   return { message: parsed?.code === 'duplicate-request' ? copy.giftCardError : copy.insufficientBalanceError };
-}
-
-export function isFutureIso(iso: string | null | undefined): iso is string {
-  if (!iso) return false;
-  const ms = Date.parse(iso);
-  return Number.isFinite(ms) && ms > Date.now();
 }

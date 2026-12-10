@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Check, Copy, Gift } from 'lucide-react';
@@ -10,12 +10,14 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { getGuestBenefitsCopy } from '@/lib/loyalty/guest-benefits-copy';
 import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
 import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
 import type { CrewClubReferralClaimCopy } from '@/lib/loyalty/phase2-copy/types';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { BidiText } from './BidiText';
+import { isValidEmail } from './voucher-converter-helpers';
 
 export function resolveReferralClaim409Message(
   code: unknown,
@@ -43,7 +45,7 @@ export function WingmanFriendClaimCard() {
   const searchParams = useSearchParams();
   const referralCode = searchParams.get('ref')?.trim() ?? '';
   if (!referralCode) return null;
-  return <WingmanFriendClaimCardContent referralCode={referralCode} />;
+  return <WingmanFriendClaimCardContent key={referralCode} referralCode={referralCode} />;
 }
 
 function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string }) {
@@ -52,6 +54,7 @@ function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string 
   const localHref = useLocalizedInternalHref();
   const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).referralClaim;
   const guestBenefitsCopy = getGuestBenefitsCopy(language);
+  const vCopy = getDashboardVouchersCopy(language);
 
   const [friendName, setFriendName] = useState('');
   const [friendEmail, setFriendEmail] = useState('');
@@ -61,13 +64,18 @@ function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string 
   const [isExistingCustomerError, setIsExistingCustomerError] = useState(false);
   const [claimed, setClaimed] = useState<ClaimedReferralCode | null>(null);
   const [copied, setCopied] = useState(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+  }, []);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (submitting) return;
     const email = friendEmail.trim();
     const phone = friendPhone.trim();
-    if (!email || !phone) {
+    if (!isValidEmail(email) || phone.replace(/\D/g, '').length < 7) {
       setErrorMessage(copy.errorInvalid);
       return;
     }
@@ -134,6 +142,8 @@ function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string 
     try {
       await navigator.clipboard.writeText(claimed.code);
       setCopied(true);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopied(false), 2500);
     } catch {
       // Clipboard may be unavailable; the minted code stays visible for manual copy.
     }
@@ -221,6 +231,7 @@ function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string 
                 type="email"
                 required
                 autoComplete="email"
+                maxLength={254}
                 dir="ltr"
                 value={friendEmail}
                 onChange={(event) => setFriendEmail(event.target.value)}
@@ -236,6 +247,7 @@ function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string 
                 type="tel"
                 required
                 autoComplete="tel"
+                maxLength={40}
                 dir="ltr"
                 value={friendPhone}
                 onChange={(event) => setFriendPhone(event.target.value)}
@@ -252,11 +264,12 @@ function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string 
               {isExistingCustomerError && (
                 <p>
                   <Link
-                    href={localHref('/login')}
-                    data-wingman-existing-customer-login
+                    href={localHref(user ? '/dashboard' : '/login')}
+                    data-wingman-existing-customer-login={!user ? '' : undefined}
+                    data-wingman-existing-customer-dashboard={user ? '' : undefined}
                     className="text-sky-400 hover:text-sky-300 underline underline-offset-2"
                   >
-                    <BidiText text={guestBenefitsCopy.existingCustomerSignInCta} />
+                    <BidiText text={user ? vCopy.openFlightDeckCta : guestBenefitsCopy.existingCustomerSignInCta} />
                   </Link>
                 </p>
               )}

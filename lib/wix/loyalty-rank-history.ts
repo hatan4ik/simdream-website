@@ -83,13 +83,14 @@ const planOrderSchema = z
     planId: z.string().optional(),
     planName: z.string().optional(),
     status: z.string().optional(),
+    lastPaymentStatus: z.string().optional(),
     createdDate: z.string().optional(),
     _createdDate: z.string().optional(),
     planPrice: numericLike.optional(),
-    buyer: z
+    buyer: z.object({ contactId: z.string().optional(), memberId: z.string().optional() }).loose().optional(),
+    pricing: z
       .object({
-        contactId: z.string().optional(),
-        memberId: z.string().optional(),
+        prices: z.array(z.object({ price: z.object({ total: moneyField.optional(), subtotal: moneyField.optional() }).loose().optional() }).loose()).optional(),
       })
       .loose()
       .optional(),
@@ -207,7 +208,7 @@ async function fetchCompletedBookings24m(
 async function getPricingPlansOrdersPage(offset: number, memberId?: string): Promise<Response | null> {
   if (!getManagedWixAppCredentials()) return null;
   const buyerQuery = memberId?.trim() ? `buyerIds=${encodeURIComponent(memberId.trim())}&` : '';
-  const url = `${PRICING_PLANS_ORDERS_LIST_URL}?${buyerQuery}orderStatuses=ACTIVE&orderStatuses=ENDED&limit=${PRICING_PLANS_PAGE_SIZE}&offset=${offset}&sorting.fieldName=createdDate&sorting.order=DESC`;
+  const url = `${PRICING_PLANS_ORDERS_LIST_URL}?${buyerQuery}orderStatuses=ACTIVE&orderStatuses=ENDED&paymentStatuses=PAID&limit=${PRICING_PLANS_PAGE_SIZE}&offset=${offset}&sorting.fieldName=createdDate&sorting.order=DESC`;
   return fetchManagedWixApi(url, { method: 'GET', readOnly: true });
 }
 
@@ -262,8 +263,11 @@ async function fetchPricingPlanTracks24m(
 
         const status = order.status?.trim().toUpperCase();
         if (!status || !QUALIFYING_PLAN_STATUSES.has(status)) continue;
+        const paymentStatus = order.lastPaymentStatus?.trim().toUpperCase();
+        if (paymentStatus && paymentStatus !== 'PAID') continue;
 
         const explicitAmount =
+          parsePositiveIls(order.pricing?.prices?.[0]?.price?.total) ??
           parsePositiveIls(order.priceDetails?.subtotal) ??
           parsePositiveIls(order.priceDetails?.total) ??
           parsePositiveIls(order.planPrice);

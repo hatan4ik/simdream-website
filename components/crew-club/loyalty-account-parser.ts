@@ -1,4 +1,4 @@
-import type { CrewRankId, CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
+import { FRIEND_GIFTCARD_CONVERSION_POINTS, type CrewRankId, type CrewRankSpec } from '@/lib/loyalty/loyalty-rules';
 import type { MemberLedgerTransaction } from './MemberLedgerList';
 import type { MemberGiftCardItem, MemberVoucherItem, MemberVoucherStatus } from './MemberVouchersTracker';
 import type { WingmanReferralStatusSummary } from './MemberWingmanReferralCard';
@@ -53,8 +53,8 @@ function parseVouchers(raw: unknown): MemberVoucherItem[] {
     items.push({
       id: typeof row.id === 'string' ? row.id : code,
       code,
-      amountIls: asFiniteInt(row.amountIls, 200),
-      scope: row.scope === 'plan' ? 'plan' : 'flight',
+      amountIls: asFiniteInt(row.amountIls, 0),
+      scope: row.scope === 'plan' ? 'plan' : row.scope === 'other' ? 'other' : 'flight',
       status,
       ...(createdAt ? { createdAt } : {}),
     });
@@ -121,5 +121,67 @@ export function parseLoyaltyAccountResponse(data: unknown): LoyaltyAccountRespon
     vouchers: parseVouchers(raw.vouchers),
     giftCards: parseGiftCards(raw.giftCards),
     nextGiftCardEligibleAt: typeof raw.nextGiftCardEligibleAt === 'string' ? raw.nextGiftCardEligibleAt : null,
+  };
+}
+
+export function applyLocalVoucherCreated(
+  prev: LoyaltyAccountResponse,
+  voucher: { id?: string; code: string; amountIls: number; scope: 'flight' | 'plan' },
+  pointsSpent: number,
+  labels: { flightVoucherLabel: string; planVoucherLabel: string }
+): LoyaltyAccountResponse {
+  const nowIso = new Date().toISOString();
+  const nextItem: MemberVoucherItem = {
+    id: voucher.id ?? `voucher-${Date.now()}`,
+    code: voucher.code,
+    amountIls: voucher.amountIls,
+    scope: voucher.scope,
+    status: 'ACTIVE',
+    createdAt: nowIso,
+  };
+  const localTx: MemberLedgerTransaction = {
+    id: `local-voucher-${nextItem.id}`,
+    type: 'REDEEM',
+    amountIls: pointsSpent,
+    description: `${voucher.scope === 'plan' ? labels.planVoucherLabel : labels.flightVoucherLabel} ₪${voucher.amountIls}`,
+    createdAt: nowIso,
+  };
+  return {
+    ...prev,
+    vouchers: [nextItem, ...(prev.vouchers ?? []).filter((item) => item.code !== voucher.code)],
+    recentTransactions: [localTx, ...prev.recentTransactions],
+  };
+}
+
+export function applyLocalGiftCardCreated(
+  prev: LoyaltyAccountResponse,
+  gc: { id: string; codeSuffix: string; amountIls: number; recipientEmail?: string; recipientName?: string },
+  sender: { email?: string | null; fullName?: string | null } | null | undefined,
+  giftCardTitle: string
+): LoyaltyAccountResponse {
+  const nowIso = new Date().toISOString();
+  const nextCard: MemberGiftCardItem = {
+    id: gc.id,
+    codeSuffix: gc.codeSuffix,
+    initialValueIls: gc.amountIls,
+    balanceIls: gc.amountIls,
+    disabled: false,
+    recipientEmail: gc.recipientEmail ?? null,
+    recipientName: gc.recipientName ?? null,
+    senderEmail: sender?.email ?? null,
+    senderName: sender?.fullName ?? null,
+    createdAt: nowIso,
+  };
+  const localTx: MemberLedgerTransaction = {
+    id: `local-gc-${gc.id}`,
+    type: 'REDEEM',
+    amountIls: FRIEND_GIFTCARD_CONVERSION_POINTS,
+    description: giftCardTitle,
+    createdAt: nowIso,
+  };
+  return {
+    ...prev,
+    giftCards: [nextCard, ...(prev.giftCards ?? []).filter((item) => item.id !== gc.id)],
+    recentTransactions: [localTx, ...prev.recentTransactions],
   };
 }

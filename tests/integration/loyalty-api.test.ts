@@ -2032,6 +2032,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         inspectedCount: 1,
         issuedCount: 1,
         skippedCount: 0,
+        failedCount: 0,
         issued: [
           {
             orderId: 'ord-settle-int-1',
@@ -2041,6 +2042,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
             amountIls: 100,
           },
         ],
+        failed: [],
       });
 
       // Upstream error -> 503 (Error and non-Error)
@@ -2418,7 +2420,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       }
     });
 
-    it('returns 200 with ok: true when all 6 probes return 200, ok: false when any probe returns 403/500, zero secrets leaked, and 429 on throttle', async () => {
+    it('returns 200 with ok: true when all 8 probes return 200, ok: false when any probe returns 403/500, zero secrets leaked, and 429 on throttle', async () => {
       const app = await loadApp({
         env: {
           ...PRICING_PROVIDER_ENV,
@@ -2430,7 +2432,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       });
       const { GET } = await app.routes.wixLoyaltyHealth();
 
-      // 1. All 6 read-only probes return 200 -> HTTP 200, ok: true
+      // 1. All 8 read-only probes return 200 -> HTTP 200, ok: true
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string) => {
@@ -2445,6 +2447,8 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
             });
           }
           if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
+          if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') return jsonResponse({ rewards: [] });
+          if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonResponse({ contacts: [] });
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
           if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
           if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
@@ -2471,6 +2475,8 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         probes: {
           loyaltyProgram: { ok: true, status: 200, programStatus: 'ACTIVE', programName: 'SimDream Crew Club' },
           loyaltyAccounts: { ok: true, status: 200 },
+          loyaltyRewards: { ok: true, status: 200 },
+          contacts: { ok: true, status: 200 },
           giftCards: { ok: true, status: 200 },
           ecomOrders: { ok: true, status: 200 },
           pricingPlans: { ok: true, status: 200 },
@@ -2499,6 +2505,8 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
             return jsonResponse({ loyaltyProgram: { status: 'ACTIVE' } });
           }
           if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
+          if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') return jsonResponse({ rewards: [] });
+          if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonResponse({ error: 'contacts-denied' }, 403);
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ error: 'no-permission' }, 403);
           if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ error: 'upstream-500' }, 500);
           if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
@@ -2516,8 +2524,10 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       expect(degradedRes.status).toBe(200);
       expect(degradedRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
       expect(degradedRes.body.ok).toBe(false);
+      expect(degradedRes.body.probes.contacts).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
       expect(degradedRes.body.probes.giftCards).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
       expect(degradedRes.body.probes.ecomOrders).toEqual({ ok: false, status: 500, detail: 'HTTP 500' });
+      expect(JSON.stringify(degradedRes.body)).not.toContain('contacts-denied');
       expect(JSON.stringify(degradedRes.body)).not.toContain('no-permission');
       expect(JSON.stringify(degradedRes.body)).not.toContain('upstream-500');
 
@@ -2907,14 +2917,14 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         nextEligibleAt: null,
       });
 
-      // Blank optional strings preprocess to undefined and succeed with emailSent: false
+      // Blank optional strings preprocess to undefined and deliver the real code to the member's own verified email
       const okBlankOpt = await postGiftCard(
         POST,
         { amountIls: 200, friendName: '  ', friendEmail: '', personalMessage: ' ' },
         bearer('tok-captain')
       );
       expect(okBlankOpt.status).toBe(200);
-      expect(okBlankOpt.body.emailSent).toBe(false);
+      expect(okBlankOpt.body.emailSent).toBe(true);
 
       // 2. Back-to-back conversion succeeds even within 30 days (unlimited Friend Gift Cards!)
       const tenDaysAgoIso = new Date(Date.now() - 10 * 86_400_000).toISOString();
@@ -3060,7 +3070,10 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
                   initialValue: { amount: '200' },
                   balance: { amount: '200' },
                   createdDate: fiveDaysAgoIso,
-                  notificationInfo: { recipient: { email: 'friend@test.io', name: 'Dana' } },
+                  notificationInfo: {
+                    recipient: { email: 'friend@test.io', name: 'Dana' },
+                    sender: { email: 'captain@pilots.test', name: 'Captain Dana' },
+                  },
                 },
               ],
             });

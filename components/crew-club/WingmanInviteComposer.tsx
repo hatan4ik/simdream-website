@@ -6,6 +6,7 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
 import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { BidiText } from './BidiText';
+import { isValidEmail } from './voucher-converter-helpers';
 
 interface WingmanInviteComposerProps {
   language: Language;
@@ -51,6 +52,12 @@ function sanitizeMailtoRecipient(raw: string): string {
   return raw.replace(/[\r\n]/g, '').trim();
 }
 
+export function buildWingmanMailtoHref(rawEmail: string, subject: string, body: string): string {
+  const cleanEmail = sanitizeMailtoRecipient(rawEmail);
+  const recipient = isValidEmail(cleanEmail) ? cleanEmail : '';
+  return `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 export function WingmanInviteComposer({
   language,
   shareUrl,
@@ -79,8 +86,7 @@ export function WingmanInviteComposer({
     ? `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(inviteMessage)}`
     : `https://wa.me/?text=${encodeURIComponent(inviteMessage)}`;
 
-  const cleanEmail = sanitizeMailtoRecipient(emailInput);
-  const mailtoHref = `mailto:${encodeURIComponent(cleanEmail)}?subject=${encodeURIComponent(copy.inviteEmailSubject)}&body=${encodeURIComponent(inviteMessage)}`;
+  const mailtoHref = buildWingmanMailtoHref(emailInput, copy.inviteEmailSubject, inviteMessage);
 
   const handleNativeShare = async () => {
     if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return;
@@ -88,7 +94,6 @@ export function WingmanInviteComposer({
       await navigator.share({
         title: copy.inviteEmailSubject,
         text: inviteMessage,
-        url: shareUrl,
       });
     } catch {
       // User cancelled or browser blocked native share sheet.

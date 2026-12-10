@@ -51,10 +51,10 @@ export const CREW_CLUB_PHASE2_COPY_DE: CrewClubPhase2Copy = {
   },
   bookingUpgrades: {
     sectionTitle: 'Oder gegen ein Cockpit-Upgrade einlösen',
-    cashModeLabel: 'Flight-Points-Abzug (10 pts = ₪1)',
-    extraJumpseatLabel: 'Zusätzlicher Jumpseat (450 pts → ₪90)',
-    plus30mLabel: '+30m Off-Peak-Upgrade (900 pts → ₪160 · So–Di 10:00–18:00)',
-    moduleLabel: 'Cold & Dark / X-Wind/IFR Modul (1,100 pts → ₪200–₪250 · So–Di 10:00–18:00)',
+    cashModeLabel: 'Flight-Points-Abzug (10 Pkt. = ₪1)',
+    extraJumpseatLabel: 'Zusätzlicher Jumpseat (450 Pkt. → ₪90)',
+    plus30mLabel: '+30m Off-Peak-Upgrade (900 Pkt. → ₪160 · So–Di 10:00–18:00)',
+    moduleLabel: 'Cold & Dark / X-Wind/IFR Modul (1,100 Pkt. → ₪200–₪250 · So–Di 10:00–18:00)',
     offPeakOnlyHint:
       'Wählen Sie einen Slot So–Di 10:00–18:00, um +30m und Cockpit-Modul-Upgrades freizuschalten.',
   },

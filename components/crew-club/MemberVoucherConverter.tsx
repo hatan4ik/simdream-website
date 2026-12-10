@@ -1,51 +1,31 @@
 'use client';
 
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Check, Clock, Copy, Gift, Mail, Send } from 'lucide-react';
+import { ArrowUpRight, Check, Copy, Gift, Mail, Send } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
 import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
-import {
-  FLIGHT_VOUCHER_BY_RANK,
-  FRIEND_GIFTCARD_CONVERSION_POINTS,
-  PLAN_VOUCHER_BY_RANK,
-  type CrewRankId,
-  type TierVoucherSpec,
-} from '@/lib/loyalty/loyalty-rules';
+import { FRIEND_GIFTCARD_CONVERSION_POINTS, type CrewRankId, type TierVoucherSpec } from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy/types';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { BidiText } from './BidiText';
-import { formatCrewDate } from './format-crew-date';
 import {
-  acquirePendingIdempotencyKey,
-  buildGiftCardConvertPayload,
-  isFutureIso,
-  parseGiftCardConvertResult,
-  resolveCoupon409Error,
-  resolveGiftCard409Error,
-  shouldClearPendingIdempotencyKey,
-  type CreatedGiftCardResult,
-  type CreatedVoucherResult,
-  type PendingIdempotencyState,
-  type VoucherScope,
+  acquirePendingIdempotencyKey, buildGiftCardConvertPayload, buildVoucherConverterOptions,
+  clearUnauthorizedWixSession, formatPointsLabel, isValidEmail, parseCouponConvertResult,
+  parseGiftCardConvertResult, resolveCoupon409Error, resolveGiftCard409Error,
+  shouldClearPendingIdempotencyKey, type CreatedGiftCardResult, type CreatedVoucherResult,
+  type PendingIdempotencyState, type VoucherScope,
 } from './voucher-converter-helpers';
 
 export {
-  acquirePendingIdempotencyKey,
-  buildGiftCardConvertPayload,
-  parseGiftCardConvertResult,
-  resolveCoupon409Error,
-  resolveGiftCard409Error,
-  shouldClearPendingIdempotencyKey,
-  type CreatedGiftCardResult,
-  type CreatedVoucherResult,
-  type GiftCardConvertPayload,
-  type GiftCardConvertPayloadInput,
-  type PendingIdempotencyState,
+  acquirePendingIdempotencyKey, buildGiftCardConvertPayload, parseGiftCardConvertResult,
+  resolveCoupon409Error, resolveGiftCard409Error, shouldClearPendingIdempotencyKey,
+  type CreatedGiftCardResult, type CreatedVoucherResult, type GiftCardConvertPayload,
+  type GiftCardConvertPayloadInput, type PendingIdempotencyState,
 } from './voucher-converter-helpers';
 
 const INPUT_CLASS =
@@ -55,24 +35,28 @@ interface MemberVoucherConverterProps {
   language: Language;
   balanceIls: number;
   rankId?: CrewRankId;
+  memberRankId?: CrewRankId;
   copy: CrewClubDashboardCopy;
-  nextGiftCardEligibleAt?: string | null;
   getAuthHeaders?: () => Promise<HeadersInit>;
   onBalanceUpdated: (remainingBalanceIls: number) => void;
-  onVoucherCreated?: (voucher: CreatedVoucherResult) => void;
+  onVoucherCreated?: (voucher: CreatedVoucherResult, pointsSpent: number) => void;
   onGiftCardCreated?: (gc: CreatedGiftCardResult) => void;
+  onRefreshAccount?: () => void;
+  onUnauthorized?: () => void | Promise<void>;
 }
 
 export function MemberVoucherConverter({
   language,
   balanceIls,
   rankId = 'cadet',
+  memberRankId,
   copy,
-  nextGiftCardEligibleAt,
   getAuthHeaders = getWixMemberAuthHeaders,
   onBalanceUpdated,
   onVoucherCreated,
   onGiftCardCreated,
+  onRefreshAccount,
+  onUnauthorized,
 }: MemberVoucherConverterProps) {
   const localHref = useLocalizedInternalHref();
   const vCopy = getDashboardVouchersCopy(language);
@@ -87,52 +71,37 @@ export function MemberVoucherConverter({
   const [personalMessage, setPersonalMessage] = useState('');
   const [issuingGiftCard, setIssuingGiftCard] = useState(false);
   const [giftCardError, setGiftCardError] = useState<string | null>(null);
+  const [giftCardEmailInvalid, setGiftCardEmailInvalid] = useState(false);
   const [createdGiftCard, setCreatedGiftCard] = useState<CreatedGiftCardResult | null>(null);
-  const [localCooldownAt, setLocalCooldownAt] = useState<string | null>(null);
   const pendingCouponKeyRef = useRef<PendingIdempotencyState | null>(null);
   const pendingGiftCardKeyRef = useRef<PendingIdempotencyState | null>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const effectiveCooldownAt = isFutureIso(localCooldownAt)
-    ? localCooldownAt
-    : isFutureIso(nextGiftCardEligibleAt)
-      ? nextGiftCardEligibleAt
-      : null;
-  const canStartGiftCard = balanceIls >= FRIEND_GIFTCARD_CONVERSION_POINTS && !effectiveCooldownAt && !issuingGiftCard;
+  useEffect(() => () => {
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+  }, []);
 
-  const flightSpec = FLIGHT_VOUCHER_BY_RANK[rankId] ?? FLIGHT_VOUCHER_BY_RANK.cadet;
-  const planSpec = PLAN_VOUCHER_BY_RANK[rankId] ?? PLAN_VOUCHER_BY_RANK.cadet;
-  const formatPts = (pts: number) => `${pts.toLocaleString('en-US')} ${shortLabels.ptsUnit}`;
-
-  const options: Array<{ scope: VoucherScope; spec: TierVoucherSpec; label: string }> = [
-    {
-      scope: 'flight',
-      spec: flightSpec,
-      label: shortLabels.flightVoucherCta
-        .replace('{pts}', formatPts(flightSpec.pointsCost))
-        .replace('{ils}', flightSpec.amountIls.toLocaleString('en-US')),
-    },
-    {
-      scope: 'plan',
-      spec: planSpec,
-      label: shortLabels.planVoucherCta
-        .replace('{pts}', formatPts(planSpec.pointsCost))
-        .replace('{ils}', planSpec.amountIls.toLocaleString('en-US')),
-    },
-  ];
-  const friendGiftCardButtonLabel = shortLabels.friendGiftCardCta.replace(
-    '{pts}',
-    formatPts(FRIEND_GIFTCARD_CONVERSION_POINTS)
-  );
+  const canStartGiftCard = balanceIls >= FRIEND_GIFTCARD_CONVERSION_POINTS && !issuingGiftCard;
+  const giftCardMissingPts = Math.max(0, FRIEND_GIFTCARD_CONVERSION_POINTS - balanceIls);
+  const showRankMismatchNote = Boolean(memberRankId && memberRankId !== rankId);
+  const formatPts = (pts: number) => formatPointsLabel(pts, shortLabels.ptsUnit);
+  const options = buildVoucherConverterOptions(rankId, shortLabels);
+  const hasInsufficientVoucherOption = options.some((opt) => balanceIls < opt.spec.pointsCost);
+  const friendGiftCardButtonLabel = shortLabels.friendGiftCardCta.replace('{pts}', formatPts(FRIEND_GIFTCARD_CONVERSION_POINTS));
 
   const handleCopy = async (code: string) => {
     if (!code || typeof navigator === 'undefined' || !navigator.clipboard) return;
     try {
       await navigator.clipboard.writeText(code);
       setCopiedCode(code);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopiedCode(null), 2500);
     } catch {
       // Clipboard may be unavailable; code stays visible for manual copy.
     }
   };
+
+  const handleUnauthorized = () => { void (onUnauthorized ?? clearUnauthorizedWixSession)(); };
 
   const handleConvert = async (spec: TierVoucherSpec, scope: VoucherScope) => {
     const optionKey = `${scope}:${spec.amountIls}`;
@@ -150,18 +119,18 @@ export function MemberVoucherConverter({
         body: JSON.stringify({ amountIls: spec.amountIls, scope, idempotencyKey: pending.idempotencyKey }),
       });
       if (shouldClearPendingIdempotencyKey(response.status)) pendingCouponKeyRef.current = null;
+      if (response.status === 401) { handleUnauthorized(); return setConvertError(copy.convertError); }
       const data: unknown = await response.json().catch(() => null);
       const parsed = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
-      if (response.status === 409) return setConvertError(resolveCoupon409Error(parsed, copy));
-      if (!response.ok || !parsed || typeof parsed.code !== 'string' || typeof parsed.remainingBalanceIls !== 'number') {
-        return setConvertError(copy.convertError);
+      if (response.status === 409) {
+        if (parsed?.code === 'tier-mismatch') onRefreshAccount?.();
+        return setConvertError(resolveCoupon409Error(parsed, copy));
       }
-      const id = typeof parsed.id === 'string' ? parsed.id : typeof parsed.couponId === 'string' ? parsed.couponId : undefined;
-      const amountIls = typeof parsed.amountIls === 'number' && Number.isFinite(parsed.amountIls) ? parsed.amountIls : spec.amountIls;
-      const voucher: CreatedVoucherResult = { ...(id ? { id } : {}), code: parsed.code, amountIls, scope };
-      setConvertedVoucher(voucher);
-      onBalanceUpdated(parsed.remainingBalanceIls);
-      onVoucherCreated?.(voucher);
+      const result = response.ok ? parseCouponConvertResult(parsed, spec.amountIls, scope) : null;
+      if (!result) return setConvertError(copy.convertError);
+      setConvertedVoucher(result.voucher);
+      onBalanceUpdated(result.remainingBalanceIls);
+      onVoucherCreated?.(result.voucher, spec.pointsCost);
     } catch {
       setConvertError(copy.convertError);
     } finally {
@@ -172,20 +141,23 @@ export function MemberVoucherConverter({
   const handleIssueGiftCard = async (event: FormEvent) => {
     event.preventDefault();
     if (!canStartGiftCard) return;
+    const trimmedName = friendName.trim();
+    const trimmedEmail = friendEmail.trim();
+    if (trimmedEmail && !isValidEmail(trimmedEmail)) {
+      setGiftCardEmailInvalid(true);
+      setGiftCardError(vCopy.invalidEmailError);
+      return;
+    }
+    setGiftCardEmailInvalid(false);
     setIssuingGiftCard(true);
     setGiftCardError(null);
     setCopiedCode(null);
     try {
       const authHeaders = await getAuthHeaders();
-      const trimmedName = friendName.trim();
-      const trimmedEmail = friendEmail.trim();
       const pending = acquirePendingIdempotencyKey(pendingGiftCardKeyRef.current, 'gift-card');
       pendingGiftCardKeyRef.current = pending;
       const payload = buildGiftCardConvertPayload({
-        friendName: trimmedName,
-        friendEmail: trimmedEmail,
-        personalMessage,
-        idempotencyKey: pending.idempotencyKey,
+        friendName: trimmedName, friendEmail: trimmedEmail, personalMessage, idempotencyKey: pending.idempotencyKey,
       });
       const response = await fetch('/api/loyalty/convert-gift-card', {
         method: 'POST',
@@ -193,24 +165,17 @@ export function MemberVoucherConverter({
         body: JSON.stringify(payload),
       });
       if (shouldClearPendingIdempotencyKey(response.status)) pendingGiftCardKeyRef.current = null;
+      if (response.status === 401) { handleUnauthorized(); return setGiftCardError(vCopy.giftCardError); }
       const data: unknown = await response.json().catch(() => null);
       const parsed = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
       if (response.status === 409) {
-        const resolved = resolveGiftCard409Error(
-          parsed,
-          { insufficientBalanceError: copy.insufficientBalanceError, giftCardError: vCopy.giftCardError, cooldownNotice: vCopy.cooldownNotice },
-          language
+        return setGiftCardError(
+          resolveGiftCard409Error(parsed, { insufficientBalanceError: copy.insufficientBalanceError, giftCardError: vCopy.giftCardError }, language).message
         );
-        if (resolved.cooldownAt) {
-          setLocalCooldownAt(resolved.cooldownAt);
-          setGiftCardOpen(false);
-        }
-        return setGiftCardError(resolved.message);
       }
       const converted = response.ok ? parseGiftCardConvertResult(data, { friendName: trimmedName, friendEmail: trimmedEmail }) : null;
       if (!converted) return setGiftCardError(vCopy.giftCardError);
       setCreatedGiftCard(converted.result);
-      if (converted.result.nextEligibleAt) setLocalCooldownAt(converted.result.nextEligibleAt);
       setGiftCardOpen(false);
       setFriendName('');
       setFriendEmail('');
@@ -224,7 +189,6 @@ export function MemberVoucherConverter({
     }
   };
 
-  const [cooldownBefore, cooldownAfter = ''] = vCopy.cooldownNotice.split('{date}');
   const voucherRedeemHref = convertedVoucher
     ? localHref(convertedVoucher.scope === 'plan' ? '/subscriptions' : `/book?voucher=${encodeURIComponent(convertedVoucher.code)}`)
     : '';
@@ -241,25 +205,44 @@ export function MemberVoucherConverter({
             <Badge variant="sky">{copy.rankNames[rankId]}</Badge>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={copy.convertSubtitle} /></p>
+          {showRankMismatchNote && (
+            <p className="text-xs text-slate-300 leading-relaxed" data-voucher-tier-note>
+              <BidiText text={vCopy.voucherTierNote} />
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {options.map(({ scope, spec, label }) => {
             const optionKey = `${scope}:${spec.amountIls}`;
+            const missingPts = Math.max(0, spec.pointsCost - balanceIls);
             return (
-              <Button
-                key={optionKey}
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={balanceIls < spec.pointsCost || convertingKey !== null}
-                onClick={() => void handleConvert(spec, scope)}
-                className="text-start"
-              >
-                <span>{convertingKey === optionKey ? copy.convertingLabel : <BidiText text={label} />}</span>
-              </Button>
+              <div key={optionKey} className="inline-flex flex-col items-start gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={missingPts > 0 || convertingKey !== null}
+                  onClick={() => void handleConvert(spec, scope)}
+                  className="text-start"
+                >
+                  <span>{convertingKey === optionKey ? copy.convertingLabel : <BidiText text={label} />}</span>
+                </Button>
+                {missingPts > 0 && (
+                  <span className="text-xs text-slate-400 tabular-nums" data-voucher-deficit>
+                    <BidiText text={vCopy.pointsNeededHint.replace('{pts}', formatPts(missingPts))} />
+                  </span>
+                )}
+              </div>
             );
           })}
         </div>
+        {hasInsufficientVoucherOption && balanceIls >= 250 && (
+          <p className="text-xs text-sky-400 leading-relaxed" data-direct-checkout-hint>
+            <Link href={localHref('/book')} className="hover:underline">
+              <BidiText text={vCopy.directCheckoutAvailableHint} />
+            </Link>
+          </p>
+        )}
         <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={copy.convertMinOrderHint} /></p>
         {convertError && <p role="alert" className="text-xs font-semibold text-red-300">{convertError}</p>}
         {convertedVoucher && (
@@ -274,12 +257,7 @@ export function MemberVoucherConverter({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={voucherRedeemHref}
-                data-ui-control="button"
-                data-button-variant="outline"
-                className={buttonClassName('outline', 'sm')}
-              >
+              <Link href={voucherRedeemHref} data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'sm')}>
                 <span>{vCopy.redeemVoucherCta}</span>
                 <ArrowUpRight className="w-3.5 h-3.5 rtl:-scale-x-100" aria-hidden="true" />
               </Link>
@@ -301,29 +279,30 @@ export function MemberVoucherConverter({
           <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={vCopy.giftCardSubtitle} /></p>
         </div>
 
-        <div>
+        <div className="space-y-1.5">
           <Button
             type="button"
             variant="outline"
             size="sm"
             aria-expanded={giftCardOpen}
             disabled={!canStartGiftCard}
-            onClick={() => { setGiftCardError(null); setGiftCardOpen((prev) => !prev); }}
+            onClick={() => { setGiftCardError(null); setGiftCardEmailInvalid(false); setGiftCardOpen((prev) => !prev); }}
           >
             <span><BidiText text={friendGiftCardButtonLabel} /></span>
           </Button>
+          {giftCardMissingPts > 0 && (
+            <p className="text-xs text-slate-400 tabular-nums" data-gift-card-deficit>
+              <BidiText text={vCopy.pointsNeededHint.replace('{pts}', formatPts(giftCardMissingPts))} />
+            </p>
+          )}
+          {giftCardMissingPts > 0 && balanceIls >= 250 && (
+            <p className="text-xs text-sky-400 leading-relaxed" data-gift-card-checkout-hint>
+              <Link href={localHref('/book')} className="hover:underline">
+                <BidiText text={vCopy.directCheckoutAvailableHint} />
+              </Link>
+            </p>
+          )}
         </div>
-
-        {effectiveCooldownAt && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 flex items-center gap-2 text-xs text-amber-300" data-gift-card-cooldown>
-            <Clock className="w-3.5 h-3.5 shrink-0 text-amber-400" aria-hidden="true" />
-            <span>
-              <BidiText text={cooldownBefore} />
-              <bdi className="font-semibold">{formatCrewDate(effectiveCooldownAt, language)}</bdi>
-              <BidiText text={cooldownAfter} />
-            </span>
-          </div>
-        )}
 
         {giftCardOpen && canStartGiftCard && (
           <form onSubmit={(event) => void handleIssueGiftCard(event)} className="pt-3 border-t border-slate-800 space-y-3" data-gift-card-form noValidate>
@@ -334,7 +313,7 @@ export function MemberVoucherConverter({
               </div>
               <div className="space-y-1">
                 <label htmlFor="crew-gc-friend-email" className="block text-xs font-semibold text-slate-300">{vCopy.friendEmailLabel}</label>
-                <input id="crew-gc-friend-email" type="email" dir="ltr" maxLength={120} value={friendEmail} onChange={(e) => setFriendEmail(e.target.value)} placeholder={vCopy.friendEmailPlaceholder} className={INPUT_CLASS} />
+                <input id="crew-gc-friend-email" type="email" dir="ltr" maxLength={120} aria-invalid={giftCardEmailInvalid || undefined} value={friendEmail} onChange={(e) => { setFriendEmail(e.target.value); if (giftCardEmailInvalid) setGiftCardEmailInvalid(false); }} placeholder={vCopy.friendEmailPlaceholder} className={INPUT_CLASS} />
               </div>
             </div>
             <div className="space-y-1">
@@ -360,7 +339,7 @@ export function MemberVoucherConverter({
               </div>
               {createdGiftCard.codeObfuscated ? (
                 <p className="text-xs text-slate-300">
-                  <BidiText text={vCopy.giftCardCodeEmailedOnly.replace('{suffix}', createdGiftCard.codeSuffix)} />
+                  <BidiText text={(createdGiftCard.emailSent ? vCopy.giftCardCodeEmailedOnly : vCopy.giftCardCodeMaskedNoEmail).replace('{suffix}', createdGiftCard.codeSuffix)} />
                 </p>
               ) : (
                 <>

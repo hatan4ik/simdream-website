@@ -14,6 +14,15 @@ export interface WixReferringCustomer {
   referralCode: string;
 }
 
+export class WixReferralProgramError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+    this.name = 'WixReferralProgramError';
+  }
+}
+
+const onReferralProgramError = (status: number, message: string) => new WixReferralProgramError(message, status);
+
 const referringCustomerSchema = z
   .object({
     id: z.string().min(1),
@@ -47,10 +56,11 @@ function parseReferringCustomer(raw: unknown): WixReferringCustomer | null {
 async function callManagedReferralProgramApi(
   method: 'GET' | 'POST',
   url: string,
-  body?: unknown
+  body?: unknown,
+  readOnly = method === 'GET'
 ): Promise<Response | null> {
   try {
-    return await fetchManagedWixApi(url, { method, body, readOnly: true });
+    return await fetchManagedWixApi(url, { method, body, readOnly });
   } catch {
     return null;
   }
@@ -63,7 +73,7 @@ async function callManagedReferralProgramApi(
 export async function getOrCreateWixReferringCustomer(contactId: string): Promise<WixReferringCustomer | null> {
   const trimmed = contactId.trim();
   if (!trimmed) return null;
-  const response = await callManagedReferralProgramApi('POST', WIX_REFERRING_CUSTOMERS_URL, { contactId: trimmed });
+  const response = await callManagedReferralProgramApi('POST', WIX_REFERRING_CUSTOMERS_URL, { contactId: trimmed }, false);
   if (!response) return null;
   if (!response.ok) {
     await cancelResponseBody(response);
@@ -78,24 +88,28 @@ export async function getOrCreateWixReferringCustomer(contactId: string): Promis
 
 /**
  * Resolves a native 12-character Wix Referral Program V1 referral code to its referring customer.
- * Validates `/^[A-Za-z0-9]{12}$/` before hitting Wix.
+ * Validates `/^[A-Za-z0-9]{12}$/` before hitting Wix; returns `null` only on invalid format or HTTP 404,
+ * and rethrows `WixReferralProgramError` on 5xx/403/network/timeout outages so callers fail closed (503).
  */
 export async function lookupWixReferringCustomerByCode(referralCode: string): Promise<WixReferringCustomer | null> {
   const trimmed = referralCode.trim();
   if (!WIX_NATIVE_REFERRAL_CODE_RE.test(trimmed)) return null;
-  const response = await callManagedReferralProgramApi(
-    'GET',
-    `${WIX_REFERRING_CUSTOMERS_URL}/code/${encodeURIComponent(trimmed)}`
+  const response = await fetchManagedWixApi(
+    `${WIX_REFERRING_CUSTOMERS_URL}/code/${encodeURIComponent(trimmed)}`,
+    { method: 'GET', readOnly: true, onError: onReferralProgramError }
   );
-  if (!response) return null;
-  if (!response.ok) {
+  if (response.status === 404) {
     await cancelResponseBody(response);
     return null;
+  }
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    throw new WixReferralProgramError(`Wix Referral Program lookup returned HTTP ${response.status}.`, response.status);
   }
   try {
     return parseReferringCustomer(await response.json());
   } catch {
-    return null;
+    throw new WixReferralProgramError('Wix Referral Program lookup returned a malformed payload.', 502);
   }
 }
 

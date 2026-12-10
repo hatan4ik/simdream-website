@@ -15,6 +15,7 @@ const giftCardEntitySchema = z
     code: z.string().optional(),
     createdDate: z.string().optional(),
     _createdDate: z.string().optional(),
+    disabledDate: z.string().nullable().optional(),
     notificationInfo: z.object({ personalizedMessage: z.string().optional(), recipient: z.object({ email: z.string().optional() }).loose().optional() }).loose().optional(),
   })
   .loose();
@@ -42,6 +43,7 @@ export interface IssuedWingmanGiftCard {
 export interface WixGiftCardRecord {
   id: string;
   createdDate?: string;
+  disabledDate?: string;
   recipientEmail?: string;
   personalizedMessage?: string;
 }
@@ -105,6 +107,25 @@ export async function issueWingmanReferrerGiftCard(
   return { giftCardId, code, amountIls };
 }
 
+/** Triggers Wix Gift Cards V1 native email delivery (best-effort) so recipients receive the real unmasked code. */
+export async function sendWixGiftCardEmail(giftCardId: string, recipientEmail?: string): Promise<boolean> {
+  const id = giftCardId.trim();
+  if (!id) return false;
+  const email = recipientEmail?.trim();
+  try {
+    const response = await postGiftCardsApi(
+      `${WIX_GIFT_CARDS_CREATE_URL}/${encodeURIComponent(id)}/send-email`,
+      email ? { recipientEmail: email } : {},
+      false
+    );
+    const ok = response.ok;
+    await cancelResponseBody(response);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 /** Queries Wix Gift Cards V1 created on or after `sinceIso` (read-only, bounded cursor pages). */
 export async function queryWixGiftCardsSince(
   sinceIso: string,
@@ -141,6 +162,7 @@ export async function queryWixGiftCardsSince(
       records.push({
         id,
         ...(c.createdDate ?? c._createdDate ? { createdDate: c.createdDate ?? c._createdDate } : {}),
+        ...(c.disabledDate ? { disabledDate: c.disabledDate } : {}),
         ...(c.notificationInfo?.recipient?.email ? { recipientEmail: c.notificationInfo.recipient.email } : {}),
         ...(c.notificationInfo?.personalizedMessage ? { personalizedMessage: c.notificationInfo.personalizedMessage } : {}),
       });
