@@ -58,6 +58,43 @@ export interface StorefrontAddonCopy {
   filterGuestExtras: string;
 }
 
+function formatEnOpenSlots(count: number): string {
+  return count === 1 ? '1 slot open' : `${count} slots open`;
+}
+
+function formatHeOpenSlots(count: number): string {
+  return count === 1 ? 'משבצת אחת פנויה' : `${count} משבצות פנויות`;
+}
+
+function formatRuOpenSlots(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${count} свободный слот`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} свободных слота`;
+  return `${count} свободных слотов`;
+}
+
+function formatFrOpenSlots(count: number): string {
+  return count === 1 ? '1 créneau libre' : `${count} créneaux libres`;
+}
+
+function formatArOpenSlots(count: number): string {
+  if (count === 1) return 'موعد واحد متاح';
+  if (count === 2) return 'موعدان متاحان';
+  const mod100 = count % 100;
+  if (count === 0 || (mod100 >= 3 && mod100 <= 10)) return `${count} مواعيد متاحة`;
+  if (mod100 >= 11 && mod100 <= 99) return `${count} موعداً متاحاً`;
+  return `${count} موعد متاح`;
+}
+
+function formatEsOpenSlots(count: number): string {
+  return count === 1 ? '1 horario disponible' : `${count} horarios disponibles`;
+}
+
+function formatDeOpenSlots(count: number): string {
+  return count === 1 ? '1 freier Slot' : `${count} freie Slots`;
+}
+
 export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> = {
   en: {
     departureTitle: 'Select Departure Date & Runway Slot',
@@ -73,12 +110,12 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening',
     upToFit: (minutes) => `Up to ${minutes}m fit`,
     packagesAvailable: (date) => `Showing packages with available runway time on ${date}`,
-    openSlotsCount: (count) => `${count} slots open`,
+    openSlotsCount: formatEnOpenSlots,
     jumpToTimes: 'Pick Time ↓', jumpToCheckout: 'Continue to Checkout ↓', customizeFlight: 'Packages & Add-ons ↓',
     chooseTrainingDuration: 'Choose Training Duration ↓', reviewFlightDetails: 'Review Flight Details ↓',
     basePackagePrice: 'Base package price', selectPackageTitle: 'Choose your flight package and duration',
     edition: 'Selected duration', minutes: (minutes) => `${minutes} min`,
-    noSlotsToday: 'No open slots today', slotsOpenToday: (count) => `${count} slots open`,
+    noSlotsToday: 'No open slots today', slotsOpenToday: formatEnOpenSlots,
     selected: 'Selected', select: 'Choose',
   },
   he: {
@@ -95,12 +132,12 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     morning: 'בוקר', afternoon: 'צהריים', evening: 'ערב',
     upToFit: (minutes) => `מתאים לעד ${minutes} דקות`,
     packagesAvailable: (date) => `הצגת חבילות עם זמן מסלול זמין בתאריך ${date}`,
-    openSlotsCount: (count) => `${count} משבצות פנויות`,
+    openSlotsCount: formatHeOpenSlots,
     jumpToTimes: 'בחירת שעה ↓', jumpToCheckout: 'המשך לתשלום ↓', customizeFlight: 'חבילות ותוספות ↓',
     chooseTrainingDuration: 'בחירת משך אימון ↓', reviewFlightDetails: 'לפרטי הטיסה ↓',
     basePackagePrice: 'מחיר החבילה הבסיסית', selectPackageTitle: 'בחירת חבילת הטיסה ומשך הטיסה',
     edition: 'משך שנבחר', minutes: (minutes) => `${minutes} דק׳`,
-    noSlotsToday: 'אין משבצות פנויות היום', slotsOpenToday: (count) => `${count} משבצות פנויות`,
+    noSlotsToday: 'אין משבצות פנויות היום', slotsOpenToday: formatHeOpenSlots,
     selected: 'נבחרה', select: 'לבחירה',
   },
   ru: {
@@ -117,12 +154,12 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     morning: 'Утро', afternoon: 'День', evening: 'Вечер',
     upToFit: (minutes) => `Помещается до ${minutes} мин.`,
     packagesAvailable: (date) => `Пакеты с доступным временем на ${date}`,
-    openSlotsCount: (count) => `${count} слотов свободно`,
+    openSlotsCount: formatRuOpenSlots,
     jumpToTimes: 'Выбрать время ↓', jumpToCheckout: 'Перейти к оплате ↓', customizeFlight: 'Пакеты и опции ↓',
     chooseTrainingDuration: 'Выбрать длительность подготовки ↓', reviewFlightDetails: 'Проверить детали полёта ↓',
     basePackagePrice: 'Цена базового пакета', selectPackageTitle: 'Выберите пакет и длительность полёта',
     edition: 'Выбранная длительность', minutes: (minutes) => `${minutes} мин.`,
-    noSlotsToday: 'Сегодня нет свободных слотов', slotsOpenToday: (count) => `${count} слотов свободно`,
+    noSlotsToday: 'Сегодня нет свободных слотов', slotsOpenToday: formatRuOpenSlots,
     selected: 'Выбрано', select: 'Выбрать',
   },
   fr: {
@@ -139,12 +176,12 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     morning: 'Matin', afternoon: 'Après-midi', evening: 'Soir',
     upToFit: (minutes) => `Jusqu’à ${minutes} min possibles`,
     packagesAvailable: (date) => `Forfaits avec temps de piste disponible le ${date}`,
-    openSlotsCount: (count) => `${count} créneaux libres`,
+    openSlotsCount: formatFrOpenSlots,
     jumpToTimes: 'Choisir l’heure ↓', jumpToCheckout: 'Continuer vers le paiement ↓', customizeFlight: 'Forfaits et options ↓',
     chooseTrainingDuration: 'Choisir la durée de préparation ↓', reviewFlightDetails: 'Voir les détails du vol ↓',
     basePackagePrice: 'Prix de la formule de base', selectPackageTitle: 'Choisir votre formule et sa durée',
     edition: 'Durée sélectionnée', minutes: (minutes) => `${minutes} min`,
-    noSlotsToday: 'Aucun créneau libre aujourd’hui', slotsOpenToday: (count) => `${count} créneaux libres`,
+    noSlotsToday: 'Aucun créneau libre aujourd’hui', slotsOpenToday: formatFrOpenSlots,
     selected: 'Sélectionné', select: 'Choisir',
   },
   ar: {
@@ -161,12 +198,12 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     morning: 'صباح', afternoon: 'بعد الظهر', evening: 'مساء',
     upToFit: (minutes) => `يتسع حتى ${minutes} دقيقة`,
     packagesAvailable: (date) => `الباقات ذات وقت المسار المتاح في ${date}`,
-    openSlotsCount: (count) => `${count} مواعيد متاحة`,
+    openSlotsCount: formatArOpenSlots,
     jumpToTimes: 'اختر الوقت ↓', jumpToCheckout: 'المتابعة للدفع ↓', customizeFlight: 'الباقات والإضافات ↓',
     chooseTrainingDuration: 'اختيار مدة التدريب ↓', reviewFlightDetails: 'مراجعة تفاصيل الرحلة ↓',
     basePackagePrice: 'سعر الباقة الأساسية', selectPackageTitle: 'اختر باقة الرحلة ومدتها',
     edition: 'المدة المختارة', minutes: (minutes) => `${minutes} دقيقة`,
-    noSlotsToday: 'لا توجد مواعيد متاحة اليوم', slotsOpenToday: (count) => `${count} مواعيد متاحة`,
+    noSlotsToday: 'لا توجد مواعيد متاحة اليوم', slotsOpenToday: formatArOpenSlots,
     selected: 'تم الاختيار', select: 'اختيار',
   },
   es: {
@@ -183,12 +220,12 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     morning: 'Mañana', afternoon: 'Tarde', evening: 'Noche',
     upToFit: (minutes) => `Caben hasta ${minutes} min`,
     packagesAvailable: (date) => `Paquetes con tiempo de cabina disponible el ${date}`,
-    openSlotsCount: (count) => `${count} horarios libres`,
+    openSlotsCount: formatEsOpenSlots,
     jumpToTimes: 'Elegir hora ↓', jumpToCheckout: 'Continuar al pago ↓', customizeFlight: 'Paquetes y extras ↓',
     chooseTrainingDuration: 'Elegir duración del entrenamiento ↓', reviewFlightDetails: 'Revisar detalles del vuelo ↓',
     basePackagePrice: 'Precio del paquete base', selectPackageTitle: 'Elige tu paquete de vuelo y duración',
     edition: 'Duración seleccionada', minutes: (minutes) => `${minutes} min`,
-    noSlotsToday: 'Sin horarios disponibles hoy', slotsOpenToday: (count) => `${count} horarios libres`,
+    noSlotsToday: 'Sin horarios disponibles hoy', slotsOpenToday: formatEsOpenSlots,
     selected: 'Seleccionado', select: 'Elegir',
   },
   de: {
@@ -205,12 +242,12 @@ export const STOREFRONT_CALENDAR_COPY: LocalizedRecord<StorefrontCalendarCopy> =
     morning: 'Vormittag', afternoon: 'Nachmittag', evening: 'Abend',
     upToFit: (minutes) => `Passend bis ${minutes} Min.`,
     packagesAvailable: (date) => `Pakete mit verfügbarer Cockpit-Zeit am ${date}`,
-    openSlotsCount: (count) => `${count} Slots frei`,
+    openSlotsCount: formatDeOpenSlots,
     jumpToTimes: 'Zeit wählen ↓', jumpToCheckout: 'Weiter zur Kasse ↓', customizeFlight: 'Pakete & Extras ↓',
     chooseTrainingDuration: 'Trainingsdauer wählen ↓', reviewFlightDetails: 'Flugdetails prüfen ↓',
     basePackagePrice: 'Basis-Paketpreis', selectPackageTitle: 'Flugpaket und Dauer wählen',
     edition: 'Gewählte Dauer', minutes: (minutes) => `${minutes} Min.`,
-    noSlotsToday: 'Heute keine freien Slots', slotsOpenToday: (count) => `${count} Slots frei`,
+    noSlotsToday: 'Heute keine freien Slots', slotsOpenToday: formatDeOpenSlots,
     selected: 'Ausgewählt', select: 'Wählen',
   },
 };

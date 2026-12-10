@@ -50,7 +50,9 @@ export function PackageInclusionsDialog({
               {pkg.title}
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 font-mono tabular-nums mt-0.5">
-              <strong className="text-amber-400">{copy.duration(pkg.durationMinutes)}</strong> • {formatCurrency(pkg.priceIls)}
+              <strong className="text-amber-400"><bdi dir="ltr">{copy.duration(pkg.durationMinutes)}</bdi></strong>{' '}
+              <span aria-hidden="true">•</span>{' '}
+              <bdi dir="ltr">{formatCurrency(pkg.priceIls)}</bdi>
             </p>
           </div>
 
@@ -58,9 +60,9 @@ export function PackageInclusionsDialog({
             type="button"
             onClick={requestClose}
             aria-label={copy.closeDialogLabel}
-            className="p-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
+            className="h-10 w-10 inline-flex items-center justify-center shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors"
           >
-            <X className="w-5 h-5" />
+            <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -68,26 +70,26 @@ export function PackageInclusionsDialog({
         <div className="space-y-4 text-xs sm:text-sm">
           <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
             <h4 className="font-bold text-white flex items-center gap-2 text-sm">
-              <Plane className="w-4 h-4 text-sky-400" />
+              <Plane className="w-4 h-4 text-sky-400" aria-hidden="true" />
               <span>{copy.missionArch}</span>
             </h4>
             <ul className="space-y-2 text-slate-300">
               <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   <strong className="text-white">{copy.handsOnPic}</strong>{' '}
                   {copy.handsOnDesc(pkg.durationMinutes)}
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   <strong className="text-white">{copy.takeoffTitle}</strong>{' '}
                   {copy.takeoffDesc}
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   <strong className="text-white">{copy.worldTitle}</strong>{' '}
                   {pkg.category === 'training'
@@ -106,14 +108,14 @@ export function PackageInclusionsDialog({
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   <strong className="text-white">{copy.observersTitle}</strong>{' '}
                   {copy.observersDesc(pkg.guestSeats)}
                 </span>
               </li>
               <li className="flex items-start gap-2">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   <strong className="text-white">{copy.guidanceTitle}</strong>{' '}
                   {copy.guidanceDesc}
@@ -130,7 +132,7 @@ export function PackageInclusionsDialog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
               {pkg.features.map((feat, idx) => (
                 <div key={idx} className="flex items-start gap-2 p-2 rounded-lg bg-slate-950/40 border border-slate-800/80">
-                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 mt-1.5" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0 mt-1.5" aria-hidden="true" />
                   <span>{feat}</span>
                 </div>
               ))}

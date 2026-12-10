@@ -50,7 +50,7 @@ export function BirthdayField({ birthday, variant = 'wizard' }: BirthdayFieldPro
         aria-required="true"
         aria-invalid={errorText ? true : undefined}
         aria-describedby={[hintId, errorText ? errorId : undefined, statusId].filter(Boolean).join(' ')}
-        className={`${storefront ? STOREFRONT_FIELD_CONTROL : FIELD_CONTROL} text-start`}
+        className={`${storefront ? STOREFRONT_FIELD_CONTROL : FIELD_CONTROL} text-left rtl:text-right`}
       />
       <p id={hintId} className="text-xs leading-relaxed text-slate-400">
         {hint}

@@ -209,7 +209,7 @@ export class StorefrontView {
   }
 
   slot(startTime: string): Locator {
-    return this.page.getByRole('button', { name: new RegExp(`^${startTime} (Up to|Booked)`) });
+    return this.page.getByRole('button', { name: new RegExp(`\\b${startTime}\\b.*(Up to|Booked)`) });
   }
 
   departureSlotsLabel(isoDate: string): Locator {

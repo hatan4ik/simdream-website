@@ -106,7 +106,7 @@ export function checkoutButton(page: Page) {
 
 /** Waits until the storefront has auto-selected an open departure. */
 export async function expectDepartureSelected(page: Page): Promise<void> {
-  await expect(page.getByText('● In Stock — Cockpit Ready')).toBeVisible();
+  await expect(page.locator('[data-storefront-status="ready"]')).toBeVisible();
 }
 
 export async function fillPilotDetails(page: Page): Promise<void> {
