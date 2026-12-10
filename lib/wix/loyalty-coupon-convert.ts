@@ -55,7 +55,11 @@ export class WixLoyaltyTierMismatchError extends WixLoyaltyConversionError {
 const numericLike = z.union([z.number(), z.string()]);
 const rewardItemSchema = z.object({
   id: z.string().optional(), _id: z.string().optional(), active: z.boolean().optional(), type: z.string().optional(),
-  couponReward: z.object({ scope: z.object({ namespace: z.string().optional() }).loose().optional() }).loose().optional(),
+  couponReward: z.object({
+    scope: z.object({ namespace: z.string().optional() }).loose().optional(),
+    fixedAmount: z.object({ amount: numericLike.optional(), configsByTier: z.array(z.object({ amount: numericLike.optional(), costInPoints: numericLike.optional() }).loose()).optional() }).loose().optional(),
+    pointsCost: numericLike.optional(),
+  }).loose().optional(),
 }).loose();
 const listRewardsResponseSchema = z.object({ rewards: z.array(rewardItemSchema).default([]) }).loose();
 
@@ -81,15 +85,9 @@ let cachedRewards: { epoch: number; expiresAtMs: number; flight?: string; plan?:
 const conversionIdempotencyCache = new Map<string, { status: 'pending' | 'done'; expiresAtMs: number }>();
 
 /** Test seam: clears the in-memory Wix Loyalty Rewards ID cache and conversion idempotency map. */
-export function resetLoyaltyRewardCacheForTests(): void {
-  cachedRewards = null;
-  conversionIdempotencyCache.clear();
-}
-
+export function resetLoyaltyRewardCacheForTests(): void { cachedRewards = null; conversionIdempotencyCache.clear(); }
 /** Test seam: clears only the per-isolate coupon conversion idempotency map. */
-export function resetLoyaltyCouponIdempotencyForTests(): void {
-  conversionIdempotencyCache.clear();
-}
+export function resetLoyaltyCouponIdempotencyForTests(): void { conversionIdempotencyCache.clear(); }
 
 function pruneIdempotencyCache(nowMs: number): void {
   for (const [key, entry] of conversionIdempotencyCache) {
@@ -105,10 +103,7 @@ function pruneIdempotencyCache(nowMs: number): void {
 const onConversionError = (status: number, message: string) => new WixLoyaltyConversionError(message, status);
 
 async function callManagedLoyaltyCouponsApi(
-  method: 'GET' | 'POST',
-  url: string,
-  body: unknown | undefined,
-  readOnly: boolean
+  method: 'GET' | 'POST', url: string, body: unknown | undefined, readOnly: boolean
 ): Promise<{ response: Response; epoch: number }> {
   const response = await fetchManagedWixApi(url, { method, body, readOnly, onError: onConversionError });
   return { response, epoch: getManagedWixAppAuthEpoch() };
@@ -128,6 +123,14 @@ function resolveVoucherSpec(scope: LoyaltyVoucherScope, rankId: CrewRankId): Res
   const byRank = isPlan ? PLAN_VOUCHER_BY_RANK : FLIGHT_VOUCHER_BY_RANK;
   const tierSpec = byRank[rankId] ?? byRank.cadet;
   return { scope, amountIls: tierSpec.amountIls, pointsCost: tierSpec.pointsCost, minOrderIls: isPlan ? PLAN_VOUCHER_MIN_ORDER_ILS : PROMOCODE_MIN_ORDER_ILS, wixNamespace: isPlan ? 'pricingPlans' : 'bookings' };
+}
+
+function rewardMatchesTierSpec(reward: z.infer<typeof rewardItemSchema>, spec: ResolvedVoucherSpec): boolean {
+  const fixed = reward.couponReward?.fixedAmount;
+  if (fixed?.configsByTier?.length) {
+    return fixed.configsByTier.some((t) => Math.round(Number(t.amount)) === spec.amountIls && Math.round(Number(t.costInPoints)) === spec.pointsCost);
+  }
+  return Math.round(Number(fixed?.amount)) === spec.amountIls && (reward.couponReward?.pointsCost === undefined || Math.round(Number(reward.couponReward.pointsCost)) === spec.pointsCost);
 }
 
 async function resolveLoyaltyRewardId(spec: ResolvedVoucherSpec): Promise<string> {
@@ -151,15 +154,13 @@ async function resolveLoyaltyRewardId(spec: ResolvedVoucherSpec): Promise<string
     throw new WixLoyaltyConversionError('Wix Loyalty Rewards lookup returned a malformed payload.', 502);
   }
 
-  let flight: string | undefined;
-  let plan: string | undefined;
-  for (const reward of parsed.rewards) {
-    const id = (reward.id ?? reward._id ?? '').trim();
-    if (!id || reward.active !== true || reward.type !== 'COUPON_REWARD') continue;
-    const ns = reward.couponReward?.scope?.namespace;
-    if (!flight && ns === 'bookings') flight = id;
-    if (!plan && ns === 'pricingPlans') plan = id;
-  }
+  const pickFor = (ns: 'bookings' | 'pricingPlans'): string | undefined => {
+    const active = parsed.rewards.filter((r) => Boolean((r.id ?? r._id ?? '').trim()) && r.active === true && r.type === 'COUPON_REWARD' && r.couponReward?.scope?.namespace === ns);
+    const chosen = (ns === spec.wixNamespace ? active.find((r) => rewardMatchesTierSpec(r, spec)) : undefined) ?? active[0];
+    return chosen ? (chosen.id ?? chosen._id ?? '').trim() : undefined;
+  };
+  const flight = pickFor('bookings');
+  const plan = pickFor('pricingPlans');
   if (getManagedWixAppAuthEpoch() === epoch) {
     cachedRewards = { epoch, expiresAtMs: Date.now() + REWARD_CACHE_TTL_MS, flight, plan };
   }

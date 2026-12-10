@@ -343,7 +343,7 @@ html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squ
   background-color: rgb(var(--cockpit-chrome-rgb) / 0.94) !important;
 }
 
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) nav,
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) nav:not([data-dashboard-nav]),
 html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) nav.bg-slate-950\/85 {
   background-color: rgb(var(--cockpit-chrome-rgb) / 0.9) !important;
   border-bottom-color: var(--cockpit-border) !important;
@@ -487,6 +487,14 @@ html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-orange-500 {
   color: var(--color-orange-400) !important;
 }
 
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-emerald-400 {
+  color: #6ee7b7 !important;
+}
+
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-amber-400 {
+  color: #fcd34d !important;
+}
+
 html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-purple-400 {
   color: #d8b4fe !important;
 }
@@ -610,11 +618,20 @@ html[data-ui="brand"] .fixed.inset-0.bg-slate-950\/80 {
 }
 
 /* Navigation Bar & Header Glass */
-html[data-ui="brand"] nav,
+html[data-ui="brand"] nav:not([data-dashboard-nav]),
 html[data-ui="brand"] nav.bg-slate-950\/85 {
   background-color: rgba(255, 255, 255, 0.92) !important;
   border-bottom-color: #e2e8f0 !important;
   box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+}
+
+/* Soft Brand-tinted panels in Brand Daylight */
+html[data-ui="brand"] .bg-sky-500\/5 {
+  background-color: #f0f9ff !important;
+}
+
+html[data-ui="brand"] .border-sky-500\/25 {
+  border-color: #bae6fd !important;
 }
 
 /* Telemetry & METAR Bar */

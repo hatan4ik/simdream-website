@@ -97,7 +97,7 @@ export function WingmanInviteComposer({
 
   return (
     <div
-      className="rounded-lg border border-slate-800 bg-slate-900/60 p-3.5 space-y-3"
+      className="pt-3 border-t border-slate-800 space-y-3"
       data-wingman-invite-composer
     >
       <div className="space-y-0.5">
@@ -162,9 +162,9 @@ export function WingmanInviteComposer({
           target="_blank"
           rel="noopener noreferrer"
           data-ui-control="button"
-          data-button-variant="primary"
+          data-button-variant="outline"
           data-wingman-send-whatsapp
-          className={buttonClassName('primary', 'sm')}
+          className={buttonClassName('outline', 'sm')}
         >
           <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{copy.whatsappSendCta}</span>

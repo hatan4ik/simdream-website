@@ -24,8 +24,8 @@ export const CONVERTER_SHORT_LABELS: LocalizedRecord<ConverterShortLabels> = {
   he: {
     ptsUnit: 'נק׳',
     checkoutValueHint: '≈ ₪{ils} בהזמנה ישירה',
-    flightVoucherCta: 'שובר טיסה: {pts} → ₪{ils}',
-    planVoucherCta: 'שובר מסלול טיסה: {pts} → ₪{ils}',
+    flightVoucherCta: 'שובר טיסה: {pts} ← ₪{ils}',
+    planVoucherCta: 'שובר מסלול טיסה: {pts} ← ₪{ils}',
     friendGiftCardCta: 'כרטיס מתנה לחבר ב-₪200 ({pts})',
   },
   ru: {
@@ -45,8 +45,8 @@ export const CONVERTER_SHORT_LABELS: LocalizedRecord<ConverterShortLabels> = {
   ar: {
     ptsUnit: 'نقطة',
     checkoutValueHint: '≈ ₪{ils} عند الحجز',
-    flightVoucherCta: 'قسيمة رحلة: {pts} → ₪{ils}',
-    planVoucherCta: 'قسيمة مسار: {pts} → ₪{ils}',
+    flightVoucherCta: 'قسيمة رحلة: {pts} ← ₪{ils}',
+    planVoucherCta: 'قسيمة مسار: {pts} ← ₪{ils}',
     friendGiftCardCta: 'بطاقة هدية لصديق ₪200 ({pts})',
   },
   es: {

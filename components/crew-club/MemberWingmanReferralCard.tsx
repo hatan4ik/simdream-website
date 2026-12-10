@@ -163,7 +163,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
 
       {!status.unlocked || !status.referralCode ? (
         <div
-          className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 flex items-start gap-2.5 text-xs text-slate-300"
+          className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 flex items-start gap-2.5 text-xs text-slate-300"
           data-wingman-locked
         >
           <Lock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
@@ -176,7 +176,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-slate-300">{copy.linkLabel}</p>
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <div className="flex-1 min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-200 break-all">
+              <div className="flex-1 min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-200 overflow-x-auto whitespace-nowrap">
                 <bdi dir="ltr">{shareUrl}</bdi>
               </div>
               <Button
@@ -203,19 +203,19 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 space-y-0.5">
+            <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 space-y-0.5">
               <p className="text-xs text-slate-400">
                 <BidiText text={copy.friendGetsLabel} />
               </p>
-              <p className="text-base font-bold font-mono text-sky-400">
+              <p className="text-base font-bold font-mono text-sky-400 tabular-nums">
                 <bdi dir="ltr">₪{status.friendDiscountIls.toLocaleString('en-US')}</bdi>
               </p>
             </div>
-            <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 space-y-0.5">
+            <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 space-y-0.5">
               <p className="text-xs text-slate-400">
                 <BidiText text={copy.youGetLabel} />
               </p>
-              <p className="text-base font-bold font-mono text-emerald-400">
+              <p className="text-base font-bold font-mono text-emerald-400 tabular-nums">
                 <bdi dir="ltr">₪{status.referrerGiftCardIls.toLocaleString('en-US')}</bdi>
               </p>
             </div>

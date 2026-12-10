@@ -38,7 +38,7 @@ const convertGiftCardSchema = z.object({
 
 /**
  * Converts 2,200 of a verified member's Crew Club Flight Points into a never-expiring
- * ₪200 Wix Friend Gift Card (Bookings-only, max 1 per 30 days).
+ * ₪200 Wix Friend Gift Card (max 1 per 30 days).
  */
 export async function POST(request: Request) {
   const crossOrigin = rejectCrossOrigin(request);

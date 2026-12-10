@@ -25,6 +25,7 @@ interface MemberCopy {
   signOut: string;
   loading: string;
   noActive: string;
+  exploreTracks: string;
   active: string;
   redeem: string;
   signInFailed: string;
@@ -41,6 +42,7 @@ const COPY: Record<Language, MemberCopy> = {
     signOut: 'Sign out',
     loading: 'Loading your flight tracks…',
     noActive: 'No active flight tracks yet.',
+    exploreTracks: 'Explore Flight Tracks',
     active: 'Active',
     redeem: 'Book an included flight',
     signInFailed: 'We could not open member sign-in. Please try again.',
@@ -55,6 +57,7 @@ const COPY: Record<Language, MemberCopy> = {
     signOut: 'התנתקות',
     loading: 'טוענים את מסלולי הטיסה שלכם…',
     noActive: 'עדיין אין מסלולי טיסה פעילים.',
+    exploreTracks: 'למסלולי הטיסה',
     active: 'פעיל',
     redeem: 'תיאום טיסה הכלולה במסלול',
     signInFailed: 'לא ניתן היה לפתוח את התחברות החברים. נסו שוב.',
@@ -69,6 +72,7 @@ const COPY: Record<Language, MemberCopy> = {
     signOut: 'Выйти',
     loading: 'Загружаем ваши лётные программы…',
     noActive: 'Активных лётных программ пока нет.',
+    exploreTracks: 'Смотреть абонементы',
     active: 'Активна',
     redeem: 'Забронировать включённый полёт',
     signInFailed: 'Не удалось открыть вход в аккаунт. Попробуйте ещё раз.',
@@ -83,6 +87,7 @@ const COPY: Record<Language, MemberCopy> = {
     signOut: 'Se déconnecter',
     loading: 'Chargement de vos parcours de vol…',
     noActive: 'Aucun parcours de vol actif pour le moment.',
+    exploreTracks: 'Découvrir les parcours',
     active: 'Actif',
     redeem: 'Réserver un vol inclus',
     signInFailed: 'Impossible d’ouvrir la connexion membre. Veuillez réessayer.',
@@ -97,6 +102,7 @@ const COPY: Record<Language, MemberCopy> = {
     signOut: 'تسجيل الخروج',
     loading: 'جارٍ تحميل مسارات الطيران الخاصة بكم…',
     noActive: 'لا توجد مسارات طيران نشطة بعد.',
+    exploreTracks: 'استكشف مسارات الطيران',
     active: 'نشط',
     redeem: 'حجز رحلة مشمولة',
     signInFailed: 'تعذر فتح تسجيل دخول الأعضاء. يرجى المحاولة مرة أخرى.',
@@ -111,6 +117,7 @@ const COPY: Record<Language, MemberCopy> = {
     signOut: 'Cerrar sesión',
     loading: 'Cargando tus programas de vuelo…',
     noActive: 'Todavía no tienes programas de vuelo activos.',
+    exploreTracks: 'Ver programas de vuelo',
     active: 'Activo',
     redeem: 'Reservar un vuelo incluido',
     signInFailed: 'No pudimos abrir el inicio de sesión de miembros. Inténtalo de nuevo.',
@@ -125,6 +132,7 @@ const COPY: Record<Language, MemberCopy> = {
     signOut: 'Abmelden',
     loading: 'Ihre Flugprogramme werden geladen…',
     noActive: 'Noch keine aktiven Flugprogramme.',
+    exploreTracks: 'Flugpakete ansehen',
     active: 'Aktiv',
     redeem: 'Inklusivflug buchen',
     signInFailed: 'Die Mitgliederanmeldung konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.',
@@ -140,13 +148,15 @@ interface SubscriptionOrder {
 
 interface WixMemberSubscriptionPanelProps {
   language: Language;
+  /** Compact layout for `/dashboard` (omits duplicate Sign Out button, member name & signup blurb). */
+  compact?: boolean;
 }
 
 function isActiveOrder(status: string): boolean {
   return status === 'ACTIVE';
 }
 
-export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPanelProps) {
+export function WixMemberSubscriptionPanel({ language, compact = false }: WixMemberSubscriptionPanelProps) {
   const copy = COPY[language] ?? COPY.en;
   const localHref = useLocalizedInternalHref();
   const { user, isLoading: authLoading, logout, startWixMemberSignIn } = useAuth();
@@ -225,19 +235,65 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
 
   const memberName = user?.fullName || null;
 
+  if (compact && signedIn) {
+    return (
+      <section
+        id="flight-deck"
+        aria-labelledby="flight-deck-heading"
+        className="rounded-2xl border border-slate-800 bg-slate-900/80 px-5 py-4 scroll-mt-24 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="flight-deck-heading" className="text-base font-bold text-white flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-sky-400 shrink-0" aria-hidden="true" />
+            <span>{copy.title}</span>
+          </h2>
+          <Link href={localHref('/subscriptions')} className="text-xs font-semibold text-sky-400 hover:underline">
+            {copy.exploreTracks}
+          </Link>
+        </div>
+
+        {errorMessage && <p role="alert" className="text-xs text-red-300">{errorMessage}</p>}
+
+        {loading ? (
+          <p role="status" className="text-xs text-slate-400">{copy.loading}</p>
+        ) : orders.length ? (
+          <ul className="space-y-2">
+            {orders.map((order) => (
+              <li key={order.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-sm text-slate-200">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                <span className="min-w-0 flex-1 font-medium truncate">{order.name}</span>
+                <span className="text-xs font-semibold text-emerald-400">{copy.active}</span>
+                {order.bookingPackageId && (
+                  <Link
+                    href={localHref(`/book?package=${bookingSlugFor(order.bookingPackageId)}&subscription=wix`)}
+                    className="shrink-0 text-xs font-semibold text-sky-400 hover:underline"
+                  >
+                    {copy.redeem}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : errorMessage ? null : (
+          <p className="text-xs text-slate-400">{copy.noActive}</p>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section
       id="flight-deck"
+      aria-labelledby="flight-deck-heading"
       className="rounded-3xl border border-sky-500/25 bg-sky-500/5 p-5 sm:p-6 scroll-mt-24"
-      aria-live="polite"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-sky-300">
-            <ShieldCheck className="h-4 w-4" />
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>{copy.eyebrow}</span>
           </div>
-          <h2 className="text-xl font-semibold text-white">{copy.title}</h2>
+          <h2 id="flight-deck-heading" className="text-xl font-semibold text-white">{copy.title}</h2>
           <p className="max-w-2xl text-sm leading-relaxed text-slate-300">
             {signedIn ? copy.signedIn : copy.signedOut}
           </p>
@@ -256,15 +312,15 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
         )}
       </div>
 
-      {errorMessage && <p className="mt-4 text-sm text-red-300">{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="mt-4 text-sm text-red-300">{errorMessage}</p>}
 
       {loading ? (
-        <p className="mt-5 text-sm text-slate-400">{copy.loading}</p>
+        <p role="status" className="mt-5 text-sm text-slate-400">{copy.loading}</p>
       ) : signedIn ? (
         <div className="mt-5 space-y-2">
           {memberName && (
             <p className="flex items-center gap-2 text-sm text-slate-200">
-              <UserRound className="h-4 w-4 text-sky-400" />
+              <UserRound className="h-4 w-4 text-sky-400" aria-hidden="true" />
               <span>{memberName}</span>
             </p>
           )}
@@ -272,7 +328,7 @@ export function WixMemberSubscriptionPanel({ language }: WixMemberSubscriptionPa
             <ul className="space-y-2">
               {orders.map((order) => (
                 <li key={order.id} className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-sm text-slate-200">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{order.name}</span>
                   <span className="text-xs text-emerald-300">{copy.active}</span>
                   {order.bookingPackageId && (

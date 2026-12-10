@@ -3,7 +3,7 @@ import type { CrewClubMemberCopy } from './types';
 export const CREW_CLUB_MEMBER_COPY_DE: CrewClubMemberCopy = {
   dashboard: {
     title: 'SimDream Crew Club',
-    subtitle: '1 ₪ ausgegeben = 1 Flight Point auf reguläre Flüge & Flugpakete · 10 pts = ₪1 auf /book. Punkte verfallen nie.',
+    subtitle: '1 ₪ ausgegeben = 1 Flight Point auf reguläre Flüge & Flugpakete · 10 Pkt. = ₪1 beim Buchen. Punkte verfallen nie.',
     loading: 'Crew-Club-Status wird geladen…',
     rulesLink: 'Programmregeln',
     balanceLabel: 'Flight-Points-Guthaben',
@@ -21,11 +21,11 @@ export const CREW_CLUB_MEMBER_COPY_DE: CrewClubMemberCopy = {
     currencyActive: '2× Gutschrift aktiv bis {date}',
     currencyInactive: 'Innerhalb von 90 Tagen erneut fliegen für 2× Flight Points',
     convertTitle: 'Gestaffelte Flug- & Flugpaket-Voucher',
-    convertSubtitle: 'Wandeln Sie bestätigte Flight Points in einmalige, übertragbare Flugvoucher (600→₪50, 1,000→₪100, 1,800→₪200) oder Paketvoucher mit Bonuswert (1,500→₪200, 2,700→₪400, 5,200→₪800) um — nicht kombinierbar, ohne Verfall.',
+    convertSubtitle: 'Wandeln Sie bestätigte Flight Points in einmalige, übertragbare Flugvoucher (600→₪50, 1,000→₪100, 1,400→₪150, 1,800→₪200) oder Paketvoucher mit Bonuswert (1,500→₪200, 2,700→₪400, 4,200→₪650, 5,200→₪800) um — nicht kombinierbar, ohne Verfall.',
     convertTierCta: '₪{amount} Flugvoucher erstellen',
     convertPlanCta: '₪{amount} Paketvoucher erstellen',
     convertingLabel: 'Wird umgewandelt…',
-    convertMinOrderHint: 'Flugvoucher (600–1,800 pts → ₪50–₪200): Flüge ab ₪450 · Paketvoucher (1,500–5,200 pts → ₪200–₪800, bis zu +45% Bonuswert): Flugpakete ab ₪2,500 · max. 1/Bestellung, ohne Verfall.',
+    convertMinOrderHint: 'Flugvoucher (600–1,800 Pkt. → ₪50–₪200): Flüge ab ₪450 · Paketvoucher (1,500–5,200 Pkt. → ₪200–₪800, bis zu +54% Bonuswert): Flugpakete ab ₪2,500 · max. 1/Bestellung, ohne Verfall.',
     convertedCodeTitle: 'Ihr übertragbarer Flugvoucher-Code',
     copyCodeLabel: 'Code kopieren',
     copiedLabel: 'Kopiert',

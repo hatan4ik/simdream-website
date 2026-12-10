@@ -114,6 +114,16 @@ describe('Audit #1: MemberVoucherConverter Friend Gift Card API contract', () =>
     });
     expect(fallbackId?.result.id).toBe('legacy-gc-111');
     expect(fallbackId?.result.codeSuffix).toBe('9999');
+    expect(fallbackId?.result.codeObfuscated).toBeUndefined();
+
+    const masked = parseGiftCardConvertResult({
+      giftCardId: 'wix-gc-masked',
+      code: '************4444',
+      codeSuffix: '4444',
+      remainingBalanceIls: 300,
+    });
+    expect(masked?.result.codeObfuscated).toBe(true);
+    expect(masked?.result.codeSuffix).toBe('4444');
     expect(parseGiftCardConvertResult({ code: 'GC-9999' })).toBeNull();
   });
 });

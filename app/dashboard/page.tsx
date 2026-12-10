@@ -9,7 +9,7 @@ import {
   Plane,
   ShieldCheck,
 } from 'lucide-react';
-import { buttonClassName } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -19,6 +19,7 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import type { LocalizedRecord } from '@/lib/i18n/translations';
 import { ON_REQUEST_ROUTE_STATUS_COPY, getOnRequestRouteTitle } from '@/lib/data/on-request-route-index';
+import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
@@ -34,7 +35,9 @@ type DashboardErrorKey =
   | 'bookingDataUnavailable';
 
 /** Keys of `t.member.dashboard.status`. */
-type BookingStatusKey = 'cancelled' | 'paymentPending' | 'confirmed';
+type BookingStatusKey = 'cancelled' | 'refunded' | 'paymentPending' | 'completed' | 'confirmed';
+
+const INITIAL_VISIBLE_BOOKINGS = 5;
 
 /**
  * The exact English messages returned by `/api/my-bookings`, mapped to localized copy. An unknown or
@@ -80,14 +83,17 @@ function formatMissionDate(ymd: string, language: Language): string {
 }
 
 function bookingStatusKey(booking: Booking): BookingStatusKey {
+  if (booking.paymentStatus === 'refunded') return 'refunded';
   if (booking.status === 'cancelled') return 'cancelled';
   if (booking.status === 'pending') return 'paymentPending';
+  if (booking.status === 'completed') return 'completed';
   return 'confirmed';
 }
 
-function bookingStatusVariant(booking: Booking): 'sky' | 'amber' | 'slate' {
-  if (booking.status === 'cancelled') return 'slate';
+function bookingStatusVariant(booking: Booking): 'sky' | 'amber' | 'emerald' | 'slate' {
+  if (booking.paymentStatus === 'refunded' || booking.status === 'cancelled') return 'slate';
   if (booking.status === 'pending') return 'amber';
+  if (booking.status === 'completed') return 'emerald';
   return 'sky';
 }
 
@@ -96,10 +102,13 @@ export default function DashboardPage() {
   const { t, language, localizedPackages } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = t.member.dashboard;
+  const listCopy = getDashboardVouchersCopy(language);
   const routeCopy = ON_REQUEST_ROUTE_STATUS_COPY[language] || ON_REQUEST_ROUTE_STATUS_COPY.en;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<DashboardErrorKey | null>(null);
+  const [showAllUpcoming, setShowAllUpcoming] = useState(false);
+  const [showAllHistory, setShowAllHistory] = useState(false);
 
   const packageTitles = useMemo(
     () => new Map(localizedPackages.map((pkg) => [pkg.id, sanitizePackageTitle(pkg.title)])),
@@ -214,11 +223,11 @@ export default function DashboardPage() {
   const renderBooking = (booking: Booking) => (
     <article
       key={booking.id}
-      className="p-5 rounded-xl border border-slate-800 bg-slate-900/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sd-card-lift"
+      className="p-4 sm:p-5 rounded-xl border border-slate-800 bg-slate-900/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sd-card-lift"
     >
-      <div className="space-y-2 min-w-0">
+      <div className="space-y-1.5 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={bookingStatusVariant(booking)}>{copy.status[bookingStatusKey(booking)].toUpperCase()}</Badge>
+          <Badge variant={bookingStatusVariant(booking)}>{copy.status[bookingStatusKey(booking)]}</Badge>
           <span className="text-xs font-mono text-sky-400 font-bold" dir="ltr">{booking.bookingReference}</span>
         </div>
         <h3 className="text-base font-bold text-white">{packageTitles.get(booking.packageId) ?? booking.packageTitle}</h3>
@@ -231,9 +240,9 @@ export default function DashboardPage() {
             </p>
           ) : null;
         })()}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 font-mono">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 tabular-nums">
           <span>{formatMissionDate(booking.bookingDate, language)}</span>
-          <span dir="ltr">{booking.startTime}–{booking.endTime} IST</span>
+          <span className="font-mono" dir="ltr">{booking.startTime}–{booking.endTime} IST</span>
           <span>{copy.durationMinutes.replace('{minutes}', String(booking.durationMinutes))}</span>
         </div>
       </div>
@@ -241,90 +250,118 @@ export default function DashboardPage() {
   );
 
   const displayName = user.fullName || copy.defaultPilotName;
+  const visibleUpcoming = showAllUpcoming ? upcomingBookings : upcomingBookings.slice(0, INITIAL_VISIBLE_BOOKINGS);
+  const visibleHistory = showAllHistory ? historyBookings : historyBookings.slice(0, INITIAL_VISIBLE_BOOKINGS);
 
   return (
-    <div className="space-y-8">
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sd-panel-lift">
-        <div className="space-y-1">
+    <div className="space-y-6">
+      <header className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sd-panel-lift">
+        <div className="space-y-2 min-w-0">
           <span className="text-xs font-medium text-sky-400">{copy.secureBadge}</span>
           <h1 className="text-2xl font-semibold text-white">{t.nav.logbook}</h1>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-400 leading-relaxed">
             <bdi className="font-medium text-slate-200">{displayName}</bdi>
             {' · '}
-            <span dir="ltr">{user.email}</span>
-            {' · '}
-            {copy.verifiedEmailScope}
+            <bdi dir="ltr">{user.email}</bdi>
           </p>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-950/60 px-3 py-1 text-xs text-slate-300">
+              <span className="font-mono font-bold text-sky-400 tabular-nums">{upcomingBookings.length}</span>
+              <span>{copy.stats.upcomingLabel}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-950/60 px-3 py-1 text-xs text-slate-300">
+              <span className="font-mono font-bold text-white tabular-nums">{bookings.length}</span>
+              <span>{copy.stats.recordsLabel}</span>
+            </span>
+          </div>
         </div>
         <Link
           href={localHref('/book')}
           data-ui-control="button"
           data-button-variant="primary"
-          className={buttonClassName('primary', 'sm', 'whitespace-nowrap')}
+          className={buttonClassName('primary', 'sm', 'whitespace-nowrap shrink-0 self-start sm:self-center')}
         >
-          <Plane className="w-4 h-4 -rotate-45" />
+          <Plane className="w-4 h-4 -rotate-45" aria-hidden="true" />
           <span>{copy.bookNextMission}</span>
         </Link>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Card className="p-4 space-y-1 sd-card-lift">
-          <span className="text-xs font-medium text-slate-400">{copy.stats.upcomingLabel}</span>
-          <p className="text-2xl font-bold text-sky-400 font-mono tabular-nums">{upcomingBookings.length}</p>
-          <p className="text-xs leading-relaxed text-slate-400">{copy.stats.upcomingHint}</p>
-        </Card>
-        <Card className="p-4 space-y-1 sd-card-lift">
-          <span className="text-xs font-medium text-slate-400">{copy.stats.recordsLabel}</span>
-          <p className="text-2xl font-bold text-white font-mono tabular-nums">{bookings.length}</p>
-          <p className="text-xs leading-relaxed text-slate-400">{copy.stats.recordsHint}</p>
-        </Card>
-      </div>
-
-      <WixMemberSubscriptionPanel language={language} />
-
-      <MemberCrewClubPanel />
-
-      {loadError && (
-        <div role="alert" className="p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-sm">{copy.errors[loadError]}</div>
-      )}
-
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2"><Calendar className="w-5 h-5 text-sky-400" /> {copy.upcomingHeading}</h2>
-          <span className="text-xs font-mono text-slate-400">{copy.scheduledCount.replace('{count}', String(upcomingBookings.length))}</span>
+      <section aria-labelledby="upcoming-missions-heading" className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="upcoming-missions-heading" className="text-lg font-bold text-white flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-sky-400 shrink-0" aria-hidden="true" />
+            <span>{copy.upcomingHeading}</span>
+          </h2>
+          <span className="text-xs text-slate-400 tabular-nums">{copy.scheduledCount.replace('{count}', String(upcomingBookings.length))}</span>
         </div>
+        {loadError && (
+          <div role="alert" className="p-4 rounded-xl bg-red-950/40 border border-red-500/30 text-red-300 text-sm">{copy.errors[loadError]}</div>
+        )}
         {loading ? (
-          <Card className="p-8 text-center text-sm text-slate-400">{copy.loadingReservations}</Card>
+          <Card className="p-6 text-center text-sm text-slate-400">{copy.loadingReservations}</Card>
         ) : upcomingBookings.length === 0 ? (
-          <Card className="p-8 text-center space-y-3">
+          <Card className="p-6 text-center space-y-3">
             <p className="text-slate-400 text-sm">{copy.noUpcoming}</p>
             <Link
               href={localHref('/book')}
               data-ui-control="button"
-              data-button-variant="primary"
-              className={buttonClassName('primary', 'sm')}
+              data-button-variant="outline"
+              className={buttonClassName('outline', 'sm')}
             >
               {copy.bookCockpitSlot}
             </Link>
           </Card>
-        ) : <div className="space-y-3">{upcomingBookings.map(renderBooking)}</div>}
+        ) : (
+          <div className="space-y-3">
+            {visibleUpcoming.map(renderBooking)}
+            {upcomingBookings.length > INITIAL_VISIBLE_BOOKINGS && (
+              <div className="pt-1">
+                <Button type="button" variant="outline" size="sm" onClick={() => setShowAllUpcoming((prev) => !prev)}>
+                  {showAllUpcoming
+                    ? listCopy.showFewerLabel
+                    : listCopy.showAllLabel.replace('{count}', String(upcomingBookings.length))}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2"><Clock className="w-5 h-5 text-emerald-400" /> {copy.historyHeading}</h2>
-          <Badge variant="emerald"><ShieldCheck className="w-3.5 h-3.5" /> {copy.verifiedHistoryBadge}</Badge>
+      <WixMemberSubscriptionPanel language={language} compact />
+
+      <MemberCrewClubPanel />
+
+      <section aria-labelledby="flight-history-heading" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="flight-history-heading" className="text-lg font-bold text-white flex items-center gap-2">
+            <Clock className="w-5 h-5 text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>{copy.historyHeading}</span>
+          </h2>
+          <Badge variant="emerald"><ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> {copy.verifiedHistoryBadge}</Badge>
         </div>
         <p className="text-xs text-slate-400">{copy.receiptNotice}</p>
         {loading ? (
-          <Card className="p-8 text-center text-sm text-slate-400">{copy.loadingHistory}</Card>
+          <Card className="p-6 text-center text-sm text-slate-400">{copy.loadingHistory}</Card>
         ) : historyBookings.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-slate-400">{copy.noHistory}</Card>
-        ) : <div className="space-y-3">{historyBookings.map(renderBooking)}</div>}
+          <Card className="p-6 text-center text-sm text-slate-400">{copy.noHistory}</Card>
+        ) : (
+          <div className="space-y-3">
+            {visibleHistory.map(renderBooking)}
+            {historyBookings.length > INITIAL_VISIBLE_BOOKINGS && (
+              <div className="pt-1">
+                <Button type="button" variant="outline" size="sm" onClick={() => setShowAllHistory((prev) => !prev)}>
+                  {showAllHistory
+                    ? listCopy.showFewerLabel
+                    : listCopy.showAllLabel.replace('{count}', String(historyBookings.length))}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       <Card className="p-4 text-xs text-slate-400 flex gap-3">
-        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
         <p>{copy.guestBookingsNotice}</p>
       </Card>
     </div>

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Copy, Gift, Mail, MessageCircle, Ticket } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUpRight, Check, Copy, Gift, Mail, MessageCircle, Ticket } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
@@ -29,6 +30,8 @@ export interface MemberGiftCardItem {
   disabled?: boolean;
   recipientEmail?: string | null;
   recipientName?: string | null;
+  senderEmail?: string | null;
+  senderName?: string | null;
   createdAt?: string;
 }
 
@@ -36,6 +39,7 @@ interface MemberVouchersTrackerProps {
   language: Language;
   vouchers: readonly MemberVoucherItem[];
   giftCards: readonly MemberGiftCardItem[];
+  memberEmail?: string | null;
 }
 
 function voucherStatusBadge(
@@ -57,11 +61,17 @@ function giftCardStatusBadge(
   return { variant: 'emerald', label: copy.statusActive };
 }
 
-export function MemberVouchersTracker({ language, vouchers, giftCards }: MemberVouchersTrackerProps) {
+export function MemberVouchersTracker({
+  language,
+  vouchers,
+  giftCards,
+  memberEmail,
+}: MemberVouchersTrackerProps) {
   const copy = getDashboardVouchersCopy(language);
   const localHref = useLocalizedInternalHref();
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://simdream.co.il';
+  const normalizedMemberEmail = memberEmail?.trim().toLowerCase() ?? '';
 
   const handleCopy = async (code: string) => {
     if (!code || typeof navigator === 'undefined' || !navigator.clipboard) return;
@@ -103,6 +113,9 @@ export function MemberVouchersTracker({ language, vouchers, giftCards }: MemberV
                 const statusMeta = voucherStatusBadge(voucher.status, copy);
                 const dateLabel = formatCrewDate(voucher.createdAt, language);
                 const scopeLabel = voucher.scope === 'plan' ? copy.planVoucherLabel : copy.flightVoucherLabel;
+                const redeemHref = localHref(
+                  voucher.scope === 'plan' ? '/subscriptions' : `/book?voucher=${encodeURIComponent(voucher.code)}`
+                );
                 const shareText = voucher.status === 'ACTIVE' ? buildShareText(voucher) : '';
                 const waHref = shareText ? `https://wa.me/?text=${encodeURIComponent(shareText)}` : '';
                 const mailHref = shareText
@@ -118,7 +131,7 @@ export function MemberVouchersTracker({ language, vouchers, giftCards }: MemberV
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-mono font-bold text-white"><bdi dir="ltr">{voucher.code}</bdi></span>
-                        <span className="text-xs font-mono font-semibold text-sky-400">
+                        <span className="text-xs font-mono font-semibold text-sky-400 tabular-nums">
                           <bdi dir="ltr">₪{voucher.amountIls.toLocaleString('en-US')}</bdi>
                         </span>
                         <Badge variant="sky">{scopeLabel}</Badge>
@@ -126,23 +139,32 @@ export function MemberVouchersTracker({ language, vouchers, giftCards }: MemberV
                       </div>
                       {dateLabel && (
                         <time dateTime={voucher.createdAt} className="block text-xs text-slate-400">
-                          <bdi dir="ltr">{dateLabel}</bdi>
+                          <bdi>{dateLabel}</bdi>
                         </time>
                       )}
                     </div>
                     {voucher.status === 'ACTIVE' && (
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <Link
+                          href={redeemHref}
+                          data-ui-control="button"
+                          data-button-variant="outline"
+                          className={buttonClassName('outline', 'sm')}
+                        >
+                          <span>{copy.redeemVoucherCta}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                        </Link>
                         <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopy(voucher.code)}>
                           {copiedCode === voucher.code
                             ? <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
                             : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
                           <span>{copiedCode === voucher.code ? copy.copiedCta : copy.copyCodeCta}</span>
                         </Button>
-                        <a href={waHref} target="_blank" rel="noopener noreferrer" data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'sm')}>
+                        <a href={waHref} target="_blank" rel="noopener noreferrer" data-ui-control="button" data-button-variant="ghost" className={buttonClassName('ghost', 'sm')}>
                           <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{copy.shareWhatsappCta}</span>
                         </a>
-                        <a href={mailHref} data-ui-control="button" data-button-variant="outline" className={buttonClassName('outline', 'sm')}>
+                        <a href={mailHref} data-ui-control="button" data-button-variant="ghost" className={buttonClassName('ghost', 'sm')}>
                           <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{copy.shareEmailCta}</span>
                         </a>
@@ -167,7 +189,15 @@ export function MemberVouchersTracker({ language, vouchers, giftCards }: MemberV
                   const balanceText = copy.balanceRemainingLabel
                     .replace('{balance}', `₪${gc.balanceIls.toLocaleString('en-US')}`)
                     .replace('{initial}', `₪${gc.initialValueIls.toLocaleString('en-US')}`);
-                  const recipient = [gc.recipientName?.trim(), gc.recipientEmail?.trim()].filter(Boolean).join(' · ');
+                  const recipientEmail = gc.recipientEmail?.trim() ?? '';
+                  const recipientName = gc.recipientName?.trim() ?? '';
+                  const isForSelf = Boolean(
+                    normalizedMemberEmail && recipientEmail && recipientEmail.toLowerCase() === normalizedMemberEmail
+                  );
+                  const senderLabel =
+                    gc.senderEmail?.trim().toLowerCase() !== normalizedMemberEmail
+                      ? (gc.senderName?.trim() || gc.senderEmail?.trim() || '')
+                      : '';
                   const [sentBefore, sentAfter = ''] = copy.sentToLabel.split('{recipient}');
 
                   return (
@@ -181,18 +211,30 @@ export function MemberVouchersTracker({ language, vouchers, giftCards }: MemberV
                           <span className="text-sm font-mono font-bold text-white"><bdi dir="ltr">****-{gc.codeSuffix}</bdi></span>
                           <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
                           {dateLabel && (
-                            <time dateTime={gc.createdAt} className="text-xs text-slate-400"><bdi dir="ltr">{dateLabel}</bdi></time>
+                            <time dateTime={gc.createdAt} className="text-xs text-slate-400"><bdi>{dateLabel}</bdi></time>
                           )}
                         </div>
-                        {recipient && (
+                        {isForSelf ? (
+                          <p className="text-xs text-slate-400 break-words">
+                            <BidiText
+                              text={
+                                senderLabel
+                                  ? copy.fromSenderLabel.replace('{sender}', senderLabel)
+                                  : copy.receivedForYouLabel
+                              }
+                            />
+                          </p>
+                        ) : (recipientName || recipientEmail) ? (
                           <p className="text-xs text-slate-400 break-words">
                             <BidiText text={sentBefore} />
-                            <bdi dir="ltr" className="text-slate-300">{recipient}</bdi>
+                            {recipientName && <bdi className="text-slate-300">{recipientName}</bdi>}
+                            {recipientName && recipientEmail ? ' · ' : null}
+                            {recipientEmail && <bdi dir="ltr" className="text-slate-300">{recipientEmail}</bdi>}
                             <BidiText text={sentAfter} />
                           </p>
-                        )}
+                        ) : null}
                       </div>
-                      <span className="text-xs font-mono font-semibold text-sky-400 whitespace-nowrap shrink-0">
+                      <span className="text-xs font-semibold text-sky-400 tabular-nums whitespace-nowrap shrink-0">
                         <BidiText text={balanceText} />
                       </span>
                     </li>
