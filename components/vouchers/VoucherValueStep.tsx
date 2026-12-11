@@ -10,7 +10,7 @@ import {
   type VoucherTierOption,
 } from '@/components/vouchers/use-voucher-checkout';
 
-export interface VoucherValueStepProps {
+interface VoucherValueStepProps {
   isCardMode: boolean;
   giftMode: GiftFormatMode;
   selectedGiftCardAmount: number;

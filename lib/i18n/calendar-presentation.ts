@@ -25,7 +25,7 @@ const WEEK_STARTS_ON: LocalizedRecord<number> = {
 };
 
 /** Shared accessible labels for any booking calendar control. */
-export interface CalendarNavigationLabels {
+interface CalendarNavigationLabels {
   previousWeek: string;
   nextWeek: string;
   today: string;
@@ -78,7 +78,7 @@ const CALENDAR_NAVIGATION_LABELS: LocalizedRecord<CalendarNavigationLabels> = {
   },
 };
 
-export interface CalendarDay {
+interface CalendarDay {
   dateStr: string;
   dayNumber: number;
   dayLabel: string;
@@ -86,7 +86,7 @@ export interface CalendarDay {
   monthShortLabel: string;
 }
 
-export interface CalendarMonthCell extends CalendarDay {
+interface CalendarMonthCell extends CalendarDay {
   isCurrentMonth: boolean;
   isPast: boolean;
   isBeyondHorizon: boolean;
@@ -120,7 +120,7 @@ function formatter(language: Language, options: Intl.DateTimeFormatOptions): Int
   return cached;
 }
 
-export function calendarWeekStart(language: Language): number {
+function calendarWeekStart(language: Language): number {
   return WEEK_STARTS_ON[language] ?? WEEK_STARTS_ON.en;
 }
 

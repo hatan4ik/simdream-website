@@ -28,7 +28,7 @@ import { israelToday } from '@/lib/scheduler/israel-clock';
  * - `wix-pricing`: an active Wix Bookings Pricing provider verifies a server-signed claim at checkout.
  * - `subscription`: redemption of a prepaid flight-track session through Wix; no discount, nothing stored.
  */
-export type BirthdayPathMode = 'local' | 'wix' | 'wix-pricing' | 'subscription';
+type BirthdayPathMode = 'local' | 'wix' | 'wix-pricing' | 'subscription';
 
 export function resolveBirthdayPathMode(inputs: {
   wixAuthoritative: boolean;
@@ -81,9 +81,9 @@ export function birthdayDateBounds(
   };
 }
 
-export type BirthdayFieldErrorKey = 'required' | BirthdayDateError;
+type BirthdayFieldErrorKey = 'required' | BirthdayDateError;
 
-export interface BirthdayFieldState {
+interface BirthdayFieldState {
   mode: BirthdayPathMode;
   status: 'empty' | 'invalid' | 'valid';
   error?: BirthdayFieldErrorKey;

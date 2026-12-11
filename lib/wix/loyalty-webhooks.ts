@@ -8,7 +8,7 @@ import type { WixLoyaltyWebhookConfig } from './loyalty-config';
 
 const CLOCK_SKEW_SECONDS = 30;
 
-export type WixOrderWebhookEventType = 'order_paid' | 'order_canceled' | 'order_refunded' | 'unknown';
+type WixOrderWebhookEventType = 'order_paid' | 'order_canceled' | 'order_refunded' | 'unknown';
 
 export interface WixOrderWebhookLineItem {
   serviceId?: string;

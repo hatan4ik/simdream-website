@@ -5,8 +5,7 @@ import type { Adventure, WorldRoute } from '@/lib/data/experience-routes';
 import { buildWixMissionNotes, presentManifestWithDraft, resolveWixBookingTarget, type WixBirthdayClaimPilot } from '@/lib/booking/client';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import type { translations } from '@/lib/i18n/translations';
-import type { PilotDetails } from './use-pilot-details';
-import { useBookingManifest } from './use-booking-manifest';
+import { useBookingManifest, type PilotDetails } from './use-booking-form-state';
 import { useBookingVoucher } from './use-booking-voucher';
 import { useWixCheckoutDraft } from './use-wix-checkout-draft';
 

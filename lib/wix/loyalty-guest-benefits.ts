@@ -12,9 +12,9 @@ const WIX_CONTACTS_QUERY_URL = 'https://www.wixapis.com/contacts/v4/contacts/que
 const WIX_LOYALTY_ACCOUNTS_QUERY_URL = 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query';
 const CONTACTS_QUERY_LIMIT = 1;
 
-export type GuestBenefitKind = 'points' | 'vouchers' | 'rank_perks';
+type GuestBenefitKind = 'points' | 'vouchers' | 'rank_perks';
 
-export interface GuestBenefitsCheckResult {
+interface GuestBenefitsCheckResult {
   hasBenefits: boolean;
   benefitKinds: GuestBenefitKind[];
 }

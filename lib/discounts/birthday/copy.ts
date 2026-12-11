@@ -9,7 +9,7 @@ import type { BirthdayDateError, BirthdayReason } from './evaluate';
  * Strings are resolved with `copy[language] || copy.en`, never by text direction.
  */
 
-export interface BirthdayCheckoutCopy {
+interface BirthdayCheckoutCopy {
   /** Link label that points to /offers#birthday. */
   linkLabel: string;
   /** Congratulations banner shown at checkout while the discount applies. */
@@ -156,7 +156,7 @@ export const BIRTHDAY_CHECKOUT_COPY: Record<SupportedLanguage, BirthdayCheckoutC
 };
 
 /** Fills `{name}` placeholders; the birthday copy only ever needs the constants below. */
-export function fillBirthdayTemplate(
+function fillBirthdayTemplate(
   template: string,
   values: Record<string, string | number> = {}
 ): string {

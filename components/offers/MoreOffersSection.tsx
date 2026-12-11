@@ -7,7 +7,8 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { buttonClassName } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatIls } from '@/lib/offers/format';
-import { fillOffersTemplate, type OffersCopy } from '@/lib/offers/offers-copy';
+import type { OffersCopy } from '@/lib/offers/offers-copy';
+import { fillTemplate } from '@/lib/utils';
 import type { DaytimePromotion } from '@/lib/offers/offers-data';
 
 interface OfferCardProps {
@@ -42,7 +43,7 @@ function OfferCard({ icon: Icon, title, badge, body, href, cta, id }: OfferCardP
   );
 }
 
-export interface MoreOffersSectionProps {
+interface MoreOffersSectionProps {
   copy: OffersCopy;
   daytimePromo: DaytimePromotion;
   giftCardRange: { minIls: number; maxIls: number };
@@ -78,7 +79,7 @@ export function MoreOffersSection({
           icon={Clock}
           title={localizedPromo?.title ?? ''}
           badge={localizedPromo?.badge}
-          body={fillOffersTemplate(copy.daytimeBody, { minutes: daytimePromo.durationMinutes, price: formatIls(daytimePromo.priceIls) })}
+          body={fillTemplate(copy.daytimeBody, { minutes: daytimePromo.durationMinutes, price: formatIls(daytimePromo.priceIls) })}
           href={localHref(`/book?package=${daytimePromo.slug}`)}
           cta={copy.daytimeCta}
         />
@@ -86,7 +87,7 @@ export function MoreOffersSection({
           id="tracks"
           icon={Layers}
           title={copy.tracksTitle}
-          body={fillOffersTemplate(copy.tracksBody, { percent: consumerTrackSavingPercent })}
+          body={fillTemplate(copy.tracksBody, { percent: consumerTrackSavingPercent })}
           href={localHref('/subscriptions')}
           cta={copy.tracksCta}
         />
@@ -94,7 +95,7 @@ export function MoreOffersSection({
           id="pro-tracks"
           icon={GraduationCap}
           title={copy.proTracksTitle}
-          body={fillOffersTemplate(copy.proTracksBody, { min: proTrackSavingMinPercent, max: proTrackSavingMaxPercent })}
+          body={fillTemplate(copy.proTracksBody, { min: proTrackSavingMinPercent, max: proTrackSavingMaxPercent })}
           href={localHref('/pro#pro-tracks')}
           cta={copy.proTracksCta}
         />
@@ -102,7 +103,7 @@ export function MoreOffersSection({
           id="vouchers"
           icon={Gift}
           title={copy.vouchersTitle}
-          body={fillOffersTemplate(copy.vouchersBody, { min: formatIls(giftCardRange.minIls), max: formatIls(giftCardRange.maxIls) })}
+          body={fillTemplate(copy.vouchersBody, { min: formatIls(giftCardRange.minIls), max: formatIls(giftCardRange.maxIls) })}
           href={localHref('/gifts')}
           cta={copy.vouchersCta}
         />

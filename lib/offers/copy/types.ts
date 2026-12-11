@@ -1,4 +1,4 @@
-export interface OffersStep {
+interface OffersStep {
   title: string;
   body: string;
 }

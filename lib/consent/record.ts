@@ -7,7 +7,7 @@ import {
   type OptionalConsentCategory,
 } from './types';
 
-export interface ConsentRules {
+interface ConsentRules {
   version?: number;
   renewalMonths?: number;
 }
@@ -102,7 +102,7 @@ export function optionalCategoriesInUse(
  * `choice` when at least one optional category is in use (the banner offers Accept all / Reject
  * non-essential / Customize); `notice` when none is (a single "Got it", no toggles).
  */
-export type ConsentMode = 'notice' | 'choice';
+type ConsentMode = 'notice' | 'choice';
 
 export function consentMode(inUse: readonly ConsentCategory[] = CONSENT_CATEGORIES_IN_USE): ConsentMode {
   return optionalCategoriesInUse(inUse).length > 0 ? 'choice' : 'notice';

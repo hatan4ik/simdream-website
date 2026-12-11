@@ -17,10 +17,10 @@ export const REFUND_FIELD_LIMITS = {
 } as const;
 
 /** Booking references (SD-737-...), voucher codes (SD-VOUCH-...) and Wix order numbers. */
-export const ORDER_REFERENCE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _\-./#]*$/;
-export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-export const PHONE_PATTERN = /^[0-9+()\-.\s]+$/;
-export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+const ORDER_REFERENCE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _\-./#]*$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONE_PATTERN = /^[0-9+()\-.\s]+$/;
+const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Which reasons make sense for which product, in display order. */
 export const REFUND_REASONS_BY_KIND: Readonly<Record<RefundProductKind, readonly RefundReason[]>> = {

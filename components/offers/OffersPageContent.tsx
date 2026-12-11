@@ -16,7 +16,7 @@ import { OffersHero } from './OffersHero';
 import { SaluteHeroesSection } from './SaluteHeroesSection';
 import { useBirthdayCapability } from './use-birthday-capability';
 
-export interface OffersPageContentProps {
+interface OffersPageContentProps {
   initialLanguage?: Language;
   initialCopy?: OffersCopy;
   birthdayExample: BirthdayExample;

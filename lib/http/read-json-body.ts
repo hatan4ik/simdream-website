@@ -10,7 +10,7 @@ import { NextResponse } from 'next/server';
  * The cap is in bytes and is enforced on what actually arrives, not only on the declared
  * Content-Length: a chunked upload carries no length, and a client can understate it.
  */
-export interface ReadJsonBodyOptions {
+interface ReadJsonBodyOptions {
   /** Largest accepted body, in bytes. */
   maxBytes: number;
   /** Answer 415 unless the Content-Type names application/json. */
@@ -18,7 +18,7 @@ export interface ReadJsonBodyOptions {
 }
 
 export type ReadJsonBodyResult = { ok: true; body: unknown } | { ok: false; response: NextResponse };
-export type ReadTextBodyResult = { ok: true; text: string } | { ok: false; response: NextResponse };
+type ReadTextBodyResult = { ok: true; text: string } | { ok: false; response: NextResponse };
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 

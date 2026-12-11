@@ -1,5 +1,5 @@
 import type { Language } from '@/lib/i18n/translations';
-import { fillCopy } from './copy/fill-copy';
+import { fillTemplate } from '@/lib/utils';
 import type { RefundCopy } from './copy/refund-copy-types';
 import { formatInstantInIsrael, formatSessionDate } from './refund-format';
 import { REFUND_POLICY } from './refund-policy';
@@ -12,7 +12,7 @@ import type { RefundEvaluation, RefundOutcome } from './refund-types';
  */
 export type PanelTone = 'positive' | 'info' | 'caution' | 'neutral';
 
-export interface PanelView {
+interface PanelView {
   outcome: RefundOutcome;
   tone: PanelTone;
   headline: string;
@@ -55,7 +55,7 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
   };
 
   const text = copy.panel.outcomes[evaluation.outcome];
-  let body = fillCopy(text.body, values);
+  let body = fillTemplate(text.body, values);
   if (evaluation.outcome === 'manual_review') {
     const { flags } = evaluation.staff;
     const manual = copy.panel.manual;
@@ -69,15 +69,15 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
   const { facts: factCopy } = copy.panel;
   if (facts.sessionDate) {
     details.push(
-      fillCopy(factCopy.session, { date: formatSessionDate(language, facts.sessionDate), time: facts.sessionTime ?? '' })
+      fillTemplate(factCopy.session, { date: formatSessionDate(language, facts.sessionDate), time: facts.sessionTime ?? '' })
     );
   }
   if (facts.daysSinceOrder !== null && facts.daysSinceOrder >= 0) {
-    details.push(fillCopy(factCopy.orderAge, { days: facts.daysSinceOrder }));
+    details.push(fillTemplate(factCopy.orderAge, { days: facts.daysSinceOrder }));
   }
-  if (until) details.push(fillCopy(factCopy.freeUntil, { until }));
+  if (until) details.push(fillTemplate(factCopy.freeUntil, { until }));
   if (evaluation.outcome === 'full_refund_possible' && facts.fullRefundDeadline) {
-    details.push(fillCopy(factCopy.fullRefundUntil, { deadline: formatSessionDate(language, facts.fullRefundDeadline) }));
+    details.push(fillTemplate(factCopy.fullRefundUntil, { deadline: formatSessionDate(language, facts.fullRefundDeadline) }));
   }
 
   const nudged =
@@ -87,14 +87,14 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
   return {
     outcome: evaluation.outcome,
     tone: TONES[evaluation.outcome],
-    headline: fillCopy(text.headline, values),
+    headline: fillTemplate(text.headline, values),
     body,
     blockers: evaluation.refundBlockers
       .filter((blocker) => blocker === 'order_older_than_14_days' || blocker === 'less_than_2_business_days')
-      .map((blocker) => fillCopy(copy.panel.blockers[blocker], values)),
+      .map((blocker) => fillTemplate(copy.panel.blockers[blocker], values)),
     details,
-    clauses: evaluation.clauses.length ? fillCopy(factCopy.clauses, { clauses: evaluation.clauses.join(', ') }) : null,
-    nudge: nudged ? { title: copy.panel.nudge.title, body: fillCopy(copy.panel.nudge.body, values) } : null,
+    clauses: evaluation.clauses.length ? fillTemplate(factCopy.clauses, { clauses: evaluation.clauses.join(', ') }) : null,
+    nudge: nudged ? { title: copy.panel.nudge.title, body: fillTemplate(copy.panel.nudge.body, values) } : null,
     timeAssumed: facts.sessionTimeAssumed,
   };
 }

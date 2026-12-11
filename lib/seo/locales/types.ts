@@ -26,7 +26,7 @@ export type SeoPageKey =
   | 'rules'
   | 'privacy';
 
-export interface LocalizedPageSeoEntry {
+interface LocalizedPageSeoEntry {
   title: string;
   description: string;
   keywords: string[];

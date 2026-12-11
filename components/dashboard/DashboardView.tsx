@@ -98,7 +98,7 @@ function bookingStatusVariant(booking: Booking): 'sky' | 'amber' | 'emerald' | '
   return 'sky';
 }
 
-export interface DashboardViewProps {
+interface DashboardViewProps {
   initialLanguage?: Language;
   initialVouchersCopy?: DashboardVouchersCopy;
 }

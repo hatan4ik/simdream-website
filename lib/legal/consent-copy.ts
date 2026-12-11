@@ -53,7 +53,7 @@ export interface ConsentCopy {
   recordNote: string;
 }
 
-export type ConsentLinkKey = 'rules' | 'refunds' | 'privacy';
+type ConsentLinkKey = 'rules' | 'refunds' | 'privacy';
 
 /** Where each token of the rules checkbox label points. */
 export const CONSENT_LINKS: Record<ConsentLinkKey, string> = {
@@ -65,7 +65,7 @@ export const CONSENT_LINKS: Record<ConsentLinkKey, string> = {
 /** Where the media release clause lives, for the "open on the rules page" link. */
 export const MEDIA_RELEASE_PATH = LEGAL_PATHS.mediaRelease;
 
-export type ConsentLabelPart = { type: 'text'; text: string } | { type: 'link'; key: ConsentLinkKey; text: string };
+type ConsentLabelPart = { type: 'text'; text: string } | { type: 'link'; key: ConsentLinkKey; text: string };
 
 /**
  * Splits a rules checkbox label into text and link parts, so the checkout can render real links

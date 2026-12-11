@@ -9,16 +9,16 @@ export type PointsGuideTriggerId =
   | 'flight_track'
   | 'birthday_wingman';
 
-export type PointsGuideHighlightId = 'checkout' | 'perks' | 'giftcard';
+type PointsGuideHighlightId = 'checkout' | 'perks' | 'giftcard';
 
-export interface PointsGuideTriggerCopy {
+interface PointsGuideTriggerCopy {
   id: PointsGuideTriggerId;
   reward: string;
   title: string;
   detail: string;
 }
 
-export interface PointsGuideHighlightCopy {
+interface PointsGuideHighlightCopy {
   id: PointsGuideHighlightId;
   badge: string;
   title: string;

@@ -8,6 +8,7 @@ import { addDaysToYmd } from '@/lib/utils';
 import { isoDate } from '@/lib/validation';
 import { wixServiceIdFor } from './catalog';
 import { getWixSiteId } from './config';
+import { fetchWixRest, isWixTimeoutError } from './http';
 import {
   getManagedWixAppCredentials,
   getManagedWixAppToken,
@@ -263,14 +264,14 @@ async function postBookingsReaderPage(body: unknown, forceRefresh = false): Prom
   const { headers, canRetryOn401 } = await resolveBookingsReaderAuth(forceRefresh);
   let response: Response;
   try {
-    response = await fetch(QUERY_EXTENDED_BOOKINGS_URL, {
+    response = await fetchWixRest(QUERY_EXTENDED_BOOKINGS_URL, {
       method: 'POST',
       headers,
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
+      body,
+      timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'TimeoutError') {
+    if (isWixTimeoutError(error)) {
       throw new WixBookingsReaderError('Wix Bookings Reader did not respond before its read deadline.', 504);
     }
     throw error;

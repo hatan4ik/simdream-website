@@ -19,7 +19,7 @@ export type BirthdayDateError =
   | 'pilot_too_young'
   | 'pilot_too_old';
 
-export interface BirthdayEvaluationInput {
+interface BirthdayEvaluationInput {
   /** The pilot's date of birth, strict YYYY-MM-DD. */
   birthDate: string;
   /** The FLIGHT date (Israel calendar date), strict YYYY-MM-DD, never the booking date. */

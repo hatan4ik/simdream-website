@@ -1,6 +1,6 @@
 import { getReservedMinutesForFlight } from './kantorovich-engine';
 
-export interface KantorovichPricing {
+interface KantorovichPricing {
   basePriceIls: number;
   dynamicPriceIls: number;
   isPrimeTime: boolean;

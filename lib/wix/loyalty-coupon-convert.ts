@@ -8,6 +8,7 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import { getWixLoyaltyAccountByContactId, resolveLiveWixAccountRank } from './loyalty';
 import { sha256Hex12 } from './loyalty-referral-wix';
+import { fetchWixRest } from './http';
 import { fetchManagedWixApi, formatBearerHeader, getManagedWixAppAuthEpoch } from './managed-app-auth';
 
 const WIX_LOYALTY_REWARDS_URL = 'https://www.wixapis.com/loyalty-rewards/v1/rewards';
@@ -224,10 +225,10 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
     if (memberToken) {
       try {
         // Deliberately no abort timeout on mutating coupon redemption POST.
-        const memberRes = await fetch(WIX_LOYALTY_REDEEM_MY_COUPON_URL, {
+        const memberRes = await fetchWixRest(WIX_LOYALTY_REDEEM_MY_COUPON_URL, {
           method: 'POST',
-          headers: { Authorization: formatBearerHeader(memberToken), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rewardId }),
+          headers: { Authorization: formatBearerHeader(memberToken) },
+          body: { rewardId },
         });
         if (memberRes.status === 401 || memberRes.status === 403) await cancelResponseBody(memberRes);
         else response = memberRes;
@@ -329,7 +330,11 @@ async function fetchRawMemberLoyaltyCoupons(input: { accountId?: string | null; 
       let cursor: string | undefined;
       for (let page = 0; page < MAX_COUPON_QUERY_PAGES; page += 1) {
         const url = cursor ? `${WIX_LOYALTY_MY_COUPONS_URL}?cursorPaging.cursor=${encodeURIComponent(cursor)}` : WIX_LOYALTY_MY_COUPONS_URL;
-        const res = await fetch(url, { method: 'GET', headers: { Authorization: formatBearerHeader(memberToken) }, signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS) });
+        const res = await fetchWixRest(url, {
+          method: 'GET',
+          headers: { Authorization: formatBearerHeader(memberToken) },
+          timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
+        });
         if (!res.ok) { await cancelResponseBody(res); rawCoupons = page > 0 ? collected : null; break; }
         const parsed = listCouponsResponseSchema.parse(await res.json());
         collected.push(...(parsed.loyaltyCoupons ?? parsed.coupons ?? []));

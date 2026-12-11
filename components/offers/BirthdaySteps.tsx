@@ -1,6 +1,6 @@
 import React from 'react';
 import type { OffersCopy } from '@/lib/offers/offers-copy';
-import { fillOffersTemplate } from '@/lib/offers/offers-copy';
+import { fillTemplate } from '@/lib/utils';
 import { BIRTHDAY_DISCOUNT_PERCENT, BIRTHDAY_LOOKBACK_DAYS } from '@/lib/discounts/birthday';
 
 const VALUES = { percent: BIRTHDAY_DISCOUNT_PERCENT, days: BIRTHDAY_LOOKBACK_DAYS };
@@ -20,7 +20,7 @@ export function BirthdaySteps({ copy }: { copy: OffersCopy }) {
               {index + 1}
             </span>
             <p className="text-base font-bold text-white">{step.title}</p>
-            <p className="text-sm text-slate-300 leading-relaxed">{fillOffersTemplate(step.body, VALUES)}</p>
+            <p className="text-sm text-slate-300 leading-relaxed">{fillTemplate(step.body, VALUES)}</p>
           </li>
         ))}
       </ol>

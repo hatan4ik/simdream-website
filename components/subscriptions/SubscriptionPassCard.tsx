@@ -14,7 +14,7 @@ import type {
 } from '@/lib/data/subscription-passes';
 import { formatCurrency } from '@/lib/utils';
 
-export interface ResolvedSubscriptionPass extends Omit<SubscriptionPass, 'copy'> {
+interface ResolvedSubscriptionPass extends Omit<SubscriptionPass, 'copy'> {
   copy: SubscriptionPassCopy;
   financials: {
     standardValueIls: number;

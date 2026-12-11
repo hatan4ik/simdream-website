@@ -21,7 +21,7 @@ export {
   getConsentCopy,
   splitConsentLabel,
 } from './consent-copy';
-export type { ConsentCopy, ConsentLabelPart, ConsentLinkKey } from './consent-copy';
+export type { ConsentCopy } from './consent-copy';
 export { LEGAL_PATHS, RULES_EXTRA_SECTION_IDS, RULES_SECTIONS } from './anchors';
 export type { RulesSectionId } from './anchors';
 export {
@@ -40,10 +40,8 @@ export {
 export type {
   LegalBody,
   LegalClause,
-  LegalClauseAction,
   LegalIntlLanguage,
   LegalLanguage,
   LegalSectionBody,
   PrivacyBody,
-  PrivacySectionBody,
 } from './types';

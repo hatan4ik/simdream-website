@@ -1,14 +1,9 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LegalContactBox } from '@/components/legal/shared/LegalContactBox';
-import { PrivacyHeader } from '@/components/legal/privacy/PrivacyHeader';
-import { PrivacySections } from '@/components/legal/privacy/PrivacySections';
-import { RulesHeader } from '@/components/legal/rules/RulesHeader';
-import { RulesHighlights } from '@/components/legal/rules/RulesHighlights';
-import { RulesNotice } from '@/components/legal/rules/RulesNotice';
-import { RulesSections } from '@/components/legal/rules/RulesSections';
-import { RulesToc } from '@/components/legal/rules/RulesToc';
+import { LegalContactBox } from '@/components/legal/shared/LegalPagePrimitives';
+import { PrivacyHeader, PrivacySections } from '@/components/legal/privacy/PrivacySections';
+import { RulesHeader, RulesHighlights, RulesNotice, RulesSections, RulesToc } from '@/components/legal/rules/RulesSections';
 import { RULES_SECTIONS } from '@/lib/legal/anchors';
 import { PRIVACY_PAGE_COPY, RULES_PAGE_COPY } from '@/lib/legal/page-copy';
 import { LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';

@@ -12,7 +12,7 @@ interface RawSlugMap {
 
 const SLUG_MAP = blogSlugMapData as unknown as RawSlugMap;
 
-export interface ShortSlugMatch {
+interface ShortSlugMatch {
   translationId: string;
   shortSlug: string;
   language?: BlogSeoLang;

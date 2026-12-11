@@ -13,7 +13,7 @@ import { FACILITY_INFO } from '@/lib/config/facility-info';
 
 export type BlogAuthorId = 'simdream-captains';
 
-export interface BlogAuthor {
+interface BlogAuthor {
   id: BlogAuthorId;
   /** Byline as printed on the Hebrew article page. */
   nameHe: string;

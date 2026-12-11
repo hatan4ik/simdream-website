@@ -18,7 +18,7 @@
  */
 export const WIX_PATH_CAN_ENFORCE_BIRTHDAY_DISCOUNT = false;
 
-export interface BirthdayCapabilityOptions {
+interface BirthdayCapabilityOptions {
   /** True when Wix Bookings and Wix hosted payment are the checkout authority (the availability adapter is on). */
   wixAuthoritative?: boolean;
   /** Test seam for the day the Wix path gains an enforceable mechanism. */

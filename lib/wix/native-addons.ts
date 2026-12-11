@@ -16,7 +16,7 @@
 
 type AddOnGroupKind = 'mission' | 'trios' | 'guests';
 
-export interface WixNativeAddOnEntry {
+interface WixNativeAddOnEntry {
   /** Wix Bookings add-on id. */
   readonly id: string;
   readonly group: AddOnGroupKind;

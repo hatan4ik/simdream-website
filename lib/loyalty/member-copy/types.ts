@@ -30,7 +30,7 @@ export interface CrewClubDashboardCopy {
   previewCta: string;
 }
 
-export interface CrewClubBookingCopy {
+interface CrewClubBookingCopy {
   toggleTitle: string;
   toggleSubtitle: string;
   applyLabel: string;
@@ -43,7 +43,7 @@ export interface CrewClubBookingCopy {
   claimError: string;
 }
 
-export interface CrewClubSuccessCopy {
+interface CrewClubSuccessCopy {
   badge: string;
   title: string;
   subtitle: string;

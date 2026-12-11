@@ -27,7 +27,7 @@ export interface UpgradePromoCopy {
   changeTimeAction: string;
 }
 
-export const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
+const UPGRADE_PROMO_COPY: Record<Language, UpgradePromoCopy> = {
   en: {
     promoUpgradeBadge: (minutes) => `PROMO UPGRADE → ${minutes}m`,
     percentOffTierBadge: (percent, minutes) => `${percent}% OFF → ${minutes}m`,

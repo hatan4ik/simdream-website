@@ -30,7 +30,7 @@ export interface NamespaceCopyMap {
 
 export type CopyNamespace = keyof NamespaceCopyMap;
 
-export const NAMESPACE_REGISTRY: {
+const NAMESPACE_REGISTRY: {
   [K in CopyNamespace]: Readonly<Record<Language, NamespaceCopyMap[K]>>;
 } = {
   consent: CONSENT_COPY,

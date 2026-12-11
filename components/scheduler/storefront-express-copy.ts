@@ -1,14 +1,6 @@
 import type { LocalizedRecord } from '@/lib/i18n/translations';
 import type { QuickComboPreset } from './StorefrontAddonsSection';
 
-export interface StorefrontQuickComboCopy {
-  id: 'combo-eu-captain' | 'combo-extreme-ops' | 'combo-med-guest';
-  badge: string;
-  title: string;
-  subtitle: string;
-  addonIds: string[];
-}
-
 export interface StorefrontExpressCopy {
   heroBadgePrimary: string;
   heroBadgeSecondary: string;

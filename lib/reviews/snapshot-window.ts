@@ -7,7 +7,7 @@
 import { israelMinutesNow, israelToday } from '@/lib/scheduler/israel-clock';
 import { addDaysToYmd } from '@/lib/utils';
 
-export const SNAPSHOT_HOURS = [6, 17] as const;
+const SNAPSHOT_HOURS = [6, 17] as const;
 
 function israelParts(now: Date): { day: string; hour: number } {
   return { day: israelToday(now), hour: Math.floor(israelMinutesNow(now) / 60) };

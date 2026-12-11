@@ -20,13 +20,13 @@ export interface BlogLanguageSyncState {
   expected: string | null;
 }
 
-export type BlogLanguageSyncStep = { state: BlogLanguageSyncState } & (
+type BlogLanguageSyncStep = { state: BlogLanguageSyncState } & (
   | { action: 'none' }
   | { action: 'set-language'; language: string }
   | { action: 'navigate'; language: string }
 );
 
-export interface BlogLanguageSyncInput {
+interface BlogLanguageSyncInput {
   /** The language the article itself is written in. */
   articleLanguage: string;
   /** The current site language. */

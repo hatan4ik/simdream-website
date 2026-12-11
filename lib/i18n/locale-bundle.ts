@@ -3,7 +3,7 @@ import type { translations } from './translations';
 
 export type TranslationDictionary = (typeof translations)['en'];
 
-export interface Promo45Translation {
+interface Promo45Translation {
   title: string;
   badge: string;
   shortDesc: string;
@@ -11,7 +11,7 @@ export interface Promo45Translation {
   features: string[];
 }
 
-export interface MissionAddonTranslation {
+interface MissionAddonTranslation {
   name: string;
   description: string;
 }

@@ -19,7 +19,7 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/languages';
 import { formatIls } from '@/lib/offers/format';
-import { fillOffersTemplate } from '@/lib/offers/offers-copy';
+import { fillTemplate } from '@/lib/utils';
 import type { SaluteHeroesOffer } from '@/lib/offers/offers-data';
 import { getSaluteHeroesCopy, type SaluteHeroesGroupId } from '@/lib/offers/salute-heroes-copy';
 
@@ -79,11 +79,11 @@ export function SaluteHeroesSection({ language, offer }: SaluteHeroesSectionProp
     minutes: offer.durationMinutes,
     price: formatIls(offer.priceIls),
   };
-  const badgeText = fillOffersTemplate(copy.badge, templateValues);
-  const titleText = fillOffersTemplate(copy.title, templateValues);
-  const bodyText = fillOffersTemplate(copy.body, templateValues);
-  const bookCtaText = fillOffersTemplate(copy.bookCta, templateValues);
-  const finePrintText = fillOffersTemplate(copy.finePrint, templateValues);
+  const badgeText = fillTemplate(copy.badge, templateValues);
+  const titleText = fillTemplate(copy.title, templateValues);
+  const bodyText = fillTemplate(copy.body, templateValues);
+  const bookCtaText = fillTemplate(copy.bookCta, templateValues);
+  const finePrintText = fillTemplate(copy.finePrint, templateValues);
 
   const bookHref = localHref(`/book?package=${offer.slug}&voucher=${offer.couponCode}`);
 

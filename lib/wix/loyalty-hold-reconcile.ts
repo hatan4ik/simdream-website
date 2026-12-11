@@ -54,14 +54,14 @@ const confirmedBookingEntrySchema = z
   })
   .loose();
 
-export interface ParsedLoyaltyHold {
+interface ParsedLoyaltyHold {
   holdId: string;
   packageId: string;
   flightDate: string;
   amountIls: number;
 }
 
-export interface ReconcileLoyaltyHoldsResult {
+interface ReconcileLoyaltyHoldsResult {
   releasedCount: number;
   releasedIls: number;
   updatedBalanceIls: number;

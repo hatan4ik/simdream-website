@@ -6,7 +6,8 @@ import { BIRTHDAY_DISCOUNT_PERCENT, BIRTHDAY_LOOKBACK_DAYS } from '@/lib/discoun
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { formatIls } from '@/lib/offers/format';
-import { fillOffersTemplate, type OffersCopy } from '@/lib/offers/offers-copy';
+import type { OffersCopy } from '@/lib/offers/offers-copy';
+import { fillTemplate } from '@/lib/utils';
 import type { BirthdayExample } from '@/lib/offers/offers-data';
 import { BirthdayCalculator } from './BirthdayCalculator';
 import { BirthdaySteps } from './BirthdaySteps';
@@ -39,10 +40,10 @@ export function BirthdaySection({ copy, language, enforceable, example }: Birthd
           <div className="space-y-3">
             <p className="text-xs font-medium text-orange-400">{copy.birthdayEyebrow}</p>
             <h2 id="birthday-title" className="text-2xl sm:text-4xl font-bold text-white leading-tight">
-              {fillOffersTemplate(copy.birthdayTitle, values)}
+              {fillTemplate(copy.birthdayTitle, values)}
             </h2>
             <p className="text-base sm:text-lg leading-relaxed text-slate-300">
-              {fillOffersTemplate(copy.birthdayLead, values)}
+              {fillTemplate(copy.birthdayLead, values)}
             </p>
             {enforceable === false && (
               <p
@@ -64,7 +65,7 @@ export function BirthdaySection({ copy, language, enforceable, example }: Birthd
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2 sd-card-lift" data-offers-example>
           <h3 className="text-lg font-bold text-white">{copy.exampleTitle}</h3>
           <p className="text-sm text-slate-300 leading-relaxed">
-            {fillOffersTemplate(copy.exampleBody, {
+            {fillTemplate(copy.exampleBody, {
               flight: flightTitle,
               regular: formatIls(example.price.subtotalIls),
               total: formatIls(example.price.totalIls),
@@ -75,7 +76,7 @@ export function BirthdaySection({ copy, language, enforceable, example }: Birthd
         </div>
         <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 space-y-2 sd-card-lift">
           <h3 className="text-lg font-bold text-white">{copy.whenTitle}</h3>
-          <p className="text-sm text-slate-300 leading-relaxed">{fillOffersTemplate(copy.whenBody, values)}</p>
+          <p className="text-sm text-slate-300 leading-relaxed">{fillTemplate(copy.whenBody, values)}</p>
         </div>
       </div>
 

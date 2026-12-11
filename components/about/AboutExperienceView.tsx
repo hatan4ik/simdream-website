@@ -38,7 +38,7 @@ import {
 
 import type { AboutCopy } from './about-copy';
 
-export interface AboutExperienceViewProps {
+interface AboutExperienceViewProps {
   initialLanguage?: Language;
   initialCopy?: AboutCopy;
 }

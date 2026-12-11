@@ -9,7 +9,7 @@ import type { SubscriptionPass, SubscriptionPassCopy } from '@/lib/data/subscrip
 import { formatCurrency } from '@/lib/utils';
 import type { ProCopy } from './pro-copy';
 
-export interface ResolvedProTrack {
+interface ResolvedProTrack {
   sourcePass: SubscriptionPass;
   localizedCopy: SubscriptionPassCopy;
   financials: {

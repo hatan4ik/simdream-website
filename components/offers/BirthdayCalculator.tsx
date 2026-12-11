@@ -14,7 +14,8 @@ import {
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
 import { formatCalendarDate, formatIls } from '@/lib/offers/format';
-import { fillOffersTemplate, type OffersCopy } from '@/lib/offers/offers-copy';
+import type { OffersCopy } from '@/lib/offers/offers-copy';
+import { fillTemplate } from '@/lib/utils';
 import { maxBookableDate } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 
@@ -29,7 +30,7 @@ function eligibleSentence(copy: OffersCopy, result: BirthdayEvaluation): string 
       : result.reason === 'grace_after'
         ? copy.resultGraceAfter
         : copy.resultSameMonth;
-  return fillOffersTemplate(template, { percent: BIRTHDAY_DISCOUNT_PERCENT, lookback: BIRTHDAY_LOOKBACK_DAYS });
+  return fillTemplate(template, { percent: BIRTHDAY_DISCOUNT_PERCENT, lookback: BIRTHDAY_LOOKBACK_DAYS });
 }
 
 interface BirthdayCalculatorProps {
@@ -139,7 +140,7 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
               <span>{eligibleSentence(copy, result)}</span>
             </p>
             {windowText && (
-              <p className="text-sm text-slate-300">{fillOffersTemplate(copy.resultWindow, windowText)}</p>
+              <p className="text-sm text-slate-300">{fillTemplate(copy.resultWindow, windowText)}</p>
             )}
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">{copy.tableCaption}</p>
@@ -171,7 +172,7 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
           <div className="space-y-2" data-birthday-verdict="not-eligible">
             <p className="flex items-start gap-2 text-base font-semibold text-slate-200">
               <CircleSlash className="mt-0.5 h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
-              <span>{windowText ? fillOffersTemplate(copy.resultNone, windowText) : ''}</span>
+              <span>{windowText ? fillTemplate(copy.resultNone, windowText) : ''}</span>
             </p>
           </div>
         )}

@@ -27,7 +27,7 @@ export interface BookingBirthdayInput {
   policy?: BirthdayPolicy;
 }
 
-export type BookingBirthdayResult =
+type BookingBirthdayResult =
   | { ok: false; error: BirthdayDateError }
   | {
       ok: true;

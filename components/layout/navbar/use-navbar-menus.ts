@@ -8,7 +8,7 @@ const HORIZONTAL_MENU_KEYS = {
   rtl: { forward: 'ArrowLeft', backward: 'ArrowRight' },
 } as const;
 
-export type UseNavbarMenusOptions = {
+type UseNavbarMenusOptions = {
   /** The current route; a change of route closes every open menu. */
   pathname: string;
   /** Only used to mirror the Left/Right arrow keys between the desktop triggers, never to pick display text. */

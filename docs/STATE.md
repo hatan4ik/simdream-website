@@ -14,7 +14,7 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 - **Phase 2 (complete):** Test suite de-brittling — retired `tests/visual/` (44 PNGs, 35.6 MB) and `scripts/update-visual-baselines.sh`, pruned 36 brittle unit meta/copy-nitpick tests, gated `fast-check` runs behind `FAST_CHECK_EXHAUSTIVE=1` (full Vitest ~20–35s), added `data-testid` hooks across booking/gifts/contact/workshops/refund, slimmed `tests/usability/` (26 → 4 core specs), slimmed `tests/a11y/`, and consolidated 6 overlapping `tests/e2e/` specs.
 - **Phase 3 (complete):** CI/CD pipeline slimming — consolidated 11 → 8 workflows (`pr-mergeability.yml` → `ci.yml`, `wix-rollback.yml` → `wix-release.yml`, `security-history-audit.yml` → `codeql.yml`), deduplicated cross-browser/Lighthouse via reusable `nightly.yml`, collapsed `web-quality` to 1 VM, extracted shared `scripts/wix-deploy-smoke.sh`, eliminated duplicate `npm ci`/build/Vitest on `fast_path` and `verify-release`, and wired nightly `FAST_CHECK_EXHAUSTIVE=1` property sweeps.
 - **Phase 4 (complete):** Semantic CSS tokens & unified namespace i18n — refactored `app/globals.css` (`212 → 4 !important`, `-15.2 KiB`, 10 Tailwind v4 `@theme` semantic tokens + unified `:where(...)` theme bridge across all 5 palettes, fixed off-scale daylight orange badges) and migrated the 7 heaviest 7-language copy namespaces (`consent`, `pro`, `subscriptions`, `about`, `fear-of-flying`, `dashboard-vouchers`, `points-guide`) to per-locale JSON bundles (`public/data/i18n/ns/<ns>/<lang>.json`, ~285 KB raw JS removed from client chunks).
-- **Phase 5 (queued):** Shared booking primitives (`/book` Guided Wizard + Express Shop) & dead-code/unused-export consolidation.
+- **Phase 5 (complete):** Shared booking primitives & dead-code cleanup — unified Guided Wizard and Express Shop on `/book` onto shared `DepartureSlotGrid`, `PilotManifestForm`, and `CheckoutSubmit`, consolidated 4 micro-hooks into `use-booking-form-state.ts`, relocated 726L `backend-blueprint.ts` into `scripts/`, unified 6 server Wix REST callers onto `lib/wix/http.ts`, collapsed `components/legal/` (`24 → 11` files), folded `scripts/wix-smoke.ts` into `scripts/wix-readiness.ts --slots`, removed legacy `/get-validation-violations` alias, consolidated `fillTemplate`/`ISRAEL_TIME_ZONE` helpers, and brought repo-wide unused exports from **241 → 0**.
 
 ## External & Owner-Gated Items
 
@@ -24,6 +24,6 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 ## Next Milestone
 
-Proceed to **Phase 5 — Shared Booking Primitives & Dead-Code Consolidation**.
+All 5 repository slimming phases are complete. Ready for the next tagged release and owner-gated external Wix/GBP items above.
 
 *Last updated: 2026-12-11*

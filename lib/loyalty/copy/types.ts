@@ -1,14 +1,14 @@
 import type { VisibleFaq } from '@/lib/seo/structured-data';
 import type { CrewRankId, OffPeakUpgradeId } from '../loyalty-rules';
 
-export interface EarnExampleItem {
+interface EarnExampleItem {
   durationLabel: string;
   creditsLabel: string;
   currencyCreditsLabel: string;
   packageHint: string;
 }
 
-export interface CrewRankCopy {
+interface CrewRankCopy {
   id: CrewRankId;
   name: string;
   qualification: string;
@@ -24,7 +24,7 @@ export interface RedeemPathCopy {
   highlights: readonly string[];
 }
 
-export interface OffPeakUpgradeCopy {
+interface OffPeakUpgradeCopy {
   id: OffPeakUpgradeId;
   title: string;
   valueLabel: string;

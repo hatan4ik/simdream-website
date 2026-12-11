@@ -23,7 +23,7 @@ export class WixDraftPrepareError extends Error {
   }
 }
 
-export interface PrepareWixDraftInput {
+interface PrepareWixDraftInput {
   inputKey: string;
   packageId: string;
   bookingDate: string;
@@ -108,7 +108,7 @@ export async function prepareWixCheckoutDraft(input: PrepareWixDraftInput): Prom
   };
 }
 
-export type CouponApplication =
+type CouponApplication =
   /** Wix accepted the code but calculated no discount (service outside the coupon's scope or minimum). */
   | { kind: 'not-eligible'; draft: WixCheckoutDraftState }
   | { kind: 'applied'; draft: WixCheckoutDraftState; discountIls: number; totalIls: number; percentageOff?: number };
@@ -159,7 +159,7 @@ export async function applyCouponToDraft(draft: WixCheckoutDraftState, code: str
   };
 }
 
-export interface GiftCardApplication {
+interface GiftCardApplication {
   draft: WixCheckoutDraftState;
   appliedCreditIls: number;
   totalIls: number;

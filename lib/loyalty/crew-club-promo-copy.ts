@@ -1,6 +1,6 @@
 import type { LocalizedRecord, SupportedLanguage } from '@/lib/i18n/languages';
 
-export interface CrewClubPromoCopy {
+interface CrewClubPromoCopy {
   badge: string;
   /** Compact headline for Home (`HomeHero` above-the-fold callout). */
   title: string;

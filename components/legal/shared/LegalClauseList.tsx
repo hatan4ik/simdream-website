@@ -4,7 +4,7 @@ import { buttonClassName } from '@/components/ui/Button';
 import type { LegalClause } from '@/lib/legal/types';
 
 /** DOM id of a numbered clause, for deep links such as `/rules#clause-4-6`. */
-export function clauseDomId(number: string): string {
+function clauseDomId(number: string): string {
   return `clause-${number.replace(/\./g, '-')}`;
 }
 

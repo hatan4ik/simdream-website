@@ -2,6 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { fetchWixRest, isWixTimeoutError } from './http';
 
 const OAUTH_TOKEN_URL = 'https://www.wixapis.com/oauth2/token';
 const OAUTH_REFRESH_MARGIN_MS = 60_000;
@@ -13,7 +14,7 @@ const oauthTokenResponseSchema = z
   })
   .loose();
 
-export interface ManagedWixAppCredentials {
+interface ManagedWixAppCredentials {
   clientId: string;
   clientSecret: string;
   instanceId: string;
@@ -70,19 +71,18 @@ export async function getManagedWixAppToken(
   const startEpoch = authEpoch;
   let response: Response;
   try {
-    response = await fetch(OAUTH_TOKEN_URL, {
+    response = await fetchWixRest(OAUTH_TOKEN_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+      body: {
         grant_type: 'client_credentials',
         client_id: creds.clientId,
         client_secret: creds.clientSecret,
         instance_id: creds.instanceId,
-      }),
-      signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
+      },
+      timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'TimeoutError') {
+    if (isWixTimeoutError(error)) {
       throw new WixManagedAppAuthError('Wix OAuth token endpoint did not respond before its read deadline.', 504);
     }
     throw error;
@@ -111,7 +111,7 @@ export function formatBearerHeader(token: string): string {
   return /^Bearer\s+/i.test(trimmed) ? trimmed : `Bearer ${trimmed}`;
 }
 
-export interface FetchManagedWixApiOptions {
+interface FetchManagedWixApiOptions {
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   body?: unknown;
   /** When true, attaches `AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS)` (8s). */
@@ -151,18 +151,14 @@ export async function fetchManagedWixApi(
   const effectiveTimeoutMs = options.timeoutMs ?? (options.readOnly ? UPSTREAM_READ_TIMEOUT_MS : undefined);
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await fetchWixRest(url, {
       method: options.method,
-      headers: {
-        Authorization: token,
-        ...(options.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(options.headers ?? {}),
-      },
-      ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
-      ...(effectiveTimeoutMs !== undefined ? { signal: AbortSignal.timeout(effectiveTimeoutMs) } : {}),
+      headers: { Authorization: token, ...(options.headers ?? {}) },
+      body: options.body,
+      timeoutMs: effectiveTimeoutMs,
     });
   } catch (error) {
-    const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
+    const timedOut = isWixTimeoutError(error);
     throw makeError(timedOut ? 504 : 502, timedOut ? 'Wix upstream read timed out.' : 'Wix upstream request failed.');
   }
 

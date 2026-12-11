@@ -25,7 +25,7 @@ export interface LoyaltyAccountResponse {
 const VALID_CREW_RANK_IDS = new Set<CrewRankId>(['cadet', 'first_officer', 'captain', 'fleet_captain']);
 const VALID_VOUCHER_STATUSES = new Set<MemberVoucherStatus>(['ACTIVE', 'APPLIED', 'PENDING', 'ARCHIVED']);
 
-export function parseCrewRankId(value: unknown): CrewRankId | undefined {
+function parseCrewRankId(value: unknown): CrewRankId | undefined {
   return typeof value === 'string' && VALID_CREW_RANK_IDS.has(value as CrewRankId)
     ? (value as CrewRankId)
     : undefined;

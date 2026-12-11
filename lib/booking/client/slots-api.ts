@@ -1,4 +1,4 @@
-export interface SlotsApiUrlInput {
+interface SlotsApiUrlInput {
   date: string;
   packageId: string;
   duration: number;

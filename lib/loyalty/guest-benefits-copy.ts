@@ -2,7 +2,7 @@ import type { LocalizedRecord, SupportedLanguage } from '@/lib/i18n/languages';
 
 export type GuestLoyaltyBenefitKind = 'points' | 'vouchers' | 'rank_perks';
 
-export interface GuestBenefitsCopy {
+interface GuestBenefitsCopy {
   badge: string;
   title: string;
   /** Must include `{kinds}` placeholder for the detected benefit kinds list. */

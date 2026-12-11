@@ -17,7 +17,7 @@ export function isSupportedLanguage(value: string | null | undefined): value is 
   return value !== null && value !== undefined && supportedLanguageCodes.has(value as Language);
 }
 
-export function resolveLanguagePreference(value: string | null | undefined): Language {
+function resolveLanguagePreference(value: string | null | undefined): Language {
   return isSupportedLanguage(value) ? value : DEFAULT_LANGUAGE;
 }
 
@@ -35,7 +35,7 @@ export function extractPathLocale(pathname: string | null | undefined): Language
   return isSupportedLanguage(candidate) ? candidate : null;
 }
 
-export interface LanguagePreferenceInputs {
+interface LanguagePreferenceInputs {
   /** `window.location.pathname` after mount; the visible URL. */
   pathname?: string | null;
   /** The locale the proxy resolved for the request (lets SSR match the URL before hydration). */

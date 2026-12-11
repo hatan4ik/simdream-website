@@ -13,7 +13,7 @@ import { BidiText } from './BidiText';
 import { formatCrewDate } from './format-crew-date';
 
 export type MemberVoucherStatus = 'ACTIVE' | 'APPLIED' | 'PENDING' | 'ARCHIVED';
-export type MemberVoucherScope = 'flight' | 'plan' | 'other';
+type MemberVoucherScope = 'flight' | 'plan' | 'other';
 
 export interface MemberVoucherItem {
   id: string;

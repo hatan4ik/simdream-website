@@ -1,8 +1,8 @@
 import type { Language } from './languages';
 
-export type LocaleImporters<T> = Record<Language, () => Promise<T>>;
+type LocaleImporters<T> = Record<Language, () => Promise<T>>;
 
-export interface LocaleLoader<T> {
+interface LocaleLoader<T> {
   (language: Language): Promise<T>;
   getCached: (language: Language) => T | undefined;
 }

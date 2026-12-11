@@ -31,7 +31,7 @@ const SIMDREAM_SERVICE_URLS: Record<string, string> = {
     'https://www.simdream.co.il/service-page/airline-interview-prep-120-pro?referral=service_list_widget',
 };
 
-export interface ProSessionsViewProps {
+interface ProSessionsViewProps {
   initialLanguage?: Language;
   initialCopy?: ProCopy;
 }

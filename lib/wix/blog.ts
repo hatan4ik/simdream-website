@@ -34,7 +34,7 @@ interface BlogSlugMap { bySlug: Record<string, BlogSlugMapEntry>; byTranslationI
 
 const blogSlugMap: BlogSlugMap = blogSlugMapData as unknown as BlogSlugMap;
 
-export interface WixBlogListOptions { limit?: number; language?: string; }
+interface WixBlogListOptions { limit?: number; language?: string; }
 
 function extractSiblingSlugs(group: BlogGroupMeta | undefined): Record<string, string> {
   if (!group) return {};

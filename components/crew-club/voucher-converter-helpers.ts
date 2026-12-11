@@ -31,14 +31,14 @@ export interface CreatedGiftCardResult {
   nextEligibleAt: string | null;
 }
 
-export interface GiftCardConvertPayloadInput {
+interface GiftCardConvertPayloadInput {
   friendName?: string;
   friendEmail?: string;
   personalMessage?: string;
   idempotencyKey?: string;
 }
 
-export interface GiftCardConvertPayload {
+interface GiftCardConvertPayload {
   amountIls: typeof FRIEND_GIFTCARD_CONVERSION_ILS;
   idempotencyKey: string;
   friendName?: string;
@@ -51,7 +51,7 @@ export interface PendingIdempotencyState {
   idempotencyKey: string;
 }
 
-export function makeIdempotencyKey(): string {
+function makeIdempotencyKey(): string {
   return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
     : `crew-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -134,7 +134,7 @@ export function resolveCoupon409Error(
     : copy.insufficientBalanceError;
 }
 
-export const BASIC_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const BASIC_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function isValidEmail(raw: string): boolean {
   return BASIC_EMAIL_PATTERN.test(raw.trim());

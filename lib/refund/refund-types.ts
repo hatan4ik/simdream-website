@@ -17,7 +17,7 @@ export const REFUND_REASONS = [
 export type RefundReason = (typeof REFUND_REASONS)[number];
 
 /** The likely outcome of the request under the rules. It informs; it never decides or pays. */
-export const REFUND_OUTCOMES = [
+const REFUND_OUTCOMES = [
   'full_refund_possible',
   'reschedule_free',
   'reschedule_fee',

@@ -47,7 +47,7 @@ export const SHORT_SLUG_BY_TID: Readonly<Record<string, string>> = {
   '5c30eac5-7f62-465a-bf33-17c64484f4bc': 'airline-pilot-interview-tips',
 };
 
-export const SHORT_SLUG_BY_HE_SLUG: Readonly<Record<string, string>> = {
+const SHORT_SLUG_BY_HE_SLUG: Readonly<Record<string, string>> = {
   'מדריך-ללימוד-מערכות-מטוס-בלי-ללכת-לאיבוד': 'aircraft-systems-guide',
   'המלצות-לסימולטור-טיסה-חוויות-בלתי-נשכחות': 'flight-simulator-recommendations',
   'האם-טייס-אוטומטי-נוחת-לבד-תשובה-מהקוקפיט-simdream': 'does-autopilot-land-alone',

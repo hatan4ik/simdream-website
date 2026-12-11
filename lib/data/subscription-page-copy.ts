@@ -11,18 +11,18 @@ import type { LocalizedRecord } from '@/lib/i18n/translations';
  * no rush"). `tests/unit/subscription-passes.test.ts` enforces this.
  */
 
-export interface SubscriptionPillarCopy {
+interface SubscriptionPillarCopy {
   title: string;
   description: string;
 }
 
-export interface SubscriptionSyllabusStageCopy {
+interface SubscriptionSyllabusStageCopy {
   stage: string;
   title: string;
   description: string;
 }
 
-export interface SubscriptionFaqCopy {
+interface SubscriptionFaqCopy {
   question: string;
   answer: string;
 }

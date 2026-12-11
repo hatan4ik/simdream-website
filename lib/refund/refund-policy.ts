@@ -1,4 +1,5 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { ISRAEL_TIME_ZONE } from '@/lib/scheduler/israel-clock';
 
 /**
  * Every number the refund rules (תקנון, section 4 "שינוי וביטול הזמנה", 5.1 and 4.6) define, in one
@@ -59,7 +60,7 @@ export const REFUND_POLICY = {
   businessWeek: { weekendDays: [5, 6] as readonly number[] },
 
   /** All dates and times are read on the Israel wall clock. */
-  timeZone: 'Asia/Jerusalem',
+  timeZone: ISRAEL_TIME_ZONE,
 
   /**
    * A session given only by date is read at the facility's opening time, the earliest it could

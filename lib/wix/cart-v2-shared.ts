@@ -19,7 +19,7 @@ export const WIX_CART_V2_URL = 'https://www.wixapis.com/ecom/v2/carts';
 /** Wix Bookings' app id, the `catalogReference.appId` of a booking line item. */
 export const WIX_BOOKINGS_APP_ID = '13d21c63-b5ec-5912-8397-c3a5ddb27a97';
 
-export type WixCartAction =
+type WixCartAction =
   | 'calculate'
   | 'add-coupon'
   | 'remove-coupon'
@@ -32,7 +32,7 @@ export function wixCartUrl(cartId: string, action?: WixCartAction): string {
   return action ? `${WIX_CART_V2_URL}/${cartId}/${action}` : `${WIX_CART_V2_URL}/${cartId}`;
 }
 
-export interface WixCatalogLineItem {
+interface WixCatalogLineItem {
   quantity: number;
   catalogReference: { appId: string; catalogItemId: string; options?: Record<string, unknown> };
 }
@@ -76,7 +76,7 @@ export async function postWixJson(
 }
 
 /** The string fields of a Wix REST error, as sent (not trimmed); a field that is absent or not a string is null. */
-export interface WixErrorFields {
+interface WixErrorFields {
   code: string | null;
   message: string | null;
   description: string | null;
@@ -153,7 +153,7 @@ export interface WixCartCreateResponse {
 }
 
 /** Applied coupon metadata in Cart V2 `cart.tcAppliedDiscounts`. */
-export interface WixCartTcAppliedCoupon {
+interface WixCartTcAppliedCoupon {
   id?: string;
   code?: string;
   name?: string;

@@ -14,19 +14,19 @@ const WIX_DEFAULT_ADDRESS = {
   postalCode: '',
 } as const;
 
-export interface WixContactName {
+interface WixContactName {
   firstName: string;
   lastName: string;
 }
 
-export interface WixCustomerPrefill extends WixContactName {
+interface WixCustomerPrefill extends WixContactName {
   email: string;
   phone: string;
   /** Optional ISO YYYY-MM-DD birth date forwarded to Wix Checkout's custom birthday field only. */
   birthDate?: string;
 }
 
-export interface WixShippingContactPrefill extends WixContactName {
+interface WixShippingContactPrefill extends WixContactName {
   phone: string;
 }
 

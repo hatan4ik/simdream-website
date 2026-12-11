@@ -1,20 +1,27 @@
 'use client';
 
-import React, { type ReactNode } from 'react';
+import React, { Suspense, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { RULES_PAGE_COPY } from '@/lib/legal/page-copy';
-import { LegalContactBox } from './shared/LegalContactBox';
-import { RulesBody } from './rules/RulesBody';
-import { RulesHeader } from './rules/RulesHeader';
-import { RulesHighlights } from './rules/RulesHighlights';
-import { RulesNotice } from './rules/RulesNotice';
-import { RulesToc } from './rules/RulesToc';
+import { LegalContactBox, LegalLoadingFallback } from './shared/LegalPagePrimitives';
+import { RulesHeader, RulesHighlights, RulesNotice, RulesToc } from './rules/RulesSections';
+
+function RulesBodyLoading() {
+  const { language } = useLanguage();
+  const copy = RULES_PAGE_COPY[language] || RULES_PAGE_COPY.en;
+  return <LegalLoadingFallback label={copy.loading} />;
+}
+
+// The server renders Hebrew only, so the other six languages' clause text is client-only: this
+// import stays out of the server graph and so out of the Wix worker.
+const RulesBodyIntl = dynamic(() => import('./rules/RulesBodyIntl'), { ssr: false, loading: RulesBodyLoading });
 
 /**
  * `/rules`: header, highlights, language notice, table of contents, the clause text for the
- * visitor's language and the contact box. Each part is its own component under `./rules`; the
- * clause text itself lives in `lib/legal/content`. The Hebrew text arrives as the server-rendered
- * `hebrewBody` slot (`RulesBodyHebrew`), every other language is loaded in the browser.
+ * visitor's language and the contact box. The Hebrew text arrives as the server-rendered
+ * `hebrewBody` slot (`RulesBodyHebrew`, without a Suspense boundary so clause IDs never duplicate
+ * during early hydration); every other language is loaded in the browser via `RulesBodyIntl`.
  */
 export function RulesContentView({ hebrewBody }: { hebrewBody: ReactNode }) {
   const { language } = useLanguage();
@@ -26,7 +33,13 @@ export function RulesContentView({ hebrewBody }: { hebrewBody: ReactNode }) {
       <RulesHighlights copy={copy} />
       {copy.translationNotice ? <RulesNotice text={copy.translationNotice} /> : null}
       <RulesToc language={language} label={copy.tocLabel} />
-      <RulesBody language={language} hebrewBody={hebrewBody} />
+      {language === 'he' ? (
+        <>{hebrewBody}</>
+      ) : (
+        <Suspense fallback={<LegalLoadingFallback label={copy.loading} />}>
+          <RulesBodyIntl language={language} />
+        </Suspense>
+      )}
       <LegalContactBox question={copy.contactQuestion} crossLinkHref="/privacy-policy" crossLinkLabel={copy.privacyLink} />
     </div>
   );

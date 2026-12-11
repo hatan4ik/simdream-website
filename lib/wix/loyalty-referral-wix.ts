@@ -12,7 +12,6 @@ import { fetchManagedWixApi } from './managed-app-auth';
 const WIX_CONTACTS_BASE_URL = 'https://www.wixapis.com/contacts/v4/contacts';
 const WIX_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
 const WIX_COUPONS_CREATE_URL = 'https://www.wixapis.com/stores/v2/coupons';
-const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
 const WINGMAN_COUPON_NAME_RE = /Wingman ref:([A-Za-z0-9_-]+)/i;
 const DUPLICATE_COUPON_CODE_RE = /duplicate|already\s*exists|unique|conflict/i;
 const createCouponResponseSchema = z.object({ id: z.string().optional(), coupon: z.unknown().optional() }).loose();
@@ -48,7 +47,7 @@ const referralOrderLineItemSchema = z.object({
   }).optional(),
 });
 
-export const wixReferralOrderSchema = z.object({
+const wixReferralOrderSchema = z.object({
   id: z.string().optional(), _id: z.string().optional(), status: z.string().optional(), paymentStatus: z.string().optional(),
   purchasedDate: z.string().optional(), createdDate: z.string().optional(), _createdDate: z.string().optional(),
   buyerInfo: z.object({ contactId: z.string().optional(), email: z.string().optional() }).optional(),
@@ -163,8 +162,6 @@ export async function fetchWixReferralContact(
   return { emails: [...emails], phones: [...phones], ...(primaryEmail ? { primaryEmail } : {}), ...(fullName ? { fullName } : {}) };
 }
 
-const couponsQueryResponseSchema = z.object({ coupons: z.array(z.unknown()).default([]) }).loose();
-
 const referralBookingEntrySchema = z.object({
   booking: z.object({
     id: z.string().optional(), status: z.string().optional(), endDate: z.string().optional(), startDate: z.string().optional(),
@@ -177,23 +174,6 @@ export interface ResolvedReferralBooking { serviceId?: string; endDate?: string;
 export async function sha256Hex12(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-export async function hasExistingWingmanCouponForTag(
-  tag: string,
-  onError: (status: number, message: string) => Error
-): Promise<boolean> {
-  const filter = JSON.stringify({ 'specification.name': { $contains: tag } });
-  const res = await callManagedWixReferralApi(
-    WIX_COUPONS_QUERY_URL,
-    'POST',
-    { query: { filter, paging: { limit: 1 } } },
-    true,
-    onError
-  );
-  if (!res.ok) { await cancelResponseBody(res); throw onError(res.status, `Wix Coupons query returned HTTP ${res.status}.`); }
-  const parsed = couponsQueryResponseSchema.parse(await res.json());
-  return parsed.coupons.length > 0;
 }
 
 export async function createWixWingmanCoupon(

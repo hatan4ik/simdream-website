@@ -14,13 +14,13 @@ const referralPayloadSchema = z
   })
   .strict();
 
-export interface IssueWingmanReferralCodeInput {
+interface IssueWingmanReferralCodeInput {
   contactId: string;
   memberId: string;
   secret: string;
 }
 
-export interface VerifiedWingmanReferralCode {
+interface VerifiedWingmanReferralCode {
   contactId: string;
   memberId: string;
 }

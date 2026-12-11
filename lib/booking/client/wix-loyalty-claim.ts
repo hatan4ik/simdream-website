@@ -2,7 +2,7 @@ import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import type { OffPeakUpgradeId } from '@/lib/loyalty/loyalty-rules';
 import { isWixBirthdayClaimEmail, WixBirthdayClaimContactError } from './wix-birthday-claim';
 
-export interface WixLoyaltyClaimRequestInput {
+interface WixLoyaltyClaimRequestInput {
   packageId: string;
   flightDate: string;
   startTime: string;

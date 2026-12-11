@@ -1,4 +1,4 @@
-export interface CrewClubPerksCopy {
+interface CrewClubPerksCopy {
   sectionTitle: string;
   welcomeJumpseat: string;
   ongoingJumpseat: string;
@@ -6,7 +6,7 @@ export interface CrewClubPerksCopy {
   priorityAccess: string;
 }
 
-export interface CrewClubReferralDashboardCopy {
+interface CrewClubReferralDashboardCopy {
   title: string;
   subtitle: string;
   lockedNotice: string;
@@ -50,7 +50,7 @@ export interface CrewClubBookingUpgradesCopy {
   offPeakOnlyHint: string;
 }
 
-export interface CrewClubLedgerCopy {
+interface CrewClubLedgerCopy {
   title: string;
   empty: string;
   typeEarn: string;

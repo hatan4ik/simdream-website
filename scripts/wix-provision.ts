@@ -50,7 +50,7 @@ const [
   import('../lib/wix/bookings'),
   import('../lib/wix/plans'),
   import('../lib/wix/gift-cards'),
-  import('../lib/wix/backend-blueprint'),
+  import('./wix-backend-blueprint'),
 ]);
 
 function parseCliArgs(argv: readonly string[]): {

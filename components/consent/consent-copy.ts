@@ -7,7 +7,7 @@ import type { Language } from '@/lib/i18n/translations';
  * text, and the wording that would change the day a tracker is added is marked in that document.
  * The "Cookie settings" label lives in link-label.ts so the footer does not load this file.
  */
-export interface ConsentStoredItemCopy {
+interface ConsentStoredItemCopy {
   title: string;
   description: string;
 }

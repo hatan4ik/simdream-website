@@ -24,7 +24,7 @@ import { CrewClubHero } from './CrewClubHero';
 import { CrewClubRanksSection } from './CrewClubRanksSection';
 import { WingmanFriendClaimCard } from './WingmanFriendClaimCard';
 
-export interface CrewClubViewProps {
+interface CrewClubViewProps {
   initialLanguage?: Language;
   initialCopy?: CrewClubCopy;
   initialPointsGuideCopy?: PointsGuideCopy;

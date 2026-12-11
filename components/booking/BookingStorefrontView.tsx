@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import type { MissionManifestCalculation } from '@/types';
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { BookingAccountNotice } from './BookingAccountNotice';
-import { BookingLoadingFallback } from './BookingLoadingFallback';
+import { BookingLoadingFallback } from './BookingStatus';
 import type { BookingExtraSlots } from './booking-extra-slots';
 
 const AmazonFlightStorefront = dynamic(
@@ -81,14 +81,7 @@ export function BookingStorefrontView({
       onSetAddons={addonControls.setAddons}
       onClearDurationAddons={addonControls.clearDurationAddons}
       manifest={displayManifest}
-      pilotName={pilot.pilotName}
-      onChangePilotName={pilot.setPilotName}
-      pilotEmail={pilot.pilotEmail}
-      onChangePilotEmail={pilot.setPilotEmail}
-      pilotPhone={pilot.pilotPhone}
-      onChangePilotPhone={pilot.setPilotPhone}
-      notes={pilot.notes}
-      onChangeNotes={pilot.setNotes}
+      pilot={pilot}
       voucher={voucher}
       isSubmitting={checkout.isSubmitting}
       checkoutError={checkout.bookingError}

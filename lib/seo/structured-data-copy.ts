@@ -1,7 +1,7 @@
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { Language } from '@/lib/i18n/languages';
 
-export interface StructuredDataLocaleCopy {
+interface StructuredDataLocaleCopy {
   websiteName: string;
   businessDescription: string;
   consumerCatalogName: string;

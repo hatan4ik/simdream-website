@@ -76,7 +76,7 @@ Probes that never submit: `addons.mjs <date> <Sun-Tue date>` (are time-adding ad
 ## Findings still open (rounds of 2026-12-01 to 2026-12-05, staging v1.40.12 to v1.42.2)
 
 - **Case J stale-slot guard (fixed in `v1.42.2`, 2026-12-05):** Stale-slot checkout preflight guard verified fixed; concurrent two-session race and double-submit still to be covered in a dedicated round.
-- **Coupon on a birthday price (SPI implemented in PR #488 / `v1.46.2`, pending Wix Custom App registration).** On the Wix hosted checkout the 100% coupon took the birthday prices 722 and 1,020 to 0, while rules clause 8.1 says offers do not stack. `POST /api/wix/ecom-validations/v1/get-validation-violations` (`lib/wix/birthday-coupon-validation.ts`) is now implemented in the repo; remaining owner step is registering that eCommerce Validations extension on the `SimDream Birthday Pricing` Custom App in Wix Developer Center.
+- **Coupon on a birthday price (SPI implemented in PR #488 / `v1.46.2`, pending Wix Custom App registration).** On the Wix hosted checkout the 100% coupon took the birthday prices 722 and 1,020 to 0, while rules clause 8.1 says offers do not stack. `POST /api/wix/ecom-validations/v1/get-violations` (`lib/wix/birthday-coupon-validation.ts`) is now implemented in the repo; remaining owner step is registering that eCommerce Validations extension on the `SimDream Birthday Pricing` Custom App in Wix Developer Center.
 - **Add-on minutes differ from Wix.** The site sells Cold & Dark as +30 minutes and Wix has 20; Crosswind is +30 on the site and 15 in Wix.
 - **Coupon under its minimum shows the wrong message (N6).**
 - **Published hours (09:00–24:00) differ from the Wix service hours that are sold.**

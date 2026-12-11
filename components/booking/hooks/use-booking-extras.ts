@@ -4,7 +4,7 @@ import type { FlightSlot, MissionUpgradePromo } from '@/types';
 import { buildWixConsentNote, resolveBirthdayDiscountBaseIls } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingBirthday } from './use-booking-birthday';
-import { useBookingConsent } from './use-booking-consent';
+import { useBookingConsent } from './use-booking-form-state';
 import { useBookingLoyalty } from './use-booking-loyalty';
 import { useGuestLoyaltyBenefits } from './use-guest-loyalty-benefits';
 

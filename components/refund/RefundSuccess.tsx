@@ -2,7 +2,8 @@
 
 import React, { useRef, useState } from 'react';
 import { CheckCircle2, Copy, Printer } from 'lucide-react';
-import { REFUND_POLICY, fillCopy, formatInstantInIsrael, type RefundCopy } from '@/lib/refund';
+import { REFUND_POLICY, formatInstantInIsrael, type RefundCopy } from '@/lib/refund';
+import { fillTemplate } from '@/lib/utils';
 import type { Language } from '@/lib/i18n/translations';
 import { Button } from '@/components/ui/Button';
 import { ContactLinks } from './ContactLinks';
@@ -42,7 +43,7 @@ export function RefundSuccess({ receipt, values, copy, language, onAnother }: Re
 
   const receivedAt = new Date(receipt.receivedAt);
   const timeline = copy.success.timeline.map((step) =>
-    fillCopy(step, { clause: REFUND_POLICY.response.clause, days: REFUND_POLICY.response.days })
+    fillTemplate(step, { clause: REFUND_POLICY.response.clause, days: REFUND_POLICY.response.days })
   );
 
   return (
@@ -73,7 +74,7 @@ export function RefundSuccess({ receipt, values, copy, language, onAnother }: Re
       </div>
 
       <p role="status" className="text-sm font-medium text-slate-200">
-        {receipt.acknowledged ? fillCopy(copy.success.emailed, { email: values.email.trim() }) : copy.success.notEmailed}
+        {receipt.acknowledged ? fillTemplate(copy.success.emailed, { email: values.email.trim() }) : copy.success.notEmailed}
       </p>
 
       <div data-print-hide className="flex flex-wrap gap-3">

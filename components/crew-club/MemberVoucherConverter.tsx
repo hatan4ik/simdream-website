@@ -25,8 +25,7 @@ import {
 export {
   acquirePendingIdempotencyKey, buildGiftCardConvertPayload, parseGiftCardConvertResult,
   resolveCoupon409Error, resolveGiftCard409Error, shouldClearPendingIdempotencyKey,
-  type CreatedGiftCardResult, type CreatedVoucherResult, type GiftCardConvertPayload,
-  type GiftCardConvertPayloadInput, type PendingIdempotencyState,
+  type CreatedGiftCardResult, type CreatedVoucherResult, type PendingIdempotencyState,
 } from './voucher-converter-helpers';
 
 const INPUT_CLASS =

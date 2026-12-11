@@ -20,7 +20,7 @@ import {
   WixBirthdayClaimContactError,
   type WixSubscriptionBookingCopy,
 } from '@/lib/booking/client';
-import type { PilotDetails } from './use-pilot-details';
+import type { PilotDetails } from './use-booking-form-state';
 import type { BookingVoucher } from './use-booking-voucher';
 import type { WixCheckoutDraftHandle } from './use-wix-checkout-draft';
 

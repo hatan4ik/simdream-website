@@ -9,7 +9,7 @@ import { GiftCardDesignPicker } from '@/components/vouchers/GiftCardDesignPicker
 import type { GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
 import type { GiftFormatMode, VoucherTierOption } from '@/components/vouchers/use-voucher-checkout';
 
-export interface VoucherLivePreviewProps {
+interface VoucherLivePreviewProps {
   giftMode: GiftFormatMode;
   activeAmount: number;
   activeTierObj: VoucherTierOption | undefined;

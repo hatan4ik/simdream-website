@@ -11,7 +11,7 @@ import { StorefrontPackagesSection } from '@/components/scheduler/StorefrontPack
 import { useSchedulerViewModel } from '@/components/scheduler/hooks';
 import { STOREFRONT_ADDON_COPY, STOREFRONT_CALENDAR_COPY } from './storefront-copy';
 import { STOREFRONT_EXPRESS_COPY } from './storefront-express-copy';
-import type { BookingVoucher } from '@/components/booking/hooks';
+import type { BookingVoucher, PilotDetails } from '@/components/booking/hooks';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -58,14 +58,7 @@ interface AmazonFlightStorefrontProps {
   onClearDurationAddons?: () => void;
   manifest: MissionManifestCalculation;
   // Pilot Form State
-  pilotName: string;
-  onChangePilotName: (val: string) => void;
-  pilotEmail: string;
-  onChangePilotEmail: (val: string) => void;
-  pilotPhone: string;
-  onChangePilotPhone: (val: string) => void;
-  notes: string;
-  onChangeNotes: (val: string) => void;
+  pilot: PilotDetails;
   // Voucher State
   voucher?: BookingVoucher;
   // Submit
@@ -109,14 +102,7 @@ export function AmazonFlightStorefront({
   onSetAddons,
   onClearDurationAddons,
   manifest,
-  pilotName,
-  onChangePilotName,
-  pilotEmail,
-  onChangePilotEmail,
-  pilotPhone,
-  onChangePilotPhone,
-  notes,
-  onChangeNotes,
+  pilot,
   voucher,
   isSubmitting,
   checkoutError,
@@ -352,14 +338,7 @@ export function AmazonFlightStorefront({
         stepCopy={stepCopy}
         promoCopy={promoCopy}
         onToggleAddon={onToggleAddon}
-        pilotName={pilotName}
-        onChangePilotName={onChangePilotName}
-        pilotEmail={pilotEmail}
-        onChangePilotEmail={onChangePilotEmail}
-        pilotPhone={pilotPhone}
-        onChangePilotPhone={onChangePilotPhone}
-        notes={notes}
-        onChangeNotes={onChangeNotes}
+        pilot={pilot}
         voucher={voucher}
         isSwitchingGrid={isSwitchingGrid}
         isSubmitting={isSubmitting}

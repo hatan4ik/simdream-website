@@ -57,13 +57,13 @@ interface ResolvedBookingSettlementInfo {
   additionalFields?: BookingAdditionalFields;
 }
 
-export interface LoyaltySettlementOptions {
+interface LoyaltySettlementOptions {
   claimSecret?: string;
   claimFieldId?: string;
   now?: Date;
 }
 
-export type LoyaltyPaidSettlementResult =
+type LoyaltyPaidSettlementResult =
   | { action: 'ignored-no-contact'; earnedIls: 0 }
   | { action: 'settled-hold'; earnedIls: 0; holdId?: string; discountIls?: number }
   | { action: 'ineligible-discounted'; earnedIls: 0 }
@@ -71,7 +71,7 @@ export type LoyaltyPaidSettlementResult =
   | { action: 'zero-earn'; earnedIls: 0 }
   | { action: 'earned'; earnedIls: number; newBalanceIls: number; accountId: string };
 
-export type LoyaltyReverseSettlementResult =
+type LoyaltyReverseSettlementResult =
   | { action: 'ignored-no-contact'; restoredIls: 0; revokedIls: 0 }
   | { action: 'ignored-no-account'; restoredIls: 0; revokedIls: 0 }
   | { action: 'reversed'; restoredIls: number; revokedIls: number; newBalanceIls: number };

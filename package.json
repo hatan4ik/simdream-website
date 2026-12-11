@@ -46,7 +46,7 @@
     "test:staging:content": "node scripts/verify-staging-content.mjs",
     "test:staging:content:docker": "docker run --rm -v \"$PWD:/work\" -w /work mcr.microsoft.com/playwright:v1.65.1-noble node scripts/verify-staging-content.mjs",
     "test:staging:docker": "docker run --rm -v \"$PWD:/work\" -w /work mcr.microsoft.com/playwright:v1.65.1-noble node scripts/verify-staging-purchases.mjs",
-    "wix:smoke": "tsx scripts/wix-smoke.ts",
+    "wix:smoke": "tsx scripts/wix-readiness.ts --slots",
     "wix:readiness": "tsx scripts/wix-readiness.ts",
     "wix:check-benefit-pools": "tsx scripts/check-wix-benefit-pools.ts",
     "wix:check-blog-languages": "tsx scripts/check-wix-blog-languages.ts",

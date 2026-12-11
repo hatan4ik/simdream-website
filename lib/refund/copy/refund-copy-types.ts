@@ -3,7 +3,7 @@ import type { RefundBlocker, RefundOutcome, RefundProductKind, RefundReason } fr
 /**
  * Every customer-visible string of the refund form. One object per language
  * (`copy/en.ts` ... `copy/es.ts`), resolved with `REFUND_COPY[language] || REFUND_COPY.en`.
- * Placeholders in `{braces}` are filled by `fillCopy()`; every language uses the same ones.
+ * Placeholders in `{braces}` are filled by `fillTemplate()`; every language uses the same ones.
  * The legal substance (clauses 4.1 to 4.6, 5.1, 12.1) is the owner's rules text; these strings only
  * explain it. Numbers (24 hours, 14 days, 2 business days, 150 ILS, the 4.6 prices) are never
  * written here: they arrive as placeholders from REFUND_POLICY.

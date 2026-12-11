@@ -30,24 +30,29 @@ export function CheckoutSubmit({
     <>
       <Button
         type="submit"
+        variant="primary"
         size="lg"
         data-testid="booking-checkout-submit"
         isLoading={isSubmitting}
         disabled={disabled || isSubmitting}
         className="w-full"
       >
-        <CreditCard className="w-5 h-5" />
-        <span>
-          {isSubmitting
-            ? t.booking.processing
-            : subscriptionCheckout
-              ? subscriptionCheckout.cta
-              : `${t.booking.proceedToPayment} (${formatCurrency(totalIls)})`}
+        <CreditCard className="w-5 h-5" aria-hidden="true" />
+        <span className="tabular-nums">
+          {isSubmitting ? (
+            t.booking.processing
+          ) : subscriptionCheckout?.cta ? (
+            subscriptionCheckout.cta
+          ) : (
+            <>
+              {t.booking.proceedToPayment} (<bdi dir="ltr">{formatCurrency(totalIls)}</bdi>)
+            </>
+          )}
         </span>
       </Button>
 
-      <div className="flex items-center justify-center gap-2 text-[10px] text-slate-400 font-mono">
-        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+      <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
+        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
         <span className="text-center">
           {canUseWixNativeCheckout ? t.booking.wixCheckoutNotice : t.booking.secureNotice}
         </span>

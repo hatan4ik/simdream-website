@@ -1,13 +1,13 @@
 'use client';
 
 import React from 'react';
-import { CreditCard, ShieldCheck, ShoppingCart, X } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { ShoppingCart, X } from 'lucide-react';
+import { CheckoutSubmit } from '@/components/booking/CheckoutSubmit';
+import { PilotManifestForm } from '@/components/booking/PilotManifestForm';
 import { PromoBanner } from '@/components/booking/PromoBanner';
 import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
-import { StorefrontVoucherBox } from '@/components/booking/StorefrontVoucherBox';
-import { STOREFRONT_FIELD_CONTROL, STOREFRONT_FIELD_LABEL } from '@/components/booking/pilot-field-styles';
-import type { BookingVoucher } from '@/components/booking/hooks';
+import { VoucherRedeem } from '@/components/booking/VoucherRedeem';
+import type { BookingVoucher, PilotDetails } from '@/components/booking/hooks';
 import type { FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -16,9 +16,7 @@ import { getPackageIdentity, type SchedulerStep1Copy } from '@/lib/scheduler/pac
 import type { SlotAdjustment, UpgradePromoCopy } from '@/lib/booking/client';
 import { STOREFRONT_EXPRESS_COPY, type StorefrontExpressCopy } from './storefront-express-copy';
 
-const BUY_BOX_INPUT_CLS = `${STOREFRONT_FIELD_CONTROL} max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] focus:border-sky-500`;
-
-export interface StorefrontBuyBoxProps {
+interface StorefrontBuyBoxProps {
   buyBoxFormRef: React.RefObject<HTMLFormElement | null>;
   selectedDate: string;
   selectedPackage: SimulatorPackage;
@@ -30,14 +28,7 @@ export interface StorefrontBuyBoxProps {
   stepCopy: SchedulerStep1Copy;
   promoCopy: UpgradePromoCopy;
   onToggleAddon: (addonId: string) => void;
-  pilotName: string;
-  onChangePilotName: (val: string) => void;
-  pilotEmail: string;
-  onChangePilotEmail: (val: string) => void;
-  pilotPhone: string;
-  onChangePilotPhone: (val: string) => void;
-  notes: string;
-  onChangeNotes: (val: string) => void;
+  pilot: PilotDetails;
   voucher?: BookingVoucher;
   isSwitchingGrid: boolean;
   isSubmitting: boolean;
@@ -53,8 +44,7 @@ export interface StorefrontBuyBoxProps {
 export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
   const {
     buyBoxFormRef, selectedDate, selectedPackage, selectedSlot, slotAdjustment = null, onChangeSlotTime,
-    manifest, stepCopy, promoCopy, onToggleAddon, pilotName, onChangePilotName, pilotEmail, onChangePilotEmail,
-    pilotPhone, onChangePilotPhone, notes, onChangeNotes, voucher, isSwitchingGrid, isSubmitting, checkoutError,
+    manifest, stepCopy, promoCopy, onToggleAddon, pilot, voucher, isSwitchingGrid, isSubmitting, checkoutError,
     onSubmitBooking, accountNotice, subscriptionCheckout, extraFields, agreements, extraDiscountLines,
   } = props;
   const { t, language } = useLanguage();
@@ -246,93 +236,26 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
           {extraDiscountLines}
         </div>
 
-        {/* EXPRESS PILOT DETAILS FORM (INLINE IN BUY BOX) */}
-        <fieldset className="space-y-3 pt-3 border-t border-slate-800">
-          <legend className="text-xs text-sky-400 font-semibold mb-1">
-            {expressCopy.expressManifestLegend}
-          </legend>
-
-          <div className="space-y-1">
-            <label htmlFor="storefront-pilot-name" className={STOREFRONT_FIELD_LABEL}>
-              {t.booking.pilotName}
-            </label>
-            <input
-              id="storefront-pilot-name"
-              name="pilotName"
-              data-testid="booking-pilot-name"
-              type="text"
-              required={!subscriptionCheckout}
-              autoComplete="name"
-              value={pilotName}
-              onChange={(e) => onChangePilotName(e.target.value)}
-              placeholder={t.booking.pilotNamePlaceholder}
-              className={BUY_BOX_INPUT_CLS}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-            <div className="space-y-1">
-              <label htmlFor="storefront-pilot-email" className={STOREFRONT_FIELD_LABEL}>
-                {t.booking.pilotEmail}
-              </label>
-              <input
-                id="storefront-pilot-email"
-                name="pilotEmail"
-                data-testid="booking-pilot-email"
-                type="email"
-                required={!subscriptionCheckout}
-                autoComplete="email"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                dir="ltr"
-                value={pilotEmail}
-                onChange={(e) => onChangePilotEmail(e.target.value)}
-                placeholder="captain@example.com"
-                className={`${BUY_BOX_INPUT_CLS} text-left rtl:text-right`}
+        {/* EXPRESS PILOT DETAILS FORM (SHARED WITH WIZARD) */}
+        <PilotManifestForm
+          formId="storefront"
+          pilot={pilot}
+          isWixSubscriptionRedemption={Boolean(subscriptionCheckout)}
+          compact
+          legend={expressCopy.expressManifestLegend}
+          extraFields={extraFields}
+          afterExtraFields={
+            voucher ? (
+              <VoucherRedeem
+                formId="storefront"
+                inputId="storefront-voucher-code"
+                voucher={voucher}
+                canUseWixNativeCheckout={voucher.canUseWixNativeCheckout}
+                compact
               />
-            </div>
-
-            <div className="space-y-1">
-              <label htmlFor="storefront-pilot-phone" className={STOREFRONT_FIELD_LABEL}>
-                {t.booking.pilotPhone}
-              </label>
-              <input
-                id="storefront-pilot-phone"
-                name="pilotPhone"
-                data-testid="booking-pilot-phone"
-                type="tel"
-                required={!subscriptionCheckout}
-                autoComplete="tel"
-                dir="ltr"
-                value={pilotPhone}
-                onChange={(e) => onChangePilotPhone(e.target.value)}
-                placeholder="+972-54-123-4567"
-                className={`${BUY_BOX_INPUT_CLS} text-left rtl:text-right`}
-              />
-            </div>
-          </div>
-
-          {extraFields}
-
-          <StorefrontVoucherBox voucher={voucher} />
-
-          <div className="space-y-1 pt-1">
-            <label htmlFor="storefront-notes" className="block text-xs font-medium text-slate-400">
-              {t.booking.specialRequests}
-            </label>
-            <textarea
-              id="storefront-notes"
-              name="notes"
-              rows={2}
-              maxLength={500}
-              value={notes}
-              onChange={(e) => onChangeNotes(e.target.value)}
-              placeholder={t.booking.specialRequestsPlaceholder}
-              className="max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500"
-            />
-          </div>
-        </fieldset>
+            ) : null
+          }
+        />
 
         {agreements}
 
@@ -354,35 +277,13 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
             {subscriptionCheckout.notice}
           </div>
         )}
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          data-testid="booking-checkout-submit"
-          isLoading={isSubmitting}
-          disabled={isSwitchingGrid || isSubmitting || isVerifyingVoucher}
-          className="w-full"
-        >
-          <CreditCard className="w-5 h-5" aria-hidden="true" />
-          <span className="tabular-nums">
-            {isSubmitting ? (
-              t.booking.processing
-            ) : subscriptionCheckout?.cta ? (
-              subscriptionCheckout.cta
-            ) : (
-              <>
-                {t.booking.proceedToPayment} (<bdi dir="ltr">{formatCurrency(totalIls)}</bdi>)
-              </>
-            )}
-          </span>
-        </Button>
-
-        <div className="flex items-center justify-center gap-2 text-xs text-slate-400">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-          <span className="text-center">
-            {voucher?.canUseWixNativeCheckout ? t.booking.wixCheckoutNotice : t.booking.secureNotice}
-          </span>
-        </div>
+        <CheckoutSubmit
+          isSubmitting={isSubmitting}
+          disabled={isSwitchingGrid || isVerifyingVoucher}
+          totalIls={totalIls}
+          canUseWixNativeCheckout={Boolean(voucher?.canUseWixNativeCheckout)}
+          subscriptionCheckout={subscriptionCheckout}
+        />
         {accountNotice && (
           <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5 text-xs text-slate-300 flex flex-col gap-1.5">
             {accountNotice}

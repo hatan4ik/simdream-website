@@ -6,7 +6,7 @@ import { wixSubscriptionBookingPackageForPlan } from '@/lib/wix/subscription-red
 
 export type WixSubscriptionBookingCopy = (typeof WIX_SUBSCRIPTION_BOOKING_COPY)['en'];
 
-export interface WixSubscriptionCheckoutInput {
+interface WixSubscriptionCheckoutInput {
   packageId: string;
   bookingDate: string;
   startTime: string;

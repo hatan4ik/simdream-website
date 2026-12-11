@@ -8,7 +8,7 @@ import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
 import { getPackageIdentity, type SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency } from '@/lib/utils';
 
-export interface PackageOptionItem {
+interface PackageOptionItem {
   pkg: SimulatorPackage;
   isSelected: boolean;
   isSoldOut: boolean;

@@ -88,12 +88,12 @@ export function buildWixCheckoutDraftKey(inputs: WixCheckoutDraftInputs): string
   ].join('\u001f');
 }
 
-export interface WixMissionSummaryRoute {
+interface WixMissionSummaryRoute {
   id: string;
   airports?: readonly { icao: string }[];
 }
 
-export interface WixMissionSummaryAdventure {
+interface WixMissionSummaryAdventure {
   id: string;
   title?: string;
 }

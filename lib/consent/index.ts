@@ -16,14 +16,11 @@ export {
   optionalCategoriesInUse,
   parseConsentRecord,
   serializeConsentRecord,
-  type ConsentMode,
 } from './record';
 export {
   createConsentStore,
   getDefaultConsentStore,
-  resolveBrowserStorage,
   type ConsentChoices,
-  type ConsentStore,
   type StorageLike,
 } from './store';
 export {

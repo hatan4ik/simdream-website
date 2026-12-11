@@ -11,7 +11,7 @@ import type { SupportedLanguage } from '@/lib/i18n/translations';
  */
 export const WIX_CART_NOTE_MAX_LENGTH = 1000;
 
-export interface WixConsentNoteInput {
+interface WixConsentNoteInput {
   language: SupportedLanguage;
   /** ISO 8601 time from the browser at the moment the booker confirmed. */
   confirmedAtIso: string;

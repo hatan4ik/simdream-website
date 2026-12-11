@@ -9,7 +9,7 @@ const MIN_PHONE_DIGITS = 9;
 const DEBOUNCE_MS = 500;
 const VALID_BENEFIT_KINDS = new Set<GuestLoyaltyBenefitKind>(['points', 'vouchers', 'rank_perks']);
 
-export interface UseGuestLoyaltyBenefitsArgs {
+interface UseGuestLoyaltyBenefitsArgs {
   enabled: boolean;
   pilotEmail?: string;
   pilotPhone?: string;
@@ -20,7 +20,7 @@ export interface GuestLoyaltyBenefits {
   benefitKinds: readonly GuestLoyaltyBenefitKind[];
 }
 
-export interface GuestBenefitsLookupRequest {
+interface GuestBenefitsLookupRequest {
   key: string;
   body: { email?: string; phone?: string };
 }

@@ -7,6 +7,7 @@ import { ISRAEL_TIME_ZONE, israelWallClock } from '@/lib/scheduler/israel-clock'
 import type { Booking } from '@/types';
 import { hasWixBookingsReaderCredentials, queryWixExtendedBookings, warmBookingsReaderAuth } from './bookings-reader';
 import { wixServiceIdFor } from './catalog';
+import { fetchWixRest } from './http';
 
 const WIX_MEMBER_EVENTS_URL = 'https://www.wixapis.com/calendar/v3/events/memberId';
 const WIX_TIME_ZONE = ISRAEL_TIME_ZONE;
@@ -208,10 +209,10 @@ async function listEventsInRange(
   url.searchParams.set('fromLocalDate', localDateTimeInIsrael(from));
   url.searchParams.set('toLocalDate', localDateTimeInIsrael(to));
   url.searchParams.set('timeZone', WIX_TIME_ZONE);
-  const response = await fetch(url, {
+  const response = await fetchWixRest(url, {
     headers: { Authorization: accessToken },
     cache: 'no-store',
-    signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
+    timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
   });
   if (!response.ok) {
     await cancelResponseBody(response);

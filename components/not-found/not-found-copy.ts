@@ -6,7 +6,7 @@ import type { Language } from '@/lib/i18n/translations';
  * page never names a destination differently from the navigation above it. Typed as a full
  * `Record<Language, …>`, a language added to the site without 404 copy fails the type check.
  */
-export interface NotFoundCopy {
+interface NotFoundCopy {
   /** The page's one h1 (the "404" code beside it is decorative). */
   title: string;
   /** One calm sentence: the link may be old or mistyped, and where to go instead. */

@@ -5,7 +5,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 export type UiTheme = 'cockpit' | 'brand' | 'studio';
 export type CockpitTone = 'classic' | 'cobalt' | 'squadron';
 
-export const THEME_ORDER: readonly UiTheme[] = ['cockpit', 'brand', 'studio'];
+const THEME_ORDER: readonly UiTheme[] = ['cockpit', 'brand', 'studio'];
 export const COCKPIT_TONE_ORDER: readonly CockpitTone[] = ['classic', 'cobalt', 'squadron'];
 
 interface UiThemeContextType {
@@ -25,7 +25,7 @@ interface UiThemeContextType {
 const UiThemeContext = createContext<UiThemeContextType | undefined>(undefined);
 
 const THEME_STORAGE_KEY = 'simdream_ui_theme';
-export const COCKPIT_TONE_STORAGE_KEY = 'simdream_cockpit_tone';
+const COCKPIT_TONE_STORAGE_KEY = 'simdream_cockpit_tone';
 
 export const COCKPIT_TONE_COLORS: Record<
   CockpitTone,
@@ -55,7 +55,7 @@ export const COCKPIT_TONE_COLORS: Record<
 };
 
 /** Page backgrounds per theme (app/globals.css --background); also the browser-chrome tint. */
-export const THEME_COLORS: Record<UiTheme, string> = {
+const THEME_COLORS: Record<UiTheme, string> = {
   cockpit: COCKPIT_TONE_COLORS.classic.canvas,
   brand: '#f8fafc',
   studio: '#ffffff',

@@ -4,24 +4,24 @@ import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog'
 /** Maximum time-extending mission upgrades / World Trios allowed in one recreational session. */
 export const MAX_MISSION_ADDONS = 2;
 
-export const CAPTAIN_60_PACKAGE_ID = 'pkg-captain-60';
-export const CAPTAIN_60_PRICE_ILS = 690;
+const CAPTAIN_60_PACKAGE_ID = 'pkg-captain-60';
+const CAPTAIN_60_PRICE_ILS = 690;
 
-export const ULTIMATE_90_PACKAGE_ID = 'pkg-ultimate-90';
-export const ULTIMATE_90_PRICE_ILS = 850;
+const ULTIMATE_90_PACKAGE_ID = 'pkg-ultimate-90';
+const ULTIMATE_90_PRICE_ILS = 850;
 
 export const GRAND_120_PACKAGE_ID = 'pkg-grand-120';
 export const GRAND_120_PRICE_ILS = 1200;
 /** 15% OFF promotional anchor for the 120-minute Grand Odyssey tier (₪1,412 → ₪1,200). */
 export const GRAND_120_ANCHOR_ILS = 1412;
 
-export type MissionPromoPackageInput = Pick<
+type MissionPromoPackageInput = Pick<
   SimulatorPackage,
   'title' | 'durationMinutes' | 'priceIls' | 'primeTimePriceIls'
 > &
   Partial<Pick<SimulatorPackage, 'id' | 'category'>>;
 
-export interface ResolveMissionUpgradePromoInput {
+interface ResolveMissionUpgradePromoInput {
   pkg: MissionPromoPackageInput;
   isPrimeTime?: boolean;
   selectedAddonIds: readonly string[];
@@ -237,7 +237,7 @@ export function resolveMissionUpgradePromo(
   };
 }
 
-export interface WorldTrioOfferSummary {
+interface WorldTrioOfferSummary {
   totalMinutes: number;
   totalIls: number;
   upgradeDeltaIls: number;

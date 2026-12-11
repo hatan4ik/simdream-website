@@ -12,7 +12,7 @@ export interface SearchParamsReader {
 export const DEFAULT_PACKAGE_SLUG = 'captains-command-60';
 
 // Documented deep links (AGENTS.md, official service pages) use these names for the PRO tiers.
-export const PACKAGE_SLUG_ALIASES: Record<string, string> = {
+const PACKAGE_SLUG_ALIASES: Record<string, string> = {
   'airline-interview-prep-60-pro': 'airline-prep-60-pro',
   'airline-interview-prep-90-pro': 'airline-prep-90-pro',
   'airline-interview-prep-120-pro': 'airline-assessment-prep',
