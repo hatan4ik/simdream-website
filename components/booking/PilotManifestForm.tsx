@@ -50,6 +50,7 @@ export function PilotManifestForm({
           <input
             id={`${formId}-pilot-name`}
             name="pilotName"
+            data-testid="booking-pilot-name"
             type="text"
             autoComplete="name"
             required={!isWixSubscriptionRedemption}
@@ -67,6 +68,7 @@ export function PilotManifestForm({
           <input
             id={`${formId}-pilot-email`}
             name="pilotEmail"
+            data-testid="booking-pilot-email"
             type="email"
             autoComplete="email"
             autoCorrect="off"
@@ -87,6 +89,7 @@ export function PilotManifestForm({
           <input
             id={`${formId}-pilot-phone`}
             name="pilotPhone"
+            data-testid="booking-pilot-phone"
             type="tel"
             autoComplete="tel"
             required={!isWixSubscriptionRedemption}

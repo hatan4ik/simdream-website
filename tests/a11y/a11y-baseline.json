@@ -1,5 +1,5 @@
 {
-  "description": "Ratcheting axe baseline: serious/critical WCAG 2.x A/AA rule ids known to fail today, per scan key. A test fails on any rule not listed here and on any listed rule that no longer fires. Regenerate with A11Y_BASELINE_UPDATE=1 and tests/a11y/update-a11y-baseline.ts; never add a rule without a tracked defect.",
+  "description": "Ratcheting axe baseline: serious/critical WCAG 2.x A/AA rule ids known to fail today, per scan key. A test fails on any rule not listed here and on any listed rule that no longer fires; never add a rule without a tracked defect.",
   "scans": {
     "booking add-on step [brand]": [],
     "booking add-on step [cockpit]": [],
@@ -13,21 +13,6 @@
     "booking zero-slot state [brand]": [],
     "booking zero-slot state [cockpit]": [],
     "booking zero-slot state [studio]": [],
-    "checkout extras storefront buy box with errors (en) [brand]": [],
-    "checkout extras storefront buy box with errors (en) [cockpit]": [],
-    "checkout extras storefront buy box with errors (en) [studio]": [],
-    "checkout extras wizard pilot step with birthday applied (en) [brand]": [],
-    "checkout extras wizard pilot step with birthday applied (en) [cockpit]": [],
-    "checkout extras wizard pilot step with birthday applied (en) [studio]": [],
-    "checkout extras wizard pilot step with errors (en) [brand]": [],
-    "checkout extras wizard pilot step with errors (en) [cockpit]": [],
-    "checkout extras wizard pilot step with errors (en) [studio]": [],
-    "checkout extras wizard pilot step with errors (he) [brand]": [],
-    "checkout extras wizard pilot step with errors (he) [cockpit]": [],
-    "checkout extras wizard pilot step with errors (he) [studio]": [],
-    "checkout extras wizard pilot step with errors (ru) [brand]": [],
-    "checkout extras wizard pilot step with errors (ru) [cockpit]": [],
-    "checkout extras wizard pilot step with errors (ru) [studio]": [],
     "mobile /": [],
     "mobile /book": [],
     "mobile /gifts": [],
@@ -153,9 +138,6 @@
     "secondary member dashboard (anonymous) [studio]": [],
     "secondary not found page [brand]": [],
     "secondary not found page [cockpit]": [],
-    "secondary not found page [studio]": [],
-    "voucher gift card flow [brand]": [],
-    "voucher gift card flow [cockpit]": [],
-    "voucher gift card flow [studio]": []
+    "secondary not found page [studio]": []
   }
 }

@@ -57,14 +57,14 @@ test.describe('contact page', () => {
     });
 
     await page.goto('/contact');
-    await page.locator('#contact-name').fill('Dana Probe');
-    await page.locator('#contact-email').fill('dana@probe.test');
-    await page.locator('#contact-phone').fill('+972501112233');
-    await page.locator('#contact-message').fill('Please help us plan a 90-minute flight experience.');
+    await page.getByTestId('contact-name').fill('Dana Probe');
+    await page.getByTestId('contact-email').fill('dana@probe.test');
+    await page.getByTestId('contact-phone').fill('+972501112233');
+    await page.getByTestId('contact-message').fill('Please help us plan a 90-minute flight experience.');
     const contactRequest = page.waitForRequest(
       (request) => request.url().endsWith('/api/contact') && request.method() === 'POST'
     );
-    await page.locator('form:has(#contact-name) button[type="submit"]').click();
+    await page.getByTestId('contact-submit').click();
 
     await expect(page.locator('[role="status"]')).toBeVisible();
     expect((await contactRequest).postDataJSON()).toMatchObject({
@@ -86,10 +86,10 @@ test.describe('contact page', () => {
     });
 
     await page.goto('/contact');
-    await page.locator('#contact-name').fill('Dana Probe');
-    await page.locator('#contact-email').fill('dana@probe.test');
-    await page.locator('#contact-message').fill('Please help us plan a 90-minute flight experience.');
-    await page.locator('form:has(#contact-name) button[type="submit"]').click();
+    await page.getByTestId('contact-name').fill('Dana Probe');
+    await page.getByTestId('contact-email').fill('dana@probe.test');
+    await page.getByTestId('contact-message').fill('Please help us plan a 90-minute flight experience.');
+    await page.getByTestId('contact-submit').click();
 
     // Match the form's own failure copy, never a bare getByRole('alert'): Next's route announcer is a
     // permanent, empty role="alert" that is 1 x 1 px (visible to Playwright). Unfiltered, the assertion
@@ -98,7 +98,7 @@ test.describe('contact page', () => {
     await expect(
       page.getByRole('alert').filter({ hasText: translations.en.contact.formDeliveryError })
     ).toBeVisible();
-    await expect(page.locator('#contact-message')).toHaveValue('Please help us plan a 90-minute flight experience.');
+    await expect(page.getByTestId('contact-message')).toHaveValue('Please help us plan a 90-minute flight experience.');
     await expect(page.locator('[role="status"]')).toHaveCount(0);
   });
 });

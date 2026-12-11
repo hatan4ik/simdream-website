@@ -15,16 +15,16 @@ const future = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(Date.now() + 10 * 86_400_000));
 
 async function fillOrderStep(page: Page) {
-  await page.getByLabel('Booking reference, voucher code or order number').fill('WIX-77231');
-  await page.getByLabel('Email used for the order').fill('dana@example.com');
-  await page.getByLabel('Your full name').fill('Dana Pilot');
-  await page.getByLabel('Phone number').fill('+972501234567');
-  await page.getByLabel(/^Session date/).fill(future());
+  await page.getByTestId('refund-order-ref').fill('WIX-77231');
+  await page.getByTestId('refund-email').fill('dana@example.com');
+  await page.getByTestId('refund-name').fill('Dana Pilot');
+  await page.getByTestId('refund-phone').fill('+972501234567');
+  await page.locator('[data-refund-form] input[type="date"]').fill(future());
 }
 
 async function toReasonStep(page: Page) {
   await fillOrderStep(page);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByTestId('refund-next').click();
   await expect(page.getByRole('heading', { level: 2, name: 'What happened?' })).toBeVisible();
   await expect(page.locator('[data-refund-verification]')).toBeVisible();
 }
@@ -32,24 +32,24 @@ async function toReasonStep(page: Page) {
 async function toReviewStep(page: Page) {
   await toReasonStep(page);
   await page.getByRole('radio', { name: /My plans changed/ }).check();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByTestId('refund-next').click();
   await expect(page.getByRole('heading', { level: 2, name: 'Review and send' })).toBeVisible();
 }
 
 const OPEN_STATE: Record<RefundScanState, (page: Page) => Promise<void>> = {
   'order step': async (page) => {
     await gotoSettled(page, '/refund');
-    await expect(page.getByRole('heading', { level: 2, name: 'Which order is this about?' })).toBeVisible();
+    await expect(page.getByTestId('refund-order-ref')).toBeVisible();
   },
   'order step with errors': async (page) => {
     await gotoSettled(page, '/refund');
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByTestId('refund-next').click();
     await expect(page.getByRole('alert').filter({ hasText: 'Please check the highlighted fields.' })).toBeVisible();
   },
   'order step (he)': async (page) => {
     await preferLanguage(page, 'he');
     await gotoSettled(page, '/refund');
-    await expect(page.getByRole('heading', { level: 2, name: 'על איזו הזמנה מדובר?' })).toBeVisible();
+    await expect(page.getByTestId('refund-order-ref')).toBeVisible();
   },
   'reason step': async (page) => {
     await gotoSettled(page, '/refund');
@@ -60,16 +60,16 @@ const OPEN_STATE: Record<RefundScanState, (page: Page) => Promise<void>> = {
   'review step with errors': async (page) => {
     await gotoSettled(page, '/refund');
     await toReviewStep(page);
-    await page.getByRole('button', { name: 'Send request' }).click();
+    await page.getByTestId('refund-submit').click();
     await expect(page.getByText('Please confirm to continue.').first()).toBeVisible();
   },
   'request received': async (page) => {
     await gotoSettled(page, '/refund');
     await toReviewStep(page);
-    await page.getByRole('checkbox', { name: /I confirm that the information I gave is true/ }).check();
-    await page.getByRole('checkbox', { name: /I understand that my request is handled under the refund rules/ }).check();
-    await page.getByRole('button', { name: 'Send request' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'Request received' })).toBeVisible();
+    await page.locator('[data-refund-form] input[type="checkbox"]').nth(0).check();
+    await page.locator('[data-refund-form] input[type="checkbox"]').nth(1).check();
+    await page.getByTestId('refund-submit').click();
+    await expect(page.locator('[data-refund-success]')).toBeVisible();
   },
   unavailable: async (page) => {
     await page.route('**/api/refund-requests', (route) =>
@@ -79,10 +79,10 @@ const OPEN_STATE: Record<RefundScanState, (page: Page) => Promise<void>> = {
     );
     await gotoSettled(page, '/refund');
     await toReviewStep(page);
-    await page.getByRole('checkbox', { name: /I confirm that the information I gave is true/ }).check();
-    await page.getByRole('checkbox', { name: /I understand that my request is handled under the refund rules/ }).check();
-    await page.getByRole('button', { name: 'Send request' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'We cannot take requests online right now' })).toBeVisible();
+    await page.locator('[data-refund-form] input[type="checkbox"]').nth(0).check();
+    await page.locator('[data-refund-form] input[type="checkbox"]').nth(1).check();
+    await page.getByTestId('refund-submit').click();
+    await expect(page.locator('[data-refund-unavailable]')).toBeVisible();
   },
 };
 

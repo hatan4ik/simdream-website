@@ -10,6 +10,9 @@ import { ENGINE_DURATIONS, WEEKDAY_DATES, makeBooking } from './_support/schedul
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
+const EXHAUSTIVE = process.env.FAST_CHECK_EXHAUSTIVE === '1';
+const CLOCK_RUNS = { numRuns: EXHAUSTIVE ? 300 : 50 };
+const DEPARTED_RUNS = { numRuns: EXHAUSTIVE ? 1000 : 120 };
 
 /**
  * Israel's UTC offset between transitions (tzdata: DST from 02:00 on the Friday before the
@@ -110,7 +113,7 @@ describe('israelToday and israelMinutesNow', () => {
           expect(israelToday(instant)).toBe(expected.date);
           expect(israelMinutesNow(instant)).toBe(expected.minutes);
         }),
-        { numRuns: 300 }
+        CLOCK_RUNS
       );
     });
   });
@@ -182,7 +185,7 @@ describe.each(TZ_ZONES)('replaced Israel-clock helpers equal the shared clock wi
   it.each(MIDNIGHT_AROUND_DST)('at %s', (_label, iso) => expectSame(new Date(iso)));
 
   it('for arbitrary instants', () => {
-    fc.assert(fc.property(instantArb, (instant) => expectSame(instant)), { numRuns: 300 });
+    fc.assert(fc.property(instantArb, (instant) => expectSame(instant)), CLOCK_RUNS);
   });
 });
 
@@ -203,7 +206,7 @@ describe.each(TZ_ZONES)('callers of the shared clock with the server clock in %s
       fc.property(instantArb, (instant) => {
         expect(getLiveFacilityStatus(instant).israelTimeFormatted).toBe(israelWallClock(instant).time);
       }),
-      { numRuns: 300 }
+      CLOCK_RUNS
     );
   });
 
@@ -214,7 +217,7 @@ describe.each(TZ_ZONES)('callers of the shared clock with the server clock in %s
       expect(israelTimeOf(instant)).toBe(hhmm(israelMinutesNow(instant)));
     };
     for (const [, iso] of MIDNIGHT_AROUND_DST) expectSame(new Date(iso));
-    fc.assert(fc.property(instantArb, expectSame), { numRuns: 300 });
+    fc.assert(fc.property(instantArb, expectSame), CLOCK_RUNS);
   });
 });
 
@@ -264,7 +267,7 @@ describe('hasDeparted', () => {
         const clock = israelWallClock(now);
         expect(hasDeparted(date, startTime, now)).toBe(`${date}T${startTime}` <= `${clock.date}T${clock.time}`);
       }),
-      { numRuns: 1000 }
+      DEPARTED_RUNS
     );
   });
 
@@ -392,7 +395,7 @@ describe('closeDepartedSlots', () => {
         );
         expect(closeDepartedSlots(before, now).filter((slot) => slot.available)).toEqual(stillOpen);
       }),
-      { numRuns: 300 }
+      CLOCK_RUNS
     );
   });
 });

@@ -22,7 +22,7 @@ test.describe('gift vouchers', () => {
 
     // Browser validation blocks the empty required fields before any request is made.
     const checkoutRequests = recordRequests(page, '/api/checkout');
-    await page.locator('form button[type="submit"]').first().click();
+    await vouchers.submit().click();
     expect(await vouchers.recipientName().evaluate((element) => (element as HTMLInputElement).validity.valueMissing)).toBe(true);
     expect(checkoutRequests).toHaveLength(0);
 
@@ -107,7 +107,7 @@ test.describe('gift vouchers', () => {
     await expect(page.locator('[data-voucher-preview]')).toContainText(ilsPattern(690));
 
     // Flexible money cards have their own intentional denomination ladder, defaulting to ₪100.
-    await page.getByRole('button', { name: /Digital Gift Card/ }).click();
+    await vouchers.formatCard().click();
     await expect(page.getByText('SIM DREAM FLIGHT DECK GIFT CARD')).toBeVisible();
     const giftCardPresets = page.locator('[data-gift-card-presets]');
     await expect(giftCardPresets.getByRole('button', { name: ilsPattern(100) })).toHaveAttribute('aria-pressed', 'true');
@@ -126,7 +126,7 @@ test.describe('gift vouchers', () => {
   test('uses the selected Apple-style card colour in the preview and secure checkout request', async ({ page, vouchers }) => {
     await vouchers.goto();
     await vouchers.fill(ORDER);
-    await page.getByRole('button', { name: /Digital Gift Card/ }).click();
+    await vouchers.formatCard().click();
 
     const colour = page.getByRole('radio', { name: 'Choose card colour: Aurora' });
     await colour.click();
@@ -148,7 +148,7 @@ test.describe('gift vouchers', () => {
 
   test('links every card colour to one balance: the colour, the credit and the quick-select chip move together', async ({ page, vouchers }) => {
     await vouchers.goto();
-    await page.getByRole('button', { name: /Digital Gift Card/ }).click();
+    await vouchers.formatCard().click();
     const presets = page.locator('[data-gift-card-presets]');
     const credit = page.locator('[data-gift-card-credit]');
 
@@ -191,7 +191,7 @@ test.describe('gift vouchers', () => {
     await expect(valueTitle).toBeVisible();
     await expect(certificateDetails).toBeVisible();
 
-    await page.getByRole('button', { name: /Digital Gift Card/ }).click();
+    await vouchers.formatCard().click();
     await expect(valueTitle).toHaveCount(0);
     await expect(certificateDetails).toHaveCount(0);
     await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toHaveCount(0);
@@ -199,7 +199,7 @@ test.describe('gift vouchers', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Personalize Your Gift Card' })).toBeVisible();
 
     // Back to the certificate: the package picker and its titles return untouched.
-    await page.getByRole('button', { name: /Flight Gift Certificate/ }).click();
+    await vouchers.formatFlight().click();
     await expect(valueTitle).toBeVisible();
     await expect(certificateDetails).toBeVisible();
     await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toBeVisible();
@@ -209,7 +209,7 @@ test.describe('gift vouchers', () => {
   test('offers no custom amount: the chosen preset balance is what the server receives', async ({ page, vouchers }) => {
     await vouchers.goto();
     await vouchers.fill(ORDER);
-    await page.getByRole('button', { name: /Digital Gift Card/ }).click();
+    await vouchers.formatCard().click();
 
     // No typed-amount control exists in either format.
     await expect(page.locator('#voucher-custom-amount')).toHaveCount(0);

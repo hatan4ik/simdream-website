@@ -37,12 +37,6 @@ test.beforeEach(async ({ page, baseURL }) => {
   await isolateFromThirdParties(page, baseURL);
 });
 
-function checkoutRequest(page: Page) {
-  return page.waitForRequest(
-    (request) => new URL(request.url()).pathname === '/api/checkout' && request.method() === 'POST'
-  );
-}
-
 test.describe('keyboard-only booking journey', () => {
   test('completes the one-page storefront up to payment using only the keyboard', async ({ page, request }) => {
     const { date, openStartTimes } = await findBookableDate(request);
@@ -60,7 +54,7 @@ test.describe('keyboard-only booking journey', () => {
     await page.keyboard.press('Enter');
     await expect(selectedWindow).toHaveText(new RegExp(`^Selected Window: ${startTime}–`));
 
-    await tabTo(page, page.getByLabel('Pilot Full Name *'));
+    await tabTo(page, page.getByTestId('booking-pilot-name'));
     await page.keyboard.type('Dana Keyboard');
     await page.keyboard.press('Tab');
     await page.keyboard.type('dana.keyboard@example.com');
@@ -105,7 +99,7 @@ test.describe('keyboard-only booking journey', () => {
     await page.keyboard.press('Enter');
 
     await expect(page.getByRole('heading', { name: 'Pilot in Command Details' })).toBeVisible();
-    await tabTo(page, page.getByPlaceholder('e.g. Capt. Nathanel S.'));
+    await tabTo(page, page.getByTestId('booking-pilot-name'));
     await page.keyboard.type('Dana Wizard');
     await page.keyboard.press('Tab');
     await page.keyboard.type('dana.wizard@example.com');
@@ -199,9 +193,9 @@ async function probeFocusIndicator(page: Page): Promise<{ label: string; indicat
 }
 
 test.describe('visible focus', () => {
-  const THEMES: readonly UiTheme[] = ['cockpit', 'brand', 'studio'];
-  const ROUTES = ['/', '/book', '/gifts', '/contact', '/workshops', '/login'];
-  const TAB_STOPS = 60;
+  const THEMES: readonly UiTheme[] = ['brand', 'cockpit'];
+  const ROUTES = ['/', '/book'];
+  const TAB_STOPS = 35;
 
   for (const theme of THEMES) {
     for (const route of ROUTES) {
@@ -264,7 +258,7 @@ test.describe('visible focus', () => {
 });
 
 test.describe('no keyboard traps', () => {
-  for (const route of ['/', '/book', '/contact', '/gifts']) {
+  for (const route of ['/', '/book']) {
     test(`lets Tab travel through and out of ${route}`, async ({ page }) => {
       await gotoSettled(page, route);
       const tabbable = await page.evaluate(

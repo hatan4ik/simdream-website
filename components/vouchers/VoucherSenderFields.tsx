@@ -37,6 +37,7 @@ export function VoucherSenderFields({
         <input
           id="voucher-sender-name"
           name="senderName"
+          data-testid="gift-buyer-name"
           type="text"
           required
           autoComplete="name"
@@ -54,6 +55,7 @@ export function VoucherSenderFields({
         <input
           id="voucher-sender-email"
           name="senderEmail"
+          data-testid="gift-buyer-email"
           type="email"
           required
           autoComplete="email"
@@ -75,6 +77,7 @@ export function VoucherSenderFields({
         <input
           id="voucher-sender-phone"
           name="senderPhone"
+          data-testid="gift-buyer-phone"
           type="tel"
           required
           autoComplete="tel"

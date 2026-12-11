@@ -31,6 +31,7 @@ export function CheckoutSubmit({
       <Button
         type="submit"
         size="lg"
+        data-testid="booking-checkout-submit"
         isLoading={isSubmitting}
         disabled={disabled || isSubmitting}
         className="w-full"

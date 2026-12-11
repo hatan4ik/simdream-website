@@ -84,9 +84,9 @@ test.describe('mobile affordances', () => {
 
   test('keeps Express Shop out of the phone booking flow', async ({ page, booking }) => {
     await booking.goto();
-    await expect(page.getByRole('button', { name: 'Guided Wizard (3-Step)' })).toBeVisible();
+    await expect(page.getByTestId('booking-mode-guided')).toBeVisible();
     await expect(booking.wizard.progressStep('DATE & SLOT')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Express Shop View (1-Page)' })).toBeHidden();
+    await expect(page.getByTestId('booking-mode-express')).toBeHidden();
     await expect(page.locator('#storefront-buy-box')).toHaveCount(0);
   });
 
@@ -242,7 +242,7 @@ test.describe('real phone layout', () => {
   }) => {
     await booking.goto();
     // Keyboard activation: pointer hit-testing is unreliable while the page overflows.
-    await page.getByRole('button', { name: 'Guided Wizard (3-Step)' }).press('Enter');
+    await page.getByTestId('booking-mode-guided').press('Enter');
     const bar = booking.wizard.actionBar();
     await expect(bar).toBeVisible();
 

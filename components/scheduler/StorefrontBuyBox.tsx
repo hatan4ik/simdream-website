@@ -259,6 +259,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
             <input
               id="storefront-pilot-name"
               name="pilotName"
+              data-testid="booking-pilot-name"
               type="text"
               required={!subscriptionCheckout}
               autoComplete="name"
@@ -277,6 +278,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
               <input
                 id="storefront-pilot-email"
                 name="pilotEmail"
+                data-testid="booking-pilot-email"
                 type="email"
                 required={!subscriptionCheckout}
                 autoComplete="email"
@@ -298,6 +300,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
               <input
                 id="storefront-pilot-phone"
                 name="pilotPhone"
+                data-testid="booking-pilot-phone"
                 type="tel"
                 required={!subscriptionCheckout}
                 autoComplete="tel"
@@ -355,6 +358,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
           type="submit"
           variant="primary"
           size="lg"
+          data-testid="booking-checkout-submit"
           isLoading={isSubmitting}
           disabled={isSwitchingGrid || isSubmitting || isVerifyingVoucher}
           className="w-full"

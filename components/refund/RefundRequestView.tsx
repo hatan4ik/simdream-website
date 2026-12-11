@@ -142,13 +142,13 @@ export function RefundRequestView({
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-6">
           {step > 1 ? (
-            <Button type="button" variant="secondary" onClick={form.goBack} disabled={sending}>
+            <Button type="button" variant="secondary" data-testid="refund-back" onClick={form.goBack} disabled={sending}>
               {copy.actions.back}
             </Button>
           ) : (
             <span />
           )}
-          <Button type="submit" variant="primary" size="lg" isLoading={sending}>
+          <Button type="submit" variant="primary" size="lg" data-testid={step === 3 ? 'refund-submit' : 'refund-next'} isLoading={sending}>
             {sending ? copy.actions.sending : step === 3 ? copy.actions.send : copy.actions.continue}
           </Button>
         </div>

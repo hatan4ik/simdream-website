@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { translations } from '@/lib/i18n/translations';
+import { GiftVoucherPage, WorkshopsPage } from '../e2e/pages/forms';
 import { expect, preferLanguage } from '../support/e2e';
 import {
   checkoutButton,
@@ -128,7 +129,7 @@ test.describe('validation and error feedback', () => {
 
     await checkoutButton(page).click();
 
-    const nameField = page.getByLabel('Pilot Full Name *');
+    const nameField = page.getByTestId('booking-pilot-name');
     await expect(nameField).toBeFocused();
     expect(await nameField.evaluate((field) => (field as HTMLInputElement).validity.valueMissing)).toBe(true);
     expect(checkoutCalls).toBe(0);
@@ -183,30 +184,37 @@ test.describe('validation and error feedback', () => {
   });
 
   test('announces a failed gift voucher purchase in an alert', async ({ page }) => {
+    const vouchers = new GiftVoucherPage(page);
     await gotoSettled(page, '/gifts');
-    await page.getByPlaceholder('e.g. Aviad Stern').fill('Gift Recipient');
-    await page.getByPlaceholder('e.g. Danielle Cohen').fill('Gift Sender');
-    await page.getByPlaceholder('aviad@example.com').fill('gift.recipient@example.com');
-    await page.getByPlaceholder('danielle@example.com').fill('gift.sender@example.com');
-    await page.getByPlaceholder('+972-54-123-4567').fill('054-555-0102');
+    await vouchers.fill({
+      recipientName: 'Gift Recipient',
+      recipientEmail: 'gift.recipient@example.com',
+      senderName: 'Gift Sender',
+      senderEmail: 'gift.sender@example.com',
+      senderPhone: '054-555-0102',
+    });
     const response = page.waitForResponse((candidate) => new URL(candidate.url()).pathname === '/api/checkout');
 
-    await page.getByRole('button', { name: /^Proceed to Secure Checkout/ }).click();
+    await vouchers.submit().click();
 
     expect((await response).status()).toBe(503);
     await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE_MESSAGE })).toBeVisible();
   });
 
   test('accepts a gift voucher order that leaves the optional recipient email empty', async ({ page }) => {
+    const vouchers = new GiftVoucherPage(page);
     await gotoSettled(page, '/gifts');
-    await expect(page.getByText('Leave empty if you want to print and present the gift yourself.')).toBeVisible();
-    await page.getByPlaceholder('e.g. Aviad Stern').fill('Gift Recipient');
-    await page.getByPlaceholder('e.g. Danielle Cohen').fill('Gift Sender');
-    await page.getByPlaceholder('danielle@example.com').fill('gift.sender@example.com');
-    await page.getByPlaceholder('+972-54-123-4567').fill('054-555-0102');
+    await expect(page.getByText(translations.en.vouchers.recipientEmailHint)).toBeVisible();
+    await vouchers.fill({
+      recipientName: 'Gift Recipient',
+      recipientEmail: '',
+      senderName: 'Gift Sender',
+      senderEmail: 'gift.sender@example.com',
+      senderPhone: '054-555-0102',
+    });
     const response = page.waitForResponse((candidate) => new URL(candidate.url()).pathname === '/api/checkout');
 
-    await page.getByRole('button', { name: /^Proceed to Secure Checkout/ }).click();
+    await vouchers.submit().click();
 
     // With payments disabled the only acceptable outcome is the payments-unavailable notice, never a validation error.
     expect((await response).status()).toBe(503);
@@ -222,12 +230,15 @@ test.describe('validation and error feedback', () => {
           ? route.fulfill({ status: 503, json: { error: 'Unable to submit your inquiry right now.' } })
           : route.fallback()
     );
+    const workshops = new WorkshopsPage(page);
     await gotoSettled(page, '/workshops');
-    await page.getByPlaceholder('e.g. Acme Cyber Technologies').fill('QA Flight Ops');
-    await page.getByPlaceholder('e.g. Sarah Levi, VP HR').fill('Noa Tester');
-    await page.getByPlaceholder('sharon@company.com').fill('noa.tester@example.com');
-    await page.getByPlaceholder('+972-54-000-0000').fill('054-555-0103');
-    await page.getByRole('button', { name: 'Submit Workshop Inquiry' }).click();
+    await workshops.fill({
+      company: 'QA Flight Ops',
+      contact: 'Noa Tester',
+      email: 'noa.tester@example.com',
+      phone: '054-555-0103',
+    });
+    await workshops.submit().click();
     // The banner shows the server's explanation rather than a generic failure (UX-9).
     const message = page.getByText('Unable to submit your inquiry right now.');
     await expect(message).toBeVisible();
@@ -286,13 +297,16 @@ test.describe('workshop inquiry honeypot', () => {
     }, TRAP);
     expect(order).toEqual({ afterNotes: true, beforeSubmit: true });
 
-    await page.getByPlaceholder('e.g. Acme Cyber Technologies').fill('QA Flight Ops');
-    await page.getByPlaceholder('e.g. Sarah Levi, VP HR').fill('Noa Tester');
-    await page.getByPlaceholder('sharon@company.com').fill('noa.tester@example.com');
-    await page.getByPlaceholder('+972-54-000-0000').fill('054-555-0104');
-    await page.getByRole('button', { name: 'Submit Workshop Inquiry' }).click();
+    const workshops = new WorkshopsPage(page);
+    await workshops.fill({
+      company: 'QA Flight Ops',
+      contact: 'Noa Tester',
+      email: 'noa.tester@example.com',
+      phone: '054-555-0104',
+    });
+    await workshops.submit().click();
 
-    await expect(page.getByText('Inquiry Received Successfully!')).toBeVisible();
+    await expect(page.getByText(translations.en.workshops.inquirySuccessTitle)).toBeVisible();
     expect(posted).toMatchObject({ companyName: 'QA Flight Ops', [HONEYPOT_FIELD]: '' });
   });
 });

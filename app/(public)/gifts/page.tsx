@@ -202,6 +202,7 @@ export default function GiftVouchersPage() {
                     <input
                       id="voucher-recipient-name"
                       name="recipientName"
+                      data-testid="gift-recipient-name"
                       type="text"
                       required
                       autoComplete="section-recipient name"
@@ -222,6 +223,7 @@ export default function GiftVouchersPage() {
                     <input
                       id="voucher-recipient-email"
                       name="recipientEmail"
+                      data-testid="gift-recipient-email"
                       type="email"
                       autoComplete="section-recipient email"
                       autoCorrect="off"
@@ -312,7 +314,7 @@ export default function GiftVouchersPage() {
             )}
 
             {/* The site's primary action pill, the same component as the navbar Book button and the /book checkout. */}
-            <Button type="submit" size="lg" isLoading={isSubmitting} className="w-full lg:col-span-7 lg:mt-8">
+            <Button type="submit" size="lg" data-testid="gift-checkout-submit" isLoading={isSubmitting} className="w-full lg:col-span-7 lg:mt-8">
               <CreditCard className="w-5 h-5" />
               <span>
                 {isSubmitting ? (

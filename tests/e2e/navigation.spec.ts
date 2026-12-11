@@ -259,3 +259,58 @@ test.describe('unknown routes', () => {
     await expect(page).toHaveTitle(`${NOT_FOUND_COPY.en.title} | Sim Dream`);
   });
 });
+
+test.describe('header flyout lookup with a slow pointer and one lost hover', () => {
+  test('still finds the destination in the third flyout', async ({ page, chrome, isMobile }) => {
+    test.skip(isMobile, 'Phone projects use the touch drawer, not the desktop flyouts.');
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.addInitScript(() => {
+      const HOVER_COST_MS = 3_000;
+      const state = { armed: true, swallowing: false, lost: 0 };
+      (window as unknown as { __flyoutHoverTest: typeof state }).__flyoutHoverTest = state;
+      const isThirdTrigger = (target: EventTarget | null) => {
+        const third = document.querySelectorAll('button[data-navbar-menu-trigger]')[2];
+        return Boolean(third) && target instanceof Node && third.contains(target);
+      };
+      const entersThirdTrigger = (event: MouseEvent) =>
+        event.type.endsWith('over') ? isThirdTrigger(event.target) : isThirdTrigger(event.relatedTarget) && !isThirdTrigger(event.target);
+      for (const type of ['pointerout', 'mouseout', 'pointerover', 'mouseover'] as const) {
+        window.addEventListener(
+          type,
+          (event) => {
+            if (!state.armed || !entersThirdTrigger(event)) return;
+            if (!state.swallowing) {
+              state.swallowing = true;
+              state.lost += 1;
+            }
+            event.stopImmediatePropagation();
+          },
+          true
+        );
+      }
+      window.addEventListener(
+        'mousemove',
+        () => {
+          if (state.swallowing) {
+            state.swallowing = false;
+            state.armed = false;
+          }
+          const until = performance.now() + HOVER_COST_MS;
+          while (performance.now() < until) {
+            /* burn main-thread time, as a loaded runner does */
+          }
+        },
+        true
+      );
+    });
+    await page.goto('/');
+
+    const link = await chrome.primaryLink('Location & Contact');
+
+    await expect(link).toBeVisible();
+    await expect(link).toHaveAttribute('href', '/contact');
+    const lost = await page.evaluate(() => (window as unknown as { __flyoutHoverTest: { lost: number } }).__flyoutHoverTest.lost);
+    expect(lost, 'exactly one hover into the third trigger was lost').toBe(1);
+  });
+});

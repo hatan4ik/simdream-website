@@ -54,6 +54,7 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
         {({ id, describedBy, invalid }) => (
           <input
             id={id}
+            data-testid="refund-order-ref"
             type="text"
             dir="ltr"
             autoComplete="off"
@@ -76,6 +77,7 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
             <input
               id={id}
               name="email"
+              data-testid="refund-email"
               type="email"
               dir="ltr"
               inputMode="email"
@@ -95,6 +97,7 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
             <input
               id={id}
               name="name"
+              data-testid="refund-name"
               type="text"
               autoComplete="name"
               maxLength={120}
@@ -112,6 +115,7 @@ export function OrderStep({ form, copy, idBase }: StepProps) {
             <input
               id={id}
               name="phone"
+              data-testid="refund-phone"
               type="tel"
               dir="ltr"
               inputMode="tel"

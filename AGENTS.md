@@ -19,7 +19,7 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 
 - **Branches:** Always cut `devel/<topic>` from a freshly fetched `origin/main` (`git fetch origin && git switch -c devel/<topic> origin/main`). Never work, commit, or push on `main`. Commit and push only when asked; finish via PR.
 - **Concurrent sessions:** Another agent may edit this checkout. Check `git status` before writing and never revert files you did not edit.
-- **Budgets & dependencies:** Keep source files `<= 400` lines (`tests/unit/module-size.test.ts`), keep the Cloudflare/Wix Worker `< 14.00 MiB` (never override the guard), and do not add dependencies without an explicit reason.
+- **Budgets & dependencies:** Keep source files `<= 400` lines, keep the Cloudflare/Wix Worker `< 14.00 MiB` (never override the guard), and do not add dependencies without an explicit reason.
 - **Modularity & cohesion:** Organize features as folder modules with a single public `index.ts` — UI in `components/<feature>/`, React hooks in `components/<feature>/hooks/`, pure rules and thin I/O adapters in `lib/<feature>/`. Extend modules via documented optional props, not by editing component internals.
 - **Browser support:** Use Baseline Widely available web features without polyfills; treat Newly/Limited availability APIs as progressive enhancement only.
 

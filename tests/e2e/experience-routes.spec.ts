@@ -61,7 +61,7 @@ test.describe('experience flights route catalog', () => {
     await expect(page.locator('[data-route-booking-intent]')).toContainText('Classical European Hubs');
     // The calendar-first wizard is the customer default. This assertion covers
     // the optional desktop storefront where selected add-ons are summarized.
-    const storefront = page.getByRole('button', { name: 'Express Shop View (1-Page)' });
+    const storefront = page.getByTestId('booking-mode-express');
     await waitUntilInteractive(storefront);
     // Wait for the automatic compatible-slot selection. A World Trio adds 40
     // minutes, so a base 60-minute slot is not necessarily a valid mission.

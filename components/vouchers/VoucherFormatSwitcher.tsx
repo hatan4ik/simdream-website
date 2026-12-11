@@ -30,6 +30,7 @@ export function VoucherFormatSwitcher({
         {/* Option 1: Flight Experience Gift Certificate */}
         <button
           type="button"
+          data-testid="gift-type-flight"
           onClick={onSelectCertificate}
           aria-pressed={giftMode === 'certificate'}
           className={`text-start p-6 rounded-2xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 relative overflow-hidden ${
@@ -79,6 +80,7 @@ export function VoucherFormatSwitcher({
         {/* Option 2: Flexible Monetary Gift Card */}
         <button
           type="button"
+          data-testid="gift-type-card"
           onClick={onSelectCard}
           aria-pressed={giftMode === 'card'}
           className={`text-start p-6 rounded-2xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 relative overflow-hidden ${

@@ -90,7 +90,7 @@ export async function openBookingPage(
     await expect(page.getByRole('heading', { level: 1, name: 'Choose Flight Date & Operational Slot' })).toBeVisible();
     return;
   }
-  const storefront = page.getByRole('button', { name: 'Express Shop View (1-Page)', exact: true });
+  const storefront = page.getByTestId('booking-mode-express');
   await expect(storefront).toBeVisible();
   await storefront.click();
   await expect(page.locator('#storefront-buy-box')).toBeVisible();
@@ -101,7 +101,7 @@ export function slotButton(page: Page, startTime: string) {
 }
 
 export function checkoutButton(page: Page) {
-  return page.getByRole('button', { name: /Proceed to Secure Checkout/ });
+  return page.getByTestId('booking-checkout-submit');
 }
 
 /** Waits until the storefront has auto-selected an open departure. */
@@ -110,9 +110,9 @@ export async function expectDepartureSelected(page: Page): Promise<void> {
 }
 
 export async function fillPilotDetails(page: Page): Promise<void> {
-  await page.getByLabel(/Pilot Full Name/).fill('Resilience Pilot');
-  await page.getByLabel(/Pilot Email/).fill('resilience.pilot@example.test');
-  await page.getByLabel(/Phone Number/).fill('+972501234567');
+  await page.getByTestId('booking-pilot-name').fill('Resilience Pilot');
+  await page.getByTestId('booking-pilot-email').fill('resilience.pilot@example.test');
+  await page.getByTestId('booking-pilot-phone').fill('+972501234567');
   await completeBookingExtras(page);
 }
 

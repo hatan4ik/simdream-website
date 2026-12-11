@@ -39,6 +39,7 @@ export function BirthdayField({ birthday, variant = 'wizard' }: BirthdayFieldPro
       <input
         id={id}
         name="pilotBirthDate"
+        data-testid="booking-pilot-dob"
         type="date"
         value={value}
         min={bounds?.min}

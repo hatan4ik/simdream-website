@@ -1,6 +1,13 @@
+import { readFileSync } from 'node:fs';
+import type { BlogPost } from '@/lib/data/blog-categories';
+import { blogPostPath } from '@/lib/seo/site-routes';
 import { LANGUAGES, RTL_LANGUAGES, expectThemeApplied, preferLanguage, preferTheme, type Language } from '../support/e2e';
 import { expect, test } from './fixtures';
 import { follow } from './pages/hydration';
+
+const LATEST_BLOG_POST = (
+  JSON.parse(readFileSync(new URL('../../public/data/blog-posts.json', import.meta.url), 'utf8')) as BlogPost[]
+).sort((a, b) => b.datePublished.localeCompare(a.datePublished))[0]!;
 
 /** Copy a visitor sees in each language: the gift-voucher page title and the home hero. */
 const COPY: Record<Language, { vouchersTitle: string; hero: string }> = {
@@ -128,5 +135,25 @@ test.describe('interface theme switcher', () => {
     await page.goto('/experiences');
 
     await expect(chrome.html()).toHaveAttribute('data-ui', 'brand');
+  });
+});
+
+test.describe('blog article language sync', () => {
+  test('opening a Hebrew article with English saved settles on the article and stops navigating', async ({ page }) => {
+    const visited: string[] = [];
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
+    });
+
+    await page.goto(blogPostPath(LATEST_BLOG_POST.slug));
+    await expect(page.getByRole('navigation', { name: 'נתיב ניווט' })).toBeVisible();
+    // Give a loop time to show itself; a correct page is quiet after hydration.
+    await page.waitForTimeout(3_000);
+
+    expect(visited.filter((path) => path !== blogPostPath(LATEST_BLOG_POST.slug)), 'navigations away from the article').toEqual([]);
+    expect(visited.length, 'main-frame navigations while the article sat open').toBeLessThanOrEqual(3);
+    expect(new URL(page.url()).pathname).toBe(blogPostPath(LATEST_BLOG_POST.slug));
+    expect(await page.evaluate(() => window.history.length), 'history entries').toBeLessThanOrEqual(3);
+    expect(await page.evaluate(() => window.localStorage.getItem('simdream_lang'))).toBe('he');
   });
 });

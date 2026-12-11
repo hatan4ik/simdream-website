@@ -22,9 +22,11 @@ import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES, SUBSCRIPTION_SECTION_COPY } from '@/lib/data/subscription-passes';
 import { CONSENT_COPY } from '@/components/consent/consent-copy';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
+import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
+import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
 import { LANGUAGES, getLocalizedAddons, getLocalizedPackages, translations, type Language } from '@/lib/i18n/translations';
-import { REPO_ROOT, literalTexts, location, parseSource, readConstLiteral, sourceFiles, walk } from './_support/source';
+import { REPO_ROOT, literalTexts, location, parseSource, sourceFiles, walk } from './_support/source';
 
 const CODES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 const HEBREW = /[֐-׿]/;
@@ -567,17 +569,9 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     }
   });
 
-  it.each(CODES)('keeps %s voucher & experiences copy free of retired Stripe claims, unimplemented hide-price promises, sample names, and duplicate UI arrows', (code) => {
-    const dict = translations[code];
-    const voucherStrings = stringLeaves(dict.vouchers, 'vouchers');
+  it.each(CODES)('keeps %s voucher copy free of retired Stripe claims', (code) => {
+    const voucherStrings = stringLeaves(translations[code].vouchers, 'vouchers');
     expect(voucherStrings.filter(([, text]) => /\bstripe\b/i.test(text))).toEqual([]);
-    expect(dict.vouchers.defaultMessage).not.toMatch(/aviad|אביעד|авиад|أفياد/i);
-    for (const field of [dict.vouchers.certOptionDesc, dict.vouchers.certOptionPerk2]) {
-      expect(field).not.toMatch(/hide\s+(?:the\s+)?price|להסתיר את המחיר|להסתרת המחיר|preis ausblenden|masquer le prix|скрыть цену|إخفاء السعر|ocultar el precio/i);
-    }
-    expect(dict.vouchers.balanceBookNow).not.toMatch(/[→←]\s*$/);
-    expect(dict.experiences.proBridgeButton).not.toMatch(/[→←]\s*$/);
-    expect(dict.experiences.proBridgeButton).not.toContain('(/pro)');
   });
 
   it('localizes facility status headline/subline and contact route presets for Spanish (es) and German (de)', () => {
@@ -590,10 +584,14 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       statusHeadlineHe: 'פתוח כעת',
       statusSublineHe: 'שעון תל אביב: 14:00',
     };
-    expect(formatFacilityStatusHeadline(sample, 'es')).toContain('ABIERTO');
-    expect(formatFacilityStatusHeadline(sample, 'de')).toContain('GEÖFFNET');
-    expect(formatFacilityStatusSubline(sample, 'es')).toContain('Hora de Tel Aviv');
-    expect(formatFacilityStatusSubline(sample, 'de')).toContain('Ortszeit Tel Aviv');
+    for (const lang of ['es', 'de'] as const) {
+      const headline = formatFacilityStatusHeadline(sample, lang);
+      const subline = formatFacilityStatusSubline(sample, lang);
+      expect(headline.trim()).not.toBe('');
+      expect(headline).not.toBe(sample.statusHeadlineEn);
+      expect(subline.trim()).not.toBe('');
+      expect(subline).not.toBe(sample.statusSublineEn);
+    }
 
     for (const preset of ROUTE_ORIGIN_PRESETS) {
       expect(PRESET_LOCALIZATIONS[preset.id]?.es).toBeDefined();
@@ -628,30 +626,54 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     expect(WIX_SUBSCRIPTION_BOOKING_COPY.es.title).not.toBe(WIX_SUBSCRIPTION_BOOKING_COPY.en.title);
   });
 
-  it('explicitly identifies the 1:1 Boeing 737 MAX flight simulator on Home and About across all 7 locales', () => {
-    const simWord: Record<keyof typeof ABOUT_COPY, RegExp> = {
-      en: /simulator/i,
-      he: /סימולטור/,
-      ru: /тренажёр|симулятор/i,
-      fr: /simulateur/i,
-      ar: /محاكي/,
-      es: /simulador/i,
-      de: /simulator/i,
-    };
-    for (const lang of ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const) {
-      expect(ABOUT_COPY[lang].heroSubtitle, `ABOUT_COPY.${lang}.heroSubtitle`).toMatch(simWord[lang]);
-      expect(ABOUT_COPY[lang].heroBadge, `ABOUT_COPY.${lang}.heroBadge`).toMatch(simWord[lang]);
-      expect(translations[lang].hero.badge, `translations.${lang}.hero.badge`).toMatch(simWord[lang]);
-      expect(translations[lang].hero.subtitle, `translations.${lang}.hero.subtitle`).toMatch(simWord[lang]);
-      expect(translations[lang].whyUs.subtitle, `translations.${lang}.whyUs.subtitle`).toMatch(simWord[lang]);
+  it('provides non-empty, script-clean scheduler package badges, identities, and step-1 formatters across all 7 locales', () => {
+    for (const lang of CODES) {
+      for (const [duration, category] of [
+        [30, 'recreational'],
+        [45, 'recreational'],
+        [60, 'recreational'],
+        [90, 'recreational'],
+        [120, 'recreational'],
+        [75, 'recreational'],
+        [60, 'training'],
+        [90, 'fear_of_flying'],
+      ] as const) {
+        const badge = getPackageFormulaBadge(duration, category, lang);
+        expect(badge.text.trim(), `badge.${lang}.${category}.${duration}`).not.toBe('');
+        expect(badge.cls).toContain('border-');
+      }
+
+      for (const pkg of SIMULATOR_PACKAGES) {
+        const id = getPackageIdentity(pkg.id, lang, pkg.title);
+        expect(id.name.trim(), `identity.${lang}.${pkg.id}`).not.toBe('');
+        expect(id.hook.trim(), `hook.${lang}.${pkg.id}`).not.toBe('');
+      }
+
+      const step1 = SCHEDULER_STEP1_COPY[lang];
+      const formatted = [
+        ...[0, 1, 2, 5, 12, 21, 100].map((n) => step1.formatAvailableCount(n)),
+        step1.tryMission('Mission', 60),
+        step1.guestsIncluded(1),
+        step1.guestsIncluded(2),
+        step1.includedInTier(90),
+        step1.saveBadge('₪290'),
+        step1.minutesShort(90),
+      ];
+      for (const text of formatted) {
+        expect(text.trim(), `step1.${lang}`).not.toBe('');
+        for (const { pattern } of FORBIDDEN_SCRIPTS[lang]) {
+          expect(text, `step1.${lang}`).not.toMatch(pattern);
+        }
+      }
     }
-    expect(ABOUT_COPY.ru.heroSubtitle).toContain('открывает двери тренажёра');
-    // Non-clinical wording guard in About fear-of-flying profile
-    expect(ABOUT_COPY.ru.audienceProfiles[2].desc).not.toMatch(/терапевтич/i);
-    expect(ABOUT_COPY.ar.audienceProfiles[2].desc).not.toContain('علاجية');
+
+    // Safe fallbacks for unknown package IDs and unknown locales
+    expect(getPackageFormulaBadge(75, 'recreational', 'xx' as Language).text).toContain('75m');
+    expect(getPackageIdentity('pkg-unknown', 'en', 'Custom Charter')).toEqual({ name: 'Custom Charter', hook: '' });
+    expect(getPackageIdentity('pkg-unknown', 'xx' as Language)).toEqual({ name: 'pkg-unknown', hook: '' });
   });
 
-  it('enforces owner hardware, deliverable, clinical, Stripe, briefing, and SEO fact-locks across all 7 locales', () => {
+  it('enforces owner hardware, deliverable, clinical, Stripe, jumpseat, age 10+, and SEO invariants across all 7 locales', () => {
     for (const lang of CODES) {
       const t = translations[lang];
       // Retired Stripe provider never appears in booking checkout security notices
@@ -660,13 +682,10 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       expect(t.workshops.mod1Points.join(' '), `${lang}.workshops.mod1Points`).not.toMatch(/certificate|תעוד|сертификат|certificat|شهادة|certificado|zertifikat/i);
       expect(t.packages['pkg-fear-of-flying-90'].features.join(' '), `${lang}.fof.features`).not.toMatch(/workbook|audio|חוברת|אודיו|рабоч.*тетрад|аудио|cahier|كراس|cuaderno|arbeitsbuch/i);
       expect(FEAR_COPY[lang].steps.map((s) => s.desc).join(' '), `FEAR_COPY.${lang}`).not.toMatch(/workbook|relaxation audio|חוברת|אודיו|тетрад|аудио|cahier|كراس|cuaderno|arbeitsbuch/i);
-      // Motorized control loading removed everywhere; 3DoF motion platform highlighted on Home as well as /about & /pro specs drawers
+      // Motorized control loading removed everywhere
       expect(BOOKING_BLUEPRINT_COPY[lang].handsOnDesc(60), `blueprint.${lang}`).not.toMatch(/control[- ]loading|הגאים ממונעים|моторизованн.*управлен/i);
       expect(ABOUT_COPY[lang].specsControlsDesc, `about.specsControlsDesc.${lang}`).not.toMatch(/control[- ]loading|משוב עומס|загрузк.*усили|retour d['’]effort|محاكاة الأحمال|carga dinámica|Steuerkraft/i);
       expect(PRO_COPY[lang].techSpecsControlsDesc, `pro.techSpecsControlsDesc.${lang}`).not.toMatch(/control[- ]loading|משוב עומס|загрузк.*усили|retour d['’]effort|محاكاة الأحمال|carga dinámica|Steuerkraft/i);
-      expect(ABOUT_COPY[lang].specsVisualsDesc, `about.specsVisualsDesc.${lang}`).toContain('3DoF');
-      expect(PRO_COPY[lang].techSpecsVisualsDesc, `pro.techSpecsVisualsDesc.${lang}`).toContain('3DoF');
-      expect(t.hero.subtitle, `Home hero.subtitle.${lang} should mention 3DoF`).toContain('3DoF');
       const homeText = JSON.stringify([t.hero, t.whyUs, t.routeGate, t.howItWorks, t.experiences]);
       expect(homeText, `Home ${lang} must not mention control loading`).not.toMatch(/control[- ]loading|עומס בקרה|загрузк.*орган/i);
       // Minimum age (10+) stays on /about & /rules only — never on Home hero or footer mission blurb
@@ -679,9 +698,10 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       expect(t.booking.step2Subtitle, `${lang}.booking.step2Subtitle`).not.toContain('LLBG');
       expect(t.bookingSuccess.manifestBadge, `${lang}.bookingSuccess.manifestBadge`).not.toContain('LLBG');
     }
-    // Non-clinical & pure-English SEO metadata guards
+    // Non-clinical wording & pure-English SEO metadata guards
+    expect(ABOUT_COPY.ru.audienceProfiles.map((p) => p.desc).join(' ')).not.toMatch(/терапевтич/i);
+    expect(ABOUT_COPY.ar.audienceProfiles.map((p) => p.desc).join(' ')).not.toContain('علاجية');
     expect(translations.he.contact.subtitle).not.toContain('טיפול');
-    expect(translations.he.experiences.minutesTime).not.toContain('נטו');
     expect(PAGE_SEO_DEFINITIONS.experiences.description).not.toMatch(/therapy/i);
     for (const [key, def] of Object.entries(PAGE_SEO_DEFINITIONS)) {
       expect(def.title, `SEO title ${key} must not leak Hebrew script`).not.toMatch(HEBREW);

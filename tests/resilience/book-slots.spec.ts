@@ -63,7 +63,7 @@ test.describe('/book when the slots API fails', () => {
       await expect.poll(() => failuresServed).toBeGreaterThan(0);
       await settleFrames(page);
 
-      await expect(page.getByRole('button', { name: 'Check Next Day →' })).toBeEnabled();
+      await expect(page.getByTestId('booking-next-day')).toBeEnabled();
       // A calendar week can end on the initially selected next operating day;
       // the next-week arrow is the durable route to another available date.
       await expect(page.locator('[data-calendar-next-week]')).toBeEnabled();
@@ -125,7 +125,7 @@ test.describe('/book when the slots API fails', () => {
       failuresServed += 1;
     });
     await expect.poll(() => failuresServed).toBeGreaterThan(0);
-    await expect(page.getByRole('button', { name: 'Check Next Day →' })).toBeVisible();
+    await expect(page.getByTestId('booking-next-day')).toBeVisible();
     healthy = true;
     const targetDate = addDays(await selectedCalendarDate(page), 7);
     const recovered = page.waitForResponse((response) => isSlotsApi(new URL(response.url())) && requestedDate(response.request()) === targetDate);
@@ -167,7 +167,7 @@ test.describe('/book "Check Next Day" on a sold-out day', () => {
     // The first request is sent from a post-hydration effect, so the button is now interactive.
     await expect.poll(() => requested.length).toBe(1);
 
-    await page.getByRole('button', { name: 'Check Next Day →' }).click();
+    await page.getByTestId('booking-next-day').click();
 
     await expect.poll(() => requested).toEqual([requested[0], addDays(requested[0], 1)]);
   });
@@ -184,7 +184,7 @@ test.describe('/book "Check Next Day" on a sold-out day', () => {
       });
       await expect.poll(() => requested.length).toBe(1);
 
-      await page.getByRole('button', { name: 'Check Next Day →' }).click();
+      await page.getByTestId('booking-next-day').click();
 
       await expect.poll(() => requested).toEqual([requested[0], addDays(requested[0], 1)]);
     });
@@ -295,6 +295,59 @@ test.describe('/book when the slots API is slow', () => {
     await expect(slotButton(page, saturdayOnlyStart)).toHaveCount(0);
     await expect(slotButton(page, weekdayTimes[0])).toBeVisible();
   });
+
+  test('keeps the latest selected day in the guided wizard when an earlier slots response arrives last (E2E-14)', async ({
+    page,
+    baseURL,
+  }) => {
+    const holdEarlier = gate();
+    let heldDate: string | null = null;
+    await openBookingPage(
+      page,
+      baseURL,
+      async (route) => {
+        const date = requestedDate(route.request());
+        if (date === heldDate) {
+          await holdEarlier.promise;
+          // Return an empty stale list so an out-of-order commit would wipe the wizard slots.
+          await route.fulfill({ contentType: 'application/json', body: '[]' }).catch(() => undefined);
+          return;
+        }
+        await fulfillOpenSlots(route).catch(() => undefined);
+      },
+      { view: 'wizard' }
+    );
+    await expect(page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60m\)$/ }).first()).toBeVisible();
+
+    const nextWeekLoad = page.waitForResponse((response) => isSlotsApi(new URL(response.url())));
+    await page.locator('[data-calendar-next-week]').click();
+    await nextWeekLoad;
+
+    const weekDates = await visibleWeekDates(page);
+    const current = await selectedCalendarDate(page);
+    const [firstCandidate, secondCandidate] = weekDates.filter((d) => d !== current);
+    if (!firstCandidate || !secondCandidate) throw new Error(`Expected two distinct dates in ${weekDates.join(', ')}`);
+
+    heldDate = firstCandidate;
+    const isHeldSlots = (request: Request) => isSlotsApi(new URL(request.url())) && requestedDate(request) === firstCandidate;
+    const staleSettled = Promise.race([
+      page.waitForEvent('requestfinished', isHeldSlots),
+      page.waitForEvent('requestfailed', isHeldSlots),
+    ]);
+    await page.locator(`[data-calendar-date="${firstCandidate}"]`).click();
+    const secondLoaded = page.waitForResponse(
+      (response) => isSlotsApi(new URL(response.url())) && requestedDate(response.request()) === secondCandidate
+    );
+    await page.locator(`[data-calendar-date="${secondCandidate}"]`).click();
+    await secondLoaded;
+
+    holdEarlier.open();
+    await staleSettled;
+    await settleFrames(page);
+
+    await expect(page.locator(`[data-calendar-date="${secondCandidate}"][aria-pressed="true"]`)).toBeVisible();
+    await expect(page.getByRole('button', { name: /\d{2}:\d{2} – \d{2}:\d{2} \(60m\)$/ }).first()).toBeVisible();
+  });
 });
 
 test.describe('/book default week calendar', () => {
@@ -358,7 +411,7 @@ test.describe('/book week calendar navigation', () => {
 
   test('moves the guided calendar week forward and back', async ({ page, baseURL }) => {
     await openBookingPage(page, baseURL, fulfillOpenSlots);
-    await page.getByRole('button', { name: 'Guided Wizard (3-Step)', exact: true }).click();
+    await page.getByTestId('booking-mode-guided').click();
     await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await exerciseWeekPaging(page);
   });

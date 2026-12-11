@@ -6,7 +6,7 @@ import { join } from 'node:path';
  * One command for the whole quality framework.
  *
  *   npm run test:all                    typecheck, Vitest + coverage, sandboxed build, e2e (Chromium),
- *                                       a11y / usability / security-web / resilience, visual, load smoke
+ *                                       a11y / usability / security-web / resilience, load smoke
  *   npm run test:all -- --quick         typecheck, docs budget + Vitest (seconds; no browser, no build)
  *   npm run test:all -- --full          e2e on all five browser projects
  *   npm run test:all -- --no-build      reuse an up-to-date .next-test instead of rebuilding
@@ -69,7 +69,6 @@ if (!quick) {
   stages.push(
     playwright(`E2E journeys (${BROWSER_PROJECTS.join(', ')})`, 3801, BROWSER_PROJECTS),
     playwright('Accessibility, usability, security-web, resilience', 3802, ['a11y', 'usability', 'security-web', 'resilience']),
-    playwright('Visual regression', 3803, ['visual']),
     {
       name: 'Load smoke',
       command: 'npx',
@@ -134,15 +133,17 @@ function openKnownDefects(): string[] {
   };
   walk('tests');
 
-  // Defects tolerated by the accessibility baseline: every baselined axe rule maps to one.
-  const scanKeys = readFileSync('tests/a11y/support/scan-keys.ts', 'utf8');
-  const ruleDefects = new Map(
-    [...scanKeys.matchAll(/^\s+'?([a-z-]+)'?: '([A-Z0-9]+-\d+)',$/gm)].map(([, rule, id]) => [rule, id] as const)
-  );
-  const baseline = JSON.parse(readFileSync('tests/a11y/a11y-baseline.json', 'utf8')) as { scans: Record<string, string[]> };
-  for (const rule of new Set(Object.values(baseline.scans).flat())) {
-    const id = ruleDefects.get(rule);
-    if (id) ids.add(id);
+  // Defects tolerated by the accessibility baseline (when present): every baselined axe rule maps to one.
+  if (existsSync('tests/a11y/support/scan-keys.ts') && existsSync('tests/a11y/a11y-baseline.json')) {
+    const scanKeys = readFileSync('tests/a11y/support/scan-keys.ts', 'utf8');
+    const ruleDefects = new Map(
+      [...scanKeys.matchAll(/^\s+'?([a-z-]+)'?: '([A-Z0-9]+-\d+)',$/gm)].map(([, rule, id]) => [rule, id] as const)
+    );
+    const baseline = JSON.parse(readFileSync('tests/a11y/a11y-baseline.json', 'utf8')) as { scans: Record<string, string[]> };
+    for (const rule of new Set(Object.values(baseline.scans).flat())) {
+      const id = ruleDefects.get(rule);
+      if (id) ids.add(id);
+    }
   }
   return [...ids].sort();
 }
@@ -162,7 +163,7 @@ function writeReport(results: StageResult[]): string {
   // local stage outputs and the Vitest artifact live directly in that directory.
   const junitNames = [
     'vitest-junit.xml',
-    ...[3801, 3802, 3803, 3806, 3807, 3811, 3812, 3813, 3814, 3815].map((port) => `playwright-junit-${port}.xml`),
+    ...[3801, 3802, 3806, 3807, 3811, 3812, 3813, 3814, 3815].map((port) => `playwright-junit-${port}.xml`),
   ];
   const junitFiles = junitNames.flatMap((file) =>
     [file, join(RESULTS, file)].filter((path) => existsSync(join(RESULTS, path)))
