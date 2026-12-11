@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.65.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.65.2) — 2026-12-11
+
+#### Bug Fixes
+
+- **wix:** harden eCom coupon-stacking guard for Crew Club loyalty coupons and Daytime Promo 45m (#577) (c3a8710)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.65.2).
+
 ### [v1.65.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.65.1) — 2026-12-11
 
 #### Bug Fixes
