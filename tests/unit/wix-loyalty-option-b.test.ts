@@ -304,11 +304,11 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
     ).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
   });
 
-  it('atomically rolls back +2,200 points on definite HTTP 500 or disabled missing-code card, and SKIPS blind refund on ambiguous network/parse failure', async () => {
+  it('atomically rolls back +2,200 points on definite HTTP 4xx, disabled missing-code card, or pre-POST OAuth failure, and SKIPS blind refund on ambiguous 5xx/408/network/parse failure', async () => {
     stubManagedEnv();
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    for (const mode of ['http-500', 'missing-code', 'rollback-also-fails'] as const) {
+    for (const mode of ['http-400', 'missing-code', 'rollback-also-fails'] as const) {
       resetManagedWixAppAuthForTests();
       const adjustCalls: Array<Record<string, unknown>> = [];
       vi.stubGlobal(
@@ -340,7 +340,7 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
           }
           if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
             if (mode === 'missing-code') return jsonRes({ giftCard: { id: 'gc-no-code' } });
-            return jsonRes({ error: 'wix gift cards down' }, 500);
+            return jsonRes({ error: 'invalid gift card request' }, 400);
           }
           if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-no-code/disable') {
             return jsonRes({ giftCard: { id: 'gc-no-code', disabledDate: '2026-11-15T12:00:00Z' } });
@@ -366,8 +366,8 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
     }
     expect(errSpy).toHaveBeenCalledTimes(1);
 
-    // Ambiguous network drop or malformed HTTP 200 without giftCardId must NOT blindly refund +2,200 pts
-    for (const ambigMode of ['network-throw', 'malformed-200-json'] as const) {
+    // Audit #5: Ambiguous 502/504/408/network drop or malformed HTTP 200 without giftCardId must NOT blindly refund +2,200 pts
+    for (const ambigMode of ['http-502', 'http-504', 'http-408', 'network-throw', 'malformed-200-json'] as const) {
       resetManagedWixAppAuthForTests();
       const adjustCalls: Array<Record<string, unknown>> = [];
       vi.stubGlobal(
@@ -384,6 +384,9 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
             return jsonRes({ account: { id: 'acc-ambig', revision: 4, points: { balance: 400 } } });
           }
           if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
+            if (ambigMode === 'http-502') return jsonRes({ error: 'bad gateway' }, 502);
+            if (ambigMode === 'http-504') return jsonRes({ error: 'gateway timeout' }, 504);
+            if (ambigMode === 'http-408') return jsonRes({ error: 'request timeout' }, 408);
             if (ambigMode === 'network-throw') throw new Error('socket closed');
             return new Response('<<<truncated-200>>>', { status: 200 });
           }
@@ -402,7 +405,90 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       expect(adjustCalls).toHaveLength(1);
       expect(adjustCalls[0]?.amount).toBe(-2200);
     }
-    expect(errSpy).toHaveBeenCalledTimes(3);
+    expect(errSpy).toHaveBeenCalledTimes(6);
+
+    // Audit #5: Pre-POST OAuth failure (before gift-cards POST is ever dispatched) DOES roll back +2,200 pts!
+    resetManagedWixAppAuthForTests();
+    const oauthFailAdjusts: Array<Record<string, unknown>> = [];
+    let tokenCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) {
+          tokenCalls += 1;
+          if (tokenCalls === 2) return jsonRes({ error: 'oauth blip' }, 503);
+          return jsonRes({ access_token: `app-oauth-${tokenCalls}`, expires_in: 3600 });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonRes({ loyaltyAccounts: [{ id: 'acc-oa', revision: 5, points: { balance: 2500 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
+        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-oa' && init?.method === 'GET') {
+          return jsonRes({ account: { id: 'acc-oa', revision: 6 } });
+        }
+        if (url.endsWith('/adjust-points')) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          oauthFailAdjusts.push(body);
+          if (body.amount === -2200) {
+            // Simulate cached OAuth token expiring right before the Gift Cards POST
+            resetManagedWixAppAuthForTests();
+            return jsonRes({ account: { id: 'acc-oa', revision: 6, points: { balance: 300 } } });
+          }
+          return jsonRes({ account: { id: 'acc-oa', revision: 7, points: { balance: 2500 } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(
+      convertWixLoyaltyCreditsToGiftCard({
+        memberId: 'mem-oa',
+        contactId: 'c-oa',
+        idempotencyKey: 'retry-gc-oauth-prepost',
+        nowMs: NOW_MS,
+      })
+    ).rejects.toBeInstanceOf(WixGiftCardConversionError);
+    expect(oauthFailAdjusts.map((c) => c.amount)).toEqual([-2200, 2200]);
+
+    // Audit #5: Retrying with the SAME idempotencyKey after a rollback (net delta === 0) SUCCEEDS!
+    resetManagedWixAppAuthForTests();
+    const retryAfterRbKey = 'retry-after-rollback-01';
+    const retryAfterRbTag = await expectedGcTag(retryAfterRbKey);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-retry-rb', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          // Omit revision here to also cover Audit #9 upfront ensureWixLoyaltyAccountRevision fetch!
+          return jsonRes({ loyaltyAccounts: [{ id: 'acc-retry-rb', points: { balance: 2500 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonRes({
+            loyaltyTransactions: [
+              { id: 't-d1', transactionType: 'ADJUST', amount: -2200, description: `Friend Gift Card ₪200 ${retryAfterRbTag}`, createdDate: '2026-11-15T11:00:00Z' },
+              { id: 't-r1', transactionType: 'ADJUST', amount: 2200, description: `Friend Gift Card ₪200 rollback ${retryAfterRbTag}`, createdDate: '2026-11-15T11:00:02Z' },
+            ],
+          });
+        }
+        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-retry-rb' && init?.method === 'GET') {
+          return jsonRes({ account: { id: 'acc-retry-rb', revision: 12 } });
+        }
+        if (url.endsWith('/adjust-points')) {
+          expect((JSON.parse(String(init?.body)) as { revision?: number }).revision).toBe(12);
+          return jsonRes({ account: { id: 'acc-retry-rb', revision: 13, points: { balance: 300 } } });
+        }
+        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
+          return jsonRes({ giftCard: { id: 'gc-retry-ok', code: 'WIX-RETRY-OK' } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const retryRes = await convertWixLoyaltyCreditsToGiftCard({
+      memberId: 'mem-retry-rb',
+      contactId: 'c-retry-rb',
+      idempotencyKey: retryAfterRbKey,
+      nowMs: NOW_MS,
+    });
+    expect(retryRes).toMatchObject({ giftCardId: 'gc-retry-ok', code: 'WIX-RETRY-OK', remainingBalanceIls: 300 });
   });
 
   it('falls back to senderEmail for recipient and calls send-email when friendEmail is blank', async () => {
@@ -480,7 +566,7 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
           return jsonRes({ account: { id: 'acc-r15', revision: 11, points: { balance: 2500 } } });
         }
         if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-          return jsonRes({ error: 'wix gc error' }, 502);
+          return jsonRes({ error: 'wix gc validation error' }, 400);
         }
         throw new Error(`Unexpected URL: ${url}`);
       })

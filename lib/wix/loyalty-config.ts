@@ -17,6 +17,7 @@ export const WIX_LOYALTY_REFERRAL_SECRET_ENV = 'WIX_LOYALTY_REFERRAL_SECRET';
 const FALLBACK_WEBHOOK_PUBLIC_KEY_ENV = 'WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY';
 const FALLBACK_WEBHOOK_APP_ID_ENV = 'WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID';
 const FALLBACK_REFERRAL_SECRET_ENV = 'WIX_BIRTHDAY_CLAIM_SECRET';
+const FALLBACK_CLAIM_FIELD_ID_ENV = 'WIX_BIRTHDAY_CLAIM_FIELD_ID';
 const MINIMUM_CRON_SECRET_BYTES = 32;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -66,4 +67,23 @@ export function getWixLoyaltyReferralSecret(): string | null {
   const secret = readTrimmedEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV) ?? readTrimmedEnv(FALLBACK_REFERRAL_SECRET_ENV);
   if (!secret) return null;
   return new TextEncoder().encode(secret).byteLength >= MINIMUM_CRON_SECRET_BYTES ? secret : null;
+}
+
+/**
+ * Returns the HMAC-SHA-256 secret authenticating Wix CLI Custom App order webhooks
+ * (`WIX_BIRTHDAY_CLAIM_SECRET`), independent of `WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED`.
+ * Fail-closed if unset or shorter than 32 UTF-8 bytes.
+ */
+export function getWixLoyaltyCliWebhookSecret(): string | null {
+  const secret = readTrimmedEnv(FALLBACK_REFERRAL_SECRET_ENV);
+  if (!secret) return null;
+  return new TextEncoder().encode(secret).byteLength >= MINIMUM_CRON_SECRET_BYTES ? secret : null;
+}
+
+/**
+ * Returns the custom booking additional-field ID carrying signed promotion claims
+ * (`WIX_BIRTHDAY_CLAIM_FIELD_ID`), independent of `WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED`.
+ */
+export function getWixLoyaltyClaimFieldId(): string | undefined {
+  return readTrimmedEnv(FALLBACK_CLAIM_FIELD_ID_ENV) ?? undefined;
 }

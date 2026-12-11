@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
+import { requireVerifiedMember } from '@/lib/auth/request-auth';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { PLAN_VOUCHER_CONVERSION_TIERS, PROMOCODE_CONVERSION_TIERS } from '@/lib/loyalty/loyalty-rules';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
@@ -13,7 +13,6 @@ import {
   WixLoyaltyTierMismatchError,
 } from '@/lib/wix/loyalty-coupon-convert';
 import { extractBearerToken } from '@/lib/wix/loyalty-cron-auth';
-import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,32 +76,13 @@ export async function POST(request: Request) {
     );
   }
 
-  let authenticated;
-  try {
-    authenticated = await requireAuthenticatedUser(request);
-  } catch (error) {
-    if (error instanceof WixMemberAuthUnavailableError) {
-      return NextResponse.json(
-        { error: 'Member authentication is temporarily unavailable.' },
-        { status: 503, headers: PRIVATE_NO_STORE }
-      );
-    }
-    console.error('Crew Club convert auth failed', error instanceof Error ? error.name : 'unknown');
-    return NextResponse.json(
-      { error: 'Crew Club voucher conversion is temporarily unavailable.' },
-      { status: 503, headers: PRIVATE_NO_STORE }
-    );
-  }
-
-  if (!authenticated) {
-    return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE });
-  }
-  if (!authenticated.emailVerified) {
-    return NextResponse.json(
-      { error: 'Confirm your email address to convert Flight Points.' },
-      { status: 403, headers: PRIVATE_NO_STORE }
-    );
-  }
+  const auth = await requireVerifiedMember(request, {
+    logContext: 'Crew Club convert auth failed',
+    unavailableError: 'Crew Club voucher conversion is temporarily unavailable.',
+    unverifiedError: 'Confirm your email address to convert Flight Points.',
+  });
+  if (!auth.ok) return auth.response;
+  const authenticated = auth.user;
 
   if (!isWixLoyaltyFlagEnabled()) {
     return NextResponse.json(

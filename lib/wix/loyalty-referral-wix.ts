@@ -57,6 +57,7 @@ const wixReferralOrderSchema = z.object({
   id: z.string().optional(), _id: z.string().optional(), status: z.string().optional(), paymentStatus: z.string().optional(),
   purchasedDate: z.string().optional(), createdDate: z.string().optional(), _createdDate: z.string().optional(),
   buyerInfo: z.object({ contactId: z.string().optional(), email: z.string().optional() }).optional(),
+  billingInfo: z.object({ contactDetails: z.object({ phone: z.string().optional() }).optional() }).optional(),
   coupon: z.object({ name: z.string().optional(), code: z.string().optional() }).optional(),
   appliedDiscounts: z.array(z.object({ name: z.string().optional(), coupon: z.object({ name: z.string().optional(), code: z.string().optional() }).optional() })).default([]),
   lineItems: z.array(referralOrderLineItemSchema).default([]),
@@ -166,10 +167,11 @@ const referralBookingEntrySchema = z.object({
   booking: z.object({
     id: z.string().optional(), status: z.string().optional(), endDate: z.string().optional(), startDate: z.string().optional(),
     bookedEntity: z.object({ slot: z.object({ serviceId: z.string().optional() }).loose().optional() }).loose().optional(),
+    contactDetails: z.object({ contactId: z.string().optional(), email: z.string().optional(), phone: z.string().optional() }).loose().optional(),
   }).loose().optional(),
 }).loose();
 
-export interface ResolvedReferralBooking { serviceId?: string; endDate?: string; }
+export interface ResolvedReferralBooking { serviceId?: string; startDate?: string; endDate?: string; contactId?: string; email?: string; phone?: string; }
 
 export async function sha256Hex12(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
@@ -194,7 +196,7 @@ export async function createWixWingmanCoupon(
   try { createCouponResponseSchema.parse(await response.json()); } catch { throw onError(502, 'Wix coupon creation returned a malformed payload.'); }
 }
 
-function extractReferralBookingLookupId(item: WixReferralOrder['lineItems'][number]): string | undefined {
+export function extractReferralBookingLookupId(item: WixReferralOrder['lineItems'][number]): string | undefined {
   const explicitBookingId = item.bookingId?.trim() || item.catalogReference?.options?.bookingId?.trim();
   if (explicitBookingId) return explicitBookingId;
   const catalogItemId = item.catalogReference?.catalogItemId?.trim();
@@ -227,8 +229,19 @@ export async function resolveReferralOrderBookings(
       const id = b?.id?.trim();
       if (!id || b?.status?.trim().toUpperCase() !== 'CONFIRMED') continue;
       const serviceId = b.bookedEntity?.slot?.serviceId?.trim();
+      const startDate = b.startDate?.trim();
       const endDate = b.endDate?.trim();
-      resolved.set(id, { ...(serviceId ? { serviceId } : {}), ...(endDate ? { endDate } : {}) });
+      const contactId = b.contactDetails?.contactId?.trim();
+      const email = b.contactDetails?.email?.trim();
+      const phone = b.contactDetails?.phone?.trim();
+      resolved.set(id, {
+        ...(serviceId ? { serviceId } : {}),
+        ...(startDate ? { startDate } : {}),
+        ...(endDate ? { endDate } : {}),
+        ...(contactId ? { contactId } : {}),
+        ...(email ? { email } : {}),
+        ...(phone ? { phone } : {}),
+      });
     }
   }
   return resolved;

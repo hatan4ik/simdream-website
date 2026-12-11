@@ -122,6 +122,8 @@ interface FetchManagedWixApiOptions {
   headers?: Record<string, string>;
   /** Custom error factory for missing credentials, auth failure, timeout (504), or transport failure (502). */
   onError?: (status: number, message: string) => Error;
+  /** Invoked with `true` immediately before dispatching the upstream request, and `false` before a 401 token-refresh retry. */
+  onDispatchStateChange?: (dispatched: boolean) => void;
 }
 
 /**
@@ -150,6 +152,7 @@ export async function fetchManagedWixApi(
 
   const effectiveTimeoutMs = options.timeoutMs ?? (options.readOnly ? UPSTREAM_READ_TIMEOUT_MS : undefined);
   let response: Response;
+  options.onDispatchStateChange?.(true);
   try {
     response = await fetchWixRest(url, {
       method: options.method,
@@ -165,6 +168,7 @@ export async function fetchManagedWixApi(
   if (response.status === 401 && !forceRefresh) {
     await cancelResponseBody(response);
     invalidateManagedWixAppToken();
+    options.onDispatchStateChange?.(false);
     return fetchManagedWixApi(url, options, true);
   }
   return response;

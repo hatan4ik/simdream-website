@@ -84,4 +84,73 @@ describe('requireAuthenticatedUser', () => {
       )
     ).resolves.toBe(true);
   });
+
+  it('Audit #19: requireVerifiedMember enforces 401/403/503 with private, no-store headers and returns verified user', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { requireVerifiedMember } = await loadRequestAuth('test');
+    const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
+    const messages = {
+      logContext: 'Test auth failed',
+      unavailableError: 'Service unavailable.',
+      unverifiedError: 'Verify email first.',
+    };
+    const req = apiRequest('/api/loyalty/account');
+
+    // 401 unauthenticated
+    const unauth = await requireVerifiedMember(req, messages, async () => null);
+    expect(unauth.ok).toBe(false);
+    if (!unauth.ok) {
+      expect(unauth.response.status).toBe(401);
+      expect(unauth.response.headers.get('cache-control')).toBe('private, no-store');
+      expect(await unauth.response.json()).toEqual({ error: 'Authentication required.' });
+    }
+
+    // 403 unverified email
+    const unverified = await requireVerifiedMember(req, messages, async () => ({
+      id: 'm1',
+      email: 'pilot@example.com',
+      emailVerified: false,
+      provider: 'wix',
+    }));
+    expect(unverified.ok).toBe(false);
+    if (!unverified.ok) {
+      expect(unverified.response.status).toBe(403);
+      expect(unverified.response.headers.get('cache-control')).toBe('private, no-store');
+      expect(await unverified.response.json()).toEqual({ error: 'Verify email first.' });
+    }
+
+    // 503 WixMemberAuthUnavailableError
+    const unavail = await requireVerifiedMember(req, messages, async () => {
+      throw new WixMemberAuthUnavailableError('wix down');
+    });
+    expect(unavail.ok).toBe(false);
+    if (!unavail.ok) {
+      expect(unavail.response.status).toBe(503);
+      expect(await unavail.response.json()).toEqual({ error: 'Member authentication is temporarily unavailable.' });
+    }
+
+    // 503 unexpected error logs context
+    const unexpected = await requireVerifiedMember(req, messages, async () => {
+      throw new Error('boom');
+    });
+    expect(unexpected.ok).toBe(false);
+    if (!unexpected.ok) {
+      expect(unexpected.response.status).toBe(503);
+      expect(await unexpected.response.json()).toEqual({ error: 'Service unavailable.' });
+    }
+    expect(errSpy).toHaveBeenCalledTimes(1);
+
+    // 200 verified user
+    const verified = await requireVerifiedMember(req, messages, async () => ({
+      id: 'm2',
+      contactId: 'c2',
+      email: 'captain@example.com',
+      emailVerified: true,
+      provider: 'wix',
+    }));
+    expect(verified).toEqual({
+      ok: true,
+      user: { id: 'm2', contactId: 'c2', email: 'captain@example.com', emailVerified: true, provider: 'wix' },
+    });
+  });
 });

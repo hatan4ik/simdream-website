@@ -275,6 +275,10 @@ describe('resolveBlogPost sends only filter operators that Wix accepts', () => {
 // A fallback to the local Hebrew articles is a degraded answer, and it must never be silent: a rejected Wix query
 // served every translation in Hebrew for hours without a signal (2026-11-24).
 describe('blog fallbacks to the local articles are logged', () => {
+  afterEach(() => {
+    resetWixBlogListCacheForTests();
+    vi.restoreAllMocks();
+  });
   const okPost = (language: string) => ({ posts: [{ id: `p-${language}`, title: `T ${language}`, slug: 'aircraft-systems-guide', language }] });
   const warned = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((call) => String(call[0]) + ' ' + String(call[1] ?? '')).join('\n');
 
@@ -319,6 +323,7 @@ describe('blog fallbacks to the local articles are logged', () => {
     const wixPost = vi.spyOn(wixClient, 'wixPost');
     wixPost.mockRejectedValueOnce(new Error('list down'));
     await listWixBlogPosts({ language: 'en' });
+    resetWixBlogListCacheForTests();
     wixPost.mockResolvedValueOnce({ posts: 'not-a-list' });
     await listWixBlogPosts({ language: 'ru' });
     wixPost.mockResolvedValueOnce({ posts: [] });
@@ -509,6 +514,48 @@ describe('blog fallbacks to the local articles are logged', () => {
     // Fourth call hits the complete cache with 0 extra Wix calls.
     expect(await listWixBlogPosts({ language: 'en' })).toHaveLength(3);
     expect(postSpy).toHaveBeenCalledTimes(6);
+  });
+
+  it('Audit #15: activates a 60s per-isolate error backoff after upstream Wix Blog v3 failure and resumes after expiry or cache reset', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-01T10:00:00Z') });
+    try {
+      resetWixBlogListCacheForTests();
+      vi.spyOn(wixConfig, 'isWixConfigured').mockReturnValue(true);
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const postSpy = vi
+        .spyOn(wixClient, 'wixPost')
+        .mockRejectedValueOnce(new Error('Wix Blog v3 outage'))
+        .mockResolvedValue({
+          posts: [
+            {
+              id: 'recovered-1',
+              slug: 'aircraft-systems-guide-mastering-the-cockpit-without-getting-lost',
+              title: 'Recovered English Post',
+              language: 'en',
+              firstPublishedDate: '2026-12-01T00:00:00.000Z',
+            },
+          ],
+        });
+
+      // 1. First failure triggers 60s backoff
+      const fallbackList = await listWixBlogPosts({ language: 'en' });
+      expect(fallbackList.length).toBeGreaterThan(0);
+      expect(postSpy).toHaveBeenCalledTimes(1);
+
+      // 2. Subsequent list & resolve calls within 60s serve local fallback immediately with 0 extra wixPost calls
+      await listWixBlogPosts({ language: 'fr' });
+      const fallbackPost = await resolveBlogPost('aircraft-systems-guide-mastering-the-cockpit-without-getting-lost', 'en');
+      expect(fallbackPost).toBeDefined();
+      expect(postSpy).toHaveBeenCalledTimes(1);
+
+      // 3. After 60s, requests resume hitting Wix Blog v3
+      vi.advanceTimersByTime(60_000);
+      const recovered = await resolveBlogPost('aircraft-systems-guide-mastering-the-cockpit-without-getting-lost', 'en');
+      expect(recovered?.id).toBe('recovered-1');
+      expect(postSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('provides localized BlogConversionCta copy across all 7 languages and 5 targets', async () => {

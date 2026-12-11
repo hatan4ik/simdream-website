@@ -23,6 +23,7 @@ import {
   resolveReferralOrderCompletionMs, searchUsedWingmanPaidOrders, sha256Hex12, type ParsedWixContact, type ResolvedReferralBooking,
   type WixReferralOrder,
 } from './loyalty-referral-wix';
+import { buyerMatchesReferrerContact, hasBuyerPriorConfirmedBooking } from './loyalty-referral-settlement-guard';
 
 const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
 const WIX_CONTACTS_QUERY_URL = 'https://www.wixapis.com/contacts/v4/contacts/query';
@@ -70,10 +71,7 @@ const wingmanReadCache = new Map<string, { expiresAtMs: number; cards: WixGiftCa
 const wingmanAnnualGiftCardsCache = new Map<string, { expiresAtMs: number; cards: WixGiftCardRecord[] }>();
 
 /** Test seam: clears the short-lived read-only Wingman orders & gift-cards caches. */
-export function resetWingmanReferralReadCacheForTests(): void {
-  wingmanReadCache.clear();
-  wingmanAnnualGiftCardsCache.clear();
-}
+export function resetWingmanReferralReadCacheForTests(): void { wingmanReadCache.clear(); wingmanAnnualGiftCardsCache.clear(); }
 
 function setBoundedCache<T extends { expiresAtMs: number }>(cache: Map<string, T>, key: string, entry: T, nowMs: number): void {
   for (const [k, existing] of cache) if (existing.expiresAtMs <= nowMs) cache.delete(k);
@@ -122,8 +120,10 @@ async function fetchAnnualWingmanGiftCardsStrictCached(yearStartIso: string): Pr
 }
 
 async function hasExistingWingmanCoupon(code: string, emailTag: string, phoneTag: string): Promise<boolean> {
+  const tags = [`friend:${emailTag}`, ...(phoneTag ? [`phone:${phoneTag}`] : [])];
   const $or: Array<Record<string, unknown>> = [
     { 'specification.code': { $eq: code } },
+    { tags: { $hasSome: tags } },
     { 'specification.name': { $contains: `[friend:${emailTag}]` } },
     ...(phoneTag ? [{ 'specification.name': { $contains: `[phone:${phoneTag}]` } }] : []),
   ];
@@ -267,13 +267,9 @@ export async function claimWingmanFriendCoupon(input: {
   let hasPriorBooking = false;
   try {
     const queries = [queryWixExtendedBookings({ $and: [eqOrIn('booking.contactDetails.email', emailCandidates), { 'booking.status': { $eq: 'CONFIRMED' } }] }, 1, 1, { allowTruncated: true })];
-    if (phoneCandidates.length > 0) {
-      queries.push(queryWixExtendedBookings({ $and: [eqOrIn('booking.contactDetails.phone', phoneCandidates), { 'booking.status': { $eq: 'CONFIRMED' } }] }, 1, 1, { allowTruncated: true }));
-    }
+    if (phoneCandidates.length > 0) queries.push(queryWixExtendedBookings({ $and: [eqOrIn('booking.contactDetails.phone', phoneCandidates), { 'booking.status': { $eq: 'CONFIRMED' } }] }, 1, 1, { allowTruncated: true }));
     hasPriorBooking = (await Promise.all(queries)).some((r) => r.extendedBookings.length > 0);
-  } catch {
-    throw new WingmanReferralError('upstream', 503, 'Could not verify pilot flight history.');
-  }
+  } catch { throw new WingmanReferralError('upstream', 503, 'Could not verify pilot flight history.'); }
   if (hasPriorBooking) throw new WingmanReferralError('existing-customer', 409);
 
   const yearStartIso = new Date(Date.UTC(now.getUTCFullYear(), 0, 1)).toISOString();
@@ -286,9 +282,7 @@ export async function claimWingmanFriendCoupon(input: {
   let alreadyClaimedPhoneContact: boolean;
   try {
     [annualGiftCards, alreadyClaimedCoupon, alreadyClaimedPhoneContact] = await Promise.all([
-      fetchAnnualWingmanGiftCardsStrictCached(yearStartIso),
-      hasExistingWingmanCoupon(code, emailTag, phoneTag),
-      hasWingmanReferredContactByPhone(phoneCandidates),
+      fetchAnnualWingmanGiftCardsStrictCached(yearStartIso), hasExistingWingmanCoupon(code, emailTag, phoneTag), hasWingmanReferredContactByPhone(phoneCandidates),
     ]);
   } catch (error) {
     if (error instanceof WingmanReferralError) throw error;
@@ -366,6 +360,15 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
         contactCache.set(referrerContactId, await fetchWixReferralContact(referrerContactId, upstreamError).catch(() => null));
       }
       const referrerContact = contactCache.get(referrerContactId);
+      const buyerContactId = order.buyerInfo?.contactId?.trim();
+      if (buyerContactId && !contactCache.has(buyerContactId)) {
+        contactCache.set(buyerContactId, await fetchWixReferralContact(buyerContactId, upstreamError).catch(() => null));
+      }
+      const buyerContact = buyerContactId ? contactCache.get(buyerContactId) : null;
+      if (
+        buyerMatchesReferrerContact(order, referrerContact, buyerContact, resolvedBookings) ||
+        (await hasBuyerPriorConfirmedBooking({ order, buyerContact, resolvedBookings, completionMs }))
+      ) { skippedCount += 1; continue; }
       const minted = await issueWingmanReferrerGiftCard({
         referrerContactId, friendOrderId: orderId, amountIls: WINGMAN_REFERRER_GIFTCARD_ILS,
         ...(referrerContact?.primaryEmail ? { recipientEmail: referrerContact.primaryEmail } : {}),

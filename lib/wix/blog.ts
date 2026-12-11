@@ -113,6 +113,7 @@ function extractWixSeo(
 
 const WIX_BLOG_LIST_CACHE_TTL_MS = 5 * 60 * 1000;
 const WIX_BLOG_POST_MISS_TTL_MS = 2 * 60 * 1000;
+const WIX_BLOG_ERROR_BACKOFF_MS = 60 * 1000;
 const WIX_BLOG_POST_CACHE_MAX = 200;
 const MAX_NEGATIVE_BLOG_SLUGS = 500;
 const WIX_BLOG_PAGE_LIMIT = 50;
@@ -120,12 +121,14 @@ const MAX_BLOG_PAGES = 10;
 const wixBlogListCache = new Map<string, { posts: readonly BlogPost[]; expiresAt: number }>();
 const wixBlogPostCache = new Map<string, { post: BlogPost; expiresAt: number }>();
 const wixBlogNegativeSlugs = new Map<string, number>();
+let wixBlogRetryAfterMs = 0;
 
-/** Test seam: clears the per-isolate Wix blog caches. */
+/** Test seam: clears the per-isolate Wix blog caches and error backoff timer. */
 export function resetWixBlogListCacheForTests(): void {
   wixBlogListCache.clear();
   wixBlogPostCache.clear();
   wixBlogNegativeSlugs.clear();
+  wixBlogRetryAfterMs = 0;
 }
 
 function evictIfAtCapacity<V>(cache: Map<string, V>, max: number, isExpired: (value: V) => boolean): void {
@@ -163,11 +166,11 @@ export async function listWixBlogPosts(
 
   if (isWixConfigured()) {
     const cached = wixBlogListCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
-      return cached.posts;
-    }
+    if (cached && cached.expiresAt > Date.now()) return cached.posts;
     let fallbackReason: string | undefined;
-    try {
+    if (Date.now() < wixBlogRetryAfterMs) {
+      fallbackReason = 'Wix Blog API backoff active';
+    } else try {
       const seenIds = new Set<string>();
       const collected: WixBlogPost[] = [];
       let cursor: string | undefined;
@@ -175,10 +178,7 @@ export async function listWixBlogPosts(
       let incomplete = false;
       const startedAt = Date.now();
       for (let page = 0; page < maxPages; page += 1) {
-        if (page > 0 && Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) {
-          incomplete = true;
-          break;
-        }
+        if (page > 0 && Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) { incomplete = true; break; }
         let raw: unknown;
         try {
           raw = await wixPost<unknown>(
@@ -187,31 +187,19 @@ export async function listWixBlogPosts(
             { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
           );
         } catch (error) {
-          if (page > 0 && collected.length > 0) {
-            incomplete = true;
-            break;
-          }
+          if (page > 0 && collected.length > 0) { incomplete = true; break; }
+          wixBlogRetryAfterMs = Date.now() + WIX_BLOG_ERROR_BACKOFF_MS;
           throw error;
         }
         const parsed = queryBlogPostsResponseSchema.safeParse(raw);
-        if (!parsed.success) {
-          parseFailed = true;
-          incomplete = true;
-          break;
-        }
+        if (!parsed.success) { parseFailed = true; incomplete = true; break; }
         for (const post of parsed.data.posts) {
-          if (post.language === targetLang && !seenIds.has(post.id)) {
-            seenIds.add(post.id);
-            collected.push(post);
-          }
+          if (post.language === targetLang && !seenIds.has(post.id)) { seenIds.add(post.id); collected.push(post); }
         }
         if (explicitLimit !== undefined && collected.length >= explicitLimit) break;
         const nextCursor = parsed.data.pagingMetadata?.cursors?.next ?? undefined;
         if (!nextCursor || parsed.data.pagingMetadata?.hasNext === false || parsed.data.posts.length === 0) break;
-        if (page === maxPages - 1) {
-          incomplete = true;
-          break;
-        }
+        if (page === maxPages - 1) { incomplete = true; break; }
         cursor = nextCursor;
       }
       const posts = explicitLimit !== undefined ? collected.slice(0, explicitLimit) : collected;
@@ -309,18 +297,26 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
 
   let wixFallbackReason: string | undefined;
   if (isWixConfigured()) {
-    try {
-      const raw = await wixPost<unknown>(WIX_BLOG_QUERY_POSTS_URL, {
-        query: {
-          filter: {
-            // `$eq`, not `$hasSome`: Wix answers HTTP 400 to `$hasSome` on a post slug although the Query
-            // Posts reference lists it (verified on the live API, 2026-11-24).
-            slug: { $eq: wixQuerySlug },
-            language: { $eq: targetLang },
+    if (now < wixBlogRetryAfterMs) {
+      wixFallbackReason = 'Wix Blog API backoff active';
+    } else try {
+      let raw: unknown;
+      try {
+        raw = await wixPost<unknown>(WIX_BLOG_QUERY_POSTS_URL, {
+          query: {
+            filter: {
+              // `$eq`, not `$hasSome`: Wix answers HTTP 400 to `$hasSome` on a post slug although the Query
+              // Posts reference lists it (verified on the live API, 2026-11-24).
+              slug: { $eq: wixQuerySlug },
+              language: { $eq: targetLang },
+            },
           },
-        },
-        fieldsets: ['URL', 'RICH_CONTENT', 'SEO'],
-      }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
+          fieldsets: ['URL', 'RICH_CONTENT', 'SEO'],
+        }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
+      } catch (error) {
+        wixBlogRetryAfterMs = Date.now() + WIX_BLOG_ERROR_BACKOFF_MS;
+        throw error;
+      }
       const parsed = queryBlogPostsResponseSchema.safeParse(raw);
       if (parsed.success && parsed.data.posts.length > 0) {
         // Do not let a stale or ignored Wix filter replace a localized route

@@ -8,6 +8,7 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import { adjustWixLoyaltyPoints, formatTaggedLoyaltyDescription, getWixLoyaltyAccountByContactId, WixLoyaltyUpstreamError } from './loyalty';
 import { WixLoyaltyInsufficientBalanceError } from './loyalty-coupon-convert';
+import { ensureWixLoyaltyAccountRevision } from './loyalty-hold-reconcile';
 import { sha256Hex12 } from './loyalty-referral-wix';
 import { fetchManagedWixApi } from './managed-app-auth';
 
@@ -77,9 +78,16 @@ function callManagedGiftCardsApi(
   method: 'GET' | 'POST',
   url: string,
   body: unknown | undefined,
-  readOnly: boolean
+  readOnly: boolean,
+  onDispatchStateChange?: (dispatched: boolean) => void
 ): Promise<Response> {
-  return fetchManagedWixApi(url, { method, body, readOnly, onError: onGiftCardConversionError });
+  return fetchManagedWixApi(url, {
+    method,
+    body,
+    readOnly,
+    onError: onGiftCardConversionError,
+    ...(onDispatchStateChange ? { onDispatchStateChange } : {}),
+  });
 }
 
 /** Atomically converts 2,200 Flight Points into a never-expiring ₪200 Wix Friend Gift Card (unlimited conversions). */
@@ -99,19 +107,24 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
 
   const reqKey = input.idempotencyKey?.trim() || crypto.randomUUID();
   const gcTag = await giftCardIdempotencyTag(reqKey);
-  if (input.idempotencyKey?.trim() && account.transactions.some((tx) => tx.description.includes(gcTag))) {
-    throw new WixGiftCardDuplicateError();
+  if (input.idempotencyKey?.trim()) {
+    const netTagDelta = account.transactions.reduce(
+      (sum, tx) => (tx.description.includes(gcTag) ? sum + tx.amountIls : sum),
+      0
+    );
+    if (netTagDelta < 0) throw new WixGiftCardDuplicateError();
   }
   if (account.balanceIls < FRIEND_GIFTCARD_CONVERSION_POINTS) {
     throw new WixLoyaltyInsufficientBalanceError('Insufficient Flight Points for a ₪200 Friend Gift Card.');
   }
 
+  const revision = await ensureWixLoyaltyAccountRevision(account.accountId, account.revision);
   const adjusted = await adjustWixLoyaltyPoints({
     accountId: account.accountId,
     amount: -FRIEND_GIFTCARD_CONVERSION_POINTS,
     description: formatTaggedLoyaltyDescription(`Friend Gift Card ₪${FRIEND_GIFTCARD_CONVERSION_ILS}`, gcTag),
     idempotencyKey: `convert-gc:${input.memberId}:${reqKey}`,
-    revision: account.revision,
+    revision,
     requireRevision: true,
   });
 
@@ -128,6 +141,7 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
   let code = '';
   let codeSuffix = '';
   let definiteHttpRejection = false;
+  let requestDispatched = false;
   try {
     const response = await callManagedGiftCardsApi('POST', WIX_GIFT_CARDS_BASE_URL, {
       giftCard: {
@@ -141,9 +155,11 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
         },
       },
       idempotencyKey: `crew-gc:${input.memberId}:${reqKey}`,
-    }, false);
+    }, false, (dispatched) => {
+      requestDispatched = dispatched;
+    });
     if (!response.ok) {
-      definiteHttpRejection = response.status >= 400;
+      definiteHttpRejection = response.status >= 400 && response.status < 500 && response.status !== 408;
       await cancelResponseBody(response);
       throw new WixGiftCardConversionError(`Wix Gift Card creation returned HTTP ${response.status}.`, response.status);
     }
@@ -172,9 +188,9 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
         throw new WixGiftCardConversionError('Wix Gift Card could not be finalized or disabled.', 502);
       }
     }
-    if (!disabled && !definiteHttpRejection) {
+    if (!disabled && !definiteHttpRejection && requestDispatched) {
       console.error(
-        'Crew Club friend gift card creation outcome ambiguous (network/parse failure without giftCardId); skipping automatic points refund',
+        'Crew Club friend gift card creation outcome ambiguous (network/gateway/parse failure without giftCardId); skipping automatic points refund',
         { gcTag, errorName: error instanceof Error ? error.name : 'unknown' }
       );
       if (error instanceof WixGiftCardConversionError) throw error;

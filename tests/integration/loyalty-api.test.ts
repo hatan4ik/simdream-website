@@ -63,6 +63,43 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+function mockRequestAuth(requireAuthenticatedUser: (request: Request) => Promise<unknown>) {
+  vi.doMock('@/lib/auth/request-auth', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/auth/request-auth')>();
+    return {
+      ...actual,
+      requireAuthenticatedUser,
+      requireVerifiedMember: (
+        request: Request,
+        messages: Parameters<typeof actual.requireVerifiedMember>[1]
+      ) =>
+        actual.requireVerifiedMember(
+          request,
+          messages,
+          requireAuthenticatedUser as Parameters<typeof actual.requireVerifiedMember>[2]
+        ),
+    };
+  });
+}
+
+async function signCliOrderWebhook(rawBody: string, secret: string, timestampSec: number): Promise<Record<string, string>> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = new Uint8Array(
+    await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${timestampSec}.${rawBody}`))
+  );
+  const sigB64Url = Buffer.from(sig).toString('base64').replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  return {
+    'x-simdream-webhook-timestamp': String(timestampSec),
+    'x-simdream-webhook-signature': sigB64Url,
+  };
+}
+
 afterEach(() => {
   resetManagedWixAppAuthForTests();
   resetLoyaltyRewardCacheForTests();
@@ -100,13 +137,13 @@ describe('GET /api/loyalty/account', () => {
   it('returns 503 when member auth is unavailable or throws unexpectedly', async () => {
     await loadApp();
     const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-    vi.doMock('@/lib/auth/request-auth', () => ({
-      requireAuthenticatedUser: vi
+    mockRequestAuth(
+      vi
         .fn()
         .mockRejectedValueOnce(new WixMemberAuthUnavailableError('wix down'))
         .mockRejectedValueOnce(new Error('unexpected auth failure'))
-        .mockRejectedValueOnce('non-error-throw'),
-    }));
+        .mockRejectedValueOnce('non-error-throw')
+    );
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { GET } = await import('@/app/api/loyalty/account/route');
 
@@ -261,13 +298,13 @@ describe('POST /api/loyalty/convert-coupon', () => {
 
     await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
     const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-    vi.doMock('@/lib/auth/request-auth', () => ({
-      requireAuthenticatedUser: vi
+    mockRequestAuth(
+      vi
         .fn()
         .mockRejectedValueOnce(new WixMemberAuthUnavailableError('auth down'))
         .mockRejectedValueOnce(new Error('boom'))
-        .mockRejectedValueOnce('raw-auth-err'),
-    }));
+        .mockRejectedValueOnce('raw-auth-err')
+    );
     const convertAuthErrSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { POST: POSTAuthErr } = await import('@/app/api/loyalty/convert-coupon/route');
     const authUnavail = await postConvert(POSTAuthErr, { amountIls: 200 }, bearer('tok-captain'));
@@ -599,13 +636,13 @@ describe('POST /api/wix/loyalty/claim', () => {
     // Auth provider errors -> 503
     await loadApp({ env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
     const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-    vi.doMock('@/lib/auth/request-auth', () => ({
-      requireAuthenticatedUser: vi
+    mockRequestAuth(
+      vi
         .fn()
         .mockRejectedValueOnce(new WixMemberAuthUnavailableError('auth down'))
         .mockRejectedValueOnce(new Error('unexpected'))
-        .mockRejectedValueOnce('raw-claim-auth-err'),
-    }));
+        .mockRejectedValueOnce('raw-claim-auth-err')
+    );
     const claimAuthErrSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { POST: postAuthErr } = await import('@/app/api/wix/loyalty/claim/route');
     const claimAuthUnavail = await postClaim(postAuthErr, VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
@@ -993,7 +1030,7 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
       expect(disabled.status).toBe(503);
       expect(disabled.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
 
-      // Unconfigured webhook public key -> 503
+      // Unconfigured webhook public key and CLI HMAC secret -> 503
       await loadApp({
         env: {
           WIX_LOYALTY_ENABLED: 'true',
@@ -1001,6 +1038,7 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
           WIX_LOYALTY_WEBHOOK_PUBLIC_KEY: '',
           WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: '',
           WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '',
+          WIX_BIRTHDAY_CLAIM_SECRET: '',
         },
       });
       const { POST: postUnconf } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
@@ -1291,6 +1329,209 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
       ).toBe(503);
       expect(errSpy).toHaveBeenCalledTimes(2);
     });
+
+    it('Audit #8 & #14: authenticates HMAC CLI webhooks on order-paid & order-reversed even when WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED=false and RS256 config is null', async () => {
+      const hmacOnlyEnv: Record<string, string> = {
+        ...MANAGED_WIX_ENV,
+        WIX_LOYALTY_ENABLED: 'true',
+        WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'false',
+        WIX_LOYALTY_WEBHOOK_APP_ID: '',
+        WIX_LOYALTY_WEBHOOK_PUBLIC_KEY: '',
+        WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: '',
+        WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '',
+        WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET,
+        WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID,
+      };
+      await loadApp({ env: hmacOnlyEnv });
+      const { POST: postPaid } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
+      const { POST: postReversed } = await import('@/app/api/wix/loyalty/webhooks/order-reversed/route');
+
+      const nowSec = Math.floor(Date.now() / 1_000);
+      let balance = 0;
+      let revision = 1;
+      const loyaltyToken = await issuePromotionClaim({
+        promoKind: 'loyalty',
+        packageId: 'pkg-captain-60',
+        serviceId: CAPTAIN_60_SERVICE_ID,
+        flightDate: '2026-11-10',
+        discountIls: 100,
+        holdId: 'hold-hmac-cli-1',
+        identityKeys: ['e:pilot@example.com'],
+        secret: CLAIM_SECRET,
+        now: new Date(Date.now() - 3_600_000),
+        ttlSeconds: 60,
+      });
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-hmac', expires_in: 3600 });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+            return jsonResponse({
+              loyaltyAccounts: [{ id: 'acc-hmac', contactId: 'contact-hmac-1', revision, points: { balance } }],
+            });
+          }
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({
+              loyaltyTransactions:
+                balance > 0
+                  ? [
+                      {
+                        id: 'tx-hmac-e',
+                        transactionType: 'EARN',
+                        amount: 690,
+                        description: 'Crew Club flight earn (pkg-captain-60) [order:ord-hmac-1]',
+                        createdDate: '2026-11-01T08:00:00Z',
+                      },
+                    ]
+                  : [],
+            });
+          }
+          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
+          if (url.endsWith('/earn-points')) {
+            balance += 690;
+            revision += 1;
+            return jsonResponse({ account: { id: 'acc-hmac', revision, points: { balance } } });
+          }
+          if (url.endsWith('/adjust-points')) {
+            const payload = JSON.parse(String(init?.body)) as { amount: number };
+            balance += payload.amount;
+            revision += 1;
+            return jsonResponse({ account: { id: 'acc-hmac', revision, points: { balance } } });
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+
+      // 1. Valid HMAC order-paid -> 200 earned
+      const paidBody = JSON.stringify({
+        eventType: 'ORDER_PAID',
+        entity: {
+          id: 'ord-hmac-1',
+          paymentStatus: 'PAID',
+          buyerInfo: { contactId: 'contact-hmac-1' },
+          lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }],
+        },
+      });
+      const paidHeaders = await signCliOrderWebhook(paidBody, CLAIM_SECRET, nowSec);
+      const paidRes = await readJson<Record<string, unknown>>(
+        await postPaid(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: paidBody, headers: paidHeaders }))
+      );
+      expect(paidRes.status).toBe(200);
+      expect(paidRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+      expect(paidRes.body).toEqual({ action: 'earned', earnedIls: 690, newBalanceIls: 690, accountId: 'acc-hmac' });
+
+      // Tampered HMAC signature -> 401
+      const badPaidRes = await readJson<{ error: string }>(
+        await postPaid(
+          apiRequest('/api/wix/loyalty/webhooks/order-paid', {
+            method: 'POST',
+            rawBody: paidBody,
+            headers: { ...paidHeaders, 'x-simdream-webhook-signature': 'AAAAinvalidSig' },
+          })
+        )
+      );
+      expect(badPaidRes.status).toBe(401);
+
+      // 2. Valid HMAC order-reversed -> 200 reversed (restores hold + revokes earned)
+      const reversedBody = JSON.stringify({
+        eventType: 'ORDER_CANCELED',
+        entity: {
+          id: 'ord-hmac-1',
+          status: 'CANCELED',
+          buyerInfo: { contactId: 'contact-hmac-1' },
+          lineItems: [
+            {
+              catalogReference: {
+                catalogItemId: CAPTAIN_60_SERVICE_ID,
+                options: { customFields: [{ id: CLAIM_FIELD_ID, value: loyaltyToken }] },
+              },
+              quantity: 1,
+              price: 590,
+            },
+          ],
+        },
+      });
+      const reversedHeaders = await signCliOrderWebhook(reversedBody, CLAIM_SECRET, nowSec);
+      const reversedRes = await readJson<Record<string, unknown>>(
+        await postReversed(
+          apiRequest('/api/wix/loyalty/webhooks/order-reversed', {
+            method: 'POST',
+            rawBody: reversedBody,
+            headers: reversedHeaders,
+          })
+        )
+      );
+      expect(reversedRes.status).toBe(200);
+      expect(reversedRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+      expect(reversedRes.body).toEqual({ action: 'reversed', restoredIls: 1000, revokedIls: 690, newBalanceIls: 1000 });
+
+      // Stale HMAC timestamp (> 5m old) -> 401
+      const staleHeaders = await signCliOrderWebhook(reversedBody, CLAIM_SECRET, nowSec - 600);
+      const staleRes = await readJson<{ error: string }>(
+        await postReversed(
+          apiRequest('/api/wix/loyalty/webhooks/order-reversed', {
+            method: 'POST',
+            rawBody: reversedBody,
+            headers: staleHeaders,
+          })
+        )
+      );
+      expect(staleRes.status).toBe(401);
+
+      // Non-matching event types return 200 ignored-event-type (e.g. PARTIALLY_PAID on order-paid, PARTIALLY_REFUNDED on order-reversed)
+      const partialPaidBody = JSON.stringify({
+        eventType: 'ORDER_PAID',
+        entity: { id: 'ord-hmac-partial', paymentStatus: 'PARTIALLY_PAID', buyerInfo: { contactId: 'contact-hmac-1' } },
+      });
+      const partialPaidRes = await readJson<Record<string, unknown>>(
+        await postPaid(
+          apiRequest('/api/wix/loyalty/webhooks/order-paid', {
+            method: 'POST',
+            rawBody: partialPaidBody,
+            headers: await signCliOrderWebhook(partialPaidBody, CLAIM_SECRET, nowSec),
+          })
+        )
+      );
+      expect(partialPaidRes.status).toBe(200);
+      expect(partialPaidRes.body).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
+
+      const partialRefundBody = JSON.stringify({
+        eventType: 'ORDER_REFUNDED',
+        entity: { id: 'ord-hmac-pref', paymentStatus: 'PARTIALLY_REFUNDED', buyerInfo: { contactId: 'contact-hmac-1' } },
+      });
+      const partialRefundRes = await readJson<Record<string, unknown>>(
+        await postReversed(
+          apiRequest('/api/wix/loyalty/webhooks/order-reversed', {
+            method: 'POST',
+            rawBody: partialRefundBody,
+            headers: await signCliOrderWebhook(partialRefundBody, CLAIM_SECRET, nowSec),
+          })
+        )
+      );
+      expect(partialRefundRes.status).toBe(200);
+      expect(partialRefundRes.body).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
+
+      // RS256-only config (no WIX_BIRTHDAY_CLAIM_SECRET) still works on both routes
+      await loadApp({ env: webhookEnv({ WIX_BIRTHDAY_CLAIM_SECRET: '' }) });
+      const { POST: postPaidRs256Only } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
+      const { POST: postRevRs256Only } = await import('@/app/api/wix/loyalty/webhooks/order-reversed/route');
+      const ignoredPaidJwt = await signOrderWebhook({
+        eventType: 'ORDER_CANCELED',
+        entity: { id: 'ord-rs256-only-1', status: 'CANCELED', buyerInfo: { contactId: 'contact-wh-1' } },
+      });
+      const ignoredRevJwt = await signOrderWebhook({
+        eventType: 'ORDER_PAID',
+        entity: { id: 'ord-rs256-only-2', paymentStatus: 'PAID', buyerInfo: { contactId: 'contact-wh-1' } },
+      });
+      expect(
+        (await readJson<Record<string, unknown>>(await postPaidRs256Only(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: ignoredPaidJwt })))).body
+      ).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
+      expect(
+        (await readJson<Record<string, unknown>>(await postRevRs256Only(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: ignoredRevJwt })))).body
+      ).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
+    });
   });
 
   describe('POST /api/wix/loyalty/reconcile-holds', () => {
@@ -1543,14 +1784,13 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
       // Auth provider errors -> 503 (WixMemberAuthUnavailableError, Error, and non-Error)
       await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
       const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-      vi.doMock('@/lib/auth/request-auth', async (importOriginal) => ({
-        ...(await importOriginal<typeof import('@/lib/auth/request-auth')>()),
-        requireAuthenticatedUser: vi
+      mockRequestAuth(
+        vi
           .fn()
           .mockRejectedValueOnce(new WixMemberAuthUnavailableError('auth down'))
           .mockRejectedValueOnce(new Error('unexpected auth error'))
-          .mockRejectedValueOnce('raw-auth-error'),
-      }));
+          .mockRejectedValueOnce('raw-auth-error')
+      );
       const authSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       authSpy.mockClear();
       const { POST: postAuthErr } = await import('@/app/api/wix/loyalty/reconcile-holds/route');
@@ -1612,13 +1852,13 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
 
       await loadApp();
       const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-      vi.doMock('@/lib/auth/request-auth', () => ({
-        requireAuthenticatedUser: vi
+      mockRequestAuth(
+        vi
           .fn()
           .mockRejectedValueOnce(new WixMemberAuthUnavailableError('wix down'))
           .mockRejectedValueOnce(new Error('unexpected auth failure'))
-          .mockRejectedValueOnce('raw-auth-err'),
-      }));
+          .mockRejectedValueOnce('raw-auth-err')
+      );
       const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const { GET: getAuthErr } = await import('@/app/api/loyalty/referral/route');
 
@@ -2019,6 +2259,8 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           if (url.endsWith('/contacts/v4/contacts/ref-int-1')) {
             return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test' } } });
           }
+          if (url.endsWith('/contacts/v4/contacts/friend-int-1')) return jsonResponse({}, 404);
+          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
           if (url.endsWith('/gift-cards/v1/gift-cards')) {
             return jsonResponse({ giftCard: { id: 'gc-int-1', code: 'GC-INT-0001' } });
           }
@@ -2692,7 +2934,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       // 3. Bug #13: claim throttle runs BEFORE requireAuthenticatedUser (11th unauthenticated request hits 429 without calling auth)
       await loadApp({ env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
       const authMock = vi.fn().mockResolvedValue(null);
-      vi.doMock('@/lib/auth/request-auth', () => ({ requireAuthenticatedUser: authMock }));
+      mockRequestAuth(authMock);
       const { POST: postClaimThrottle } = await import('@/app/api/wix/loyalty/claim/route');
       const floodHeaders = { origin: TEST_ORIGIN, 'x-forwarded-for': '203.0.113.222' };
       for (let i = 0; i < 10; i += 1) {
@@ -2797,13 +3039,13 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       // Auth outage variants -> 503
       await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
       const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-      vi.doMock('@/lib/auth/request-auth', () => ({
-        requireAuthenticatedUser: vi
+      mockRequestAuth(
+        vi
           .fn()
           .mockRejectedValueOnce(new WixMemberAuthUnavailableError('auth down'))
           .mockRejectedValueOnce(new Error('unexpected'))
-          .mockRejectedValueOnce('raw-err'),
-      }));
+          .mockRejectedValueOnce('raw-err')
+      );
       const authSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const { POST: postAuthErr } = await import('@/app/api/loyalty/convert-gift-card/route');
       expect((await postGiftCard(postAuthErr, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
@@ -2998,6 +3240,56 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       const lowBalRes = await postGiftCard(POST, { amountIls: 200 }, bearer('tok-captain'));
       expect(lowBalRes.status).toBe(409);
       expect(lowBalRes.body.code).toBe('insufficient-balance');
+
+      // 4b. Audit #9: WixLoyaltyUpstreamError(409) maps to HTTP 409 with private, no-store (not 503!)
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc-409', points: { balance: 2500 } }] });
+          }
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({ loyaltyTransactions: [] });
+          }
+          if (url.endsWith('/loyalty-accounts/v1/accounts/acc-gc-409') && init?.method === 'GET') {
+            return jsonResponse({ account: { id: 'acc-gc-409', revision: 7 } });
+          }
+          if (url.endsWith('/adjust-points')) {
+            return jsonResponse({ error: 'revision conflict' }, 409);
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+      const conflictRes = await postGiftCard(POST, { amountIls: 200 }, bearer('tok-captain'));
+      expect(conflictRes.status).toBe(409);
+      expect(conflictRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+      // Member without profile email/fullName: 400 when friendEmail omitted, 200 when friendEmail provided
+      await loadApp({
+        members: {
+          'tok-noemail': { id: 'mem-noemail', contactId: 'contact-noemail', email: '', emailVerified: true },
+        },
+        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
+      });
+      const { POST: postNoEmail } = await import('@/app/api/loyalty/convert-gift-card/route');
+      expect((await postGiftCard(postNoEmail, { amountIls: 200 }, bearer('tok-noemail'))).status).toBe(400);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-gc-ne', expires_in: 3600 });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-ne', revision: 1, points: { balance: 2500 } }] });
+          }
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
+          if (url.endsWith('/adjust-points')) return jsonResponse({ account: { id: 'acc-ne', revision: 2, points: { balance: 300 } } });
+          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
+            return jsonResponse({ giftCard: { id: 'gc-ne-1', code: 'WIX-NE-1' } });
+          }
+          if (url.endsWith('/send-email')) return jsonResponse({ ok: true });
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+      expect((await postGiftCard(postNoEmail, { amountIls: 200, friendEmail: 'friend@ne.test' }, bearer('tok-noemail'))).status).toBe(200);
 
       // 5. 503 upstream failure (Error and non-Error)
       await app.resetRateLimits();
@@ -3326,7 +3618,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       ]) {
         await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
         const authMock = vi.fn().mockResolvedValue(null);
-        vi.doMock('@/lib/auth/request-auth', () => ({ requireAuthenticatedUser: authMock }));
+        mockRequestAuth(authMock);
         const { POST } = await importRoute();
         const headers = { origin: TEST_ORIGIN, 'x-forwarded-for': ip };
         for (let i = 0; i < 10; i += 1) {

@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
-import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
+import { requireVerifiedMember } from '@/lib/auth/request-auth';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { getMemberWingmanReferralStatus } from '@/lib/wix/loyalty-referral';
-import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,32 +28,13 @@ export async function GET(request: Request) {
     );
   }
 
-  let authenticated;
-  try {
-    authenticated = await requireAuthenticatedUser(request);
-  } catch (error) {
-    if (error instanceof WixMemberAuthUnavailableError) {
-      return NextResponse.json(
-        { error: 'Member authentication is temporarily unavailable.' },
-        { status: 503, headers: PRIVATE_NO_STORE }
-      );
-    }
-    console.error('Wingman referral auth failed', error instanceof Error ? error.name : 'unknown');
-    return NextResponse.json(
-      { error: 'Wingman referral status is temporarily unavailable.' },
-      { status: 503, headers: PRIVATE_NO_STORE }
-    );
-  }
-
-  if (!authenticated) {
-    return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE });
-  }
-  if (!authenticated.emailVerified) {
-    return NextResponse.json(
-      { error: 'Confirm your email address to access Crew Club referrals.' },
-      { status: 403, headers: PRIVATE_NO_STORE }
-    );
-  }
+  const auth = await requireVerifiedMember(request, {
+    logContext: 'Wingman referral auth failed',
+    unavailableError: 'Wingman referral status is temporarily unavailable.',
+    unverifiedError: 'Confirm your email address to access Crew Club referrals.',
+  });
+  if (!auth.ok) return auth.response;
+  const authenticated = auth.user;
 
   if (!isWixLoyaltyFlagEnabled()) {
     return NextResponse.json({ enabled: false }, { headers: PRIVATE_NO_STORE });

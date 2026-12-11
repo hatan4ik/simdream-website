@@ -16,6 +16,8 @@ import {
   type WixLoyaltyTransaction,
 } from '@/lib/wix/loyalty';
 import {
+  getWixLoyaltyClaimFieldId,
+  getWixLoyaltyCliWebhookSecret,
   getWixLoyaltyCronSecret,
   getWixLoyaltyWebhookConfig,
   WIX_LOYALTY_CRON_SECRET_ENV,
@@ -1039,7 +1041,7 @@ describe('lib/wix/loyalty-webhooks', () => {
             body: {
               order: {
                 id: 'order-refund-3',
-                paymentStatus: 'PARTIALLY_REFUNDED',
+                paymentStatus: 'FULLY_REFUNDED',
                 priceSummary: { discount: { amount: '50' } },
                 lineItems: [
                   {
@@ -2742,5 +2744,136 @@ describe('lib/wix/loyalty-settlement', () => {
       earnedIls: 0,
     });
     expect(noopFetch).not.toHaveBeenCalled();
+  });
+
+  it('Audit #1, #6, #8, #15: deduplicates duplicate holdId reversals, rejects unpaid/partially_paid/PARTIALLY_REFUNDED webhooks, decouples CLI HMAC config, and bounds unfiltered Pricing Plans scan', async () => {
+    // #8: CLI HMAC secret & claim field ID work even when birthday pricing provider is disabled
+    vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED', 'false');
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', CLAIM_SECRET);
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', CLAIM_FIELD_ID);
+    expect(getWixLoyaltyCliWebhookSecret()).toBe(CLAIM_SECRET);
+    expect(getWixLoyaltyClaimFieldId()).toBe(CLAIM_FIELD_ID);
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', 'short-secret');
+    expect(getWixLoyaltyCliWebhookSecret()).toBeNull();
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', '   ');
+    expect(getWixLoyaltyClaimFieldId()).toBeUndefined();
+
+    // #6: Strict webhook event-type matching rejects unpaid, not_paid, partially_paid, and PARTIALLY_REFUNDED
+    const config = { appId: APP_ID, publicKey: primaryPublicPem };
+    for (const [hint, paymentStatus] of [
+      ['order_unpaid', undefined],
+      ['order_not_paid', undefined],
+      ['order_partially_paid', undefined],
+      ['ORDER_PAID', 'NOT_PAID'],
+      ['ORDER_PAID', 'UNPAID'],
+      ['ORDER_PAID', 'PARTIALLY_PAID'],
+      ['order_partially_refunded', undefined],
+      ['ORDER_REFUNDED', 'PARTIALLY_REFUNDED'],
+      ['order_payment_status_updated', 'PARTIALLY_REFUNDED'],
+      ['order_payment_status_updated', 'PARTIALLY_PAID'],
+    ] as const) {
+      const jwt = await signWebhookJwt({
+        data: {
+          eventType: hint,
+          entity: {
+            id: `ord-strict-${hint}-${paymentStatus ?? 'none'}`,
+            ...(paymentStatus ? { paymentStatus } : {}),
+            buyerInfo: { contactId: 'contact-strict' },
+            lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }],
+          },
+        },
+      });
+      const evt = await verifyWixLoyaltyWebhookEvent(jwt, config, CLAIM_FIELD_ID, NOW);
+      expect(evt?.eventType, `${hint} / ${paymentStatus}`).toBe('unknown');
+    }
+
+    // Full refund ('FULLY_REFUNDED' and 'REFUNDED') still resolves to 'order_refunded'
+    for (const fullStatus of ['FULLY_REFUNDED', 'REFUNDED'] as const) {
+      const jwt = await signWebhookJwt({
+        data: {
+          eventType: 'order_payment_status_updated',
+          entity: { id: `ord-full-${fullStatus}`, paymentStatus: fullStatus, buyerInfo: { contactId: 'contact-strict' } },
+        },
+      });
+      expect((await verifyWixLoyaltyWebhookEvent(jwt, config, CLAIM_FIELD_ID, NOW))?.eventType).toBe('order_refunded');
+    }
+
+    // #1: reverseOrderLoyalty deduplicates restoreByHold when two line items share the same holdId
+    stubManagedAppEnv();
+    const sharedHoldToken = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-20',
+      discountIls: 100,
+      holdId: 'hold-dup-line-1',
+      identityKeys: ['e:pilot@example.com'],
+      secret: CLAIM_SECRET,
+      now: new Date('2026-01-01T00:00:00Z'),
+      ttlSeconds: 60,
+    });
+    const dupHoldAdjusts: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-duphold', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-duphold', contactId: 'contact-duphold', revision: 4, points: { balance: 200 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({
+            loyaltyTransactions: [
+              { id: 'tx-h', transactionType: 'ADJUST', amount: -1000, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-dup-line-1'), createdDate: '2026-11-10T10:00:00Z' },
+            ],
+          });
+        }
+        if (url.endsWith('/adjust-points')) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          dupHoldAdjusts.push(body);
+          return jsonResponse({ account: { id: 'acc-duphold', revision: 5, points: { balance: 200 + Number(body.amount) } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const dupRev = await reverseOrderLoyalty(
+      basePaidEvent({
+        eventType: 'order_canceled',
+        orderId: 'ord-dup-hold-lines',
+        contactId: 'contact-duphold',
+        lineItems: [
+          { serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 590, claimToken: sharedHoldToken },
+          { serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 590, claimToken: sharedHoldToken },
+        ],
+      }),
+      { claimSecret: CLAIM_SECRET }
+    );
+    expect(dupRev).toEqual({ action: 'reversed', restoredIls: 1000, revokedIls: 0, newBalanceIls: 1200 });
+    expect(dupHoldAdjusts).toHaveLength(1);
+    expect(dupHoldAdjusts[0]?.amount).toBe(1000);
+
+    // #15: fetchMember24mRankHistory without memberId caps unfiltered Pricing Plans scan to 2 pages
+    resetManagedWixAppAuthForTests();
+    let planPageCount = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cap-pages', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) {
+          planPageCount += 1;
+          return jsonResponse({
+            orders: Array.from({ length: 50 }, (_, idx) => ({
+              status: 'ACTIVE',
+              buyer: { contactId: `other-contact-${planPageCount}-${idx}` },
+              createdDate: '2026-10-01T10:00:00Z',
+              planPrice: 2750,
+            })),
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await fetchMember24mRankHistory('contact-missing-memberid', NOW);
+    expect(planPageCount).toBe(2);
   });
 });
