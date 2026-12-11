@@ -1,5 +1,6 @@
 'use client';
 
+import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import type { FlightAddon } from '@/types';
 import type { AddonUpgradePreview } from '@/lib/scheduler/mission-upgrade-promo';
 import { formatBookingTemplate, getUpgradePromoCopy } from '@/lib/booking/client';
@@ -36,6 +37,7 @@ interface AddonCardProps {
   /** Start time of the selected departure, for the "does not fit" message. */
   startTime: string;
   onToggle: () => void;
+  onInspectTrio?: () => void;
 }
 
 /** One cockpit upgrade: its name, price and minutes, promotional upgrade callout, and checkbox. */
@@ -51,6 +53,7 @@ export function AddonCard({
   maxSlotMinutes,
   startTime,
   onToggle,
+  onInspectTrio,
 }: AddonCardProps) {
   const { t, language } = useLanguage();
   const promoCopy = getUpgradePromoCopy(language);
@@ -103,6 +106,9 @@ export function AddonCard({
           </div>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed">{addon.description}</p>
+        {onInspectTrio && (
+          <WorldTrioTrigger addonId={addon.id} onOpen={onInspectTrio} stopPropagation />
+        )}
         {showPromoCallout && promo && (
           <div
             data-addon-promo-callout={addon.id}

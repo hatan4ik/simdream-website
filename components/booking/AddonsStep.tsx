@@ -1,8 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { Button } from '@/components/ui/Button';
+import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
+import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import { isWorldTrioAddonId } from '@/components/experiences/world-trio-modal-copy';
 import { formatBookingTemplate, getUpgradePromoCopy, type SlotAdjustment } from '@/lib/booking/client';
 import { previewAddonUpgrade, type DurationAvailabilitySummary } from '@/lib/scheduler/mission-upgrade-promo';
 import { formatCurrency } from '@/lib/utils';
@@ -40,6 +44,7 @@ export function AddonsStep({
   onContinue,
 }: AddonsStepProps) {
   const { t, language, isRTL } = useLanguage();
+  const [trioDialog, setTrioDialog] = useState<{ open: boolean; addonId: string | null }>({ open: false, addonId: null });
   const promoCopy = getUpgradePromoCopy(language);
   const {
     baseDurationMinutes: baseDuration,
@@ -58,6 +63,9 @@ export function AddonsStep({
         <p className="text-slate-400 text-sm">
           {t.booking.step3Subtitle}
         </p>
+        {addons.some((addon) => isWorldTrioAddonId(addon.id)) && (
+          <WorldTrioTrigger onOpen={() => setTrioDialog({ open: true, addonId: null })} />
+        )}
       </div>
 
       <SlotAdjustmentBanner adjustment={slotAdjustment} onChangeTime={onBack} />
@@ -96,6 +104,11 @@ export function AddonsStep({
               maxSlotMinutes={maxSlotMinutes}
               startTime={selectedSlot?.startTime ?? ''}
               onToggle={() => onToggleAddon(addon.id)}
+              onInspectTrio={
+                isWorldTrioAddonId(addon.id)
+                  ? () => setTrioDialog({ open: true, addonId: addon.id })
+                  : undefined
+              }
             />
           );
         })}
@@ -146,6 +159,12 @@ export function AddonsStep({
           </Button>
         </div>
       </div>
+      <WorldTrioDialog
+        open={trioDialog.open}
+        initialAddonId={trioDialog.addonId}
+        openGuideInNewTab
+        onClose={() => setTrioDialog({ open: false, addonId: null })}
+      />
     </div>
   );
 }

@@ -5,6 +5,9 @@ import { Check, CloudLightning, Compass, Globe, HeartHandshake, Layers, Mountain
 import { Badge } from '@/components/ui/Badge';
 import { BidiText } from '@/components/crew-club/BidiText';
 import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
+import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
+import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import { WORLD_TRIO_ADDON_IDS } from '@/components/experiences/world-trio-modal-copy';
 import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
 import type { StorefrontAddonCopy } from '@/components/scheduler/storefront-copy';
 import { STOREFRONT_EXPRESS_COPY, type StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
@@ -25,21 +28,10 @@ export interface QuickComboPreset {
   addonIds: string[];
 }
 
-const WORLD_BUNDLE_IDS = new Set([
-  'addon-classical-eu',
-  'addon-med-islands',
-  'addon-us-megacities',
-  'addon-night-neon',
-  'addon-alpine-mountains',
-  'addon-tropical-ocean',
-  'addon-middle-east-legends',
-  'addon-extreme-airports',
-]);
-
 const COCKPIT_OPS_IDS = new Set(['addon-cold-dark', 'addon-xwind-ifr']);
 
 function getAddonIcon(addon: FlightAddon) {
-  if (WORLD_BUNDLE_IDS.has(addon.id) || addon.icon === 'Globe') {
+  if (WORLD_TRIO_ADDON_IDS.has(addon.id) || addon.icon === 'Globe') {
     return <Globe className="w-4 h-4 text-sky-400" aria-hidden="true" />;
   }
   if (addon.icon === 'CloudLightning') return <CloudLightning className="w-4 h-4 text-amber-400" aria-hidden="true" />;
@@ -85,9 +77,10 @@ export function StorefrontAddonsSection({
   onScrollToSlots,
 }: StorefrontAddonsSectionProps) {
   const [addonFilter, setAddonFilter] = useState<AddonFilterTab>('all');
+  const [trioDialog, setTrioDialog] = useState<{ open: boolean; addonId: string | null }>({ open: false, addonId: null });
 
   const filteredAddons = useMemo(() => {
-    if (addonFilter === 'world_bundles') return addons.filter((a) => WORLD_BUNDLE_IDS.has(a.id));
+    if (addonFilter === 'world_bundles') return addons.filter((a) => WORLD_TRIO_ADDON_IDS.has(a.id));
     if (addonFilter === 'cockpit_ops') return addons.filter((a) => COCKPIT_OPS_IDS.has(a.id));
     if (addonFilter === 'guest_extras') return addons.filter((a) => a.id === 'addon-extra-seat');
     return addons;
@@ -242,20 +235,21 @@ export function StorefrontAddonsSection({
         className="p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-900/60 space-y-5"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-          <div>
+          <div className="space-y-1">
             <h2 className="text-base sm:text-lg font-semibold text-white">
               {addonCopy.customizeTitle}
             </h2>
             <p className="text-xs text-slate-400">
               {promoCopy.storefrontAddonsSubtitle}
             </p>
+            <WorldTrioTrigger onOpen={() => setTrioDialog({ open: true, addonId: null })} />
           </div>
 
           {/* Category Filter Pills */}
           <div className="flex flex-wrap gap-1.5">
             {([
               { id: 'all', icon: null, label: `${addonCopy.filterAll} (${addons.length})` },
-              { id: 'world_bundles', icon: <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />, label: `${addonCopy.filterWorldBundles} (${addons.filter((a) => WORLD_BUNDLE_IDS.has(a.id)).length})` },
+              { id: 'world_bundles', icon: <Globe className="w-4 h-4 shrink-0" aria-hidden="true" />, label: `${addonCopy.filterWorldBundles} (${addons.filter((a) => WORLD_TRIO_ADDON_IDS.has(a.id)).length})` },
               { id: 'cockpit_ops', icon: <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />, label: `${addonCopy.filterCockpitOps} (${addons.filter((a) => COCKPIT_OPS_IDS.has(a.id)).length})` },
               { id: 'guest_extras', icon: <Users className="w-4 h-4 shrink-0" aria-hidden="true" />, label: `${addonCopy.filterGuestExtras} (${addons.filter((a) => a.id === 'addon-extra-seat').length})` },
             ] as const).map((tab) => (
@@ -368,7 +362,7 @@ export function StorefrontAddonsSection({
                 key={addon.id}
                 addon={addon}
                 icon={getAddonIcon(addon)}
-                isWorldBundle={WORLD_BUNDLE_IDS.has(addon.id)}
+                isWorldBundle={WORLD_TRIO_ADDON_IDS.has(addon.id)}
                 hasSelectedAddons={hasSelectedAddons}
                 preview={preview}
                 isBundledInActivePromo={isBundledInActivePromo}
@@ -377,11 +371,22 @@ export function StorefrontAddonsSection({
                 expressCopy={expressCopy}
                 promoCopy={promoCopy}
                 onToggle={() => onToggleAddon(addon.id)}
+                onInspectTrio={
+                  WORLD_TRIO_ADDON_IDS.has(addon.id)
+                    ? () => setTrioDialog({ open: true, addonId: addon.id })
+                    : undefined
+                }
               />
             );
           })}
         </div>
       </section>
+      <WorldTrioDialog
+        open={trioDialog.open}
+        initialAddonId={trioDialog.addonId}
+        openGuideInNewTab
+        onClose={() => setTrioDialog({ open: false, addonId: null })}
+      />
     </>
   );
 }

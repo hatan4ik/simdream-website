@@ -1,4 +1,6 @@
 import { Check, ChevronRight, Plane, X } from 'lucide-react';
+import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import { packageHasWorldTrio } from '@/components/experiences/world-trio-modal-copy';
 import { Button } from '@/components/ui/Button';
 import type { BookingBlueprintCopy } from '@/lib/i18n/booking-blueprint-copy';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
@@ -105,6 +107,11 @@ export function PackageInclusionsDialog({
                     : pkg.durationMinutes === 60
                     ? copy.world60
                     : copy.worldBasic}
+                  {packageHasWorldTrio(pkg) && (
+                    <div className="mt-1">
+                      <WorldTrioTrigger openGuideInNewTab />
+                    </div>
+                  )}
                 </span>
               </li>
               <li className="flex items-start gap-2">

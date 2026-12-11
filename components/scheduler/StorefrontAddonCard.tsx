@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Check, Plus } from 'lucide-react';
+import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import type { FlightAddon } from '@/types';
 import type { AddonUpgradePreview } from '@/lib/scheduler/mission-upgrade-promo';
 import type { UpgradePromoCopy } from '@/lib/booking/client';
@@ -20,6 +21,7 @@ interface StorefrontAddonCardProps {
   expressCopy?: StorefrontExpressCopy;
   promoCopy: UpgradePromoCopy;
   onToggle: () => void;
+  onInspectTrio?: () => void;
 }
 
 /** Express Shop add-on marketplace card with promotional tier bump-up callout and max-2 cap guard. */
@@ -35,6 +37,7 @@ export function StorefrontAddonCard({
   expressCopy = STOREFRONT_EXPRESS_COPY.en,
   promoCopy,
   onToggle,
+  onInspectTrio,
 }: StorefrontAddonCardProps) {
   const { isChecked, fitsSlot, wouldExceedCap, previewPromo } = preview;
   const addonMin = addon.durationMinutes;
@@ -95,6 +98,9 @@ export function StorefrontAddonCard({
 
         <h3 className="text-sm sm:text-base font-semibold text-white leading-snug">{addon.name}</h3>
         <p className="text-xs text-slate-300 leading-relaxed">{addon.description}</p>
+        {isWorldBundle && onInspectTrio && (
+          <WorldTrioTrigger addonId={addon.id} onOpen={onInspectTrio} />
+        )}
 
         {showPromoCallout && (
           <div
