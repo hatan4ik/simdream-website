@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.65.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.65.1) — 2026-12-11
+
+#### Bug Fixes
+
+- **ci:** use pull_request trigger in enable-trusted-automerge for public repo (#572) (b320440)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.65.1).
+
 ### [v1.65.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.65.0) — 2026-12-11
 
 #### Features
