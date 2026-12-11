@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.66.0](https://github.com/hatan4ik/simdream-website/compare/v1.65.5...v1.66.0) (2026-12-11)
+
+
+### Features
+
+* **experiences:** add 8 Chief Pilot World Trios and 4 Flight Adventures across 7 locales ([#586](https://github.com/hatan4ik/simdream-website/issues/586)) ([5fd707a](https://github.com/hatan4ik/simdream-website/commit/5fd707abcab1bc2f399db118685f66849a1e2ad4))
+
 ## [1.65.5](https://github.com/hatan4ik/simdream-website/compare/v1.65.4...v1.65.5) (2026-12-11)
 
 
