@@ -1,16 +1,28 @@
-name: Publish released Wix frontend
+name: Publish or roll back Wix frontend
 
 on:
   repository_dispatch:
     types: [simdream-release-created]
   workflow_dispatch:
     inputs:
+      mode:
+        description: Deployment mode (release a new verified tag, or roll back to a historical tag)
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - rollback
       release_tag:
-        description: Existing immutable SimDream SemVer tag to verify and publish
+        description: Existing immutable SimDream SemVer tag (for example, v1.63.0)
         required: true
         type: string
       release_sha:
         description: Commit SHA recorded by the release (optional; checked when supplied)
+        required: false
+        type: string
+      reason:
+        description: Incident or change reason (required when mode is rollback; keep under 150 chars)
         required: false
         type: string
       run_purchase_suite:
@@ -36,52 +48,52 @@ env:
 
 jobs:
   verify-release:
-    name: Verify immutable release provenance and safety gates
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    name: Verify immutable release provenance
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     env:
+      DEPLOY_MODE: ${{ inputs.mode || 'release' }}
       RELEASE_TAG: ${{ github.event.client_payload.release_tag || inputs.release_tag }}
       EXPECTED_SHA: ${{ github.event.client_payload.release_sha || inputs.release_sha }}
+      ROLLBACK_REASON: ${{ inputs.reason }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.client_payload.release_tag || inputs.release_tag }}
           fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - name: Verify release provenance and SemVer
+      - name: Verify SemVer tag, main ancestry, and version parity
         run: |
+          set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]] || {
-            echo 'Release tag must be SemVer, for example v1.4.0.' >&2
+            echo 'Release tag must be SemVer, for example v1.63.0.' >&2
             exit 1
           }
-          # Full history of main: the released commit is usually the main tip, but when another
-          # pull request merges between the release PR and the tag (as on 2026-11-09, v1.10.0),
-          # a depth-1 fetch has no ancestry and `merge-base --is-ancestor` wrongly rejects a
-          # commit that is on main.
-          git fetch origin main
+          if [ "$DEPLOY_MODE" = 'rollback' ]; then
+            test -n "$ROLLBACK_REASON" || {
+              echo 'Rollback mode requires a non-empty reason input.' >&2
+              exit 1
+            }
+          fi
+          git rev-parse --verify "refs/tags/$RELEASE_TAG" > /dev/null
+          # Full history of main: a depth-1 fetch breaks ancestry checks when main has advanced.
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
           release_sha="$(git rev-list -n 1 "$RELEASE_TAG")"
           test -z "$EXPECTED_SHA" || test "$release_sha" = "$EXPECTED_SHA"
           git merge-base --is-ancestor "$release_sha" origin/main || {
-            echo 'Release tag must reference a commit already on main.' >&2
+            echo 'Tag must reference a commit already on main.' >&2
             exit 1
           }
-          test "$(node -p 'require("./package.json").version')" = "${RELEASE_TAG#v}" || {
+          test "$(jq -er '.version' package.json)" = "${RELEASE_TAG#v}" || {
             echo 'package.json version must equal the release tag.' >&2
             exit 1
           }
-      # Release Please only dispatches this workflow after a successful push
-      # Verify run. Check that relationship again here so a manual dispatch
-      # cannot publish an untested tag. The full browser suite is owned by
-      # Verify, whose jobs install the pinned Playwright runtimes. The run list
-      # is not narrowed with `status=`: GitHub has left a completed, successful
-      # run out of that filtered list; the run's own status and conclusion decide.
+      # Release mode requires a fresh passing main Verify run (rollback tags may be older than 90-day run retention).
       - name: Require a successful Verify run for this exact main commit
+        if: inputs.mode != 'rollback'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           release_sha="$(git rev-list -n 1 "$RELEASE_TAG")"
           verified_run_url="$(
             gh api "repos/${GITHUB_REPOSITORY}/actions/runs?event=push&head_sha=${release_sha}&per_page=100" \
@@ -106,23 +118,15 @@ jobs:
           }
           {
             echo '### Immutable quality attestation'
+            echo "- Mode: \`$DEPLOY_MODE\`"
             echo "- Verify run: $verified_run_url"
             echo "- Release commit: \`$release_sha\`"
           } >> "$GITHUB_STEP_SUMMARY"
-      - run: npm ci
-      # Recheck the deterministic source guards on the checked-out tag. This is
-      # deliberately fast: the production build and load smoke already passed in
-      # the exact main Verify run above, and `publish` runs `npm run wix:build` next.
-      - name: Re-run deterministic source guards for the exact tag
-        run: npm run test:quick
 
   publish:
     name: Publish approved Wix release
     needs: verify-release
     if: vars.WIX_PRODUCTION_CI_ENABLED == 'true'
-    # The publishing job, and not the provenance job, may append evidence to
-    # the immutable GitHub Release after Wix and the public smoke checks pass.
-    # It never writes source.
     permissions:
       actions: read
       contents: write
@@ -133,7 +137,9 @@ jobs:
       name: wix-production
       url: ${{ steps.wix.outputs.url }}
     env:
+      DEPLOY_MODE: ${{ inputs.mode || 'release' }}
       RELEASE_TAG: ${{ github.event.client_payload.release_tag || inputs.release_tag }}
+      ROLLBACK_REASON: ${{ inputs.reason }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -150,7 +156,7 @@ jobs:
         run: |
           test -n "$WIX_CI_API_KEY" || { echo 'Missing wix-production WIX_CI_API_KEY secret.' >&2; exit 1; }
           npx --yes @wix/cli@${WIX_CLI_VERSION} login --api-key "$WIX_CI_API_KEY"
-      - name: Build the exact Wix Worker artifact for this release
+      - name: Build the exact Wix Worker artifact for this tag
         run: |
           set -o pipefail
           npm run wix:build | tee wix-build.log
@@ -159,50 +165,30 @@ jobs:
         run: |
           set -o pipefail
           tag_sha="$(git rev-list -n 1 "$RELEASE_TAG")"
-          CI=1 npx --yes @wix/cli@${WIX_CLI_VERSION} release --comment "$RELEASE_TAG @ ${tag_sha}" | tee wix-deploy.log
-          # Match a valid Wix hostname, excluding any CLI formatting punctuation.
+          if [ "$DEPLOY_MODE" = 'rollback' ]; then
+            comment="rollback to $RELEASE_TAG (${tag_sha}): $ROLLBACK_REASON"
+          else
+            comment="$RELEASE_TAG @ ${tag_sha}"
+          fi
+          CI=1 npx --yes @wix/cli@${WIX_CLI_VERSION} release --comment "$comment" | tee wix-deploy.log
           url="$(tr -d '\r' < wix-deploy.log | grep -Eo 'https://[[:alnum:].-]+\.wix-site-host\.com' | tail -n 1 || true)"
           test -n "$url" || { echo 'Wix release succeeded but no Wix-host URL was found in its output.' >&2; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
           {
-            echo "### Wix production release"
+            echo "### Wix production ${DEPLOY_MODE}"
             echo "- Version: \`$RELEASE_TAG\`"
             echo "- Commit: \`$tag_sha\`"
+            if [ "$DEPLOY_MODE" = 'rollback' ]; then
+              echo "- Reason: $ROLLBACK_REASON"
+            fi
             echo "- URL: $url"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Smoke-check the published site
         env:
           SITE_URL: ${{ steps.wix.outputs.url }}
-        run: |
-          # A Wix route can briefly return its platform 404 while a release
-          # propagates. Wait up to 150 seconds without accepting a bad route.
-          for path in / /book /gifts; do
-            curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error "$SITE_URL$path" > /dev/null
-          done
-          # A request that carries a cookie takes a different code path (the middleware cookie parser). Without it the
-          # 2026-11-24 outage (HTTP 500 for every browser) passed this check.
-          curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error -H 'Cookie: simdream_smoke=1; _wixAB3=1' "$SITE_URL/" > /dev/null
-          # A translated article must come back in its own language. When the Wix post lookup fails the page falls back to
-          # the Hebrew article and its canonical points at the Hebrew page; that went unnoticed for hours on 2026-11-24.
-          curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error -H 'Cookie: simdream_smoke=1' "$SITE_URL/post/en/does-autopilot-land-alone" > article-en.html
-          grep -q 'rel="canonical" href="[^"]*/post/en/does-autopilot-land-alone"' article-en.html || { echo 'The English article fell back to Hebrew (canonical is not its own).' >&2; exit 1; }
-          # Booking slots must load live Wix availability across upcoming days (catches Bookings Reader auth/filter regressions without false-failing on a single sold-out day).
-          slots_ok=false
-          for offset in 2 3 4; do
-            smoke_date="$(date -u -d "+${offset} days" +%Y-%m-%d)"
-            curl --fail --location --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error "$SITE_URL/api/slots?date=$smoke_date&packageId=pkg-captain-60" > slots-smoke.json
-            if grep -q '"startTime"' slots-smoke.json; then
-              slots_ok=true
-              break
-            fi
-          done
-          test "$slots_ok" = true || { echo 'Live /api/slots returned no bookable departures across the next 3 checked days.' >&2; exit 1; }
-          # Same-origin browser POSTs must pass TLS-terminated proxy checks and resolve Wix subscription plans (catches 403 same-origin regressions like v1.40.13).
-          curl --fail --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error \
-            -X POST -H 'Content-Type: application/json' -H "Origin: $SITE_URL" -H 'Sec-Fetch-Site: same-origin' \
-            -d '{"planId":"pro-interview-3x90","language":"en"}' "$SITE_URL/api/subscriptions/checkout" > sub-smoke.json
-          grep -q '"wixConnected":true' sub-smoke.json || { echo 'Live same-origin POST /api/subscriptions/checkout failed to resolve Wix plan.' >&2; exit 1; }
+        run: bash scripts/wix-deploy-smoke.sh "$SITE_URL"
       - name: Record immutable publication evidence
+        if: inputs.mode != 'rollback'
         env:
           GH_TOKEN: ${{ github.token }}
           SITE_URL: ${{ steps.wix.outputs.url }}
@@ -217,7 +203,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: wix-production-${{ github.event.client_payload.release_tag || inputs.release_tag }}
+          name: ${{ inputs.mode == 'rollback' && format('wix-rollback-{0}-{1}', inputs.release_tag, github.run_id) || format('wix-production-{0}', github.event.client_payload.release_tag || inputs.release_tag) }}
           path: |
             wix-build.log
             wix-deploy.log

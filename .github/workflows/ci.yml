@@ -3,10 +3,12 @@ name: Verify
 on:
   # Release Please candidates are normal same-repository pull requests. Their
   # release-integrity job below proves they only contain generated versioning
-  # files and inherit a verified main parent, so they receive fresh fast gates
-  # without replaying browser suites already run on the application source.
+  # files and inherit a verified main parent, so they run fast deterministic
+  # ledger/docs/secret checks without replaying build/Vitest/browser suites
+  # already verified on the application source.
   workflow_dispatch:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
   push:
     branches: [main]
 
@@ -57,7 +59,6 @@ jobs:
         run: |
           set -euo pipefail
 
-          fast_path=false
           base_sha=''
           source=''
 
@@ -72,9 +73,8 @@ jobs:
           elif test "$GITHUB_EVENT_NAME" = 'push' && test "$GITHUB_REF" = 'refs/heads/main'; then
             case "$(git log -1 --format=%s)" in
               'chore(main): release '*)
-                # The exact title is deliberately not used as a trust boundary. It
-                # merely selects the fast path; the allowed-file diff and verified
-                # parent checks below make the decision fail closed.
+                # The title only selects the fast-path candidate; the allowed-file
+                # diff and verified-parent checks below make the decision fail closed.
                 base_sha="$(git rev-parse HEAD^)"
                 source='merged generated Release Please commit'
                 ;;
@@ -82,13 +82,6 @@ jobs:
           fi
 
           if test -z "$source"; then
-            # Not a generated release. Decide whether this is a documentation-only
-            # change: the diff against the base (PR base, or the squash parent on
-            # main; the repository enforces squash merges and linear history) must
-            # be non-empty and contain only non-app documentation/agent files
-            # (*.md, docs/*, .claude/*, .agents/*, .github/PULL_REQUEST_TEMPLATE.md).
-            # Workflow and composite action changes (.github/workflows/*, .github/actions/*)
-            # are deliberately excluded so CI edits always run full verification.
             docs_base=''
             if test "$GITHUB_EVENT_NAME" = 'pull_request' && test -n "$BASE_SHA"; then
               docs_base="$(git merge-base "$BASE_SHA" HEAD)"
@@ -143,11 +136,90 @@ jobs:
             echo "- Source: $source"
             echo "- Verified parent: \`$base_sha\`"
             echo "- Parent Verify: $verify_url"
-            echo '- Fresh lint, unit/security/audit, production-build and secret checks still run; browser, load and Lighthouse suites are inherited from the verified application source.'
+            echo '- Fresh release-ledger, docs-budget, and secret-scan checks run; lint, Vitest, build, load, browser, and Lighthouse results are inherited from the verified application source.'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  mergeability:
+    name: Clean merge with base
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      # Only asks Git to calculate a merge tree; never executes PR code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Prove the branch can merge with its current base
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          if git merge-tree --write-tree "origin/$BASE_REF" "$HEAD_SHA" > "$RUNNER_TEMP/merge-tree.txt" 2>&1; then
+            echo 'Local Git merge-tree is clean.'
+          else
+            {
+              echo '### Mergeability preflight failed'
+              echo
+              echo 'Git found a real source conflict with the current base branch. Resolve it on the PR branch; this workflow deliberately never chooses a conflict side.'
+              echo
+              echo '```text'
+              cat "$RUNNER_TEMP/merge-tree.txt"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/merge-tree.txt" >&2
+            exit 1
+          fi
+      - name: Confirm GitHub has the same mergeability result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            response="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")"
+            mergeable="$(jq -r '.mergeable // "pending"' <<< "$response")"
+            merge_state="$(jq -r '.mergeable_state // "unknown"' <<< "$response")"
+            if [[ "$mergeable" != 'pending' ]]; then
+              break
+            fi
+            sleep 5
+          done
+
+          {
+            echo '### Mergeability preflight'
+            echo
+            echo "- Local merge tree: clean"
+            echo "- GitHub mergeable: \`$mergeable\`"
+            echo "- GitHub merge state: \`$merge_state\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$mergeable" == 'true' ]]; then
+            exit 0
+          fi
+
+          if [[ "$mergeable" == 'false' ]]; then
+            {
+              echo
+              echo '> GitHub reports a conflict even though local Git produced a clean merge tree. Re-run this check once before investigating.'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+          {
+            echo
+            echo '> GitHub did not calculate mergeability within 60 seconds. Re-run this check before merging.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
 
   quality:
     name: Typecheck and hygiene, Vitest (unit · integration · security · reliability), audit
+    needs: [release-integrity]
     runs-on: ${{ vars.CI_HEAVY_RUNNER || 'ubuntu-24.04-arm' }}
     timeout-minutes: 20
     steps:
@@ -156,17 +228,29 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run releases:verify
-      # Enforce the docs budget check and single-source-of-truth contract.
-      - run: npm run docs:verify
+      - name: Fast-path release ledger and docs check
+        if: needs.release-integrity.outputs.fast_path == 'true'
+        run: |
+          set -euo pipefail
+          node scripts/release-ledger.ts --check
+          node scripts/check-docs-budget.ts
+          echo 'Fast-path release candidate: verified release ledger and docs budgets; lint/Vitest/audit inherited from verified main parent.' >> "$GITHUB_STEP_SUMMARY"
+      - if: needs.release-integrity.outputs.fast_path != 'true'
+        run: npm ci
+      - if: needs.release-integrity.outputs.fast_path != 'true'
+        run: npm run lint
+      - if: needs.release-integrity.outputs.fast_path != 'true'
+        run: npm run releases:verify
+      - if: needs.release-integrity.outputs.fast_path != 'true'
+        run: npm run docs:verify
       - name: Vitest with coverage ratchet
+        if: needs.release-integrity.outputs.fast_path != 'true'
         run: npx vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=test-results/vitest-junit.xml
       # npm audit --audit-level=high plus the reviewed, expiring exceptions in scripts/audit-gate.mjs.
-      - run: node scripts/audit-gate.mjs
+      - if: needs.release-integrity.outputs.fast_path != 'true'
+        run: node scripts/audit-gate.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && needs.release-integrity.outputs.fast_path != 'true'
         with:
           name: results-vitest
           path: |
@@ -177,17 +261,14 @@ jobs:
 
   secret-scan:
     name: Git history secret scan
-    # The pinned action scans the changes introduced by each event. Generated
-    # release candidates scan their small allowed diff too; the independent
-    # historical audit owns full-history remediation.
+    # Scans the changes introduced by each event. Full-history remediation lives
+    # in codeql.yml (manual full_history_secret_audit dispatch).
     runs-on: ubuntu-slim
     timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
     steps:
-      # Fetch the complete graph so Gitleaks can inspect the exact event range
-      # reliably. The separate historical audit owns all-history remediation.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name != 'workflow_dispatch'
         with:
@@ -204,41 +285,51 @@ jobs:
           {
             echo '### Secret scan inheritance'
             echo
-            echo 'The explicitly dispatched generated Release Please candidate has a constrained allowed-file diff and an exact main parent that passed the change-scope Gitleaks gate. The independent historical audit owns full-history findings.'
+            echo 'The explicitly dispatched generated Release Please candidate has a constrained allowed-file diff and an exact main parent that passed the change-scope Gitleaks gate.'
           } >> "$GITHUB_STEP_SUMMARY"
+
   build:
     name: Sandboxed production build
-    # Stays hosted: the folded-in load smoke asserts p99 latency budgets, which only hold on a
-    # dedicated quiet machine (self-hosted trial breached them, run 48442149825 attempt 2).
+    needs: [release-integrity]
+    # Stays hosted: the folded-in load smoke asserts p99 latency budgets on a dedicated quiet machine.
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
+      - name: Fast-path build inheritance
+        if: needs.release-integrity.outputs.fast_path == 'true'
+        run: |
+          echo 'Fast-path release candidate: production build, bundle secret scan, and load smoke inherited from verified main parent.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.release-integrity.outputs.fast_path != 'true'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: needs.release-integrity.outputs.fast_path != 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - run: npm ci
+      - if: needs.release-integrity.outputs.fast_path != 'true'
+        run: npm ci
       # All external secrets blank, so the build can never embed real keys.
-      - run: npm run test:build
-      # The client-bundle secrets scan needs a production build, which only this job has
-      # (the quality job runs Vitest without building, where the scan skips).
+      - if: needs.release-integrity.outputs.fast_path != 'true'
+        run: npm run test:build
+      # Client-bundle secrets scan requires the compiled production bundle.
       - name: Scan the client bundle for server-only names and secrets
+        if: needs.release-integrity.outputs.fast_path != 'true'
         run: npx vitest run --project security tests/security/secrets-hygiene.test.ts
         env:
           REQUIRE_CLIENT_BUNDLE: '1'
       # Fold the 10-second autocannon load smoke directly into build to avoid booting a separate VM.
       - name: Run load smoke against the fresh production build
+        if: needs.release-integrity.outputs.fast_path != 'true'
         run: npm run test:load
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && needs.release-integrity.outputs.fast_path != 'true'
         with:
           name: results-load
           path: test-results/load-smoke.json
           retention-days: 1
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && needs.release-integrity.outputs.fast_path != 'true'
         with:
           name: next-build
           path: |
@@ -247,9 +338,8 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  # The Wix Worker is built on `main` pushes by `wix-preview`. Build the exact
-  # artifact on pull requests and manual dispatches so size-budget regressions
-  # fail before merge; no Wix credential is involved (dry run only).
+  # Build the exact Wix Worker artifact on PRs and manual dispatches so size-budget
+  # regressions fail before merge; no Wix credential is involved (dry run only).
   wix-bundle:
     name: Wix Worker bundle budget
     needs: [release-integrity]
@@ -292,8 +382,7 @@ jobs:
       - uses: ./.github/actions/install-playwright
         with:
           browser: chromium
-      # Desktop Chromium E2E and touch mobile-chrome run sequentially in one VM so
-      # mobile.spec.ts never boots a second runner for 13 tests.
+      # Desktop Chromium E2E and touch mobile-chrome run sequentially in one VM.
       - name: Run desktop Chromium E2E suite
         run: npx playwright test tests/e2e --project=chromium
         env:
@@ -323,73 +412,13 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
-  # Cross-browser engines run nightly on main (nightly.yml) and on-demand on any
-  # pull request carrying the `cross-browser` label.
-  e2e-cross-browser:
-    name: E2E (${{ matrix.name }})
-    needs: [build, release-integrity]
-    if: >-
-      github.event_name == 'pull_request' &&
-      contains(github.event.pull_request.labels.*.name, 'cross-browser') &&
-      needs.release-integrity.outputs.fast_path != 'true' &&
-      needs.release-integrity.outputs.docs_only != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: firefox, project: firefox, browser: firefox, test_path: tests/e2e, port: 3811, shard: '1/1' }
-          - { name: webkit-1, project: webkit, browser: webkit, test_path: tests/e2e, port: 3812, shard: '1/2' }
-          - { name: webkit-2, project: webkit, browser: webkit, test_path: tests/e2e, port: 3815, shard: '2/2' }
-          - { name: mobile-safari, project: mobile-safari, browser: webkit, test_path: tests/e2e/mobile.spec.ts, port: 3814, shard: '1/1' }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: next-build
-          path: .next-test
-      - uses: ./.github/actions/install-playwright
-        with:
-          browser: ${{ matrix.browser }}
-      - run: npx playwright test ${{ matrix.test_path }} --project=${{ matrix.project }} --shard=${{ matrix.shard }}
-        env:
-          PW_PORT: ${{ matrix.port }}
-      - name: Upload cross-browser E2E JUnit summary
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: results-e2e-${{ matrix.name }}
-          path: test-results/playwright-junit-${{ matrix.port }}.xml
-          retention-days: 1
-          if-no-files-found: ignore
-      - name: Upload cross-browser E2E failure diagnostics
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: debug-e2e-${{ matrix.name }}
-          path: |
-            test-results/playwright-${{ matrix.port }}/
-          retention-days: 3
-          if-no-files-found: ignore
-
+  # Single-VM web-quality run (after Phase 2 removed visual PNGs and slimmed usability/a11y).
   web-quality:
-    name: Web quality (shard ${{ matrix.shard }} of 2)
+    name: Web quality (a11y · usability · security · resilience)
     needs: [build, release-integrity]
     if: github.event_name != 'push' && needs.release-integrity.outputs.fast_path != 'true' && needs.release-integrity.outputs.docs_only != 'true'
     runs-on: ${{ vars.CI_HEAVY_RUNNER || 'ubuntu-24.04-arm' }}
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { shard: 1, port: 3802 }
-          - { shard: 2, port: 3806 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -404,65 +433,44 @@ jobs:
       - uses: ./.github/actions/install-playwright
         with:
           browser: chromium
-      - run: npx playwright test --project=a11y --project=usability --project=security-web --project=resilience --shard=${{ matrix.shard }}/2
+      - run: npx playwright test --project=a11y --project=usability --project=security-web --project=resilience
         env:
-          PW_PORT: ${{ matrix.port }}
+          PW_PORT: 3802
       - name: Upload web-quality JUnit summary
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: results-web-quality-shard-${{ matrix.shard }}
-          path: test-results/playwright-junit-${{ matrix.port }}.xml
+          name: results-web-quality
+          path: test-results/playwright-junit-3802.xml
           retention-days: 1
           if-no-files-found: ignore
       - name: Upload web-quality failure diagnostics
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: debug-web-quality-shard-${{ matrix.shard }}
+          name: debug-web-quality
           path: |
-            test-results/playwright-${{ matrix.port }}/
+            test-results/playwright-3802/
           retention-days: 3
           if-no-files-found: ignore
 
-  lighthouse:
-    name: Lighthouse budgets
+  # Cross-browser E2E + Lighthouse are owned once in nightly.yml and reused here
+  # on-demand when a pull request carries the `cross-browser` label.
+  cross-browser-and-lighthouse:
+    name: Cross-browser E2E & Lighthouse
     needs: [build, release-integrity]
     if: >-
       github.event_name == 'pull_request' &&
       contains(github.event.pull_request.labels.*.name, 'cross-browser') &&
       needs.release-integrity.outputs.fast_path != 'true' &&
       needs.release-integrity.outputs.docs_only != 'true'
-    # Stays hosted: Lighthouse budgets are performance measurements, meaningless on a shared machine.
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: next-build
-          path: .next-test
-      - uses: ./.github/actions/install-playwright
-        with:
-          browser: chromium
-      # @lhci/cli runs through a pinned npx so its dependency tree stays out of the lockfile.
-      - run: npm run test:lighthouse
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: debug-lighthouse
-          path: tests/perf/reports/
-          retention-days: 3
-          if-no-files-found: ignore
+    uses: ./.github/workflows/nightly.yml
+    with:
+      build_artifact_name: next-build
 
   report:
     name: Quality report
-    needs: [release-integrity, quality, secret-scan, build, wix-bundle, e2e, e2e-cross-browser, web-quality, lighthouse]
+    needs: [release-integrity, mergeability, quality, secret-scan, build, wix-bundle, e2e, web-quality, cross-browser-and-lighthouse]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 5
@@ -479,16 +487,17 @@ jobs:
       - name: Fail closed if any required verification gate failed
         env:
           EVENT_NAME: ${{ github.event_name }}
+          IS_DRAFT: ${{ github.event.pull_request.draft == true }}
           CROSS_BROWSER: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'cross-browser') }}
           RELEASE_INTEGRITY: ${{ needs.release-integrity.result }}
+          MERGEABILITY: ${{ needs.mergeability.result }}
           QUALITY: ${{ needs.quality.result }}
           SECRET_SCAN: ${{ needs.secret-scan.result }}
           BUILD: ${{ needs.build.result }}
           WIX_BUNDLE: ${{ needs.wix-bundle.result }}
           E2E: ${{ needs.e2e.result }}
-          E2E_CROSS_BROWSER: ${{ needs.e2e-cross-browser.result }}
           WEB_QUALITY: ${{ needs.web-quality.result }}
-          LIGHTHOUSE: ${{ needs.lighthouse.result }}
+          CROSS_BROWSER_AND_LIGHTHOUSE: ${{ needs.cross-browser-and-lighthouse.result }}
           FAST_PATH: ${{ needs.release-integrity.outputs.fast_path }}
           DOCS_ONLY: ${{ needs.release-integrity.outputs.docs_only }}
         run: |
@@ -496,6 +505,11 @@ jobs:
           for gate in "$RELEASE_INTEGRITY" "$QUALITY" "$SECRET_SCAN" "$BUILD"; do
             test "$gate" = success || { echo "A required verification gate did not pass: $gate" >&2; exit 1; }
           done
+          if test "$EVENT_NAME" = pull_request && test "$IS_DRAFT" != true; then
+            test "$MERGEABILITY" = success || { echo "Mergeability check did not pass: $MERGEABILITY" >&2; exit 1; }
+          else
+            test "$MERGEABILITY" = skipped || { echo "Expected mergeability check to be skipped: $MERGEABILITY" >&2; exit 1; }
+          fi
           for gate in "$WIX_BUNDLE" "$E2E" "$WEB_QUALITY"; do
             if test "$FAST_PATH" = true || test "$DOCS_ONLY" = true || test "$EVENT_NAME" = push; then
               test "$gate" = skipped || { echo "Expected non-required verification gate to be skipped: $gate" >&2; exit 1; }
@@ -503,13 +517,11 @@ jobs:
               test "$gate" = success || { echo "A required verification gate did not pass: $gate" >&2; exit 1; }
             fi
           done
-          for gate in "$E2E_CROSS_BROWSER" "$LIGHTHOUSE"; do
-            if test "$EVENT_NAME" = pull_request && test "$CROSS_BROWSER" = true && test "$FAST_PATH" != true && test "$DOCS_ONLY" != true; then
-              test "$gate" = success || { echo "A required cross-browser verification gate did not pass: $gate" >&2; exit 1; }
-            else
-              test "$gate" = skipped || { echo "Expected cross-browser verification gate to be skipped: $gate" >&2; exit 1; }
-            fi
-          done
+          if test "$EVENT_NAME" = pull_request && test "$CROSS_BROWSER" = true && test "$FAST_PATH" != true && test "$DOCS_ONLY" != true; then
+            test "$CROSS_BROWSER_AND_LIGHTHOUSE" = success || { echo "Cross-browser & Lighthouse gate did not pass: $CROSS_BROWSER_AND_LIGHTHOUSE" >&2; exit 1; }
+          else
+            test "$CROSS_BROWSER_AND_LIGHTHOUSE" = skipped || { echo "Expected cross-browser & Lighthouse gate to be skipped: $CROSS_BROWSER_AND_LIGHTHOUSE" >&2; exit 1; }
+          fi
       # Writes test-results/quality-report.md and the job summary directly with Node 26 native TypeScript.
       - run: node scripts/test-all.ts --report-only
         if: always()
@@ -553,9 +565,6 @@ jobs:
         run: |
           set -o pipefail
           CI=1 npx --yes @wix/cli@${WIX_CLI_VERSION} preview | tee wix-deploy.log
-          # Wix formats the preview URL as `(https://…wix-site-host.com)`.
-          # Match the hostname itself so terminal punctuation never becomes part
-          # of SITE_URL and causes a false-negative smoke check.
           url="$(tr -d '\r' < wix-deploy.log | grep -Eo 'https://[[:alnum:].-]+\.wix-site-host\.com' | tail -n 1 || true)"
           test -n "$url" || { echo 'Wix preview succeeded but no Wix-host URL was found in its output.' >&2; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -567,29 +576,7 @@ jobs:
       - name: Smoke-check the deployed preview
         env:
           SITE_URL: ${{ steps.wix.outputs.url }}
-        run: |
-          # The CLI acknowledges upload before Wix's route mapping has finished
-          # propagating. A new preview can temporarily return Wix's own 404 page;
-          # wait up to 150 seconds, but still fail closed if the app never serves.
-          for path in / /book /gifts; do
-            curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error "$SITE_URL$path" > /dev/null
-          done
-          # A request that carries a cookie takes a different code path (the middleware cookie parser). Without it the
-          # 2026-11-24 outage (HTTP 500 for every browser) passed this check.
-          curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error -H 'Cookie: simdream_smoke=1; _wixAB3=1' "$SITE_URL/" > /dev/null
-          # A translated article must come back in its own language. When the Wix post lookup fails the page falls back to
-          # the Hebrew article and its canonical points at the Hebrew page; that went unnoticed for hours on 2026-11-24.
-          curl --fail --location --retry 30 --retry-delay 5 --retry-all-errors --silent --show-error -H 'Cookie: simdream_smoke=1' "$SITE_URL/post/en/does-autopilot-land-alone" > article-en.html
-          grep -q 'rel="canonical" href="[^"]*/post/en/does-autopilot-land-alone"' article-en.html || { echo 'The English article fell back to Hebrew (canonical is not its own).' >&2; exit 1; }
-          # Booking slots must load live Wix availability (catches Bookings Reader auth/filter regressions like v1.40.6).
-          smoke_date="$(date -u -d '+2 days' +%Y-%m-%d)"
-          curl --fail --location --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error "$SITE_URL/api/slots?date=$smoke_date&packageId=pkg-captain-60" > slots-smoke.json
-          grep -q '"startTime"' slots-smoke.json || { echo "Live /api/slots returned no bookable departures for $smoke_date." >&2; exit 1; }
-          # Same-origin browser POSTs must pass TLS-terminated proxy checks and resolve Wix subscription plans (catches 403 same-origin regressions like v1.40.13).
-          curl --fail --retry 10 --retry-delay 3 --retry-all-errors --silent --show-error \
-            -X POST -H 'Content-Type: application/json' -H "Origin: $SITE_URL" -H 'Sec-Fetch-Site: same-origin' \
-            -d '{"planId":"pro-interview-3x90","language":"en"}' "$SITE_URL/api/subscriptions/checkout" > sub-smoke.json
-          grep -q '"wixConnected":true' sub-smoke.json || { echo 'Live same-origin POST /api/subscriptions/checkout failed to resolve Wix plan.' >&2; exit 1; }
+        run: bash scripts/wix-deploy-smoke.sh "$SITE_URL"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

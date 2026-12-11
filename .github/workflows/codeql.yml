@@ -1,12 +1,16 @@
-name: CodeQL
+name: CodeQL & security audit
 
 on:
-  # Weekly and on demand only. Analysing every push to main (5-7 minutes each, about
-  # 90 pushes a week) cost about 600 billed minutes in the week of 1-7 December 2026
-  # on the private repository (tests/unit/ci-runners.test.ts pins the triggers).
+  # Weekly and on demand only.
   schedule:
     - cron: '23 3 * * 1'
   workflow_dispatch:
+    inputs:
+      full_history_secret_audit:
+        description: Run full Git-history Gitleaks audit instead of CodeQL (may fail on legacy rotated commits)
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -20,6 +24,7 @@ concurrency:
 jobs:
   analyze:
     name: Analyze JavaScript and TypeScript
+    if: github.event_name != 'workflow_dispatch' || inputs.full_history_secret_audit != true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -50,3 +55,22 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           echo "CodeQL SARIF summary: total=$total, error-level=$errors"
           test "$errors" -eq 0 || { echo "CodeQL found $errors error-level finding(s)." >&2; exit 1; }
+
+  full-history-secret-audit:
+    name: Full Git history secret audit
+    if: github.event_name == 'workflow_dispatch' && inputs.full_history_secret_audit == true
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # Separate from the PR gate: historical findings must be rotated/remediated,
+      # not broad-allowlisted to make every new PR appear green.
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: 'false'

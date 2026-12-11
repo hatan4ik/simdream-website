@@ -5,7 +5,7 @@ Operational reference for pull requests, automated checks, runners, storage hygi
 ## 1. End-to-End Delivery Flow
 
 ```text
-devel/<topic> → Pull Request → PR mergeability preflight + Verify
+devel/<topic> → Pull Request → Verify (incl. Clean merge with base)
                                       │
                             label `automerge` (same-repo, non-draft)
                                       │
@@ -18,10 +18,10 @@ devel/<topic> → Pull Request → PR mergeability preflight + Verify
        (when WIX_PREVIEW_CI_ENABLED)         (Release Please PR → vX.Y.Z tag)
                                                        │
                                                        ▼
-                                       verify-release → `wix-production` approval
+                                        verify-release → `wix-production` approval
                                                        │
                                                        ▼
-                                    wix release → live smoke → verify-deployed-tag
+                                     wix release → scripts/wix-deploy-smoke.sh → verify-deployed-tag
 ```
 
 `wix preview` creates an immutable preview URL without changing the published site; `wix release` publishes the compiled Headless frontend and clears cache. Neither workflow mutates Wix Bookings, Plans, payments, or CRM data.
@@ -30,18 +30,15 @@ devel/<topic> → Pull Request → PR mergeability preflight + Verify
 
 | Workflow | Trigger | Purpose & Guardrails | Credential Boundary |
 | --- | --- | --- | --- |
-| **Verify** (`ci.yml`) | PR & push to `main` | Runs `release-integrity`, `quality` (lint/typecheck/Vitest/docs), `secret-scan` (Gitleaks), `build` (incl. `load-smoke`), `wix-bundle`, Chromium + `mobile-chrome` `e2e`, 2-shard Chromium `web-quality`, and `report`. `docs_only` PRs and `push: main` fast-skip redundant browser/`wix-bundle` re-runs. Release PRs prove exact verified `main` parent and run fast deterministic gates. | None |
-| **PR mergeability preflight** (`pr-mergeability.yml`) | PR | Runs `git merge-tree` against current `main` and waits up to 60s for GitHub's mergeability API; fails cleanly on real conflicts or GitHub/local discrepancies. | None |
+| **Verify** (`ci.yml`) | PR & push to `main` | Runs `release-integrity`, `mergeability` (`Clean merge with base` on non-draft PRs), `quality` (lint/typecheck/Vitest/docs/audit), `secret-scan` (Gitleaks), `build` (incl. `load-smoke`), `wix-bundle`, Chromium + `mobile-chrome` `e2e`, single-VM Chromium `web-quality`, reusable `cross-browser-and-lighthouse` (on `cross-browser` PR label), and `report`. `docs_only` PRs and `push: main` skip redundant browser/`wix-bundle` re-runs; `fast_path` Release Please diffs run only release-ledger, docs-budget, and secret-scan checks. | None |
 | **Trusted auto-merge** (`enable-trusted-automerge.yml`) | `automerge` label | Enables GitHub-native **squash** auto-merge on same-repo, non-draft PRs without checking out PR code. Fork PRs are excluded. | Repo write only |
-| **Wix immutable preview** (`ci.yml`) | Passing `main` push (`WIX_PREVIEW_CI_ENABLED=true`) | Builds Worker, runs `wix preview`, waits up to 150s for route propagation, runs live smoke checks (incl. `Cookie` header + translated article), and records the URL on `wix-preview`. | `wix-preview` secret |
-| **Prepare semantic release** (`release-please.yml`) | Passing `main` `Verify` | Proves `main` has not advanced since that `Verify`, updates the single Conventional-Commit release PR + `RELEASES.md`, and approves both `Verify` and `PR mergeability preflight` on the bot commit so they leave `action_required`. Merging creates the immutable `vX.Y.Z` tag. | None |
-| **Publish released Wix frontend** (`wix-release.yml`) | GitHub Release dispatch / manual | `verify-release` validates SemVer tag on `main` + exact `push` `Verify` attestation + `npm run test:quick`. `publish` waits for `wix-production` approval, runs `npm run wix:build`, publishes via `wix release`, runs live smoke checks (`/`, `/book`, `/gifts`, `/` with `Cookie`, `/post/en/does-autopilot-land-alone` canonical, 3-day `GET /api/slots`, same-origin `POST /api/subscriptions/checkout`), and records publication metadata on the GitHub Release. `verify-deployed-tag` then runs `npm run test:staging:content -- --expect-version="$RELEASE_TAG"` + `npm run wix:check-blog-languages`. | `wix-production` secret + manual approval |
-| **Roll back Wix production** (`wix-rollback.yml`) | Manual dispatch | Checks out any previously released SemVer tag that is an ancestor of `main` (full `main` fetch, never `--depth=1`), rebuilds, requires `wix-production` approval, republishes, and runs route/cookie/article/same-origin smoke checks. Keep incident reason `< 150` chars (Wix CLI caps comments at 250 chars). | `wix-production` secret + manual approval |
-| **Nightly quality & security** (`nightly.yml`) | Nightly & `cross-browser` PR label | Runs Firefox, WebKit, `mobile-safari`, Lighthouse CWV (skip-if-unchanged on `main`), ZAP baseline, and live `wix-blog-languages` check (39 groups × 7 languages). | Read-only public |
-| **CodeQL** (`codeql.yml`) | Weekly Mon 03:23 UTC & manual | Runs `security-extended,security-and-quality` locally (`upload: never` on private repo), publishes summary, fails closed if `errors > 0`. | Read-only |
+| **Wix immutable preview** (`ci.yml`) | Passing `main` push (`WIX_PREVIEW_CI_ENABLED=true`) | Builds Worker, runs `wix preview`, runs shared `scripts/wix-deploy-smoke.sh`, and records the URL on `wix-preview`. | `wix-preview` secret |
+| **Prepare semantic release** (`release-please.yml`) | Passing `main` `Verify` | Proves `main` has not advanced since that `Verify`, updates the single Conventional-Commit release PR + `RELEASES.md`, and approves `Verify` on the bot commit so it leaves `action_required`. Merging creates the immutable `vX.Y.Z` tag. | None |
+| **Publish or roll back Wix frontend** (`wix-release.yml`) | GitHub Release dispatch / manual (`mode: release \| rollback`) | `verify-release` (`ubuntu-slim`) validates SemVer tag, `origin/main` ancestry, `package.json` version parity, and (in `release` mode) exact `push` `Verify` attestation without re-running `npm ci` or Vitest. `publish` waits for `wix-production` approval, runs `npm run wix:build`, publishes via `wix release`, runs shared `scripts/wix-deploy-smoke.sh`, and records GitHub Release metadata (`release` mode). `verify-deployed-tag` runs `npm run test:staging:content -- --expect-version="$RELEASE_TAG"` + `npm run wix:check-blog-languages`. Keep rollback `reason` `< 150` chars (Wix CLI caps comments at 250 chars). | `wix-production` secret + manual approval |
+| **Nightly quality & security** (`nightly.yml`) | Nightly, manual & `workflow_call` from `ci.yml` | Owns the single definition of Firefox/WebKit/`mobile-safari` E2E and Lighthouse CWV (reused by `ci.yml` on `cross-browser`-labeled PRs), plus nightly `FAST_CHECK_EXHAUSTIVE=1` property sweeps, weekly OWASP ZAP baseline, and live `wix-blog-languages` check (39 groups × 7 languages). | Read-only public |
+| **CodeQL & security audit** (`codeql.yml`) | Weekly Mon 03:23 UTC & manual (`full_history_secret_audit`) | Runs `security-extended,security-and-quality` locally (`upload: never` on private repo, fail-closed `errors == 0`), or manual full-history Gitleaks audit when `full_history_secret_audit=true`. | Read-only |
 | **Loyalty maintenance** (`loyalty-maintenance.yml`) | Every 6h (`23 */6 * * *`) & manual | Calls `POST /api/wix/loyalty/referrals/settle` and `GET /api/wix/loyalty/health` using `WIX_LOYALTY_CRON_SECRET`. | Cron secret |
 | **Refresh Google rating** (`google-rating-refresh.yml`) | Mon 05:17 UTC & manual | Runs `scripts/refresh-google-rating.mjs` against Places API (New), regenerates `public/llms.txt`, and opens a rolling `automation/google-rating` PR (never auto-merged, so owner merge triggers `main` `Verify` + Release Please). | `GOOGLE_PLACES_API_KEY` |
-| **Historical secret audit** (`security-history-audit.yml`) | Manual only | Full-history Gitleaks audit (not a merge gate). | None |
 
 ### Why Live Publish Smoke Checks Test Cookies, Articles & Same-Origin POSTs
 
@@ -52,12 +49,12 @@ devel/<topic> → Pull Request → PR mergeability preflight + Verify
 
 ## 3. Runner Allocation & Artifact Hygiene
 
-- **Runner assignment (`tests/unit/ci-runners.test.ts`):**
-  - **Hybrid heavy jobs (`CI_HEAVY_RUNNER` repo variable):** Vitest, `wix-bundle`, Chromium `e2e`, and `web-quality` run on the owner's ephemeral Docker runner (`scripts/ci-runner/runner.sh`, `$0/min`) when `CI_HEAVY_RUNNER=self-hosted`, and automatically fall back to hosted `ubuntu-24.04-arm` when unset. Clear the variable when the machine sleeps.
-  - **Always hosted `ubuntu-24.04-arm`:** `build` (load-smoke p99 budgets) and Lighthouse (require dedicated quiet hardware).
-  - **Always hosted `ubuntu-slim`:** Lightweight checks, `release-please`, `pr-mergeability`, `report`, `loyalty-maintenance`, `google-rating-refresh`, `wix-blog-languages`.
-  - **Always hosted x64 `ubuntu-latest`:** Firefox/WebKit cross-browser matrix, ZAP, CodeQL, and Wix preview/release/rollback workflows.
-- **Artifact retention (`tests/unit/ci-artifacts.test.ts`):** `results-*` and `next-build` expire in **1 day**; `debug-*` failure bundles expire in **3 days** (raw `test-results/playwright-<port>/` only, no duplicate HTML data); `wix-*` publish records and ZAP keep the 7-day repository default.
+- **Runner assignment:**
+  - **Hybrid heavy jobs (`CI_HEAVY_RUNNER` repo variable):** Vitest, `wix-bundle`, Chromium `e2e`, and single-VM `web-quality` run on the owner's ephemeral Docker runner (`scripts/ci-runner/runner.sh`, `$0/min`) when `CI_HEAVY_RUNNER=self-hosted`, and automatically fall back to hosted `ubuntu-24.04-arm` when unset. Clear the variable when the machine sleeps.
+  - **Always hosted `ubuntu-24.04-arm`:** `build` (load-smoke p99 budgets), nightly `exhaustive-property-tests`, and Lighthouse (require dedicated quiet hardware).
+  - **Always hosted `ubuntu-slim`:** `release-integrity`, `mergeability`, `secret-scan`, `report`, `verify-release`, `release-please`, `enable-trusted-automerge`, `loyalty-maintenance`, `google-rating-refresh`, `wix-blog-languages`, and manual `full-history-secret-audit`.
+  - **Always hosted x64 `ubuntu-latest`:** Firefox/WebKit cross-browser matrix, ZAP, CodeQL, and Wix preview/release publish & post-deploy verification jobs.
+- **Artifact retention:** `results-*` and `next-build` expire in **1 day**; `debug-*` failure bundles expire in **3 days** (raw `test-results/playwright-<port>/` only, no duplicate HTML data); `wix-*` publish records and ZAP keep the 7-day repository default.
 - **Storage cleanup (`npm run gh:storage`):** `scripts/gh-storage.ts` supports `inventory [--all-repos]`, `clean artifacts`, and `clean caches` (dry-run by default until `--apply`, writing a JSONL ledger under `test-results/`). Never deletes `wix-*`, ZAP, gitleaks, or in-progress artifacts.
 
 ## 4. Developer & Owner Workflows
@@ -84,5 +81,5 @@ Stop a queued auto-merge with `gh pr merge <num> --disable-auto && gh pr edit <n
 
 1. **Environments:** `wix-preview` (restricted to `main`, secret `WIX_CI_API_KEY`) and `wix-production` (restricted to `v*` tags, separate `WIX_CI_API_KEY`, required approver, no admin bypass).
 2. **Activation variables:** `WIX_PREVIEW_CI_ENABLED` and `WIX_PRODUCTION_CI_ENABLED` control preview and release jobs independently.
-3. **Branch & tag rules:** Protect `main` (squash-only, up-to-date branch, linear history, `enforce_admins: true`, all active `Verify` checks + `PR mergeability preflight`). Make `v*` tags immutable (no update/delete).
+3. **Branch & tag rules:** Protect `main` (squash-only, up-to-date branch, linear history, `enforce_admins: true`, all 6 required `Verify` status checks including `Clean merge with base`). Make `v*` tags immutable (no update/delete).
 4. **Actions permissions:** Default `GITHUB_TOKEN` read-only, allow Actions to create and approve PRs, auto-delete head branches.

@@ -83,7 +83,7 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 | Every mapped group has all seven languages on live Wix | `tests/unit/wix-blog-language-contract.test.ts` (logic, fake responses) and the nightly job (live) |
 | Article JSON-LD and breadcrumbs | `tests/unit/blog-structured-data.test.ts`, `tests/e2e/seo-contract.spec.ts` |
 | API route | `tests/integration/blog-api.test.ts` |
-| A translated article after a Wix publish | the smoke check in `ci.yml`, `wix-release.yml`, `wix-rollback.yml`, kept honest by `tests/unit/wix-smoke-translated-article.test.ts` |
+| A translated article after a Wix publish | the shared smoke check `scripts/wix-deploy-smoke.sh` (called by `ci.yml` and `wix-release.yml`) |
 
 ## Live contract check (nightly)
 

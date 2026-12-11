@@ -12,7 +12,8 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 - **Phase 1 (complete):** Collapsed documentation sprawl (~1.59 MiB → ~220 KiB), retired `GENESIS.md` SHA-256 ratchet, enforced size-budgeted Single-Source-of-Truth docs (`AGENTS.md`, `CLAUDE.md`, `README.md`, `docs/STATE.md`, `docs/adr/`), and removed dead tools/deps (`tools/crm-migration/`, `@keploy`, `sharp`).
 - **Phase 2 (complete):** Test suite de-brittling — retired `tests/visual/` (44 PNGs, 35.6 MB) and `scripts/update-visual-baselines.sh`, pruned 36 brittle unit meta/copy-nitpick tests, gated `fast-check` runs behind `FAST_CHECK_EXHAUSTIVE=1` (full Vitest ~20–35s), added `data-testid` hooks across booking/gifts/contact/workshops/refund, slimmed `tests/usability/` (26 → 4 core specs), slimmed `tests/a11y/`, and consolidated 6 overlapping `tests/e2e/` specs.
-- **Phases 3–5 (queued):** Phase 3 CI/CD pipeline slimming (11 → 7 workflows, single-VM `web-quality`, shared deploy smoke), Phase 4 semantic CSS tokens (`app/globals.css`) & unified i18n pipeline, and Phase 5 shared booking primitives (`/book` Guided Wizard + Express Shop) & dead-code consolidation.
+- **Phase 3 (complete):** CI/CD pipeline slimming — consolidated 11 → 8 workflows (`pr-mergeability.yml` → `ci.yml`, `wix-rollback.yml` → `wix-release.yml`, `security-history-audit.yml` → `codeql.yml`), deduplicated cross-browser/Lighthouse via reusable `nightly.yml`, collapsed `web-quality` to 1 VM, extracted shared `scripts/wix-deploy-smoke.sh`, eliminated duplicate `npm ci`/build/Vitest on `fast_path` and `verify-release`, and wired nightly `FAST_CHECK_EXHAUSTIVE=1` property sweeps.
+- **Phases 4–5 (queued):** Phase 4 semantic CSS tokens (`app/globals.css`) & unified i18n pipeline, and Phase 5 shared booking primitives (`/book` Guided Wizard + Express Shop) & dead-code consolidation.
 
 ## External & Owner-Gated Items
 
@@ -22,6 +23,6 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 ## Next Milestone
 
-Proceed to **Phase 3 — CI/CD Pipeline Slimming**.
+Proceed to **Phase 4 — Semantic CSS Tokens & Unified i18n Pipeline**.
 
 *Last updated: 2026-12-11*

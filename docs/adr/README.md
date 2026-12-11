@@ -22,7 +22,7 @@ One file per decision (`NNNN-<topic>.md`) prevents cross-PR merge conflicts. Add
   - Read timer-cleared attributes once with `page.evaluate`, not retrying `expect().not.toHaveAttribute()`.
   - Pin wall clocks in `beforeEach` (`vi.useFakeTimers({ toFake: ['Date'] })` or `page.clock.install()` for open-hours motion specs), because `vitest.setup.ts` resets real timers after every test.
   - Watch for stale `next-server` on `PW_PORT` (3100); run heavy local suites on a quiet machine (`uptime` load < 9).
-- **Clean-room Worker builds & rollbacks:** Reproduce CI Worker builds in a clean `git archive` + `node:26-bookworm` container if local `node_modules` drifts. Keep `wix-rollback.yml` reasons under ~150 chars (Wix CLI caps comments at 250 chars).
+- **Clean-room Worker builds & rollbacks:** Reproduce CI Worker builds in a clean `git archive` + `node:26-bookworm` container if local `node_modules` drifts. Keep `wix-release.yml` (`mode: rollback`) reasons under ~150 chars (Wix CLI caps comments at 250 chars).
 - **Wix benefit pools:** Linking a Pricing Plan to a Bookings service is Wix Dashboard-only (`add-items-to-benefit` returns 403); audit with `npm run wix:check-benefit-pools` to avoid duplicate punch-card pools.
 - **Session survival:** Reboots erase chat and `/private/tmp`; push a draft PR before long runs and record state in `docs/STATE.md` / ADRs.
 

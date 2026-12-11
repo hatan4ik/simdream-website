@@ -82,9 +82,9 @@ jobs:
       # GitHub marks GITHUB_TOKEN-generated pull-request workflows
       # `action_required` before they start. Cancel stale runs from earlier commits
       # on the release branch (so a delayed manual approval can never trigger the
-      # shared PR concurrency group to cancel HEAD), then approve both `Verify`
-      # and `PR mergeability preflight` for the final ledger commit.
-      - name: Approve the generated release candidate Verify and preflight runs
+      # shared PR concurrency group to cancel HEAD), then approve `Verify`
+      # (which also runs `Clean merge with base`) for the final ledger commit.
+      - name: Approve the generated release candidate Verify run
         if: steps.verified-tip.outputs.current == 'true' && steps.release.outputs.prs_created == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,33 +117,21 @@ jobs:
             fi
           done <<< "$stale_runs"
 
-          approved_verify=false
-          approved_preflight=false
           for attempt in $(seq 1 20); do
             runs_json="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs?event=pull_request&head_sha=${release_sha}&per_page=50")"
-            action_ids="$(jq -r '[.workflow_runs[] | select((.name == "Verify" or .name == "PR mergeability preflight" or .name == "CodeQL") and .conclusion == "action_required") | "\(.id):\(.name)"] | .[]' <<< "$runs_json")"
-            while IFS= read -r entry; do
-              test -n "$entry" || continue
-              run_id="${entry%%:*}"
-              run_name="${entry#*:}"
+            action_ids="$(jq -r '[.workflow_runs[] | select(.name == "Verify" and .conclusion == "action_required") | .id] | .[]' <<< "$runs_json")"
+            while IFS= read -r run_id; do
+              test -n "$run_id" || continue
               gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/runs/${run_id}/approve" > /dev/null || true
-              echo "Approved PR-attached ${run_name} run ${run_id}."
+              echo "Approved PR-attached Verify run ${run_id}."
             done <<< "$action_ids"
 
             verify_state="$(jq -r '[.workflow_runs[] | select(.name == "Verify") | (.conclusion // .status)][0] // ""' <<< "$runs_json")"
-            preflight_state="$(jq -r '[.workflow_runs[] | select(.name == "PR mergeability preflight") | (.conclusion // .status)][0] // ""' <<< "$runs_json")"
             if test -n "$verify_state" && test "$verify_state" != 'action_required'; then
-              approved_verify=true
-            fi
-            if test -n "$preflight_state" && test "$preflight_state" != 'action_required'; then
-              approved_preflight=true
-            fi
-            if test "$approved_verify" = 'true' && test "$approved_preflight" = 'true'; then
               exit 0
             fi
             sleep 3
           done
-          test "$approved_verify" = 'true' && exit 0
           echo 'Generated release candidate Verify run never left action_required.' >&2
           exit 1
       # Tags created with GITHUB_TOKEN do not emit a push workflow. GitHub

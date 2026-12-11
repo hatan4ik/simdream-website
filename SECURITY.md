@@ -19,7 +19,7 @@ If a credential reaches Git history, a public issue, an action log, or any other
 
 - `.env*`, certificate/key material, local npm credentials and common service-account files are ignored; `.env.example` remains the safe, value-free template.
 - Vitest scans all committable files and the production client bundle for server-only names and credential-shaped values.
-- Gitleaks runs event-scope scans on pull requests and `main` pushes (including the Wix Headless API-key shape), while [`.github/workflows/security-history-audit.yml`](.github/workflows/security-history-audit.yml) owns manual full-history audits.
+- Gitleaks runs event-scope scans on pull requests and `main` pushes (including the Wix Headless API-key shape), while [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml) (`full_history_secret_audit=true`) owns manual full-history audits.
 - GitHub Secret Scanning and Push Protection are enabled.
 - Dependabot alerts/security updates and CodeQL (running local SARIF analysis with `upload: never` and fail-closed `errors == 0` on the private repository) continuously review dependencies and application code.
 - Release credentials exist only as GitHub Environment secrets. They must never be placed in source, dotenv templates, Wix configuration, browser code, or workflow output.

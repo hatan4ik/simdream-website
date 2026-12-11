@@ -4,6 +4,15 @@ on:
   schedule:
     - cron: '0 2 * * *' # 02:00 UTC (04:00/05:00 Israel)
   workflow_dispatch:
+  # Reused by ci.yml on PRs carrying the `cross-browser` label so cross-browser
+  # E2E and Lighthouse definitions live in one place.
+  workflow_call:
+    inputs:
+      build_artifact_name:
+        description: Pre-built .next-test artifact name from the caller workflow
+        required: false
+        default: ''
+        type: string
 
 permissions:
   actions: read
@@ -16,6 +25,7 @@ env:
 jobs:
   check-changes:
     name: Check recent main activity
+    if: github.event_name != 'workflow_call'
     runs-on: ubuntu-slim
     timeout-minutes: 5
     outputs:
@@ -54,14 +64,14 @@ jobs:
             echo "- Event: \`$GITHUB_EVENT_NAME\`"
             echo "- Latest \`main\` commit age: \`${age_sec}s\` (threshold: \`90000s\` / 25h)"
             echo "- UTC day of week: \`$day_of_week\` (1 = Monday)"
-            echo "- Cross-browser E2E + Lighthouse: \`$run_heavy\`"
+            echo "- Cross-browser E2E, Lighthouse & exhaustive property tests: \`$run_heavy\`"
             echo "- Weekly OWASP ZAP baseline: \`$run_zap\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: Sandboxed production build
     needs: [check-changes]
-    if: needs.check-changes.outputs.run_heavy == 'true' || needs.check-changes.outputs.run_zap == 'true'
+    if: github.event_name != 'workflow_call' && (needs.check-changes.outputs.run_heavy == 'true' || needs.check-changes.outputs.run_zap == 'true')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
@@ -81,10 +91,32 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
+  exhaustive-property-tests:
+    name: Exhaustive fast-check property tests
+    needs: [check-changes]
+    if: github.event_name != 'workflow_call' && needs.check-changes.outputs.run_heavy == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Run exhaustive scheduler and clock property sweeps
+        env:
+          FAST_CHECK_EXHAUSTIVE: '1'
+        run: >-
+          npx vitest run
+          tests/unit/kantorovich-engine.test.ts
+          tests/unit/kantorovich-completeness.test.ts
+          tests/unit/israel-clock.test.ts
+
   e2e-cross-browser:
     name: Cross-browser E2E (${{ matrix.name }})
     needs: [check-changes, build]
-    if: needs.check-changes.outputs.run_heavy == 'true'
+    if: ${{ !failure() && !cancelled() && (github.event_name == 'workflow_call' || (needs.check-changes.outputs.run_heavy == 'true' && needs.build.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -104,7 +136,7 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: nightly-next-build
+          name: ${{ inputs.build_artifact_name || 'nightly-next-build' }}
           path: .next-test
       - uses: ./.github/actions/install-playwright
         with:
@@ -115,14 +147,14 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: nightly-results-e2e-${{ matrix.name }}
+          name: ${{ github.event_name == 'workflow_call' && format('results-e2e-{0}', matrix.name) || format('nightly-results-e2e-{0}', matrix.name) }}
           path: test-results/playwright-junit-${{ matrix.port }}.xml
           retention-days: 1
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: nightly-debug-e2e-${{ matrix.name }}
+          name: ${{ github.event_name == 'workflow_call' && format('debug-e2e-{0}', matrix.name) || format('nightly-debug-e2e-{0}', matrix.name) }}
           path: |
             test-results/playwright-${{ matrix.port }}/
           retention-days: 3
@@ -131,7 +163,7 @@ jobs:
   lighthouse:
     name: Lighthouse budgets
     needs: [check-changes, build]
-    if: needs.check-changes.outputs.run_heavy == 'true'
+    if: ${{ !failure() && !cancelled() && (github.event_name == 'workflow_call' || (needs.check-changes.outputs.run_heavy == 'true' && needs.build.result == 'success')) }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
@@ -143,7 +175,7 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: nightly-next-build
+          name: ${{ inputs.build_artifact_name || 'nightly-next-build' }}
           path: .next-test
       - uses: ./.github/actions/install-playwright
         with:
@@ -153,7 +185,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: nightly-debug-lighthouse
+          name: ${{ github.event_name == 'workflow_call' && 'debug-lighthouse' || 'nightly-debug-lighthouse' }}
           path: tests/perf/reports/
           retention-days: 3
           if-no-files-found: ignore
@@ -161,7 +193,7 @@ jobs:
   zap-baseline:
     name: OWASP ZAP baseline (weekly passive scan)
     needs: [check-changes, build]
-    if: needs.check-changes.outputs.run_zap == 'true'
+    if: github.event_name != 'workflow_call' && needs.check-changes.outputs.run_zap == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -199,11 +231,9 @@ jobs:
           if-no-files-found: ignore
 
   # Live contract check of the Wix blog: every translation group must hold exactly one post per language.
-  # Read-only anonymous visitor, 14 requests, no secrets. Catches a rejected Wix operator (the `$hasSome`
-  # incident, HTTP 400 and every translation silently Hebrew) within a day, even when nothing was released.
   wix-blog-languages:
     name: Wix blog language contract (live, read-only)
-    if: github.repository == 'hatan4ik/simdream-website'
+    if: github.event_name != 'workflow_call' && github.repository == 'hatan4ik/simdream-website'
     runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
