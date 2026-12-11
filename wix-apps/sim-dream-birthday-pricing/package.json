@@ -15,17 +15,11 @@
   "dependencies": {
     "@wix/astro": "^3.1.4",
     "@wix/bookings": "^1.0.1787",
-    "@wix/dashboard": "^1.3.48",
-    "@wix/design-system": "^1.341.0",
     "@wix/ecom": "^1.0.2675",
-    "@wix/essentials": "^1.0.15",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "@wix/essentials": "^1.0.15"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.1",
     "@wix/cli": "^1.2.10",
     "@wix/cli-zero-config-flow": "^1.0.7",
     "@wix/custom-extensions": "^1.0.8",

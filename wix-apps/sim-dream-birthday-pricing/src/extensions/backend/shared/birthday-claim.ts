@@ -1,4 +1,4 @@
-export type PromotionKind = 'birthday' | 'loyalty' | 'prepaid';
+export type PromotionKind = 'birthday' | 'loyalty';
 export type OffPeakUpgradeId = 'extra_jumpseat' | 'offpeak_plus_30m' | 'offpeak_module';
 
 export interface PackagePricingSpec {
@@ -97,23 +97,23 @@ export const SERVICE_PRICING: Readonly<Record<string, PackagePricingSpec>> = {
   },
 };
 
-const REDEEM_MIN_ILS = 25;
-const REDEEM_MAX_SINGLE_FLIGHT_ILS = 300;
-const REDEEM_CAP_PEAK_PERCENT = 30;
-const REDEEM_CAP_OFFPEAK_PERCENT = 50;
+export const REDEEM_MIN_ILS = 25;
+export const REDEEM_MAX_SINGLE_FLIGHT_ILS = 300;
+export const REDEEM_CAP_PEAK_PERCENT = 30;
+export const REDEEM_CAP_OFFPEAK_PERCENT = 50;
 
-const UPGRADE_RETAIL_MIN_ILS: Readonly<Record<OffPeakUpgradeId, { retailMinIls: number; offPeakOnly: boolean }>> = {
+export const UPGRADE_RETAIL_MIN_ILS: Readonly<Record<OffPeakUpgradeId, { retailMinIls: number; offPeakOnly: boolean }>> = {
   extra_jumpseat: { retailMinIls: 90, offPeakOnly: false },
   offpeak_plus_30m: { retailMinIls: 160, offPeakOnly: true },
   offpeak_module: { retailMinIls: 200, offPeakOnly: true },
 };
 
-const EXTRA_JUMPSEAT_IDS = new Set([
+export const EXTRA_JUMPSEAT_IDS: ReadonlySet<string> = new Set([
   'fc135398-ed27-49e0-9505-3b7efa7f2502', // native Bookings add-on
   '5c873a27-0e54-4736-bccd-9ed7755a23fc', // Stores product
 ]);
 
-const OFFPEAK_MODULE_IDS = new Set([
+export const OFFPEAK_MODULE_IDS: ReadonlySet<string> = new Set([
   '3f25e6d1-1c6b-4f6a-825e-10daf5603a02', // native Cold & Dark
   '49a2d29f-7415-414b-9ffc-25602c203708', // native Crosswind/IFR
   '4b6bfc32-5adc-4d0a-94e5-6fa177f42c90', // Stores Cold & Dark
@@ -139,7 +139,13 @@ export function servicePricingFor(serviceId: string): PackagePricingSpec | undef
 
 export function israelSlotContext(
   startDateIso: string | null | undefined
-): { flightDate: string; startTime: string; isPrimeTime: boolean; isOffPeak: boolean } | null {
+): {
+  flightDate: string;
+  startTime: string;
+  isPrimeTime: boolean;
+  isOffPeak: boolean;
+  isPromo45Window: boolean;
+} | null {
   if (!startDateIso) return null;
   const parsed = new Date(startDateIso);
   if (Number.isNaN(parsed.getTime())) return null;
@@ -154,20 +160,18 @@ export function israelSlotContext(
     weekday: 'short',
   }).formatToParts(parsed);
   const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value;
-  const year = get('year');
-  const month = get('month');
-  const day = get('day');
-  const hour = get('hour');
-  const minute = get('minute');
-  const weekday = get('weekday');
+  const year = get('year'), month = get('month'), day = get('day');
+  const hour = get('hour'), minute = get('minute'), weekday = get('weekday');
   if (!year || !month || !day || !hour || !minute || !weekday) return null;
   const hourNum = Number(hour);
+  const startMinutes = hourNum * 60 + Number(minute);
   const isSunToTue = weekday === 'Sun' || weekday === 'Mon' || weekday === 'Tue';
   return {
     flightDate: `${year}-${month}-${day}`,
     startTime: `${hour}:${minute}`,
     isPrimeTime: weekday === 'Sat' || hourNum >= 18,
     isOffPeak: isSunToTue && hourNum >= 10 && hourNum < 18,
+    isPromo45Window: isSunToTue && startMinutes >= 10 * 60 && startMinutes <= 18 * 60,
   };
 }
 
@@ -303,7 +307,9 @@ export async function verifyClaimToken(
 
   let parsed: Record<string, unknown>;
   try {
-    parsed = JSON.parse(new TextDecoder().decode(payloadBytes)) as Record<string, unknown>;
+    const raw: unknown = JSON.parse(new TextDecoder().decode(payloadBytes));
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    parsed = raw as Record<string, unknown>;
   } catch {
     return null;
   }
@@ -312,16 +318,18 @@ export async function verifyClaimToken(
   if (!options.allowExpired && parsed.e <= nowSeconds) return null;
   if (typeof parsed.p !== 'string' || typeof parsed.s !== 'string' || typeof parsed.f !== 'string') return null;
 
-  const promoKind: PromotionKind =
-    parsed.k === 'loyalty' || parsed.k === 'prepaid' ? parsed.k : 'birthday';
+  if (parsed.k !== undefined && parsed.k !== 'birthday' && parsed.k !== 'loyalty') return null;
+  const promoKind: PromotionKind = parsed.k ?? 'birthday';
   const identityKeys =
     Array.isArray(parsed.i) && parsed.i.every((item): item is string => typeof item === 'string' && item.length > 0)
       ? parsed.i
       : undefined;
 
   if (promoKind === 'birthday') {
-    const discountPercent = typeof parsed.d === 'number' ? parsed.d : 15;
-    if (discountPercent !== 10 && discountPercent !== 15) return null;
+    if (parsed.c !== undefined || parsed.h !== undefined || parsed.u !== undefined) return null;
+    if (typeof parsed.b !== 'string' || !/^\d{2}-\d{2}$/.test(parsed.b.trim())) return null;
+    if (parsed.d !== undefined && parsed.d !== 10 && parsed.d !== 15) return null;
+    const discountPercent = parsed.d ?? 15;
     return {
       packageId: parsed.p,
       serviceId: parsed.s,
@@ -332,42 +340,25 @@ export async function verifyClaimToken(
     };
   }
 
-  if (promoKind === 'prepaid') {
-    const discountPercent = typeof parsed.d === 'number' ? parsed.d : 0;
-    if (discountPercent !== 0) return null;
-    return {
-      packageId: parsed.p,
-      serviceId: parsed.s,
-      flightDate: parsed.f,
-      promoKind: 'prepaid',
-      discountPercent: 0,
-      ...(identityKeys ? { identityKeys } : {}),
-    };
-  }
-
   // Option 1 Crew Club fixed-shekel or Burn Path #3 upgrade loyalty claim
-  const rawIls = typeof parsed.c === 'number' && Number.isInteger(parsed.c) ? parsed.c : undefined;
-  if (rawIls !== undefined) {
-    if (rawIls < REDEEM_MIN_ILS || rawIls > 5_000) return null;
-    const rawPercent = typeof parsed.d === 'number' ? parsed.d : 0;
-    if (rawPercent !== 0) return null;
-    const holdId = typeof parsed.h === 'string' && parsed.h.trim().length > 0 ? parsed.h.trim() : undefined;
-    const upgradeId = isOffPeakUpgradeId(parsed.u) ? parsed.u : undefined;
-    if (parsed.u !== undefined && !upgradeId) return null;
-    return {
-      packageId: parsed.p,
-      serviceId: parsed.s,
-      flightDate: parsed.f,
-      promoKind: 'loyalty',
-      discountPercent: 0,
-      discountIls: rawIls,
-      ...(holdId ? { holdId } : {}),
-      ...(upgradeId ? { upgradeId } : {}),
-      ...(identityKeys ? { identityKeys } : {}),
-    };
-  }
-
-  return null;
+  if (typeof parsed.c !== 'number' || !Number.isInteger(parsed.c)) return null;
+  if (parsed.c < REDEEM_MIN_ILS || parsed.c > 5_000) return null;
+  if (parsed.d !== undefined && parsed.d !== 0) return null;
+  if (parsed.h !== undefined && (typeof parsed.h !== 'string' || parsed.h.trim().length === 0)) return null;
+  const holdId = typeof parsed.h === 'string' ? parsed.h.trim() : undefined;
+  const upgradeId = isOffPeakUpgradeId(parsed.u) ? parsed.u : undefined;
+  if (parsed.u !== undefined && !upgradeId) return null;
+  return {
+    packageId: parsed.p,
+    serviceId: parsed.s,
+    flightDate: parsed.f,
+    promoKind: 'loyalty',
+    discountPercent: 0,
+    discountIls: parsed.c,
+    ...(holdId ? { holdId } : {}),
+    ...(upgradeId ? { upgradeId } : {}),
+    ...(identityKeys ? { identityKeys } : {}),
+  };
 }
 
 export function applyPercentDiscount(subtotalIls: number, percent: number): number {
@@ -389,11 +380,11 @@ export function calculateLoyaltyDiscountIls(input: {
     if (!upgrade || !input.spec.allowsAddons) return 0;
     if (upgrade.offPeakOnly && !input.isOffPeak) return 0;
     if (input.claim.upgradeId === 'offpeak_plus_30m' && input.spec.packageId !== 'pkg-ultimate-90') return 0;
-    if (input.claim.upgradeId === 'extra_jumpseat') {
-      if (!input.bookedAddOnIds.some((id) => EXTRA_JUMPSEAT_IDS.has(id))) return 0;
+    if (input.claim.upgradeId === 'extra_jumpseat' && !input.bookedAddOnIds.some((id) => EXTRA_JUMPSEAT_IDS.has(id))) {
+      return 0;
     }
-    if (input.claim.upgradeId === 'offpeak_module') {
-      if (!input.bookedAddOnIds.some((id) => OFFPEAK_MODULE_IDS.has(id))) return 0;
+    if (input.claim.upgradeId === 'offpeak_module' && !input.bookedAddOnIds.some((id) => OFFPEAK_MODULE_IDS.has(id))) {
+      return 0;
     }
     return Math.min(input.claim.discountIls, upgrade.retailMinIls, input.basePriceIls);
   }
