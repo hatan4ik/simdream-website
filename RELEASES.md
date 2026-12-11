@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.63.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.63.2) — 2026-12-11
+
+#### Bug Fixes
+
+- **loyalty:** filter Wingman settlement orders by redeemed coupon IDs to prevent 504 timeouts (#563) (8c5d782)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.63.2).
+
 ### [v1.63.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.63.1) — 2026-12-11
 
 #### Performance Improvements
