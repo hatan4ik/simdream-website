@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.65.4](https://github.com/hatan4ik/simdream-website/compare/v1.65.3...v1.65.4) (2026-12-11)
+
+
+### Bug Fixes
+
+* **wix-app:** enforce promo-45 window, fail-loud webhook retries, strict claim parsing, and CLI parity tests ([#579](https://github.com/hatan4ik/simdream-website/issues/579)) ([1f2f4a7](https://github.com/hatan4ik/simdream-website/commit/1f2f4a79d3f12e447aafd6220841a7af7b4e4818))
+
 ## [1.65.3](https://github.com/hatan4ik/simdream-website/compare/v1.65.2...v1.65.3) (2026-12-11)
 
 
