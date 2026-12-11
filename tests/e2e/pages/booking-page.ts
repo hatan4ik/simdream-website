@@ -24,7 +24,7 @@ export class BookingPage {
 
   async goto(query = ''): Promise<void> {
     await this.page.goto(`/book${query}`);
-    await waitUntilInteractive(this.page.locator('[data-booking-view="wizard"]').filter({ visible: true }).first());
+    await waitUntilInteractive(this.page.getByTestId('booking-mode-guided'));
     // `/book` reports its own availability state (`data-slots-state`: idle → loading → ready or
     // failed). Waiting for network quiet, or for one particular /api/slots response, was
     // nondeterministic under parallel journeys: the page aborts and retries its own fetches
@@ -37,13 +37,13 @@ export class BookingPage {
     // use this page object as an explicit test fixture, so select the optional desktop
     // view after the default has rendered. Phones never expose Express Shop.
     if ((this.page.viewportSize()?.width ?? 0) >= 640) {
-      await this.page.getByRole('button', { name: 'Express Shop View (1-Page)' }).click();
+      await this.page.getByTestId('booking-mode-express').click();
       await expect(this.page.locator('#storefront-buy-box')).toBeVisible();
     }
   }
 
   async openWizard(): Promise<WizardView> {
-    await this.page.locator('[data-booking-view="wizard"]').filter({ visible: true }).first().click();
+    await this.page.getByTestId('booking-mode-guided').click();
     await expect(this.wizard.progressStep('DATE & SLOT')).toBeVisible();
     return this.wizard;
   }
@@ -170,17 +170,33 @@ export class WizardView {
     return this.page.getByText(name, { exact: true });
   }
 
-  // Step 3 fields are found by their visible labels, now programmatically associated (E2E-10 fixed).
+  // Step 3 fields are anchored on stable data-testid hooks (accessible labels are verified separately).
   pilotName(): Locator {
-    return this.page.getByRole('textbox', { name: 'Pilot Full Name *' });
+    return this.page.getByTestId('booking-pilot-name');
   }
 
   pilotEmail(): Locator {
-    return this.page.getByRole('textbox', { name: 'Pilot Email (Confirmation) *' });
+    return this.page.getByTestId('booking-pilot-email');
   }
 
   pilotPhone(): Locator {
-    return this.page.getByRole('textbox', { name: 'Phone Number *' });
+    return this.page.getByTestId('booking-pilot-phone');
+  }
+
+  pilotDob(): Locator {
+    return this.page.getByTestId('booking-pilot-dob');
+  }
+
+  promoInput(): Locator {
+    return this.page.getByTestId('booking-promo-input');
+  }
+
+  promoApply(): Locator {
+    return this.page.getByTestId('booking-promo-apply');
+  }
+
+  nextDay(): Locator {
+    return this.page.getByTestId('booking-next-day');
   }
 
   experienceLevel(): Locator {
@@ -188,7 +204,7 @@ export class WizardView {
   }
 
   submit(): Locator {
-    return this.page.getByRole('button', { name: /^Proceed to Secure Checkout/ });
+    return this.page.getByTestId('booking-checkout-submit');
   }
 
   /** Fills the pilot's contact details and, unless `extras` is false, the mandatory birth date and both confirmations. */
@@ -230,15 +246,31 @@ export class StorefrontView {
   }
 
   pilotName(): Locator {
-    return this.page.getByLabel(/Pilot Full Name/);
+    return this.page.getByTestId('booking-pilot-name');
   }
 
   pilotEmail(): Locator {
-    return this.page.getByLabel(/Pilot Email/);
+    return this.page.getByTestId('booking-pilot-email');
   }
 
   pilotPhone(): Locator {
-    return this.page.getByLabel(/Phone Number/);
+    return this.page.getByTestId('booking-pilot-phone');
+  }
+
+  pilotDob(): Locator {
+    return this.page.getByTestId('booking-pilot-dob');
+  }
+
+  promoInput(): Locator {
+    return this.page.getByTestId('booking-promo-input');
+  }
+
+  promoApply(): Locator {
+    return this.page.getByTestId('booking-promo-apply');
+  }
+
+  nextDay(): Locator {
+    return this.page.getByTestId('booking-next-day');
   }
 
   experience(label: 'First-Timer' | 'Sim Enthusiast' | 'Student Pilot' | 'Licensed Pilot'): Locator {
@@ -246,7 +278,7 @@ export class StorefrontView {
   }
 
   submit(): Locator {
-    return this.page.getByRole('button', { name: /^Proceed to Secure Checkout/ });
+    return this.page.getByTestId('booking-checkout-submit');
   }
 
   /** Fills the pilot's contact details and, unless `extras` is false, the mandatory birth date and both confirmations. */

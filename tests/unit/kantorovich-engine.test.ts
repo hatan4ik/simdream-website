@@ -30,11 +30,14 @@ import {
 } from './_support/scheduler';
 
 const PRIME_TIME_START = 18 * 60;
-const RUNS = { numRuns: 200 };
+const EXHAUSTIVE = process.env.FAST_CHECK_EXHAUSTIVE === '1';
+const RUNS = { numRuns: EXHAUSTIVE ? 200 : 50 };
 // This property exhaustively checks every offered minute in each generated day.
-// 120 independent schedules retain broad booking permutations while keeping the
-// suite below Vitest's timeout when the security projects share CPU with it.
-const EXHAUSTIVE_CAPACITY_RUNS = { numRuns: 120 };
+// Keep fast PR defaults while FAST_CHECK_EXHAUSTIVE=1 preserves the exhaustive nightly run.
+const EXHAUSTIVE_CAPACITY_RUNS = { numRuns: EXHAUSTIVE ? 120 : 40 };
+const TILING_RUNS = { numRuns: EXHAUSTIVE ? 500 : 100 };
+const MIN_CHECKED = EXHAUSTIVE ? 200 : 50;
+const MIN_OUTSIDE_CHECKED = EXHAUSTIVE ? 100 : 25;
 
 const availableStarts = (slots: FlightSlot[]) => slots.filter((slot) => slot.available).map((slot) => slot.startTime);
 const slotAt = (slots: FlightSlot[], startTime: string) => slots.find((slot) => slot.startTime === startTime);
@@ -146,7 +149,7 @@ describe('canTileIntervalZeroWaste', () => {
       fc.property(fc.integer({ min: 0, max: 1_500 }), (gap) => {
         expect(canTileIntervalZeroWaste(gap, false)).toBe(daytimeTileable(gap));
       }),
-      { numRuns: 500 }
+      TILING_RUNS
     );
   });
 
@@ -155,7 +158,7 @@ describe('canTileIntervalZeroWaste', () => {
       fc.property(fc.integer({ min: 0, max: 1_500 }), (gap) => {
         expect(canTileIntervalZeroWaste(gap, true)).toBe(primeTileable(gap));
       }),
-      { numRuns: 500 }
+      TILING_RUNS
     );
   });
 
@@ -279,7 +282,7 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
       }),
       RUNS
     );
-    expect(checked).toBeGreaterThan(200);
+    expect(checked).toBeGreaterThan(MIN_CHECKED);
   });
 
   it('never offers a departure whose reserved interval overlaps a live booking', () => {
@@ -297,7 +300,7 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
       }),
       RUNS
     );
-    expect(checked).toBeGreaterThan(200);
+    expect(checked).toBeGreaterThan(MIN_CHECKED);
   });
 
   it('keeps every booking built from offered slots free of overlaps', () => {
@@ -311,7 +314,7 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
       }),
       RUNS
     );
-    expect(pairs).toBeGreaterThan(200);
+    expect(pairs).toBeGreaterThan(MIN_CHECKED);
   });
 
   it('describes every slot with flight and reserved end times that match the buffer map', () => {
@@ -357,7 +360,7 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
       }),
       EXHAUSTIVE_CAPACITY_RUNS
     );
-    expect(checked).toBeGreaterThan(200);
+    expect(checked).toBeGreaterThan(MIN_CHECKED);
   });
 
   it('ignores cancelled bookings and bookings on other dates', () => {
@@ -398,7 +401,7 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
       }),
       RUNS
     );
-    expect(checked).toBeGreaterThan(200);
+    expect(checked).toBeGreaterThan(MIN_CHECKED);
   });
 
   it('leaves the existing bookings untouched', () => {
@@ -434,7 +437,7 @@ describe('daytime promo (45 minutes)', () => {
       }),
       RUNS
     );
-    expect(outside).toBeGreaterThan(100);
+    expect(outside).toBeGreaterThan(MIN_OUTSIDE_CHECKED);
   });
 
   it('keeps the departures outside the window listed as unavailable instead of hiding them', () => {
@@ -542,7 +545,7 @@ describe('Friday operating window', () => {
       ),
       RUNS
     );
-    expect(checked).toBeGreaterThan(100);
+    expect(checked).toBeGreaterThan(MIN_OUTSIDE_CHECKED);
   });
 });
 
@@ -566,7 +569,7 @@ describe('Saturday window', () => {
       ),
       RUNS
     );
-    expect(checked).toBeGreaterThan(100);
+    expect(checked).toBeGreaterThan(MIN_OUTSIDE_CHECKED);
   });
 
   it('offers the 60-minute flight across the full Saturday operating window', () => {

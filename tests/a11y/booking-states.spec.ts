@@ -50,7 +50,7 @@ for (const theme of SCAN_THEMES) {
 
     test('the zero-slot recovery state has no new serious or critical WCAG A/AA violations', async ({ page }, testInfo) => {
       await showZeroSlotState(page);
-      await expect(page.getByRole('button', { name: 'Check Next Day →' })).toBeVisible();
+      await expect(page.getByTestId('booking-next-day')).toBeVisible();
 
       await expectAxeBaseline(page, testInfo, bookingScanKey('zero-slot state', theme));
     });
@@ -59,7 +59,7 @@ for (const theme of SCAN_THEMES) {
       page,
     }, testInfo) => {
       await openWizardStep(page, 3);
-      await expect(page.getByPlaceholder('e.g. Capt. Nathanel S.')).toBeVisible();
+      await expect(page.getByTestId('booking-pilot-name')).toBeVisible();
       await expect(checkoutButton(page)).toBeVisible();
 
       await expectAxeBaseline(page, testInfo, bookingScanKey('wizard manifest step', theme));

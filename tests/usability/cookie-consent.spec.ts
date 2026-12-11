@@ -1,13 +1,11 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
-import { WCAG_A_AA_TAGS } from '../a11y/support/axe-baseline';
 import { CONSENT_COPY } from '../../components/consent/consent-copy';
 import { CONSENT_LINK_LABEL } from '../../components/consent/link-label';
 import { CONSENT_STORAGE_KEY } from '../../lib/consent/config';
 import { NO_SEEDED_CONSENT } from '../support/consent';
-import { expectThemeApplied, LANGUAGES, preferLanguage, preferTheme, RTL_LANGUAGES, type UiTheme } from '../support/e2e';
+import { LANGUAGES, preferLanguage, RTL_LANGUAGES } from '../support/e2e';
 import { expect, test } from './support/fixtures';
-import { afterNextPaint, focusIsInDialogOrBrowserUi, freezeCssMotion, gotoSettled, isolateFromThirdParties } from './support/page';
+import { afterNextPaint, focusIsInDialogOrBrowserUi, gotoSettled, isolateFromThirdParties } from './support/page';
 
 /**
  * Cookie consent, from a blank browser profile. The Playwright config pre-seeds every other test
@@ -211,44 +209,6 @@ test.describe('languages', () => {
 
       await page.evaluate(() => window.dispatchEvent(new Event('simdream:consent-open')));
       await expect(page.getByRole('dialog', { name: CONSENT_COPY[language].dialogTitle })).toBeVisible();
-    });
-  }
-});
-
-test.describe('accessibility (axe, WCAG 2.x A/AA, zero violations of any impact)', () => {
-  const themes: UiTheme[] = ['cockpit', 'brand', 'studio'];
-
-  async function scan(page: Page, selector: string) {
-    await freezeCssMotion(page);
-    const results = await new AxeBuilder({ page }).withTags(WCAG_A_AA_TAGS).include(selector).analyze();
-    return results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(' | ')}`);
-  }
-
-  for (const theme of themes) {
-    test(`the banner and the dialog have no violations in the ${theme} theme`, async ({ page, baseURL }) => {
-      await isolateFromThirdParties(page, baseURL);
-      await preferTheme(page, theme);
-      await gotoSettled(page, '/');
-      await expectThemeApplied(page, theme);
-      await expect(banner(page)).toBeVisible();
-      expect(await scan(page, '[data-consent-banner]')).toEqual([]);
-
-      await page.evaluate(() => window.dispatchEvent(new Event('simdream:consent-open')));
-      await expect(dialog(page)).toBeVisible();
-      expect(await scan(page, '[data-consent-dialog]')).toEqual([]);
-    });
-  }
-
-  for (const language of RTL_LANGUAGES) {
-    test(`the banner and the dialog have no violations in ${language}`, async ({ page, baseURL }) => {
-      await isolateFromThirdParties(page, baseURL);
-      await preferLanguage(page, language);
-      await gotoSettled(page, '/');
-      await expect(banner(page)).toBeVisible();
-      expect(await scan(page, '[data-consent-banner]')).toEqual([]);
-      await page.evaluate(() => window.dispatchEvent(new Event('simdream:consent-open')));
-      await expect(dialog(page)).toBeVisible();
-      expect(await scan(page, '[data-consent-dialog]')).toEqual([]);
     });
   }
 });

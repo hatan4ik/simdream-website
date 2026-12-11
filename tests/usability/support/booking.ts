@@ -1,5 +1,4 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { translations } from '@/lib/i18n/translations';
 import { expect, nextIsraelWeekday, type Language } from '../../support/e2e';
 import { completeBookingExtras, noDiscountBirthDate } from '../../support/booking-extras';
 import { gotoSettled, storefrontSlotButtons, tabTo, zeroSlotHeading } from './page';
@@ -112,15 +111,15 @@ export async function showZeroSlotState(page: Page): Promise<void> {
 }
 
 /** Selects the optional desktop-only Express Shop after the guided default has hydrated. */
-export async function openStorefrontView(page: Page, language: Language = 'en'): Promise<void> {
-  const storefront = page.getByRole('button', { name: translations[language].booking.storefrontView, exact: true });
+export async function openStorefrontView(page: Page, _language: Language = 'en'): Promise<void> {
+  const storefront = page.getByTestId('booking-mode-express');
   await expect(storefront).toBeVisible();
   await storefront.click();
   await expect(page.locator('#storefront-buy-box')).toBeVisible();
 }
 
 export function wizardToggle(page: Page): Locator {
-  return page.getByRole('button', { name: 'Guided Wizard (3-Step)' });
+  return page.getByTestId('booking-mode-guided');
 }
 
 /** Opens the guided wizard at step 1 (calendar), 2 (add-ons) or 3 (pilot manifest). */
@@ -150,21 +149,21 @@ export async function openWizardStep(page: Page, step: 1 | 2 | 3): Promise<void>
 /** Voucher field and apply button of the storefront buy box. */
 export function storefrontVoucher(page: Page): { input: Locator; apply: Locator } {
   return {
-    input: page.getByLabel('Gift Code or Promo Code'),
-    apply: page.getByRole('button', { name: 'Apply', exact: true }),
+    input: page.getByTestId('booking-promo-input'),
+    apply: page.getByTestId('booking-promo-apply'),
   };
 }
 
 /** Fills the storefront captain manifest with valid contact details, the birth date and both confirmations. */
 export async function fillStorefrontManifest(page: Page): Promise<void> {
-  await page.getByLabel('Pilot Full Name *').fill('Dana Keyboard');
-  await page.getByLabel('Pilot Email (Confirmation) *').fill('dana.keyboard@example.com');
-  await page.getByLabel('Phone Number *').fill('054-555-0101');
+  await page.getByTestId('booking-pilot-name').fill('Dana Keyboard');
+  await page.getByTestId('booking-pilot-email').fill('dana.keyboard@example.com');
+  await page.getByTestId('booking-pilot-phone').fill('054-555-0101');
   await completeBookingExtras(page);
 }
 
 export function checkoutButton(page: Page): Locator {
-  return page.getByRole('button', { name: /^Proceed to Secure Checkout/ });
+  return page.getByTestId('booking-checkout-submit');
 }
 
 /**
@@ -173,7 +172,7 @@ export function checkoutButton(page: Page): Locator {
  * confirmation and press Space.
  */
 export async function completeExtrasByKeyboard(page: Page): Promise<void> {
-  await tabTo(page, page.locator('[data-birthday-field] input[type="date"]').filter({ visible: true }));
+  await tabTo(page, page.getByTestId('booking-pilot-dob'));
   const [year, month, day] = noDiscountBirthDate().split('-');
   await page.keyboard.type(`${month}${day}${year}`);
   const boxes = page.locator('[data-consent-agreement] input[type="checkbox"]').filter({ visible: true });

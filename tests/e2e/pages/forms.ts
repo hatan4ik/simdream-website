@@ -1,10 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
+import { translations } from '@/lib/i18n/translations';
 import { expect } from '../../support/e2e';
 import { waitUntilInteractive } from './hydration';
 
 /**
- * The gift-voucher and workshop forms render visual labels that are not tied
- * to their inputs, so fields are found by placeholder (their accessible name).
+ * Page objects for `/gifts` and `/workshops`, anchored on stable `data-testid` hooks
+ * so journeys stay resilient to localized copy or placeholder edits.
  */
 
 export interface VoucherOrder {
@@ -20,8 +21,16 @@ export class GiftVoucherPage {
 
   async goto(): Promise<void> {
     await this.page.goto('/gifts');
-    await expect(this.page.getByRole('heading', { level: 1, name: 'Give the Ultimate Flight Experience' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { level: 1, name: translations.en.vouchers.giftTeaserTitle })).toBeVisible();
     await waitUntilInteractive(this.submit());
+  }
+
+  formatFlight(): Locator {
+    return this.page.getByTestId('gift-type-flight');
+  }
+
+  formatCard(): Locator {
+    return this.page.getByTestId('gift-type-card');
   }
 
   tier(label: RegExp): Locator {
@@ -29,27 +38,27 @@ export class GiftVoucherPage {
   }
 
   recipientName(): Locator {
-    return this.page.getByPlaceholder('e.g. Aviad Stern');
+    return this.page.getByTestId('gift-recipient-name');
   }
 
   recipientEmail(): Locator {
-    return this.page.getByPlaceholder('aviad@example.com');
+    return this.page.getByTestId('gift-recipient-email');
   }
 
   senderName(): Locator {
-    return this.page.getByPlaceholder('e.g. Danielle Cohen');
+    return this.page.getByTestId('gift-buyer-name');
   }
 
   senderEmail(): Locator {
-    return this.page.getByPlaceholder('danielle@example.com');
+    return this.page.getByTestId('gift-buyer-email');
   }
 
   senderPhone(): Locator {
-    return this.page.getByPlaceholder('+972-54-123-4567');
+    return this.page.getByTestId('gift-buyer-phone');
   }
 
   submit(): Locator {
-    return this.page.getByRole('button', { name: /^Proceed to Secure Checkout/ });
+    return this.page.getByTestId('gift-checkout-submit');
   }
 
   async fill(order: VoucherOrder): Promise<void> {
@@ -73,28 +82,28 @@ export class WorkshopsPage {
 
   async goto(): Promise<void> {
     await this.page.goto('/workshops');
-    await expect(this.page.getByRole('heading', { level: 2, name: 'Book a Corporate Workshop Inquiry' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { level: 2, name: translations.en.workshops.inquiryTitle })).toBeVisible();
     await waitUntilInteractive(this.submit());
   }
 
   company(): Locator {
-    return this.page.getByPlaceholder('e.g. Acme Cyber Technologies');
+    return this.page.getByTestId('workshop-company');
   }
 
   contact(): Locator {
-    return this.page.getByPlaceholder('e.g. Sarah Levi, VP HR');
+    return this.page.getByTestId('workshop-name');
   }
 
   email(): Locator {
-    return this.page.getByPlaceholder('sharon@company.com');
+    return this.page.getByTestId('workshop-email');
   }
 
   phone(): Locator {
-    return this.page.getByPlaceholder('+972-54-000-0000');
+    return this.page.getByTestId('workshop-phone');
   }
 
   submit(): Locator {
-    return this.page.getByRole('button', { name: /Submit Workshop Inquiry|Submitting Inquiry/ });
+    return this.page.getByTestId('workshop-submit');
   }
 
   async fill(lead: WorkshopLead): Promise<void> {

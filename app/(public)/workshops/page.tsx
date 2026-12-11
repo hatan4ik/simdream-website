@@ -217,6 +217,7 @@ export default function WorkshopsPage() {
                   <input
                     id={`${fieldId}-company`}
                     name="companyName"
+                    data-testid="workshop-company"
                     type="text"
                     autoComplete="organization"
                     required
@@ -235,6 +236,7 @@ export default function WorkshopsPage() {
                 <input
                   id={`${fieldId}-contact`}
                   name="contactName"
+                  data-testid="workshop-name"
                   type="text"
                   autoComplete="name"
                   required
@@ -258,6 +260,7 @@ export default function WorkshopsPage() {
                   <input
                     id={`${fieldId}-email`}
                     name="email"
+                    data-testid="workshop-email"
                     type="email"
                     autoComplete="email"
                     autoCorrect="off"
@@ -285,6 +288,7 @@ export default function WorkshopsPage() {
                   <input
                     id={`${fieldId}-phone`}
                     name="phone"
+                    data-testid="workshop-phone"
                     type="tel"
                     autoComplete="tel"
                     required
@@ -375,6 +379,7 @@ export default function WorkshopsPage() {
             <Button
               type="submit"
               size="lg"
+              data-testid="workshop-submit"
               isLoading={isSubmitting}
               className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950"
             >

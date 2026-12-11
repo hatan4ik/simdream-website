@@ -191,6 +191,7 @@ export function KantorovichCalendarScheduler({
                 type="button"
                 variant="outline"
                 size="sm"
+                data-testid="booking-next-day"
                 disabled={nextDay.beyondHorizon}
                 onClick={() => handleSelectDate(nextDay.date)}
               >
@@ -206,6 +207,7 @@ export function KantorovichCalendarScheduler({
                 type="button"
                 variant="outline"
                 size="sm"
+                data-testid="booking-next-day"
                 disabled={nextDay.beyondHorizon}
                 onClick={() => {
                   handleSelectDate(nextDay.date);

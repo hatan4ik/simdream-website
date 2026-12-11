@@ -19,7 +19,8 @@ test.describe('mobile viewport (Pixel 7)', () => {
     test(`${route} has no new serious or critical WCAG A/AA violations`, async ({ page, baseURL }, testInfo) => {
       await isolateFromThirdParties(page, baseURL);
       await gotoSettled(page, route);
-      await page.waitForLoadState('networkidle');
+      await expect(page.locator('main').first()).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
       expect(page.viewportSize()?.width).toBe(412);
 
       await expectAxeBaseline(page, testInfo, mobileScanKey(route));

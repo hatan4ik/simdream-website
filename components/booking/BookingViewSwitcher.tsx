@@ -29,6 +29,7 @@ export function BookingViewSwitcher({ mode, onChange }: BookingViewSwitcherProps
         <button
           type="button"
           data-booking-view="storefront"
+          data-testid="booking-mode-express"
           aria-pressed={mode === 'storefront'}
           onClick={() => onChange('storefront')}
           className={`hidden sm:flex min-h-[40px] px-3 sm:px-3.5 py-2 rounded-lg text-xs font-medium transition-colors items-center justify-center gap-1.5 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
@@ -44,6 +45,7 @@ export function BookingViewSwitcher({ mode, onChange }: BookingViewSwitcherProps
         <button
           type="button"
           data-booking-view="wizard"
+          data-testid="booking-mode-guided"
           aria-pressed={mode === 'wizard'}
           onClick={() => onChange('wizard')}
           className={`min-h-[44px] px-3 sm:px-3.5 py-2 rounded-lg text-xs font-medium transition-colors flex items-center justify-center gap-1.5 touch-manipulation cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${

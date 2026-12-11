@@ -1,4 +1,4 @@
-import { expectThemeApplied, preferLanguage, preferTheme } from '../support/e2e';
+import { expect, expectThemeApplied, preferLanguage, preferTheme } from '../support/e2e';
 import { test } from '../usability/support/fixtures';
 import { afterNextPaint, expectLanguageRendered, gotoSettled, isolateFromThirdParties } from '../usability/support/page';
 import { expectAxeBaseline } from './support/axe-baseline';
@@ -28,7 +28,8 @@ for (const { language, routes } of PUBLIC_SCAN_LANGUAGES) {
         await preferTheme(page, 'cockpit');
         await preferLanguage(page, language);
         await gotoSettled(page, route);
-        await page.waitForLoadState('networkidle');
+        await expect(page.locator('main').first()).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
 
         // Guard the scan key: the scan must really run in the theme and language it is filed under.
         await expectLanguageRendered(page, language);

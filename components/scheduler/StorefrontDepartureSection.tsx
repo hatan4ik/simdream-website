@@ -161,6 +161,7 @@ export function StorefrontDepartureSection({
                 type="button"
                 variant="outline"
                 size="sm"
+                data-testid="booking-next-day"
                 disabled={nextDay.beyondHorizon}
                 onClick={() => selectCalendarDate(nextDay.date)}
               >
@@ -203,6 +204,7 @@ export function StorefrontDepartureSection({
                 type="button"
                 variant="outline"
                 size="sm"
+                data-testid="booking-next-day"
                 disabled={nextDay.beyondHorizon}
                 onClick={() => selectCalendarDate(nextDay.date)}
               >

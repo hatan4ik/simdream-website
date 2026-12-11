@@ -72,12 +72,12 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
     await expect(booking.storefront.departureSlotsLabel(saturday)).toBeVisible();
   });
 
-  test('advances to the next day with "Check Next Day" and keeps the package', async ({ page, booking }) => {
+  test('advances to the next day with "Check Next Day" and keeps the package', async ({ booking }) => {
     const saturday = nextSaturday();
     await booking.goto(PROMO_45);
     await booking.selectDate(saturday);
 
-    await page.getByRole('button', { name: 'Check Next Day →' }).click();
+    await booking.storefront.nextDay().click();
 
     await expect(booking.storefront.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
     await expect(booking.storefront.packageCard(45)).toContainText('Selected');
@@ -86,7 +86,7 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
   test.describe('for a visitor browsing from New York', () => {
     test.use({ timezoneId: 'America/New_York' });
 
-    test('still advances to the next day with "Check Next Day" (E2E-5)', async ({ page, booking }) => {
+    test('still advances to the next day with "Check Next Day" (E2E-5)', async ({ booking }) => {
       // Availability is governed by the simulator's Israel operating clock,
       // never the visitor's device timezone.
       const saturday = nextSaturday();
@@ -94,7 +94,7 @@ test.describe('zero-slot recovery (AGENTS.md section 4), storefront', () => {
       await booking.selectDate(saturday);
       await expect(booking.storefront.departureSlotsLabel(saturday)).toBeVisible();
 
-      await page.getByRole('button', { name: 'Check Next Day →' }).click();
+      await booking.storefront.nextDay().click();
 
       await expect(booking.storefront.departureSlotsLabel(addDays(saturday, 1))).toBeVisible();
     });
@@ -114,14 +114,14 @@ test.describe('zero-slot recovery (AGENTS.md section 4), guided wizard', () => {
     await expect(wizard.departureHeading(saturday)).toBeVisible();
     await expect(page.getByText('0 slots available', { exact: true })).toBeVisible();
     await expect(page.getByText('No open times for this mission on the selected date.')).toBeVisible();
-    // The selected package's description stays on screen; the selection is not overwritten.
-    await expect(page.getByText('🌤️ Daytime Flight • 2 Landings (until 18:00)')).toBeVisible();
+    // The selected 45m package stays pressed; the selection is not overwritten.
+    await expect(wizard.durationPill(45)).toHaveAttribute('aria-pressed', 'true');
     // Only durations with open departures that Saturday are offered; the sold-out 45m promo never is.
-    await expect(page.getByRole('button', { name: "Switch to Captain's Command (60m)" })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Switch to Discovery Flight (30m)' })).toBeVisible();
+    await expect(page.locator('[data-wizard-try-duration="60"]')).toBeVisible();
+    await expect(page.locator('[data-wizard-try-duration="30"]')).toBeVisible();
     await expect(page.locator('[data-wizard-try-duration="45"]')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Check Next Day →' }).click();
+    await wizard.nextDay().click();
     await expect(wizard.departureHeading(addDays(saturday, 1))).toBeVisible();
   });
 
@@ -134,9 +134,9 @@ test.describe('zero-slot recovery (AGENTS.md section 4), guided wizard', () => {
     const wizard = await booking.openWizard();
     await booking.selectDate(saturday);
 
-    await page.getByRole('button', { name: "Switch to Captain's Command (60m)" }).click();
+    await page.locator('[data-wizard-try-duration="60"]').click();
 
-    await expect(page.getByText('⭐ Takeoff/Landing + 1 World Trio (3 Airports Included)')).toBeVisible();
+    await expect(wizard.durationPill(60)).toHaveAttribute('aria-pressed', 'true');
     await expect(wizard.departureHeading(saturday)).toBeVisible();
   });
 

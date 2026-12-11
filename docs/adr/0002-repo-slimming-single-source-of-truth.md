@@ -1,6 +1,6 @@
 # ADR 0002: 5-Phase Repository Slimming & Single Source of Truth
 
-**Status:** Accepted (Phase 1 In Progress)  
+**Status:** Accepted (Phases 1–2 Complete, Phases 3–5 Queued)  
 **Date:** 2026-12-11
 
 ## Context
@@ -17,14 +17,14 @@ Execute a disciplined 5-phase slimming plan without regressing product behavior,
    - Consolidate active docs into clean folders (`docs/specs/`, `docs/wix/`, `docs/ops/`, `docs/adr/`) and enforce hard byte budgets on the 5 hot-path files (`AGENTS.md <= 12 KiB`, `CLAUDE.md <= 4 KiB`, `README.md <= 10 KiB`, `docs/STATE.md <= 6 KiB`, `docs/adr/README.md <= 6 KiB`).
    - Move from one monolithic `docs/DECISIONS.md` to one-file-per-ADR under `docs/adr/` to eliminate cross-PR merge collisions.
    - Remove retired/unused `tools/crm-migration/`, `@keploy`, and `sharp`.
-2. **Phase 2 — Test Suite De-brittling:**
-   - Retire brittle visual PNG baselines (`tests/visual/`) and redundant test overlap while retaining semantic, behavioral, accessibility (axe 0-violation), security, and E2E journey coverage.
-3. **Phase 3 — Dependency & Bundle Tightening:**
-   - Audit and trim residual dependencies and server/client chunk duplication while keeping the Wix Worker well below `14.00 MiB`.
-4. **Phase 4 — i18n & Copy Pipeline Streamlining:**
-   - Simplify localized copy maintenance across the 7 locales while preserving compile-time `LocalizedRecord<T>` parity, RTL/Bidi isolation, and per-locale JSON bundles.
-5. **Phase 5 — Booking UI Unification:**
-   - Keep **both** the Guided Wizard (`KantorovichCalendarScheduler`) and Express Shop (`AmazonFlightStorefront`) on `/book`, refactoring them onto shared scheduling, pricing, and manifest primitives so parity bugs cannot recur.
+2. **Phase 2 — Test Suite De-brittling (complete):**
+   - Retired brittle visual PNG baselines (`tests/visual/`, 44 PNGs, `scripts/update-visual-baselines.sh`), pruned 36 anti-refactoring/CI/copy-nitpick unit meta-tests, gated exhaustive `fast-check` runs behind `FAST_CHECK_EXHAUSTIVE=1`, standardized `data-testid` selectors on booking/gifts/contact/workshops/refund controls, slimmed `tests/usability/` (26 → 4 core specs) and `tests/a11y/`, and consolidated 6 overlapping `tests/e2e/` specs while keeping full behavioral, security, and WCAG 2.x AA 0-violation coverage.
+3. **Phase 3 — CI/CD Pipeline Slimming:**
+   - Collapse 11 → 7 workflows, run `web-quality` on a single VM, extract a shared Wix deploy-smoke script, deduplicate release verification and cross-browser/Lighthouse runs, and wire `FAST_CHECK_EXHAUSTIVE=1` into nightly.
+4. **Phase 4 — Semantic CSS Tokens & Unified i18n Pipeline:**
+   - Replace `app/globals.css` manual `.bg-slate-*` `!important` overrides with semantic Tailwind v4 `@theme` tokens and consolidate copy into one per-locale namespace pipeline while keeping `LocalizedRecord<T>` parity and RTL/Bidi isolation.
+5. **Phase 5 — Shared Booking Primitives & Dead-Code Consolidation:**
+   - Keep **both** the Guided Wizard and Express Shop on `/book` on one shared set of primitives, remove unused exports and legacy endpoints, and consolidate Wix HTTP transport and legal/utility micro-modules.
 
 ## Consequences
 

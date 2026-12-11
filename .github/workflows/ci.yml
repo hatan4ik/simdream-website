@@ -116,7 +116,7 @@ jobs:
                 echo
                 echo '- Every changed path is Markdown, `docs/`, `.claude/`, `.agents/`, or `.github/PULL_REQUEST_TEMPLATE.md`; nothing the application or its build reads.'
                 echo '- Typecheck, Vitest, the docs budget check, the secret scan and the production build still run.'
-                echo '- Browser, visual, Lighthouse and Wix preview stages are skipped (no behaviour can have changed).'
+                echo '- Browser, Lighthouse and Wix preview stages are skipped (no behaviour can have changed).'
               } >> "$GITHUB_STEP_SUMMARY"
             else
               echo 'Normal source change: required verification gates will run.' >> "$GITHUB_STEP_SUMMARY"
@@ -143,7 +143,7 @@ jobs:
             echo "- Source: $source"
             echo "- Verified parent: \`$base_sha\`"
             echo "- Parent Verify: $verify_url"
-            echo '- Fresh lint, unit/security/audit, production-build and secret checks still run; browser, visual, load and Lighthouse suites are inherited from the verified application source.'
+            echo '- Fresh lint, unit/security/audit, production-build and secret checks still run; browser, load and Lighthouse suites are inherited from the verified application source.'
           } >> "$GITHUB_STEP_SUMMARY"
 
   quality:
@@ -404,8 +404,7 @@ jobs:
       - uses: ./.github/actions/install-playwright
         with:
           browser: chromium
-      # Visual comparisons use the same committed Linux baselines in every shard.
-      - run: npx playwright test --project=a11y --project=usability --project=security-web --project=resilience --project=visual --shard=${{ matrix.shard }}/2
+      - run: npx playwright test --project=a11y --project=usability --project=security-web --project=resilience --shard=${{ matrix.shard }}/2
         env:
           PW_PORT: ${{ matrix.port }}
       - name: Upload web-quality JUnit summary

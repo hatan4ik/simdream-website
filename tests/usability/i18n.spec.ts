@@ -135,7 +135,7 @@ test.describe('LTR isolation of aviation telemetry on RTL pages', () => {
         expect(storefrontReport.found.filter((text) => text.includes(' IST')).length).toBeGreaterThan(0);
         expect(storefrontReport.notIsolated).toEqual([]);
 
-        await page.getByRole('button', { name: translations[language].booking.wizardView, exact: true }).click();
+        await page.getByTestId('booking-mode-guided').click();
         const wizardSlotRange = page.getByText(/^\d{2}:\d{2} – \d{2}:\d{2} \(60m\)$/).first();
         await expect(wizardSlotRange).toBeVisible();
         const wizardReport = await inspectTelemetryDirection(page);

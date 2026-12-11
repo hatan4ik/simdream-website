@@ -26,15 +26,17 @@ async function openForm(page: Page): Promise<void> {
 
 async function fillOrder(page: Page, order: { reference: string; email: string; sessionDate?: string; sessionTime?: string; voucher?: boolean }) {
   if (order.voucher) await page.getByRole('radio', { name: /A gift voucher/ }).check();
-  await page.getByLabel('Booking reference, voucher code or order number').fill(order.reference);
-  await page.getByLabel('Email used for the order').fill(order.email);
-  await page.getByLabel('Your full name').fill('Dana Pilot');
-  await page.getByLabel('Phone number').fill('+972501234567');
-  if (order.sessionDate) await page.getByLabel(/^Session date/).fill(order.sessionDate);
-  if (order.sessionTime) await page.getByLabel(/^Session time/).fill(order.sessionTime);
+  await page.getByTestId('refund-order-ref').fill(order.reference);
+  await page.getByTestId('refund-email').fill(order.email);
+  await page.getByTestId('refund-name').fill('Dana Pilot');
+  await page.getByTestId('refund-phone').fill('+972501234567');
+  if (order.sessionDate) await page.locator('[data-refund-form] input[type="date"]').fill(order.sessionDate);
+  if (order.sessionTime) await page.locator('[data-refund-form] input[type="time"]').fill(order.sessionTime);
 }
 
-const next = (page: Page) => page.getByRole('button', { name: /^Continue$|^Checking your order/ });
+const next = (page: Page) => page.getByTestId('refund-next');
+const submit = (page: Page) => page.getByTestId('refund-submit');
+const back = (page: Page) => page.getByTestId('refund-back');
 const panel = (page: Page) => page.locator('[data-refund-panel]');
 
 async function toReview(page: Page, reasonName: RegExp = /My plans changed/) {
@@ -85,14 +87,14 @@ test.describe('refund request form', () => {
     await next(page).click();
 
     await expect(page.getByRole('alert').filter({ hasText: 'Please check the highlighted fields.' })).toBeVisible();
-    const reference = page.getByLabel('Booking reference, voucher code or order number');
+    const reference = page.getByTestId('refund-order-ref');
     await expect(reference).toBeFocused();
     await expect(reference).toHaveAttribute('aria-invalid', 'true');
     await expect(page.getByText('This field is required.').first()).toBeVisible();
 
     await reference.fill('SD-737-ABCD');
-    await page.getByLabel('Email used for the order').fill('not-an-email');
-    await page.getByLabel('Phone number').fill('12');
+    await page.getByTestId('refund-email').fill('not-an-email');
+    await page.getByTestId('refund-phone').fill('12');
     await next(page).click();
     await expect(page.getByText('Enter a valid email address.')).toBeVisible();
     await expect(page.getByText('Enter a valid phone number.')).toBeVisible();
@@ -125,13 +127,13 @@ test.describe('refund request form', () => {
     await expect(page.getByText('To be checked by the team')).toBeVisible();
     await expect(page.getByRole('link', { name: /Read the refund rules/ })).toHaveAttribute('href', '/rules#refunds');
     await expect(page.getByRole('link', { name: /Privacy policy/ })).toHaveAttribute('href', '/privacy-policy');
-    await page.getByRole('button', { name: 'Send request' }).click();
+    await submit(page).click();
     await expect(page.getByText('Please confirm to continue.').first()).toBeVisible();
     await expect(page.getByRole('checkbox', { name: /I confirm that the information I gave is true/ })).toBeFocused();
 
     await declare(page);
     const response = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/refund-requests' && r.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Send request' }).click();
+    await submit(page).click();
     const reply = await response;
     expect(reply.status()).toBe(201);
     const body = (await reply.json()) as { reference: string; evaluation: { outcome: string }; acknowledged: boolean };
@@ -176,14 +178,14 @@ test.describe('refund request form', () => {
   test('advances with the Enter key and keeps keyboard focus on each new step heading', async ({ page }) => {
     await openForm(page);
     await fillOrder(page, { reference: 'WIX-9', email: 'dana@example.com', sessionDate: israelDate(10) });
-    await page.getByLabel('Phone number').press('Enter');
+    await page.getByTestId('refund-phone').press('Enter');
     await expect(page.getByRole('heading', { level: 2, name: 'What happened?' })).toBeFocused();
     await page.getByRole('radio', { name: /My plans changed/ }).focus();
     await page.keyboard.press('ArrowDown');
     await expect(page.getByRole('radio', { name: /Illness or an emergency/ })).toBeChecked();
-    await page.getByRole('button', { name: 'Back' }).click();
+    await back(page).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Which order is this about?' })).toBeFocused();
-    await expect(page.getByLabel('Booking reference, voucher code or order number')).toHaveValue('WIX-9');
+    await expect(page.getByTestId('refund-order-ref')).toHaveValue('WIX-9');
   });
 
   test('rejects a form the honeypot caught, with an error and no success', async ({ page }) => {
@@ -193,7 +195,7 @@ test.describe('refund request form', () => {
     await declare(page);
     await page.locator('[data-honeypot] input').fill('https://spam.example', { force: true });
 
-    await page.getByRole('button', { name: 'Send request' }).click();
+    await submit(page).click();
 
     await expect(page.getByRole('alert').filter({ hasText: 'Some details were not accepted.' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Request received' })).toHaveCount(0);
@@ -210,7 +212,7 @@ test.describe('refund request form', () => {
     await toReview(page);
     await declare(page);
 
-    await page.getByRole('button', { name: 'Send request' }).click();
+    await submit(page).click();
 
     await expect(page.getByRole('heading', { level: 2, name: 'We cannot take requests online right now' })).toBeFocused();
     await expect(page.getByText(/Nothing was sent\./)).toBeVisible();
@@ -236,9 +238,9 @@ test.describe('refund request form', () => {
     await toReview(page);
     await declare(page);
 
-    await page.getByRole('button', { name: 'Send request' }).click();
+    await submit(page).click();
     await expect(page.getByRole('alert').filter({ hasText: 'We could not reach the server.' })).toBeVisible();
-    await page.getByRole('button', { name: 'Send request' }).click();
+    await submit(page).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Request received' })).toBeVisible();
 
     expect(ids).toHaveLength(2);
@@ -247,9 +249,9 @@ test.describe('refund request form', () => {
 
   test('prefills the booking reference from a confirmation-email link', async ({ page }) => {
     await page.goto('/refund?ref=SD-737-ABCDEFGHJKLMNPQR');
-    await expect(page.getByLabel('Booking reference, voucher code or order number')).toHaveValue('SD-737-ABCDEFGHJKLMNPQR');
+    await expect(page.getByTestId('refund-order-ref')).toHaveValue('SD-737-ABCDEFGHJKLMNPQR');
     await page.goto('/refund?ref=%3Cscript%3E');
-    await expect(page.getByLabel('Booking reference, voucher code or order number')).toHaveValue('');
+    await expect(page.getByTestId('refund-order-ref')).toHaveValue('');
   });
 
   test('prints only the receipt', async ({ page }) => {
@@ -263,7 +265,7 @@ test.describe('refund request form', () => {
     await fillOrder(page, { reference: 'WIX-8', email: 'dana@example.com', sessionDate: israelDate(10) });
     await toReview(page);
     await declare(page);
-    await page.getByRole('button', { name: 'Send request' }).click();
+    await submit(page).click();
     await expect(page.locator('[data-refund-success]')).toBeVisible();
 
     await page.getByRole('button', { name: 'Print or save as PDF' }).click();
@@ -276,9 +278,9 @@ test.describe('refund request form', () => {
     await preferLanguage(page, 'he');
     await page.goto('/refund');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-    await expect(page.getByRole('heading', { level: 1, name: 'מבקשים החזר כספי' })).toBeVisible();
-    await expect(page.getByLabel('מספר הזמנה, קוד שובר או מספר רכישה')).toHaveAttribute('dir', 'ltr');
-    await expect(page.getByLabel('כתובת המייל שבה בוצעה ההזמנה')).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByRole('heading', { level: 1, name: HE.header.title })).toBeVisible();
+    await expect(page.getByTestId('refund-order-ref')).toHaveAttribute('dir', 'ltr');
+    await expect(page.getByTestId('refund-email')).toHaveAttribute('dir', 'ltr');
     expect(await page.locator('[data-refund-form]').innerText()).not.toMatch(/[؀-ۿ]/);
   });
 
@@ -324,15 +326,15 @@ test.describe('refund request form', () => {
     await page.goto('/refund');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     // Hebrew shows the server HTML at once: text typed into a control React does not own yet is reset when it takes over.
-    await waitUntilInteractive(page.getByLabel(HE.order.referenceLabel));
-    await page.getByLabel(HE.order.referenceLabel).fill('WIX-4');
-    await page.getByLabel(HE.order.emailLabel).fill('dana@example.com');
-    await page.getByLabel(HE.order.nameLabel).fill('Dana Pilot');
-    await page.getByLabel(HE.order.phoneLabel).fill('+972501234567');
-    await page.getByRole('button', { name: HE.actions.continue, exact: true }).click();
+    await waitUntilInteractive(page.getByTestId('refund-order-ref'));
+    await page.getByTestId('refund-order-ref').fill('WIX-4');
+    await page.getByTestId('refund-email').fill('dana@example.com');
+    await page.getByTestId('refund-name').fill('Dana Pilot');
+    await page.getByTestId('refund-phone').fill('+972501234567');
+    await next(page).click();
     await expect(page.getByRole('heading', { level: 2, name: HE.reason.title })).toBeFocused();
     await page.getByRole('radio', { name: new RegExp(HE.reason.options.change_of_plans.title) }).check();
-    await page.getByRole('button', { name: HE.actions.continue, exact: true }).click();
+    await next(page).click();
     await expect(page.getByRole('heading', { level: 2, name: HE.review.title })).toBeFocused();
     await expect(page.locator('[data-honeypot]')).toHaveCount(1);
 

@@ -42,16 +42,14 @@ async function openVoucherForm(page: Page, baseURL: string | undefined) {
   await blockThirdPartyRequests(page, baseURL);
   await preferLanguage(page, 'en');
   await page.goto('/gifts');
-  // The voucher form has no programmatic labels yet; placeholders are its only accessible hooks.
-  // Names start empty (the preview shows a labelled sample), so a purchase must type them.
-  await page.getByPlaceholder('e.g. Aviad Stern').fill('Resilience Recipient');
-  await page.getByPlaceholder('e.g. Danielle Cohen').fill('Resilience Sender');
-  await page.getByPlaceholder('aviad@example.com').fill('recipient.resilience@example.test');
-  await page.getByPlaceholder('danielle@example.com').fill('sender.resilience@example.test');
-  await page.getByPlaceholder('+972-54-123-4567').fill('054-555-0102');
+  await page.getByTestId('gift-recipient-name').fill('Resilience Recipient');
+  await page.getByTestId('gift-buyer-name').fill('Resilience Sender');
+  await page.getByTestId('gift-recipient-email').fill('recipient.resilience@example.test');
+  await page.getByTestId('gift-buyer-email').fill('sender.resilience@example.test');
+  await page.getByTestId('gift-buyer-phone').fill('054-555-0102');
 }
 
-const voucherPurchaseButton = (page: Page) => page.getByRole('button', { name: /Proceed to Secure Checkout/ });
+const voucherPurchaseButton = (page: Page) => page.getByTestId('gift-checkout-submit');
 
 test.describe('/book checkout', () => {
   test('explains that Wix checkout is required offline and re-enables checkout', async ({ page, baseURL }) => {
@@ -63,7 +61,7 @@ test.describe('/book checkout', () => {
       page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
     ).toBeVisible();
     await expect(checkoutButton(page)).toBeEnabled();
-    await expect(page.getByLabel(/Pilot Email/)).toHaveValue('resilience.pilot@example.test');
+    await expect(page.getByTestId('booking-pilot-email')).toHaveValue('resilience.pilot@example.test');
   });
 
   test('keeps the form filled and checkout available when the connection drops', async ({ page, baseURL }) => {
@@ -77,7 +75,7 @@ test.describe('/book checkout', () => {
 
     await expect(errorAlert.first()).toBeVisible();
     await expect(checkoutButton(page)).toBeEnabled();
-    await expect(page.getByLabel(/Pilot Full Name/)).toHaveValue('Resilience Pilot');
+    await expect(page.getByTestId('booking-pilot-name')).toHaveValue('Resilience Pilot');
   });
 
   test('explains a dropped connection in plain language (REL-13)', async ({ page, baseURL }) => {
@@ -101,7 +99,7 @@ test.describe('/gifts purchase', () => {
 
     await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_DISABLED_MESSAGE })).toBeVisible();
     await expect(voucherPurchaseButton(page)).toBeEnabled();
-    await expect(page.getByPlaceholder('danielle@example.com')).toHaveValue('sender.resilience@example.test');
+    await expect(page.getByTestId('gift-buyer-email')).toHaveValue('sender.resilience@example.test');
   });
 
   test('sends a single checkout request when the customer double-clicks', async ({ page, baseURL }) => {
@@ -114,7 +112,7 @@ test.describe('/gifts purchase', () => {
     await openVoucherForm(page, baseURL);
 
     await voucherPurchaseButton(page).dblclick();
-    await expect(page.getByRole('button', { name: 'Preparing Your Gift...' })).toBeDisabled();
+    await expect(voucherPurchaseButton(page)).toBeDisabled();
     release.open();
 
     await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_DISABLED_MESSAGE })).toBeVisible();
@@ -131,7 +129,7 @@ test.describe('/gifts purchase', () => {
 
     await expect(errorAlert).toBeVisible();
     await expect(voucherPurchaseButton(page)).toBeEnabled();
-    await expect(page.getByPlaceholder('aviad@example.com')).toHaveValue('recipient.resilience@example.test');
+    await expect(page.getByTestId('gift-recipient-email')).toHaveValue('recipient.resilience@example.test');
   });
 
   test('explains a dropped connection in plain language (REL-13)', async ({ page, baseURL }) => {

@@ -188,6 +188,7 @@ export function VoucherRedeem({
             <input
               id={inputId}
               name="voucherCode"
+              data-testid="booking-promo-input"
               type="text"
               autoCorrect="off"
               autoCapitalize="off"
@@ -209,6 +210,7 @@ export function VoucherRedeem({
               type="button"
               variant="secondary"
               size="sm"
+              data-testid="booking-promo-apply"
               isLoading={isVerifyingVoucher}
               onClick={() => verifyVoucher()}
             >

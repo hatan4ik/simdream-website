@@ -6,7 +6,6 @@ import type { Page } from '@playwright/test';
  * page language and in both views (guided steps and Express Shop).
  */
 
-const BIRTH_DATE_CONTROL = '[data-birthday-field] input[type="date"]';
 const CONSENT_CHECKBOXES = '[data-consent-agreement] input[type="checkbox"]';
 
 /** Israel's current month, 1 to 12. */
@@ -36,7 +35,7 @@ export interface CompleteExtrasOptions {
 
 /** Fills the birth date and ticks both confirmations of the visible checkout. */
 export async function completeBookingExtras(page: Page, options: CompleteExtrasOptions = {}): Promise<void> {
-  await page.locator(BIRTH_DATE_CONTROL).filter({ visible: true }).fill(options.birthDate ?? noDiscountBirthDate());
+  await page.getByTestId('booking-pilot-dob').fill(options.birthDate ?? noDiscountBirthDate());
   if (options.consent === false) return;
   const boxes = page.locator(CONSENT_CHECKBOXES).filter({ visible: true });
   const count = await boxes.count();

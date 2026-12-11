@@ -1,14 +1,24 @@
+import type { Page } from '@playwright/test';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import { translations } from '@/lib/i18n/translations';
+import { NO_SEEDED_CONSENT } from '../support/consent';
 import { validityOf } from './pages/forms';
-import { type PilotDetails } from './pages/booking-page';
-import { addMinutes, displayDatePattern, ilsPattern } from './pages/format';
-import { activate } from './pages/hydration';
+import { type BookingPage, type PilotDetails } from './pages/booking-page';
+import { addMinutes, displayDatePattern, ilsPattern, israelDate } from './pages/format';
+import { activate, follow } from './pages/hydration';
+import type { ScheduleApi } from './pages/schedule-api';
 import { expect, recordRequests, test } from './fixtures';
 
 const CAPTAIN_60_PRICE = 690;
 const PROMO_90_PRICE = 850;
+const PRO_60_PRICE_ILS = SIMULATOR_PACKAGES.find((pkg) => pkg.id === 'pkg-pro-60')!.priceIls;
 const WIX_REQUIRED_MESSAGE = translations.en.booking.wixBookingAuthorityRequired;
 const XWIND = { name: 'X-Wind / Live METAR / IFR Instrument Conditions', minutes: 30, price: 250 } as const;
+const ADDON_SECTIONS = [
+  'Curated flight bundles',
+  'Customize flight plan — world trio routes & cockpit modules',
+] as const;
 
 const PILOT: PilotDetails = {
   name: 'Noa Journey-Tester',
@@ -38,7 +48,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await booking.selectDate(date);
     await expect(wizard.departureHeading(date)).toBeVisible();
     await wizard.chooseDuration(60);
-    await expect(page.getByText('⭐ Takeoff/Landing + 1 World Trio (3 Airports Included)')).toBeVisible();
+    await expect(wizard.durationPill(60)).toHaveAttribute('aria-pressed', 'true');
     await wizard.slot(slot.startTime).click();
     await expect(wizard.actionBar()).toContainText(`${slot.startTime}–${endWithoutAddon}`);
     await expect(wizard.actionBar()).toContainText(ilsPattern(basePrice));
@@ -144,8 +154,8 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await wizard.slot(slot.startTime).click();
     await wizard.continueToAddons().click();
     await wizard.continueToPilot().click();
-    const code = page.getByPlaceholder('Enter gift or promo code');
-    const apply = page.getByRole('button', { name: 'Apply', exact: true });
+    const code = wizard.promoInput();
+    const apply = wizard.promoApply();
 
     await code.fill('SD-VOUCH-ZZZZZZZZZZZZZZZZZZ');
     await activate(apply);
@@ -220,5 +230,193 @@ test.describe('recreational booking, one-page storefront', () => {
     // A later in-page round trip guarantees any request from the click was already observed.
     await page.evaluate(() => fetch('/api/packages').then((response) => response.status));
     expect(checkoutRequests).toHaveLength(0);
+  });
+
+  test('shows mission combos and keeps an applied combo visible above the marketplace', async ({ booking }) => {
+    await booking.goto('?package=captains-command-60');
+
+    for (const heading of ADDON_SECTIONS) {
+      await expect(booking.page.getByRole('heading', { name: heading })).toBeVisible();
+    }
+    await booking.page.getByRole('button', { name: /^Apply Combo/, disabled: false }).first().click();
+
+    await expect(booking.page.locator('[data-selected-addons]')).toBeVisible();
+    await expect(booking.page.locator('[data-selected-addon]')).toHaveCount(2);
+    await expect(booking.page.locator('[data-addon-card][data-addon-selected="true"]')).toHaveCount(2);
+    await expect(booking.page.locator('[data-addon-card][data-addon-deemphasized="true"]')).not.toHaveCount(0);
+  });
+});
+
+async function expectNoUpsells(booking: BookingPage): Promise<void> {
+  for (const heading of ADDON_SECTIONS) {
+    await expect(booking.page.getByRole('heading', { name: heading })).toHaveCount(0);
+  }
+  await expect(booking.page.getByRole('button', { name: /^(Add to Flight|Apply Combo)/ })).toHaveCount(0);
+}
+
+async function expectTwoStepWizard(booking: BookingPage, schedule: ScheduleApi, duration: number): Promise<void> {
+  const { date, slot } = await schedule.findOpenSlot({ duration });
+  const wizard = await booking.openWizard();
+  await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
+
+  await booking.selectDate(date);
+  await wizard.slot(slot.startTime).click();
+  await expect(wizard.continueToAddons()).toHaveCount(0);
+  await wizard.continueToPilot().click();
+
+  await expect(booking.page.getByRole('heading', { level: 1, name: 'Pilot in Command Details' })).toBeVisible();
+  await expect(booking.page.getByRole('heading', { name: 'Cockpit Upgrades & Route Add-Ons' })).toHaveCount(0);
+}
+
+test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
+  test('opens 90 PRO from /pro in a noise-free 2-step flow without consumer promos', async ({ page, booking }) => {
+    await page.goto('/pro');
+    await follow(page.getByRole('link', { name: /^Book Airline Interview Prep 90 PRO/ }), /\/book\?package=airline-prep-90-pro$/);
+
+    const wizard = await booking.openWizard();
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
+    await expect(wizard.durationPill(90)).toHaveAttribute('aria-pressed', 'true');
+    await expectNoUpsells(booking);
+
+    for (const minutes of [60, 90, 120]) {
+      await expect(wizard.durationPill(minutes)).toContainText('Airline Interview Prep');
+      await expect(wizard.durationPill(minutes)).not.toContainText('World Trio');
+    }
+    await expect(wizard.durationPill(30)).toHaveCount(0);
+    await expect(wizard.durationPill(45)).toHaveCount(0);
+  });
+
+  test('resolves 60 PRO at registry price and runs the 2-step flow', async ({ page, booking, schedule }) => {
+    const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
+
+    await booking.goto('?package=airline-prep-60-pro');
+    const wizard = await booking.openWizard();
+    await booking.selectDate(date);
+    await wizard.slot(slot.startTime).click();
+    await wizard.continueToPilot().click();
+
+    await expect(page.getByRole('heading', { level: 3, name: 'Airline Interview Prep 60 PRO' })).toBeVisible();
+    await expect(wizard.submit()).toHaveText(ilsPattern(PRO_60_PRICE_ILS));
+    await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. PILOT & PAY']);
+
+    await wizard.fillPilot({
+      name: 'Capt. Avi Screening',
+      email: 'avi.screening@example.com',
+      phone: '+972-54-555-0199',
+    });
+    await wizard.submit().click();
+    await expect(booking.alert(WIX_REQUIRED_MESSAGE).first()).toBeVisible();
+  });
+
+  test('resolves the documented deep link /book?package=airline-interview-prep-90-pro (E2E-3)', async ({ page, booking }) => {
+    await booking.goto('?package=airline-interview-prep-90-pro');
+    await expect(page.getByRole('heading', { level: 1, name: 'Airline Interview Prep 90 PRO' })).toBeVisible();
+    await expect(page.getByText('Focused airline assessment scheduling')).toBeVisible();
+  });
+
+  test('runs Fear of Flying in a calm, add-on-free 2-step flow', async ({ page, booking, schedule }) => {
+    await booking.goto('?package=fear-of-flying-course');
+    await expect(page.getByRole('heading', { level: 1, name: 'Fear of Flying Overcoming Course' })).toBeVisible();
+    await expect(page.getByText('Calm, private fear-of-flying scheduling')).toBeVisible();
+    await expectNoUpsells(booking);
+    await expectTwoStepWizard(booking, schedule, 60);
+  });
+});
+
+function collectHydrationErrors(page: Page): string[] {
+  const errors: string[] = [];
+  const record = (text: string) => {
+    if (/hydrat|Minified React error|did not match/i.test(text)) errors.push(text);
+  };
+  page.on('console', (message) => {
+    if (message.type() === 'error') record(message.text());
+  });
+  page.on('pageerror', (error) => record(error.message));
+  return errors;
+}
+
+test.describe('booking first paint & SSR hydration', () => {
+  const STEP_HEADING = translations.he.booking.step2Title;
+  const PLACEHOLDER = translations.he.booking.initializing;
+  const EMPTY_DAY = 'אין שעות פנויות למשך טיסה זה בתאריך שנבחר.';
+
+  test('serves the booking frame dated per request without cache or empty-day flash', async ({ request }) => {
+    const tomorrowBefore = israelDate(1);
+    const response = await request.get('/book');
+    const tomorrowAfter = israelDate(1);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['cache-control']).toContain('no-store');
+
+    const html = await response.text();
+    expect(html).toMatch(new RegExp(`<h1[^>]*>${STEP_HEADING}</h1>`));
+    expect(html).toMatch(new RegExp(`data-calendar-date="(${tomorrowBefore}|${tomorrowAfter})" aria-pressed="true"`));
+    expect(html).toContain('data-booking-duration="60"');
+    const mainStart = html.indexOf('<main');
+    const mainEnd = html.indexOf('</main>', mainStart);
+    expect(mainStart).toBeGreaterThan(-1);
+    const mainHtml = html.slice(mainStart, mainEnd);
+    expect(mainHtml).not.toContain(PLACEHOLDER);
+    expect(mainHtml).not.toContain(EMPTY_DAY);
+  });
+
+  test.describe('before any script runs', () => {
+    test.use({ javaScriptEnabled: false, storageState: NO_SEEDED_CONSENT });
+
+    test('renders the step heading, Israel date and loading grid without JS', async ({ page }) => {
+      await page.goto('/book');
+      await expect(page.getByRole('heading', { level: 1, name: STEP_HEADING })).toBeVisible();
+      await expect(page.locator(`[data-calendar-date="${israelDate(1)}"][aria-pressed="true"]`).filter({ visible: true }).first()).toBeVisible();
+      await expect(page.locator('[data-booking-duration="60"]').filter({ visible: true }).first()).toBeVisible();
+      await expect(page.locator('.animate-pulse').filter({ visible: true }).first()).toBeVisible();
+    });
+  });
+
+  test('hydrates routed locales without hydration mismatches and reports no "0 slots" while loading', async ({ page }) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/api/slots?**', async (route) => {
+      await held;
+      await route.continue();
+    });
+
+    const hydrationErrors = collectHydrationErrors(page);
+    await page.goto('/en/book');
+    const state = page.locator('[data-slots-state]').filter({ visible: true }).first();
+    await expect(state).toHaveAttribute('data-slots-state', 'loading', { timeout: 30_000 });
+    await expect(page.getByTestId('booking-mode-guided')).toBeVisible();
+    await expect(page.getByText(/\b0 slots (available|open)/)).toHaveCount(0);
+
+    release();
+    await expect(state).toHaveAttribute('data-slots-state', 'ready', { timeout: 30_000 });
+    const tomorrow = israelDate(1);
+    const selectedDay = page.locator(`[data-calendar-date="${tomorrow}"][aria-pressed="true"]`).filter({ visible: true }).first();
+    await expect(selectedDay).toBeVisible();
+    const browserWeekday = await page.evaluate(
+      ([calendarLocale, isoDate]) =>
+        new Intl.DateTimeFormat(calendarLocale, { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${isoDate}T12:00:00Z`)),
+      [CALENDAR_LOCALES.en, tomorrow]
+    );
+    await expect(selectedDay.locator('span').first()).toHaveText(browserWeekday);
+    expect(hydrationErrors).toEqual([]);
+  });
+});
+
+test.describe('booking success page', () => {
+  const CONFIRMED_TITLE = 'Your Flight Is Confirmed!';
+  const CONFIRMED_BADGE = 'FLIGHT CLEARANCE GRANTED';
+
+  test('renders confirmation details with an optional reference and cleanly without one', async ({ page }) => {
+    await page.goto('/book/success?ref=WIX-BOOK-1042');
+    await expect(page.getByRole('heading', { level: 1, name: CONFIRMED_TITLE })).toBeVisible();
+    await expect(page.getByText(CONFIRMED_BADGE)).toBeVisible();
+    await expect(page.getByText('WIX-BOOK-1042', { exact: true })).toBeVisible();
+    await expect(page.locator('#main-content').getByRole('link', { name: 'Book a Flight' })).toBeVisible();
+    await expect(page.locator('#main-content').getByRole('link', { name: 'Pilot Logbook & Bookings' })).toBeVisible();
+
+    await page.goto('/book/success');
+    await expect(page.getByRole('heading', { level: 1, name: CONFIRMED_TITLE })).toBeVisible();
+    await expect(page.getByText(CONFIRMED_BADGE)).toBeVisible();
   });
 });

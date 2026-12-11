@@ -55,12 +55,8 @@ export default defineConfig({
   // client hydration and availability requests, avoiding load-induced false negatives.
   workers: 2,
   timeout: 45_000,
-  // Screenshot baselines are per-platform. Locally a missing one is recorded (and the check
-  // passes); in CI that would compare nothing, so a missing Linux baseline fails there instead.
-  updateSnapshots: isCI ? 'none' : 'missing',
   expect: {
     timeout: 10_000,
-    toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled', caret: 'hide' },
   },
   reporter: [
     ['list'],
@@ -70,7 +66,7 @@ export default defineConfig({
   use: {
     baseURL,
     // Every context starts as a visitor who already answered the cookie banner, so the banner does
-    // not appear in any journey, accessibility scan or visual baseline (tests/support/consent.ts).
+    // not appear in any journey or accessibility scan (tests/support/consent.ts).
     storageState: seededConsentStorageState(baseURL),
     locale: 'en-US',
     timezoneId: 'Asia/Jerusalem',
@@ -99,10 +95,5 @@ export default defineConfig({
     { name: 'usability', testDir: 'tests/usability', use: { ...desktopChrome } },
     { name: 'security-web', testDir: 'tests/security-web', use: { ...desktopChrome } },
     { name: 'resilience', testDir: 'tests/resilience', use: { ...desktopChrome } },
-    {
-      name: 'visual',
-      testDir: 'tests/visual',
-      use: { ...desktopChrome, viewport: { width: 1280, height: 800 } },
-    },
   ],
 });

@@ -10,9 +10,9 @@ Live operational snapshot for **SimDream LTD** (`simdream.co.il`). Start every s
 
 Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-repo-slimming-single-source-of-truth.md).
 
-- **Phase 1 (in progress):** Collapse documentation sprawl (~1.59 MiB → ~220 KiB), retire `GENESIS.md` SHA-256 ratchet, enforce size-budgeted Single-Source-of-Truth docs (`AGENTS.md`, `CLAUDE.md`, `README.md`, `docs/STATE.md`, `docs/adr/`), and remove dead tools/deps (`tools/crm-migration/`, `@keploy`, `sharp`).
-- **Phase 2 (next milestone):** Test suite de-brittling — retire fragile visual PNG baselines and redundant test duplication while keeping unit, integration, E2E, security, and WCAG 2.x AA axe gates strong.
-- **Phases 3–5 (queued):** Dependency/bundle tightening, i18n/copy maintenance streamlining, and unifying Guided Wizard + Express Shop (`/book`) onto shared primitives.
+- **Phase 1 (complete):** Collapsed documentation sprawl (~1.59 MiB → ~220 KiB), retired `GENESIS.md` SHA-256 ratchet, enforced size-budgeted Single-Source-of-Truth docs (`AGENTS.md`, `CLAUDE.md`, `README.md`, `docs/STATE.md`, `docs/adr/`), and removed dead tools/deps (`tools/crm-migration/`, `@keploy`, `sharp`).
+- **Phase 2 (complete):** Test suite de-brittling — retired `tests/visual/` (44 PNGs, 35.6 MB) and `scripts/update-visual-baselines.sh`, pruned 36 brittle unit meta/copy-nitpick tests, gated `fast-check` runs behind `FAST_CHECK_EXHAUSTIVE=1` (full Vitest ~20–35s), added `data-testid` hooks across booking/gifts/contact/workshops/refund, slimmed `tests/usability/` (26 → 4 core specs), slimmed `tests/a11y/`, and consolidated 6 overlapping `tests/e2e/` specs.
+- **Phases 3–5 (queued):** Phase 3 CI/CD pipeline slimming (11 → 7 workflows, single-VM `web-quality`, shared deploy smoke), Phase 4 semantic CSS tokens (`app/globals.css`) & unified i18n pipeline, and Phase 5 shared booking primitives (`/book` Guided Wizard + Express Shop) & dead-code consolidation.
 
 ## External & Owner-Gated Items
 
@@ -22,6 +22,6 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 ## Next Milestone
 
-Complete **Phase 1** verification and start **Phase 2 — Test Suite De-brittling**.
+Proceed to **Phase 3 — CI/CD Pipeline Slimming**.
 
 *Last updated: 2026-12-11*

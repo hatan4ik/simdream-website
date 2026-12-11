@@ -44,6 +44,7 @@ export function DispatchInquiryForm() {
             <input
               id="contact-name"
               name="name"
+              data-testid="contact-name"
               type="text"
               required
               autoComplete="name"
@@ -65,6 +66,7 @@ export function DispatchInquiryForm() {
               <input
                 id="contact-email"
                 name="email"
+                data-testid="contact-email"
                 type="email"
                 required
                 autoComplete="email"
@@ -88,6 +90,7 @@ export function DispatchInquiryForm() {
               <input
                 id="contact-phone"
                 name="phone"
+                data-testid="contact-phone"
                 type="tel"
                 autoComplete="tel"
                 value={formData.phone}
@@ -132,6 +135,7 @@ export function DispatchInquiryForm() {
             <textarea
               id="contact-message"
               name="message"
+              data-testid="contact-message"
               rows={4}
               required
               value={formData.message}
@@ -147,7 +151,7 @@ export function DispatchInquiryForm() {
             </p>
           ) : null}
 
-          <Button type="submit" size="md" isLoading={isSubmitting} className="w-full">
+          <Button type="submit" size="md" data-testid="contact-submit" isLoading={isSubmitting} className="w-full">
             <Send aria-hidden="true" className="w-4 h-4 rtl:rotate-180" />
             <span>{isSubmitting ? t.contact.formSending : t.contact.formSubmit}</span>
           </Button>
