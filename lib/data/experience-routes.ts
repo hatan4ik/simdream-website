@@ -19,6 +19,9 @@
  */
 import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
 import type { AddonIconName } from '@/types';
+import { EXPANSION_ROUTES_WEST } from '@/lib/data/experience-routes-expansion-west';
+import { EXPANSION_ROUTES_EAST } from '@/lib/data/experience-routes-expansion-east';
+import { EXPANSION_ADVENTURES } from '@/lib/data/experience-adventures-expansion';
 
 export type RouteRegion = 'israel' | 'europe' | 'americas' | 'asia_pacific' | 'africa_middle_east' | 'extreme';
 
@@ -93,7 +96,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Extreme World Airports',
         tagline: 'Three approaches where only a captain’s hands can land the jet.',
         pilotNote:
-          'Fewer than a few dozen captains in the world are certified for Paro. The autopilot is off, the valley walls are close, and you fly by eye. It is the closest a guest will ever get to real mountain airline flying.',
+          'Fewer than a few dozen airline captains in the world are certified for Paro. The autopilot is off, the valley walls are close, and you fly by eye. It is the closest a guest will ever get to real mountain airline flying.',
         airports: [
           { name: 'Paro, Bhutan', sight: 'Visual weave between 18,000-ft Himalayan ridges to a hidden valley runway' },
           { name: 'Hong Kong Kai Tak', sight: 'The legendary 47° checkerboard turn at 650 ft over Kowloon rooftops' },
@@ -105,7 +108,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'שדות התעופה האקסטרימיים בעולם',
         tagline: 'שלוש גישות שבהן רק ידיו של קברניט מנחיתות את המטוס.',
         pilotNote:
-          'רק כמה עשרות קברניטים בעולם מוסמכים לנחות בפארו. הטייס האוטומטי כבוי, קירות העמק קרובים, ומטיסים לפי העין. זו ההתנסות הקרובה ביותר לטיסת הרים אמיתית של חברת תעופה.',
+          'רק כמה עשרות קברניטי קווים בעולם מוסמכים לנחות בפארו. הטייס האוטומטי כבוי, קירות העמק קרובים, ומטיסים לפי העין. זו ההתנסות הקרובה ביותר לטיסת הרים אמיתית של חברת תעופה.',
         airports: [
           { name: 'פארו, בהוטן', sight: 'תמרון ויזואלי בין רכסי הימלאיה בגובה 18,000 רגל אל מסלול חבוי בעמק' },
           { name: 'הונג קונג קאי טאק', sight: 'פניית ה"שחמט" המפורסמת ב-47° בגובה 650 רגל מעל גגות קאולון' },
@@ -117,7 +120,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Самые экстремальные аэропорты мира',
         tagline: 'Три захода, где посадить самолёт могут только руки командира.',
         pilotNote:
-          'Лишь несколько десятков командиров в мире допущены к посадке в Паро. Автопилот выключен, стены долины рядом, и вы летите «на глаз». Это максимально близко к настоящему горному полёту авиакомпании.',
+          'Лишь несколько десятков линейных командиров в мире допущены к посадке в Паро. Автопилот выключен, стены долины рядом, и вы летите «на глаз». Это максимально близко к настоящему горному полёту авиакомпании.',
         airports: [
           { name: 'Паро, Бутан', sight: 'Визуальное маневрирование между гималайскими гребнями высотой 18 000 футов к скрытой в долине полосе' },
           { name: 'Гонконг Кайтак', sight: 'Легендарный разворот на 47° у «шахматной доски» на высоте 650 футов над крышами Коулуна' },
@@ -129,7 +132,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Les aéroports les plus extrêmes du monde',
         tagline: 'Trois approches où seules les mains d’un commandant posent l’avion.',
         pilotNote:
-          'Quelques dizaines de commandants dans le monde sont qualifiés pour Paro. Pilote automatique coupé, parois de la vallée toutes proches : on vole à vue. C’est ce qui se rapproche le plus du vrai vol de ligne en montagne.',
+          'Quelques dizaines de commandants de ligne dans le monde sont qualifiés pour Paro. Pilote automatique coupé, parois de la vallée toutes proches : on vole à vue. C’est ce qui se rapproche le plus du vrai vol de ligne en montagne.',
         airports: [
           { name: 'Paro, Bhoutan', sight: 'Slalom visuel entre des crêtes himalayennes de 18 000 ft vers une piste cachée dans la vallée' },
           { name: 'Hong Kong Kai Tak', sight: 'Le légendaire virage à 47° du damier, à 650 ft au-dessus des toits de Kowloon' },
@@ -141,7 +144,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'أكثر مطارات العالم تطرفاً',
         tagline: 'ثلاث مقاربات لا تهبط فيها الطائرة إلا بيدي قبطان.',
         pilotNote:
-          'بضع عشرات فقط من القباطنة في العالم مؤهلون للهبوط في بارو. الطيار الآلي مطفأ، وجدران الوادي قريبة، وتقود بعينيك. هذه أقرب تجربة لطيران شركات الطيران الحقيقي في الجبال.',
+          'بضع عشرات فقط من قباطنة الخطوط الجوية في العالم مؤهلون للهبوط في بارو. الطيار الآلي مطفأ، وجدران الوادي قريبة، وتقود بعينيك. هذه أقرب تجربة لطيران شركات الطيران الحقيقي في الجبال.',
         airports: [
           { name: 'بارو، بوتان', sight: 'مناورة بصرية بين قمم الهيمالايا على ارتفاع 18,000 قدم نحو مدرج مخفي في الوادي' },
           { name: 'هونغ كونغ كاي تاك', sight: 'انعطاف «رقعة الشطرنج» الأسطوري بزاوية 47° على ارتفاع 650 قدماً فوق أسطح كولون' },
@@ -153,7 +156,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Aeropuertos Extremos del Mundo',
         tagline: 'Tres aproximaciones donde solo las manos de un comandante pueden aterrizar el reactor.',
         pilotNote:
-          'Menos de unas pocas decenas de comandantes en el mundo están certificados para Paro. El piloto automático va desconectado, las paredes del valle quedan muy cerca y vuelas a vista. Es lo más parecido que vivirás al vuelo comercial de alta montaña.',
+          'Menos de unas pocas decenas de comandantes de aerolínea en el mundo están certificados para Paro. El piloto automático va desconectado, las paredes del valle quedan muy cerca y vuelas a vista. Es lo más parecido que vivirás al vuelo comercial de alta montaña.',
         airports: [
           { name: 'Paro, Bután', sight: 'Slalom visual entre crestas del Himalaya de 18.000 pies hasta una pista oculta en el valle' },
           { name: 'Hong Kong Kai Tak', sight: 'El legendario viraje de 47° sobre el tablero a 650 pies sobre los tejados de Kowloon' },
@@ -165,7 +168,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Extreme Flughäfen der Welt',
         tagline: 'Drei Anflüge, bei denen nur die Hände eines Kapitäns das Flugzeug landen können.',
         pilotNote:
-          'Nur wenige Dutzend Kapitäne weltweit sind für Paro zertifiziert. Der Autopilot ist aus, die Talwände sind zum Greifen nah und man fliegt nach Sicht. Näher kommt ein Gast echtem Gebirgs-Linienflug nicht.',
+          'Nur wenige Dutzend Linienkapitäne weltweit sind für Paro zertifiziert. Der Autopilot ist aus, die Talwände sind zum Greifen nah und man fliegt nach Sicht. Näher kommt ein Gast echtem Gebirgs-Linienflug nicht.',
         airports: [
           { name: 'Paro, Bhutan', sight: 'Sichtflug-Slalom zwischen 18.000 ft hohen Himalaya-Graten zu einer versteckten Talpiste' },
           { name: 'Hongkong Kai Tak', sight: 'Die legendäre 47°-Checkerboard-Kurve in 650 ft Höhe über den Dächern von Kowloon' },
@@ -485,7 +488,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'City-Centre & Night Neon',
         tagline: 'Sunset and night landings in three of the brightest cities on Earth.',
         pilotNote:
-          'Night flying changes everything: the runway becomes a ribbon of light and the city a carpet of neon. London City’s 5.5° glideslope is nearly twice the normal angle, and Tokyo at night is the most beautiful approach I have flown.',
+          'Night flying changes everything: the runway becomes a ribbon of light and the city a carpet of neon. London City’s 5.5° glideslope is too steep and too short for a real-world 737 — which is exactly why we dare it in the simulator — and Tokyo at night is the most beautiful approach I have flown.',
         airports: [
           { name: 'London City', sight: 'A steep 5.5° approach past Tower Bridge and Canary Wharf' },
           { name: 'Tokyo Haneda', sight: 'Over Rainbow Bridge and Tokyo Tower onto a runway built in the bay' },
@@ -497,7 +500,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'מרכזי ערים וניאון בלילה',
         tagline: 'נחיתות שקיעה ולילה בשלוש מהערים הזוהרות בעולם.',
         pilotNote:
-          'טיסת לילה משנה הכול: המסלול הופך לסרט של אור והעיר לשטיח של ניאון. שיפוע הגלישה של 5.5° ללונדון סיטי כפול כמעט מהרגיל, וטוקיו בלילה היא הגישה היפה ביותר שטסתי.',
+          'טיסת לילה משנה הכול: המסלול הופך לסרט של אור והעיר לשטיח של ניאון. שיפוע הגלישה של 5.5° בלונדון סיטי תלול וקצר מדי עבור 737 במציאות — בדיוק בגלל זה אנחנו מעיזים לבצע אותו בסימולטור — וטוקיו בלילה היא הגישה היפה ביותר שטסתי.',
         airports: [
           { name: 'לונדון סיטי', sight: 'גישה תלולה של 5.5° ליד טאוור ברידג׳ וקנרי וורף' },
           { name: 'טוקיו הנדה', sight: 'מעל גשר הקשת ומגדל טוקיו אל מסלול שנבנה במפרץ' },
@@ -509,7 +512,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Центры городов и ночной неон',
         tagline: 'Посадки на закате и ночью в трёх самых ярких городах планеты.',
         pilotNote:
-          'Ночной полёт меняет всё: полоса превращается в ленту света, а город — в ковёр неона. Глиссада 5,5° в Лондон-Сити почти вдвое круче обычной, а ночной Токио — самый красивый заход, который я выполнял.',
+          'Ночной полёт меняет всё: полоса превращается в ленту света, а город — в ковёр неона. Глиссада 5,5° в Лондон-Сити слишком крута и коротка для реального 737 — именно поэтому мы решаемся на неё в симуляторе, — а ночной Токио — самый красивый заход, который я выполнял.',
         airports: [
           { name: 'Лондон-Сити', sight: 'Крутой заход 5,5° мимо Тауэрского моста и Кэнэри-Уорф' },
           { name: 'Токио Ханэда', sight: 'Над Радужным мостом и Токийской башней на полосу, построенную в заливе' },
@@ -521,7 +524,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Centres-villes et néons de nuit',
         tagline: 'Atterrissages au couchant et de nuit dans trois des villes les plus lumineuses du monde.',
         pilotNote:
-          'Le vol de nuit change tout : la piste devient un ruban de lumière et la ville un tapis de néons. La pente de 5,5° de London City est presque le double de la normale, et Tokyo de nuit est la plus belle approche que j’aie volée.',
+          'Le vol de nuit change tout : la piste devient un ruban de lumière et la ville un tapis de néons. La pente de 5,5° de London City est trop raide et trop courte pour un 737 en ligne — c’est précisément pourquoi nous la tentons au simulateur — et Tokyo de nuit reste la plus belle approche que j’aie volée.',
         airports: [
           { name: 'London City', sight: 'Approche raide à 5,5° devant Tower Bridge et Canary Wharf' },
           { name: 'Tokyo Haneda', sight: 'Au-dessus du Rainbow Bridge et de la tour de Tokyo vers une piste construite dans la baie' },
@@ -533,7 +536,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'قلب المدن ونيون الليل',
         tagline: 'هبوط عند الغروب وفي الليل في ثلاث من أكثر مدن الأرض إشراقاً.',
         pilotNote:
-          'الطيران الليلي يغيّر كل شيء: يصبح المدرج شريطاً من الضوء والمدينة بساطاً من النيون. زاوية الانحدار 5.5° في لندن سيتي تقارب ضعف المعتاد، وطوكيو ليلاً هي أجمل مقاربة قمت بها.',
+          'الطيران الليلي يغيّر كل شيء: يصبح المدرج شريطاً من الضوء والمدينة بساطاً من النيون. زاوية الانحدار 5.5° في لندن سيتي شديدة الانحدار وقصيرة جداً على طائرة 737 في الواقع — ولهذا تحديداً نجرؤ عليها في المحاكي — وطوكيو ليلاً هي أجمل مقاربة قمت بها.',
         airports: [
           { name: 'لندن سيتي', sight: 'مقاربة حادة بزاوية 5.5° بجوار جسر البرج وكناري وورف' },
           { name: 'طوكيو هانيدا', sight: 'فوق جسر قوس قزح وبرج طوكيو نحو مدرج مبني في الخليج' },
@@ -545,7 +548,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'Centros Urbanos y Neón Nocturno',
         tagline: 'Aterrizajes al atardecer y de noche en tres de las ciudades más luminosas del planeta.',
         pilotNote:
-          'Volar de noche lo cambia todo: la pista se convierte en una cinta de luz y la ciudad en una alfombra de neón. La senda de 5,5° de London City casi duplica el ángulo habitual, y Tokio de noche es la aproximación más hermosa que he volado.',
+          'Volar de noche lo cambia todo: la pista se convierte en una cinta de luz y la ciudad en una alfombra de neón. La senda de 5,5° de London City es demasiado empinada y corta para un 737 real — justo por eso nos atrevemos en el simulador — y Tokio de noche es la aproximación más hermosa que he volado.',
         airports: [
           { name: 'London City', sight: 'Aproximación empinada de 5,5° junto al Puente de la Torre y Canary Wharf' },
           { name: 'Tokio Haneda', sight: 'Sobre el Rainbow Bridge y la Torre de Tokio hasta una pista ganada a la bahía' },
@@ -557,7 +560,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         title: 'City-Centre & Nacht-Neon',
         tagline: 'Sonnenuntergangs- und Nachtlandungen in drei der hellsten Städte der Welt.',
         pilotNote:
-          'Nachtflug verändert alles: Die Piste wird zum Lichtband und die Stadt zum Neonteppich. London Citys 5,5°-Gleitpfad ist fast doppelt so steil wie üblich, und Tokio bei Nacht ist der schönste Anflug, den ich je geflogen bin.',
+          'Nachtflug verändert alles: Die Piste wird zum Lichtband und die Stadt zum Neonteppich. London Citys 5,5°-Gleitpfad ist für eine echte 737 zu steil und zu kurz – genau deshalb wagen wir ihn im Simulator –, und Tokio bei Nacht ist der schönste Anflug, den ich je geflogen bin.',
         airports: [
           { name: 'London City', sight: 'Steiler 5,5°-Anflug vorbei an Tower Bridge und Canary Wharf' },
           { name: 'Tokio Haneda', sight: 'Über Rainbow Bridge und Tokyo Tower auf eine in der Bucht gebaute Piste' },
@@ -1639,6 +1642,8 @@ export const WORLD_ROUTES: WorldRoute[] = [
       },
     },
   },
+  ...EXPANSION_ROUTES_WEST,
+  ...EXPANSION_ROUTES_EAST,
 ];
 
 export const ADVENTURES: Adventure[] = [
@@ -1936,6 +1941,7 @@ export const ADVENTURES: Adventure[] = [
       },
     },
   },
+  ...EXPANSION_ADVENTURES,
 ];
 
 /** Section-level interface copy for the Experience Flights routes section. */
