@@ -923,4 +923,90 @@ describe('calculateWixBookingPrice integrated with unmocked offeredWixDepartureF
       )
     ).resolves.toMatchObject({ ok: true, calculatedPrice: 690, birthdayApplied: false });
   });
+
+  it('Audit #1: prices a replayed loyalty holdId on a second booking at standard price while allowing re-pricing the same booking or after cancel', async () => {
+    vi.stubEnv('WIX_CLIENT_ID', 'managed-client-id');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'managed-client-secret');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'managed-instance-id');
+
+    const captain60ServiceId = wixServiceIdFor('pkg-captain-60')!;
+    const token = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: captain60ServiceId,
+      flightDate: '2026-11-15',
+      discountIls: 200,
+      holdId: 'hold-replay-guard-1',
+      identityKeys: await pilotIdentityKeys(),
+      secret: SECRET,
+      now: NOW,
+    });
+
+    let existingStatus = 'CONFIRMED';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) {
+          return new Response(JSON.stringify({ access_token: 'tok-replay', expires_in: 3600 }), { status: 200 });
+        }
+        if (url.includes('/extended-bookings/query')) {
+          return new Response(
+            JSON.stringify({
+              extendedBookings: [
+                {
+                  booking: {
+                    id: 'bk-first-1',
+                    status: existingStatus,
+                    startDate: '2026-11-15T09:00:00.000Z',
+                    additionalFields: [{ id: CONFIG.claimFieldId, value: token }],
+                  },
+                },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const baseBooking = {
+      bookedEntity: { slot: { serviceId: captain60ServiceId, startDate: '2026-11-15T09:00:00.000Z' } },
+      additionalFields: [{ id: CONFIG.claimFieldId, value: token }],
+      contactDetails: PILOT_CONTACT,
+    };
+
+    // Replaying the same holdId on a DIFFERENT booking (bk-second-2) -> standard price ₪690 (discountApplied: false)
+    await expect(
+      calculateWixBookingPrice({ ...baseBooking, id: 'bk-second-2' }, { config: CONFIG, now: NOW })
+    ).resolves.toEqual({
+      ok: true,
+      calculatedPrice: 690,
+      birthdayApplied: false,
+      discountApplied: false,
+      discountPercent: 0,
+      promoKind: 'loyalty',
+    });
+
+    // Re-pricing the SAME booking (bk-first-1) -> discount still applies (₪490)
+    await expect(
+      calculateWixBookingPrice({ ...baseBooking, id: 'bk-first-1' }, { config: CONFIG, now: NOW })
+    ).resolves.toMatchObject({
+      ok: true,
+      calculatedPrice: 490,
+      discountApplied: true,
+      discountIls: 200,
+    });
+
+    // If the earlier booking was CANCELED -> second booking may use the holdId (₪490)
+    existingStatus = 'CANCELED';
+    await expect(
+      calculateWixBookingPrice({ ...baseBooking, id: 'bk-second-2' }, { config: CONFIG, now: NOW })
+    ).resolves.toMatchObject({
+      ok: true,
+      calculatedPrice: 490,
+      discountApplied: true,
+      discountIls: 200,
+    });
+  });
 });

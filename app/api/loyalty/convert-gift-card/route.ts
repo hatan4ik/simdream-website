@@ -1,17 +1,17 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
+import { requireVerifiedMember } from '@/lib/auth/request-auth';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { FRIEND_GIFTCARD_CONVERSION_ILS } from '@/lib/loyalty/loyalty-rules';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
+import { WixLoyaltyUpstreamError } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { WixLoyaltyInsufficientBalanceError } from '@/lib/wix/loyalty-coupon-convert';
 import {
   convertWixLoyaltyCreditsToGiftCard,
   WixGiftCardDuplicateError,
 } from '@/lib/wix/loyalty-gift-card-convert';
-import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,32 +54,13 @@ export async function POST(request: Request) {
     );
   }
 
-  let authenticated;
-  try {
-    authenticated = await requireAuthenticatedUser(request);
-  } catch (error) {
-    if (error instanceof WixMemberAuthUnavailableError) {
-      return NextResponse.json(
-        { error: 'Member authentication is temporarily unavailable.' },
-        { status: 503, headers: PRIVATE_NO_STORE }
-      );
-    }
-    console.error('Crew Club gift card auth failed', error instanceof Error ? error.name : 'unknown');
-    return NextResponse.json(
-      { error: 'Crew Club gift card conversion is temporarily unavailable.' },
-      { status: 503, headers: PRIVATE_NO_STORE }
-    );
-  }
-
-  if (!authenticated) {
-    return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE });
-  }
-  if (!authenticated.emailVerified) {
-    return NextResponse.json(
-      { error: 'Confirm your email address to convert Flight Points.' },
-      { status: 403, headers: PRIVATE_NO_STORE }
-    );
-  }
+  const auth = await requireVerifiedMember(request, {
+    logContext: 'Crew Club gift card auth failed',
+    unavailableError: 'Crew Club gift card conversion is temporarily unavailable.',
+    unverifiedError: 'Confirm your email address to convert Flight Points.',
+  });
+  if (!auth.ok) return auth.response;
+  const authenticated = auth.user;
 
   if (!isWixLoyaltyFlagEnabled()) {
     return NextResponse.json(
@@ -137,6 +118,12 @@ export async function POST(request: Request) {
     if (error instanceof WixLoyaltyInsufficientBalanceError) {
       return NextResponse.json(
         { error: error.message, code: 'insufficient-balance' },
+        { status: 409, headers: PRIVATE_NO_STORE }
+      );
+    }
+    if (error instanceof WixLoyaltyUpstreamError && error.status === 409) {
+      return NextResponse.json(
+        { error: 'Your Flight Points balance changed. Please try again.' },
         { status: 409, headers: PRIVATE_NO_STORE }
       );
     }

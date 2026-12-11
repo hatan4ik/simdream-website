@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
-// First among the birthday modules so this route shares the birthday server chunk
-// instead of duplicating it in the Wix worker (tests/unit/worker-bundle-rules.test.ts).
-import { getWixBirthdayPricingProviderConfig } from '@/lib/wix/birthday-pricing-server';
 import { readTextBody } from '@/lib/http/read-json-body';
-import { getWixLoyaltyWebhookConfig, isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
+import {
+  getWixLoyaltyClaimFieldId,
+  getWixLoyaltyCliWebhookSecret,
+  getWixLoyaltyWebhookConfig,
+  isWixLoyaltyFlagEnabled,
+} from '@/lib/wix/loyalty-config';
 import { settlePaidOrderLoyalty } from '@/lib/wix/loyalty-settlement';
 import { verifyWixLoyaltyWebhookRequest } from '@/lib/wix/loyalty-webhooks';
 
@@ -13,8 +15,8 @@ const WEBHOOK_MAX_BODY_BYTES = 64 * 1024;
 const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 /**
- * Receives Wix Webhooks V2 `ORDER_PAID` RS256-signed compact JWTs and posts idempotent
- * Crew Club Flight Credit awards (or recognizes settled checkout holds).
+ * Receives Wix Webhooks V2 `ORDER_PAID` RS256-signed compact JWTs or HMAC-signed CLI
+ * Custom App events and posts idempotent Crew Club Flight Credit awards (or recognizes settled checkout holds).
  */
 export async function POST(request: Request) {
   const read = await readTextBody(request, { maxBytes: WEBHOOK_MAX_BODY_BYTES });
@@ -24,8 +26,9 @@ export async function POST(request: Request) {
   }
 
   const webhookConfig = getWixLoyaltyWebhookConfig();
-  const pricingConfig = getWixBirthdayPricingProviderConfig();
-  if (!isWixLoyaltyFlagEnabled() || (!webhookConfig && !pricingConfig?.claimSecret)) {
+  const claimSecret = getWixLoyaltyCliWebhookSecret() ?? undefined;
+  const claimFieldId = getWixLoyaltyClaimFieldId();
+  if (!isWixLoyaltyFlagEnabled() || (!webhookConfig && !claimSecret)) {
     return NextResponse.json(
       { error: 'Crew Club order settlement webhook is not enabled.' },
       { status: 503, headers: PRIVATE_NO_STORE }
@@ -36,8 +39,8 @@ export async function POST(request: Request) {
     rawBody: read.text,
     headers: request.headers,
     webhookConfig,
-    claimSecret: pricingConfig?.claimSecret,
-    claimFieldId: pricingConfig?.claimFieldId,
+    claimSecret,
+    claimFieldId,
   });
   if (!event) {
     return NextResponse.json(
@@ -53,7 +56,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result = await settlePaidOrderLoyalty(event, { claimSecret: pricingConfig?.claimSecret });
+    const result = await settlePaidOrderLoyalty(event, { claimSecret, claimFieldId });
     return NextResponse.json(result, { status: 200, headers: PRIVATE_NO_STORE });
   } catch (error) {
     console.error('Wix loyalty order-paid webhook failed', error instanceof Error ? error.name : 'unknown');

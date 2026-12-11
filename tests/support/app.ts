@@ -37,13 +37,19 @@ export async function loadApp(options: LoadAppOptions = {}) {
   if (members) {
     vi.doMock('@/lib/auth/request-auth', async (importOriginal) => {
       const actual = await importOriginal<typeof import('@/lib/auth/request-auth')>();
+      const requireAuthenticatedUser = async (request: Request) => {
+        const header = request.headers.get('authorization') ?? '';
+        const token = header.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
+        const found = members[token];
+        return found ? { ...found, provider: 'wix' as const } : null;
+      };
       return {
         ...actual,
-        requireAuthenticatedUser: async (request: Request) => {
-          const header = request.headers.get('authorization') ?? '';
-          const token = header.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
-          return members[token] ?? null;
-        },
+        requireAuthenticatedUser,
+        requireVerifiedMember: (
+          request: Request,
+          messages: Parameters<typeof actual.requireVerifiedMember>[1]
+        ) => actual.requireVerifiedMember(request, messages, requireAuthenticatedUser),
       };
     });
   }

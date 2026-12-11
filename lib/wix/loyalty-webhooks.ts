@@ -83,17 +83,30 @@ function isCurrentJwt(payload: JWTPayload, now: Date): boolean {
   );
 }
 
+const NON_PAID_HINT_RE = /unpaid|not[_ -]?paid|partially[_ -]?paid|partial[_ -]?pay/i;
+const PARTIAL_REFUND_HINT_RE = /partially[_ -]?refund|partial[_ -]?refund/i;
+const FULL_REFUND_PAYMENT_STATUSES: ReadonlySet<string> = new Set(['FULLY_REFUNDED', 'REFUNDED']);
+
 function resolveEventType(hints: unknown[], order: Record<string, unknown>): WixOrderWebhookEventType {
+  const status = nonEmpty(order.status)?.toUpperCase();
+  const payment = nonEmpty(order.paymentStatus)?.toUpperCase();
+
   for (const hint of hints) {
     const text = nonEmpty(hint)?.toLowerCase();
     if (!text) continue;
-    if (text.includes('refund')) return 'order_refunded';
+    if (text.includes('refund')) {
+      if (PARTIAL_REFUND_HINT_RE.test(text)) return 'unknown';
+      if (payment && !FULL_REFUND_PAYMENT_STATUSES.has(payment)) return 'unknown';
+      return 'order_refunded';
+    }
     if (text.includes('cancel')) return 'order_canceled';
-    if (text.includes('paid')) return 'order_paid';
+    if (text.includes('paid')) {
+      if (NON_PAID_HINT_RE.test(text)) return 'unknown';
+      if (payment && payment !== 'PAID') return 'unknown';
+      return 'order_paid';
+    }
   }
-  const status = nonEmpty(order.status)?.toUpperCase();
-  const payment = nonEmpty(order.paymentStatus)?.toUpperCase();
-  if (payment?.includes('REFUND')) return 'order_refunded';
+  if (payment && FULL_REFUND_PAYMENT_STATUSES.has(payment)) return 'order_refunded';
   if (status === 'CANCELED' || status === 'CANCELLED') return 'order_canceled';
   if (payment === 'PAID') return 'order_paid';
   return 'unknown';

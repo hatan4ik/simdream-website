@@ -8,7 +8,7 @@ import {
 } from '@/lib/wix/birthday-pricing-server';
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
-import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
+import { requireVerifiedMember } from '@/lib/auth/request-auth';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import {
@@ -33,8 +33,7 @@ import {
   WixLoyaltyUpstreamError,
 } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
-import { formatLoyaltyHoldDescription } from '@/lib/wix/loyalty-hold-reconcile';
-import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
+import { ensureWixLoyaltyAccountRevision, formatLoyaltyHoldDescription } from '@/lib/wix/loyalty-hold-reconcile';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,32 +101,13 @@ export async function POST(request: Request) {
     );
   }
 
-  let authenticated;
-  try {
-    authenticated = await requireAuthenticatedUser(request);
-  } catch (error) {
-    if (error instanceof WixMemberAuthUnavailableError) {
-      return NextResponse.json(
-        { error: 'Member authentication is temporarily unavailable.' },
-        { status: 503, headers: PRIVATE_NO_STORE }
-      );
-    }
-    console.error('Crew Club claim auth failed', error instanceof Error ? error.name : 'unknown');
-    return NextResponse.json(
-      { error: 'Crew Club redemption is temporarily unavailable.' },
-      { status: 503, headers: PRIVATE_NO_STORE }
-    );
-  }
-
-  if (!authenticated) {
-    return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE });
-  }
-  if (!authenticated.emailVerified) {
-    return NextResponse.json(
-      { error: 'Confirm your email address to redeem Flight Points.' },
-      { status: 403, headers: PRIVATE_NO_STORE }
-    );
-  }
+  const auth = await requireVerifiedMember(request, {
+    logContext: 'Crew Club claim auth failed',
+    unavailableError: 'Crew Club redemption is temporarily unavailable.',
+    unverifiedError: 'Confirm your email address to redeem Flight Points.',
+  });
+  if (!auth.ok) return auth.response;
+  const authenticated = auth.user;
 
   const config = getWixBirthdayPricingProviderConfig();
   if (!isWixLoyaltyFlagEnabled() || !config) {
@@ -253,12 +233,13 @@ export async function POST(request: Request) {
   const holdId = crypto.randomUUID().slice(0, 16);
   let adjusted;
   try {
+    const revision = await ensureWixLoyaltyAccountRevision(account.accountId, account.revision);
     adjusted = await adjustWixLoyaltyPoints({
       accountId: account.accountId,
       amount: -pointsToHold,
       description: formatLoyaltyHoldDescription(packageId, flightDate, holdId),
       idempotencyKey: `loyalty-claim:${authenticated.id}:${holdId}`,
-      revision: account.revision,
+      revision,
       requireRevision: true,
     });
   } catch (error) {

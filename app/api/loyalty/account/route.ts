@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuthenticatedUser } from '@/lib/auth/request-auth';
+import { requireVerifiedMember } from '@/lib/auth/request-auth';
 import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { resolveMemberCrewClubSnapshot } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
@@ -7,7 +7,6 @@ import { listMemberWixLoyaltyCoupons } from '@/lib/wix/loyalty-coupon-convert';
 import { extractBearerToken } from '@/lib/wix/loyalty-cron-auth';
 import { listMemberLoyaltyGiftCards } from '@/lib/wix/loyalty-gift-card-convert';
 import { getMemberWingmanReferralStatus } from '@/lib/wix/loyalty-referral';
-import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,32 +31,13 @@ export async function GET(request: Request) {
     );
   }
 
-  let authenticated;
-  try {
-    authenticated = await requireAuthenticatedUser(request);
-  } catch (error) {
-    if (error instanceof WixMemberAuthUnavailableError) {
-      return NextResponse.json(
-        { error: 'Member authentication is temporarily unavailable.' },
-        { status: 503, headers: PRIVATE_NO_STORE }
-      );
-    }
-    console.error('Crew Club account auth failed', error instanceof Error ? error.name : 'unknown');
-    return NextResponse.json(
-      { error: 'Crew Club account is temporarily unavailable.' },
-      { status: 503, headers: PRIVATE_NO_STORE }
-    );
-  }
-
-  if (!authenticated) {
-    return NextResponse.json({ error: 'Authentication required.' }, { status: 401, headers: PRIVATE_NO_STORE });
-  }
-  if (!authenticated.emailVerified) {
-    return NextResponse.json(
-      { error: 'Confirm your email address to access Crew Club benefits.' },
-      { status: 403, headers: PRIVATE_NO_STORE }
-    );
-  }
+  const auth = await requireVerifiedMember(request, {
+    logContext: 'Crew Club account auth failed',
+    unavailableError: 'Crew Club account is temporarily unavailable.',
+    unverifiedError: 'Confirm your email address to access Crew Club benefits.',
+  });
+  if (!auth.ok) return auth.response;
+  const authenticated = auth.user;
 
   if (!isWixLoyaltyFlagEnabled()) {
     return NextResponse.json({ enabled: false }, { headers: PRIVATE_NO_STORE });

@@ -26,6 +26,7 @@ import {
   createWixBirthdayPricingClaim,
   issuePromotionClaim,
   verifyPromotionClaim,
+  verifyPromotionClaimForSettlement,
   type PromotionDiscountPercent,
   type PromotionKind,
   type VerifiedPromotionClaim,
@@ -34,6 +35,7 @@ import { getWixBirthdayPricingProviderConfig, type WixBirthdayPricingProviderCon
 import { birthdayClaimIdentityKeys, contactMatchesIdentityKeys, type WixPricingContactDetails } from './birthday-claim-identity';
 import { parseWixBirthdayClaimRequest } from './birthday-claim-request';
 import { offeredWixDepartureFor } from './booking-grid-policy';
+import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
 
 // The configuration lives in its own module so `npm run wix:readiness` can read it outside Next.
 export {
@@ -99,6 +101,8 @@ export async function issueWixBirthdayPricingClaim(
 }
 
 export interface WixPricingProviderBooking {
+  id?: string;
+  _id?: string;
   status?: string;
   bookedEntity?: {
     slot?: { serviceId?: string; startDate?: string; endDate?: string; timezone?: string };
@@ -180,18 +184,8 @@ export async function issueWixLoyaltyPricingClaimToken(input: {
   };
 }
 
-function standardPriceDecision(
-  basePriceIls: number,
-  promoKind?: PromotionKind
-): Extract<WixPromotionPricingDecision, { ok: true }> {
-  return {
-    ok: true,
-    calculatedPrice: basePriceIls,
-    birthdayApplied: false,
-    discountApplied: false,
-    discountPercent: 0,
-    ...(promoKind ? { promoKind } : {}),
-  };
+function standardPriceDecision(basePriceIls: number, promoKind?: PromotionKind): Extract<WixPromotionPricingDecision, { ok: true }> {
+  return { ok: true, calculatedPrice: basePriceIls, birthdayApplied: false, discountApplied: false, discountPercent: 0, ...(promoKind ? { promoKind } : {}) };
 }
 
 function bookingHasRequiredUpgradeAddOn(
@@ -213,13 +207,34 @@ function bookingHasRequiredUpgradeAddOn(
   return false;
 }
 
-function claimMatchesBooking(
-  claim: VerifiedPromotionClaim,
-  packageId: string,
-  serviceId: string,
-  flightDate: string
-): boolean {
+function claimMatchesBooking(claim: VerifiedPromotionClaim, packageId: string, serviceId: string, flightDate: string): boolean {
   return claim.packageId === packageId && claim.serviceId === serviceId && claim.flightDate === flightDate;
+}
+
+/** Rejects loyalty hold token replay across multiple active bookings on the same flight date. */
+async function isLoyaltyHoldUsedByOtherBooking(
+  holdId: string, currentBookingId: string | undefined, flightDate: string, claimFieldId: string, claimSecret: string
+): Promise<boolean> {
+  if (typeof hasWixBookingsReaderCredentials !== 'function' || !hasWixBookingsReaderCredentials()) return false;
+  const dayMs = Date.parse(`${flightDate}T00:00:00.000Z`);
+  if (!Number.isFinite(dayMs)) return false;
+  const { extendedBookings } = await queryWixExtendedBookings(
+    { $and: [{ 'booking.startDate': { $gte: new Date(dayMs - 86_400_000).toISOString() } }, { 'booking.startDate': { $lt: new Date(dayMs + 2 * 86_400_000).toISOString() } }, { 'booking.status': { $ne: 'CANCELED' } }] },
+    100, 2, { allowTruncated: true }
+  );
+  for (const raw of extendedBookings) {
+    const b = (raw as { booking?: { id?: string; _id?: string; status?: string; additionalFields?: Array<{ id?: string; _id?: string; value?: string }> } })?.booking;
+    if (!b) continue;
+    const status = b.status?.trim().toUpperCase();
+    if (status === 'CANCELED' || status === 'CANCELLED' || status === 'DECLINED') continue;
+    const otherId = (b.id ?? b._id ?? '').trim();
+    if (currentBookingId && otherId && otherId === currentBookingId) continue;
+    const token = b.additionalFields?.find((f) => (f.id ?? f._id) === claimFieldId)?.value?.trim();
+    if (!token) continue;
+    const verified = await verifyPromotionClaimForSettlement(token, claimSecret);
+    if (verified?.promoKind === 'loyalty' && verified.holdId?.trim() === holdId) return true;
+  }
+  return false;
 }
 
 /**
@@ -279,6 +294,13 @@ export async function calculateWixBookingPrice(
   if (claim.promoKind === 'loyalty') {
     if (claim.discountIls === undefined || !isEligibleLoyaltyPackage(packageId)) {
       return standardPriceDecision(basePriceIls, 'loyalty');
+    }
+    const holdId = claim.holdId?.trim();
+    if (holdId) {
+      const currentBookingId = (booking.id ?? booking._id)?.trim() || undefined;
+      if (await isLoyaltyHoldUsedByOtherBooking(holdId, currentBookingId, departure.flightDate, config.claimFieldId, config.claimSecret)) {
+        return standardPriceDecision(basePriceIls, 'loyalty');
+      }
     }
     const isOffPeak = isCrewClubOffPeakDeparture(departure.flightDate, departure.startTime);
     if (claim.upgradeId) {

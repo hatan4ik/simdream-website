@@ -294,14 +294,24 @@ describe('POST /api/wix/loyalty/claim rollback 409 resilience (Audit #8)', () =>
     vi.doMock('@/lib/wix/checkout-start-throttle', () => ({
       throttleWixCheckoutStart: vi.fn().mockResolvedValue({ allowed: true }),
     }));
-    vi.doMock('@/lib/auth/request-auth', () => ({
-      requireAuthenticatedUser: vi.fn().mockResolvedValue({
+    vi.doMock('@/lib/auth/request-auth', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@/lib/auth/request-auth')>();
+      const requireAuthenticatedUser = vi.fn().mockResolvedValue({
         id: 'mem-rb-409',
         email: 'captain@example.com',
         emailVerified: true,
         contactId: 'contact-rb-409',
-      }),
-    }));
+        provider: 'wix' as const,
+      });
+      return {
+        ...actual,
+        requireAuthenticatedUser,
+        requireVerifiedMember: (
+          request: Request,
+          messages: Parameters<typeof actual.requireVerifiedMember>[1]
+        ) => actual.requireVerifiedMember(request, messages, requireAuthenticatedUser),
+      };
+    });
     vi.doMock('@/lib/wix/loyalty-config', () => ({ isWixLoyaltyFlagEnabled: () => true }));
     vi.doMock('@/lib/wix/birthday-pricing-server', () => ({
       getWixBirthdayPricingProviderConfig: () => CONFIG,

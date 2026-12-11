@@ -20,6 +20,8 @@ import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-a
 const PRICING_PLANS_ORDERS_LIST_URL = 'https://www.wixapis.com/pricing-plans/v2/orders';
 const PRICING_PLANS_PAGE_SIZE = 50;
 const PRICING_PLANS_MAX_PAGES = 10;
+const UNFILTERED_PRICING_PLANS_MAX_PAGES = 2;
+const PRICING_PLANS_TOTAL_TIMEOUT_MS = 6_000;
 const QUALIFYING_PLAN_STATUSES = new Set(['ACTIVE', 'ENDED']);
 
 const FLIGHT_EARN_TAG_RE = /\[order:[^\]]+\]|crew club (?:flight )?earn/i;
@@ -221,12 +223,15 @@ async function fetchPricingPlanTracks24m(
   strict: boolean
 ): Promise<{ qualifyingSpendIls24m: number; hasFivePackTrack: boolean; hasTenPackTrack: boolean }> {
   const trimmedMemberId = memberId?.trim();
+  const maxPages = trimmedMemberId ? PRICING_PLANS_MAX_PAGES : UNFILTERED_PRICING_PLANS_MAX_PAGES;
+  const startedAt = Date.now();
   try {
     let qualifyingSpendIls24m = 0;
     let hasFivePackTrack = false;
     let hasTenPackTrack = false;
 
-    for (let page = 0; page < PRICING_PLANS_MAX_PAGES; page += 1) {
+    for (let page = 0; page < maxPages; page += 1) {
+      if (page > 0 && Date.now() - startedAt >= PRICING_PLANS_TOTAL_TIMEOUT_MS) break;
       const response = await getPricingPlansOrdersPage(page * PRICING_PLANS_PAGE_SIZE, trimmedMemberId);
       if (!response || !response.ok) {
         if (response) await cancelResponseBody(response);

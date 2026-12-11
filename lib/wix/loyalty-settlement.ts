@@ -330,8 +330,11 @@ export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: 
     const pts = pointsForClaim(claim);
     if (pts <= 0) continue;
     const holdId = claim.holdId?.trim();
-    if (holdId) restoreByHold.set(holdId, (restoreByHold.get(holdId) ?? 0) + pts);
-    else unheldRestore += pts;
+    if (holdId) {
+      if (!restoreByHold.has(holdId)) restoreByHold.set(holdId, pts);
+    } else {
+      unheldRestore += pts;
+    }
   }
 
   let currentBalance = account.balanceIls;
