@@ -22,6 +22,11 @@ pricingProvider.provideHandlers({
       throw new Error('Invalid booking startDate');
     }
 
+    const bookingStatus = String((booking as { status?: string } | undefined)?.status ?? '').toUpperCase();
+    if (spec.packageId === 'pkg-promo-45' && bookingStatus !== 'CONFIRMED' && !slot.isPromo45Window) {
+      throw new Error('Daytime Special 45m is only available Sunday–Tuesday 10:00–18:00 Israel time');
+    }
+
     const basePriceIls = slot.isPrimeTime && spec.primeTimePriceIls ? spec.primeTimePriceIls : spec.priceIls;
     const claimFieldId = process.env.WIX_BIRTHDAY_CLAIM_FIELD_ID?.trim();
     const claimSecret = process.env.WIX_BIRTHDAY_CLAIM_SECRET?.trim();
@@ -51,10 +56,6 @@ pricingProvider.provideHandlers({
       claim.flightDate !== slot.flightDate
     ) {
       throw new Error('Invalid or expired promotion claim');
-    }
-
-    if (claim.promoKind === 'prepaid') {
-      return { calculatedPrice: basePriceIls };
     }
 
     // Contact-bound verification: legacy unbound or mismatched contacts receive standard price.

@@ -1,11 +1,16 @@
 import { extendedBookings } from '@wix/bookings';
 import { customTriggers } from '@wix/ecom/service-plugins';
 import { auth } from '@wix/essentials';
-import { israelSlotContext, servicePricingFor, verifyClaimToken } from '../../shared/birthday-claim.ts';
+import {
+  contactMatchesIdentityKeys,
+  israelSlotContext,
+  servicePricingFor,
+  verifyClaimToken,
+  WIX_BOOKINGS_APP_ID,
+  WIX_STORES_APP_ID,
+} from '../../shared/birthday-claim.ts';
 
 const BIRTHDAY_TRIGGER_ID = 'simdream-birthday-15';
-const WIX_BOOKINGS_APP_ID = '13d21c63-b5ec-5912-8397-c3a5ddb27a97';
-const WIX_STORES_APP_ID = '215238eb-22a5-4c36-9e7b-e7c08025e04e';
 
 async function hasValidBirthdayBooking(
   bookingIds: string[],
@@ -25,7 +30,7 @@ async function hasValidBirthdayBooking(
       const booking = entry.booking;
       const serviceId = booking?.bookedEntity?.slot?.serviceId;
       const spec = serviceId ? servicePricingFor(serviceId) : undefined;
-      if (!spec || !spec.birthdayEligible) continue;
+      if (!spec || !spec.birthdayEligible || spec.birthdayPercent !== 15) continue;
 
       const slot = israelSlotContext(booking?.bookedEntity?.slot?.startDate);
       if (!slot) continue;
@@ -42,13 +47,22 @@ async function hasValidBirthdayBooking(
 
       const claim = await verifyClaimToken(claimEntry.value.trim(), claimSecret);
       if (
-        claim &&
-        claim.promoKind === 'birthday' &&
-        (claim.discountPercent === 10 || claim.discountPercent === 15) &&
-        claim.serviceId === serviceId &&
-        claim.packageId === spec.packageId &&
-        claim.flightDate === slot.flightDate
+        !claim ||
+        claim.promoKind !== 'birthday' ||
+        claim.discountPercent !== 15 ||
+        claim.serviceId !== serviceId ||
+        claim.packageId !== spec.packageId ||
+        claim.flightDate !== slot.flightDate
       ) {
+        continue;
+      }
+
+      const contactMatched = await contactMatchesIdentityKeys(
+        booking?.contactDetails,
+        claim.identityKeys,
+        claimSecret
+      );
+      if (contactMatched) {
         return true;
       }
     }
