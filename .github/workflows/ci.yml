@@ -115,7 +115,7 @@ jobs:
                 echo '### Documentation-only change'
                 echo
                 echo '- Every changed path is Markdown, `docs/`, `.claude/`, `.agents/`, or `.github/PULL_REQUEST_TEMPLATE.md`; nothing the application or its build reads.'
-                echo '- Typecheck, Vitest, the GENESIS.md coverage and fingerprint check, the secret scan and the production build still run.'
+                echo '- Typecheck, Vitest, the docs budget check, the secret scan and the production build still run.'
                 echo '- Browser, visual, Lighthouse and Wix preview stages are skipped (no behaviour can have changed).'
               } >> "$GITHUB_STEP_SUMMARY"
             else
@@ -159,7 +159,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run releases:verify
-      # GENESIS.md must keep covering the codebase and retain a reviewed source fingerprint.
+      # Enforce the docs budget check and single-source-of-truth contract.
       - run: npm run docs:verify
       - name: Vitest with coverage ratchet
         run: npx vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=test-results/vitest-junit.xml

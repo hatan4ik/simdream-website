@@ -213,6 +213,20 @@ export function syncAgentConfigs(root: string, checkOnly: boolean): { drifts: st
     );
   }
 
+  const ownedSkillSet = new Set(ownedSkills);
+  const claudeEntries = pathExistsOrSymlink(claudeSkillsRoot).isDir
+    ? readdirSync(claudeSkillsRoot, { withFileTypes: true })
+    : [];
+  for (const entry of claudeEntries) {
+    if (!entry.name.startsWith(OWNED_SKILL_PREFIX) || ownedSkillSet.has(entry.name)) continue;
+    const stalePath = path.join(claudeSkillsRoot, entry.name);
+    if (checkOnly) {
+      drifts.push(`${path.relative(root, stalePath)}: stale SimDream skill directory`);
+    } else {
+      rmSync(stalePath, { recursive: true, force: true });
+    }
+  }
+
   return { drifts, skills: ownedSkills, rules };
 }
 

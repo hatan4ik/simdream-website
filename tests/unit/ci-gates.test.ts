@@ -175,7 +175,7 @@ describe('CI verification gates', () => {
       '}',
       ...[
         'README.md',
-        'docs/PROJECT_STATE.md',
+        'docs/STATE.md',
         '.claude/settings.json',
         '.agents/skills/tdd/SKILL.md',
         '.github/PULL_REQUEST_TEMPLATE.md',
@@ -195,7 +195,7 @@ describe('CI verification gates', () => {
         .map((line) => line.split(':'))
     );
     expect(results['README.md']).toBe('true');
-    expect(results['docs/PROJECT_STATE.md']).toBe('true');
+    expect(results['docs/STATE.md']).toBe('true');
     expect(results['.claude/settings.json']).toBe('true');
     expect(results['.agents/skills/tdd/SKILL.md']).toBe('true');
     expect(results['.github/PULL_REQUEST_TEMPLATE.md']).toBe('true');

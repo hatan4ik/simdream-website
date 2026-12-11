@@ -68,7 +68,7 @@ export function formatSnapshot({ now, checkout, prs, mainRuns, release, publish,
     lines.push(`Staging ${STAGING_URL}:`);
     for (const line of staging) lines.push(`  ${line}`);
   }
-  lines.push('Next: docs/PROJECT_STATE.md ("Next step"), then the "Working rules" and "Open" sections of docs/DECISIONS.md.');
+  lines.push('Next: docs/STATE.md, then docs/adr/README.md.');
   return lines;
 }
 
