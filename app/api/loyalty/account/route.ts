@@ -5,10 +5,7 @@ import { resolveMemberCrewClubSnapshot } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { listMemberWixLoyaltyCoupons } from '@/lib/wix/loyalty-coupon-convert';
 import { extractBearerToken } from '@/lib/wix/loyalty-cron-auth';
-import {
-  computeNextGiftCardEligibleAt,
-  listMemberLoyaltyGiftCards,
-} from '@/lib/wix/loyalty-gift-card-convert';
+import { listMemberLoyaltyGiftCards } from '@/lib/wix/loyalty-gift-card-convert';
 import { getMemberWingmanReferralStatus } from '@/lib/wix/loyalty-referral';
 import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
 
@@ -93,9 +90,7 @@ export async function GET(request: Request) {
         ? listMemberLoyaltyGiftCards(authenticated.email).catch(() => [])
         : Promise.resolve([]),
     ]);
-    const nextGiftCardEligibleAt = includeVouchers
-      ? computeNextGiftCardEligibleAt(snapshot.recentTransactions)
-      : null;
+    const nextGiftCardEligibleAt = null;
 
     return NextResponse.json(
       {

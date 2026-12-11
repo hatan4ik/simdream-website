@@ -17,7 +17,7 @@ flowchart TD
         EdgeProxy --> MemberPages["Member Area (3 Routes)<br/>/login, /wix/members/callback, /dashboard"]
     end
 
-    subgraph ServerAPIs["Next.js Route Handlers (33 Routes)"]
+    subgraph ServerAPIs["Next.js Route Handlers (32 Routes)"]
         PublicPages --> BookingAPI["Booking & Capacity<br/>/api/slots, /api/packages, /api/checkout<br/>/api/wix/bookings/checkout, /api/wix/vouchers/verify"]
         PublicPages --> SubAPI["Subscriptions<br/>/api/subscriptions/checkout"]
         PublicPages --> InquiryAPI["Inquiries & Content<br/>/api/contact, /api/workshops, /api/ground-school/inquiries<br/>/api/refund-requests, /api/reviews, /api/blog, /api/offers/capabilities"]
@@ -39,7 +39,7 @@ flowchart TD
 - **Edge security (`proxy.ts`):** Generates per-request base64 CSP nonces (`script-src 'self' 'nonce-...' 'strict-dynamic'`), excludes `/api/*` from locale rewrites (returning `404` JSON `no-store` for `/<lang>/api/*` alongside `app/api/route.ts` and `app/api/[...slug]/route.ts`), rewrites `/en|ru|fr|ar|es|de/...` prefixes while validating internal `x-simdream-locale-mark`, and stamps `X-Robots-Tag: noindex, nofollow, noarchive` + `X-SimDream-Release` on `*.wix-site-host.com` preview hosts.
 - **Same-origin & rate limits (`lib/security/`):** `same-origin.ts` allows one-way internal `http:`→`https:` TLS-termination upgrades behind Wix's edge proxy (and Wix preview prefixes when `Sec-Fetch-Site: same-origin`). `rate-limit.ts` maintains isolated per-scope per-isolate fixed-window maps (`64` scopes × `2,000` buckets; unconfigured prod collapses to `'unknown-client'`).
 - **Cookie consent (`lib/consent/`, `components/consent/`):** Stored solely in `localStorage` (`simdream_consent`, zero cookies), valid for `CONSENT_RENEWAL_MONTHS` (12m) while matching `CONSENT_VERSION`. Notice mode is default (`CONSENT_CATEGORIES_IN_USE` empty); the fixed `z-[45]` banner publishes `--consent-banner-offset` so sticky booking bars and `scroll-padding-bottom` clear it without CLS.
-- **Worker & client bundle hygiene:** Cloudflare Worker must stay `< 14.00 MiB` (`npm run wix:build`; see [`docs/wix/architecture.md`](docs/wix/architecture.md)). Non-Hebrew large modules (`*Intl`) load via `next/dynamic(..., { ssr: false })`; `@wix/sdk` lazy-loads on member auth; per-locale UI strings ship via `public/data/i18n/<lang>.json` (see [`docs/ops/client-bundle.md`](docs/ops/client-bundle.md)).
+- **Worker & client bundle hygiene:** Cloudflare Worker must stay `< 14.00 MiB` (`npm run wix:build`; see [`docs/wix/architecture.md`](docs/wix/architecture.md)). Non-Hebrew large modules (`*Intl`) load via `next/dynamic(..., { ssr: false })`; `@wix/sdk` lazy-loads on member auth; per-locale UI strings ship via `public/data/i18n/<lang>.json` and `public/data/i18n/ns/<ns>/<lang>.json` (`getServerNamespaceCopy` / `useNamespaceCopy`; see [`docs/ops/client-bundle.md`](docs/ops/client-bundle.md)).
 
 ---
 
@@ -71,7 +71,7 @@ flowchart TD
 ```
 
 - Both **Guided Wizard** (`KantorovichCalendarScheduler`) and **Express Shop** (`AmazonFlightStorefront`, lazy-loaded) consume the same hooks (`components/booking/hooks/`), availability API, upgrade rules (`lib/scheduler/mission-upgrade-promo.ts`), mandatory dual consents (`bookingExtraSlots()`), and Wix checkout client (`lib/booking/client/`).
-- Hook dependency chain on `app/(public)/book/page.tsx`: `url-intent` → `selection` → `pilot` → `schedule` → `step` → `wix-checkout-draft` → `voucher` → `manifest` → `checkout` → `addon-controls`.
+- Hook dependency chain on `app/(public)/book/page.tsx`: `useBookingUrlIntent` → `useBookingSelection` → `usePilotDetails` → `useBookingSchedule` → `useBookingStep` → `useBookingManifest` → `useBookingExtras` → `useBookingPricing` → `useBookingCheckout` → `useAddonControls` (with `usePilotDetails`/`useBookingStep`/`useBookingManifest` consolidated in `use-booking-form-state.ts`, and draft/voucher/loyalty coordination inside `use-booking-pricing.ts`).
 
 ---
 
@@ -147,7 +147,7 @@ sequenceDiagram
 ```mermaid
 flowchart LR
     Lang["Active Locale<br/>he (default, RTL) • ar (RTL)<br/>en • ru • fr • es • de (LTR)"] --> SSR["SSR Active Locale Bundle<br/>lib/i18n/server-locale.ts"]
-    Lang --> Switch["Client Switch<br/>Fetch public/data/i18n/<lang>.json"]
+    Lang --> Switch["Client Switch<br/>Fetch public/data/i18n/<lang>.json & ns/<ns>/<lang>.json"]
     SSR --> Guards["Isolation & Parity Guards<br/>LocalizedRecord<T> • No isRTL text hacks<br/>Zero HE/AR script mixing • <bdi dir=ltr> telemetry"]
     Switch --> Guards
 ```
@@ -162,7 +162,7 @@ First-time, Hebrew, and locale-prefixed (`/en/...`) visitors paint SSR HTML imme
 
 1. **Pages (`app/(public)/`, `app/(auth)/`, `app/dashboard/`, `app/wix/`):** Thin orchestrators (24 pages total).
 2. **Feature UI (`components/<feature>/`):** Leaf components + `hooks/` per concern + `index.ts` barrel.
-3. **API Routes (`app/api/`):** 33 route handlers for slots, checkout, subscriptions, members, Crew Club loyalty, Wix webhooks/SPIs, reviews, blog, and SendGrid inquiries.
+3. **API Routes (`app/api/`):** 32 route handlers for slots, checkout, subscriptions, members, Crew Club loyalty, Wix webhooks/SPIs, reviews, blog, and SendGrid inquiries.
 4. **Domain Logic (`lib/<feature>/`):** Pure rules and thin I/O adapters (`catalog`, `scheduler`, `booking`, `wix`, `loyalty`, `discounts/birthday`, `auth`, `i18n`, `legal`, `refund`, `reviews`, `seo`, `security`, `http`, `sendgrid`).
 
 ### Where to Start Changing Something
@@ -177,9 +177,9 @@ First-time, Hebrew, and locale-prefixed (`/en/...`) visitors paint SSR HTML imme
 | Gifts & Gift Cards (`/gifts`) | `app/(public)/gifts/`, `lib/catalog/gift-card-designs.ts`, `lib/wix/gift-cards.ts`, `voucher-verify-server.ts` | Preserve `301` redirects from `/vouchers` in `next.config.mjs` |
 | Member Flight Deck (`/dashboard`) | `app/dashboard/`, `lib/auth/`, `lib/wix/member-*.ts`, `app/api/my-bookings/` | [`docs/specs/dashboard.md`](docs/specs/dashboard.md); lazy `@wix/sdk` |
 | SimDream Crew Club & Referrals | `lib/loyalty/`, `lib/wix/loyalty*.ts`, `components/crew-club/`, `app/api/loyalty/`, `app/api/wix/loyalty/` | [`docs/specs/loyalty.md`](docs/specs/loyalty.md); fail-closed `WIX_LOYALTY_ENABLED` |
-| Birthday & Validations SPI | `lib/discounts/birthday/`, `lib/wix/birthday-*.ts`, `app/api/wix/ecom-validations/` | [`docs/wix/architecture.md`](docs/wix/architecture.md) §5 |
+| Birthday, Validations & Order Webhooks | `lib/discounts/birthday/`, `lib/wix/birthday-*.ts`, `app/api/wix/ecom-validations/`, `wix-apps/sim-dream-birthday-pricing/` | [`docs/wix/architecture.md`](docs/wix/architecture.md) §5 (excluded from root `tsconfig.json`) |
 | Themes, brand & global CSS | `app/globals.css`, `lib/theme/`, `components/brand/BrandLogo.tsx`, `components/ui/Button.tsx` | `daylight-slate-overrides.test.ts` & 0 axe violations |
-| 7-language copy & SEO | `lib/i18n/`, `lib/seo/`, `.agents/skills/simdream-copy-i18n/` | Run `npm run i18n:generate`; never hand-edit `public/data/i18n/*.json` |
+| 7-language copy & SEO | `lib/i18n/`, `lib/seo/`, `.agents/skills/simdream-copy-i18n/` | Run `npm run i18n:generate`; never hand-edit `public/data/i18n/**/*.json` |
 | Legal clauses & unlisted `/refund` | `lib/legal/`, `lib/refund/`, `app/(public)/refund/` | Keep non-Hebrew `*Intl` client-only; bump `lib/legal/versions.ts` |
 | Google reviews & header bar | `components/layout/LiveMetarBar.tsx`, `components/layout/navbar/`, `lib/reviews/` | [`docs/ops/google-reviews.md`](docs/ops/google-reviews.md) |
 | Multilingual blog | `lib/wix/blog.ts`, `lib/data/blog-*.ts`, `app/(public)/blog/`, `app/(public)/post/` | [`docs/ops/blog-language.md`](docs/ops/blog-language.md) |

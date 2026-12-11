@@ -45,7 +45,7 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 - **7 locales (`he`, `en`, `ru`, `fr`, `ar`, `es`, `de`):** Hebrew (`he`, default) and Arabic (`ar`) are RTL; all others LTR. Use Western Latin digits (`ar-u-nu-latn`) where telemetry/metrics appear.
 - **Zero `isRTL ? he : en` text hacks:** Resolve all text from typed 7-locale dictionaries (`LocalizedRecord<T>`). Reserve `isRTL` strictly for layout/alignment. Never mix Hebrew (`\u0590-\u05FF`) and Arabic (`\u0600-\u06FF`) scripts.
 - **Telemetry isolation:** Wrap METAR strings, radio frequencies, ICAO codes, dates/times, prices, and booking references in `<bdi dir="ltr">` (`BidiText`).
-- **Generated i18n bundles:** **Never hand-edit `public/data/i18n/*.json`**. Edit `lib/i18n/translations.ts` / `lib/i18n/de.ts` and run `npm run i18n:generate`.
+- **Generated i18n bundles:** **Never hand-edit `public/data/i18n/**/*.json`**. Edit `lib/i18n/translations.ts`, `lib/i18n/de.ts`, or namespace sources (`lib/i18n/namespace-registry.ts`) and run `npm run i18n:generate`.
 
 ### Routing, Booking & Legal Contracts
 - **Adaptive `/book` flows:** PRO (`training`) and Fear of Flying (`fear_of_flying`) run a noise-free 2-step flow (`addons = []`). Recreational runs 3 steps (or 2-step 90m/₪850 World Trio fast-track from `/experiences`), capped at `MAX_MISSION_ADDONS = 2` (Extra Seat excluded) with promotional tier bump-ups and Option A grid switching. Never hide 0-slot packages from the DOM; render open slots only with actionable recovery (`Check Next Day`, duration switches); enforce the 1-year booking horizon.
@@ -74,6 +74,7 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 | Security policy & disclosure | [`SECURITY.md`](SECURITY.md) |
 | Scheduler, Dashboard, Calendar i18n, Crew Club specs | [`docs/specs/scheduler.md`](docs/specs/scheduler.md), [`docs/specs/dashboard.md`](docs/specs/dashboard.md), [`docs/specs/calendar-i18n.md`](docs/specs/calendar-i18n.md), [`docs/specs/loyalty.md`](docs/specs/loyalty.md), [`docs/specs/slot-utilization-study.md`](docs/specs/slot-utilization-study.md) |
 | Wix Headless integration, pricing SPI & cutover | [`docs/wix/architecture.md`](docs/wix/architecture.md), [`docs/wix/cutover-runbook.md`](docs/wix/cutover-runbook.md) |
+| Wix CLI Custom App (pricing, validations, order webhooks) | [`wix-apps/sim-dream-birthday-pricing/`](wix-apps/sim-dream-birthday-pricing/) |
 | CI/CD, reviews, blog languages, booking QA, bundle ops | [`docs/ops/ci-cd.md`](docs/ops/ci-cd.md), [`docs/ops/google-reviews.md`](docs/ops/google-reviews.md), [`docs/ops/blog-language.md`](docs/ops/blog-language.md), [`docs/ops/booking-qa.md`](docs/ops/booking-qa.md), [`docs/ops/client-bundle.md`](docs/ops/client-bundle.md) |
 | 7-language copy & marketing art direction skills | [`.agents/skills/simdream-copy-i18n/SKILL.md`](.agents/skills/simdream-copy-i18n/SKILL.md), [`.agents/skills/simdream-marketing-art-direction/SKILL.md`](.agents/skills/simdream-marketing-art-direction/SKILL.md) |
 
@@ -84,8 +85,8 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 Run before reporting any code change complete (never claim done on a red check):
 
 ```bash
-npm run lint          # ESLint + TypeScript typecheck
-npm run docs:verify   # Docs link & size-budget integrity
+npm run lint          # Strict TypeScript typecheck + type-hygiene check
+npm run docs:verify   # Single-Source-of-Truth docs & byte-budget check
 npm run test:quick    # Fast Vitest unit & integration suite (every change)
 npm run build         # Production Next.js compile (0 errors)
 ```

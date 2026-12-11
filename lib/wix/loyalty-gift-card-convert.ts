@@ -6,7 +6,7 @@ import {
   FRIEND_GIFTCARD_CONVERSION_ILS,
   FRIEND_GIFTCARD_CONVERSION_POINTS,
 } from '@/lib/loyalty/loyalty-rules';
-import { adjustWixLoyaltyPoints, formatTaggedLoyaltyDescription, getWixLoyaltyAccountByContactId, WixLoyaltyUpstreamError, type WixLoyaltyTransaction } from './loyalty';
+import { adjustWixLoyaltyPoints, formatTaggedLoyaltyDescription, getWixLoyaltyAccountByContactId, WixLoyaltyUpstreamError } from './loyalty';
 import { WixLoyaltyInsufficientBalanceError } from './loyalty-coupon-convert';
 import { sha256Hex12 } from './loyalty-referral-wix';
 import { fetchManagedWixApi } from './managed-app-auth';
@@ -15,11 +15,6 @@ const WIX_GIFT_CARDS_BASE_URL = 'https://www.wixapis.com/gift-cards/v1/gift-card
 const MAX_PERSONALIZED_MESSAGE_LENGTH = 500;
 const DEFAULT_GIFT_CARD_MESSAGE = 'SimDream Boeing 737 MAX Flight Gift Card';
 
-export class WixGiftCardCooldownError extends Error {
-  readonly code = 'cooldown' as const;
-  readonly status = 409;
-  constructor(readonly nextEligibleAt: string, message = 'A friend gift card conversion is already within the 30-day cooldown window.') { super(message); this.name = 'WixGiftCardCooldownError'; }
-}
 export class WixGiftCardDuplicateError extends Error {
   readonly code = 'duplicate-request' as const;
   readonly status = 409;
@@ -85,11 +80,6 @@ function callManagedGiftCardsApi(
   readOnly: boolean
 ): Promise<Response> {
   return fetchManagedWixApi(url, { method, body, readOnly, onError: onGiftCardConversionError });
-}
-
-/** Returns ISO timestamp when member is next eligible for a ₪200 Friend Gift Card, or `null` (unlimited conversions). */
-export function computeNextGiftCardEligibleAt(_transactions?: readonly WixLoyaltyTransaction[], _nowMs?: number): string | null {
-  return null;
 }
 
 /** Atomically converts 2,200 Flight Points into a never-expiring ₪200 Wix Friend Gift Card (unlimited conversions). */

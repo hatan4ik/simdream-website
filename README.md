@@ -23,7 +23,7 @@ Production storefront, adaptive flight booking engine, gifts & gift-card hub, Fl
 | :--- | :--- |
 | Framework | Next.js 16 (App Router), React 19, TypeScript strict |
 | Styling | Tailwind CSS v4 (`app/globals.css` semantic tokens) |
-| Backend & Auth | Wix Headless (`@wix/sdk`, `@wix/members`, `@wix/pricing-plans`, `@wix/redirects`, REST via `fetchWithAuth`) |
+| Backend & Auth | Wix Headless (`@wix/sdk`, `@wix/members`, `@wix/pricing-plans`, `@wix/redirects`, REST via `fetchWithAuth`) + tracked Wix CLI Custom App (`wix-apps/sim-dream-birthday-pricing/` `v5.0.0`) |
 | Email & Reviews | SendGrid v3, Google Business Profile API v4 / Places API / Cloud Translation v2 |
 | Hosting & Runtime | Node 26 / npm 12, OpenNext Cloudflare Worker (`<= 14 MiB` budget) on Wix Managed Hosting |
 | Quality | Vitest, Playwright (Chromium/Firefox/WebKit/mobile), axe-core, Autocannon, Lighthouse, Gitleaks, CodeQL |
@@ -55,15 +55,15 @@ npm run start:local
 | Command | Purpose |
 | :--- | :--- |
 | `npm run status` | Fast read-only snapshot of git state, PRs, CI, releases, and staging health |
-| `npm run lint` | ESLint + strict TypeScript typecheck |
-| `npm run docs:verify` | Documentation link & size-budget verification |
+| `npm run lint` | Strict TypeScript typecheck + type-hygiene check |
+| `npm run docs:verify` | Single-Source-of-Truth docs & byte-budget verification |
 | `npm run test:quick` | Fast Vitest unit & integration suite (run on every change) |
 | `npm run test:all` | Full Vitest + Playwright + axe quality suite |
 | `npm run build` | Production Next.js build |
 | `npm run wix:build` | Build Cloudflare Worker artifact & enforce `14 MiB` budget + cookie guards |
 | `npm run wix:smoke` | Read-only Wix catalog & availability reconciliation |
 | `npm run wix:readiness` | Read-only Wix Headless & Crew Club readiness audit |
-| `npm run i18n:generate` | Regenerate `public/data/i18n/*.json` after editing translation TS files |
+| `npm run i18n:generate` | Regenerate `public/data/i18n/**/*.json` (core + namespace bundles) after editing translation TS files |
 | `npm run test:staging:content:docker` | Read-only Playwright verification of Wix Staging in Docker |
 
 ## Documentation
@@ -78,5 +78,5 @@ npm run start:local
 | [`docs/STATE.md`](docs/STATE.md) | Current release, active initiatives & owner blockers |
 | [`docs/adr/README.md`](docs/adr/README.md) | Architecture Decision Records, working rules & open items |
 | [`docs/specs/`](docs/specs/) | Scheduler, Dashboard, Calendar i18n, Crew Club Loyalty & slot study specs |
-| [`docs/wix/`](docs/wix/) | Wix Headless architecture, pricing/validations SPI & cutover runbook |
+| [`docs/wix/`](docs/wix/) | Wix Headless architecture, pricing/validations SPI, CLI Custom App (`wix-apps/sim-dream-birthday-pricing/`) & cutover runbook |
 | [`docs/ops/`](docs/ops/) | CI/CD delivery, Google reviews, blog languages, booking QA & client bundle ops |

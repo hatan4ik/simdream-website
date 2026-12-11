@@ -199,10 +199,6 @@ export class WizardView {
     return this.page.getByTestId('booking-next-day');
   }
 
-  experienceLevel(): Locator {
-    return this.page.getByRole('combobox');
-  }
-
   submit(): Locator {
     return this.page.getByTestId('booking-checkout-submit');
   }
@@ -271,10 +267,6 @@ export class StorefrontView {
 
   nextDay(): Locator {
     return this.page.getByTestId('booking-next-day');
-  }
-
-  experience(label: 'First-Timer' | 'Sim Enthusiast' | 'Student Pilot' | 'Licensed Pilot'): Locator {
-    return this.page.getByRole('radio', { name: label });
   }
 
   submit(): Locator {

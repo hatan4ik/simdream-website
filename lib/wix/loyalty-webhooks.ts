@@ -2,6 +2,7 @@ import 'server-only';
 
 import { jwtVerify, type JWTPayload } from 'jose';
 import { extractLineItemClaimToken } from './birthday-coupon-validation';
+import { copyToArrayBuffer, decodeBase64Url } from './birthday-pricing-claim';
 import { importCachedWixSpkiKey } from './birthday-pricing-provider-auth';
 import { packageIdForWixService } from './catalog';
 import type { WixLoyaltyWebhookConfig } from './loyalty-config';
@@ -200,23 +201,6 @@ function normalizeWixOrderPayload(
   };
 }
 
-function decodeBase64UrlBytes(value: string): Uint8Array | null {
-  if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
-  try {
-    const padded = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (value.length % 4)) % 4);
-    const binary = atob(padded);
-    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
-  } catch {
-    return null;
-  }
-}
-
-function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const buf = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(buf).set(bytes);
-  return buf;
-}
-
 /** Verifies a Wix Webhooks V2 RS256 compact JWT and normalizes the order payload. */
 export async function verifyWixLoyaltyWebhookEvent(
   compactJwt: string,
@@ -269,19 +253,19 @@ async function verifySignedCliOrderWebhookEvent(
   const nowSec = Math.floor(now.getTime() / 1_000);
   if (Math.abs(nowSec - timestampSec) > CLI_WEBHOOK_REPLAY_WINDOW_SECONDS) return null;
 
-  const sigBytes = decodeBase64UrlBytes(signatureHeader);
+  const sigBytes = decodeBase64Url(signatureHeader);
   if (!sigBytes) return null;
 
   try {
     const key = await crypto.subtle.importKey(
       'raw',
-      toArrayBuffer(secretBytes),
+      copyToArrayBuffer(secretBytes),
       { name: 'HMAC', hash: 'SHA-256' },
       false,
       ['verify']
     );
     const signedPayload = new TextEncoder().encode(`${timestampHeader}.${rawBody}`);
-    const valid = await crypto.subtle.verify('HMAC', key, toArrayBuffer(sigBytes), toArrayBuffer(signedPayload));
+    const valid = await crypto.subtle.verify('HMAC', key, copyToArrayBuffer(sigBytes), copyToArrayBuffer(signedPayload));
     if (!valid) return null;
 
     const outer = parseRecord(rawBody);

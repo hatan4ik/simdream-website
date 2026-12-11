@@ -36,10 +36,8 @@ import {
   WixLoyaltyUpstreamError,
 } from '@/lib/wix/loyalty';
 import {
-  getWixLoyaltyProgramId,
   isWixLoyaltyFlagEnabled,
   WIX_LOYALTY_ENABLED_ENV,
-  WIX_LOYALTY_PROGRAM_ID_ENV,
 } from '@/lib/wix/loyalty-config';
 import {
   convertWixLoyaltyCreditsToCoupon,
@@ -178,17 +176,6 @@ describe('lib/wix/loyalty-config', () => {
 
     vi.stubEnv(WIX_LOYALTY_ENABLED_ENV, '  TRUE  ');
     expect(isWixLoyaltyFlagEnabled()).toBe(true);
-  });
-
-  it('returns trimmed program id or null when unset/blank', () => {
-    vi.stubEnv(WIX_LOYALTY_PROGRAM_ID_ENV, '');
-    expect(getWixLoyaltyProgramId()).toBeNull();
-
-    vi.stubEnv(WIX_LOYALTY_PROGRAM_ID_ENV, '   ');
-    expect(getWixLoyaltyProgramId()).toBeNull();
-
-    vi.stubEnv(WIX_LOYALTY_PROGRAM_ID_ENV, '  prog-crew-123  ');
-    expect(getWixLoyaltyProgramId()).toBe('prog-crew-123');
   });
 });
 

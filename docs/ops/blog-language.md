@@ -74,7 +74,7 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 | :--- | :--- |
 | Query shapes, per-language resolution, `$eq` only, logged fallbacks | `tests/unit/wix-blog.test.ts` |
 | Language-sync decisions, simulated render by render | `tests/unit/blog-language-sync.test.ts` |
-| The loop, in three browsers | `tests/e2e/blog-language-sync.spec.ts` |
+| The loop, in three browsers | `tests/e2e/language-theme.spec.ts` (`blog article language sync`) |
 | Path locale extraction, hero localization | `tests/unit/blog-language-routing.test.ts` |
 | hreflang, `x-default`, noindex fallback, 301s | `tests/unit/blog-seo.test.ts` |
 | A translated article: English title, `en-US` JSON-LD, self canonical, hreflang for 7 languages plus `x-default`; an untranslated one is noindex with the Hebrew canonical | `tests/unit/blog-translated-article.test.ts` |
