@@ -26,7 +26,7 @@ Production storefront, adaptive flight booking engine, gifts & gift-card hub, Fl
 | Backend & Auth | Wix Headless (`@wix/sdk`, `@wix/members`, `@wix/pricing-plans`, `@wix/redirects`, REST via `fetchWithAuth`) + tracked Wix CLI Custom App (`wix-apps/sim-dream-birthday-pricing/` `v5.0.0`) |
 | Email & Reviews | SendGrid v3, Google Business Profile API v4 / Places API / Cloud Translation v2 |
 | Hosting & Runtime | Node 26 / npm 12, OpenNext Cloudflare Worker (`<= 14 MiB` budget) on Wix Managed Hosting |
-| Quality | Vitest, Playwright (Chromium/Firefox/WebKit/mobile), axe-core, Autocannon, Lighthouse, Gitleaks, CodeQL |
+| Quality | Vitest, Playwright (Chromium/Firefox/WebKit/mobile), axe-core, Node 26 load smoke, Lighthouse, Gitleaks, CodeQL |
 
 ## Quick Start
 

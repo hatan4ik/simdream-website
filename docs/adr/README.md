@@ -34,4 +34,3 @@ One file per decision (`NNNN-<topic>.md`) prevents cross-PR merge conflicts. Add
   - 390px phone cookie notice still overlaps the second row of hero CTAs in `ru`/`fr`/`es`/`de`, and is the LCP element on English first visits (changing wording bumps `CONSENT_VERSION`).
   - Confirm live Safari WebKit hydration on `/ar/*` after PR #471 (`ar-u-nu-latn`), and verify `syncToWixPages()` hidden-frame CSP behavior on real staging member sign-in.
   - Member tokens currently live in `sessionStorage` (`SECURITY.md`); migrating to an `HttpOnly` cookie refresh flow requires an owner decision on session UX and checkout handoff.
-  - Express Shop displays "0 slots open" briefly while initial `/api/slots` is loading (`StorefrontDepartureSection.tsx`).
