@@ -10,6 +10,7 @@ import {
   planWixBackendProvisioning,
 } from '@/scripts/wix-backend-blueprint';
 import {
+  WIX_GIFT_CARD_VARIANT_IDS,
   reconcileGiftCardProduct,
   type WixGiftCardProduct,
   type WixPlan,
@@ -100,7 +101,7 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
     expect(WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants).toHaveLength(18);
     expect(WIX_BACKEND_BLUEPRINT.giftCardProduct.allPresetVariants).toContainEqual({
       amountIls: 850,
-      wixVariantId: '',
+      wixVariantId: WIX_GIFT_CARD_VARIANT_IDS[850],
       designId: null,
       wixMediaId: null,
     });
