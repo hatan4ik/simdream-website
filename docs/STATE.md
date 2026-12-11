@@ -3,7 +3,7 @@
 Live operational snapshot for **SimDream LTD** (`simdream.co.il`). Start every session with `npm run status`, then read this file and [`docs/adr/README.md`](adr/README.md). Update this file only when live release state, active initiatives, or owner blockers change.
 
 - **Staging URL (sole test target):** `https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com`
-- **Live release on Wix Staging:** `v1.64.0` (`v1.65.0` tagged on `main` awaiting `wix-production` approval; Next.js 16, React 19, TypeScript strict, Node 26 / npm 12, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker `< 9 MiB` UTF-8 / `14.00 MiB` budget)
+- **Live release on Wix Staging:** `v1.64.0` (`v1.65.4+` on `main` incl. full audit hardening PRs `#576`–`#581`, awaiting `wix-production` approval; Next.js 16, React 19, TypeScript strict, Node 26 / npm 12, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker `< 9 MiB` UTF-8 / `14.00 MiB` budget)
 - **CI heavy runners:** `CI_HEAVY_RUNNER` currently unset → hosted `ubuntu-24.04-arm` (`scripts/ci-runner/runner.sh` available for opt-in self-hosted runs)
 
 ## Active Initiative: 5-Phase Repo Slimming & Single Source of Truth
@@ -24,6 +24,6 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 ## Next Milestone
 
-All 5 repo-slimming phases, Staging backend/header alignment (`RATE_LIMIT_CLIENT_IP_HEADER=cf-connecting-ip`, pinned `₪850` preset in `v1.64.0`), and `SimDream Birthday Pricing v5.0.0` are live on SimDream-Staging. Approving `v1.65.0` activates HMAC-verified CLI order webhooks; remaining blockers are GBP API approval (Google Support ticket), Crew Club Phase 4 backfill sign-off, and production PayPlus cutover.
+All 5 repo-slimming phases, Staging backend/header alignment (`RATE_LIMIT_CLIENT_IP_HEADER=cf-connecting-ip`, pinned `₪850` preset), and full `/ponytail-audit` hardening (`#1`–`#20` across PRs `#576`–`#581`: hold-replay guard, fail-loud CLI webhook retries, `pkg-promo-45` CLI window, coupon-stacking hardening, Wingman dedup/settlement guards, gift-card timeout/rollback safety, `/book` slot races, 7-locale error copy, `autocannon`/boilerplate removal, and CLI parity tests) are merged on `main`. Next steps: approve the latest staging release (`wix-production`), publish updated `wix-apps/sim-dream-birthday-pricing/` (`v5.0.0+` hardening) to SimDream-Staging when ready; remaining blockers are GBP API approval (Google Support ticket), Crew Club Phase 4 backfill sign-off, and production PayPlus cutover.
 
 *Last updated: 2026-12-11*

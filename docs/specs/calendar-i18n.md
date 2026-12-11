@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current post-Phase-2 suite baseline on `main`: **141** Vitest test files and **32** Playwright `*.spec.ts` files (`tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current post-Phase-2 suite baseline on `main`: **142** Vitest test files (incl. `wix-cli-app-parity.test.ts`) and **32** Playwright `*.spec.ts` files (`tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
