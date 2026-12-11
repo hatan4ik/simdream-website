@@ -1,15 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import {
-  Clock,
-  Users,
-  Award,
-  CheckCircle2,
-  Gift,
-  ArrowRight,
-  Loader2,
-} from 'lucide-react';
+import { Clock, Users, Award, CheckCircle2, Gift, ArrowRight, Loader2 } from 'lucide-react';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -18,6 +10,8 @@ import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { WorldRoutesSection } from '@/components/experiences/WorldRoutesSection';
+import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import { packageHasWorldTrio } from '@/components/experiences/world-trio-modal-copy';
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 import {
   CONSUMER_SUBSCRIPTION_PASSES,
@@ -176,6 +170,7 @@ export default function ExperiencesPage() {
                       </li>
                     ))}
                   </ul>
+                  {packageHasWorldTrio(pkg) && <WorldTrioTrigger />}
                 </div>
               </div>
 

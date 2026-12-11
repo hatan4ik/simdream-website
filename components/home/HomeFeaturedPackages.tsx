@@ -1,11 +1,14 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronRight, Check } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { buttonClassName } from '@/components/ui/Button';
+import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
+import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import { packageHasWorldTrio } from '@/components/experiences/world-trio-modal-copy';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -13,6 +16,7 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 export function HomeFeaturedPackages() {
   const { t, isRTL, localizedPackages } = useLanguage();
   const localHref = useLocalizedInternalHref();
+  const [trioDialogOpen, setTrioDialogOpen] = useState(false);
   const featuredPackages = localizedPackages
     .filter((pkg) => pkg.category === 'recreational')
     .slice(0, 4);
@@ -104,6 +108,9 @@ export function HomeFeaturedPackages() {
                       </li>
                     ))}
                   </ul>
+                  {packageHasWorldTrio(pkg) && (
+                    <WorldTrioTrigger onOpen={() => setTrioDialogOpen(true)} />
+                  )}
                 </div>
 
                 <div className="pt-6 p-2">
@@ -122,6 +129,7 @@ export function HomeFeaturedPackages() {
           })}
         </div>
       </div>
+      <WorldTrioDialog open={trioDialogOpen} onClose={() => setTrioDialogOpen(false)} />
     </section>
   );
 }

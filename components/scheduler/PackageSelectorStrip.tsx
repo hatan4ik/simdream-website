@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { Award, ChevronDown, ChevronRight, Clock, Users } from 'lucide-react';
+import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import { packageHasWorldTrio } from '@/components/experiences/world-trio-modal-copy';
 import type { SimulatorPackage } from '@/types';
 import type { Language } from '@/lib/i18n/translations';
 import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
@@ -182,10 +184,11 @@ export function PackageSelectorStrip({
       {/* Selected mission summary & truthful guest count */}
       <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className={`text-xs font-mono px-2 py-0.5 rounded border ${formulaBadge.cls}`}>
               {formulaBadge.text}
             </span>
+            {packageHasWorldTrio(selectedPackage) && <WorldTrioTrigger openGuideInNewTab />}
           </div>
           <p className="text-slate-300 text-xs leading-relaxed max-w-2xl">{selectedPackage.shortDesc}</p>
         </div>

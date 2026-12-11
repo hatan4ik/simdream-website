@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Layers, Users } from 'lucide-react';
+import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import { packageHasWorldTrio } from '@/components/experiences/world-trio-modal-copy';
 import type { SchedulerViewModel } from '@/components/scheduler/hooks';
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import type { StorefrontCalendarCopy } from '@/components/scheduler/storefront-copy';
@@ -89,6 +91,9 @@ export function StorefrontPackagesSection({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {visiblePackages.some(({ pkg }) => packageHasWorldTrio(pkg)) && (
+            <WorldTrioTrigger openGuideInNewTab />
+          )}
           <span className="text-xs font-mono tabular-nums text-slate-400">
             {calendarCopy.edition}:{' '}
             <strong className="text-sky-400">
