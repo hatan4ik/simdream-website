@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.64.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.64.0) — 2026-12-11
+
+#### Features
+
+- **experiences:** add lazy World Trio explainer modal across packages and booking (#566) (b8b2247)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.64.0).
+
 ### [v1.63.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.63.2) — 2026-12-11
 
 #### Bug Fixes
