@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.63.0](https://github.com/hatan4ik/simdream-website/compare/v1.62.1...v1.63.0) (2026-12-11)
+
+
+### Features
+
+* **gifts:** rename /vouchers to /gifts with 301 redirects and 7-locale copy cleanup ([#555](https://github.com/hatan4ik/simdream-website/issues/555)) ([48b0f98](https://github.com/hatan4ik/simdream-website/commit/48b0f98184a902a498fd38aa1fa50fa14928e2ea))
+
+
+### Bug Fixes
+
+* **book:** resolve all 14 Express Shop ponytail audit findings across UI, contrast, RTL/bidi, a11y, and 7-locale copy ([#553](https://github.com/hatan4ik/simdream-website/issues/553)) ([d19d6a4](https://github.com/hatan4ik/simdream-website/commit/d19d6a468d0cd548522ca75f6e662d75b81d0fe3))
+
 ## [1.62.1](https://github.com/hatan4ik/simdream-website/compare/v1.62.0...v1.62.1) (2026-12-10)
 
 
