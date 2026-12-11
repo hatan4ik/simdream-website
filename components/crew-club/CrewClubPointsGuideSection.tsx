@@ -5,9 +5,10 @@ import { ExternalLink, Gift, Layers, Plane, Share2, UserPlus, Zap } from 'lucide
 import { SOCIAL_CHANNELS } from '@/components/layout/social-channels';
 import { Badge } from '@/components/ui/Badge';
 import { useLanguage } from '@/lib/i18n/language-context';
-import {
-  getPointsGuideCopy,
-  type PointsGuideTriggerId,
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type {
+  PointsGuideCopy,
+  PointsGuideTriggerId,
 } from '@/lib/loyalty/points-guide-copy';
 import { BidiText } from './BidiText';
 
@@ -27,9 +28,9 @@ const TRIGGER_ICONS: Record<PointsGuideTriggerId, IconComponent> = {
  * Keeps interactive official social follow links in the `socials` card and eliminates
  * the duplicate table, highlight chips, and mid-page CTA block.
  */
-export function CrewClubPointsGuideSection() {
+export function CrewClubPointsGuideSection({ guideCopy }: { guideCopy?: PointsGuideCopy } = {}) {
   const { language } = useLanguage();
-  const copy = getPointsGuideCopy(language);
+  const copy = useNamespaceCopyForLanguage('points-guide', language, undefined, guideCopy);
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-crew-triggers-grid>

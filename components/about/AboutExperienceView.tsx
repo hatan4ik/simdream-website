@@ -26,6 +26,8 @@ import { Card } from '@/components/ui/Card';
 import { CockpitMediaFrame } from '@/components/ui/CockpitMediaFrame';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import {
   ABOUT_REEL_TEASERS,
@@ -34,12 +36,17 @@ import {
   pickLocalizedMediaText,
 } from '@/lib/media/cockpit-media';
 
-import { ABOUT_COPY } from './about-copy';
+import type { AboutCopy } from './about-copy';
 
-export function AboutExperienceView() {
+export interface AboutExperienceViewProps {
+  initialLanguage?: Language;
+  initialCopy?: AboutCopy;
+}
+
+export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExperienceViewProps = {}) {
   const { t, language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = ABOUT_COPY[language] || ABOUT_COPY.en;
+  const copy = useNamespaceCopy('about', initialLanguage, initialCopy);
   const mediaControls = MEDIA_CONTROL_COPY[language] || MEDIA_CONTROL_COPY.en;
 
   const profileIcons = [Users, Compass, HeartHandshake, Briefcase];

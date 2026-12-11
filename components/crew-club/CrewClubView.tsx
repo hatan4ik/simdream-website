@@ -11,9 +11,12 @@ import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { CREW_CLUB_COPY_HE } from '@/lib/loyalty/copy/he';
 import type { CrewClubCopy } from '@/lib/loyalty/copy/types';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { loadCrewClubCopy } from '@/lib/loyalty/load-crew-club-copy';
+import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import { siteUrl } from '@/lib/seo/site-routes';
 import { BidiText } from './BidiText';
 import { CrewClubEarnBurnSection, CrewClubWingmanSection } from './CrewClubEarnBurnSection';
@@ -24,9 +27,16 @@ import { WingmanFriendClaimCard } from './WingmanFriendClaimCard';
 export interface CrewClubViewProps {
   initialLanguage?: Language;
   initialCopy?: CrewClubCopy;
+  initialPointsGuideCopy?: PointsGuideCopy;
+  initialDashboardVouchersCopy?: DashboardVouchersCopy;
 }
 
-export function CrewClubView({ initialLanguage, initialCopy }: CrewClubViewProps = {}) {
+export function CrewClubView({
+  initialLanguage,
+  initialCopy,
+  initialPointsGuideCopy,
+  initialDashboardVouchersCopy,
+}: CrewClubViewProps = {}) {
   const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = useLocalizedCopy(
@@ -35,6 +45,8 @@ export function CrewClubView({ initialLanguage, initialCopy }: CrewClubViewProps
     initialCopy ?? CREW_CLUB_COPY_HE,
     loadCrewClubCopy
   );
+  const pointsGuideCopy = useNamespaceCopy('points-guide', initialLanguage, initialPointsGuideCopy);
+  const vouchersCopy = useNamespaceCopy('dashboard-vouchers', initialLanguage, initialDashboardVouchersCopy);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   const toggleFaq = (index: number) => {
@@ -45,17 +57,17 @@ export function CrewClubView({ initialLanguage, initialCopy }: CrewClubViewProps
 
   return (
     <div className="flex-1 w-full min-w-0 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
-      <CrewClubHero copy={copy} />
+      <CrewClubHero copy={copy} guideCopy={pointsGuideCopy} />
 
       <Suspense fallback={null}>
-        <WingmanFriendClaimCard />
+        <WingmanFriendClaimCard vouchersCopy={vouchersCopy} />
       </Suspense>
 
       {/* #earn + #redeem */}
-      <CrewClubEarnBurnSection copy={copy} />
+      <CrewClubEarnBurnSection copy={copy} guideCopy={pointsGuideCopy} />
 
       {/* #ranks (unified 2×2 Rank & Rewards cards) */}
-      <CrewClubRanksSection copy={copy} />
+      <CrewClubRanksSection copy={copy} guideCopy={pointsGuideCopy} />
 
       {/* #wingman (2-card referral split) */}
       <CrewClubWingmanSection copy={copy} />

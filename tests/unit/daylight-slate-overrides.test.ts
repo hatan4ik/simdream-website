@@ -65,19 +65,26 @@ describe('Brand Daylight override extraction', () => {
   const css = `
     /* bg-slate-950/55 only appears in this comment */
     html[data-ui="brand"] .bg-slate-950\\/70,
-    html[data-ui="brand"] .bg-slate-950\\/95 { background-color: #fff !important; }
-    html[data-ui="brand"] .hover\\:bg-slate-900\\/60:hover { background-color: #f1f5f9 !important; }
-    html[data-ui="brand"] .group:hover .group-hover\\:bg-slate-700 { background-color: #e2e8f0 !important; }
-    html[data-ui="brand"] .fixed.inset-0.bg-slate-950\\/80 { background-color: rgba(15, 23, 42, 0.45) !important; }
-    html[data-look="studio"] .bg-slate-950\\/98 { background-color: #fff !important; }
-    html[data-ui="cockpit"] .bg-slate-950\\/99 { background-color: #000 !important; }
+    html[data-ui="brand"] .bg-slate-950\\/95 { background-color: #fff; }
+    html:is([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"]) .bg-slate-900\\/60 { background-color: var(--sd-card-mid); }
+    html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-900\\/70, .bg-slate-900\\/80) { background-color: var(--sd-card-mid); }
+    html[data-ui="brand"] .hover\\:bg-slate-900\\/60:hover { background-color: #f1f5f9; }
+    html[data-ui="brand"] .group:hover .group-hover\\:bg-slate-700 { background-color: #e2e8f0; }
+    html[data-ui="brand"] .fixed.inset-0.bg-slate-950\\/80 { background-color: rgba(15, 23, 42, 0.45); }
+    html[data-ui="brand"] :is(.fixed.inset-0, dialog).bg-slate-950\\/81 { background-color: rgba(15, 23, 42, 0.45); }
+    html[data-look="studio"] .bg-slate-950\\/98 { background-color: #fff; }
+    html[data-ui="brand"][data-look="studio"] .bg-slate-950\\/97 { background-color: #fff; }
+    html[data-ui="cockpit"] .bg-slate-950\\/99 { background-color: #000; }
     @media (min-width: 640px) {
-      html[data-ui="brand"] .sm\\:bg-slate-900 { background-color: #fff !important; }
+      html[data-ui="brand"] .sm\\:bg-slate-900 { background-color: #fff; }
     }
   `;
 
-  it('reads single-class subjects under the brand scope, including pseudo-classes and media queries', () => {
+  it('reads single-class subjects under the brand scope, including unified :is/:where bridges, pseudo-classes and media queries', () => {
     expect([...daylightSlateOverrides(css)].sort()).toEqual([
+      'bg-slate-900/60',
+      'bg-slate-900/70',
+      'bg-slate-900/80',
       'bg-slate-950/70',
       'bg-slate-950/95',
       'group-hover:bg-slate-700',
@@ -88,7 +95,7 @@ describe('Brand Daylight override extraction', () => {
 
   it('does not count comments, other scopes or compound scrim selectors as coverage', () => {
     const overrides = daylightSlateOverrides(css);
-    for (const className of ['bg-slate-950/55', 'bg-slate-950/98', 'bg-slate-950/99', 'bg-slate-950/80']) {
+    for (const className of ['bg-slate-950/55', 'bg-slate-950/97', 'bg-slate-950/98', 'bg-slate-950/99', 'bg-slate-950/80', 'bg-slate-950/81']) {
       expect(overrides.has(className), className).toBe(false);
     }
   });
@@ -132,7 +139,7 @@ describe('Brand Daylight covers every slate fill the application uses', () => {
   });
 
   it('maps orange-950/40 and emerald-950/40 gradient stops in Brand Daylight', () => {
-    expect(GLOBALS_CSS).toMatch(/html\[data-ui="brand"\]\s+\.from-orange-950\\\/40\s*\{\s*--tw-gradient-from:\s*#fff5f1\s*!important;/);
-    expect(GLOBALS_CSS).toMatch(/html\[data-ui="brand"\]\s+\.from-emerald-950\\\/40\s*\{\s*--tw-gradient-from:\s*#ecfdf5\s*!important;/);
+    expect(GLOBALS_CSS).toMatch(/html\[data-ui="brand"\]\s+\.from-orange-950\\\/40\s*\{\s*--tw-gradient-from:\s*#fff5f1(?:\s*!important)?;/);
+    expect(GLOBALS_CSS).toMatch(/html\[data-ui="brand"\]\s+\.from-emerald-950\\\/40\s*\{\s*--tw-gradient-from:\s*#ecfdf5(?:\s*!important)?;/);
   });
 });

@@ -10,7 +10,8 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { getGuestBenefitsCopy } from '@/lib/loyalty/guest-benefits-copy';
 import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
 import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
@@ -41,20 +42,26 @@ interface ClaimedReferralCode {
 const INPUT_CLASS =
   'w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-sky-500';
 
-export function WingmanFriendClaimCard() {
+export function WingmanFriendClaimCard({ vouchersCopy }: { vouchersCopy?: DashboardVouchersCopy } = {}) {
   const searchParams = useSearchParams();
   const referralCode = searchParams.get('ref')?.trim() ?? '';
   if (!referralCode) return null;
-  return <WingmanFriendClaimCardContent key={referralCode} referralCode={referralCode} />;
+  return <WingmanFriendClaimCardContent key={referralCode} referralCode={referralCode} vouchersCopy={vouchersCopy} />;
 }
 
-function WingmanFriendClaimCardContent({ referralCode }: { referralCode: string }) {
+function WingmanFriendClaimCardContent({
+  referralCode,
+  vouchersCopy,
+}: {
+  referralCode: string;
+  vouchersCopy?: DashboardVouchersCopy;
+}) {
   const { user } = useAuth();
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).referralClaim;
   const guestBenefitsCopy = getGuestBenefitsCopy(language);
-  const vCopy = getDashboardVouchersCopy(language);
+  const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
 
   const [friendName, setFriendName] = useState('');
   const [friendEmail, setFriendEmail] = useState('');

@@ -9,7 +9,8 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { DIRECT_REDEEM_POINTS_PER_ILS } from '@/lib/loyalty/loyalty-rules';
 import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
 import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
@@ -54,12 +55,12 @@ function renderRankProgress(
   });
 }
 
-export function MemberCrewClubPanel() {
+export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: DashboardVouchersCopy } = {}) {
   const { user } = useAuth();
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = useLocalizedCopy(language, 'en', CREW_CLUB_MEMBER_COPY_EN, loadCrewClubMemberCopy).dashboard;
-  const vCopy = getDashboardVouchersCopy(language);
+  const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
   const shortLabels = getConverterShortLabels(language);
 
   const [loading, setLoading] = useState(true);
@@ -334,6 +335,7 @@ export function MemberCrewClubPanel() {
               vouchers={account.vouchers ?? []}
               giftCards={account.giftCards ?? []}
               memberEmail={user?.email ?? null}
+              vouchersCopy={vCopy}
             />
             <MemberVoucherConverter
               language={language}
@@ -341,6 +343,7 @@ export function MemberCrewClubPanel() {
               rankId={resolveConverterRankId(account)}
               memberRankId={account.rank.id}
               copy={copy}
+              vouchersCopy={vCopy}
               getAuthHeaders={getWixMemberAuthHeaders}
               onBalanceUpdated={(remainingBalanceIls) =>
                 setAccount((prev) => (prev ? { ...prev, balanceIls: remainingBalanceIls } : prev))
@@ -355,13 +358,13 @@ export function MemberCrewClubPanel() {
 
         {activeTab === 'wingman' && (
           <div id="crew-panel-wingman" role="tabpanel" aria-labelledby="crew-tab-wingman">
-            <MemberWingmanReferralCard language={language} prefetchedStatus={account.referral} />
+            <MemberWingmanReferralCard language={language} prefetchedStatus={account.referral} vouchersCopy={vCopy} />
           </div>
         )}
 
         {activeTab === 'activity' && (
           <div id="crew-panel-activity" role="tabpanel" aria-labelledby="crew-tab-activity">
-            <MemberLedgerList transactions={account.recentTransactions} language={language} />
+            <MemberLedgerList transactions={account.recentTransactions} language={language} vouchersCopy={vCopy} />
           </div>
         )}
       </div>

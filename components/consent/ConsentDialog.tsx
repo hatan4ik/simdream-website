@@ -17,20 +17,29 @@ import {
   type ConsentCategory,
   type OptionalConsentCategory,
 } from '@/lib/consent';
-import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
 import { ConsentCategoryRow } from './ConsentCategoryRow';
-import { CONSENT_COPY } from './consent-copy';
+import type { ConsentCopy } from './consent-copy';
 
 /**
  * Preferences dialog: per-category rows with a plain description of what is stored and why.
  * A toggle exists only for a category the site actually uses; every other optional category is
  * listed as "not used on this site" (transparency without a switch that gates nothing).
  */
-export function ConsentDialog({ inUse: inUseOverride }: { /** Test seam; defaults to the categories the site uses. */ inUse?: readonly ConsentCategory[] }) {
-  const { language } = useLanguage();
+export function ConsentDialog({
+  inUse: inUseOverride,
+  initialLanguage,
+  initialCopy,
+}: {
+  /** Test seam; defaults to the categories the site uses. */
+  inUse?: readonly ConsentCategory[];
+  initialLanguage?: Language;
+  initialCopy?: ConsentCopy;
+}) {
   const localHref = useLocalizedInternalHref();
-  const copy = CONSENT_COPY[language] || CONSENT_COPY.en;
+  const copy = useNamespaceCopy('consent', initialLanguage, initialCopy);
   const mode = consentMode(inUseOverride);
   const inUse = optionalCategoriesInUse(inUseOverride);
   const { dialogRef, requestClose, lightDismiss } = useNativeModal(closeConsentSettings);

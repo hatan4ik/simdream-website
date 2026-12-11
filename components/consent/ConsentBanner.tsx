@@ -12,8 +12,10 @@ import {
   type ConsentCategory,
 } from '@/lib/consent';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
-import { CONSENT_COPY } from './consent-copy';
+import type { ConsentCopy } from './consent-copy';
 import { CONSENT_LINK_LABEL } from './link-label';
 
 /**
@@ -25,10 +27,19 @@ import { CONSENT_LINK_LABEL } from './link-label';
  * Informational notice while no optional category is in use (one "Got it", no toggles);
  * a real choice with equal "Accept all" and "Reject non-essential" once one is.
  */
-export function ConsentBanner({ inUse }: { /** Test seam; defaults to the categories the site uses. */ inUse?: readonly ConsentCategory[] }) {
+export function ConsentBanner({
+  inUse,
+  initialLanguage,
+  initialCopy,
+}: {
+  /** Test seam; defaults to the categories the site uses. */
+  inUse?: readonly ConsentCategory[];
+  initialLanguage?: Language;
+  initialCopy?: ConsentCopy;
+}) {
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = CONSENT_COPY[language] || CONSENT_COPY.en;
+  const copy = useNamespaceCopy('consent', initialLanguage, initialCopy);
   const settingsLabel = CONSENT_LINK_LABEL[language] || CONSENT_LINK_LABEL.en;
   const mode = consentMode(inUse);
   const ref = useRef<HTMLElement>(null);

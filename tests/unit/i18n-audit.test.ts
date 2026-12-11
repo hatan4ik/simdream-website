@@ -22,6 +22,7 @@ import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES, SUBSCRIPTION_SECTION_COPY } from '@/lib/data/subscription-passes';
 import { CONSENT_COPY } from '@/components/consent/consent-copy';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
+import { COPY_NAMESPACES, resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
 import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
@@ -302,6 +303,7 @@ const MEMBER_FILES = [
   'app/(auth)/login/page.tsx',
   'app/dashboard/layout.tsx',
   'app/dashboard/page.tsx',
+  'components/dashboard/DashboardView.tsx',
   'lib/auth/auth-context.tsx',
 ];
 
@@ -566,6 +568,19 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
         readFileSync(path.join(REPO_ROOT, 'public/data/i18n', `${code}.json`), 'utf8')
       );
       expect(fileJson).toEqual(getServerLocaleBundle(code));
+    }
+  });
+
+  it('keeps public/data/i18n/ns/<namespace>/<lang>.json in exact parity with NAMESPACE_REGISTRY for all namespaces and languages', () => {
+    for (const namespace of COPY_NAMESPACES) {
+      for (const { code } of LANGUAGES) {
+        const fileJson = JSON.parse(
+          readFileSync(path.join(REPO_ROOT, 'public/data/i18n/ns', namespace, `${code}.json`), 'utf8')
+        );
+        expect(fileJson, `public/data/i18n/ns/${namespace}/${code}.json`).toEqual(
+          resolveNamespaceCopy(namespace, code)
+        );
+      }
     }
   });
 

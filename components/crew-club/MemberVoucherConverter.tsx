@@ -7,7 +7,8 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
-import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { FRIEND_GIFTCARD_CONVERSION_POINTS, type CrewRankId, type TierVoucherSpec } from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy/types';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
@@ -37,6 +38,7 @@ interface MemberVoucherConverterProps {
   rankId?: CrewRankId;
   memberRankId?: CrewRankId;
   copy: CrewClubDashboardCopy;
+  vouchersCopy?: DashboardVouchersCopy;
   getAuthHeaders?: () => Promise<HeadersInit>;
   onBalanceUpdated: (remainingBalanceIls: number) => void;
   onVoucherCreated?: (voucher: CreatedVoucherResult, pointsSpent: number) => void;
@@ -51,6 +53,7 @@ export function MemberVoucherConverter({
   rankId = 'cadet',
   memberRankId,
   copy,
+  vouchersCopy,
   getAuthHeaders = getWixMemberAuthHeaders,
   onBalanceUpdated,
   onVoucherCreated,
@@ -59,7 +62,7 @@ export function MemberVoucherConverter({
   onUnauthorized,
 }: MemberVoucherConverterProps) {
   const localHref = useLocalizedInternalHref();
-  const vCopy = getDashboardVouchersCopy(language);
+  const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
   const shortLabels = getConverterShortLabels(language);
   const [convertingKey, setConvertingKey] = useState<string | null>(null);
   const [convertError, setConvertError] = useState<string | null>(null);

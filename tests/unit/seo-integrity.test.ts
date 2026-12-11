@@ -213,8 +213,8 @@ describe('FAQPage markup', () => {
       .map((file) => [path.relative(REPO_ROOT, file), readFileSync(file, 'utf8')] as const)
       .filter(([, source]) => /FaqPageJsonLd|'FAQPage'/.test(source));
     expect(consumers.map(([file]) => file).sort()).toEqual([
-      'app/(public)/subscriptions/page.tsx',
       'components/crew-club/CrewClubView.tsx',
+      'components/subscriptions/SubscriptionsView.tsx',
     ]);
     for (const [file, source] of consumers) {
       const faqsProp = /faqs=\{(\w+\.faqs)\}/.exec(source)?.[1];

@@ -4,6 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clock, HeartHandshake, MessageCircle, ShieldCheck, Users } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -13,14 +15,19 @@ import { formatCurrency } from '@/lib/utils';
 
 const FEAR_OF_FLYING_PACKAGE_ID = 'pkg-fear-of-flying-90';
 
-import { FEAR_COPY } from './fear-copy';
+import type { FearCopy } from './fear-copy';
 
 const STEP_ICONS = [MessageCircle, HeartHandshake, ShieldCheck] as const;
 
-export function FearOfFlyingView() {
+export interface FearOfFlyingViewProps {
+  initialLanguage?: Language;
+  initialCopy?: FearCopy;
+}
+
+export function FearOfFlyingView({ initialLanguage, initialCopy }: FearOfFlyingViewProps = {}) {
   const { language, isRTL, localizedPackages } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = FEAR_COPY[language] || FEAR_COPY.en;
+  const copy = useNamespaceCopy('fear-of-flying', initialLanguage, initialCopy);
   const pkg = localizedPackages.find((candidate) => candidate.id === FEAR_OF_FLYING_PACKAGE_ID);
   const bookHref = localHref(`/book?package=${pkg?.slug ?? 'fear-of-flying-course'}`);
 
@@ -138,7 +145,7 @@ export function FearOfFlyingView() {
             <ul className="space-y-3 text-sm text-slate-200">
               <li className="flex items-start gap-2.5">
                 <Clock className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
-                <span>{copy.minutes(pkg.durationMinutes)}</span>
+                <span>{copy.minutes.replace('{count}', String(pkg.durationMinutes))}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Users className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
