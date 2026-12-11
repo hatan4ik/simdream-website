@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 // Web app manifest (served at /manifest.webmanifest; Next links it from every page).
 // iOS reads name, short_name, start_url, display and the PNG icons; Android also uses
-// background_color, theme_color and the maskable icon. Icons come from
-// scripts/generate-app-icons.mjs, so every size is the same brand mark.
+// background_color, theme_color and the maskable icon. Pre-rendered opaque icons live
+// under `public/icons/`, so every size shares the same brand mark.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',

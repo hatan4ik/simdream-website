@@ -10,7 +10,6 @@ describe('dual-agent config sync (.agents <-> .claude)', () => {
     expect(result.rules).toContain('simdream-copy-i18n');
     expect(result.skills).toEqual([
       'simdream-copy-i18n',
-      'simdream-docs-sync',
       'simdream-marketing-art-direction',
     ]);
     expect(result.drifts).toEqual([]);
@@ -29,7 +28,7 @@ describe('dual-agent config sync (.agents <-> .claude)', () => {
   });
 
   it('stores SimDream-owned Claude skills as real directories rather than symlinks', () => {
-    for (const skill of ['simdream-copy-i18n', 'simdream-docs-sync', 'simdream-marketing-art-direction']) {
+    for (const skill of ['simdream-copy-i18n', 'simdream-marketing-art-direction']) {
       const skillDir = path.join(REPO_ROOT, '.claude/skills', skill);
       const stat = lstatSync(skillDir);
       expect(stat.isSymbolicLink()).toBe(false);

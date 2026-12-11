@@ -1,10 +1,9 @@
 /**
  * Locally served art for the digital gift-card preview and the activation email.
  *
- * Every design ships twice, both built from the master renders by
- * `scripts/build-gift-card-art.mjs`: a transparent WebP for the voucher page (the card trimmed to
- * its exact edge with clean rounded corners) and a JPEG on white for email clients. All of them
- * share one canvas, so the preview needs no per-design cropping and never cuts the logo.
+ * Every design ships twice under `public/gift-cards/`: a transparent WebP for the voucher page
+ * (the card trimmed to its exact edge with clean rounded corners) and a JPEG on white for email
+ * clients. All of them share one canvas, so the preview needs no per-design cropping and never cuts the logo.
  */
 export const GIFT_CARD_ART = { width: 1280, height: 711 } as const;
 

@@ -79,7 +79,8 @@ describe('formatSnapshot', () => {
     expect(lines[0]).toContain('2026-11-25T01:55Z');
     expect(lines.join('\n')).toContain('Open PRs');
     expect(lines.join('\n')).toContain('v1.32.6');
-    expect(lines.join('\n')).toContain('PROJECT_STATE.md');
+    expect(lines.join('\n')).toContain('docs/STATE.md');
+    expect(lines.join('\n')).toContain('docs/adr/README.md');
   });
 
   it('says "none" when there are no open pull requests, and warns about work that a reboot would lose', () => {

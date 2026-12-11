@@ -2,7 +2,6 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import packageJson from './package.json';
 import { languageFromLocalePathname, stripLocalePrefix } from '@/lib/i18n/locale-routing';
-import { KEPLOY_INGEST_ORIGIN, isKeployCaptureEnabled } from '@/lib/testing/keploy-capture';
 
 const REQUEST_LANGUAGE_HEADER = 'x-simdream-locale';
 const INTERNAL_LOCALE_MARK_HEADER = 'x-simdream-locale-mark';
@@ -12,7 +11,6 @@ const PROXY_INSTANCE_LOCALE_MARK = crypto.randomUUID();
 
 function createContentSecurityPolicy(nonce: string): string {
   const development = process.env.NODE_ENV === 'development';
-  const keployEnabled = isKeployCaptureEnabled();
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ''}`,
@@ -30,10 +28,8 @@ function createContentSecurityPolicy(nonce: string): string {
     // The browser-side Wix Headless client mints its anonymous visitor token
     // and calls Bookings/Cart V2 at www.wixapis.com, while @wix/members calls
     // edge.wixapis.com for the signed-in member profile. Keep both explicit instead
-    // of allowing a broad third-party wildcard. Keploy ingest is added only when
-    // NEXT_PUBLIC_KEPLOY_INGEST_KEY is explicitly configured for local/staging QA.
-    `connect-src 'self'${development ? ' ws: wss:' : ''} https://www.wixapis.com https://edge.wixapis.com${keployEnabled ? ` ${KEPLOY_INGEST_ORIGIN}` : ''}`,
-    ...(keployEnabled ? ["worker-src 'self' blob:"] : []),
+    // of allowing a broad third-party wildcard.
+    `connect-src 'self'${development ? ' ws: wss:' : ''} https://www.wixapis.com https://edge.wixapis.com`,
     'frame-src https://www.google.com https://maps.google.com',
     "object-src 'none'",
     "base-uri 'self'",
