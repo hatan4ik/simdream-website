@@ -6,7 +6,7 @@
 
 The scheduling system protects a single simulator's operating hours, prevents overlapping reservations, and rejects candidate starts that create unusable time fragments. It has three core runtime responsibilities:
 
-1. `lib/scheduler/kantorovich-engine.ts` (368 lines), paired with `lib/scheduler/kantorovich-pricing.ts` and `lib/scheduler/kantorovich-efficiency.ts` (re-exported from `kantorovich-engine.ts`), defines the deterministic reservation-capacity rules, gap-tiling engine, and operating-window invariants (used in local/offline sandbox mode and as the shared capacity model).
+1. `lib/scheduler/kantorovich-engine.ts`, paired with `lib/scheduler/kantorovich-pricing.ts` and `lib/scheduler/kantorovich-efficiency.ts` (re-exported from `kantorovich-engine.ts`), defines the deterministic reservation-capacity rules, gap-tiling engine, and operating-window invariants (used in local/offline sandbox mode and as the shared capacity model).
 2. `lib/scheduler/mission-calculator.ts` is the canonical calculation for an order's flight duration, add-on duration, end time, and price.
 3. `lib/wix/capacity-preserving-availability.ts` enforces live Wix Bookings availability against real `CONFIRMED` and `PENDING` intervals (`{ 'booking.status': { $ne: 'CREATED' } }`) and steps bookable departures cleanly inside free Wix windows.
 
@@ -89,7 +89,7 @@ Time-extending add-ons are accepted only when the resulting flight duration fits
 1. The browser submits a validated slot-resolution command to `POST /api/wix/bookings/checkout` (and, when eligible for a birthday tier, requests a signed contact-bound claim from `POST /api/wix/birthday/claim`).
 2. The server revalidates the date, package, native Wix add-ons, and live Wix capacity-preserving availability against `lib/wix/capacity-preserving-availability.ts`.
 3. The browser's Wix visitor or member session creates the native Wix Booking and Cart V2 draft over REST via `lib/wix/booking-checkout-client.ts`, `lib/wix/booking-cart-create.ts`, and `lib/wix/cart-v2-shared.ts`, attaches the customer manifest and any optional coupon or Wix Gift Card on the visitor-owned Cart V2 draft, and redirects to Wix-hosted Checkout (`redirects.createRedirectSession`).
-4. Wix invokes the signed Bookings Pricing Provider (`POST /api/wix/birthday-pricing/v1/calculate-price`), which re-verifies the slot on the shared capacity policy and enforces server-owned ILS pricing (including eligible birthday tier caps) before payment, while `POST /api/wix/ecom-validations/v1/get-violations` enforces birthday+coupon non-stacking server-side once registered on the Custom App.
+4. Wix invokes the signed Bookings Pricing Provider (`POST /api/wix/birthday-pricing/v1/calculate-price` and `wix-apps/sim-dream-birthday-pricing/`), which enforces server-owned ILS pricing (including eligible birthday/loyalty caps) before payment, while `extensions.ecomValidations` (`wix-apps/sim-dream-birthday-pricing/`, backed by `POST /api/wix/ecom-validations/v1/get-violations`) enforces birthday/loyalty+coupon non-stacking server-side.
 5. Wix and its configured payment provider confirm payment and booking status. Returning to `/book/success` does not confirm a payment by itself.
 
 Guest checkout is always permitted without creating an account. Member sign-in uses native **Wix Site Members OAuth** (PKCE via `/wix/members/callback`).
@@ -111,9 +111,9 @@ Run the repository's checks after changing scheduling or checkout behavior:
 
 ```bash
 npm run typecheck       # Verify strict TypeScript types
-npm run docs:verify     # Verify documentation links and size budgets
+npm run docs:verify     # Verify SSoT docs and byte budgets
 npm run test:quick      # Fast unit & integration test run with Vitest
-npm run build           # Verify all 42 Next.js production routes (23 page routes + 19 API routes)
+npm run build           # Verify all 56 Next.js production routes (24 page routes + 32 API routes)
 npm run test:all        # Full automated quality framework (see TESTING.md)
 ```
 

@@ -6,7 +6,7 @@ Code: [`scripts/booking-qa/`](../../scripts/booking-qa/). The hygiene and oracle
 
 ## Ground rules
 
-- **Staging only.** Every script hard-codes the staging host. Never `simdream.co.il`, never the live Editor site (AGENTS.md section 6.7). Wix use outside the orders themselves is read-only.
+- **Staging only.** Every script hard-codes the staging host. Never `simdream.co.il`, never the live Editor site (`AGENTS.md` §2). Wix use outside the orders themselves is read-only.
 - **One real contact.** Every order uses the contact in `$QA_SECRETS/contact.json`. Never a made-up, aliased or plus-addressed e-mail, and never a new account. If a flow needs a member sign-in or an e-mail code, stop that item and report what is needed.
 - **Secrets stay out.** Gift card codes and the contact live only in `$QA_SECRETS` (default `~/simdream-qa-secrets`), mounted read-only. Codes are never printed, written to a report or committed; cards are named by their file (`giftcard-30k.txt`, `giftcard-35k.txt`, `giftcard-35k-b.txt`). The round folder `$QA_OUT` stays outside the repo, because screenshots show the contact. `run.sh` refuses a round folder inside the repo.
 - **Zero-total orders only.** The driver submits only when the hosted checkout total reads 0.00, after the test coupon or a gift card. It never enters card details.

@@ -9,7 +9,6 @@ import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { WixLoyaltyInsufficientBalanceError } from '@/lib/wix/loyalty-coupon-convert';
 import {
   convertWixLoyaltyCreditsToGiftCard,
-  WixGiftCardCooldownError,
   WixGiftCardDuplicateError,
 } from '@/lib/wix/loyalty-gift-card-convert';
 import { WixMemberAuthUnavailableError } from '@/lib/wix/member-auth';
@@ -129,12 +128,6 @@ export async function POST(request: Request) {
     });
     return NextResponse.json(result, { headers: PRIVATE_NO_STORE });
   } catch (error) {
-    if (error instanceof WixGiftCardCooldownError) {
-      return NextResponse.json(
-        { error: error.message, code: error.code, nextEligibleAt: error.nextEligibleAt },
-        { status: 409, headers: PRIVATE_NO_STORE }
-      );
-    }
     if (error instanceof WixGiftCardDuplicateError) {
       return NextResponse.json(
         { error: error.message, code: error.code },

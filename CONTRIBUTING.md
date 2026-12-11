@@ -20,17 +20,11 @@ The released tag is rebuilt and tested independently before it can enter the pro
 ## Required checks before requesting review
 
 ```bash
-npm run test:quick   # typecheck and type hygiene, GENESIS.md coverage (docs:verify) and Vitest
+npm run test:quick   # typecheck and type hygiene, release ledger, docs budget (docs:verify) and Vitest
 ```
 
-`test:quick` already runs `docs:verify`, so a separate call is only needed to re-check [`GENESIS.md`](GENESIS.md) after re-stamping it (`npm run docs:genesis:stamp`). Run `npm run test:all` for an end-to-end feature. Follow the scheduling, localization, security and payment invariants in [AGENTS.md](AGENTS.md).
+`test:quick` already runs `docs:verify` (`scripts/check-docs-budget.ts` enforces the Single-Source-of-Truth docs contract and byte budgets). Run `npm run test:all` for an end-to-end feature. Follow the scheduling, localization, security and payment invariants in [AGENTS.md](AGENTS.md).
 
-## Fast CLI approvals
+## Pull request review & merge
 
-Use the guarded helper to approve a reviewed, non-draft pull request without leaving the terminal:
-
-```bash
-./scripts/approve-pr.sh 42 --wait -m "Verified locally; approved."
-```
-
-It refuses self-approval, drafts, closed PRs, failed checks and PRs with no configured required checks. It never merges or deploys; those remain separately protected steps.
+After **Verify** is green, approve reviewed pull requests with `gh pr review <number> --approve` (or enable trusted automerge as documented in [`docs/ops/ci-cd.md`](docs/ops/ci-cd.md)). Merging and deploying remain separately protected steps.
