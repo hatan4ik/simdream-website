@@ -20,7 +20,7 @@ import {
   buildReferralPhoneQueryCandidates, callManagedWixReferralApi, canonicalizeReferralEmail, canonicalPhoneDigits,
   createWixWingmanCoupon, extractReferrerContactId, fetchWixReferralContact,
   isIneligibleReferralOrderStatus, meetsWingmanMinFlightDuration, phoneDigitVariants, resolveReferralOrderBookings,
-  resolveReferralOrderCompletionMs, searchPaidWixOrders, sha256Hex12, type ParsedWixContact, type ResolvedReferralBooking,
+  resolveReferralOrderCompletionMs, searchUsedWingmanPaidOrders, sha256Hex12, type ParsedWixContact, type ResolvedReferralBooking,
   type WixReferralOrder,
 } from './loyalty-referral-wix';
 
@@ -99,7 +99,7 @@ async function fetchWingmanStatusListsCached(giftCardsSinceIso: string, ordersSi
   let ordersOk = true;
   const [cards, orders] = await Promise.all([
     queryWixGiftCardsSince(giftCardsSinceIso).catch(() => { cardsOk = false; return [] as WixGiftCardRecord[]; }),
-    searchPaidWixOrders(upstreamError, { sinceIso: ordersSinceIso }).catch(() => { ordersOk = false; return [] as WixReferralOrder[]; }),
+    searchUsedWingmanPaidOrders(upstreamError, { sinceIso: ordersSinceIso }).catch(() => { ordersOk = false; return [] as WixReferralOrder[]; }),
   ]);
   if (cardsOk && ordersOk && getManagedWixAppAuthEpoch() === epoch) {
     const nowMs = Date.now();
@@ -327,7 +327,7 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
   const currentYear = now.getUTCFullYear();
   const [existingCards, orders] = await Promise.all([
     queryWixGiftCardsSince(computeWingmanLookbackIso(now), { strict: true }),
-    searchPaidWixOrders(upstreamError, { strict: true, sinceIso: computeWingmanOrdersLookbackIso(now) }),
+    searchUsedWingmanPaidOrders(upstreamError, { strict: true, sinceIso: computeWingmanOrdersLookbackIso(now) }),
   ]);
 
   const wingmanOrders = orders.filter((order) => Boolean(extractReferrerContactId(order)));

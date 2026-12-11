@@ -52,12 +52,13 @@ jobs:
             skipped="$(jq -r '.skippedCount // 0' /tmp/settle.json)"
             echo "- Inspected: \`${inspected}\`, Issued: \`${issued}\`, Skipped: \`${skipped}\`" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::error::Wingman referral settlement returned HTTP ${status}"
+            err_msg="$(jq -r '.error // empty' /tmp/settle.json 2>/dev/null || true)"
+            echo "::error::Wingman referral settlement returned HTTP ${status}${err_msg:+ (${err_msg})}"
             exit 1
           fi
 
       - name: Check live Wix loyalty backend health
-        if: steps.check_secret.outputs.configured == 'true'
+        if: always() && steps.check_secret.outputs.configured == 'true'
         env:
           WIX_LOYALTY_CRON_SECRET: ${{ secrets.WIX_LOYALTY_CRON_SECRET }}
         run: |

@@ -1997,6 +1997,9 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         vi.fn(async (url: string) => {
           if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-st', expires_in: 3600 });
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+          if (url.endsWith('/stores/v2/coupons/query')) {
+            return jsonResponse({ coupons: [{ id: 'cpn-int-1', numberOfUsages: 1 }], totalResults: 1 });
+          }
           if (url.endsWith('/ecom/v1/orders/search')) {
             return jsonResponse({
               orders: [

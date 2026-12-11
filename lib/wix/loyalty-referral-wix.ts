@@ -12,9 +12,15 @@ import { fetchManagedWixApi } from './managed-app-auth';
 const WIX_CONTACTS_BASE_URL = 'https://www.wixapis.com/contacts/v4/contacts';
 const WIX_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
 const WIX_COUPONS_CREATE_URL = 'https://www.wixapis.com/stores/v2/coupons';
+const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
+const WINGMAN_COUPON_BATCH_SIZE = 50;
 const WINGMAN_COUPON_NAME_RE = /Wingman ref:([A-Za-z0-9_-]+)/i;
 const DUPLICATE_COUPON_CODE_RE = /duplicate|already\s*exists|unique|conflict/i;
 const createCouponResponseSchema = z.object({ id: z.string().optional(), coupon: z.unknown().optional() }).loose();
+const wingmanCouponsQuerySchema = z.object({
+  coupons: z.array(z.object({ id: z.string().optional(), _id: z.string().optional(), numberOfUsages: z.number().optional() }).loose()).default([]),
+  totalResults: z.number().int().nonnegative().optional(),
+}).loose();
 
 export interface ParsedWixContact { emails: string[]; phones: string[]; primaryEmail?: string; fullName?: string; }
 
@@ -123,13 +129,7 @@ export function callManagedWixReferralApi(
   onError: (status: number, message: string) => Error,
   timeoutMs?: number
 ): Promise<Response> {
-  return fetchManagedWixApi(url, {
-    method,
-    body,
-    readOnly,
-    ...(timeoutMs !== undefined ? { timeoutMs } : {}),
-    onError,
-  });
+  return fetchManagedWixApi(url, { method, body, readOnly, ...(timeoutMs !== undefined ? { timeoutMs } : {}), onError });
 }
 
 export async function fetchWixReferralContact(
@@ -181,29 +181,17 @@ export async function createWixWingmanCoupon(
   onError: (status: number, message: string) => Error,
   onDuplicate?: () => Error
 ): Promise<void> {
-  const response = await callManagedWixReferralApi(
-    WIX_COUPONS_CREATE_URL,
-    'POST',
-    { specification },
-    false,
-    onError
-  );
+  const response = await callManagedWixReferralApi(WIX_COUPONS_CREATE_URL, 'POST', { specification }, false, onError);
   if (!response.ok) {
     if (onDuplicate && (response.status === 400 || response.status === 409)) {
       const errText = await response.text().catch(() => '');
-      if (response.status === 409 || DUPLICATE_COUPON_CODE_RE.test(errText)) {
-        throw onDuplicate();
-      }
+      if (response.status === 409 || DUPLICATE_COUPON_CODE_RE.test(errText)) throw onDuplicate();
     } else {
       await cancelResponseBody(response);
     }
     throw onError(response.status, `Wix coupon creation returned HTTP ${response.status}.`);
   }
-  try {
-    createCouponResponseSchema.parse(await response.json());
-  } catch {
-    throw onError(502, 'Wix coupon creation returned a malformed payload.');
-  }
+  try { createCouponResponseSchema.parse(await response.json()); } catch { throw onError(502, 'Wix coupon creation returned a malformed payload.'); }
 }
 
 function extractReferralBookingLookupId(item: WixReferralOrder['lineItems'][number]): string | undefined {
@@ -246,56 +234,100 @@ export async function resolveReferralOrderBookings(
   return resolved;
 }
 
+/** Queries Wix Coupons V2 for Wingman referral coupons that have been redeemed at least once (`numberOfUsages > 0`). */
+export async function queryUsedWingmanCouponIds(
+  onError: (status: number, message: string) => Error,
+  options?: { maxPages?: number; strict?: boolean }
+): Promise<string[]> {
+  const maxPages = options?.maxPages ?? 20;
+  const strict = options?.strict === true;
+  const filter = JSON.stringify({ 'specification.name': { $contains: 'Wingman ref:' } });
+  const usedIds = new Set<string>();
+  const deadlineMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
+  let offset = 0;
+  let truncated = false;
+  for (let page = 0; page < maxPages; page += 1) {
+    const remainingMs = deadlineMs - Date.now();
+    if (remainingMs <= 0) throw onError(504, 'Wix Coupons query exceeded the total read deadline.');
+    const res = await callManagedWixReferralApi(
+      WIX_COUPONS_QUERY_URL, 'POST', { query: { filter, paging: { limit: 100, offset } } }, true, onError, Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs)
+    );
+    if (!res.ok) { await cancelResponseBody(res); throw onError(res.status, `Wix Coupons query returned HTTP ${res.status}.`); }
+    const parsed = wingmanCouponsQuerySchema.parse(await res.json());
+    for (const c of parsed.coupons) {
+      const id = (c.id ?? c._id ?? '').trim();
+      if (id && (c.numberOfUsages === undefined || c.numberOfUsages > 0)) usedIds.add(id);
+    }
+    offset += parsed.coupons.length;
+    const hasMore = parsed.coupons.length === 100 && (parsed.totalResults === undefined || offset < parsed.totalResults);
+    if (!hasMore) { truncated = false; break; }
+    if (page === maxPages - 1) { truncated = true; break; }
+  }
+  if (truncated && strict) throw onError(502, `Wix Coupons query exceeded the safe ${maxPages}-page limit.`);
+  return [...usedIds];
+}
+
 export async function searchPaidWixOrders(
   onError: (status: number, message: string) => Error,
-  optionsOrMaxPages: number | { maxPages?: number; strict?: boolean; sinceIso?: string } = 20
+  optionsOrMaxPages: number | { maxPages?: number; strict?: boolean; sinceIso?: string; couponIds?: readonly string[] } = 20
 ): Promise<WixReferralOrder[]> {
   const maxPages = typeof optionsOrMaxPages === 'number' ? optionsOrMaxPages : (optionsOrMaxPages.maxPages ?? 20);
   const strict = typeof optionsOrMaxPages === 'object' && optionsOrMaxPages.strict === true;
   const sinceIso = typeof optionsOrMaxPages === 'object' ? optionsOrMaxPages.sinceIso?.trim() : undefined;
-  const filter: Record<string, unknown> = {
-    paymentStatus: { $eq: 'PAID' },
-    ...(sinceIso ? { createdDate: { $gte: sinceIso } } : {}),
-  };
-  const collected: WixReferralOrder[] = [];
-  let cursor: string | undefined;
-  let truncated = false;
-  const deadlineMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
-  for (let page = 0; page < maxPages; page += 1) {
-    const remainingMs = deadlineMs - Date.now();
-    if (remainingMs <= 0) {
-      throw onError(504, 'Wix Orders search exceeded the total read deadline.');
-    }
-    const search = cursor
-      ? { cursorPaging: { limit: 100, cursor } }
-      : { filter, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 100 } };
-    const res = await callManagedWixReferralApi(
-      WIX_ORDERS_SEARCH_URL,
-      'POST',
-      { search },
-      true,
-      onError,
-      Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs)
-    );
-    if (!res.ok) { await cancelResponseBody(res); throw onError(res.status, `Wix Orders search returned HTTP ${res.status}.`); }
-    const parsed = ordersSearchResponseSchema.parse(await res.json());
-    collected.push(...parsed.orders);
-    const paging = parsed.metadata ?? parsed.pagingMetadata;
-    const hasMore = Boolean(paging?.hasNext && paging.cursors?.next);
-    if (!hasMore) {
-      truncated = false;
-      break;
-    }
-    if (page === maxPages - 1) {
-      truncated = true;
-      break;
-    }
-    cursor = paging?.cursors?.next;
+  const rawCouponIds = typeof optionsOrMaxPages === 'object' ? optionsOrMaxPages.couponIds : undefined;
+  const batches: Array<string[] | undefined> = [];
+  if (rawCouponIds !== undefined) {
+    const unique = [...new Set(rawCouponIds.map((id) => id.trim()).filter(Boolean))];
+    if (unique.length === 0) return [];
+    for (let i = 0; i < unique.length; i += WINGMAN_COUPON_BATCH_SIZE) batches.push(unique.slice(i, i + WINGMAN_COUPON_BATCH_SIZE));
+  } else {
+    batches.push(undefined);
   }
-  if (truncated && strict) {
-    throw onError(502, `Wix Orders search exceeded the safe ${maxPages}-page limit.`);
+  const collected: WixReferralOrder[] = [];
+  const seenOrderIds = new Set<string>();
+  const deadlineMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
+  for (const batch of batches) {
+    const filter: Record<string, unknown> = {
+      paymentStatus: { $eq: 'PAID' },
+      ...(batch ? { 'appliedDiscounts.coupon.id': { $hasSome: batch } } : {}),
+      ...(sinceIso ? { createdDate: { $gte: sinceIso } } : {}),
+    };
+    let cursor: string | undefined;
+    let truncated = false;
+    for (let page = 0; page < maxPages; page += 1) {
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs <= 0) throw onError(504, 'Wix Orders search exceeded the total read deadline.');
+      const search = cursor
+        ? { cursorPaging: { limit: 100, cursor } }
+        : { filter, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 100 } };
+      const res = await callManagedWixReferralApi(WIX_ORDERS_SEARCH_URL, 'POST', { search }, true, onError, Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs));
+      if (!res.ok) { await cancelResponseBody(res); throw onError(res.status, `Wix Orders search returned HTTP ${res.status}.`); }
+      const parsed = ordersSearchResponseSchema.parse(await res.json());
+      for (const order of parsed.orders) {
+        const oid = (order.id ?? order._id ?? '').trim();
+        if (oid && seenOrderIds.has(oid)) continue;
+        if (oid) seenOrderIds.add(oid);
+        collected.push(order);
+      }
+      const paging = parsed.metadata ?? parsed.pagingMetadata;
+      const hasMore = Boolean(paging?.hasNext && paging.cursors?.next);
+      if (!hasMore) { truncated = false; break; }
+      if (page === maxPages - 1) { truncated = true; break; }
+      cursor = paging?.cursors?.next;
+    }
+    if (truncated && strict) throw onError(502, `Wix Orders search exceeded the safe ${maxPages}-page limit.`);
   }
   return collected;
+}
+
+/** Finds paid orders matching redeemed Wingman coupons via indexed `appliedDiscounts.coupon.id`, avoiding full-table order scans. */
+export async function searchUsedWingmanPaidOrders(
+  onError: (status: number, message: string) => Error,
+  options?: { maxPages?: number; strict?: boolean; sinceIso?: string }
+): Promise<WixReferralOrder[]> {
+  const couponIds = await queryUsedWingmanCouponIds(onError, options);
+  if (couponIds.length === 0) return [];
+  return searchPaidWixOrders(onError, { ...options, couponIds });
 }
 
 export function extractReferrerContactId(order: WixReferralOrder): string | null {
