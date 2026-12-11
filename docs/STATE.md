@@ -24,6 +24,6 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 ## Next Milestone
 
-All 5 repository slimming phases are complete. Ready for the next tagged release and owner-gated external Wix/GBP items above.
+All 5 repository slimming phases are complete (`-24.5k` net LOC, `-285 KB` client 7-lang JS, `-15.2 KiB` CSS, `0` unused exports). Cutting `v1.63.1` to publish to Wix Staging; remaining items are the owner-gated external Wix/GBP steps above.
 
 *Last updated: 2026-12-11*
