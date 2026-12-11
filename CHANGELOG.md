@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.65.0](https://github.com/hatan4ik/simdream-website/compare/v1.64.0...v1.65.0) (2026-12-11)
+
+
+### Features
+
+* **wix:** track SimDream Birthday Pricing v5.0.0 CLI app and add HMAC CLI webhook verification ([#568](https://github.com/hatan4ik/simdream-website/issues/568)) ([da11ee3](https://github.com/hatan4ik/simdream-website/commit/da11ee3a4c8e328fc319a6e2d6ff879c6648625f))
+
 ## [1.64.0](https://github.com/hatan4ik/simdream-website/compare/v1.63.2...v1.64.0) (2026-12-11)
 
 
