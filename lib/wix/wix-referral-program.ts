@@ -2,13 +2,14 @@ import 'server-only';
 
 import { z } from 'zod';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { fetchWixRest } from './http';
 import { fetchManagedWixApi, formatBearerHeader } from './managed-app-auth';
 
 const WIX_REFERRING_CUSTOMERS_URL = 'https://www.wixapis.com/referral-customers/v1/referring-customers';
 const WIX_REFERRED_FRIENDS_URL = 'https://www.wixapis.com/referral_friends/v1/referred-friends';
 const WIX_NATIVE_REFERRAL_CODE_RE = /^[A-Za-z0-9]{12}$/;
 
-export interface WixReferringCustomer {
+interface WixReferringCustomer {
   id: string;
   contactId: string;
   referralCode: string;
@@ -122,14 +123,11 @@ export async function registerWixReferredFriend(memberAccessToken: string, refer
   const trimmedCode = referralCode.trim();
   if (!token || !WIX_NATIVE_REFERRAL_CODE_RE.test(trimmedCode)) return false;
   try {
-    const response = await fetch(WIX_REFERRED_FRIENDS_URL, {
+    const response = await fetchWixRest(WIX_REFERRED_FRIENDS_URL, {
       method: 'POST',
-      headers: {
-        Authorization: formatBearerHeader(token),
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ referralCode: trimmedCode }),
-      signal: AbortSignal.timeout(UPSTREAM_READ_TIMEOUT_MS),
+      headers: { Authorization: formatBearerHeader(token) },
+      body: { referralCode: trimmedCode },
+      timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
     });
     const ok = response.ok;
     await cancelResponseBody(response);

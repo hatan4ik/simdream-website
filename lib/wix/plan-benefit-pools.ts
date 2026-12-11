@@ -16,20 +16,20 @@ export interface PlanBenefitItem {
   benefitKey?: string | null;
 }
 
-export interface PlanBenefitPoolSummary {
+interface PlanBenefitPoolSummary {
   planId: string;
   planName: string;
   poolDefinitionIds: string[];
 }
 
-export interface DuplicateBenefitPoolViolation {
+interface DuplicateBenefitPoolViolation {
   planId: string;
   planName: string;
   duplicateCount: number;
   poolDefinitionIds: string[];
 }
 
-export interface PlanBenefitPoolAuditReport {
+interface PlanBenefitPoolAuditReport {
   isClean: boolean;
   totalPlansAudited: number;
   summaries: PlanBenefitPoolSummary[];

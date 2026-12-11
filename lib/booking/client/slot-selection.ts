@@ -132,7 +132,7 @@ export function selectDepartureAfterLoad(
   return firstAvailable;
 }
 
-export type SlotsState = 'idle' | 'loading' | 'failed' | 'ready';
+type SlotsState = 'idle' | 'loading' | 'failed' | 'ready';
 
 /** Reported as `data-slots-state` so journeys and tests know the availability request's phase. */
 export function resolveSlotsState(flags: {

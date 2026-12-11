@@ -1,19 +1,16 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Check } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { IntlText } from '@/components/ui/IntlText';
 import { BookingCalendarPicker } from '@/components/scheduler/BookingCalendarPicker';
+import { DepartureSlotGrid } from '@/components/scheduler/DepartureSlotGrid';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
 import { PackageSelectorStrip, type MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { useSchedulerViewModel } from '@/components/scheduler/hooks';
 import { FlightAddon, FlightSlot, SimulatorPackage } from '@/types';
-import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
-import { SLOT_PERIODS, type DurationAvailability } from '@/lib/scheduler/availability-view-model';
-import { addMinutesToTime, packagePriceForSlot } from '@/lib/scheduler/mission-calculator';
+import { type DurationAvailability } from '@/lib/scheduler/availability-view-model';
 import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
 
@@ -66,7 +63,7 @@ export function KantorovichCalendarScheduler({
   onClearDurationAddons,
   missionLockedSummary = null,
 }: KantorovichCalendarSchedulerProps) {
-  const { t, language, isRTL } = useLanguage();
+  const { language, isRTL } = useLanguage();
   const copy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
   const bpCopy = BOOKING_BLUEPRINT_COPY[language] || BOOKING_BLUEPRINT_COPY.en;
 
@@ -105,12 +102,6 @@ export function KantorovichCalendarScheduler({
     selectedAddonIds,
     addons,
   });
-
-  // Open slots only (booked and internally locked slots are never listed), in Morning, Afternoon
-  // and Evening groups; an empty group is not shown.
-  const cleanPeriodGroups = SLOT_PERIODS.map((id) => ({ id, label: copy[id], items: slotsByPeriod[id] })).filter(
-    (g) => g.items.length > 0
-  );
 
   return (
     <div className="space-y-6 select-none" style={{ touchAction: 'manipulation' }}>
@@ -166,148 +157,32 @@ export function KantorovichCalendarScheduler({
           </span>
         </div>
 
-        {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 py-4">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-              <div
-                key={n}
-                className="h-16 rounded-xl bg-slate-950/60 border border-slate-800 animate-pulse"
-              />
-            ))}
-          </div>
-        ) : slotsLoadFailed ? (
-          <div data-wizard-slots-failed className="p-6 rounded-xl bg-slate-950/90 border border-red-500/30 text-center space-y-4">
-            <div role="alert" className="space-y-1">
-              <h3 className="text-sm sm:text-base font-bold text-white">{t.booking.slotsLoadError}</h3>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">{t.booking.slotsLoadErrorHint}</p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2 pt-1">
-              {onRetrySlots && (
-                <Button type="button" variant="secondary" size="sm" onClick={onRetrySlots}>
-                  {t.booking.retryLoad}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="booking-next-day"
-                disabled={nextDay.beyondHorizon}
-                onClick={() => handleSelectDate(nextDay.date)}
-              >
-                {copy.checkNextDay}
-              </Button>
-            </div>
-          </div>
-        ) : openSlotCount === 0 ? (
-          <div className="p-6 rounded-xl bg-slate-950/70 border border-slate-800 text-center space-y-4">
-            <p className="text-sm text-slate-300">{copy.noSlotsForDuration}</p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="booking-next-day"
-                disabled={nextDay.beyondHorizon}
-                onClick={() => {
-                  handleSelectDate(nextDay.date);
-                }}
-              >
-                {copy.checkNextDay}
-              </Button>
-              {alternativeDurations.map(({ pkg, effectiveDurationMinutes, requiresClearingDurationAddons }) => {
-                const altIdentity = getPackageIdentity(pkg.id, language, pkg.title);
-                return (
-                  <Button
-                    key={pkg.id}
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    data-wizard-try-duration={effectiveDurationMinutes}
-                    onClick={() => {
-                      if (requiresClearingDurationAddons) onClearDurationAddons?.();
-                      onSelectPackage(pkg);
-                    }}
-                  >
-                    {copy.tryMission(altIdentity.name, effectiveDurationMinutes)}
-                  </Button>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            {cleanPeriodGroups.map((group) => (
-              <div key={group.id} className="space-y-2.5">
-                <h3 className="text-xs font-medium text-slate-400">
-                  {group.label}
-                </h3>
-
-                {/* 2 columns on iPhone for generous tap targets, 3 on tablet, 4 on desktop */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-                  {group.items.map((slot) => {
-                    const isSelected = selectedSlot?.id === slot.id;
-                    const isRecommended =
-                      slot.smartRecommendation === 'optimal_150_pair' ||
-                      slot.smartRecommendation === 'friday_30m_closer';
-                    const slotDuration = effectiveSlotDurationMinutes ?? selectedPackage.durationMinutes;
-                    const slotPrice =
-                      effectiveSlotPriceIls ?? packagePriceForSlot(selectedPackage, slot.isPrimeTime);
-
-                    return (
-                      <button
-                        key={slot.id}
-                        type="button"
-                        onClick={() => onSelectSlot(slot)}
-                        className={`scroll-mb-56 relative min-h-[64px] px-3.5 py-3 rounded-xl border text-start transition-colors flex flex-col justify-center ${
-                          isSelected
-                            ? 'border-sky-400 bg-sky-500/20 ring-2 ring-sky-400'
-                            : isRecommended
-                            ? 'border-emerald-500/60 bg-emerald-950/20 hover:border-emerald-400'
-                            : 'border-slate-800 bg-slate-950/80 hover:border-slate-700'
-                        }`}
-                      >
-                        {isRecommended && (
-                          <span className="inline-flex items-center text-xs font-medium text-emerald-400 mb-0.5">
-                            {copy.recommended}
-                          </span>
-                        )}
-
-                        <div className="flex items-center justify-between w-full gap-1">
-                          <span
-                            className="text-base sm:text-lg font-bold text-white font-mono tabular-nums tracking-tight"
-                            dir="ltr"
-                          >
-                            {slot.startTime}
-                          </span>
-
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`text-xs sm:text-sm font-mono font-semibold tabular-nums ${
-                                isSelected ? 'text-sky-300' : 'text-emerald-400'
-                              }`}
-                            >
-                              {formatCurrency(slotPrice)}
-                            </span>
-                            {isSelected && (
-                              <span className="w-4 h-4 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center">
-                                <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <span className="text-xs font-mono tabular-nums text-slate-400" dir="ltr">
-                          {slot.startTime} – {addMinutesToTime(slot.startTime, slotDuration)} ({slotDuration}m)
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+        <DepartureSlotGrid
+          variant="wizard"
+          loading={loading}
+          slotsLoadFailed={slotsLoadFailed}
+          onRetrySlots={onRetrySlots}
+          openSlotCount={openSlotCount}
+          slotsByPeriod={slotsByPeriod}
+          periodLabels={{ morning: copy.morning, afternoon: copy.afternoon, evening: copy.evening }}
+          selectedPackage={selectedPackage}
+          selectedSlot={selectedSlot}
+          onSelectSlot={onSelectSlot}
+          effectiveSlotDurationMinutes={effectiveSlotDurationMinutes}
+          effectiveSlotPriceIls={effectiveSlotPriceIls}
+          recommendedLabel={copy.recommended}
+          noSlotsTitle={copy.noSlotsForDuration}
+          checkNextDayLabel={copy.checkNextDay}
+          nextDay={nextDay}
+          onSelectDate={handleSelectDate}
+          zeroSlotAlternatives={alternativeDurations}
+          formatAlternativeLabel={({ pkg, effectiveDurationMinutes }) => {
+            const altIdentity = getPackageIdentity(pkg.id, language, pkg.title);
+            return copy.tryMission(altIdentity.name, effectiveDurationMinutes);
+          }}
+          onSelectPackage={onSelectPackage}
+          onClearDurationAddons={onClearDurationAddons}
+        />
       </div>
 
       {/* =====================================================================

@@ -16,7 +16,7 @@ export interface StorageLike {
   removeItem(key: string): void;
 }
 
-export interface ConsentStoreOptions {
+interface ConsentStoreOptions {
   /** Where the record lives. `null` keeps it in memory only. Default: the browser's localStorage. */
   storage?: StorageLike | null;
   /** Clock seam for tests. */
@@ -32,7 +32,7 @@ export interface ConsentStoreOptions {
 
 export type ConsentChoices = Partial<Record<OptionalConsentCategory, boolean>>;
 
-export interface ConsentStore {
+interface ConsentStore {
   /** The current decision, or `null` when there is none, it is for an older version or it has expired. */
   getConsent(): ConsentRecord | null;
   hasConsent(category: ConsentCategory): boolean;
@@ -51,7 +51,7 @@ export interface ConsentStore {
 }
 
 /** localStorage, or `null` where the browser refuses it (some private modes, blocked site data). */
-export function resolveBrowserStorage(): StorageLike | null {
+function resolveBrowserStorage(): StorageLike | null {
   try {
     return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
   } catch {

@@ -1,7 +1,7 @@
 import type { Language } from '@/lib/i18n/translations';
 import { sanitizePackageTitle } from './mission-calculator';
 
-export interface PackageSelectorIdentity {
+interface PackageSelectorIdentity {
   name: string;
   hook: string;
   flag?: string;

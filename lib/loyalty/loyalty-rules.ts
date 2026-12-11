@@ -155,7 +155,7 @@ export const OFFPEAK_UPGRADES: readonly OffPeakUpgradeSpec[] = [
   },
 ] as const;
 
-export interface UpgradeEligibilityInput {
+interface UpgradeEligibilityInput {
   upgradeId: OffPeakUpgradeId;
   packageId: string;
   isOffPeak: boolean;
@@ -207,7 +207,7 @@ export function isEligibleLoyaltyPackage(packageId: string): boolean {
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-export interface CrewRankInput {
+interface CrewRankInput {
   qualifyingFlights24m: number;
   qualifyingSpendIls24m: number;
   hasFivePackTrack?: boolean;
@@ -263,7 +263,7 @@ export function isWithinCurrencyWindow(lastCompletedFlightAt: Date | null, now: 
   return elapsedMs >= 0 && elapsedMs <= CURRENCY_BONUS_DAYS * MS_PER_DAY;
 }
 
-export interface FlightCreditsEarnInput {
+interface FlightCreditsEarnInput {
   packageId: string;
   paidAmountIls: number;
   rankId: CrewRankId;
@@ -284,7 +284,7 @@ export function calculateFlightCreditsEarn(input: FlightCreditsEarnInput): numbe
   return Math.round(baseAmount * POINTS_PER_ILS_SPENT * effectiveMultiplier);
 }
 
-export interface PlanOrderCreditsEarnInput {
+interface PlanOrderCreditsEarnInput {
   paidAmountIls: number;
   hasAnyDiscountApplied: boolean;
 }
@@ -305,7 +305,7 @@ export function pointsRequiredForDirectRedeemIls(discountIls: number): number {
   return Math.max(0, Math.round(discountIls) * DIRECT_REDEEM_POINTS_PER_ILS);
 }
 
-export interface MaxRedeemableInput {
+interface MaxRedeemableInput {
   subtotalIls: number;
   availableBalanceIls: number;
   isOffPeak: boolean;

@@ -27,12 +27,12 @@ const PLAN_PURCHASE_EARN_RE = /flight track|plan earn/i;
 const ORDER_TAG_RE = /\[order:([^\]]+)\]/i;
 const REVOKE_TAG_RE = /\[revoke:([^\]]+)\]/gi;
 
-export interface FetchMemberRankHistoryOptions {
+interface FetchMemberRankHistoryOptions {
   strict?: boolean;
   memberId?: string;
 }
 
-export interface Member24mRankHistory {
+interface Member24mRankHistory {
   qualifyingFlights24m: number;
   qualifyingSpendIls24m: number;
   hasFivePackTrack: boolean;
@@ -130,7 +130,7 @@ function inferSessionsFromName(planName: string | undefined): 5 | 10 | null {
   return null;
 }
 
-export interface PlanPaymentBookingShape {
+interface PlanPaymentBookingShape {
   bookedEntity?: { planOrderId?: string };
   paymentDetails?: {
     state?: string;
@@ -290,7 +290,7 @@ async function fetchPricingPlanTracks24m(
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
-export interface CrewClubRankState {
+interface CrewClubRankState {
   rank: CrewRankSpec;
   nextRank: CrewRankSpec | null;
   qualifyingFlights24m: number;

@@ -8,7 +8,7 @@ import { SEO_COPY_HE } from './he';
 import { SEO_COPY_RU } from './ru';
 import type { LocaleSeoDictionary, SeoPageKey } from './types';
 
-export { SEO_REGISTRY_FACTS, type LocaleSeoDictionary, type LocalizedPageSeoEntry, type SeoPageKey } from './types';
+export { SEO_REGISTRY_FACTS, type LocaleSeoDictionary, type SeoPageKey } from './types';
 
 export const LOCALIZED_SEO_COPY: Record<Language, LocaleSeoDictionary> = {
   he: SEO_COPY_HE,
@@ -40,7 +40,7 @@ export const SITE_NAME_BY_LANGUAGE: Record<Language, string> = {
   de: 'Sim Dream Israel — Boeing 737 MAX Flugsimulator-Zentrum',
 };
 
-export interface OgImageSpec {
+interface OgImageSpec {
   path: string;
   width: number;
   height: number;

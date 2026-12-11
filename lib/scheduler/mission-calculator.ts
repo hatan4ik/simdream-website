@@ -131,7 +131,7 @@ export function pruneAddonsExceedingSlot(
   return validIds;
 }
 
-export interface CalculateMissionManifestInput {
+interface CalculateMissionManifestInput {
   pkg: Pick<SimulatorPackage, 'title' | 'durationMinutes' | 'priceIls' | 'primeTimePriceIls'> &
     Partial<Pick<SimulatorPackage, 'id' | 'category'>>;
   slot?: (Pick<FlightSlot, 'startTime' | 'endTime' | 'maxAvailableMinutes'> & Partial<Pick<FlightSlot, 'isPrimeTime'>>) | null;

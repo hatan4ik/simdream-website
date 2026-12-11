@@ -4,7 +4,7 @@ import { ExternalLink, Languages } from 'lucide-react';
 import type { LiveGoogleReview } from '@/lib/reviews/use-google-reviews';
 import { formatReviewDate, reviewDirection, type ReviewLanguage } from '@/lib/reviews/review-language';
 
-export interface ReviewMetaCopy {
+interface ReviewMetaCopy {
   translatedByGoogle: string;
   showOriginal: string;
   showTranslation: string;

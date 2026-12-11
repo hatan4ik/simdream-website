@@ -19,7 +19,7 @@ import type { FearCopy } from './fear-copy';
 
 const STEP_ICONS = [MessageCircle, HeartHandshake, ShieldCheck] as const;
 
-export interface FearOfFlyingViewProps {
+interface FearOfFlyingViewProps {
   initialLanguage?: Language;
   initialCopy?: FearCopy;
 }

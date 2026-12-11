@@ -4,7 +4,7 @@ import { hasDeparted } from './israel-clock';
 import { getKantorovichPricing } from './kantorovich-pricing';
 import { isWithin45MinutePromoWindow } from './promo-45-window';
 
-export { getKantorovichPricing, type KantorovichPricing } from './kantorovich-pricing';
+export { getKantorovichPricing } from './kantorovich-pricing';
 export { evaluateDailyEfficiency, toPublicCapacityReport } from './kantorovich-efficiency';
 
 export const TURNAROUND_MINUTES = 15;
@@ -17,8 +17,8 @@ export const TURNAROUND_MINUTES = 15;
  * - 90m flight -> 105m reserved (x4)
  * - 120m pro   -> 150m reserved (2x75m block)
  */
-export const VALID_RESERVED_DURATIONS_DAY = [45, 60, 75, 105, 150];
-export const VALID_RESERVED_DURATIONS_PRIME = [45, 75, 105, 150]; // In prime time, 60m promo is disabled
+const VALID_RESERVED_DURATIONS_DAY = [45, 60, 75, 105, 150];
+const VALID_RESERVED_DURATIONS_PRIME = [45, 75, 105, 150]; // In prime time, 60m promo is disabled
 
 export function timeToMinutes(timeStr: string): number {
   const [h, m] = timeStr.split(':').map(Number);
@@ -40,7 +40,7 @@ export function getReservedMinutesForFlight(durationMinutes: number): number {
   return durationMinutes + TURNAROUND_MINUTES;
 }
 
-export interface DayOperatingConfig {
+interface DayOperatingConfig {
   dayOfWeek: number; // 0 = Sun ... 5 = Fri, 6 = Sat
   openMinutes: number;
   closeMinutes: number;
@@ -74,7 +74,7 @@ export function getDayOperatingConfig(dateString: string): DayOperatingConfig {
  * (a 120-minute mission reserves 150 minutes, a 121-minute one 136), so the limit stops
  * at the first length that would overrun the window.
  */
-export function longestMissionWithin(windowMinutes: number, baseMinutes: number): number {
+function longestMissionWithin(windowMinutes: number, baseMinutes: number): number {
   let longest = baseMinutes;
   for (let minutes = baseMinutes + 1; getReservedMinutesForFlight(minutes) <= windowMinutes; minutes++) {
     longest = minutes;
@@ -162,12 +162,12 @@ function addReservedCadenceStarts(
  * mode uses it: Wix owns the bookings, and an add-on mission of 80 minutes (95 reserved) can never be
  * tiled exactly, so the strict rule would hide every later departure of the day.
  */
-export interface SlotGenerationOptions {
+interface SlotGenerationOptions {
   minSellableGaps?: boolean;
 }
 
 /** The only fields slot generation reads from a booking: a reserved interval is enough. */
-export type ReservedBooking = Pick<Booking, 'bookingDate' | 'startTime' | 'endTime' | 'durationMinutes' | 'status'>;
+type ReservedBooking = Pick<Booking, 'bookingDate' | 'startTime' | 'endTime' | 'durationMinutes' | 'status'>;
 
 /**
  * Generates the smart Kantorovich time-slot grid for a given date and requested flight duration.

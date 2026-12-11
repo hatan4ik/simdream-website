@@ -4,7 +4,7 @@
  */
 export type ConsentField = 'rules' | 'media';
 
-export interface ConsentChoices {
+interface ConsentChoices {
   rules: boolean;
   media: boolean;
 }

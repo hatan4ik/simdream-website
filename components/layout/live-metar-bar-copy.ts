@@ -1,6 +1,6 @@
 import type { Language } from '@/lib/i18n/translations';
 
-export interface ReviewsBarCopy {
+interface ReviewsBarCopy {
   sectionLabel: string;
   open: string;
   close: string;
@@ -166,7 +166,7 @@ export const REVIEWS_BAR_COPY: Record<Language, ReviewsBarCopy> = {
   },
 };
 
-export type ReviewNouns = { other: string } & Partial<Record<Intl.LDMLPluralRule, string>>;
+type ReviewNouns = { other: string } & Partial<Record<Intl.LDMLPluralRule, string>>;
 
 /** "reviews" in each language, by CLDR plural category, so 1, 2, 5 and 21 all read correctly. */
 export const REVIEW_NOUNS: Record<Language, ReviewNouns> = {

@@ -10,9 +10,6 @@ import type { CrewClubCopy } from './copy/types';
 
 export type {
   CrewClubCopy,
-  CrewRankCopy,
-  EarnExampleItem,
-  OffPeakUpgradeCopy,
   RedeemPathCopy,
 } from './copy/types';
 export { loadCrewClubCopy } from './load-crew-club-copy';

@@ -1,7 +1,7 @@
 import React from 'react';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 
-export interface HoneypotFieldProps {
+interface HoneypotFieldProps {
   /** Localized text for the field's label. It is never shown or announced, but a label keeps the control well-formed. */
   label: string;
   value: string;

@@ -24,7 +24,7 @@ const ASPECT_CLASSES: Record<MediaAspect, string> = {
   vertical: 'aspect-[9/16]',
 };
 
-export interface CockpitMediaFrameProps {
+interface CockpitMediaFrameProps {
   media: Pick<
     ApprovedCockpitMedia,
     'posterSrc' | 'width' | 'height' | 'aspect' | 'videoSrc' | 'webmSrc' | 'scenarioTag'

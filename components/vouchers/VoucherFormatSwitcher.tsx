@@ -5,7 +5,7 @@ import { Award, Check, CreditCard, Plane } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { GiftFormatMode } from '@/components/vouchers/use-voucher-checkout';
 
-export interface VoucherFormatSwitcherProps {
+interface VoucherFormatSwitcherProps {
   giftMode: GiftFormatMode;
   onSelectCertificate: () => void;
   onSelectCard: () => void;

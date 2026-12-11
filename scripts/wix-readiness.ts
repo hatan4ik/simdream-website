@@ -7,9 +7,13 @@
  * It also prints which component binds Wix bookings to the local scheduling
  * grid, worked out from the environment alone.
  *
+ * Usage:
  *   npm run wix:readiness
+ *   npm run wix:smoke        (runs with --slots to also inspect tomorrow's 60m slots)
  */
 import { loadWixLocalEnv } from './wix-env';
+
+const includeSlots = process.argv.includes('--slots');
 
 const PLAN_ENV_KEYS = [
   'WIX_PLAN_ID_FOUNDATIONS_5X60',
@@ -52,8 +56,8 @@ loadWixLocalEnv([
 // same with shell-provided and locally configured non-secret identifiers.
 const [
   { SUBSCRIPTION_PASSES },
-  { listWixServices, reconcileCatalog, sharedWixResourceTypeIds },
-  { isWixAvailabilityAdapterEnabled, isWixConfigured },
+  { listWixAvailability, listWixServices, reconcileCatalog, sharedWixResourceTypeIds },
+  { getWixClientId, getWixSiteId, isWixAvailabilityAdapterEnabled, isWixConfigured, WIX_TIME_ZONE },
   { unmappedPackageIds, WIX_SERVICE_IDS },
   { resolveWixPlanId },
   { listWixGiftCardProducts, reconcileGiftCardProduct },
@@ -131,11 +135,40 @@ try {
 
   for (const blocker of report.blockers) console.error(`  BLOCKER [${blocker.code}]: ${blocker.message}`);
 
+  if (includeSlots) {
+    console.log(`\nWix client id … ${getWixClientId()!.slice(0, 8)}…  site ${getWixSiteId() ?? '(unset)'}`);
+    console.log(`${services.length} Bookings services on the headless site:`);
+    for (const service of services) {
+      const minutes = service.schedule?.availabilityConstraints?.sessionDurations?.join('/') ?? '?';
+      const price = service.payment?.fixed?.price?.value ?? service.payment?.rateType ?? '?';
+      console.log(`  ${service.id}  ${String(minutes).padStart(3)}m  ₪${String(price).padStart(5)}  ${service.name}`);
+    }
+    const tomorrow = ymdInZone(WIX_TIME_ZONE, 1);
+    const { timeSlots, timeZone } = await listWixAvailability({
+      serviceId: WIX_SERVICE_IDS['pkg-captain-60'],
+      fromLocalDate: `${tomorrow}T00:00:00`,
+      toLocalDate: `${tomorrow}T23:59:00`,
+    });
+    console.log(`\nBookable 60m slots on ${tomorrow} (${timeZone}): ${timeSlots.length}`);
+    console.log(
+      '  ' +
+        (timeSlots
+          .slice(0, 12)
+          .map((slot) => slot.localStartDate.slice(11, 16))
+          .join('  ') || '(none — staff working hours decide this; see Wix Dashboard → Bookings → Staff)')
+    );
+  }
+
   if (report.blockers.length > 0) {
-    console.error('\nNo Wix payment, redirect or booking writer was enabled. See docs/WIX_HEADLESS_CUTOVER_RUNBOOK.md.');
+    console.error('\nNo Wix payment, redirect or booking writer was enabled. See docs/wix/cutover-runbook.md.');
     process.exit(1);
   }
 } catch {
   console.error('Wix readiness: public Wix read failed. Check the Headless client configuration and retry.');
   process.exit(1);
+}
+
+function ymdInZone(timeZone: string, daysAhead: number): string {
+  const date = new Date(Date.now() + daysAhead * 86_400_000);
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 }

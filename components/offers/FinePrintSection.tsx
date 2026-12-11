@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import { BIRTHDAY_MIN_PILOT_AGE_YEARS } from '@/lib/discounts/birthday';
-import { fillOffersTemplate, type OffersCopy } from '@/lib/offers/offers-copy';
+import type { OffersCopy } from '@/lib/offers/offers-copy';
+import { fillTemplate } from '@/lib/utils';
 
 /** `#terms`: the no-stacking rule, the age note and the fair-use fine print, then the booking call to action. */
 export function FinePrintSection({ copy }: { copy: OffersCopy }) {
@@ -20,7 +21,7 @@ export function FinePrintSection({ copy }: { copy: OffersCopy }) {
           {copy.terms.map((term) => (
             <li key={term} className="flex gap-3 text-sm sm:text-base leading-relaxed text-slate-300">
               <span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400" />
-              <span>{fillOffersTemplate(term, { minAge: BIRTHDAY_MIN_PILOT_AGE_YEARS })}</span>
+              <span>{fillTemplate(term, { minAge: BIRTHDAY_MIN_PILOT_AGE_YEARS })}</span>
             </li>
           ))}
         </ul>

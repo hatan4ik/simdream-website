@@ -2,18 +2,18 @@
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 
-export interface CustomerContactDraft {
+interface CustomerContactDraft {
   fullName: string;
   email: string;
   phone: string;
 }
 
-export interface CustomerDraftState extends CustomerContactDraft {
+interface CustomerDraftState extends CustomerContactDraft {
   /** Kept in SPA memory only for in-app navigation; never written to Web Storage. */
   birthDate: string;
 }
 
-export interface CustomerDraftAuthUser {
+interface CustomerDraftAuthUser {
   id?: string | null;
   fullName?: string;
   email?: string;

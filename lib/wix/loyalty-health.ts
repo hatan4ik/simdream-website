@@ -25,7 +25,7 @@ const WIX_ECOM_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/searc
 const WIX_PRICING_PLANS_ORDERS_LIST_URL = 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1';
 const WIX_BOOKINGS_READER_QUERY_URL = 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query';
 
-export interface WixLoyaltyHealthConfig {
+interface WixLoyaltyHealthConfig {
   loyaltyEnabled: boolean;
   pricingProviderConfigured: boolean;
   webhookConfigured: boolean;
@@ -35,18 +35,18 @@ export interface WixLoyaltyHealthConfig {
   managedAppCredsPresent: boolean;
 }
 
-export interface WixLoyaltyProbeResult {
+interface WixLoyaltyProbeResult {
   ok: boolean;
   status: number | null;
   detail?: string;
 }
 
-export interface WixLoyaltyProgramProbeResult extends WixLoyaltyProbeResult {
+interface WixLoyaltyProgramProbeResult extends WixLoyaltyProbeResult {
   programStatus?: string;
   programName?: string;
 }
 
-export interface WixLoyaltyHealthReport {
+interface WixLoyaltyHealthReport {
   ok: boolean;
   checkedAt: string;
   config: WixLoyaltyHealthConfig;

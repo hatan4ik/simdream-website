@@ -14,7 +14,7 @@ import { siteUrl } from './site-routes';
 
 export type { SeoPageKey };
 
-export interface PageSeoDefinition {
+interface PageSeoDefinition {
   path: string;
   title: string;
   description: string;

@@ -22,7 +22,7 @@ export interface WixPricingContactDetails {
 }
 
 /** The contact a claim is issued for: the email is required, the phone optional. */
-export interface BirthdayClaimContact {
+interface BirthdayClaimContact {
   email: string;
   phone?: string;
 }

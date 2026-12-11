@@ -9,7 +9,7 @@ import {
   type SearchParamsReader,
 } from '@/lib/booking/client';
 
-export type ExperienceRoutesCopyMap = typeof EXPERIENCE_ROUTES_COPY;
+type ExperienceRoutesCopyMap = typeof EXPERIENCE_ROUTES_COPY;
 
 export interface BookingUrlIntent {
   /** A World Trio sold as an add-on (`?route=`), preselecting its add-on. */

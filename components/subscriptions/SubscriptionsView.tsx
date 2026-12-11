@@ -24,7 +24,7 @@ import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { siteUrl } from '@/lib/seo/site-routes';
 
-export interface SubscriptionsViewProps {
+interface SubscriptionsViewProps {
   initialLanguage?: Language;
   initialCopy?: SubscriptionPageCopy;
 }

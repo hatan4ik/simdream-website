@@ -14,7 +14,7 @@ export const GROUND_SCHOOL_TUITION_ILS = 3_806;
 
 export type { GroundSchoolModality, GroundSchoolPathway } from '@/types';
 
-export interface GroundSchoolCopy {
+interface GroundSchoolCopy {
   navLabel: string;
   heroBadge: string;
   heroTitle: string;

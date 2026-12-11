@@ -7,7 +7,7 @@ import type { SupportedLanguage } from '@/lib/i18n/translations';
  * NEEDS OWNER REVIEW: the two birthday notices describe what each checkout path really does
  * (docs/modules/checkout-consent-birthday.md, section 3).
  */
-export interface CheckoutExtrasCopy {
+interface CheckoutExtrasCopy {
   /** Screen-reader suffix of a link that opens in a new tab, so the booking draft stays in this tab. */
   opensInNewTab: string;
   /** A valid date that would qualify, on a package that cannot carry the offer (no stacking, category). */

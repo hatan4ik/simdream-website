@@ -10,9 +10,9 @@
 
 import { isBlogSeoLang, resolveShortSlug } from '@/lib/data/blog-short-slugs';
 
-export type SitemapChangeFrequency = 'daily' | 'weekly' | 'monthly';
+type SitemapChangeFrequency = 'daily' | 'weekly' | 'monthly';
 
-export interface PublicSiteRoute {
+interface PublicSiteRoute {
   /** App Router path, `/` for the home page. */
   path: string;
   changeFrequency: SitemapChangeFrequency;

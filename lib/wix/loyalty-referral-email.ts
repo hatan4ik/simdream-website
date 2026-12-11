@@ -2,7 +2,7 @@ import 'server-only';
 
 import { escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 
-export interface WingmanGiftCardEmailInput {
+interface WingmanGiftCardEmailInput {
   recipientEmail: string;
   recipientName?: string;
   code: string;

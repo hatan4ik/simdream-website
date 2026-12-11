@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { Language } from './languages';
 
-export type LocalizedCopyLoader<T> = ((language: Language) => Promise<T>) & {
+type LocalizedCopyLoader<T> = ((language: Language) => Promise<T>) & {
   getCached?: (language: Language) => T | undefined;
 };
 

@@ -49,7 +49,7 @@ function getAddonIcon(addon: FlightAddon) {
   return <Layers className="w-4 h-4 text-sky-400" aria-hidden="true" />;
 }
 
-export interface StorefrontAddonsSectionProps {
+interface StorefrontAddonsSectionProps {
   quickCombos: readonly QuickComboPreset[];
   selectedPackage: SimulatorPackage;
   selectedSlot: FlightSlot | null;

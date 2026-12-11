@@ -19,7 +19,7 @@ import { RefundUnavailable } from './RefundUnavailable';
 import { ReviewStep } from './ReviewStep';
 import { useRefundForm } from './use-refund-form';
 
-export interface RefundRequestViewProps {
+interface RefundRequestViewProps {
   initialLanguage?: Language;
   initialCopy?: RefundCopy;
   includeHeader?: boolean;

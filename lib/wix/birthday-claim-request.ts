@@ -18,7 +18,7 @@ const wixBirthdayClaimRequestSchema = z.object({
   phone: z.string().trim().max(32).optional(),
 });
 
-export type WixBirthdayClaimRequest = z.infer<typeof wixBirthdayClaimRequestSchema>;
+type WixBirthdayClaimRequest = z.infer<typeof wixBirthdayClaimRequestSchema>;
 
 /** The validated request with the email normalized, or null for anything else. */
 export function parseWixBirthdayClaimRequest(input: unknown): WixBirthdayClaimRequest | null {

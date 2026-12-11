@@ -8,7 +8,7 @@ import {
   buildWixServiceCreatePayload,
   evaluateWixProvisionSafetyGate,
   planWixBackendProvisioning,
-} from '@/lib/wix/backend-blueprint';
+} from '@/scripts/wix-backend-blueprint';
 import {
   reconcileGiftCardProduct,
   type WixGiftCardProduct,

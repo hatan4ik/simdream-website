@@ -13,7 +13,7 @@ import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
 import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 
-export interface StorefrontPackagesSectionProps {
+interface StorefrontPackagesSectionProps {
   packagesSectionRef: React.RefObject<HTMLElement | null>;
   selectedDate: string;
   selectedIdentityName: string;

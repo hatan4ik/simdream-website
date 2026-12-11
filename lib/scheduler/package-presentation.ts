@@ -3,7 +3,7 @@ import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
 
 type FormulaKey = 'training' | 'fear_of_flying' | '30' | '45' | '60' | '90' | '120' | 'default';
 
-export interface PackageFormulaBadge {
+interface PackageFormulaBadge {
   text: string;
   cls: string;
 }

@@ -1,4 +1,4 @@
-export interface CheckoutModeInputs {
+interface CheckoutModeInputs {
   isWixSubscriptionRedemption: boolean;
   /** `/api/slots` reported that a live Wix Bookings calendar is the reservation writer. */
   wixBookingsAuthoritative: boolean;
@@ -8,7 +8,7 @@ export interface CheckoutModeInputs {
   effectivePackageWixMapped?: boolean;
 }
 
-export interface CheckoutMode {
+interface CheckoutMode {
   /** Bookings (including add-ons and route requests) are written natively through a Wix cart and hosted checkout. */
   canUseWixNativeCheckout: boolean;
   /** A live Wix calendar blocks falling back to local checkout when the Wix frontend client is inactive or the target service is unmapped. */

@@ -10,7 +10,7 @@ export type LegalLanguage = SupportedLanguage;
 export type LegalIntlLanguage = Exclude<LegalLanguage, 'he'>;
 
 /** A link that closes a clause, such as the refund form behind clause 13.1. */
-export interface LegalClauseAction {
+interface LegalClauseAction {
   /** Site path, optionally with a hash. Never an external URL. */
   href: string;
   label: string;
@@ -47,7 +47,7 @@ export interface LegalBody {
 }
 
 /** A privacy section carries its own title because every language has a full translation. */
-export interface PrivacySectionBody extends LegalSectionBody {
+interface PrivacySectionBody extends LegalSectionBody {
   title: string;
   number: string;
   added?: true;

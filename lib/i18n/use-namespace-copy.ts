@@ -21,11 +21,6 @@ export function setNamespaceFallbackForTests(resolver: NamespaceFallbackResolver
   testNamespaceFallbackResolver = resolver;
 }
 
-export function resetNamespaceCacheForTests(): void {
-  namespaceCache.clear();
-  inflightNamespaces.clear();
-}
-
 function getNamespaceMap<K extends CopyNamespace>(namespace: K): Map<Language, NamespaceCopyMap[K]> {
   let map = namespaceCache.get(namespace);
   if (!map) {

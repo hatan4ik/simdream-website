@@ -7,7 +7,7 @@
  */
 export const MINIMUM_ROUTE_REQUEST_MINUTES = 60 as const;
 
-export interface OnRequestRouteSummary {
+interface OnRequestRouteSummary {
   readonly id: string;
   readonly enTitle: string;
 }
@@ -25,7 +25,7 @@ export const ON_REQUEST_ROUTE_INDEX: readonly OnRequestRouteSummary[] = [
   { id: 'route-north-american-wilderness', enTitle: 'North American Wilderness' },
 ];
 
-export const ON_REQUEST_ROUTE_TITLES: Readonly<Record<string, Readonly<Record<Language, string>>>> = {
+const ON_REQUEST_ROUTE_TITLES: Readonly<Record<string, Readonly<Record<Language, string>>>> = {
   'route-israel-home-skies': {
     he: 'שמי הבית: ישראל',
     en: 'Israel Home Skies',

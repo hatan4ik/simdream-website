@@ -12,7 +12,7 @@ const ISRAEL_WALL_CLOCK_FORMATTER = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
-export interface IsraelWallClock {
+interface IsraelWallClock {
   year: number;
   month: number;
   day: number;

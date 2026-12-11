@@ -37,7 +37,7 @@ export function buildBatchQueryBody(slugs: readonly string[], language: string, 
   };
 }
 
-export interface PlannedQuery {
+interface PlannedQuery {
   language: string;
   slugs: string[];
 }
@@ -58,7 +58,7 @@ export function planQueries(groups: BlogLanguageGroups, languages: readonly stri
   }));
 }
 
-export interface LanguageCheck {
+interface LanguageCheck {
   translationId: string;
   language: string;
   slug: string | undefined;
@@ -88,7 +88,7 @@ export interface BlogQueryOutcome {
   probe?: boolean;
 }
 
-export type ContractIssueKind =
+type ContractIssueKind =
   | 'missing'
   | 'wrong-language'
   | 'duplicate'
@@ -97,7 +97,7 @@ export type ContractIssueKind =
   | 'no-slug'
   | 'not-checked';
 
-export interface ContractIssue {
+interface ContractIssue {
   kind: ContractIssueKind;
   language: string;
   detail: string;
@@ -106,7 +106,7 @@ export interface ContractIssue {
   status?: number;
 }
 
-export interface ContractReport {
+interface ContractReport {
   ok: boolean;
   checks: LanguageCheck[];
   issues: ContractIssue[];
@@ -199,7 +199,7 @@ export function evaluateBlogLanguageContract(
   return { ok: list.length === 0, checks, issues: list };
 }
 
-export interface ContractSummary {
+interface ContractSummary {
   groups: number;
   languages: number;
   checks: number;

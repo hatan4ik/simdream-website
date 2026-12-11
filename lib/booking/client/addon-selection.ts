@@ -9,7 +9,7 @@ import {
   type DurationAvailabilitySummary,
 } from '@/lib/scheduler/mission-upgrade-promo';
 
-export type AddonToggleResult =
+type AddonToggleResult =
   /** Replace the selection with these ids. */
   | { kind: 'set'; ids: string[] }
   /** The add-on would overflow the selected departure window; nothing changes. */
@@ -17,7 +17,7 @@ export type AddonToggleResult =
   /** Customer already reached the 2-mission-addon cap; remove one before swapping. */
   | { kind: 'max-mission-addons' };
 
-export interface AddonToggleInputs {
+interface AddonToggleInputs {
   addonId: string;
   selectedAddonIds: readonly string[];
   addons: readonly FlightAddon[];

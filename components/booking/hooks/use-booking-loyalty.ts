@@ -26,7 +26,7 @@ import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 import { getWixMemberAuthHeaders, getWixMemberBearerToken } from '@/lib/wix/member-auth-headers';
 import { useServerLoyaltyEnabled } from '../ServerIsraelToday';
 
-export interface UseBookingLoyaltyArgs {
+interface UseBookingLoyaltyArgs {
   packageId: string;
   flightDate: string;
   selectedSlot: FlightSlot | null;

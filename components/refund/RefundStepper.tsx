@@ -1,13 +1,13 @@
 import React from 'react';
-import { fillCopy, type RefundCopy } from '@/lib/refund';
-import { cn } from '@/lib/utils';
+import type { RefundCopy } from '@/lib/refund';
+import { cn, fillTemplate } from '@/lib/utils';
 import type { RefundStep } from './refund-form-types';
 
 /** Three segments and the words "Step 2 of 3". Decorative bars; the list and aria-current carry the meaning. */
 export function RefundStepper({ step, copy }: { step: RefundStep; copy: RefundCopy }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm font-medium text-slate-400">{fillCopy(copy.stepper.stepOf, { current: step, total: 3 })}</p>
+      <p className="text-sm font-medium text-slate-400">{fillTemplate(copy.stepper.stepOf, { current: step, total: 3 })}</p>
       <ol aria-label={copy.stepper.label} className="grid grid-cols-3 gap-2">
         {copy.stepper.steps.map((label, index) => {
           const position = index + 1;

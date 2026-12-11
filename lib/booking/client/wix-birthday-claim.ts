@@ -13,7 +13,7 @@ import { normalizeWixEmail } from '@/lib/wix/checkout-prefill';
  * and contact, so the browser keeps the last one in memory (never in storage or a URL) and reuses
  * it while those are unchanged and it is comfortably unexpired.
  */
-export interface WixBirthdayClaimRequestInput {
+interface WixBirthdayClaimRequestInput {
   packageId: string;
   /** The full date of birth, held in browser memory only; the server keeps month and day. */
   birthDate: string;
@@ -70,7 +70,7 @@ async function fetchClaim(body: Record<string, string>, failureMessage: string):
   return { fieldId, token };
 }
 
-export interface WixBirthdayClaimRequester {
+interface WixBirthdayClaimRequester {
   /**
    * The claim field for these inputs: the kept one while the inputs are unchanged and it is younger than
    * the reuse window, otherwise a new one. Rejects with `WixBirthdayClaimContactError`, without asking,

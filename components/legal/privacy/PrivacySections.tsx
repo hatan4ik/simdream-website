@@ -1,8 +1,48 @@
 import React from 'react';
+import {
+  Camera,
+  Cookie,
+  Database,
+  FileClock,
+  FileText,
+  Lock,
+  ShieldCheck,
+  Target,
+  UserCheck,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+import type { PrivacyPageCopy } from '@/lib/legal/page-copy';
 import type { LegalLanguage, PrivacyBody } from '@/lib/legal/types';
-import { LegalSectionCard } from '../shared/LegalSectionCard';
-import { LegalToc } from '../shared/LegalToc';
-import { PRIVACY_FALLBACK_ICON, PRIVACY_SECTION_ICONS } from './privacy-section-icons';
+import { LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
+import { LegalDocumentHeader, LegalSectionCard, LegalToc } from '../shared/LegalPagePrimitives';
+
+const PRIVACY_SECTION_ICONS: Record<string, LucideIcon> = {
+  general: FileText,
+  'information-and-consent': ShieldCheck,
+  purposes: Target,
+  'third-parties': Users,
+  'your-rights': UserCheck,
+  security: Lock,
+  'checkout-data': Database,
+  'photos-and-video': Camera,
+  cookies: Cookie,
+  version: FileClock,
+};
+
+export function PrivacyHeader({ copy }: { copy: PrivacyPageCopy }) {
+  return (
+    <LegalDocumentHeader
+      badge={copy.badge}
+      badgeVariant="emerald"
+      title={copy.title}
+      legalLine={copy.legalLine}
+      address={copy.address}
+      versionLabel={copy.versionLabel}
+      version={LEGAL_DOCUMENT_VERSION}
+    />
+  );
+}
 
 interface PrivacySectionsProps {
   language: LegalLanguage;
@@ -25,7 +65,7 @@ export function PrivacySections({ language, body, tocLabel }: PrivacySectionsPro
             title={section.title}
             intro={section.intro}
             clauses={section.clauses}
-            icon={PRIVACY_SECTION_ICONS[section.id] ?? PRIVACY_FALLBACK_ICON}
+            icon={PRIVACY_SECTION_ICONS[section.id] ?? FileText}
             pageLanguage={language}
           />
         ))}

@@ -9,12 +9,12 @@ export type SaluteHeroesGroupId =
   | 'prison'
   | 'rapid_response';
 
-export interface SaluteHeroesGroup {
+interface SaluteHeroesGroup {
   id: SaluteHeroesGroupId;
   label: string;
 }
 
-export interface SaluteHeroesCopy {
+interface SaluteHeroesCopy {
   /** Uses `{percent}` from registry. */
   badge: string;
   /** Uses `{percent}` from registry. */
@@ -38,7 +38,7 @@ export interface SaluteHeroesCopy {
  * scoped strictly to the 90-minute Captains' Challenge (`pkg-ultimate-90`).
  * Every percentage, duration, and price is interpolated from `getSaluteHeroesOffer()`.
  */
-export const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
+const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
   he: {
     badge: 'מצדיעים לגיבורים שלנו • {percent}% הנחה',
     title: 'אתם נותנים את הנשמה, בואו לנקות את הראש',

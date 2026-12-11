@@ -3,7 +3,7 @@
 import React from 'react';
 import { useLanguage } from '@/lib/i18n/language-context';
 
-export interface VoucherSenderFieldsProps {
+interface VoucherSenderFieldsProps {
   senderName: string;
   onSenderNameChange: (value: string) => void;
   senderEmail: string;

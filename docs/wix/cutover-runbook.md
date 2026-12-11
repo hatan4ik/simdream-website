@@ -229,7 +229,7 @@ to prove a pre-production flow.
 
 ## 9. Disaster Recovery & Protected Wix-as-Code Provisioning (`npm run wix:provision`)
 
-All Wix backend definitions (**10** Bookings services including `pkg-grand-120`, turnaround buffers, shared Boeing 737 simulator resource pool, **6** Pricing Plans including 2 PRO tracks, **7** signature Gift Card preset variants, and **4** gift-certificate package presets `[450, 690, 850, 1590]` ILS — **27** blueprint items, `18` total `allPresetVariants` including `₪850`) are codified in [`lib/wix/backend-blueprint.ts`](../../lib/wix/backend-blueprint.ts) and audited by [`scripts/wix-provision.ts`](../../scripts/wix-provision.ts).
+All Wix backend definitions (**10** Bookings services including `pkg-grand-120`, turnaround buffers, shared Boeing 737 simulator resource pool, **6** Pricing Plans including 2 PRO tracks, **7** signature Gift Card preset variants, and **4** gift-certificate package presets `[450, 690, 850, 1590]` ILS — **27** blueprint items, `18` total `allPresetVariants` including `₪850`) are codified in [`scripts/wix-backend-blueprint.ts`](../../scripts/wix-backend-blueprint.ts) and audited by [`scripts/wix-provision.ts`](../../scripts/wix-provision.ts).
 
 ### Why Accidental Backend Recreation Is Dangerous (Risks of Running a Restore by Mistake)
 
@@ -238,7 +238,7 @@ All Wix backend definitions (**10** Bookings services including `pkg-grand-120`,
 3. **Gift Card Variant UUID Churn**: Recreating or overwriting `presetVariants` on the Wix Gift Card product without preserving existing variant UUIDs invalidates `WIX_GIFT_CARD_VARIANT_IDS` in [`lib/wix/catalog.ts`](../../lib/wix/catalog.ts), breaking signature card design selection in `/gifts`.
 4. **Cross-Site Contamination**: Running mutations against the live Wix Editor site (`simdream.co.il`) or the retired Headless site (`4c5e1c7a-163c-48ce-8278-cdc42e4deed4`) violates [`AGENTS.md`](../../AGENTS.md).
 
-### 5-Layer Safety Gate Built into `lib/wix/backend-blueprint.ts` & `scripts/wix-provision.ts`
+### 5-Layer Safety Gate Built into `scripts/wix-backend-blueprint.ts` & `scripts/wix-provision.ts`
 
 To prevent any accidental backend recreation, `evaluateWixProvisionSafetyGate()` enforces five sequential locks:
 

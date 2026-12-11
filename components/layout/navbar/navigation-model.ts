@@ -13,7 +13,7 @@ type Copy = (typeof translations)['en'];
 
 export type NavigationGroupId = 'experiences' | 'professional' | 'visit' | 'social';
 
-export type NavigationItem = {
+type NavigationItem = {
   name: string;
   href: string;
   external?: boolean;

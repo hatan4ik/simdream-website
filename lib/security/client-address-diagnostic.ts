@@ -40,7 +40,7 @@ interface HeaderReport {
   spoofEntryFromRight: number | null;
 }
 
-export interface ClientAddressDiagnostic {
+interface ClientAddressDiagnostic {
   /** RATE_LIMIT_CLIENT_IP_HEADER names an allowed header (or the deployment is Vercel). */
   configured: boolean;
   /** The header the application reads on this deployment. */
@@ -56,7 +56,7 @@ export interface ClientAddressDiagnostic {
   headers: Record<ClientAddressHeader, HeaderReport>;
 }
 
-export interface ClientAddressProbe {
+interface ClientAddressProbe {
   /** The caller's own public address, as it expects the application to see it. */
   expected: string | null;
   /** A false address the caller wrote into the forwarding headers of this same request. */

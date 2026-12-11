@@ -1,6 +1,6 @@
 # ADR 0002: 5-Phase Repository Slimming & Single Source of Truth
 
-**Status:** Accepted (Phases 1–4 Complete, Phase 5 Queued)  
+**Status:** Implemented (All 5 Phases Complete)  
 **Date:** 2026-12-11
 
 ## Context
@@ -24,8 +24,8 @@ Execute a disciplined 5-phase slimming plan without regressing product behavior,
 4. **Phase 4 — Semantic CSS Tokens & Unified i18n Pipeline (complete):**
    - Refactored `app/globals.css` to Tailwind v4 `@theme` semantic surface/ink tokens and one unlayered `:where(...)` cascade-layer bridge (`212 → 4 !important`, `-15.2 KiB`) across all 5 palettes (`classic`, `cobalt`, `squadron`, `brand`, `studio`).
    - Extended `npm run i18n:generate` with per-locale namespace JSON bundles (`public/data/i18n/ns/<ns>/<lang>.json`) + `getServerNamespaceCopy` / `useNamespaceCopy`, removing ~285 KB of unused 6-language JS from client bundles across 7 heavy namespaces (`consent`, `pro`, `subscriptions`, `about`, `fear-of-flying`, `dashboard-vouchers`, `points-guide`).
-5. **Phase 5 — Shared Booking Primitives & Dead-Code Consolidation:**
-   - Keep **both** the Guided Wizard and Express Shop on `/book` on one shared set of primitives, remove unused exports and legacy endpoints, and consolidate Wix HTTP transport and legal/utility micro-modules.
+5. **Phase 5 — Shared Booking Primitives & Dead-Code Consolidation (complete):**
+   - Kept **both** the Guided Wizard and Express Shop on `/book` on shared `DepartureSlotGrid`, `PilotManifestForm`, and `CheckoutSubmit` primitives; consolidated 4 booking micro-hooks into `use-booking-form-state.ts`, consolidated `components/legal/` (`24 → 11` files), relocated `backend-blueprint.ts` into `scripts/`, routed 6 server Wix REST callers through `lib/wix/http.ts`, folded `scripts/wix-smoke.ts` into `scripts/wix-readiness.ts --slots`, removed the unused `/get-validation-violations` alias, and reduced unused exports across `lib/` and `components/` from **241 → 0**.
 
 ## Consequences
 

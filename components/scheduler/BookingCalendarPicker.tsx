@@ -9,7 +9,7 @@ import type { CalendarMode, SchedulerViewModel } from '@/components/scheduler/ho
 import type { Language } from '@/lib/i18n/translations';
 import { formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
 
-export interface BookingCalendarPickerProps {
+interface BookingCalendarPickerProps {
   variant: 'wizard' | 'storefront';
   title: string;
   subtitle?: string;

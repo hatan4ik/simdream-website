@@ -34,7 +34,6 @@ import { MemberWingmanReferralCard } from './MemberWingmanReferralCard';
 import { clearUnauthorizedWixSession } from './voucher-converter-helpers';
 
 export {
-  parseCrewRankId,
   parseLoyaltyAccountResponse,
   resolveConverterRankId,
   type LoyaltyAccountResponse,

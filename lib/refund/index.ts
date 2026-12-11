@@ -31,7 +31,6 @@ export {
 } from './refund-fields';
 export { generateRefundReference } from './refund-reference';
 export {
-  REFUND_OUTCOMES,
   REFUND_PRODUCT_KINDS,
   REFUND_REASONS,
   type RefundBlocker,
@@ -46,7 +45,6 @@ export {
   type RefundStaffFlag,
   type SubscriptionRefund,
 } from './refund-types';
-export { describeEvaluation, type PanelTone, type PanelView } from './refund-presenter';
+export { describeEvaluation, type PanelTone } from './refund-presenter';
 export { formatInstantInIsrael, formatSessionDate } from './refund-format';
-export { fillCopy } from './copy/fill-copy';
 export type { RefundCopy } from './copy/refund-copy-types';

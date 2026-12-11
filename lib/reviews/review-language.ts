@@ -1,5 +1,6 @@
 import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
+import { ISRAEL_TIME_ZONE } from '@/lib/scheduler/israel-clock';
 
 /** The site's seven languages, which are also the languages review texts can be requested in. */
 export const REVIEW_LANGUAGES = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const satisfies readonly Language[];
@@ -25,7 +26,7 @@ export function formatReviewDate(publishedAt: string, language: ReviewLanguage):
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(CALENDAR_LOCALES[language] ?? CALENDAR_LOCALES.en, {
       dateStyle: 'medium',
-      timeZone: 'Asia/Jerusalem',
+      timeZone: ISRAEL_TIME_ZONE,
     });
     reviewDateFormatters.set(language, formatter);
   }

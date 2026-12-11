@@ -17,13 +17,13 @@ export interface WixEcomValidationRequest {
   [key: string]: unknown;
 }
 
-export interface WixEcomValidationViolation {
+interface WixEcomValidationViolation {
   severity: 'ERROR';
   target: { other: { name: 'OTHER_DEFAULT' } };
   description: string;
 }
 
-export interface WixEcomValidationResponse {
+interface WixEcomValidationResponse {
   violations: WixEcomValidationViolation[];
 }
 
@@ -127,7 +127,7 @@ function blockingViolationResponse(): WixEcomValidationResponse {
   };
 }
 
-export function hasAppliedCoupon(request: WixEcomValidationRequest): boolean {
+function hasAppliedCoupon(request: WixEcomValidationRequest): boolean {
   return validationContainers(request).some(containerHasCoupon);
 }
 

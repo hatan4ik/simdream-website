@@ -19,7 +19,7 @@ export { rejectCrossOrigin };
  * Guards shared by the refund API route: same-origin, body size and type, and throttling.
  * Public routes that send email need all three.
  */
-export const REFUND_MAX_BODY_BYTES = 16 * 1024;
+const REFUND_MAX_BODY_BYTES = 16 * 1024;
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /** How to reach the desk when the form cannot take a request (shown in the 503 body). */

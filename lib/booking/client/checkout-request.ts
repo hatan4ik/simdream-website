@@ -1,12 +1,12 @@
 /** Why the booking cannot be submitted yet. The caller maps each blocker to a localized message. */
-export type BookingBlocker =
+type BookingBlocker =
   | { kind: 'select-slot' }
   | { kind: 'fill-fields' }
   | { kind: 'wix-authority-required' }
   /** Raised by `extraValidation`: a localized message from a feature module (consent, birthday...). */
   | { kind: 'extra'; message: string };
 
-export interface BookingBlockerInputs {
+interface BookingBlockerInputs {
   hasAvailableSlot: boolean;
   isWixSubscriptionRedemption: boolean;
   pilotName: string;

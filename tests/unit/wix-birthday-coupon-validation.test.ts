@@ -42,7 +42,7 @@ async function setupSignedEnv() {
 }
 
 function postValidation(body: string) {
-  return new Request('https://simdream.co.il/api/wix/ecom-validations/v1/get-validation-violations', {
+  return new Request('https://simdream.co.il/api/wix/ecom-validations/v1/get-violations', {
     method: 'POST',
     headers: { 'content-type': 'text/plain' },
     body,
@@ -59,7 +59,7 @@ afterEach(() => {
 describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () => {
   it('blocks birthday claim + Wix promo coupon with an ERROR violation across Cart and Checkout shapes', async () => {
     const { signRequest } = await setupSignedEnv();
-    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-validation-violations/route');
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-violations/route');
 
     const checkoutJwt = await signRequest({
       sourceInfo: { source: 'CHECKOUT' },
@@ -125,7 +125,7 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
 
   it('allows birthday claim + native Wix Gift Card with zero violations', async () => {
     const { signRequest } = await setupSignedEnv();
-    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-validation-violations/route');
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-violations/route');
 
     const jwt = await signRequest({
       sourceInfo: { source: 'CHECKOUT' },
@@ -144,7 +144,7 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
 
   it('allows a normal booking (no birthday claim) with a promo coupon and a birthday booking with no coupon', async () => {
     const { signRequest } = await setupSignedEnv();
-    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-validation-violations/route');
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-violations/route');
 
     const normalWithCouponJwt = await signRequest({
       sourceInfo: { source: 'CHECKOUT' },
@@ -171,7 +171,7 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
 
   it('rejects unsigned, forged, wrong-audience, wrong-issuer, and expired JWTs with 401 and >64KiB with 413', async () => {
     const { spkiPublicKey, nowSec, signRequest } = await setupSignedEnv();
-    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-validation-violations/route');
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-violations/route');
     const payload = { validationInfo: { lineItems: [], appliedDiscounts: [] } };
 
     // 1. Plain JSON (unsigned) -> 401
@@ -216,7 +216,7 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
 
   it('fails closed with 503 when birthday pricing provider config is missing or disabled', async () => {
     vi.stubEnv('WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED', 'false');
-    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-validation-violations/route');
+    const { POST } = await import('@/app/api/wix/ecom-validations/v1/get-violations/route');
 
     const response = await POST(postValidation('eyJhbGciOiJSUzI1NiJ9.eyJ0ZXN0IjoxfQ.sig'));
     expect(response.status).toBe(503);

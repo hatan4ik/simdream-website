@@ -11,9 +11,9 @@ export const STEP_ADDONS = 2;
 export const STEP_PILOT = 3;
 
 /** Keys of the step labels in the `t.booking` dictionary. */
-export type BookingStepLabelKey = 'step2' | 'step3' | 'step4';
+type BookingStepLabelKey = 'step2' | 'step3' | 'step4';
 
-export interface BookingStepDescriptor {
+interface BookingStepDescriptor {
   step: number;
   labelKey: BookingStepLabelKey;
 }

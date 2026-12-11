@@ -13,14 +13,14 @@ export type BirthdayPackageBlockReason =
   | 'subscription_redemption'
   | 'gift_voucher_purchase';
 
-export interface BirthdayPurchaseContext {
+interface BirthdayPurchaseContext {
   /** A flight paid for with a prepaid subscription (flight track) credit. */
   isSubscriptionRedemption?: boolean;
   /** The purchase of a gift voucher or gift card, not a flight booking. */
   isGiftVoucherPurchase?: boolean;
 }
 
-export interface BirthdayPackageEligibility {
+interface BirthdayPackageEligibility {
   applicable: boolean;
   reason: 'ok' | BirthdayPackageBlockReason;
 }

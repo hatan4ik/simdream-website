@@ -15,7 +15,7 @@ export type PromotionDiscountPercent = 0 | 10 | 15;
  * selected flight date, and the customer's identity keys (required on every new
  * birthday claim) before returning a price.
  */
-export interface WixBirthdayPricingClaimPayload {
+interface WixBirthdayPricingClaimPayload {
   v: 1;
   p: string;
   s: string;

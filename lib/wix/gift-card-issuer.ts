@@ -26,7 +26,7 @@ const queryGiftCardsResponseSchema = z.object({
   pagingMetadata: z.object({ hasNext: z.boolean().optional(), cursors: z.object({ next: z.string().optional() }).loose().optional() }).loose().optional(),
 }).loose();
 
-export interface IssueWingmanReferrerGiftCardInput {
+interface IssueWingmanReferrerGiftCardInput {
   referrerContactId: string;
   friendOrderId: string;
   amountIls?: number;
@@ -34,7 +34,7 @@ export interface IssueWingmanReferrerGiftCardInput {
   recipientName?: string;
 }
 
-export interface IssuedWingmanGiftCard {
+interface IssuedWingmanGiftCard {
   giftCardId: string;
   code: string;
   amountIls: number;

@@ -9,7 +9,7 @@ import { phoneDigitVariants } from './loyalty-referral-wix';
 const WIX_CONTACTS_URL = 'https://www.wixapis.com/contacts/v4/contacts';
 const WIX_CONTACTS_QUERY_URL = 'https://www.wixapis.com/contacts/v4/contacts/query';
 const WIX_CONTACTS_LABELS_URL = 'https://www.wixapis.com/contacts/v4/labels';
-export const WINGMAN_REFERRED_LABEL_DISPLAY_NAME = 'Wingman Referred';
+const WINGMAN_REFERRED_LABEL_DISPLAY_NAME = 'Wingman Referred';
 
 const labelResponseSchema = z
   .object({ label: z.object({ key: z.string().min(1) }).loose().optional() })
@@ -28,7 +28,7 @@ export function resetWingmanContactLabelCacheForTests(): void {
   cachedLabelKey = null;
 }
 
-export interface UpsertWingmanFriendContactResult {
+interface UpsertWingmanFriendContactResult {
   contactId: string;
   created: boolean;
   labeled: boolean;

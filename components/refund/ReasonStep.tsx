@@ -1,5 +1,6 @@
 import React from 'react';
-import { REFUND_FIELD_LIMITS, fillCopy, type RefundCopy } from '@/lib/refund';
+import { REFUND_FIELD_LIMITS, type RefundCopy } from '@/lib/refund';
+import { fillTemplate } from '@/lib/utils';
 import { ChoiceCard } from './ChoiceCard';
 import { FormField, inputClassName } from './FormField';
 import type { RefundForm } from './use-refund-form';
@@ -47,7 +48,7 @@ export function ReasonStep({ form, copy, idBase }: { form: RefundForm; copy: Ref
               className={inputClassName}
             />
             <p className="text-xs text-slate-400">
-              {fillCopy(copy.reason.messageCount, { count: values.message.length, max: REFUND_FIELD_LIMITS.messageMax })}
+              {fillTemplate(copy.reason.messageCount, { count: values.message.length, max: REFUND_FIELD_LIMITS.messageMax })}
             </p>
           </>
         )}

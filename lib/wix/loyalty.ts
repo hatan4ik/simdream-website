@@ -15,7 +15,7 @@ const LOYALTY_TRANSACTIONS_QUERY_URL = 'https://www.wixapis.com/loyalty-transact
 const TRANSACTIONS_LIMIT = 25;
 const MAX_LOYALTY_DESCRIPTION_LENGTH = 100;
 
-export interface LoyaltyAccountQueryOptions { strict?: boolean; maxPages?: number; }
+interface LoyaltyAccountQueryOptions { strict?: boolean; maxPages?: number; }
 
 /** Formats a <=100-char Wix Loyalty description without truncating machine-parsed bracket tags. */
 export function formatTaggedLoyaltyDescription(prefix: string, tags: string): string {
