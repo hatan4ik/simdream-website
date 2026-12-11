@@ -41,7 +41,7 @@ async function fetchNamespaceCopy<K extends CopyNamespace>(
   const pending = inflightNamespaces.get(key);
   if (pending) return pending as Promise<NamespaceCopyMap[K] | null>;
 
-  const task = fetch(`/data/i18n/ns/${namespace}/${language}.json`, { cache: 'force-cache' })
+  const task = fetch(`/data/i18n/ns/${namespace}/${language}.json`)
     .then(async (res) => {
       if (!res.ok) return null;
       const parsed = (await res.json()) as NamespaceCopyMap[K];

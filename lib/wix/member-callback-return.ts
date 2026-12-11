@@ -22,6 +22,7 @@ export interface WixMemberCallbackDeps {
   storageKey: string;
   origin: string;
   refreshWixMemberSession: () => Promise<unknown>;
+  clearWixMemberSession?: () => void | Promise<void>;
 }
 
 /**
@@ -65,7 +66,10 @@ async function runWixMemberCallback(deps: WixMemberCallbackDeps): Promise<string
   // reached the shared AuthProvider. This prevents an otherwise-successful
   // OAuth completion from appearing as a guest session outside checkout.
   const member = await deps.refreshWixMemberSession();
-  if (!member) throw new Error('Wix member profile could not be loaded.');
+  if (!member) {
+    await deps.clearWixMemberSession?.();
+    throw new Error('Wix member profile could not be loaded.');
+  }
   // Pre-warm Wix-hosted checkout cookies without blocking navigation.
   void client.auth.sessions.syncToWixPages({ force: true }).catch(() => undefined);
   return safeWixCallbackReturnPath(oAuthData.originalUri, deps.origin);

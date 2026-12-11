@@ -186,7 +186,11 @@ export function WixMemberSubscriptionPanel({ language, compact = false }: WixMem
 
     void (async () => {
       try {
-        const { getWixMemberClient, clearIfWixSessionRejected } = await import('@/lib/wix/member-client');
+        const {
+          getWixMemberClient,
+          clearIfWixSessionRejected,
+          notifyWixMemberSessionChanged,
+        } = await import('@/lib/wix/member-client');
         if (!active) return;
         const client = getWixMemberClient();
         try {
@@ -204,7 +208,9 @@ export function WixMemberSubscriptionPanel({ language, compact = false }: WixMem
               }))
           );
         } catch (err: unknown) {
-          clearIfWixSessionRejected(err);
+          if (clearIfWixSessionRejected(err)) {
+            notifyWixMemberSessionChanged();
+          }
           if (!active) return;
           setOrders([]);
           setHasLoadError(true);

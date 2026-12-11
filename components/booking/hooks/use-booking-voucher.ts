@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
@@ -72,6 +72,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
   const [voucherSuccess, setVoucherSuccess] = useState<string>('');
   const [isVerifyingVoucher, setIsVerifyingVoucher] = useState<boolean>(false);
   const [wixCheckoutCodeKind, setWixCheckoutCodeKind] = useState<WixCheckoutCodeKind>('coupon');
+  const inFlightRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (!isWixSubscriptionRedemption) return;
@@ -170,10 +171,12 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
   // Voucher verification handler with 1-click reapply and session storage persistence.
   // Wix coupons are validated inside the visitor-owned cart, rather than by React.
   const handleVerifyVoucher = async (codeOverride?: string) => {
+    if (inFlightRef.current) return;
     const enteredCode = (codeOverride ?? voucherCode).trim();
     if (!enteredCode) return;
     const code = canUseWixNativeCheckout ? enteredCode : enteredCode.toUpperCase();
 
+    inFlightRef.current = true;
     setIsVerifyingVoucher(true);
     setVoucherError('');
     setVoucherSuccess('');
@@ -221,13 +224,16 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
       // Preserve any already-applied coupon or gift-card credit on the active Wix draft when a second code fails.
       setVoucherDiscount((activeDraft?.couponDiscountIls ?? 0) + (activeDraft?.giftCardCreditIls ?? 0));
     } finally {
+      inFlightRef.current = false;
       setIsVerifyingVoucher(false);
     }
   };
 
   const handleRemoveVoucher = async (kind?: WixCheckoutCodeKind) => {
+    if (inFlightRef.current) return;
     if (activeDraft?.couponId || activeDraft?.giftCardId) {
       const targetKind: WixCheckoutCodeKind = kind ?? (activeDraft.giftCardId ? 'gift-card' : 'coupon');
+      inFlightRef.current = true;
       setIsVerifyingVoucher(true);
       setVoucherError('');
       try {
@@ -243,6 +249,7 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
         setVoucherError(targetKind === 'gift-card' ? copy.wixGiftCardVerifyFailed : copy.wixCouponVerifyFailed);
         return;
       } finally {
+        inFlightRef.current = false;
         setIsVerifyingVoucher(false);
       }
     }

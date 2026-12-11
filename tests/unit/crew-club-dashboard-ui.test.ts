@@ -290,4 +290,118 @@ describe('Crew Club Dashboard UI fixes', () => {
     // No dead 30-day cooldown banner
     expect(html).not.toContain('data-gift-card-cooldown');
   });
+
+  it('(h) MemberVoucherConverter keeps the Friend Gift Card form mounted while submitting and blocks double-submit', async () => {
+    vi.resetModules();
+    const vCopy = getDashboardVouchersCopy('en');
+    const states: unknown[] = [];
+    const refs: Array<{ current: unknown }> = [];
+    let stateIndex = 0;
+    let refIndex = 0;
+
+    let resolveAuthHeaders!: (headers: HeadersInit) => void;
+    const getAuthHeaders = vi.fn(
+      () =>
+        new Promise<HeadersInit>((resolve) => {
+          resolveAuthHeaders = resolve;
+        })
+    );
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          giftCard: { id: 'gc-1', code: 'GC-NEW', codeSuffix: '1234', amountIls: 200, emailSent: true },
+          remainingBalanceIls: 300,
+        }),
+        { status: 200 }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    vi.doMock('react', async () => {
+      const actual = await vi.importActual<typeof import('react')>('react');
+      return {
+        ...actual,
+        default: actual,
+        useState: (initial: unknown) => {
+          const idx = stateIndex++;
+          if (!(idx in states)) states[idx] = typeof initial === 'function' ? (initial as () => unknown)() : initial;
+          const setter = (next: unknown) => {
+            states[idx] = typeof next === 'function' ? (next as (prev: unknown) => unknown)(states[idx]) : next;
+          };
+          return [states[idx], setter];
+        },
+        useRef: (initial: unknown) => {
+          const idx = refIndex++;
+          if (!(idx in refs)) refs[idx] = { current: initial };
+          return refs[idx];
+        },
+        useEffect: () => undefined,
+      };
+    });
+
+    type ElementNode = { type: unknown; props?: Record<string, unknown> };
+    const findElement = (node: unknown, predicate: (el: ElementNode) => boolean): ElementNode | null => {
+      if (!node || typeof node !== 'object') return null;
+      if (Array.isArray(node)) {
+        for (const child of node) {
+          const hit = findElement(child, predicate);
+          if (hit) return hit;
+        }
+        return null;
+      }
+      const el = node as ElementNode;
+      if (predicate(el)) return el;
+      return el.props?.children ? findElement(el.props.children, predicate) : null;
+    };
+
+    try {
+      const { MemberVoucherConverter: FreshConverter } = await import('@/components/crew-club/MemberVoucherConverter');
+      const renderTree = () => {
+        stateIndex = 0;
+        refIndex = 0;
+        return FreshConverter({
+          language: 'en',
+          balanceIls: 2500,
+          rankId: 'captain',
+          copy: CREW_CLUB_MEMBER_COPY_EN.dashboard,
+          vouchersCopy: vCopy,
+          getAuthHeaders,
+          onBalanceUpdated: vi.fn(),
+        });
+      };
+
+      // Open the Friend Gift Card form
+      const closedTree = renderTree();
+      const toggleBtn = findElement(closedTree, (el) => el.props?.['aria-expanded'] === false);
+      expect(toggleBtn).not.toBeNull();
+      (toggleBtn!.props!.onClick as () => void)();
+
+      const openTree = renderTree();
+      const formEl = findElement(openTree, (el) => el.props?.['data-gift-card-form'] === true);
+      expect(formEl).not.toBeNull();
+
+      // Trigger two synchronous submits before getAuthHeaders resolves
+      const onSubmit = formEl!.props!.onSubmit as (event: { preventDefault: () => void }) => void;
+      onSubmit({ preventDefault: vi.fn() });
+      onSubmit({ preventDefault: vi.fn() });
+      expect(getAuthHeaders).toHaveBeenCalledTimes(1);
+
+      // Re-render while issuingGiftCard === true: form MUST remain mounted with disabled submit + sendingLabel
+      const submittingTree = renderTree();
+      const stillMountedForm = findElement(submittingTree, (el) => el.props?.['data-gift-card-form'] === true);
+      expect(stillMountedForm).not.toBeNull();
+      const submitBtn = findElement(stillMountedForm, (el) => el.props?.type === 'submit');
+      expect(submitBtn?.props?.disabled).toBe(true);
+      expect(JSON.stringify(submitBtn)).toContain(vCopy.sendingLabel);
+
+      // Resolve in-flight submit
+      resolveAuthHeaders({ Authorization: 'Bearer tok' });
+      await new Promise((r) => setTimeout(r, 0));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.doUnmock('react');
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
 });

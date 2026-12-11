@@ -29,7 +29,13 @@ interface UseWixCheckoutDraftArgs {
   selectedAdventureId?: string;
   /** Gets a short-lived server proof, bound to the booking's pilot contact, right before Wix creates the booking. */
   createBirthdayPricingClaim?: (pilot: WixBirthdayClaimPilot) => Promise<{ fieldId: string; token: string } | null>;
-  messages: { errorSelectSlot: string; paymentStartFailed: string };
+  messages: {
+    errorSelectSlot: string;
+    paymentStartFailed: string;
+    errorFullNameRequired: string;
+    errorValidEmailRequired: string;
+    errorValidPhoneRequired: string;
+  };
 }
 
 /**
@@ -86,13 +92,13 @@ export function useWixCheckoutDraft(args: UseWixCheckoutDraftArgs) {
       if (!selectedSlot) throw new Error(messages.errorSelectSlot);
       // Validate contact details before minting any pricing-provider claim / loyalty hold.
       if (!splitWixContactName(pilotName, true)) {
-        throw new WixDraftPrepareError('Please enter your first and last name to continue.');
+        throw new WixDraftPrepareError(messages.errorFullNameRequired);
       }
       if (!normalizeWixEmail(pilotEmail)) {
-        throw new WixDraftPrepareError('Enter a valid email address (for example name@example.com) to continue.');
+        throw new WixDraftPrepareError(messages.errorValidEmailRequired);
       }
       if (!normalizeWixPhone(pilotPhone)) {
-        throw new WixDraftPrepareError('Enter a phone number with a country code, for example +972…');
+        throw new WixDraftPrepareError(messages.errorValidPhoneRequired);
       }
       // The claim is bound to the same email and phone the Wix booking below carries.
       const birthdayPricingClaim = await createBirthdayPricingClaim?.({ email: pilotEmail, phone: pilotPhone });

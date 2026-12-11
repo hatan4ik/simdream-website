@@ -191,9 +191,10 @@ describe('completeWixMemberCallback (OAuth callback flow)', () => {
     expect(storage.getItem(STORAGE_KEY)).not.toBeNull();
   });
 
-  it('fails when refreshWixMemberSession returns null', async () => {
+  it('clears the stored Wix session when refreshWixMemberSession returns null', async () => {
     const storage = createFakeStorage({ [STORAGE_KEY]: JSON.stringify({ originalUri: '/book' }) });
     const { client, auth } = createFakeClient();
+    const clearWixMemberSession = vi.fn();
 
     await expect(
       completeWixMemberCallback({
@@ -202,9 +203,11 @@ describe('completeWixMemberCallback (OAuth callback flow)', () => {
         storageKey: STORAGE_KEY,
         origin: ORIGIN,
         refreshWixMemberSession: vi.fn().mockResolvedValue(null),
+        clearWixMemberSession,
       })
     ).rejects.toThrow('Wix member profile could not be loaded.');
     expect(auth.setTokens).toHaveBeenCalledTimes(1);
+    expect(clearWixMemberSession).toHaveBeenCalledTimes(1);
     expect(auth.sessions.syncToWixPages).not.toHaveBeenCalled();
   });
 

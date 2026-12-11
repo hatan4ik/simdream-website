@@ -16,10 +16,13 @@ export interface VerifiedVoucherOrCodeResult {
  * from the `/vouchers` verification drawer using the read-only server endpoint.
  * Never creates a probe Wix booking or temporary Cart V2.
  */
-export async function verifyVoucherOrWixCode(rawCode: string): Promise<VerifiedVoucherOrCodeResult> {
+export async function verifyVoucherOrWixCode(
+  rawCode: string,
+  fallbackError = 'Invalid Gift Card, Coupon, or Voucher code. Check the code and try again.'
+): Promise<VerifiedVoucherOrCodeResult> {
   const trimmed = rawCode.trim().toUpperCase();
   if (!trimmed) {
-    throw new Error('Invalid voucher code.');
+    throw new Error(fallbackError);
   }
 
   const res = await fetch('/api/wix/vouchers/verify', {
@@ -32,5 +35,5 @@ export async function verifyVoucherOrWixCode(rawCode: string): Promise<VerifiedV
     return payload as VerifiedVoucherOrCodeResult;
   }
 
-  throw new Error(payload.error || 'Invalid Gift Card, Coupon, or Voucher code. Check the code and try again.');
+  throw new Error(payload.error || fallbackError);
 }

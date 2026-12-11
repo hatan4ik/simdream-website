@@ -261,6 +261,7 @@ jobs:
 
   secret-scan:
     name: Git history secret scan
+    needs: [release-integrity]
     # Scans the changes introduced by each event. Full-history remediation lives
     # in codeql.yml (manual full_history_secret_audit dispatch).
     runs-on: ubuntu-slim
@@ -270,17 +271,17 @@ jobs:
       pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name != 'workflow_dispatch'
+        if: needs.release-integrity.outputs.fast_path != 'true'
         with:
           fetch-depth: 0
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
-        if: github.event_name != 'workflow_dispatch'
+        if: needs.release-integrity.outputs.fast_path != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
           GITLEAKS_ENABLE_COMMENTS: 'false'
       - name: Record generated-release secret-scan inheritance
-        if: github.event_name == 'workflow_dispatch'
+        if: needs.release-integrity.outputs.fast_path == 'true'
         run: |
           {
             echo '### Secret scan inheritance'
@@ -317,7 +318,7 @@ jobs:
         run: npx vitest run --project security tests/security/secrets-hygiene.test.ts
         env:
           REQUIRE_CLIENT_BUNDLE: '1'
-      # Fold the 10-second autocannon load smoke directly into build to avoid booting a separate VM.
+      # Fold the 10-second load smoke directly into build to avoid booting a separate VM.
       - name: Run load smoke against the fresh production build
         if: needs.release-integrity.outputs.fast_path != 'true'
         run: npm run test:load

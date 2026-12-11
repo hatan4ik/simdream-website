@@ -184,4 +184,77 @@ describe('Wix member identity verification', () => {
     expect(errorSpy).toHaveBeenCalledWith('My booking lookup failed', 'WixMemberAuthUnavailableError');
     expect(JSON.stringify(errorSpy.mock.calls)).not.toContain('sensitive-token-leak-details');
   });
+
+  it('#16: AuthProvider logout clears sessionStorage on pagehide and on hung remote logout timeout', async () => {
+    vi.useFakeTimers();
+    const store = new Map<string, string>([
+      [
+        'simdream_wix_member_tokens',
+        JSON.stringify({
+          accessToken: { value: 'tok', expiresAt: 9_999_999_999 },
+          refreshToken: { value: 'ref', role: 'member' },
+        }),
+      ],
+      ['simdream_wix_member_oauth_data', '{"state":"s1"}'],
+    ]);
+    const listeners = new Map<string, Set<() => void>>();
+    const fakeWindow = {
+      location: { href: 'https://simdream.co.il/dashboard', origin: 'https://simdream.co.il', assign: vi.fn() },
+      sessionStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, value);
+        },
+        removeItem: (key: string) => {
+          store.delete(key);
+        },
+      },
+      addEventListener: (event: string, fn: () => void) => {
+        if (!listeners.has(event)) listeners.set(event, new Set());
+        listeners.get(event)!.add(fn);
+      },
+      removeEventListener: (event: string, fn: () => void) => {
+        listeners.get(event)?.delete(fn);
+      },
+      dispatchEvent: vi.fn(),
+    };
+    vi.stubGlobal('window', fakeWindow);
+
+    const memberClientConfig = await import('@/lib/wix/member-client-config');
+    const memberClient = await import('@/lib/wix/member-client');
+    vi.spyOn(memberClientConfig, 'isWixBrowserClientConfigured').mockReturnValue(true);
+    const clearSpy = vi.spyOn(memberClient, 'clearWixMemberSession');
+    const notifySpy = vi.spyOn(memberClient, 'notifyWixMemberSessionChanged').mockImplementation(() => {});
+    vi.spyOn(memberClient, 'getWixMemberClient').mockReturnValue({
+      auth: {
+        loggedIn: () => true,
+        setTokens: vi.fn(),
+        logout: vi.fn(() => new Promise(() => {})), // Never resolves
+      },
+    } as never);
+
+    const React = await import('react');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { AuthProvider, useAuth } = await import('@/lib/auth/auth-context');
+    let capturedLogout!: () => void;
+    function Probe() {
+      capturedLogout = useAuth().logout;
+      return null;
+    }
+    renderToStaticMarkup(React.createElement(AuthProvider, null, React.createElement(Probe)));
+
+    // 1. Navigating away mid-logout fires pagehide and wipes sessionStorage synchronously
+    capturedLogout();
+    expect(listeners.get('pagehide')?.size).toBe(1);
+    for (const fn of listeners.get('pagehide') ?? []) fn();
+    expect(store.has('simdream_wix_member_tokens')).toBe(false);
+    expect(store.has('simdream_wix_member_oauth_data')).toBe(false);
+
+    // 2. Advancing past the 3s timeout resolves the hung logout and still clears + notifies
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(notifySpy).toHaveBeenCalledTimes(1);
+    expect(fakeWindow.location.assign).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
 });
