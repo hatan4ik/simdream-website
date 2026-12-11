@@ -7,10 +7,21 @@ import {
   isWixBrowserClientConfigured,
   WIX_MEMBER_OAUTH_DATA_KEY,
   WIX_MEMBER_SESSION_CHANGED_EVENT,
+  WIX_MEMBER_TOKENS_KEY,
 } from '@/lib/wix/member-client-config';
 import { userProfileFromWixMember } from '@/lib/wix/member-profile';
 
 const loadWixMemberClient = () => import('@/lib/wix/member-client');
+const WIX_LOGOUT_TIMEOUT_MS = 3_000;
+
+function clearStoredWixTokens(): void {
+  try {
+    window.sessionStorage.removeItem(WIX_MEMBER_TOKENS_KEY);
+    window.sessionStorage.removeItem(WIX_MEMBER_OAUTH_DATA_KEY);
+  } catch {
+    // Ignore restricted browser storage.
+  }
+}
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -124,24 +135,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setIsLoading(false);
     if (!isWixBrowserClientConfigured() || (!hasStoredWixMemberSession() && !hadUser)) return;
+    const returnHref = window.location.href;
+    // Guarantee tokens never survive if the visitor navigates away before logout settles.
+    const onPageHide = () => clearStoredWixTokens();
+    window.addEventListener?.('pagehide', onPageHide, { once: true });
     void loadWixMemberClient()
       .then(async (wix) => {
+        let logoutUrl: string | undefined;
         try {
           const client = wix.getWixMemberClient();
           if (client.auth.loggedIn()) {
-            const { logoutUrl } = await client.auth.logout(window.location.href);
-            wix.clearWixMemberSession();
-            wix.notifyWixMemberSessionChanged();
-            window.location.assign(logoutUrl);
-            return;
+            let timer: ReturnType<typeof setTimeout> | undefined;
+            try {
+              const result = await Promise.race([
+                client.auth.logout(returnHref),
+                new Promise<null>((resolve) => {
+                  timer = setTimeout(() => resolve(null), WIX_LOGOUT_TIMEOUT_MS);
+                }),
+              ]);
+              logoutUrl = result?.logoutUrl;
+            } finally {
+              if (timer !== undefined) clearTimeout(timer);
+            }
           }
         } catch {
           // Fall through to local session cleanup below.
+        } finally {
+          window.removeEventListener?.('pagehide', onPageHide);
+          wix.clearWixMemberSession();
+          wix.notifyWixMemberSessionChanged();
         }
-        wix.clearWixMemberSession();
-        wix.notifyWixMemberSessionChanged();
+        if (logoutUrl) {
+          window.location.assign(logoutUrl);
+        }
       })
-      .catch(() => undefined);
+      .catch(() => {
+        window.removeEventListener?.('pagehide', onPageHide);
+        clearStoredWixTokens();
+      });
   };
 
   return (

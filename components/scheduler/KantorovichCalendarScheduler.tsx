@@ -126,7 +126,7 @@ export function KantorovichCalendarScheduler({
         viewMonthLabel={copy.viewMonth}
         previousMonthLabel={copy.previousMonth}
         nextMonthLabel={copy.nextMonth}
-        mobileStatusCountLabel={!(loading && openSlotCount === 0) ? copy.formatAvailableCount(openSlotCount) : undefined}
+        mobileStatusCountLabel={!loading ? copy.formatAvailableCount(openSlotCount) : undefined}
         mobileJumpLabel={`${copy.selectTime} ↓`}
         onJumpToSlots={() => slotsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
       />
@@ -152,9 +152,11 @@ export function KantorovichCalendarScheduler({
               {copy.selectTime} — <IntlText className="text-sky-400">{formatCalendarDate(selectedDate, language)}</IntlText>
             </h2>
           </div>
-          <span className="text-xs font-mono tabular-nums text-emerald-400">
-            {!(loading && openSlotCount === 0) && copy.formatAvailableCount(openSlotCount)}
-          </span>
+          {!loading && (
+            <span className="text-xs font-mono tabular-nums text-emerald-400">
+              {copy.formatAvailableCount(openSlotCount)}
+            </span>
+          )}
         </div>
 
         <DepartureSlotGrid

@@ -55,7 +55,7 @@ async function fetchLocaleBundle(lang: Language): Promise<LocaleBundle | null> {
   const pending = inflightBundles.get(lang);
   if (pending) return pending;
 
-  const task = fetch(`/data/i18n/${lang}.json`, { cache: 'force-cache' })
+  const task = fetch(`/data/i18n/${lang}.json`)
     .then(async (res) => {
       if (!res.ok) return null;
       const parsed = (await res.json()) as LocaleBundle;

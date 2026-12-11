@@ -46,7 +46,9 @@ export function DateSlotStep({
   onContinue,
 }: DateSlotStepProps) {
   const { t, language, isRTL } = useLanguage();
-  const { selectedSlot, selectedDate } = schedule;
+  const { selectedSlot, selectedDate, loadingSlots } = schedule;
+  const hasValidSelectedSlot =
+    !loadingSlots && Boolean(selectedSlot && selectedSlot.available && selectedSlot.date === selectedDate);
   const {
     baseDurationMinutes: baseDuration,
     addonsDurationMinutes: addonsDuration,
@@ -93,7 +95,7 @@ export function DateSlotStep({
       {/* Sticky Mobile-First Action Bar */}
       <div className="sticky bottom-safe-area-3 z-30 flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-950/95 p-3.5 shadow-2xl backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:p-4">
         <div className="min-w-0">
-          {selectedSlot && selectedSlot.available ? (
+          {hasValidSelectedSlot && selectedSlot ? (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className="text-xs sm:text-sm font-bold text-white truncate">
                 {missionIdentity.name} · {totalDurationMinutes} {t.booking.minutesShort}
@@ -116,7 +118,7 @@ export function DateSlotStep({
 
         <Button
           size="lg"
-          disabled={!selectedSlot || !selectedSlot.available}
+          disabled={!hasValidSelectedSlot}
           onClick={onContinue}
           className="w-full sm:w-auto sm:shrink-0"
         >
