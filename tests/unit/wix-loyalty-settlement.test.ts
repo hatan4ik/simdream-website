@@ -37,6 +37,7 @@ import {
 } from '@/lib/wix/loyalty-settlement';
 import {
   verifyWixLoyaltyWebhookEvent,
+  verifyWixLoyaltyWebhookRequest,
   type WixOrderWebhookEvent,
 } from '@/lib/wix/loyalty-webhooks';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
@@ -1173,6 +1174,107 @@ describe('lib/wix/loyalty-webhooks', () => {
     expect(await verifyWixLoyaltyWebhookEvent(badData, config, undefined, NOW)).toBeNull();
     const noOrderId = await signWebhookJwt({ data: { eventType: 'ORDER_PAID', entity: {} } });
     expect(await verifyWixLoyaltyWebhookEvent(noOrderId, config, undefined, NOW)).toBeNull();
+  });
+
+  it('verifies HMAC-SHA-256 signed Wix CLI Custom App order event forwards and rejects invalid or replayed requests', async () => {
+    const secret = 'simdream-test-hmac-secret-32-bytes-minimum!!';
+    const nowSec = Math.floor(NOW.getTime() / 1_000);
+    async function signCli(body: string, tsSec: number, keyStr = secret): Promise<Headers> {
+      const key = await crypto.subtle.importKey(
+        'raw',
+        new TextEncoder().encode(keyStr),
+        { name: 'HMAC', hash: 'SHA-256' },
+        false,
+        ['sign']
+      );
+      const mac = new Uint8Array(
+        await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${tsSec}.${body}`))
+      );
+      const sig = Buffer.from(mac).toString('base64url');
+      return new Headers({
+        'x-simdream-webhook-timestamp': String(tsSec),
+        'x-simdream-webhook-signature': sig,
+      });
+    }
+
+    const paidBody = JSON.stringify({
+      eventType: 'order_paid',
+      order: {
+        _id: 'cli-order-101',
+        paymentStatus: 'PAID',
+        buyerInfo: { contactId: 'contact-cli-1', memberId: 'member-cli-1' },
+        priceSummary: { total: { amount: '690' } },
+        lineItems: [
+          {
+            catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID },
+            quantity: 1,
+            price: { amount: '690' },
+          },
+        ],
+      },
+    });
+    const paidHeaders = await signCli(paidBody, nowSec);
+    const verified = await verifyWixLoyaltyWebhookRequest({
+      rawBody: paidBody,
+      headers: paidHeaders,
+      webhookConfig: null,
+      claimSecret: secret,
+      claimFieldId: CLAIM_FIELD_ID,
+      now: NOW,
+    });
+    expect(verified).toMatchObject({
+      eventType: 'order_paid',
+      orderId: 'cli-order-101',
+      contactId: 'contact-cli-1',
+      memberId: 'member-cli-1',
+      orderTotalIls: 690,
+      hasAnyDiscount: false,
+    });
+
+    // Tampered body rejected
+    expect(
+      await verifyWixLoyaltyWebhookRequest({
+        rawBody: paidBody.replace('690', '9999'),
+        headers: paidHeaders,
+        webhookConfig: null,
+        claimSecret: secret,
+        now: NOW,
+      })
+    ).toBeNull();
+
+    // Expired (> 5 min old) & future (> 5 min ahead) timestamps rejected
+    const staleHeaders = await signCli(paidBody, nowSec - 301);
+    expect(
+      await verifyWixLoyaltyWebhookRequest({
+        rawBody: paidBody,
+        headers: staleHeaders,
+        webhookConfig: null,
+        claimSecret: secret,
+        now: NOW,
+      })
+    ).toBeNull();
+    const futureHeaders = await signCli(paidBody, nowSec + 301);
+    expect(
+      await verifyWixLoyaltyWebhookRequest({
+        rawBody: paidBody,
+        headers: futureHeaders,
+        webhookConfig: null,
+        claimSecret: secret,
+        now: NOW,
+      })
+    ).toBeNull();
+
+    // Wrong secret rejected
+    const wrongSigHeaders = await signCli(paidBody, nowSec, 'another-secret-that-is-at-least-32-bytes!!');
+    expect(
+      await verifyWixLoyaltyWebhookRequest({
+        rawBody: paidBody,
+        headers: wrongSigHeaders,
+        webhookConfig: null,
+        claimSecret: secret,
+        now: NOW,
+      })
+    ).toBeNull();
   });
 });
 

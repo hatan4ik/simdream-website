@@ -76,7 +76,7 @@ Probes that never submit: `addons.mjs <date> <Sun-Tue date>` (are time-adding ad
 ## Findings still open (rounds of 2026-12-01 to 2026-12-05, staging v1.40.12 to v1.42.2)
 
 - **Case J stale-slot guard (fixed in `v1.42.2`, 2026-12-05):** Stale-slot checkout preflight guard verified fixed; concurrent two-session race and double-submit still to be covered in a dedicated round.
-- **Coupon on a birthday price (SPI implemented in PR #488 / `v1.46.2`, pending Wix Custom App registration).** On the Wix hosted checkout the 100% coupon took the birthday prices 722 and 1,020 to 0, while rules clause 8.1 says offers do not stack. `POST /api/wix/ecom-validations/v1/get-violations` (`lib/wix/birthday-coupon-validation.ts`) is now implemented in the repo; remaining owner step is registering that eCommerce Validations extension on the `SimDream Birthday Pricing` Custom App in Wix Developer Center.
+- **Coupon on a birthday price (active on SimDream-Staging via `SimDream Birthday Pricing v5.0.0`, `wix-apps/sim-dream-birthday-pricing/`, `appVersion: 5`):** Plan-safe `extensions.ecomValidations` (`birthday-coupon-validation`, `validateInCart: true`) blocks Birthday/Loyalty + promo coupon stacking in Cart & Checkout while keeping Pricing Plan benefits and Gift Cards allowed. Ready for confirmation in the next QA round.
 - **Add-on minutes aligned on SimDream-Staging (fixed 2026-12-11):** Cold & Dark (`20 → 30` min, rev `2`) and Crosswind/IFR (`15 → 30` min, rev `2`) now match `lib/catalog/flight-catalog.ts` (`+30` min).
 - **Coupon under its minimum shows the wrong message (N6).**
 - **Published hours (09:00–24:00) differ from the Wix service hours that are sold.**

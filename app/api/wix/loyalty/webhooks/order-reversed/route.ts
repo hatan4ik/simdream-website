@@ -5,7 +5,7 @@ import { getWixBirthdayPricingProviderConfig } from '@/lib/wix/birthday-pricing-
 import { readTextBody } from '@/lib/http/read-json-body';
 import { getWixLoyaltyWebhookConfig, isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { reverseOrderLoyalty } from '@/lib/wix/loyalty-settlement';
-import { verifyWixLoyaltyWebhookEvent } from '@/lib/wix/loyalty-webhooks';
+import { verifyWixLoyaltyWebhookRequest } from '@/lib/wix/loyalty-webhooks';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,15 +24,21 @@ export async function POST(request: Request) {
   }
 
   const webhookConfig = getWixLoyaltyWebhookConfig();
-  if (!isWixLoyaltyFlagEnabled() || !webhookConfig) {
+  const pricingConfig = getWixBirthdayPricingProviderConfig();
+  if (!isWixLoyaltyFlagEnabled() || (!webhookConfig && !pricingConfig?.claimSecret)) {
     return NextResponse.json(
       { error: 'Crew Club order reversal webhook is not enabled.' },
       { status: 503, headers: PRIVATE_NO_STORE }
     );
   }
 
-  const pricingConfig = getWixBirthdayPricingProviderConfig();
-  const event = await verifyWixLoyaltyWebhookEvent(read.text, webhookConfig, pricingConfig?.claimFieldId);
+  const event = await verifyWixLoyaltyWebhookRequest({
+    rawBody: read.text,
+    headers: request.headers,
+    webhookConfig,
+    claimSecret: pricingConfig?.claimSecret,
+    claimFieldId: pricingConfig?.claimFieldId,
+  });
   if (!event) {
     return NextResponse.json(
       { error: 'Invalid Wix loyalty webhook signature or payload.' },
