@@ -29,6 +29,7 @@ runs:
         key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ steps.pw-ver.outputs.version }}-${{ inputs.browser }}
 
     - name: Configure reliable package mirror DNS and Canonical APT mirror
+      if: runner.environment == 'github-hosted'
       shell: bash
       run: |
         set -euo pipefail
@@ -54,9 +55,14 @@ runs:
       env:
         PLAYWRIGHT_BROWSER: ${{ inputs.browser }}
         PLAYWRIGHT_CACHE_HIT: ${{ steps.pw-cache.outputs.cache-hit }}
+        RUNNER_ENV: ${{ runner.environment }}
       run: |
         set -euo pipefail
-        if [ "$PLAYWRIGHT_CACHE_HIT" = "true" ]; then
+        if [ "$RUNNER_ENV" != "github-hosted" ] && [ "$PLAYWRIGHT_BROWSER" = "chromium" ]; then
+          # scripts/ci-runner/Dockerfile pre-bakes Chromium OS dependencies; only ensure the browser binary matches.
+          install_cmd=(npx playwright install "$PLAYWRIGHT_BROWSER")
+          echo "Self-hosted runner detected for $PLAYWRIGHT_BROWSER; skipping OS apt-get (--with-deps)."
+        elif [ "$PLAYWRIGHT_CACHE_HIT" = "true" ]; then
           install_cmd=(npx playwright install-deps "$PLAYWRIGHT_BROWSER")
           echo "Playwright binary cache hit for $PLAYWRIGHT_BROWSER; installing OS dependencies only."
         else

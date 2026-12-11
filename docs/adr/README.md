@@ -28,8 +28,8 @@ One file per decision (`NNNN-<topic>.md`) prevents cross-PR merge conflicts. Add
 
 ## Open Items
 
-- **External Wix & Google setup:** Tracked in [`docs/STATE.md`](../STATE.md) (Crew Club Wix Dashboard `Order a plan` toggle / webhooks / Phase 4 backfill, GBP v4 OAuth creds, eCom Validations SPI registration, `RATE_LIMIT_CLIENT_IP_HEADER` diagnostic probe).
-- **Booking QA Wix mismatches (`docs/ops/booking-qa.md`):** Staging Cold & Dark (+30 site vs 20 Wix) and Crosswind (+30 site vs 15 Wix) add-on durations, coupon-under-minimum copy (N6), and published `09:00–24:00` vs live Wix service hours need owner alignment.
+- **External Wix & Google setup:** Tracked in [`docs/STATE.md`](../STATE.md) (GBP v4 OAuth creds, Crew Club Phase 4 historical backfill + launch email, production PayPlus + `simdream.co.il` cutover & IP-header re-check).
+- **Booking QA Wix mismatches (`docs/ops/booking-qa.md`):** Coupon-under-minimum copy (N6) and published `09:00–24:00` vs live Wix service hours need owner alignment (Cold & Dark and Crosswind add-on durations were aligned to 30m on Staging on 2026-12-11).
 - **UX & platform follow-ups (owner decisions):**
   - 390px phone cookie notice still overlaps the second row of hero CTAs in `ru`/`fr`/`es`/`de`, and is the LCP element on English first visits (changing wording bumps `CONSENT_VERSION`).
   - Confirm live Safari WebKit hydration on `/ar/*` after PR #471 (`ar-u-nu-latn`), and verify `syncToWixPages()` hidden-frame CSP behavior on real staging member sign-in.

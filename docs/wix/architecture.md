@@ -65,7 +65,7 @@ Canonical engineering reference for the **Pure Wix Headless + SendGrid** integra
 | --- | --- |
 | `WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED` | Literal `true` once Custom App & secrets are configured. |
 | `WIX_BIRTHDAY_CLAIM_FIELD_ID` | Shared `SHORT_TEXT` Bookings form-field GUID (`>= 400` chars). |
-| `WIX_BIRTHDAY_CLAIM_SECRET` | `>= 32`-byte HMAC secret signing 10-minute birthday/loyalty claims. |
+| `WIX_BIRTHDAY_CLAIM_SECRET` | `>= 32`-byte HMAC secret signing 10-minute birthday/loyalty claims and CLI app order-event webhook forwards (`lib/wix/loyalty-webhooks.ts`). |
 | `WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID` | Custom App ID (RS256 audience; default for loyalty webhooks unless `WIX_LOYALTY_WEBHOOK_APP_ID` overrides). |
 | `WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY` | Custom App PEM public key (RS256 verifier; default for loyalty webhooks unless `WIX_LOYALTY_WEBHOOK_PUBLIC_KEY` overrides). |
 
@@ -97,5 +97,5 @@ Isolated per-scope, bounded per-isolate fixed-window maps (`64` max scopes × `2
 
 ### Cloudflare Worker Bundle Budget (`14.00 MiB`, never overridden)
 
-- `npm run wix:build` compiles via `@opennextjs/cloudflare` (`^1.20.19`) + Wrangler, strips source maps, converts `\uXXXX` escapes back to UTF-8 (`scripts/wix-worker-charset.mjs`), verifies the middleware cookie-parser bundle (`scripts/wix-worker-guards.mjs`), and enforces the `14.00 MiB` ceiling (`scripts/prepare-wix-worker.mjs`, currently `~7.66 MiB` UTF-8).
+- `npm run wix:build` compiles via `@opennextjs/cloudflare` (`^1.20.19`) + Wrangler, strips source maps, converts `\uXXXX` escapes back to UTF-8 (`scripts/wix-worker-charset.mjs`), verifies the middleware cookie-parser bundle (`scripts/wix-worker-guards.mjs`), and enforces the `14.00 MiB` ceiling (`scripts/prepare-wix-worker.mjs`, `< 9 MiB` UTF-8).
 - **Server-only Hebrew rule (`tests/unit/worker-bundle-rules.test.ts`):** Because SSR renders Hebrew by default, large non-Hebrew copy modules (e.g. `lib/legal/content/*`) live in `*Intl` modules imported strictly via `next/dynamic(() => import(...), { ssr: false })` inside Client Components. Never import `lib/i18n/translations.ts` values from Server Components or `lib/seo/*`. Keep `serverExternalPackages: ['zod']` in `next.config.mjs` and large JSON corpora under `public/data/` loaded via `lib/data/static-json-loader.ts`.

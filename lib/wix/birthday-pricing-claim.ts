@@ -174,7 +174,7 @@ async function hmacKey(secret: string): Promise<CryptoKey> {
 }
 
 /** DOM crypto typings require a concrete ArrayBuffer, not a possibly shared backing store. */
-function copyToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+export function copyToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const result = new ArrayBuffer(bytes.byteLength);
   new Uint8Array(result).set(bytes);
   return result;

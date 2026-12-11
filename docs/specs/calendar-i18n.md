@@ -95,13 +95,11 @@ Original implementation snapshot (2026-10-27):
 | `npm run test:all` | Passed all stages |
 | Chromium E2E | 87 tests passed, 7 expected skips |
 | Accessibility, usability, browser security, resilience | 494 tests passed |
-| Visual regression | 22 tests passed |
+| Visual regression *(retired in Phase 2)* | 22 tests passed |
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current suite baseline on `main`: **177** Vitest files (**2,965** tests) and **65** Playwright `*.spec.ts` files.
-
-The visual baselines for the English booking page were intentionally refreshed after restoring the established `Selected Window:` copy casing.
+Current post-Phase-2 suite baseline on `main`: **141** Vitest test files and **32** Playwright `*.spec.ts` files (`tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
@@ -117,7 +115,6 @@ For a focused local review:
 npx vitest run tests/unit/calendar-presentation.test.ts
 npx playwright test tests/usability/i18n.spec.ts --project=usability --grep 'LTR isolation'
 npx playwright test tests/a11y/keyboard.spec.ts --project=a11y
-npx playwright test --project=visual
 ```
 
 ## Acceptance Checklist
@@ -129,4 +126,4 @@ npx playwright test --project=visual
 - [x] Flight times remain LTR and readable in RTL interfaces.
 - [x] Dates outside the visible month remain reachable through month navigation.
 - [x] Calendar presentation does not change availability, scheduling, pricing, or checkout authority.
-- [x] Keyboard, i18n, resilience, visual, and full quality suites pass.
+- [x] Keyboard, i18n, resilience, and full quality suites pass.

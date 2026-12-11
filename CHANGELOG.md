@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.65.1](https://github.com/hatan4ik/simdream-website/compare/v1.65.0...v1.65.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ci:** use pull_request trigger in enable-trusted-automerge for public repo ([#572](https://github.com/hatan4ik/simdream-website/issues/572)) ([b320440](https://github.com/hatan4ik/simdream-website/commit/b320440c73566594a1b3e3dab9ceee0921158e0b))
+
 ## [1.65.0](https://github.com/hatan4ik/simdream-website/compare/v1.64.0...v1.65.0) (2026-12-11)
 
 

@@ -5,7 +5,6 @@ import { wixServiceIdFor } from '@/lib/wix/catalog';
 import {
   getWixLoyaltyAccountByContactId,
   resolveLiveWixAccountRank,
-  type WixLoyaltyTransaction,
 } from '@/lib/wix/loyalty';
 import {
   convertWixLoyaltyCreditsToCoupon,
@@ -16,11 +15,9 @@ import {
   WixLoyaltyInsufficientBalanceError,
 } from '@/lib/wix/loyalty-coupon-convert';
 import {
-  computeNextGiftCardEligibleAt,
   convertWixLoyaltyCreditsToGiftCard,
   listMemberLoyaltyGiftCards,
   WixGiftCardConversionError,
-  WixGiftCardCooldownError,
   WixGiftCardDuplicateError,
 } from '@/lib/wix/loyalty-gift-card-convert';
 import { fetchMember24mRankHistory } from '@/lib/wix/loyalty-rank-history';
@@ -74,55 +71,6 @@ afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-});
-
-describe('computeNextGiftCardEligibleAt', () => {
-  it('always returns null (unlimited Friend Gift Card conversions, no 30-day cooldown)', () => {
-    const txs: WixLoyaltyTransaction[] = [
-      {
-        id: 'tx-older',
-        type: 'ADJUST',
-        amountIls: -2200,
-        description: 'Friend Gift Card ₪200 [gc-conv:aaaa1111bbbb]',
-        createdAt: new Date(NOW_MS - 20 * DAY_MS).toISOString(),
-      },
-      {
-        id: 'tx-newer',
-        type: 'REDEEM',
-        amountIls: -2200,
-        description: 'Friend Gift Card ₪200 [gc-conv:cccc2222dddd]',
-        createdAt: new Date(NOW_MS - 5 * DAY_MS).toISOString(),
-      },
-    ];
-    expect(computeNextGiftCardEligibleAt(txs, NOW_MS)).toBeNull();
-  });
-
-  it('returns null when only non-gc / EARN / rolled-back transactions exist', () => {
-    const txs: WixLoyaltyTransaction[] = [
-      {
-        id: 'tx-earn',
-        type: 'EARN',
-        amountIls: 60,
-        description: 'Flight earn',
-        createdAt: new Date(NOW_MS - DAY_MS).toISOString(),
-      },
-      {
-        id: 'tx-deduct',
-        type: 'ADJUST',
-        amountIls: -2200,
-        description: 'Friend Gift Card ₪200 [gc-conv:abcdef123456]',
-        createdAt: new Date(NOW_MS - 2 * DAY_MS).toISOString(),
-      },
-      {
-        id: 'tx-rollback',
-        type: 'ADJUST',
-        amountIls: 2200,
-        description: 'Friend Gift Card ₪200 rollback [gc-conv:ABCDEF123456]',
-        createdAt: new Date(NOW_MS - 2 * DAY_MS + 1000).toISOString(),
-      },
-    ];
-    expect(computeNextGiftCardEligibleAt(txs, NOW_MS)).toBeNull();
-  });
 });
 
 describe('convertWixLoyaltyCreditsToGiftCard', () => {
@@ -328,7 +276,6 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       nowMs: NOW_MS,
     });
     expect(unlimitedRes).toMatchObject({ giftCardId: 'gc-unlimited-2', code: 'WIX-UNLIM-2222', nextEligibleAt: null });
-    expect(new WixGiftCardCooldownError('2026-12-01T00:00:00.000Z')).toBeInstanceOf(Error);
     expect(new WixGiftCardDuplicateError()).toBeInstanceOf(Error);
 
     // 3. Insufficient balance (< 2,200) and missing account

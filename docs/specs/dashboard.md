@@ -44,9 +44,8 @@ Back-office staff operations (bookings CRUD, vouchers/gift cards, Pricing Plans,
 - **Layout**: [`app/dashboard/layout.tsx`](../../app/dashboard/layout.tsx)
   - Client component (`'use client'`) inside the shared site shell (`Navbar` + `Footer` carry the official logo, language switcher, theme switcher, and Cockpit tone switcher).
   - Renders the sticky (`lg:sticky lg:top-24`) left Pilot Sidebar with pilot display name, LTR-isolated truncated email, active-flyer status badge (proportional font, never `font-mono` in RTL), localized navigation links (`useLocalizedInternalHref()` for `/dashboard`, `/book`, `/gifts`, inside `<nav aria-label=... data-dashboard-nav="">` excluded from global header-glass rules), and `Sign Out` button.
-- **Page Component**: [`app/dashboard/page.tsx`](../../app/dashboard/page.tsx)
-  - Client component (`'use client'`).
-  - Consumes `useAuth()`, `useLanguage()`, and `useLocalizedInternalHref()`.
+- **Page & Client View**: [`app/dashboard/page.tsx`](../../app/dashboard/page.tsx) (async Server Component that loads `getServerNamespaceCopy('dashboard-vouchers', initialLanguage)`) renders [`components/dashboard/DashboardView.tsx`](../../components/dashboard/DashboardView.tsx) (`'use client'`).
+  - `DashboardView.tsx` consumes `useAuth()`, `useLanguage()`, and `useLocalizedInternalHref()`.
   - Uses `lib/wix/member-auth-headers.ts` (`getWixMemberAuthHeaders`), `lib/wix/member-client-config.ts` (`hasStoredWixMemberSession`, `isWixBrowserClientConfigured`), and dynamically imports `lib/wix/member-client.ts` (`clearWixMemberSession`, `notifyWixMemberSessionChanged`) only on `401` cleanup so anonymous visitors on other routes do not pay the Wix SDK bundle cost.
   - Unauthenticated state renders an inline sign-in prompt card linking to `/login` (and a loading card while auth resolves).
   - Date filtering uses Israeli calendar time (`israelToday()` from `lib/scheduler/israel-clock.ts`, timezone `Asia/Jerusalem`).
@@ -85,7 +84,7 @@ interface DashboardState {
 
 ### C. Security Invariants (Fail-Closed & Verified Wix Member Identity)
 1. **Verified Wix Site Members OAuth Only**: `app/wix/members/callback/page.tsx` delegates the PKCE code exchange and return-path validation (`completeWixMemberCallback` + `safeWixCallbackReturnPath`) to `lib/wix/member-callback-return.ts`. `GET /api/my-bookings` (`app/api/my-bookings/route.ts`) enforces per-IP rate limiting (`wix-my-bookings-ip`), validates the Bearer token via `requireAuthenticatedUser()` (`lib/auth/request-auth.ts` → `lib/wix/member-auth.ts`) against Wix Members' current-member endpoint, and requires `emailVerified === true`. `lib/wix/member-auth.ts` returns `null` (`401`) only on malformed tokens or Wix `401`/`403`, and throws `WixMemberAuthUnavailableError` (`503`) on transient Wix 5xx/429/network/timeout errors so `/dashboard` never logs out members on transient Wix hiccups (returning `401` if unauthenticated, `403` if email is unconfirmed, `503` if Wix upstream is unavailable, all with `Cache-Control: private, no-store`).
-2. **Stale Session Cleanup on `401`**: When `GET /api/my-bookings` returns HTTP `401` and Wix browser client is configured, `app/dashboard/page.tsx` immediately calls `clearWixMemberSession()` and `notifyWixMemberSessionChanged()` so expired or revoked member tokens are cleared from `sessionStorage`.
+2. **Stale Session Cleanup on `401`**: When `GET /api/my-bookings` returns HTTP `401` and Wix browser client is configured, `components/dashboard/DashboardView.tsx` immediately calls `clearWixMemberSession()` and `notifyWixMemberSessionChanged()` so expired or revoked member tokens are cleared from `sessionStorage`.
 3. **Combined Wix Bookings Reader V2 + Calendar V3 Projection**: `listWixMemberBookings()` in `lib/wix/member-bookings.ts` queries Wix Bookings Reader V2 (when reader credentials are configured) alongside Wix Calendar V3 (`https://www.wixapis.com/calendar/v3/events/memberId/me`), strictly scoped to the verified member's immutable ID / contact / confirmed email — never a browser-supplied email or member ID.
 4. **No Price/Receipt Fabrication on Wix Projections**: For `booking.source === 'wix'` records, the dashboard displays status, reference, localized package title (plus any saved on-request route title), Israel date/time, and duration — hiding total price and omitting any Stripe receipt or local boarding-pass action because Wix Calendar/Reader projections are not statutory tax invoices.
 
@@ -134,9 +133,7 @@ Every customer-facing string on the Member Flight Deck resolves via `useLanguage
 ```typescript
 t.member.dashboard: {
   secureBadge: string;
-  welcomeBack: string;              // uses {name} placeholder
   defaultPilotName: string;
-  verifiedEmailScope: string;
   bookNextMission: string;
   signInTitle: string;
   signInSubtitle: string;
@@ -156,9 +153,7 @@ t.member.dashboard: {
   noHistory: string;
   stats: {
     upcomingLabel: string;
-    upcomingHint: string;
     recordsLabel: string;
-    recordsHint: string;
   };
   status: {
     confirmed: string;
@@ -178,16 +173,15 @@ t.member.dashboard: {
 To verify that the Member Flight Deck matches the production standard, run:
 
 ```bash
-# 1. Typecheck & Unit/Integration verification
+# 1. Typecheck & Unit/Integration verification (incl. Crew Club dashboard UI)
 npm run typecheck
 npm run test:quick
+npx vitest run tests/unit/crew-club-dashboard-ui.test.ts
 
-# 2. Member Dashboard i18n & Usability audit across all 7 languages
-npx playwright test tests/usability/member-i18n.spec.ts
+# 2. Member area E2E, i18n & responsive usability checks
+npx playwright test tests/e2e/member-area.spec.ts --project=chromium
+npx playwright test tests/usability/i18n.spec.ts tests/usability/responsive.spec.ts --project=usability
 
 # 3. Accessibility audit (0 axe color-contrast violations baseline across all themes/tones)
-npx playwright test tests/a11y/a11y.spec.ts
-
-# 4. Header & Navigation fit from 320px to 1920px
-npx playwright test tests/usability/header-fit.spec.ts
+npx playwright test tests/a11y/secondary-routes.spec.ts --project=a11y
 ```

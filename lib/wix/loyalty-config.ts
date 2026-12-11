@@ -9,7 +9,6 @@
  */
 
 export const WIX_LOYALTY_ENABLED_ENV = 'WIX_LOYALTY_ENABLED';
-export const WIX_LOYALTY_PROGRAM_ID_ENV = 'WIX_LOYALTY_PROGRAM_ID';
 export const WIX_LOYALTY_WEBHOOK_PUBLIC_KEY_ENV = 'WIX_LOYALTY_WEBHOOK_PUBLIC_KEY';
 export const WIX_LOYALTY_WEBHOOK_APP_ID_ENV = 'WIX_LOYALTY_WEBHOOK_APP_ID';
 export const WIX_LOYALTY_CRON_SECRET_ENV = 'WIX_LOYALTY_CRON_SECRET';
@@ -33,10 +32,6 @@ function readTrimmedEnv(name: string): string | null {
 
 export function isWixLoyaltyFlagEnabled(): boolean {
   return process.env[WIX_LOYALTY_ENABLED_ENV]?.trim().toLowerCase() === 'true';
-}
-
-export function getWixLoyaltyProgramId(): string | null {
-  return readTrimmedEnv(WIX_LOYALTY_PROGRAM_ID_ENV);
 }
 
 /**
