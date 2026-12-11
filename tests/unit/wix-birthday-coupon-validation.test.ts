@@ -315,4 +315,90 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     expect(failSafe).toEqual({ violations: [] });
     expect(warnSpy).toHaveBeenCalled();
   });
+
+  it('blocks Crew Club loyalty claim + loyalty widget coupon and Daytime Promo 45m + promo coupon', async () => {
+    vi.stubEnv('WIX_CLIENT_ID', 'managed-client-id');
+    vi.stubEnv('WIX_CLIENT_SECRET', 'managed-client-secret');
+    vi.stubEnv('WIX_CLIENT_INSTANCE_ID', 'managed-instance-id');
+
+    const LOYALTY_BOOKING_ID = 'aaaaaaaa-bbbb-4ccc-8ddd-111111111111';
+    const PROMO45_BOOKING_ID = 'aaaaaaaa-bbbb-4ccc-8ddd-222222222222';
+    const loyaltyToken = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-grand-120',
+      serviceId: wixServiceIdFor('pkg-grand-120')!,
+      flightDate: '2026-12-14',
+      discountIls: 300,
+      holdId: 'hold-test-300',
+      identityKeys: ['e:member@example.com'],
+      secret: CLAIM_SECRET,
+      now: new Date('2026-12-11T16:00:00Z'),
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) {
+          return new Response(JSON.stringify({ access_token: 'tok-val', expires_in: 3600 }), { status: 200 });
+        }
+        if (url.includes('/extended-bookings/query')) {
+          const body = String(init?.body ?? '');
+          if (body.includes(LOYALTY_BOOKING_ID)) {
+            return new Response(
+              JSON.stringify({
+                extendedBookings: [
+                  {
+                    booking: {
+                      id: LOYALTY_BOOKING_ID,
+                      additionalFields: [{ id: CLAIM_FIELD_ID, value: loyaltyToken }],
+                    },
+                  },
+                ],
+              }),
+              { status: 200 }
+            );
+          }
+          return new Response(
+            JSON.stringify({
+              extendedBookings: [
+                {
+                  booking: {
+                    id: PROMO45_BOOKING_ID,
+                    bookedEntity: { slot: { serviceId: wixServiceIdFor('pkg-promo-45') } },
+                    additionalFields: [],
+                  },
+                },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const loyaltyResult = await evaluateBirthdayCouponViolationsWithBookings(
+      {
+        validationInfo: {
+          lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: LOYALTY_BOOKING_ID } }],
+          appliedDiscounts: [{ discountType: 'GLOBAL', coupon: { code: '7278R54R4TVT', name: 'SimDream Flight Voucher' } }],
+        },
+      },
+      { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+    );
+    expect(loyaltyResult.violations).toHaveLength(1);
+    expect(loyaltyResult.violations[0]?.severity).toBe('ERROR');
+
+    const promo45Result = await evaluateBirthdayCouponViolationsWithBookings(
+      {
+        validationInfo: {
+          lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: PROMO45_BOOKING_ID } }],
+          appliedDiscounts: [{ discountType: 'GLOBAL', coupon: { code: 'SAVE10' } }],
+        },
+      },
+      { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+    );
+    expect(promo45Result.violations).toHaveLength(1);
+    expect(promo45Result.violations[0]?.severity).toBe('ERROR');
+  });
 });
