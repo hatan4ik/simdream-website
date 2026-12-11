@@ -101,3 +101,6 @@ yarn-error.log*
 
 # Wix CLI generated deployment topology and debug logs (project binding lives in wix.config.json)
 /.wix/
+/wix-apps/**/node_modules/
+/wix-apps/**/dist/
+/wix-apps/**/.wix/

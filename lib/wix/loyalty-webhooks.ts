@@ -134,6 +134,89 @@ function extractOrder(outer: Record<string, unknown>, inner: Record<string, unkn
   return isRecord(outer.order) ? outer.order : inner;
 }
 
+const CLI_WEBHOOK_REPLAY_WINDOW_SECONDS = 300;
+const MIN_HMAC_SECRET_BYTES = 32;
+
+function normalizeWixOrderPayload(
+  outer: Record<string, unknown>,
+  payloadEventType: unknown,
+  claimFieldId?: string
+): WixOrderWebhookEvent | null {
+  const inner = parseRecord(outer.data) ?? parseRecord(outer.entityAsJson) ?? parseRecord(outer.entity) ?? outer;
+  const order = extractOrder(outer, inner);
+  const orderId =
+    nonEmpty(order.id) ??
+    nonEmpty(order._id) ??
+    nonEmpty(inner.orderId) ??
+    nonEmpty(outer.entityId) ??
+    nonEmpty(outer.orderId);
+  if (!orderId) return null;
+
+  const contactId =
+    (isRecord(order.buyerInfo) ? nonEmpty(order.buyerInfo.contactId) : undefined) ??
+    (isRecord(inner.buyerInfo) ? nonEmpty(inner.buyerInfo.contactId) : undefined) ??
+    nonEmpty(order.contactId) ??
+    null;
+  const memberId =
+    (isRecord(order.buyerInfo) ? nonEmpty(order.buyerInfo.memberId) : undefined) ??
+    (isRecord(inner.buyerInfo) ? nonEmpty(inner.buyerInfo.memberId) : undefined) ??
+    nonEmpty(order.memberId);
+  const orderTotalIls = extractOrderTotalIls(order);
+  const eventType = resolveEventType([outer.eventType, outer.slug, inner.eventType, inner.slug, payloadEventType], order);
+  const { appliedCouponCodes, hasAnyDiscount } = extractDiscounts(order);
+
+  const lineItems: WixOrderWebhookLineItem[] = [];
+  for (const rawItem of Array.isArray(order.lineItems) ? order.lineItems : []) {
+    if (!isRecord(rawItem)) continue;
+    const serviceId =
+      (isRecord(rawItem.catalogReference) ? nonEmpty(rawItem.catalogReference.catalogItemId) : undefined) ??
+      nonEmpty(rawItem.serviceId);
+    const packageId = serviceId ? (packageIdForWixService(serviceId) ?? undefined) : undefined;
+    const rawQty = Number(rawItem.quantity ?? 1);
+    const quantity = Number.isFinite(rawQty) && rawQty > 0 ? Math.max(1, Math.round(rawQty)) : 1;
+    const priceIls =
+      parseNonNegativeAmountOrNull(rawItem.totalPriceAfterTax) ??
+      parseNonNegativeAmountOrNull(rawItem.lineItemPrice) ??
+      parseNonNegativeAmountOrNull(rawItem.price);
+    const claimToken = extractLineItemClaimToken(rawItem, claimFieldId);
+    lineItems.push({
+      ...(serviceId ? { serviceId } : {}),
+      ...(packageId ? { packageId } : {}),
+      quantity,
+      ...(priceIls !== null ? { priceIls } : {}),
+      ...(claimToken ? { claimToken } : {}),
+    });
+  }
+
+  return {
+    eventType,
+    orderId,
+    contactId,
+    ...(memberId ? { memberId } : {}),
+    ...(orderTotalIls !== null ? { orderTotalIls } : {}),
+    appliedCouponCodes,
+    hasAnyDiscount,
+    lineItems,
+  };
+}
+
+function decodeBase64UrlBytes(value: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  try {
+    const padded = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (value.length % 4)) % 4);
+    const binary = atob(padded);
+    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+}
+
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buf = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buf).set(bytes);
+  return buf;
+}
+
 /** Verifies a Wix Webhooks V2 RS256 compact JWT and normalizes the order payload. */
 export async function verifyWixLoyaltyWebhookEvent(
   compactJwt: string,
@@ -157,52 +240,78 @@ export async function verifyWixLoyaltyWebhookEvent(
 
     const outer = parseRecord(payload.data);
     if (!outer) return null;
-    const inner = parseRecord(outer.data) ?? parseRecord(outer.entityAsJson) ?? parseRecord(outer.entity) ?? outer;
-    const order = extractOrder(outer, inner);
-    const orderId = nonEmpty(order.id) ?? nonEmpty(order._id) ?? nonEmpty(inner.orderId) ?? nonEmpty(outer.entityId) ?? nonEmpty(outer.orderId);
-    if (!orderId) return null;
-
-    const contactId =
-      (isRecord(order.buyerInfo) ? nonEmpty(order.buyerInfo.contactId) : undefined) ??
-      (isRecord(inner.buyerInfo) ? nonEmpty(inner.buyerInfo.contactId) : undefined) ??
-      nonEmpty(order.contactId) ??
-      null;
-    const memberId =
-      (isRecord(order.buyerInfo) ? nonEmpty(order.buyerInfo.memberId) : undefined) ??
-      (isRecord(inner.buyerInfo) ? nonEmpty(inner.buyerInfo.memberId) : undefined) ??
-      nonEmpty(order.memberId);
-    const orderTotalIls = extractOrderTotalIls(order);
-    const eventType = resolveEventType([outer.eventType, outer.slug, inner.eventType, inner.slug, payload.eventType], order);
-    const { appliedCouponCodes, hasAnyDiscount } = extractDiscounts(order);
-
-    const lineItems: WixOrderWebhookLineItem[] = [];
-    for (const rawItem of Array.isArray(order.lineItems) ? order.lineItems : []) {
-      if (!isRecord(rawItem)) continue;
-      const serviceId =
-        (isRecord(rawItem.catalogReference) ? nonEmpty(rawItem.catalogReference.catalogItemId) : undefined) ??
-        nonEmpty(rawItem.serviceId);
-      const packageId = serviceId ? (packageIdForWixService(serviceId) ?? undefined) : undefined;
-      const rawQty = Number(rawItem.quantity ?? 1);
-      const quantity = Number.isFinite(rawQty) && rawQty > 0 ? Math.max(1, Math.round(rawQty)) : 1;
-      const priceIls =
-        parseNonNegativeAmountOrNull(rawItem.totalPriceAfterTax) ??
-        parseNonNegativeAmountOrNull(rawItem.lineItemPrice) ??
-        parseNonNegativeAmountOrNull(rawItem.price);
-      const claimToken = extractLineItemClaimToken(rawItem, claimFieldId);
-      lineItems.push({ ...(serviceId ? { serviceId } : {}), ...(packageId ? { packageId } : {}), quantity, ...(priceIls !== null ? { priceIls } : {}), ...(claimToken ? { claimToken } : {}) });
-    }
-
-    return {
-      eventType,
-      orderId,
-      contactId,
-      ...(memberId ? { memberId } : {}),
-      ...(orderTotalIls !== null ? { orderTotalIls } : {}),
-      appliedCouponCodes,
-      hasAnyDiscount,
-      lineItems,
-    };
+    return normalizeWixOrderPayload(outer, payload.eventType, claimFieldId);
   } catch {
     return null;
   }
+}
+
+/**
+ * Verifies an HMAC-SHA-256 signed order event forwarded by our Wix CLI Custom App
+ * (`wix-apps/sim-dream-birthday-pricing`) using `WIX_BIRTHDAY_CLAIM_SECRET` and a ±5m timestamp replay guard.
+ */
+async function verifySignedCliOrderWebhookEvent(
+  rawBody: string,
+  headers: Headers,
+  secret: string | undefined,
+  claimFieldId?: string,
+  now: Date = new Date()
+): Promise<WixOrderWebhookEvent | null> {
+  const timestampHeader = headers.get('x-simdream-webhook-timestamp')?.trim();
+  const signatureHeader = headers.get('x-simdream-webhook-signature')?.trim();
+  if (!timestampHeader || !signatureHeader || !secret) return null;
+
+  const secretBytes = new TextEncoder().encode(secret);
+  if (secretBytes.byteLength < MIN_HMAC_SECRET_BYTES) return null;
+
+  const timestampSec = Number(timestampHeader);
+  if (!Number.isInteger(timestampSec)) return null;
+  const nowSec = Math.floor(now.getTime() / 1_000);
+  if (Math.abs(nowSec - timestampSec) > CLI_WEBHOOK_REPLAY_WINDOW_SECONDS) return null;
+
+  const sigBytes = decodeBase64UrlBytes(signatureHeader);
+  if (!sigBytes) return null;
+
+  try {
+    const key = await crypto.subtle.importKey(
+      'raw',
+      toArrayBuffer(secretBytes),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['verify']
+    );
+    const signedPayload = new TextEncoder().encode(`${timestampHeader}.${rawBody}`);
+    const valid = await crypto.subtle.verify('HMAC', key, toArrayBuffer(sigBytes), toArrayBuffer(signedPayload));
+    if (!valid) return null;
+
+    const outer = parseRecord(rawBody);
+    if (!outer) return null;
+    return normalizeWixOrderPayload(outer, outer.eventType, claimFieldId);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Verifies either an HMAC-signed Wix CLI Custom App event forward or a Wix Webhooks V2 RS256 compact JWT.
+ */
+export async function verifyWixLoyaltyWebhookRequest(input: {
+  rawBody: string;
+  headers: Headers;
+  webhookConfig: WixLoyaltyWebhookConfig | null;
+  claimSecret?: string;
+  claimFieldId?: string;
+  now?: Date;
+}): Promise<WixOrderWebhookEvent | null> {
+  if (input.headers.get('x-simdream-webhook-signature')) {
+    return verifySignedCliOrderWebhookEvent(
+      input.rawBody,
+      input.headers,
+      input.claimSecret,
+      input.claimFieldId,
+      input.now
+    );
+  }
+  if (!input.webhookConfig) return null;
+  return verifyWixLoyaltyWebhookEvent(input.rawBody, input.webhookConfig, input.claimFieldId, input.now);
 }
