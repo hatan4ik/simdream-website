@@ -5,6 +5,7 @@ import { UiThemeProvider } from '@/lib/theme/ui-theme-context';
 import { AuthProvider } from '@/lib/auth/auth-context';
 import { LanguageProvider } from '@/lib/i18n/language-context';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
+import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
 import { DEFAULT_LANGUAGE, languageDirection } from '@/lib/i18n/language-preference';
 import { languagePreferenceBootstrap } from '@/lib/i18n/language-bootstrap';
 import { isSecondaryWixLanguage } from '@/lib/i18n/locale-routing';
@@ -61,6 +62,7 @@ export default async function RootLayout({
   const routedLanguage = isSecondaryWixLanguage(routedLanguageHeader) ? routedLanguageHeader : undefined;
   const initialLanguage = routedLanguage ?? DEFAULT_LANGUAGE;
   const initialLocaleBundle = getServerLocaleBundle(initialLanguage);
+  const initialConsentCopy = getServerNamespaceCopy('consent', initialLanguage);
   // Hides the page only for a returning visitor whose saved language differs from the server's Hebrew
   // (lib/i18n/language-bootstrap.ts); first-time, Hebrew and routed-locale visitors see the HTML at once.
   const languageBootstrap = languagePreferenceBootstrap(routedLanguage);
@@ -93,7 +95,7 @@ export default async function RootLayout({
           >
             <AuthProvider>
               <SkipLink />
-              <ConsentManager />
+              <ConsentManager initialLanguage={initialLanguage} initialCopy={initialConsentCopy} />
               <header data-site-chrome className="sticky top-0 z-[60]">
                 <LiveMetarBar />
                 <Navbar />

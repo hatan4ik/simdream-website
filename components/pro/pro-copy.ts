@@ -23,13 +23,13 @@ export interface ProCopy {
   bookDirectTitle: string;
   bookDirectSubtitle: string;
   /** Direct-booking labels take the registry price (AGENTS.md §8: never retype a price). */
-  bookDirectCta: (price: string) => string;
-  bookDirect60: (price: string) => string;
-  bookDirect120: (price: string) => string;
+  bookDirectCta: string;
+  bookDirect60: string;
+  bookDirect120: string;
   recreationalLink: string;
   perSession: string;
   iosReset: string;
-  bookBtn: (title: string, price: string) => string;
+  bookBtn: string;
   officialServicePage: string;
   recommendedBadge: string;
   interviewGuideBadge: string;
@@ -109,13 +109,13 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     bookDirectTitle: 'Ready to Secure Your Airline Assessment Slot?',
     bookDirectSubtitle:
       'Choose your preparation duration below to enter the streamlined 2-step airline booking flow with zero add-on distractions.',
-    bookDirectCta: (price) => `Book Recommended 90-Minute Rehearsal (${price})`,
-    bookDirect60: (price) => `60m Focus · ${price}`,
-    bookDirect120: (price) => `120m Extended · ${price}`,
+    bookDirectCta: 'Book Recommended 90-Minute Rehearsal ({price})',
+    bookDirect60: '60m Focus · {price}',
+    bookDirect120: '120m Extended · {price}',
     recreationalLink: 'Looking for Recreational & Gift Flight Packages? View Standard Packages →',
     perSession: '/ session',
     iosReset: 'Instant IOS Approach Resets',
-    bookBtn: (title, price) => `Book ${title} (${price})`,
+    bookBtn: 'Book {title} ({price})',
     officialServicePage: 'View Service Page on simdream.co.il',
     recommendedBadge: 'RECOMMENDED FOR AIRLINE SCREENINGS',
     interviewGuideBadge: 'ATP / ATPL INTERVIEW PREPARATION',
@@ -219,13 +219,13 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     bookDirectTitle: 'מוכנים לשריין מועד לאימון הכנה למבדק?',
     bookDirectSubtitle:
       'בחרו את משך האימון הרצוי למעבר ישיר למערכת ההזמנות המקצועית והשקטה ללא הסחות דעת.',
-    bookDirectCta: (price) => `הזמנת אימון מבדק מומלץ (90 דק׳ — ${price})`,
-    bookDirect60: (price) => `מיקוד 60 דק׳ · ${price}`,
-    bookDirect120: (price) => `אימון מקיף 120 דק׳ · ${price}`,
+    bookDirectCta: 'הזמנת אימון מבדק מומלץ (90 דק׳ — {price})',
+    bookDirect60: 'מיקוד 60 דק׳ · {price}',
+    bookDirect120: 'אימון מקיף 120 דק׳ · {price}',
     recreationalLink: 'מחפשים חבילות חוויה או מתנה לקהל הרחב? לחצו כאן ←',
     perSession: '/ סשן מקצועי',
     iosReset: 'עמדת IOS לאיפוס גישות מיידי',
-    bookBtn: (title, price) => `הזמנת ${title} (${price})`,
+    bookBtn: 'הזמנת {title} ({price})',
     officialServicePage: 'דף השירות הרשמי ב-simdream.co.il',
     recommendedBadge: 'המסלול המומלץ למיוני חברות תעופה',
     interviewGuideBadge: 'הכנה לראיון ולמבדק סימולטור',
@@ -329,13 +329,13 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     bookDirectTitle: 'Готовы забронировать тренировочный слот?',
     bookDirectSubtitle:
       'Выберите продолжительность сессии для перехода к прямой профессиональной записи без лишних опций.',
-    bookDirectCta: (price) => `Забронировать рекомендуемую репетицию (90 мин — ${price})`,
-    bookDirect60: (price) => `60 мин фокус · ${price}`,
-    bookDirect120: (price) => `120 мин полный курс · ${price}`,
+    bookDirectCta: 'Забронировать рекомендуемую репетицию (90 мин — {price})',
+    bookDirect60: '60 мин фокус · {price}',
+    bookDirect120: '120 мин полный курс · {price}',
     recreationalLink: 'Ищете ознакомительные или подарочные полеты? Стандартные пакеты →',
     perSession: '/ сессия',
     iosReset: 'Мгновенный сброс заходов через пульт IOS',
-    bookBtn: (title, price) => `Забронировать ${title} (${price})`,
+    bookBtn: 'Забронировать {title} ({price})',
     officialServicePage: 'Страница услуги на сайте simdream.co.il',
     recommendedBadge: 'РЕКОМЕНДУЕМЫЙ СТАНДАРТ ДЛЯ СКРИНИНГОВ',
     interviewGuideBadge: 'ПОДГОТОВКА К ИНТЕРВЬЮ И ТРЕНАЖЕРУ ATP / ATPL',
@@ -439,13 +439,13 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     bookDirectTitle: 'Prêt à réserver votre créneau de préparation ?',
     bookDirectSubtitle:
       'Sélectionnez la durée de votre session pour accéder directement au parcours de réservation professionnel sans options superflues.',
-    bookDirectCta: (price) => `Réserver la répétition recommandée (90 min — ${price})`,
-    bookDirect60: (price) => `Session ciblée 60 min · ${price}`,
-    bookDirect120: (price) => `Session complète 120 min · ${price}`,
+    bookDirectCta: 'Réserver la répétition recommandée (90 min — {price})',
+    bookDirect60: 'Session ciblée 60 min · {price}',
+    bookDirect120: 'Session complète 120 min · {price}',
     recreationalLink: 'Vous cherchez des vols découverte ou cadeaux ? Formules grand public →',
     perSession: '/ session',
     iosReset: 'Repositionnements instantanés via console instructeur IOS',
-    bookBtn: (title, price) => `Réserver ${title} (${price})`,
+    bookBtn: 'Réserver {title} ({price})',
     officialServicePage: 'Voir la page officielle sur simdream.co.il',
     recommendedBadge: 'STANDARD RECOMMANDÉ POUR LES SÉLECTIONS',
     interviewGuideBadge: 'PRÉPARATION AUX ENTRETIENS ET SÉLECTIONS ATP / ATPL',
@@ -549,13 +549,13 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     bookDirectTitle: 'هل أنت مستعد لتأكيد موعد تدريب التقييم؟',
     bookDirectSubtitle:
       'اختر مدة الجلسة المطلوبة للانتقال المباشر إلى نظام الحجز الاحترافي دون أي خيارات غير ضرورية.',
-    bookDirectCta: (price) => `حجز جلسة التقييم الموصى بها (90 دقيقة — ${price})`,
-    bookDirect60: (price) => `جلسة مركزة 60 دقيقة · ${price}`,
-    bookDirect120: (price) => `جلسة شاملة 120 دقيقة · ${price}`,
+    bookDirectCta: 'حجز جلسة التقييم الموصى بها (90 دقيقة — {price})',
+    bookDirect60: 'جلسة مركزة 60 دقيقة · {price}',
+    bookDirect120: 'جلسة شاملة 120 دقيقة · {price}',
     recreationalLink: 'هل تبحث عن باقات الطيران الترفيهية أو الهدايا؟ شاهد الباقات العامة ←',
     perSession: '/ جلسة',
     iosReset: 'إعادة ضبط فورية لمسارات الاقتراب عبر محطة المدرب IOS',
-    bookBtn: (title, price) => `حجز ${title} (${price})`,
+    bookBtn: 'حجز {title} ({price})',
     officialServicePage: 'عرض صفحة الخدمة على موقع simdream.co.il',
     recommendedBadge: 'الخيار الموصى به لاختبارات شركات الطيران',
     interviewGuideBadge: 'التحضير لمقابلات واختبارات المحاكاة ATP / ATPL',
@@ -659,13 +659,13 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     bookDirectTitle: '¿Listo para asegurar tu sesión de preparación para evaluación?',
     bookDirectSubtitle:
       'Elige abajo la duración de tu preparación para acceder al flujo ágil de reserva en 2 pasos, sin extras innecesarios.',
-    bookDirectCta: (price) => `Reservar Ensayo Recomendado de 90 Minutos (${price})`,
-    bookDirect60: (price) => `60 min Enfoque · ${price}`,
-    bookDirect120: (price) => `120 min Extendido · ${price}`,
+    bookDirectCta: 'Reservar Ensayo Recomendado de 90 Minutos ({price})',
+    bookDirect60: '60 min Enfoque · {price}',
+    bookDirect120: '120 min Extendido · {price}',
     recreationalLink: '¿Buscas vuelos recreativos o bonos regalo? Ver paquetes estándar →',
     perSession: '/ sesión',
     iosReset: 'Reinicios instantáneos en IOS',
-    bookBtn: (title, price) => `Reservar ${title} (${price})`,
+    bookBtn: 'Reservar {title} ({price})',
     officialServicePage: 'Ver página del servicio en simdream.co.il',
     recommendedBadge: 'RECOMENDADO PARA EVALUACIONES DE AEROLÍNEAS',
     interviewGuideBadge: 'PREPARACIÓN DE ENTREVISTA ATP / ATPL',
@@ -769,13 +769,13 @@ export const PRO_COPY: LocalizedRecord<ProCopy> = {
     bookDirectTitle: 'Bereit, Ihren Airline-Assessment-Termin zu sichern?',
     bookDirectSubtitle:
       'Wählen Sie unten Ihre Trainingsdauer für den schlanken 2-Schritte-Profi-Buchungsflow ohne ablenkende Extras.',
-    bookDirectCta: (price) => `Empfohlenen 90-Minuten-Checkride buchen (${price})`,
-    bookDirect60: (price) => `60 Min. Fokus · ${price}`,
-    bookDirect120: (price) => `120 Min. Intensiv · ${price}`,
+    bookDirectCta: 'Empfohlenen 90-Minuten-Checkride buchen ({price})',
+    bookDirect60: '60 Min. Fokus · {price}',
+    bookDirect120: '120 Min. Intensiv · {price}',
     recreationalLink: 'Suchen Sie Erlebnisflüge oder Geschenkgutscheine? Zu den Standardpaketen →',
     perSession: '/ Session',
     iosReset: 'Sofortige IOS-Anflug-Resets',
-    bookBtn: (title, price) => `${title} buchen (${price})`,
+    bookBtn: '{title} buchen ({price})',
     officialServicePage: 'Service-Seite auf simdream.co.il ansehen',
     recommendedBadge: 'EMPFOHLEN FÜR AIRLINE-SCREENINGS',
     interviewGuideBadge: 'ATP / ATPL INTERVIEW-VORBEREITUNG',

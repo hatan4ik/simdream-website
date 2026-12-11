@@ -4,6 +4,7 @@ import React from 'react';
 import { Award, Cake, CheckCircle2, Compass, Crown, Shield } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { CrewClubCopy } from '@/lib/loyalty/crew-club-copy';
 import {
   CREW_RANKS,
@@ -12,7 +13,7 @@ import {
   PLAN_VOUCHER_BY_RANK,
   type CrewRankId,
 } from '@/lib/loyalty/loyalty-rules';
-import { getPointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import { BidiText } from './BidiText';
 
 const RANK_ICONS: Record<CrewRankId, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>> = {
@@ -32,9 +33,9 @@ function formatMultiplier(multiplier: number): string {
  * rank card so every pilot sees earn rate, qualification, Flight & Flight Track vouchers,
  * birthday bonus, and perks in one authoritative home.
  */
-export function CrewClubRanksSection({ copy }: { copy: CrewClubCopy }) {
+export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; guideCopy?: PointsGuideCopy }) {
   const { language } = useLanguage();
-  const guide = getPointsGuideCopy(language);
+  const guide = useNamespaceCopyForLanguage('points-guide', language, undefined, guideCopy);
 
   return (
     <section id="ranks" aria-labelledby="crew-ranks-title" className="scroll-mt-28 space-y-6" data-crew-club-ranks>

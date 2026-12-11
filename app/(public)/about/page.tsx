@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 import { AboutExperienceView } from '@/components/about/AboutExperienceView';
-import { buildLocalizedPageMetadata } from '@/lib/seo/request-locale';
+import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
+import { buildLocalizedPageMetadata, resolveRequestLanguage } from '@/lib/seo/request-locale';
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildLocalizedPageMetadata('about');
 }
 
-export default function AboutPage() {
-  return <AboutExperienceView />;
+export default async function AboutPage() {
+  const initialLanguage = await resolveRequestLanguage();
+  const initialCopy = getServerNamespaceCopy('about', initialLanguage);
+  return <AboutExperienceView initialLanguage={initialLanguage} initialCopy={initialCopy} />;
 }

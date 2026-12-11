@@ -32,7 +32,6 @@ One file per decision (`NNNN-<topic>.md`) prevents cross-PR merge conflicts. Add
 - **Booking QA Wix mismatches (`docs/ops/booking-qa.md`):** Staging Cold & Dark (+30 site vs 20 Wix) and Crosswind (+30 site vs 15 Wix) add-on durations, coupon-under-minimum copy (N6), and published `09:00–24:00` vs live Wix service hours need owner alignment.
 - **UX & platform follow-ups (owner decisions):**
   - 390px phone cookie notice still overlaps the second row of hero CTAs in `ru`/`fr`/`es`/`de`, and is the LCP element on English first visits (changing wording bumps `CONSENT_VERSION`).
-  - Two daylight orange badge shades (`#fff7ed`, `#fed7aa` in `app/globals.css`) sit slightly off the `--color-orange-*` token scale.
   - Confirm live Safari WebKit hydration on `/ar/*` after PR #471 (`ar-u-nu-latn`), and verify `syncToWixPages()` hidden-frame CSP behavior on real staging member sign-in.
   - Member tokens currently live in `sessionStorage` (`SECURITY.md`); migrating to an `HttpOnly` cookie refresh flow requires an owner decision on session UX and checkout handoff.
   - Express Shop displays "0 slots open" briefly while initial `/api/slots` is loading (`StorefrontDepartureSection.tsx`).

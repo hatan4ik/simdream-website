@@ -6,7 +6,8 @@ import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
 import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
 import { getPtsUnit } from '@/lib/loyalty/points-unit';
@@ -24,6 +25,7 @@ export interface MemberLedgerTransaction {
 interface MemberLedgerListProps {
   transactions: readonly MemberLedgerTransaction[];
   language: Language;
+  vouchersCopy?: DashboardVouchersCopy;
 }
 
 const MAX_VISIBLE_TRANSACTIONS = 8;
@@ -43,9 +45,9 @@ function badgeMetaFor(
   return { variant: 'slate', label: copy.typeAdjust };
 }
 
-export function MemberLedgerList({ transactions, language }: MemberLedgerListProps) {
+export function MemberLedgerList({ transactions, language, vouchersCopy }: MemberLedgerListProps) {
   const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).ledger;
-  const vCopy = getDashboardVouchersCopy(language);
+  const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
   const ptsUnit = getPtsUnit(language);
   const [showAll, setShowAll] = useState(false);
   const hasMore = transactions.length > MAX_VISIBLE_TRANSACTIONS;

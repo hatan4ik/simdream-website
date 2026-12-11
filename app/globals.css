@@ -2,13 +2,12 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   SIM DREAM BRAND TOKENS (from the official simdream.co.il logo)
-   - Cerulean #2096C7: the "SIM DREAM" wordmark. Replaces Tailwind's sky scale, so every
-     sky-* utility is brand cerulean (same lightness ladder, so contrast ratios hold).
-   - Orange #FF5500: the airplane mark and tagline. Replaces Tailwind's orange scale.
-     #FF5500 is 3.2:1 on white: use it for the logo, icons, rules and large text only;
-     small orange text on light surfaces uses orange-700 (5.3:1). As a fill it carries dark
-     ink only (the primary action in the Cobalt and Squadron tones, below), never white text.
+   SIM DREAM BRAND & SEMANTIC DESIGN TOKENS
+   - Cerulean #2096C7 (sky scale): the "SIM DREAM" wordmark.
+   - Orange #FF5500 (orange scale): airplane mark & tagline (3.2:1 on white —
+     icons, rules, borders & large text only; small text uses orange-700 5.3:1;
+     as a fill it carries dark chrome-navy ink, never white text).
+   - Semantic surface & ink tokens resolve dynamically via --sd-* per palette.
    ========================================================================== */
 @theme {
   --color-sky-50: #f2f9fd;
@@ -34,12 +33,26 @@
   --color-orange-800: #a02c00;
   --color-orange-900: #7f2907;
   --color-orange-950: #441302;
+
+  --color-surface-canvas: var(--sd-canvas);
+  --color-surface-chrome: var(--sd-chrome);
+  --color-surface-card: var(--sd-card);
+  --color-surface-well: var(--sd-well);
+  --color-surface-well-hover: var(--sd-well-hover);
+  --color-surface-border: var(--sd-border);
+  --color-surface-border-strong: var(--sd-border-strong);
+  --color-ink-primary: var(--sd-ink-primary);
+  --color-ink-secondary: var(--sd-ink-secondary);
+  --color-ink-muted: var(--sd-ink-muted);
 }
 
 /* ==========================================================================
-   DUAL UX/UI INTERFACE ARCHITECTURE
-   1. [data-ui="cockpit"] - Avionics Glass Cockpit Night (Dark Slate, Sim Dream Cerulean & Orange)
-   2. [data-ui="brand"]   - SimDream Brand Daylight (Sim Dream Cerulean & Orange on Cloud White)
+   PALETTE TOKENS (5 Palettes across 3 Themes + 3 Cockpit Night Tones)
+   1. :root                                                  Classic Cockpit Night
+   2. html[data-ui="cockpit"][data-cockpit-tone="cobalt"]    Cobalt-Navy
+   3. html[data-ui="cockpit"][data-cockpit-tone="squadron"]  Squadron Mid-Navy
+   4. html[data-ui="brand"]                                  SimDream Brand Daylight
+   5. html[data-look="studio"]                               Clean Studio (on Brand)
    ========================================================================== */
 
 :root {
@@ -47,29 +60,179 @@
   --foreground: #f8fafc;
   --brand-primary: #56b9e9;
   --brand-navy: #1a87b4;
+  --site-chrome-offset: 8.25rem;
 
-  /* iOS safe areas, mirrored once (viewport-fit=cover in app/layout.tsx). Every inset is a
-     legitimate 0px: on the SE, in landscape, and on desktop. Never branch on "has a notch". */
+  /* iOS safe areas, mirrored once (viewport-fit=cover in app/layout.tsx). */
   --safe-area-inset-top: env(safe-area-inset-top, 0px);
   --safe-area-inset-right: env(safe-area-inset-right, 0px);
   --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-inset-left: env(safe-area-inset-left, 0px);
+
+  /* Classic Cockpit Night semantic defaults */
+  --sd-canvas: #070b14;
+  --sd-chrome: #020617;
+  --sd-chrome-low: rgb(2 6 23 / 0.55);
+  --sd-chrome-mid: rgb(2 6 23 / 0.85);
+  --sd-chrome-high: rgb(2 6 23 / 0.94);
+  --sd-chrome-grad-80: rgb(2 6 23 / 0.82);
+  --sd-nav-bg: rgb(2 6 23 / 0.85);
+  --sd-nav-shadow: none;
+  --sd-card: #0f172a;
+  --sd-card-low: rgb(15 23 42 / 0.5);
+  --sd-card-mid: rgb(15 23 42 / 0.72);
+  --sd-card-high: rgb(15 23 42 / 0.92);
+  --sd-card-grad: #0f172a;
+  --sd-well: #1e293b;
+  --sd-well-translucent: rgb(30 41 59 / 0.88);
+  --sd-well-hover: #334155;
+  --sd-hover-card: #0f172a;
+  --sd-hover-well-subtle: rgb(30 41 59 / 0.45);
+  --sd-hover-well: #1e293b;
+  --sd-pip-empty: #334155;
+  --sd-border: #1e293b;
+  --sd-border-strong: #334155;
+  --sd-ring-offset: #020617;
+  --sd-ink-primary: #f8fafc;
+  --sd-ink-secondary: #cbd5e1;
+  --sd-ink-muted: #94a3b8;
+  --scrollbar-thumb: #475569;
+  --scrollbar-track: #070b14;
+}
+
+/* Native browser UI (pickers, selects, form chrome) follows the active theme. */
+html[data-ui="cockpit"] {
+  color-scheme: dark;
+}
+
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] {
+  --background: #0C1A33;
+  --sd-canvas: #0C1A33;
+  --sd-chrome: #091428;
+  --sd-chrome-low: rgb(9 20 40 / 0.55);
+  --sd-chrome-mid: rgb(9 20 40 / 0.85);
+  --sd-chrome-high: rgb(9 20 40 / 0.94);
+  --sd-chrome-grad-80: rgb(9 20 40 / 0.82);
+  --sd-nav-bg: rgb(9 20 40 / 0.9);
+  --sd-card: #13264A;
+  --sd-card-low: rgb(19 38 74 / 0.5);
+  --sd-card-mid: rgb(19 38 74 / 0.72);
+  --sd-card-high: rgb(19 38 74 / 0.92);
+  --sd-card-grad: #13264A;
+  --sd-well: #1B335E;
+  --sd-well-translucent: rgb(27 51 94 / 0.88);
+  --sd-well-hover: #234073;
+  --sd-hover-card: #13264A;
+  --sd-hover-well-subtle: rgb(27 51 94 / 0.45);
+  --sd-hover-well: #1B335E;
+  --sd-pip-empty: #234073;
+  --sd-border: #28467A;
+  --sd-border-strong: #355B99;
+  --sd-ring-offset: #091428;
+  --sd-ink-muted: #a9b9ce;
+  --scrollbar-thumb: var(--sd-border-strong);
+  --scrollbar-track: var(--sd-canvas);
+}
+
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] {
+  --background: #102547;
+  --sd-canvas: #102547;
+  --sd-chrome: #0C1D38;
+  --sd-chrome-low: rgb(12 29 56 / 0.55);
+  --sd-chrome-mid: rgb(12 29 56 / 0.85);
+  --sd-chrome-high: rgb(12 29 56 / 0.94);
+  --sd-chrome-grad-80: rgb(12 29 56 / 0.82);
+  --sd-nav-bg: rgb(12 29 56 / 0.9);
+  --sd-card: #17325E;
+  --sd-card-low: rgb(23 50 94 / 0.5);
+  --sd-card-mid: rgb(23 50 94 / 0.72);
+  --sd-card-high: rgb(23 50 94 / 0.92);
+  --sd-card-grad: #17325E;
+  --sd-well: #21437A;
+  --sd-well-translucent: rgb(33 67 122 / 0.88);
+  --sd-well-hover: #2A5394;
+  --sd-hover-card: #17325E;
+  --sd-hover-well-subtle: rgb(33 67 122 / 0.45);
+  --sd-hover-well: #21437A;
+  --sd-pip-empty: #2A5394;
+  --sd-border: #315896;
+  --sd-border-strong: #3E6DB8;
+  --sd-ring-offset: #0C1D38;
+  --sd-ink-muted: #cbd5e1;
+  --scrollbar-thumb: var(--sd-border-strong);
+  --scrollbar-track: var(--sd-canvas);
+}
+
+html[data-ui="brand"] {
+  color-scheme: light;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --brand-primary: #1a87b4;
+  --brand-navy: #136c91;
+  --sd-canvas: #f8fafc;
+  --sd-chrome: #f8fafc;
+  --sd-chrome-low: #f8fafc;
+  --sd-chrome-mid: #ffffff;
+  --sd-chrome-high: #ffffff;
+  --sd-chrome-grad-80: rgba(248, 250, 252, 0.85);
+  --sd-nav-bg: rgba(255, 255, 255, 0.92);
+  --sd-nav-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+  --sd-card: #ffffff;
+  --sd-card-low: rgba(255, 255, 255, 0.9);
+  --sd-card-mid: #ffffff;
+  --sd-card-high: #ffffff;
+  --sd-card-grad: #ffffff;
+  --sd-well: #f1f5f9;
+  --sd-well-translucent: #f1f5f9;
+  --sd-well-hover: #e2e8f0;
+  --sd-hover-card: #f1f5f9;
+  --sd-hover-well-subtle: #f1f5f9;
+  --sd-hover-well: #e2e8f0;
+  --sd-pip-empty: #cbd5e1;
+  --sd-border: #e2e8f0;
+  --sd-border-strong: #cbd5e1;
+  --sd-ring-offset: #ffffff;
+  --sd-ink-primary: #0f172a;
+  --sd-ink-secondary: #334155;
+  /* #475569 holds >= 6.1:1 on every daylight surface and tint. */
+  --sd-ink-muted: #475569;
+  --scrollbar-thumb: #64748b;
+  --scrollbar-track: #f1f5f9;
+}
+
+/* Clean Studio (layered on Brand Daylight): white canvas, #f5f5f7 borderless cards, 17px root scale. */
+html[data-look="studio"] {
+  font-size: 17px;
+  --site-chrome-offset: 6rem;
+  -webkit-font-smoothing: antialiased;
+  --background: #ffffff;
+  --foreground: #1d1d1f;
+  --sd-canvas: #ffffff;
+  --sd-chrome: #ffffff;
+  --sd-chrome-low: #ffffff;
+  --sd-chrome-mid: #ffffff;
+  --sd-chrome-high: #ffffff;
+  --sd-card: #f5f5f7;
+  --sd-card-low: #f5f5f7;
+  --sd-card-mid: #f5f5f7;
+  --sd-card-high: #f5f5f7;
+  --sd-well: #f5f5f7;
+  --sd-border: rgba(0, 0, 0, 0.08);
+  --sd-border-strong: rgba(0, 0, 0, 0.08);
+  --sd-ink-primary: #1d1d1f;
+  --sd-ink-secondary: #424245;
+  /* #616166 clears 4.5:1 on every studio surface including sky-100 /gifts wells. */
+  --sd-ink-muted: #616166;
+  --scrollbar-track: #ffffff;
 }
 
 /* ==========================================================================
-   APPLE DEVICES: iPhone / iPad in Safari or added to the Home Screen
-   (.agents/skills/apple-web-app recipes, translated to Tailwind v4)
+   APPLE DEVICES, SAFE AREAS & CUSTOM VARIANTS
    ========================================================================== */
 
-/* `standalone:` / `not-standalone:` follow the installed display mode. */
 @custom-variant standalone (@media (display-mode: standalone));
-/* A laptop-sized window that is short: 1280x720, 1366x768, 1440x800, 1536x730. The home hero is
-   trimmed there so its actions end above the first-visit cookie notice (components/home/HomeHero.tsx). */
 @custom-variant short-desktop (@media (min-width: 1024px) and (max-height: 820px));
 @custom-variant not-standalone (@media not all and (display-mode: standalone));
 
-/* Padding that clears a safe-area inset: pb-safe-area-3 = inset + spacing(3). Insets are
-   physical, so the inline-start/end pair swaps under RTL (Hebrew, Arabic). */
 @utility pt-safe-area-* {
   padding-top: calc(var(--safe-area-inset-top) + --spacing(--value(integer)));
 }
@@ -92,45 +255,94 @@
     padding-inline-end: calc(var(--safe-area-inset-left) + --spacing(--value(integer)));
   }
 }
-/* A sticky bottom bar's offset from the screen edge, clear of the home indicator. While the cookie
-   banner is open (components/consent) it publishes its height as --consent-banner-offset, so the bar
-   rises above the banner instead of hiding behind it; unset, that is 0px and nothing changes. */
 @utility bottom-safe-area-* {
   bottom: calc(max(var(--safe-area-inset-bottom), var(--consent-banner-offset, 0px)) + --spacing(--value(integer)));
 }
-/* Keeps the very end of the page clear of the open cookie banner (WCAG 2.2 "Focus Not Obscured");
-   it only adds room below the content, so nothing moves. Unset, it is 0px. Scroll padding is set
-   below alongside scroll-padding-top so safe-area and consent offsets never overwrite each other. */
-body {
-  padding-bottom: var(--consent-banner-offset, 0px);
-}
 
-/* Horizontal overflow: `clip` on both html and body. Unlike `hidden`, clip never turns body
-   into a scroll container (which would detach the sticky navbar from the viewport), and iOS
-   Safari honours it for touch panning where a viewport-propagated `hidden` is ignored. */
+/* ==========================================================================
+   BASE DOCUMENT, ACCESSIBILITY, TOUCH & TYPOGRAPHY
+   ========================================================================== */
+
+/* `clip` avoids creating a scroll container (preserves sticky navbar + iOS Safari panning). */
 html {
   overflow-x: clip;
+  scroll-padding-top: var(--site-chrome-offset, 8.25rem);
+  scroll-padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px), var(--consent-banner-offset, 0px));
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-/* The server always renders Israel-first Hebrew and never reads a public locale cookie.
-   A returning visitor whose saved language is not Hebrew sees the hand-over hidden, so neither the wrong
-   language nor a hydration mismatch reaches the screen. First-time, Hebrew and routed-locale visitors are
-   never hidden (lib/i18n/language-bootstrap.ts sets the attribute only for the hand-over), so the server
-   HTML paints without waiting for hydration. The bootstrap removes the attribute after 3 seconds even if
-   the client bundle cannot load. */
+/* Returning non-Hebrew visitors hide the pre-hydration hand-over (cleared within 3s by bootstrap). */
 html[data-language-pending='true'] body {
   visibility: hidden;
 }
 
-/* The native fieldset minimum is min-content, so a long <select> option pushed the /book
-   buy box 3px past a 320px screen. */
+/* Prevents long <select> options inside a fieldset from pushing past a 320px viewport. */
 fieldset {
   min-width: 0;
 }
 
-/* Touch screens: a 48px floor for every control (Material 48dp; Apple HIG asks 44), without
-   touching inline text links, and 8px between the packed calendar and slot targets (Material
-   spacing, Lighthouse tap-targets). */
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Hebrew', 'Noto Sans Arabic', Oxygen, Ubuntu, Cantarell, sans-serif;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  overflow-x: clip;
+  transition: background-color 0.25s ease, color 0.25s ease;
+  -webkit-tap-highlight-color: rgba(86, 185, 233, 0.15);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  padding-left: var(--safe-area-inset-left);
+  padding-right: var(--safe-area-inset-right);
+  padding-bottom: var(--consent-banner-offset, 0px);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+main p,
+main blockquote {
+  text-wrap: pretty;
+}
+
+/* RTL letter-spacing protection: keep Hebrew/Arabic intact while preserving LTR telemetry tracking. */
+:dir(rtl) :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]):not([dir="ltr"] *) {
+  letter-spacing: normal;
+}
+
+/* Comfortable Arabic line-height so dots and vowel marks never clip. */
+html[lang="ar"] body {
+  line-height: 1.65;
+}
+html[lang="ar"] :is(h1, h2, h3) {
+  line-height: 1.35;
+}
+
+/* Eliminate iOS Safari double-tap-to-zoom delay across interactive controls. */
+button,
+[role="button"],
+a,
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
+
+/* Universal rem-based legibility floor so no 9px-11px copy becomes unreadable. */
+.text-\[9px\],
+.text-\[10px\],
+.text-\[11px\] {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* Touch screens: 48px target floor (Material 48dp / Apple HIG 44) & 8px calendar/slot gaps. */
 @media (pointer: coarse) {
   button,
   [role='button'],
@@ -144,14 +356,10 @@ fieldset {
   .grid:has(> button[aria-pressed]) {
     gap: 0.5rem;
   }
-  /* Icon-only buttons (menu toggle, month arrows) also need the width. */
   .min-w-\[44px\],
   .min-w-\[40px\] {
     min-width: 48px;
   }
-
-  /* iOS Safari renders a native <select> at its own 22px height and ignores padding and
-     min-height until the native appearance is dropped; then it needs its own chevron. */
   select:not([multiple]):not([size]) {
     appearance: none;
     -webkit-appearance: none;
@@ -167,31 +375,6 @@ fieldset {
     padding-left: 2.5rem;
   }
 }
-/* Universal rem-based legibility floor across desktop, tablet and phone: honours browser font
-   preferences and OS text-scale so no 9px/10px/11px copy becomes unreadable. */
-.text-\[9px\],
-.text-\[10px\],
-.text-\[11px\] {
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
-
-html[data-ui="brand"] {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --brand-primary: #1a87b4;
-  --brand-navy: #136c91;
-}
-
-/* Keeps focused or anchored content clear of the sticky navbar and utility bar (WCAG 2.4.11).
-   Brand & Cockpit header = 45px utility bar + 81px navbar (126px); Studio navbar slims to 48px. */
-:root {
-  --site-chrome-offset: 8.25rem;
-}
-html {
-  scroll-padding-top: var(--site-chrome-offset, 8.25rem);
-  scroll-padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px), var(--consent-banner-offset, 0px));
-}
 
 /* Honour reduced-motion preferences for every animation and transition (WCAG 2.3.3). */
 @media (prefers-reduced-motion: reduce) {
@@ -205,969 +388,540 @@ html {
   }
 }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Hebrew', 'Noto Sans Arabic', Oxygen, Ubuntu, Cantarell, sans-serif;
-  line-height: 1.55;
-  overflow-wrap: break-word;
-  overflow-x: clip;
-  transition: background-color 0.25s ease, color 0.25s ease;
-  -webkit-tap-highlight-color: rgba(86, 185, 233, 0.15);
-  /* iOS Safari inflates text after rotating to landscape unless told not to. */
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-  /* Under the notch in landscape Safari the page reaches the screen edge; keep content out. */
-  padding-left: var(--safe-area-inset-left);
-  padding-right: var(--safe-area-inset-right);
-}
-
-/* Selective typographic wrapping (never applied globally to *). */
-h1,
-h2,
-h3,
-h4 {
-  text-wrap: balance;
-}
-
-main p,
-main blockquote {
-  text-wrap: pretty;
-}
-
-/* RTL letter-spacing readability protection: keep Hebrew/Arabic words intact while preserving
-   tracked LTR designations (ICAO codes, voucher codes, telemetry). */
-:dir(rtl) :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]):not([dir="ltr"] *) {
-  letter-spacing: normal;
-}
-
-/* Eliminate iOS Safari double-tap-to-zoom delay across all interactive controls. */
-button,
-[role="button"],
-a,
-input,
-select,
-textarea,
-label {
-  touch-action: manipulation;
-}
-
 /* Cockpit HUD & Instrument Scanlines */
 .hud-grid {
   background-size: 40px 40px;
-  background-image: 
+  background-image:
     linear-gradient(to right, rgba(86, 185, 233, 0.05) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(86, 185, 233, 0.05) 1px, transparent 1px);
 }
-
 .cockpit-glow {
   text-shadow: 0 0 12px rgba(86, 185, 233, 0.6);
 }
-
 .fmc-green {
   color: #10b981;
   text-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
 }
-
 .hud-border {
   border: 1px solid rgba(86, 185, 233, 0.25);
   box-shadow: inset 0 0 15px rgba(86, 185, 233, 0.05);
 }
 
-/* ==========================================================================
-   SIMDREAM BRAND DAYLIGHT INTERFACE OVERRIDES (data-ui="brand")
-   Styled in the official simdream.co.il logo colours: cerulean #2096C7 and orange #FF5500
-   ========================================================================== */
-
-/* ==========================================================================
-   COCKPIT NIGHT NAVY TONES (Warmer Cobalt-Navy & Squadron Mid-Navy)
-   Scoping under [data-ui="cockpit"] ensures Classic (#070b14), Daylight,
-   and Clean Studio palettes remain untouched.
-   ========================================================================== */
-
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] {
-  --background: #0C1A33;
-  --cockpit-chrome: #091428;
-  --cockpit-chrome-rgb: 9 20 40;
-  --cockpit-canvas: #0C1A33;
-  --cockpit-canvas-rgb: 12 26 51;
-  --cockpit-card: #13264A;
-  --cockpit-card-rgb: 19 38 74;
-  --cockpit-well: #1B335E;
-  --cockpit-well-rgb: 27 51 94;
-  --cockpit-well-hover: #234073;
-  --cockpit-border: #28467A;
-  --cockpit-border-strong: #355B99;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] {
-  --background: #102547;
-  --cockpit-chrome: #0C1D38;
-  --cockpit-chrome-rgb: 12 29 56;
-  --cockpit-canvas: #102547;
-  --cockpit-canvas-rgb: 16 37 71;
-  --cockpit-card: #17325E;
-  --cockpit-card-rgb: 23 50 94;
-  --cockpit-well: #21437A;
-  --cockpit-well-rgb: 33 67 122;
-  --cockpit-well-hover: #2A5394;
-  --cockpit-border: #315896;
-  --cockpit-border-strong: #3E6DB8;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) body,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-aviation-darkest {
-  background-color: var(--cockpit-canvas) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950 {
-  background-color: var(--cockpit-chrome) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950\/40,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950\/50,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950\/55,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950\/60 {
-  background-color: rgb(var(--cockpit-chrome-rgb) / 0.55) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950\/70,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950\/80,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950\/85 {
-  background-color: rgb(var(--cockpit-chrome-rgb) / 0.85) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950\/90,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950\/95,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-950\/98 {
-  background-color: rgb(var(--cockpit-chrome-rgb) / 0.94) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) nav:not([data-dashboard-nav]),
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) nav.bg-slate-950\/85 {
-  background-color: rgb(var(--cockpit-chrome-rgb) / 0.9) !important;
-  border-bottom-color: var(--cockpit-border) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-900 {
-  background-color: var(--cockpit-card) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-900\/40,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-900\/50 {
-  background-color: rgb(var(--cockpit-card-rgb) / 0.5) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-900\/60,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-900\/70 {
-  background-color: rgb(var(--cockpit-card-rgb) / 0.72) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-900\/80,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-900\/90,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-900\/95 {
-  background-color: rgb(var(--cockpit-card-rgb) / 0.92) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-800 {
-  background-color: var(--cockpit-well) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-800\/80,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-800\/90 {
-  background-color: rgb(var(--cockpit-well-rgb) / 0.88) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .bg-slate-700 {
-  background-color: var(--cockpit-well-hover) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .hover\:bg-slate-900:hover,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .hover\:bg-slate-900\/40:hover {
-  background-color: var(--cockpit-card) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .hover\:bg-slate-800\/30:hover {
-  background-color: rgb(var(--cockpit-well-rgb) / 0.45) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .hover\:bg-slate-800:hover,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .focus-visible\:bg-slate-800:focus-visible {
-  background-color: var(--cockpit-well) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .hover\:bg-slate-700:hover {
-  background-color: var(--cockpit-well-hover) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .from-slate-900,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .from-slate-900\/60,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .from-slate-900\/95 {
-  --tw-gradient-from: var(--cockpit-card) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .via-slate-900,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .via-slate-900\/60,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .via-slate-900\/80,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .via-slate-900\/90 {
-  --tw-gradient-via: var(--cockpit-card) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .to-slate-900,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .to-slate-900\/90 {
-  --tw-gradient-to: var(--cockpit-card) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .from-slate-950\/80 {
-  --tw-gradient-from: rgb(var(--cockpit-chrome-rgb) / 0.82) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .via-slate-950,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .via-slate-950\/90 {
-  --tw-gradient-via: var(--cockpit-chrome) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .via-slate-950\/80 {
-  --tw-gradient-via: rgb(var(--cockpit-chrome-rgb) / 0.82) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .to-slate-950 {
-  --tw-gradient-to: var(--cockpit-chrome) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .to-slate-950\/80 {
-  --tw-gradient-to: rgb(var(--cockpit-chrome-rgb) / 0.82) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .to-aviation-darkest {
-  --tw-gradient-to: var(--cockpit-canvas) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-950\/30,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-900,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-800,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-800\/40,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-800\/50,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-800\/60,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-800\/70,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-800\/80,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-800\/90,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .before\:border-slate-800::before,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .divide-slate-800 > :not(:last-child),
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .divide-slate-800\/80 > :not(:last-child) {
-  border-color: var(--cockpit-border) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-700,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-700\/60,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .border-slate-700\/80,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .hover\:border-slate-700:hover {
-  border-color: var(--cockpit-border-strong) !important;
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .focus-visible\:ring-offset-slate-900:focus-visible,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .focus-visible\:ring-offset-slate-950:focus-visible,
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .ring-offset-slate-950 {
-  --tw-ring-offset-color: var(--cockpit-chrome) !important;
-}
-
-/* Cobalt-Navy WCAG 2.1 AA contrast lifts (for #1B335E wells & translucent badges) */
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-slate-400,
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-slate-500,
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-slate-600,
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .placeholder\:text-slate-500::placeholder {
-  color: #a9b9ce !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-sky-500 {
-  color: var(--color-sky-400) !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-orange-500 {
-  color: var(--color-orange-400) !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-emerald-400 {
-  color: #6ee7b7 !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-amber-400,
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-amber-400\/80 {
-  color: #fcd34d !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-purple-400 {
-  color: #d8b4fe !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .bg-sky-500\/10.text-sky-400,
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .bg-sky-500\/15.text-sky-400,
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .bg-sky-500\/20.text-sky-400,
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] :is(.bg-sky-500\/10, .bg-sky-500\/15, .bg-sky-500\/20) :is(.text-sky-400, .text-sky-500) {
-  color: var(--color-sky-300) !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .bg-red-500\/10.text-red-400,
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .bg-red-500\/20.text-red-400,
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] :is(.bg-red-500\/10, .bg-red-500\/20) .text-red-400 {
-  color: #fca5a5 !important;
-}
-
-/* Squadron Mid-Navy WCAG 2.1 AA contrast lifts (for #17325E cards, #21437A wells & badges) */
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-slate-400,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-slate-500,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-slate-600,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .placeholder\:text-slate-500::placeholder {
-  color: #cbd5e1 !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-sky-400,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-sky-500,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .hover\:text-sky-400:hover,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .group:hover .group-hover\:text-sky-400 {
-  color: var(--color-sky-300) !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-orange-400,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-orange-500 {
-  color: var(--color-orange-300) !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-emerald-400 {
-  color: #6ee7b7 !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-amber-400,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-amber-400\/80,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-amber-400\/90,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .hover\:text-amber-400:hover {
-  color: #fcd34d !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-red-400,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-red-300\/90 {
-  color: #fca5a5 !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-rose-400 {
-  color: #fda4af !important;
-}
-
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-purple-400 {
-  color: #d8b4fe !important;
-}
-
-/* Primary action in the two navy tones: the brand orange #FF5500 instead of the cerulean pill
-   (AGENTS.md §1.6). White on #FF5500 is only 3.2:1, so the label is the tone's chrome navy:
-   5.7:1 in Cobalt and 5.2:1 in Squadron, 7.2:1 and 6.6:1 on the lighter orange-400 hover fill.
-   Colour only: the pill, 1px border and type stay with components/ui/Button.tsx. Classic Night,
-   Daylight and Studio are not matched and keep the cerulean primary. */
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) [data-ui-control="button"][data-button-variant="primary"] {
-  background-color: var(--color-orange-500) !important;
-  border-color: var(--color-orange-500) !important;
-  color: var(--cockpit-chrome) !important;
-}
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) [data-ui-control="button"][data-button-variant="primary"] * {
-  color: var(--cockpit-chrome) !important;
-}
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) [data-ui-control="button"][data-button-variant="primary"]:hover {
-  background-color: var(--color-orange-400) !important;
-  border-color: var(--color-orange-400) !important;
-}
-
-/* Squadron Mid-Navy lifts .text-sky-400 to sky-300, which otherwise outranks Button's
-   hover:text-slate-950 on the sky-400 hover fill (1.32:1). Keep the hovered outline
-   label in chrome navy (#0c1d38 on #56b9e9 = 7.7:1). */
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] [data-ui-control="button"][data-button-variant="outline"]:hover,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] [data-ui-control="button"][data-button-variant="outline"]:hover * {
-  color: var(--cockpit-chrome) !important;
-}
-
-html[data-ui="brand"] body {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
-
-/* Canvas & Page Backgrounds */
-html[data-ui="brand"] .bg-aviation-darkest,
-html[data-ui="brand"] .bg-slate-950 {
-  background-color: #f8fafc !important;
-}
-
-/* Translucent cockpit wells & cards (bg-slate-950/NN). Without an override these
-   render as mid-grey (#353846-#4e515d) under the darkened daylight text (WCAG 1.4.3).
-   Low-alpha wells become cloud grey, high-alpha cards and bars become white. */
-html[data-ui="brand"] .bg-slate-950\/30,
-html[data-ui="brand"] .bg-slate-950\/40,
-html[data-ui="brand"] .bg-slate-950\/50,
-html[data-ui="brand"] .bg-slate-950\/55,
-html[data-ui="brand"] .bg-slate-950\/60 {
-  background-color: #f8fafc !important;
-}
-
-html[data-ui="brand"] .bg-slate-950\/70,
-html[data-ui="brand"] .bg-slate-950\/80,
-html[data-ui="brand"] .bg-slate-950\/85,
-html[data-ui="brand"] .bg-slate-950\/95,
-html[data-ui="brand"] .bg-slate-950\/98 {
-  background-color: #ffffff !important;
-}
-
-/* Full-screen dialog scrims carry no text: keep them dimming the page behind the dialog. */
-html[data-ui="brand"] :is(.fixed.inset-0, dialog).bg-slate-950\/80 {
-  background-color: rgba(15, 23, 42, 0.45) !important;
-}
-
-/* Navigation Bar & Header Glass */
-html[data-ui="brand"] nav:not([data-dashboard-nav]),
-html[data-ui="brand"] nav.bg-slate-950\/85 {
-  background-color: rgba(255, 255, 255, 0.92) !important;
-  border-bottom-color: #e2e8f0 !important;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
-}
-
-/* Soft Brand-tinted panels in Brand Daylight */
-html[data-ui="brand"] .bg-sky-500\/5 {
-  background-color: #f0f9ff !important;
-}
-
-html[data-ui="brand"] .border-sky-500\/25 {
-  border-color: #bae6fd !important;
-}
-
-/* Telemetry & METAR Bar */
-html[data-ui="brand"] .bg-slate-950\/90 {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-}
-
-/* Cards & Elevated Containers */
-html[data-ui="brand"] .bg-slate-900,
-html[data-ui="brand"] .bg-slate-900\/60,
-html[data-ui="brand"] .bg-slate-900\/70,
-html[data-ui="brand"] .bg-slate-900\/80,
-html[data-ui="brand"] .bg-slate-900\/90 {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
-}
-
-/* Featured package card (home page): keeps its brand-orange border and ring by day, as it has at
-   night. The rule above repaints every slate card border; orange-500 is allowed as a border or an
-   indicator on a light surface, never as small text (AGENTS.md section 1, item 4). */
-html[data-ui="brand"] [data-package-card][data-featured="true"] {
-  border-color: var(--color-orange-500) !important;
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--color-orange-500) 30%, transparent),
-    0 10px 25px -5px rgba(15, 23, 42, 0.06),
-    0 4px 6px -2px rgba(15, 23, 42, 0.03);
-}
-
-/* Sticky buy box: keeps its amber accent border */
-html[data-ui="brand"] .bg-slate-900\/85,
-html[data-ui="brand"] .bg-slate-900\/95 {
-  background-color: #ffffff !important;
-}
-
-html[data-ui="brand"] .bg-slate-900\/30,
-html[data-ui="brand"] .bg-slate-900\/50,
-html[data-ui="brand"] .bg-slate-900\/40 {
-  background-color: rgba(255, 255, 255, 0.9) !important;
-  border-color: #e2e8f0 !important;
-}
-
-html[data-ui="brand"] .bg-slate-800,
-html[data-ui="brand"] .bg-slate-800\/60,
-html[data-ui="brand"] .bg-slate-800\/70,
-html[data-ui="brand"] .bg-slate-800\/80,
-html[data-ui="brand"] .bg-slate-800\/90 {
-  background-color: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-}
-
-html[data-ui="brand"] .bg-slate-800\/30,
-html[data-ui="brand"] .bg-slate-800\/40,
-html[data-ui="brand"] .bg-slate-800\/50 {
-  background-color: #f1f5f9 !important;
-}
-
-/* Hover surfaces (dark hover fills would sit under daylight text) */
-html[data-ui="brand"] .hover\:bg-slate-900:hover,
-html[data-ui="brand"] .hover\:bg-slate-900\/40:hover,
-html[data-ui="brand"] .hover\:bg-slate-900\/60:hover,
-html[data-ui="brand"] .hover\:bg-slate-800\/30:hover,
-html[data-ui="brand"] .hover\:bg-slate-800\/60:hover {
-  background-color: #f1f5f9 !important;
-}
-
-html[data-ui="brand"] .hover\:bg-slate-800:hover,
-html[data-ui="brand"] .focus-visible\:bg-slate-800:focus-visible,
-html[data-ui="brand"] .hover\:bg-slate-700:hover,
-html[data-ui="brand"] .group:hover .group-hover\:bg-slate-700 {
-  background-color: #e2e8f0 !important;
-}
-
-/* Unfilled indicator pips (the difficulty dots on /experiences): a dark pip beside the orange
-   ones would read as the filled state. Light slate is the daylight "empty" pip. */
-html[data-ui="brand"] .bg-slate-700 {
-  background-color: #cbd5e1 !important;
-}
-
-/* Gradient panels: dark stops become cloud white / light tints */
-html[data-ui="brand"] .from-slate-900,
-html[data-ui="brand"] .from-slate-900\/80,
-html[data-ui="brand"] .from-slate-900\/95 {
-  --tw-gradient-from: #ffffff !important;
-}
-html[data-ui="brand"] .via-slate-900,
-html[data-ui="brand"] .via-slate-900\/80,
-html[data-ui="brand"] .via-slate-900\/90 {
-  --tw-gradient-via: #ffffff !important;
-}
-html[data-ui="brand"] .to-slate-900,
-html[data-ui="brand"] .to-slate-900\/90 {
-  --tw-gradient-to: #ffffff !important;
-}
-html[data-ui="brand"] .from-slate-950 {
-  --tw-gradient-from: #f8fafc !important;
-}
-html[data-ui="brand"] .via-slate-950 {
-  --tw-gradient-via: #f8fafc !important;
-}
-html[data-ui="brand"] .to-slate-950,
-html[data-ui="brand"] .to-aviation-darkest {
-  --tw-gradient-to: #f8fafc !important;
-}
-/* Hero backdrop overlay keeps its translucency so the daylight HUD grid shows through */
-html[data-ui="brand"] .from-sky-950\/20 {
-  --tw-gradient-from: rgba(224, 242, 254, 0.6) !important;
-}
-html[data-ui="brand"] .via-slate-950\/80 {
-  --tw-gradient-via: rgba(248, 250, 252, 0.85) !important;
-}
-html[data-ui="brand"] .from-sky-900\/30,
-html[data-ui="brand"] .from-sky-950\/40,
-html[data-ui="brand"] .from-sky-950\/60 {
-  --tw-gradient-from: #e3f1f9 !important;
-}
-html[data-ui="brand"] .to-sky-900\/30,
-html[data-ui="brand"] .to-sky-950\/60,
-html[data-ui="brand"] .to-sky-950\/70,
-html[data-ui="brand"] .to-sky-950\/80 {
-  --tw-gradient-to: #e3f1f9 !important;
-}
-html[data-ui="brand"] .from-amber-950\/15,
-html[data-ui="brand"] .from-amber-950\/20,
-html[data-ui="brand"] .from-amber-950\/40 {
-  --tw-gradient-from: #fffbeb !important;
-}
-html[data-ui="brand"] .to-amber-950\/40 {
-  --tw-gradient-to: #fffbeb !important;
-}
-html[data-ui="brand"] .from-orange-950\/40 {
-  --tw-gradient-from: #fff5f1 !important;
-}
-html[data-ui="brand"] .from-emerald-950\/40 {
-  --tw-gradient-from: #ecfdf5 !important;
-}
-/* Hero headline gradient text (large text, >= 3:1 on the daylight hero) */
-html[data-ui="brand"] .from-sky-400 {
-  --tw-gradient-from: #136c91 !important;
-}
-html[data-ui="brand"] .via-sky-200 {
-  --tw-gradient-via: #1a87b4 !important;
-}
-html[data-ui="brand"] .to-cyan-400,
-html[data-ui="brand"] .to-sky-400 {
-  --tw-gradient-to: #136c91 !important;
-}
-
-/* Tinted status panels (dark translucent fills -> light tints) */
-html[data-ui="brand"] .bg-sky-950\/20 {
-  background-color: #f2f9fd !important;
-}
-html[data-ui="brand"] .bg-sky-950\/40 {
-  background-color: #e3f1f9 !important;
-}
-html[data-ui="brand"] .bg-emerald-950\/20 {
-  background-color: #ecfdf5 !important;
-}
-html[data-ui="brand"] .bg-emerald-950\/30,
-html[data-ui="brand"] .bg-emerald-950\/40,
-html[data-ui="brand"] .hover\:bg-emerald-950\/30:hover {
-  background-color: #d1fae5 !important;
-}
-html[data-ui="brand"] .bg-amber-950\/40,
-html[data-ui="brand"] .bg-amber-950\/60,
-html[data-ui="brand"] .hover\:bg-amber-950\/20:hover,
-html[data-ui="brand"] .hover\:bg-amber-950\/40:hover {
-  background-color: #fef3c7 !important;
-}
-html[data-ui="brand"] .hover\:bg-amber-900\/60:hover {
-  background-color: #fde68a !important;
-}
-html[data-ui="brand"] .bg-red-950\/30 {
-  background-color: #fef2f2 !important;
-}
-html[data-ui="brand"] .bg-red-950\/40,
-html[data-ui="brand"] .bg-red-950\/50,
-html[data-ui="brand"] .bg-red-500\/10,
-html[data-ui="brand"] .bg-red-500\/20,
-html[data-ui="brand"] .hover\:bg-red-500\/20:hover,
-html[data-ui="brand"] .hover\:bg-red-500\/30:hover {
-  background-color: #fee2e2 !important;
-}
-html[data-ui="brand"] .bg-cyan-500\/15 {
-  background-color: #cffafe !important;
-}
-
-/* Borders */
-html[data-ui="brand"] .border-slate-800,
-html[data-ui="brand"] .border-slate-800\/80,
-html[data-ui="brand"] .border-slate-800\/60,
-html[data-ui="brand"] .border-slate-800\/40,
-html[data-ui="brand"] .border-slate-800\/50,
-html[data-ui="brand"] .border-slate-800\/70,
-html[data-ui="brand"] .border-slate-800\/90,
-html[data-ui="brand"] .border-slate-900,
-html[data-ui="brand"] .before\:border-slate-800::before,
-html[data-ui="brand"] .divide-slate-800 > :not(:last-child) {
-  border-color: #e2e8f0 !important;
-}
-
-html[data-ui="brand"] .border-slate-700,
-html[data-ui="brand"] .border-slate-700\/80,
-html[data-ui="brand"] .hover\:border-slate-700:hover {
-  border-color: #cbd5e1 !important;
-}
-
-html[data-ui="brand"] .border-sky-900\/50,
-html[data-ui="brand"] .border-sky-900\/60 {
-  border-color: #c4e4f6 !important;
-}
-
-html[data-ui="brand"] .focus\:ring-offset-slate-900:focus {
-  --tw-ring-offset-color: #ffffff !important;
-}
-
-/* Typography & Contrast */
-html[data-ui="brand"] .text-white {
-  color: #0f172a !important;
-}
-
-html[data-ui="brand"] .text-slate-100,
-html[data-ui="brand"] .text-slate-200 {
-  color: #1e293b !important;
-}
-
-html[data-ui="brand"] .text-slate-300 {
-  color: #334155 !important;
-}
-
-/* Muted greys: #475569 holds >= 6.1:1 on every daylight surface and tint
-   (#ffffff, #f8fafc, #f1f5f9, #e2e8f0, #e3f1f9, #d1fae5, #fef3c7, #fee2e2). */
-html[data-ui="brand"] .text-slate-400,
-html[data-ui="brand"] .text-slate-500,
-html[data-ui="brand"] .text-slate-600 {
-  color: #475569 !important;
-}
-
-/* Hover text: cockpit hovers brighten to white, which vanishes on daylight surfaces */
-html[data-ui="brand"] .hover\:text-white:hover {
-  color: #0f172a !important;
-}
-html[data-ui="brand"] .hover\:text-slate-200:hover {
-  color: #1e293b !important;
-}
-
-/* Brand Accent Colors (simdream.co.il Royal Aviation Blue)
-   Cockpit accents (300-500) map to the 700-800 range so they pass on white and on
-   their own tinted panel: #136c91 >= 5.17:1 on #e3f1f9, 5.93:1 on white. */
-html[data-ui="brand"] .text-sky-300,
-html[data-ui="brand"] .text-sky-400,
-html[data-ui="brand"] .text-sky-500 {
-  color: #136c91 !important;
-}
-html[data-ui="brand"] .text-sky-200,
-html[data-ui="brand"] .hover\:text-sky-300:hover,
-html[data-ui="brand"] .hover\:text-sky-400:hover {
-  color: #195a77 !important;
-}
-html[data-ui="brand"] .text-cyan-300 {
-  color: #0e7490 !important;
-}
-
-html[data-ui="brand"] .bg-sky-500\/10,
-html[data-ui="brand"] .bg-sky-500\/15,
-html[data-ui="brand"] .bg-sky-500\/20,
-html[data-ui="brand"] .hover\:bg-sky-500\/10:hover,
-html[data-ui="brand"] .hover\:bg-sky-500\/20:hover,
-html[data-ui="brand"] .hover\:bg-sky-500\/25:hover {
-  background-color: #e3f1f9 !important;
-}
-
-html[data-ui="brand"] .border-sky-500\/30,
-html[data-ui="brand"] .border-sky-500\/40,
-html[data-ui="brand"] .border-sky-500\/50 {
-  border-color: #91d0f2 !important;
-}
-
-/* Sim Dream orange: #FF5500 is only 3.2:1 on white, so small orange text uses orange-700 (5.3:1). */
-html[data-ui="brand"] .text-orange-400,
-html[data-ui="brand"] .text-orange-500 {
-  color: #cb3200 !important;
-}
-html[data-ui="brand"] .bg-orange-500\/10,
-html[data-ui="brand"] .bg-orange-500\/15 {
-  background-color: #fff7ed !important;
-}
-html[data-ui="brand"] .border-orange-500\/30,
-html[data-ui="brand"] .border-orange-500\/40 {
-  border-color: #fed7aa !important;
-}
-
-/* Status Accents (Emerald / Amber / Red / Purple) in Daylight */
-html[data-ui="brand"] .text-emerald-300,
-html[data-ui="brand"] .text-emerald-400 {
-  color: #047857 !important;
-}
-html[data-ui="brand"] .bg-emerald-500\/10,
-html[data-ui="brand"] .bg-emerald-500\/15,
-html[data-ui="brand"] .bg-emerald-500\/20,
-html[data-ui="brand"] .hover\:bg-emerald-500\/25:hover,
-html[data-ui="brand"] .hover\:bg-emerald-500\/30:hover {
-  background-color: #d1fae5 !important;
-}
-html[data-ui="brand"] .border-emerald-500\/30,
-html[data-ui="brand"] .border-emerald-500\/40 {
-  border-color: #6ee7b7 !important;
-}
-
-html[data-ui="brand"] .text-amber-200,
-html[data-ui="brand"] .text-amber-300,
-html[data-ui="brand"] .text-amber-400,
-html[data-ui="brand"] .text-amber-400\/80,
-html[data-ui="brand"] .text-amber-400\/90 {
-  color: #92400e !important;
-}
-html[data-ui="brand"] .hover\:text-amber-200:hover,
-html[data-ui="brand"] .hover\:text-amber-300:hover,
-html[data-ui="brand"] .hover\:text-amber-400:hover {
-  color: #78350f !important;
-}
-html[data-ui="brand"] .bg-amber-500\/10,
-html[data-ui="brand"] .bg-amber-500\/15,
-html[data-ui="brand"] .bg-amber-500\/20,
-html[data-ui="brand"] .hover\:bg-amber-500\/20:hover {
-  background-color: #fef3c7 !important;
-}
-html[data-ui="brand"] .border-amber-500\/30,
-html[data-ui="brand"] .border-amber-500\/40 {
-  border-color: #fcd34d !important;
-}
-
-html[data-ui="brand"] .text-red-200,
-html[data-ui="brand"] .text-red-300,
-html[data-ui="brand"] .text-red-300\/90,
-html[data-ui="brand"] .text-red-400 {
-  color: #b91c1c !important;
-}
-html[data-ui="brand"] .hover\:text-red-300:hover {
-  color: #991b1b !important;
-}
-html[data-ui="brand"] .text-rose-400 {
-  color: #be123c !important;
-}
-
-html[data-ui="brand"] .text-purple-300,
-html[data-ui="brand"] .text-purple-400 {
-  color: #6d28d9 !important;
-}
-html[data-ui="brand"] .bg-purple-500\/10,
-html[data-ui="brand"] .bg-purple-500\/20,
-html[data-ui="brand"] .hover\:bg-purple-500\/30:hover {
-  background-color: #f3e8ff !important;
-}
-html[data-ui="brand"] .border-purple-500\/30,
-html[data-ui="brand"] .border-purple-500\/40 {
-  border-color: #c4b5fd !important;
-}
-
-/* Solid utility fills behind white text. Declared after the accent rules so white wins
-   inside a fill. #136c91 = 5.93:1 with white (sky-500 was 2.7:1); hover #195a77 = 7.56:1.
-   The shared Button component is deliberately exempt: its semantic override below uses the
-   home hero's sky-400 highlight with a dark label, which keeps its contrast accessible. */
-html[data-ui="brand"] .bg-sky-500,
-html[data-ui="brand"] .bg-sky-600,
-html[data-ui="brand"] .bg-sky-700 {
-  background-color: #136c91 !important;
-}
-html[data-ui="brand"] .hover\:bg-sky-400:hover,
-html[data-ui="brand"] .hover\:bg-sky-500:hover,
-html[data-ui="brand"] .hover\:bg-sky-600:hover,
-html[data-ui="brand"] .hover\:bg-sky-700:hover,
-html[data-ui="brand"] .hover\:bg-sky-800:hover,
-html[data-ui="brand"] .focus\:bg-sky-700:focus {
-  background-color: #195a77 !important;
-}
-html[data-ui="brand"] .bg-emerald-700 {
-  background-color: #047857 !important;
-}
-html[data-ui="brand"] .hover\:bg-emerald-800:hover {
-  background-color: #065f46 !important;
-}
-html[data-ui="brand"] .bg-red-600 {
-  background-color: #b91c1c !important;
-}
-html[data-ui="brand"] .hover\:bg-red-500:hover {
-  background-color: #991b1b !important;
-}
-html[data-ui="brand"] .bg-purple-600 {
-  background-color: #6d28d9 !important;
-}
-html[data-ui="brand"] .hover\:bg-purple-700:hover {
-  background-color: #5b21b6 !important;
-}
-
-html[data-ui="brand"] .bg-sky-500,
-html[data-ui="brand"] .bg-sky-600,
-html[data-ui="brand"] .bg-sky-700,
-html[data-ui="brand"] .bg-blue-600,
-html[data-ui="brand"] .bg-red-600,
-html[data-ui="brand"] .bg-emerald-700,
-html[data-ui="brand"] .bg-purple-600 {
-  color: #ffffff !important;
-}
-
-html[data-ui="brand"] .bg-sky-500 *,
-html[data-ui="brand"] .bg-sky-600 *,
-html[data-ui="brand"] .bg-sky-700 * {
-  color: #ffffff !important;
-}
-
-/* Daylight HUD Grid & Horizon Coordinates */
-html[data-ui="brand"] .hud-grid {
-  background-image: 
-    linear-gradient(to right, rgba(26, 135, 180, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(26, 135, 180, 0.06) 1px, transparent 1px) !important;
-}
-
-html[data-ui="brand"] .hud-border {
-  border-color: #c4e4f6 !important;
-  box-shadow: inset 0 0 15px rgba(26, 135, 180, 0.04) !important;
-}
-
-html[data-ui="brand"] .cockpit-glow {
-  text-shadow: 0 0 10px rgba(26, 135, 180, 0.3) !important;
-}
-
-/* Inputs, Selects & Forms in Daylight */
-html[data-ui="brand"] input:not([type="checkbox"]):not([type="radio"]),
-html[data-ui="brand"] textarea,
-html[data-ui="brand"] select {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
-}
-
-html[data-ui="brand"] input:focus,
-html[data-ui="brand"] textarea:focus,
-html[data-ui="brand"] select:focus {
-  border-color: #1a87b4 !important;
-  outline: 2px solid rgba(26, 135, 180, 0.2) !important;
-}
-
-/* Modal <dialog>: stop scroll gestures over the dialog or its backdrop reaching the page behind it.
-   ::backdrop is not a scroll container until it has overflow, so it needs overflow: hidden to honour
-   overscroll-behavior. Progressive enhancement: where a browser ignores overscroll-behavior on a
-   non-scrolling container the dialog still contains its own overflow, and showModal() already makes
-   the page inert. Never lock the page with overflow or position on html/body (it shifts the layout). */
+/* Modal <dialog>: contain scroll gestures without locking html/body overflow. */
 dialog:modal {
   overscroll-behavior: contain;
 }
-
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-}
-
-/* Smooth custom scrollbars (standard CSS Scrollbars Level 1 + legacy WebKit fallback) */
-html {
-  --scrollbar-thumb: #475569;
-  --scrollbar-track: #070b14;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-}
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) {
-  --scrollbar-thumb: var(--cockpit-border-strong);
-  --scrollbar-track: var(--cockpit-canvas);
-}
-
-html[data-ui="brand"] {
-  --scrollbar-thumb: #64748b;
-  --scrollbar-track: #f1f5f9;
-}
-
-/* Clean Studio is layered on daylight and has a pure white canvas, so its track is white too.
-   The variable feeds both scrollbar-color and the WebKit fallback below. */
-html[data-ui="brand"][data-look="studio"] {
-  --scrollbar-track: #ffffff;
-}
-
-/* Native UI the browser draws itself (date and time pickers, select lists, form-control chrome,
-   the default canvas) follows the active theme, not the operating system. The theme is chosen by
-   the visitor and applied before first paint by public/theme-bootstrap.js, so these rules sit on
-   the same attributes; a light/dark meta tag would only follow the OS setting. */
-html[data-ui="cockpit"] {
-  color-scheme: dark;
-}
-
-html[data-ui="brand"] {
-  color-scheme: light;
 }
 
 @supports not (scrollbar-color: auto) {
   html {
     scrollbar-width: auto;
   }
-
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
-
   ::-webkit-scrollbar-track {
     background: var(--scrollbar-track);
   }
-
   ::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
     border-radius: 4px;
   }
-
   ::-webkit-scrollbar-thumb:hover {
     background: #1a87b4;
   }
 }
 
 /* ==========================================================================
-   CLEAN STUDIO LOOK (data-look="studio", layered on data-ui="brand")
-   The daylight palette restyled after apple.com's mobile site: white canvas with #f5f5f7
-   wells, 17px system type with tight semibold headlines, sentence-case labels, pill buttons,
-   borderless grey cards, a slim translucent navigation bar. Brand colours stay (AGENTS.md §1):
-   cerulean for actions and links, orange for the mark, tagline and highlights.
+   UNIFIED TOKEN-DRIVEN THEME BRIDGE
+   Unlayered rules outrank Tailwind v4 `@layer utilities` with zero important
+   flags. `:where(...)` keeps bridge specificity at (0, 1, 1) so palette-specific
+   overrides (`html[data-ui="brand"]`, `html[data-look="studio"]`, Cobalt/Squadron,
+   and Button/Dialog/Card contracts) win cleanly by specificity & source order.
+   Classic Cockpit Night (`data-cockpit-tone="classic"`) is intentionally excluded.
+   Note: never mix plain classes with :hover/:focus inside the same :is() so
+   plain utility specificity is never silently promoted.
    ========================================================================== */
 
-/* Type scale: every rem-based utility grows ~6% (16 → 17px), as apple.com's body copy. */
-html[data-look="studio"] {
-  font-size: 17px;
-  --site-chrome-offset: 6rem;
-  -webkit-font-smoothing: antialiased;
+/* Canvas, Chrome & Navigation Glass */
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .bg-aviation-darkest {
+  background-color: var(--sd-canvas);
 }
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .bg-slate-950 {
+  background-color: var(--sd-chrome);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-950\/30, .bg-slate-950\/40, .bg-slate-950\/50, .bg-slate-950\/55, .bg-slate-950\/60) {
+  background-color: var(--sd-chrome-low);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-950\/70, .bg-slate-950\/80, .bg-slate-950\/85) {
+  background-color: var(--sd-chrome-mid);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-950\/90, .bg-slate-950\/95, .bg-slate-950\/98) {
+  background-color: var(--sd-chrome-high);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(nav:not([data-dashboard-nav]), nav.bg-slate-950\/85) {
+  background-color: var(--sd-nav-bg);
+  border-bottom-color: var(--sd-border);
+  box-shadow: var(--sd-nav-shadow);
+}
+
+/* Cards, Wells & Indicator Pips */
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .bg-slate-900 {
+  background-color: var(--sd-card);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-900\/30, .bg-slate-900\/40, .bg-slate-900\/50) {
+  background-color: var(--sd-card-low);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-900\/60, .bg-slate-900\/70) {
+  background-color: var(--sd-card-mid);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-900\/80, .bg-slate-900\/85, .bg-slate-900\/90, .bg-slate-900\/95) {
+  background-color: var(--sd-card-high);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-800, .bg-slate-800\/30, .bg-slate-800\/40, .bg-slate-800\/50, .bg-slate-800\/60, .bg-slate-800\/70) {
+  background-color: var(--sd-well);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-800\/80, .bg-slate-800\/90) {
+  background-color: var(--sd-well-translucent);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .bg-slate-700 {
+  background-color: var(--sd-pip-empty);
+}
+
+/* Hover & Focus-Visible Surfaces */
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.hover\:bg-slate-900:hover, .hover\:bg-slate-900\/40:hover, .hover\:bg-slate-900\/60:hover) {
+  background-color: var(--sd-hover-card);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.hover\:bg-slate-800\/30:hover, .hover\:bg-slate-800\/60:hover) {
+  background-color: var(--sd-hover-well-subtle);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.hover\:bg-slate-800:hover, .focus-visible\:bg-slate-800:focus-visible) {
+  background-color: var(--sd-hover-well);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .hover\:bg-slate-700:hover,
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .group:hover .group-hover\:bg-slate-700 {
+  background-color: var(--sd-well-hover);
+}
+
+/* Slate Gradient Stops (from-slate-950/80 stays dark in Brand for BlogCard cover scrims) */
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.from-slate-900, .from-slate-900\/60, .from-slate-900\/80, .from-slate-900\/95) {
+  --tw-gradient-from: var(--sd-card-grad);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.via-slate-900, .via-slate-900\/60, .via-slate-900\/80, .via-slate-900\/90) {
+  --tw-gradient-via: var(--sd-card-grad);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.to-slate-900, .to-slate-900\/90) {
+  --tw-gradient-to: var(--sd-card-grad);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .from-slate-950 {
+  --tw-gradient-from: var(--sd-chrome);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.via-slate-950, .via-slate-950\/90) {
+  --tw-gradient-via: var(--sd-chrome);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .via-slate-950\/80 {
+  --tw-gradient-via: var(--sd-chrome-grad-80);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .to-slate-950 {
+  --tw-gradient-to: var(--sd-chrome);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .to-aviation-darkest {
+  --tw-gradient-to: var(--sd-canvas);
+}
+
+/* Slate Borders, Dividers, Ring Offsets & Muted Ink */
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.border-slate-950\/30, .border-slate-900, .border-slate-800, .border-slate-800\/40, .border-slate-800\/50, .border-slate-800\/60, .border-slate-800\/70, .border-slate-800\/80, .border-slate-800\/90),
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .before\:border-slate-800::before,
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.divide-slate-800, .divide-slate-800\/80) > :not(:last-child) {
+  border-color: var(--sd-border);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.border-slate-700, .border-slate-700\/60, .border-slate-700\/80),
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .hover\:border-slate-700:hover {
+  border-color: var(--sd-border-strong);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .ring-offset-slate-950,
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.focus\:ring-offset-slate-900:focus, .focus-visible\:ring-offset-slate-900:focus-visible, .focus-visible\:ring-offset-slate-950:focus-visible) {
+  --tw-ring-offset-color: var(--sd-ring-offset);
+}
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.text-slate-400, .text-slate-500, .text-slate-600),
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .placeholder\:text-slate-500::placeholder {
+  color: var(--sd-ink-muted);
+}
+
+/* ==========================================================================
+   COCKPIT NIGHT NAVY TONES — PALETTE-SPECIFIC OVERRIDES (Cobalt & Squadron)
+   ========================================================================== */
+
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .from-slate-950\/80 {
+  --tw-gradient-from: var(--sd-chrome-grad-80);
+}
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .to-slate-950\/80 {
+  --tw-gradient-to: var(--sd-chrome-grad-80);
+}
+/* Shared Cobalt & Squadron WCAG 2.1 AA accent lifts */
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .text-emerald-400 {
+  color: #6ee7b7;
+}
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) :is(.text-amber-400, .text-amber-400\/80) {
+  color: #fcd34d;
+}
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .text-purple-400 {
+  color: #d8b4fe;
+}
+
+/* Cobalt-only lifts */
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-sky-500 {
+  color: var(--color-sky-400);
+}
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .text-orange-500 {
+  color: var(--color-orange-400);
+}
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] :is(.bg-sky-500\/10, .bg-sky-500\/15, .bg-sky-500\/20).text-sky-400,
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] :is(.bg-sky-500\/10, .bg-sky-500\/15, .bg-sky-500\/20) :is(.text-sky-400, .text-sky-500) {
+  color: var(--color-sky-300);
+}
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] :is(.bg-red-500\/10, .bg-red-500\/20).text-red-400,
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] :is(.bg-red-500\/10, .bg-red-500\/20) .text-red-400 {
+  color: #fca5a5;
+}
+
+/* Squadron-only lifts */
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] :is(.text-sky-400, .text-sky-500),
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] .hover\:text-sky-400:hover,
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] .group:hover .group-hover\:text-sky-400 {
+  color: var(--color-sky-300);
+}
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] :is(.text-orange-400, .text-orange-500) {
+  color: var(--color-orange-300);
+}
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-amber-400\/90,
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] .hover\:text-amber-400:hover {
+  color: #fcd34d;
+}
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] :is(.text-red-400, .text-red-300\/90) {
+  color: #fca5a5;
+}
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-rose-400 {
+  color: #fda4af;
+}
+
+/* Primary action pill in Cobalt & Squadron: orange-500 with dark chrome-navy ink (5.7:1 / 5.2:1). */
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) [data-ui-control="button"][data-button-variant="primary"] {
+  background-color: var(--color-orange-500);
+  border-color: var(--color-orange-500);
+  color: var(--sd-chrome);
+}
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) [data-ui-control="button"][data-button-variant="primary"] * {
+  color: var(--sd-chrome);
+}
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) [data-ui-control="button"][data-button-variant="primary"]:hover {
+  background-color: var(--color-orange-400);
+  border-color: var(--color-orange-400);
+}
+/* Keep hovered Squadron outline label in chrome navy on the sky-400 hover fill (7.7:1). */
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] [data-ui-control="button"][data-button-variant="outline"]:hover,
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] [data-ui-control="button"][data-button-variant="outline"]:hover * {
+  color: var(--sd-chrome);
+}
+
+/* ==========================================================================
+   SIMDREAM BRAND DAYLIGHT — PALETTE-SPECIFIC OVERRIDES (data-ui="brand")
+   ========================================================================== */
+
+/* Full-screen dialog scrims carry no text: dim the page behind the dialog. */
+html[data-ui="brand"] :is(.fixed.inset-0, dialog).bg-slate-950\/80 {
+  background-color: rgba(15, 23, 42, 0.45);
+}
+
+/* Soft brand-tinted panels */
+html[data-ui="brand"] .bg-sky-500\/5 {
+  background-color: #f0f9ff;
+}
+html[data-ui="brand"] .border-sky-500\/25 {
+  border-color: #bae6fd;
+}
+
+/* Daylight card elevation & borders (declared before coloured borders & featured card).
+   Sticky buy box (.bg-slate-900/85, /95) intentionally excluded so its amber border stays. */
+html[data-ui="brand"] :is(.bg-slate-900, .bg-slate-900\/60, .bg-slate-900\/70, .bg-slate-900\/80, .bg-slate-900\/90) {
+  border-color: var(--sd-border);
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
+}
+html[data-ui="brand"] :is(.bg-slate-950\/90, .bg-slate-900\/30, .bg-slate-900\/40, .bg-slate-900\/50) {
+  border-color: var(--sd-border);
+}
+html[data-ui="brand"] :is(.bg-slate-800, .bg-slate-800\/60, .bg-slate-800\/70, .bg-slate-800\/80, .bg-slate-800\/90) {
+  border-color: var(--sd-border-strong);
+}
+
+/* Featured package card keeps its brand-orange border and ring by day. */
+html[data-ui="brand"] [data-package-card][data-featured="true"] {
+  border-color: var(--color-orange-500);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--color-orange-500) 30%, transparent),
+    0 10px 25px -5px rgba(15, 23, 42, 0.06),
+    0 4px 6px -2px rgba(15, 23, 42, 0.03);
+}
+
+/* Coloured gradient stops */
+html[data-ui="brand"] .from-sky-950\/20 {
+  --tw-gradient-from: rgba(224, 242, 254, 0.6);
+}
+html[data-ui="brand"] :is(.from-sky-900\/30, .from-sky-950\/40, .from-sky-950\/60) {
+  --tw-gradient-from: #e3f1f9;
+}
+html[data-ui="brand"] :is(.to-sky-900\/30, .to-sky-950\/60, .to-sky-950\/70, .to-sky-950\/80) {
+  --tw-gradient-to: #e3f1f9;
+}
+html[data-ui="brand"] :is(.from-amber-950\/15, .from-amber-950\/20, .from-amber-950\/40) {
+  --tw-gradient-from: #fffbeb;
+}
+html[data-ui="brand"] .to-amber-950\/40 {
+  --tw-gradient-to: #fffbeb;
+}
+html[data-ui="brand"] .from-orange-950\/40 {
+  --tw-gradient-from: #fff5f1;
+}
+html[data-ui="brand"] .from-emerald-950\/40 {
+  --tw-gradient-from: #ecfdf5;
+}
+html[data-ui="brand"] .from-sky-400 {
+  --tw-gradient-from: #136c91;
+}
+html[data-ui="brand"] .via-sky-200 {
+  --tw-gradient-via: #1a87b4;
+}
+html[data-ui="brand"] :is(.to-cyan-400, .to-sky-400) {
+  --tw-gradient-to: #136c91;
+}
+
+/* Tinted status panels */
+html[data-ui="brand"] .bg-sky-950\/20 {
+  background-color: #f2f9fd;
+}
+html[data-ui="brand"] .bg-sky-950\/40 {
+  background-color: #e3f1f9;
+}
+html[data-ui="brand"] .bg-emerald-950\/20 {
+  background-color: #ecfdf5;
+}
+html[data-ui="brand"] :is(.bg-emerald-950\/30, .bg-emerald-950\/40),
+html[data-ui="brand"] .hover\:bg-emerald-950\/30:hover {
+  background-color: #d1fae5;
+}
+html[data-ui="brand"] :is(.bg-amber-950\/40, .bg-amber-950\/60),
+html[data-ui="brand"] :is(.hover\:bg-amber-950\/20:hover, .hover\:bg-amber-950\/40:hover) {
+  background-color: #fef3c7;
+}
+html[data-ui="brand"] .hover\:bg-amber-900\/60:hover {
+  background-color: #fde68a;
+}
+html[data-ui="brand"] .bg-red-950\/30 {
+  background-color: #fef2f2;
+}
+html[data-ui="brand"] :is(.bg-red-950\/40, .bg-red-950\/50, .bg-red-500\/10, .bg-red-500\/20),
+html[data-ui="brand"] :is(.hover\:bg-red-500\/20:hover, .hover\:bg-red-500\/30:hover) {
+  background-color: #fee2e2;
+}
+html[data-ui="brand"] .bg-cyan-500\/15 {
+  background-color: #cffafe;
+}
+
+/* Typography & Hover Text (hover selectors kept separate so base classes stay (0, 2, 1)) */
+html[data-ui="brand"] .text-white,
+html[data-ui="brand"] .hover\:text-white:hover {
+  color: #0f172a;
+}
+html[data-ui="brand"] :is(.text-slate-100, .text-slate-200),
+html[data-ui="brand"] .hover\:text-slate-200:hover {
+  color: #1e293b;
+}
+html[data-ui="brand"] .text-slate-300 {
+  color: var(--sd-ink-secondary);
+}
+
+/* Brand & Status Accents (700-800 range for >= 4.5:1 on white and tinted panels) */
+html[data-ui="brand"] :is(.text-sky-300, .text-sky-400, .text-sky-500) {
+  color: #136c91;
+}
+html[data-ui="brand"] .text-sky-200,
+html[data-ui="brand"] :is(.hover\:text-sky-300:hover, .hover\:text-sky-400:hover) {
+  color: #195a77;
+}
+html[data-ui="brand"] .text-cyan-300 {
+  color: #0e7490;
+}
+html[data-ui="brand"] :is(.bg-sky-500\/10, .bg-sky-500\/15, .bg-sky-500\/20),
+html[data-ui="brand"] :is(.hover\:bg-sky-500\/10:hover, .hover\:bg-sky-500\/20:hover, .hover\:bg-sky-500\/25:hover) {
+  background-color: #e3f1f9;
+}
+html[data-ui="brand"] :is(.border-sky-900\/50, .border-sky-900\/60) {
+  border-color: #c4e4f6;
+}
+html[data-ui="brand"] :is(.border-sky-500\/30, .border-sky-500\/40, .border-sky-500\/50) {
+  border-color: #91d0f2;
+}
+
+html[data-ui="brand"] :is(.text-orange-400, .text-orange-500) {
+  color: #cb3200;
+}
+html[data-ui="brand"] :is(.bg-orange-500\/10, .bg-orange-500\/15) {
+  background-color: var(--color-orange-50);
+}
+html[data-ui="brand"] :is(.border-orange-500\/30, .border-orange-500\/40) {
+  border-color: var(--color-orange-200);
+}
+
+html[data-ui="brand"] :is(.text-emerald-300, .text-emerald-400) {
+  color: #047857;
+}
+html[data-ui="brand"] :is(.bg-emerald-500\/10, .bg-emerald-500\/15, .bg-emerald-500\/20),
+html[data-ui="brand"] :is(.hover\:bg-emerald-500\/25:hover, .hover\:bg-emerald-500\/30:hover) {
+  background-color: #d1fae5;
+}
+html[data-ui="brand"] :is(.border-emerald-500\/30, .border-emerald-500\/40) {
+  border-color: #6ee7b7;
+}
+
+html[data-ui="brand"] :is(.text-amber-200, .text-amber-300, .text-amber-400, .text-amber-400\/80, .text-amber-400\/90) {
+  color: #92400e;
+}
+html[data-ui="brand"] :is(.hover\:text-amber-200:hover, .hover\:text-amber-300:hover, .hover\:text-amber-400:hover) {
+  color: #78350f;
+}
+html[data-ui="brand"] :is(.bg-amber-500\/10, .bg-amber-500\/15, .bg-amber-500\/20),
+html[data-ui="brand"] .hover\:bg-amber-500\/20:hover {
+  background-color: #fef3c7;
+}
+html[data-ui="brand"] :is(.border-amber-500\/30, .border-amber-500\/40) {
+  border-color: #fcd34d;
+}
+
+html[data-ui="brand"] :is(.text-red-200, .text-red-300, .text-red-300\/90, .text-red-400) {
+  color: #b91c1c;
+}
+html[data-ui="brand"] .hover\:text-red-300:hover {
+  color: #991b1b;
+}
+html[data-ui="brand"] .text-rose-400 {
+  color: #be123c;
+}
+
+html[data-ui="brand"] :is(.text-purple-300, .text-purple-400) {
+  color: #6d28d9;
+}
+html[data-ui="brand"] :is(.bg-purple-500\/10, .bg-purple-500\/20),
+html[data-ui="brand"] .hover\:bg-purple-500\/30:hover {
+  background-color: #f3e8ff;
+}
+html[data-ui="brand"] :is(.border-purple-500\/30, .border-purple-500\/40) {
+  border-color: #c4b5fd;
+}
+
+/* Solid utility fills behind white text (declared after accent rules so white wins). */
+html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-600, .bg-sky-700) {
+  background-color: #136c91;
+}
+html[data-ui="brand"] :is(.hover\:bg-sky-400:hover, .hover\:bg-sky-500:hover, .hover\:bg-sky-600:hover, .hover\:bg-sky-700:hover, .hover\:bg-sky-800:hover, .focus\:bg-sky-700:focus) {
+  background-color: #195a77;
+}
+html[data-ui="brand"] .bg-emerald-700 {
+  background-color: #047857;
+}
+html[data-ui="brand"] .hover\:bg-emerald-800:hover {
+  background-color: #065f46;
+}
+html[data-ui="brand"] .bg-red-600 {
+  background-color: #b91c1c;
+}
+html[data-ui="brand"] .hover\:bg-red-500:hover {
+  background-color: #991b1b;
+}
+html[data-ui="brand"] .bg-purple-600 {
+  background-color: #6d28d9;
+}
+html[data-ui="brand"] .hover\:bg-purple-700:hover {
+  background-color: #5b21b6;
+}
+html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-600, .bg-sky-700, .bg-blue-600, .bg-red-600, .bg-emerald-700, .bg-purple-600),
+html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-600, .bg-sky-700) * {
+  color: #ffffff;
+}
+
+/* Daylight HUD Grid, Border & Glow */
+html[data-ui="brand"] .hud-grid {
+  background-image:
+    linear-gradient(to right, rgba(26, 135, 180, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(26, 135, 180, 0.06) 1px, transparent 1px);
+}
+html[data-ui="brand"] .hud-border {
+  border-color: #c4e4f6;
+  box-shadow: inset 0 0 15px rgba(26, 135, 180, 0.04);
+}
+html[data-ui="brand"] .cockpit-glow {
+  text-shadow: 0 0 10px rgba(26, 135, 180, 0.3);
+}
+
+/* Action Pills (components/ui/Button.tsx — Brand Daylight; Studio inherits) */
+html[data-ui="brand"] [data-ui-control="button"][data-button-variant="primary"] {
+  background-color: var(--color-sky-400);
+  border-color: var(--color-sky-400);
+  color: #0f172a;
+}
+html[data-ui="brand"] [data-ui-control="button"][data-button-variant="primary"] * {
+  color: #0f172a;
+}
+html[data-ui="brand"] [data-ui-control="button"][data-button-variant="primary"]:hover {
+  background-color: var(--color-sky-300);
+  border-color: var(--color-sky-300);
+}
+html[data-ui="brand"] [data-ui-control="button"][data-button-variant="outline"] {
+  background-color: transparent;
+  border-color: var(--color-sky-400);
+  color: #136c91;
+}
+html[data-ui="brand"] [data-ui-control="button"][data-button-variant="outline"]:hover {
+  background-color: var(--color-sky-400);
+  color: #0f172a;
+}
+html[data-ui="brand"] [data-ui-control="button"][data-button-variant="outline"]:hover * {
+  color: #0f172a;
+}
+html[data-ui="brand"] [data-ui-control="button"][data-button-variant="secondary"] {
+  background-color: #e8e8ed;
+  border-color: #e8e8ed;
+  color: #1d1d1f;
+}
+html[data-ui="brand"] [data-ui-control="button"][data-button-variant="secondary"]:hover {
+  background-color: #dcdce1;
+  border-color: #dcdce1;
+}
+html[data-ui="brand"] [data-ui-control="button"][data-button-variant="ghost"] {
+  background-color: transparent;
+  border-color: transparent;
+  color: #136c91;
+}
+
+/* Inputs, Selects & Textareas in Daylight (:is adopts (0, 3, 2) specificity for all three) */
+html[data-ui="brand"] :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+html[data-ui="brand"] :is(input:not([type="checkbox"]):not([type="radio"]), input, textarea, select):focus {
+  border-color: #1a87b4;
+  outline: 2px solid rgba(26, 135, 180, 0.2);
+}
+
+/* ==========================================================================
+   CLEAN STUDIO LOOK (data-look="studio", layered on data-ui="brand")
+   ========================================================================== */
+
 html[data-look="studio"] body {
-  background-color: #ffffff !important;
-  color: #1d1d1f !important;
   letter-spacing: -0.012em;
   line-height: 1.47;
 }
@@ -1176,185 +930,75 @@ html[data-look="studio"] h1 {
   line-height: 1.1;
   color: #1d1d1f;
 }
-html[data-look="studio"] h2,
-html[data-look="studio"] h3 {
+html[data-look="studio"] :is(h2, h3) {
   letter-spacing: -0.025em;
   line-height: 1.18;
   color: #1d1d1f;
 }
-html[data-look="studio"] .font-black,
-html[data-look="studio"] .font-extrabold {
+html[data-look="studio"] :is(.font-black, .font-extrabold) {
   font-weight: 700;
 }
-/* Apple sets labels in sentence case with normal tracking; telemetry stays as the cockpit prints it. */
-/* Telemetry is isolated in an element with its own dir="ltr" (AGENTS.md §5.3) and keeps its
-   capitals and mono face. The language wrapper (body > div[dir]) and the html element carry a
-   dir too, so only nested dir="ltr" elements count as telemetry. */
+/* Sentence-case labels & system font; nested dir="ltr" telemetry keeps capitals & mono face. */
 html[data-look="studio"] .uppercase:not(:is(span, p, time, code, a)[dir="ltr"]):not(:is(span, p, time, code, a)[dir="ltr"] *):not(div[dir="ltr"]:not(body > div)):not(div[dir="ltr"]:not(body > div) *) {
   text-transform: none;
 }
-html[data-look="studio"] .tracking-widest,
-html[data-look="studio"] .tracking-wider,
-html[data-look="studio"] .tracking-wide {
+html[data-look="studio"] :is(.tracking-widest, .tracking-wider, .tracking-wide) {
   letter-spacing: -0.005em;
 }
 html[data-look="studio"] .font-mono:not(:is(span, p, time, code, a)[dir="ltr"]):not(:is(span, p, time, code, a)[dir="ltr"] *):not(div[dir="ltr"]:not(body > div)):not(div[dir="ltr"]:not(body > div) *) {
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
 }
-
 /* RTL protection inside Clean Studio: negative tracking breaks connected Arabic letters. */
 html[data-look="studio"][dir="rtl"] body,
-html[data-look="studio"][dir="rtl"] :is(h1, h2, h3),
-html[data-look="studio"][dir="rtl"] [data-navbar-menu-trigger],
+html[data-look="studio"][dir="rtl"] :is(h1, h2, h3, [data-navbar-menu-trigger]),
 html[data-look="studio"][dir="rtl"] :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]):not([dir="ltr"] *),
 html[data-look="studio"] :dir(rtl):is(body, h1, h2, h3, [data-navbar-menu-trigger]) {
   letter-spacing: normal;
 }
 
-/* Comfortable Arabic line-height so dots and vowel marks never clip (Hebrew and LTR untouched). */
-html[lang="ar"] body {
-  line-height: 1.65;
+/* Borderless #f5f5f7 cards, white sky-950/40 panels, no cockpit grid or text-shadow. */
+html[data-look="studio"] .bg-sky-950\/40 {
+  background-color: #ffffff;
 }
-html[lang="ar"] :is(h1, h2, h3) {
-  line-height: 1.35;
+html[data-look="studio"] :is(.bg-slate-900, .bg-slate-900\/30, .bg-slate-900\/40, .bg-slate-900\/50, .bg-slate-900\/60, .bg-slate-900\/70, .bg-slate-900\/80, .bg-slate-900\/90, .bg-slate-900\/95, .bg-slate-800, .bg-slate-800\/50, .bg-slate-800\/60) {
+  border-color: transparent;
+  box-shadow: none;
 }
-
-/* Canvas: white page, #f5f5f7 wells and cards, no hairline borders, no cockpit grid or glow. */
-html[data-look="studio"] .bg-aviation-darkest,
-html[data-look="studio"] .bg-slate-950,
-html[data-look="studio"] .bg-sky-950\/40,
-html[data-look="studio"] .bg-slate-950\/30,
-html[data-look="studio"] .bg-slate-950\/40,
-html[data-look="studio"] .bg-slate-950\/50,
-html[data-look="studio"] .bg-slate-950\/55,
-html[data-look="studio"] .bg-slate-950\/60 {
-  background-color: #ffffff !important;
-}
-html[data-look="studio"] .bg-slate-900,
-html[data-look="studio"] .bg-slate-900\/30,
-html[data-look="studio"] .bg-slate-900\/40,
-html[data-look="studio"] .bg-slate-900\/50,
-html[data-look="studio"] .bg-slate-900\/60,
-html[data-look="studio"] .bg-slate-900\/70,
-html[data-look="studio"] .bg-slate-900\/80,
-html[data-look="studio"] .bg-slate-900\/90,
-html[data-look="studio"] .bg-slate-900\/95,
-html[data-look="studio"] .bg-slate-800,
-html[data-look="studio"] .bg-slate-800\/50,
-html[data-look="studio"] .bg-slate-800\/60 {
-  background-color: #f5f5f7 !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-/* Clean Studio keeps the featured package's orange hairline; its cards carry no shadow. */
 html[data-look="studio"] [data-package-card][data-featured="true"] {
-  border-color: var(--color-orange-500) !important;
-  box-shadow: none !important;
+  border-color: var(--color-orange-500);
+  box-shadow: none;
 }
-html[data-look="studio"] .border-slate-800,
-html[data-look="studio"] .border-slate-800\/80,
-html[data-look="studio"] .border-slate-800\/60,
-html[data-look="studio"] .border-slate-800\/50,
-html[data-look="studio"] .border-slate-800\/40,
-html[data-look="studio"] .border-slate-700,
-html[data-look="studio"] .border-slate-900,
-html[data-look="studio"] .border-sky-900\/60,
-html[data-look="studio"] .border-sky-900\/50 {
-  border-color: rgba(0, 0, 0, 0.08) !important;
+html[data-look="studio"] :is(.border-sky-900\/50, .border-sky-900\/60) {
+  border-color: rgba(0, 0, 0, 0.08);
 }
 html[data-look="studio"] .hud-grid {
   background-image: none;
 }
-html[data-look="studio"] .cockpit-glow,
-html[data-look="studio"] .fmc-green {
+html[data-look="studio"] :is(.cockpit-glow, .fmc-green) {
   text-shadow: none;
 }
-html[data-look="studio"] .text-slate-300 {
-  color: #424245 !important;
-}
-html[data-look="studio"] .text-slate-400,
-html[data-look="studio"] .text-slate-500 {
-  /* apple.com's #6e6e73 is 4.39:1 on the sky-100 wells (/gifts); #616166 clears 4.5:1 everywhere. */
-  color: #616166 !important;
-}
-/* .text-white / .text-slate-100/200 are already darkened by the daylight overrides, except inside
-   solid fills where they must stay white; nothing to add here. */
 
-/* Action pills (apple.com store buttons) are role-based and owned by components/ui/Button.tsx:
-   the 980px pill, regular-weight label and padding are identical in every theme and viewport,
-   so this block only recolours the daylight variants (Studio inherits it). A former global
-   selector converted every ordinary button and many rounded links into pills, including dense
-   booking cards; only controls that opt into the shared Button contract get the treatment. */
-html[data-ui="brand"] [data-ui-control="button"][data-button-variant="primary"] {
-  /* Exact edge colour of the home hero's “Boeing 737 MAX” gradient. */
-  background-color: var(--color-sky-400) !important;
-  border-color: var(--color-sky-400) !important;
-  color: #0f172a !important;
-}
-html[data-ui="brand"] [data-ui-control="button"][data-button-variant="primary"] * {
-  color: #0f172a !important;
-}
-html[data-ui="brand"] [data-ui-control="button"][data-button-variant="primary"]:hover {
-  background-color: var(--color-sky-300) !important;
-  border-color: var(--color-sky-300) !important;
-}
-/* "Buy": hero-cerulean outline that fills on hover. The Daylight label remains sky-700
-   because sky-400 text on white would not meet WCAG AA. */
-html[data-ui="brand"] [data-ui-control="button"][data-button-variant="outline"] {
-  background-color: transparent !important;
-  border-color: var(--color-sky-400) !important;
-  color: #136c91 !important;
-}
-html[data-ui="brand"] [data-ui-control="button"][data-button-variant="outline"]:hover {
-  background-color: var(--color-sky-400) !important;
-  color: #0f172a !important;
-}
-html[data-ui="brand"] [data-ui-control="button"][data-button-variant="outline"]:hover * {
-  color: #0f172a !important;
-}
-html[data-ui="brand"] [data-ui-control="button"][data-button-variant="secondary"] {
-  background-color: #e8e8ed !important;
-  border-color: #e8e8ed !important;
-  color: #1d1d1f !important;
-}
-html[data-ui="brand"] [data-ui-control="button"][data-button-variant="secondary"]:hover {
-  background-color: #dcdce1 !important;
-  border-color: #dcdce1 !important;
-}
-html[data-ui="brand"] [data-ui-control="button"][data-button-variant="ghost"] {
-  background-color: transparent !important;
-  border-color: transparent !important;
-  color: #136c91 !important;
-}
-/* Selection cards are information-dense controls, not pills. Their dimensions must be
-   governed by the component so rows stay aligned in the Studio theme as well. */
-html[data-look="studio"] [data-booking-package-card] {
-  border-radius: 18px !important;
+/* Card radii & Studio form controls */
+html[data-look="studio"] :is(.rounded-2xl, .rounded-3xl, [data-booking-package-card]) {
+  border-radius: 18px;
 }
 html[data-look="studio"] [data-package-details-trigger] {
-  border-radius: 12px !important;
+  border-radius: 12px;
 }
-html[data-look="studio"] input:not([type="checkbox"]):not([type="radio"]),
-html[data-look="studio"] select,
-html[data-look="studio"] textarea {
-  border-radius: 12px !important;
-  background-color: #ffffff !important;
-  border-color: #d2d2d7 !important;
-  color: #1d1d1f !important;
-}
-html[data-look="studio"] .rounded-2xl,
-html[data-look="studio"] .rounded-3xl {
-  border-radius: 18px !important;
+html[data-look="studio"] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  border-radius: 12px;
+  background-color: #ffffff;
+  border-color: #d2d2d7;
+  color: #1d1d1f;
 }
 
-/* Slim translucent navigation and full-width desktop flyouts. The 48px base leaves a 44px
-   target while preserving the translated logo tagline on compact desktop layouts. */
+/* Slim translucent 48px navbar, desktop flyouts, 24px/28px logo guard & #f5f5f7 footer */
 html[data-look="studio"] nav[data-site-navbar] {
-  background-color: rgba(255, 255, 255, 0.72) !important;
+  background-color: rgba(255, 255, 255, 0.72);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom-color: rgba(0, 0, 0, 0.08) !important;
-  box-shadow: none !important;
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+  box-shadow: none;
 }
 html[data-look="studio"] [data-site-navbar-row] {
   height: 48px;
@@ -1364,31 +1008,26 @@ html[data-look="studio"] [data-navbar-menu-trigger] {
   color: #424245;
   letter-spacing: -0.01em;
 }
-html[data-look="studio"] [data-navbar-menu-trigger]:hover,
-html[data-look="studio"] [data-navbar-menu-trigger][aria-expanded="true"] {
+html[data-look="studio"] [data-navbar-menu-trigger]:is(:hover, [aria-expanded="true"]) {
   color: #136c91;
 }
-html[data-look="studio"] [data-language-selector-trigger],
-html[data-look="studio"] [data-ui-theme-switcher="compact"],
-html[data-look="studio"] [data-user-menu-trigger] {
-  background-color: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
+html[data-look="studio"] :is([data-language-selector-trigger], [data-ui-theme-switcher="compact"], [data-user-menu-trigger]) {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
-html[data-look="studio"] [data-language-selector-trigger]:hover,
-html[data-look="studio"] [data-ui-theme-switcher="compact"]:hover,
-html[data-look="studio"] [data-user-menu-trigger]:hover {
-  background-color: #f5f5f7 !important;
+html[data-look="studio"] :is([data-language-selector-trigger], [data-ui-theme-switcher="compact"], [data-user-menu-trigger]):hover {
+  background-color: #f5f5f7;
 }
 html[data-look="studio"] [data-navbar-menu-panel] {
-  background-color: rgba(255, 255, 255, 0.96) !important;
-  border-bottom-color: rgba(0, 0, 0, 0.1) !important;
-  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.1) !important;
+  background-color: rgba(255, 255, 255, 0.96);
+  border-bottom-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.1);
 }
 html[data-look="studio"] [data-navbar-menu-heading] {
-  color: #136c91 !important;
+  color: #136c91;
 }
-/* The logo keeps its 16px-root size: at 17px it grew 11px and the Russian header overflowed a 390px phone by 3px. */
+/* Keep the logo at its 16px-root height (prevents 3px Russian header overflow on 390px phones). */
 html[data-look="studio"] nav .h-6 {
   height: 24px;
 }
@@ -1398,16 +1037,12 @@ html[data-look="studio"] nav .h-6 {
   }
 }
 html[data-look="studio"] footer {
-  background-color: #f5f5f7 !important;
-  border-top-color: rgba(0, 0, 0, 0.08) !important;
+  background-color: #f5f5f7;
+  border-top-color: rgba(0, 0, 0, 0.08);
 }
 
 /* ==========================================================================
    HOVER COME-FORWARD & ENLARGE DEPTH SYSTEM
-   - Resting state uses an identity matrix (translate3d(0, 0, 0)) so stacking
-     contexts stay stable and individual transform properties stay 'none'.
-   - Hover lift & enlargement apply strictly on fine-pointer hover devices when
-     motion is allowed; zero shadow is added at rest.
    ========================================================================== */
 .sd-card-lift,
 .sd-panel-lift {
@@ -1431,22 +1066,18 @@ html[data-look="studio"] footer {
     .group:hover > .sd-card-lift {
       transform: translate3d(0, -6px, 0) scale(1.022);
     }
-
     .sd-panel-lift:hover {
       transform: translate3d(0, -4px, 0) scale(1.01);
     }
-
     html[data-look="studio"] .sd-card-lift:hover,
     html[data-look="studio"] .group:hover > .sd-card-lift {
       transform: translate3d(0, -4px, 0) scale(1.014);
     }
-
     html[data-look="studio"] .sd-panel-lift:hover {
       transform: translate3d(0, -3px, 0) scale(1.008);
     }
   }
 
-  /* Theme-aware hover elevation shadows (never applied at rest). */
   html[data-ui="cockpit"] .sd-card-lift:hover,
   html[data-ui="cockpit"] .group:hover > .sd-card-lift,
   html[data-ui="cockpit"] .sd-panel-lift:hover {
@@ -1454,15 +1085,13 @@ html[data-look="studio"] footer {
       0 22px 44px -12px rgba(2, 6, 23, 0.72),
       0 0 0 1px rgba(86, 185, 233, 0.28);
   }
-
   html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .sd-card-lift:hover,
   html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .group:hover > .sd-card-lift,
   html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .sd-panel-lift:hover {
     box-shadow:
       0 22px 44px -12px rgba(6, 15, 32, 0.68),
-      0 0 0 1px var(--cockpit-border-strong);
+      0 0 0 1px var(--sd-border-strong);
   }
-
   html[data-ui="brand"] .sd-card-lift:hover,
   html[data-ui="brand"] .group:hover > .sd-card-lift,
   html[data-ui="brand"] .sd-panel-lift:hover {
@@ -1470,30 +1099,24 @@ html[data-look="studio"] footer {
       0 22px 42px -12px rgba(15, 23, 42, 0.16),
       0 8px 18px -6px rgba(32, 150, 199, 0.12);
   }
-
   html[data-look="studio"] .sd-card-lift:hover,
   html[data-look="studio"] .group:hover > .sd-card-lift,
   html[data-look="studio"] .sd-panel-lift:hover {
-    box-shadow: 0 16px 34px -10px rgba(0, 0, 0, 0.1) !important;
+    box-shadow: 0 16px 34px -10px rgba(0, 0, 0, 0.1);
   }
 }
 
-/* Keyboard focus parity: elevate and softly highlight the card/panel when it or a child
-   link/button matches :focus-visible, without interfering with Button's own focus ring. */
+/* Keyboard focus parity without interfering with Button's own focus ring. */
 :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
   z-index: 10;
   border-color: rgba(86, 185, 233, 0.55);
 }
-
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"])
-  :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
-  border-color: var(--cockpit-border-strong) !important;
+html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
+  border-color: var(--sd-border-strong);
 }
-
 html[data-ui="brand"] :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
-  border-color: #2096c7 !important;
+  border-color: #2096c7;
 }
-
 html[data-look="studio"] :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :has(:focus-visible)) {
-  border-color: rgba(32, 150, 199, 0.45) !important;
+  border-color: rgba(32, 150, 199, 0.45);
 }

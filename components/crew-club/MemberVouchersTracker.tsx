@@ -7,7 +7,8 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { Badge, type BadgeProps } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
-import { getDashboardVouchersCopy, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { BidiText } from './BidiText';
 import { formatCrewDate } from './format-crew-date';
 
@@ -41,6 +42,7 @@ interface MemberVouchersTrackerProps {
   vouchers: readonly MemberVoucherItem[];
   giftCards: readonly MemberGiftCardItem[];
   memberEmail?: string | null;
+  vouchersCopy?: DashboardVouchersCopy;
 }
 
 function voucherStatusBadge(
@@ -79,8 +81,9 @@ export function MemberVouchersTracker({
   vouchers,
   giftCards,
   memberEmail,
+  vouchersCopy,
 }: MemberVouchersTrackerProps) {
-  const copy = getDashboardVouchersCopy(language);
+  const copy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
   const localHref = useLocalizedInternalHref();
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [showAllGiftCards, setShowAllGiftCards] = useState(false);

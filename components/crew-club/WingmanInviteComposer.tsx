@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { Mail, MessageCircle, Share2 } from 'lucide-react';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
-import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { BidiText } from './BidiText';
 import { isValidEmail } from './voucher-converter-helpers';
 
@@ -12,6 +13,7 @@ interface WingmanInviteComposerProps {
   language: Language;
   shareUrl: string;
   friendDiscountIls: number;
+  vouchersCopy?: DashboardVouchersCopy;
 }
 
 const INPUT_CLASS =
@@ -62,8 +64,9 @@ export function WingmanInviteComposer({
   language,
   shareUrl,
   friendDiscountIls,
+  vouchersCopy,
 }: WingmanInviteComposerProps) {
-  const copy = getDashboardVouchersCopy(language);
+  const copy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
   const [friendName, setFriendName] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
   const [emailInput, setEmailInput] = useState('');

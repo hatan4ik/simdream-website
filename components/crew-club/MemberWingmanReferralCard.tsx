@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import type { Language } from '@/lib/i18n/translations';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import {
   WINGMAN_ANNUAL_CAP,
   WINGMAN_FRIEND_PROMO_ILS,
@@ -39,6 +40,7 @@ interface MemberWingmanReferralCardProps {
   language: Language;
   /** Pre-fetched referral summary from `/api/loyalty/account?include=referral` to avoid a duplicate snapshot round-trip. */
   prefetchedStatus?: WingmanReferralStatusSummary | null;
+  vouchersCopy?: DashboardVouchersCopy;
 }
 
 function normalizeReferralFields(parsed: Record<string, unknown>): ReferralStatusResponse {
@@ -80,11 +82,11 @@ function parseReferralStatus(data: unknown): ReferralStatusResponse | null {
   return normalizeReferralFields(parsed);
 }
 
-export function MemberWingmanReferralCard({ language, prefetchedStatus }: MemberWingmanReferralCardProps) {
+export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchersCopy }: MemberWingmanReferralCardProps) {
   const { user } = useAuth();
   const localHref = useLocalizedInternalHref();
   const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).referralDashboard;
-  const vCopy = getDashboardVouchersCopy(language);
+  const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
 
   const [status, setStatus] = useState<ReferralStatusResponse | null>(() =>
     prefetchedStatus ? normalizeReferralFields(prefetchedStatus as unknown as Record<string, unknown>) : null
@@ -227,6 +229,7 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus }: Member
             language={language}
             shareUrl={shareUrl}
             friendDiscountIls={status.friendDiscountIls}
+            vouchersCopy={vCopy}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

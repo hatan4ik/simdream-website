@@ -159,7 +159,7 @@ export function ProHeroAndPrepSection({
               data-button-variant="primary"
               className={buttonClassName('primary', 'lg', 'w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300')}
             >
-              <span className="tabular-nums">{copy.bookDirectCta(priceForSlug('airline-prep-90-pro'))}</span>
+              <span className="tabular-nums">{copy.bookDirectCta.replace('{price}', priceForSlug('airline-prep-90-pro'))}</span>
               <ArrowRight className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
             </Link>
           </div>
@@ -171,7 +171,7 @@ export function ProHeroAndPrepSection({
               data-button-variant="secondary"
               className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
             >
-              <span className="tabular-nums">{copy.bookDirect60(priceForSlug('airline-prep-60-pro'))}</span>
+              <span className="tabular-nums">{copy.bookDirect60.replace('{price}', priceForSlug('airline-prep-60-pro'))}</span>
             </Link>
             <Link
               href={localHref('/book?package=airline-assessment-prep')}
@@ -179,7 +179,7 @@ export function ProHeroAndPrepSection({
               data-button-variant="secondary"
               className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
             >
-              <span className="tabular-nums">{copy.bookDirect120(priceForSlug('airline-assessment-prep'))}</span>
+              <span className="tabular-nums">{copy.bookDirect120.replace('{price}', priceForSlug('airline-assessment-prep'))}</span>
             </Link>
           </div>
 

@@ -9,8 +9,10 @@ import { buttonClassName } from '@/components/ui/Button';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { getSubscriptionPassFinancials, PRO_SUBSCRIPTION_PASSES } from '@/lib/data/subscription-passes';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { formatCurrency } from '@/lib/utils';
-import { PRO_COPY } from './pro-copy';
+import type { ProCopy } from './pro-copy';
 import { ProHeroAndPrepSection } from './ProHeroAndPrepSection';
 import { ProTracksAndBridgeSection } from './ProTracksAndBridgeSection';
 
@@ -29,10 +31,15 @@ const SIMDREAM_SERVICE_URLS: Record<string, string> = {
     'https://www.simdream.co.il/service-page/airline-interview-prep-120-pro?referral=service_list_widget',
 };
 
-export function ProSessionsView() {
+export interface ProSessionsViewProps {
+  initialLanguage?: Language;
+  initialCopy?: ProCopy;
+}
+
+export function ProSessionsView({ initialLanguage, initialCopy }: ProSessionsViewProps = {}) {
   const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = PRO_COPY[language] || PRO_COPY.en;
+  const copy = useNamespaceCopy('pro', initialLanguage, initialCopy);
   const { pendingPassId, buySubscription } = useSubscriptionCheckout();
 
   /** PRO prices come from the package registry, never from the copy (AGENTS.md §6.3, §8). */
@@ -129,7 +136,7 @@ export function ProSessionsView() {
                       `w-full justify-between ${isRecommended ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300' : ''}`
                     )}
                   >
-                    <span>{copy.bookBtn(pkg.title, price)}</span>
+                    <span>{copy.bookBtn.replace('{title}', pkg.title).replace('{price}', price)}</span>
                     <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
                   </Link>
 

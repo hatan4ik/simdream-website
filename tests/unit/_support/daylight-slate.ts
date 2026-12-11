@@ -30,7 +30,9 @@ export function slateShade(className: string): string {
   return match[1]!;
 }
 
-const BRAND_SCOPE = 'html[data-ui="brand"]';
+const BRAND_ATTR = '[data-ui="brand"]';
+const BRAND_SCOPE = `html${BRAND_ATTR}`;
+const UNIFIED_SCOPE_PREFIX = /^html:(?:is|where)\(/;
 
 function stripComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -66,36 +68,112 @@ function unescapeCss(identifier: string): string {
 }
 
 /**
- * The one utility class a selector re-colours: the subject (last compound selector, after the final
- * combinator) must be a single class, optionally with pseudo-classes (`:hover`, `:focus-visible`).
- * `.fixed.inset-0.bg-slate-950\/80` targets one specific scrim, not every `bg-slate-950/80` fill,
- * so it is not an override of the general class.
+ * Returns the inner argument list if `text` is a single pure `:is(...)` or `:where(...)`
+ * wrapper (no classes, tags or pseudo-classes attached outside the parentheses).
  */
-function subjectUtilityClass(selector: string): string | null {
+function unwrapPureSelectorList(text: string): string | null {
+  const match = /^:(?:is|where)\(/.exec(text);
+  if (!match || !text.endsWith(')')) return null;
+  let depth = 0;
+  for (let index = match[0].length - 1; index < text.length; index += 1) {
+    const char = text[index]!;
+    if (char === '\\') {
+      index += 1;
+      continue;
+    }
+    if (char === '(') depth += 1;
+    else if (char === ')') {
+      depth -= 1;
+      if (depth === 0) {
+        return index === text.length - 1 ? text.slice(match[0].length, index) : null;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * The utility class(es) a selector re-colours: the subject (last compound selector, after the
+ * final combinator) must be either a single class (optionally with pseudo-classes like `:hover`,
+ * `:focus-visible`) or a pure `:is(...)` / `:where(...)` list of such single-class selectors.
+ * Compound scrims (`.fixed.inset-0.bg-slate-950\/80` or `:is(.fixed.inset-0, dialog).bg-slate-950\/80`)
+ * target specific elements, not the general utility class, so they return no coverage.
+ */
+function subjectUtilityClasses(selector: string): string[] {
   const compounds = splitTopLevel(selector, (char) => /[\s>+~]/.test(char));
   const subject = compounds[compounds.length - 1];
-  if (!subject) return null;
-  // Pseudo-class arguments (:not(...), :is(...)) do not select the subject's own classes.
+  if (!subject) return [];
+
+  const innerList = unwrapPureSelectorList(subject);
+  if (innerList !== null) {
+    return splitTopLevel(innerList, (char) => char === ',').flatMap(subjectUtilityClasses);
+  }
+
+  // Compound selectors combining :is(...)/:where(...) with another class (e.g., dialog scrims)
+  // narrow the utility class rather than overriding it globally.
+  if (/:(?:is|where)\(/.test(subject)) return [];
+
+  // Pseudo-class arguments (:not(...)) do not select the subject's own classes.
   let bare = subject;
   for (let previous = ''; previous !== bare; ) {
     previous = bare;
     bare = bare.replace(/:[\w-]+\([^()]*\)/g, '');
   }
   const classes = [...bare.matchAll(/\.((?:\\.|[\w-])+)/g)].map((match) => unescapeCss(match[1]!));
-  return classes.length === 1 ? classes[0]! : null;
+  return classes.length === 1 ? [classes[0]!] : [];
+}
+
+/**
+ * Strips a leading Brand Daylight html scope (`html[data-ui="brand"] ...` or a unified
+ * `html:is([data-ui="brand"], ...) ...` / `html:where([data-ui="brand"], ...) ...` bridge),
+ * returning the descendant selector. Returns null for other themes or Studio-only rules.
+ */
+function stripBrandScope(selector: string): string | null {
+  if (selector.startsWith(BRAND_SCOPE)) {
+    const rest = selector.slice(BRAND_SCOPE.length);
+    return /^[\s>+~]/.test(rest) ? rest : null;
+  }
+
+  const match = UNIFIED_SCOPE_PREFIX.exec(selector);
+  if (!match) return null;
+
+  let depth = 0;
+  let closeIndex = -1;
+  for (let index = match[0].length - 1; index < selector.length; index += 1) {
+    const char = selector[index]!;
+    if (char === '(') depth += 1;
+    else if (char === ')') {
+      depth -= 1;
+      if (depth === 0) {
+        closeIndex = index;
+        break;
+      }
+    }
+  }
+  if (closeIndex === -1) return null;
+
+  const args = splitTopLevel(selector.slice(match[0].length, closeIndex), (char) => char === ',');
+  if (!args.includes(BRAND_ATTR)) return null;
+
+  const rest = selector.slice(closeIndex + 1);
+  return /^[\s>+~]/.test(rest) ? rest : null;
 }
 
 /**
  * Slate fill classes that app/globals.css re-colours for Brand Daylight: every comma-separated
- * selector under `html[data-ui="brand"]` whose subject is exactly one slate fill utility class.
+ * selector scoped to Brand Daylight (`html[data-ui="brand"]` or a unified `html:is(...)` /
+ * `html:where(...)` bridge containing `[data-ui="brand"]`) whose subject is exactly one slate
+ * fill utility class.
  */
 export function daylightSlateOverrides(css: string): Set<string> {
   const covered = new Set<string>();
   for (const [, prelude] of stripComments(css).matchAll(/([^{};]+)\{/g)) {
     for (const selector of splitTopLevel(prelude!, (char) => char === ',')) {
-      if (!selector.startsWith(BRAND_SCOPE)) continue;
-      const className = subjectUtilityClass(selector.slice(BRAND_SCOPE.length));
-      if (className && slateFillClasses(className)[0] === className) covered.add(className);
+      const scoped = stripBrandScope(selector);
+      if (!scoped) continue;
+      for (const className of subjectUtilityClasses(scoped)) {
+        if (slateFillClasses(className)[0] === className) covered.add(className);
+      }
     }
   }
   return covered;

@@ -1,6 +1,6 @@
 # ADR 0002: 5-Phase Repository Slimming & Single Source of Truth
 
-**Status:** Accepted (Phases 1–3 Complete, Phases 4–5 Queued)  
+**Status:** Accepted (Phases 1–4 Complete, Phase 5 Queued)  
 **Date:** 2026-12-11
 
 ## Context
@@ -21,8 +21,9 @@ Execute a disciplined 5-phase slimming plan without regressing product behavior,
    - Retired brittle visual PNG baselines (`tests/visual/`, 44 PNGs, `scripts/update-visual-baselines.sh`), pruned 36 anti-refactoring/CI/copy-nitpick unit meta-tests, gated exhaustive `fast-check` runs behind `FAST_CHECK_EXHAUSTIVE=1`, standardized `data-testid` selectors on booking/gifts/contact/workshops/refund controls, slimmed `tests/usability/` (26 → 4 core specs) and `tests/a11y/`, and consolidated 6 overlapping `tests/e2e/` specs while keeping full behavioral, security, and WCAG 2.x AA 0-violation coverage.
 3. **Phase 3 — CI/CD Pipeline Slimming (complete):**
    - Consolidated 11 → 8 orthogonal workflows (`pr-mergeability.yml` → `ci.yml`, `wix-rollback.yml` → `wix-release.yml`, `security-history-audit.yml` → `codeql.yml`), deduplicated cross-browser E2E & Lighthouse via reusable `nightly.yml`, collapsed `web-quality` to 1 VM, extracted shared `scripts/wix-deploy-smoke.sh`, skipped redundant build/Vitest on `fast_path` and `verify-release`, and wired nightly `FAST_CHECK_EXHAUSTIVE=1` sweeps.
-4. **Phase 4 — Semantic CSS Tokens & Unified i18n Pipeline:**
-   - Replace `app/globals.css` manual `.bg-slate-*` `!important` overrides with semantic Tailwind v4 `@theme` tokens and consolidate copy into one per-locale namespace pipeline while keeping `LocalizedRecord<T>` parity and RTL/Bidi isolation.
+4. **Phase 4 — Semantic CSS Tokens & Unified i18n Pipeline (complete):**
+   - Refactored `app/globals.css` to Tailwind v4 `@theme` semantic surface/ink tokens and one unlayered `:where(...)` cascade-layer bridge (`212 → 4 !important`, `-15.2 KiB`) across all 5 palettes (`classic`, `cobalt`, `squadron`, `brand`, `studio`).
+   - Extended `npm run i18n:generate` with per-locale namespace JSON bundles (`public/data/i18n/ns/<ns>/<lang>.json`) + `getServerNamespaceCopy` / `useNamespaceCopy`, removing ~285 KB of unused 6-language JS from client bundles across 7 heavy namespaces (`consent`, `pro`, `subscriptions`, `about`, `fear-of-flying`, `dashboard-vouchers`, `points-guide`).
 5. **Phase 5 — Shared Booking Primitives & Dead-Code Consolidation:**
    - Keep **both** the Guided Wizard and Express Shop on `/book` on one shared set of primitives, remove unused exports and legacy endpoints, and consolidate Wix HTTP transport and legal/utility micro-modules.
 

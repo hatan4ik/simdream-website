@@ -4,6 +4,7 @@ import React from 'react';
 import { Award, Gift, Ticket, Zap } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { CrewClubCopy, RedeemPathCopy } from '@/lib/loyalty/crew-club-copy';
+import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import {
   CURRENCY_BONUS_MULTIPLIER,
   OFFPEAK_UPGRADES,
@@ -29,7 +30,7 @@ const REDEEM_ICONS: Record<
  * - #redeem presents the 3 clean burn paths, embedding the 3 Cockpit Perks directly inside
  *   Card #3 so mobile and desktop visitors see every number once with zero table overflow.
  */
-export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
+export function CrewClubEarnBurnSection({ copy, guideCopy }: { copy: CrewClubCopy; guideCopy?: PointsGuideCopy }) {
   const { language } = useLanguage();
   const ptsUnit = getPtsUnit(language);
 
@@ -49,7 +50,7 @@ export function CrewClubEarnBurnSection({ copy }: { copy: CrewClubCopy }) {
           </p>
         </div>
 
-        <CrewClubPointsGuideSection />
+        <CrewClubPointsGuideSection guideCopy={guideCopy} />
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {copy.earnExamples.map((item) => (

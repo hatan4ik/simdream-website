@@ -12,7 +12,7 @@ export interface FearCopy {
   steps: Array<{ title: string; desc: string }>;
   includedTitle: string;
   perSession: string;
-  minutes: (count: number) => string;
+  minutes: string;
   companion: string;
   guideTitle: string;
   guideDesc: string;
@@ -50,7 +50,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     ],
     includedTitle: 'What is included',
     perSession: 'per session',
-    minutes: (count) => `${count} minutes in the cockpit, plus a 15-minute conversation`,
+    minutes: '{count} minutes in the cockpit, plus a 15-minute conversation',
     companion: 'A spouse, family member or friend is welcome to sit in with you.',
     guideTitle: 'Who guides you',
     guideDesc:
@@ -86,7 +86,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     ],
     includedTitle: 'מה כלול',
     perSession: 'למפגש',
-    minutes: (count) => `${count} דקות בתא הטייס, בתוספת שיחה של 15 דקות`,
+    minutes: '{count} דקות בתא הטייס, בתוספת שיחה של 15 דקות',
     companion: 'בן או בת זוג, בן משפחה או חבר מוזמנים לשבת איתכם.',
     guideTitle: 'מי מלווה אתכם',
     guideDesc:
@@ -122,7 +122,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     ],
     includedTitle: 'Что входит',
     perSession: 'за занятие',
-    minutes: (count) => `${count} минут в кабине плюс 15-минутный разговор`,
+    minutes: '{count} минут в кабине плюс 15-минутный разговор',
     companion: 'Супруг, член семьи или друг может присутствовать рядом с вами.',
     guideTitle: 'Кто вас сопровождает',
     guideDesc:
@@ -158,7 +158,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     ],
     includedTitle: 'Ce qui est inclus',
     perSession: 'par séance',
-    minutes: (count) => `${count} minutes dans le cockpit, plus 15 minutes de conversation`,
+    minutes: '{count} minutes dans le cockpit, plus 15 minutes de conversation',
     companion: 'Conjoint, membre de la famille ou ami : une personne peut rester à vos côtés.',
     guideTitle: 'Qui vous accompagne',
     guideDesc:
@@ -194,7 +194,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     ],
     includedTitle: 'ما الذي تتضمنه الجلسة',
     perSession: 'للجلسة',
-    minutes: (count) => `${count} دقيقة في قمرة القيادة، إضافة إلى حديث مدته 15 دقيقة`,
+    minutes: '{count} دقيقة في قمرة القيادة، إضافة إلى حديث مدته 15 دقيقة',
     companion: 'يمكن للزوج أو أحد أفراد العائلة أو صديق أن يجلس معك.',
     guideTitle: 'من يرافقك',
     guideDesc:
@@ -230,7 +230,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     ],
     includedTitle: 'Qué incluye',
     perSession: 'por sesión',
-    minutes: (count) => `${count} minutos en la cabina, más una conversación de 15 minutos`,
+    minutes: '{count} minutos en la cabina, más una conversación de 15 minutos',
     companion: 'Tu pareja, un familiar o un amigo puede acompañarte durante la sesión.',
     guideTitle: 'Quién te acompaña',
     guideDesc:
@@ -270,7 +270,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     ],
     includedTitle: 'Das ist enthalten',
     perSession: 'pro Session',
-    minutes: (count) => `${count} Minuten im Cockpit, plus 15 Minuten Vorgespräch`,
+    minutes: '{count} Minuten im Cockpit, plus 15 Minuten Vorgespräch',
     companion: 'Ihr Partner, ein Familienmitglied oder ein Freund kann während der gesamten Session dabei sein.',
     guideTitle: 'Wer Sie begleitet',
     guideDesc:
