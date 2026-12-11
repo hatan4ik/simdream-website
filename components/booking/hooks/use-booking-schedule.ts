@@ -137,6 +137,7 @@ export function useBookingSchedule({ selectedPackage, requiredMissionMinutes, se
         );
         if (!res.ok) throw new Error(`Slots request failed with ${res.status}`);
         const data: SlotsApiPayload | FlightSlot[] = await res.json();
+        if (controller.signal.aborted) return;
         const slotList = extractSlotList(data);
         const payload: SlotsApiPayload | undefined = Array.isArray(data) ? undefined : data;
 

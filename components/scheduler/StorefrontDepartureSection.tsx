@@ -81,6 +81,8 @@ export function StorefrontDepartureSection({
     nextDay,
   } = viewModel;
 
+  const hasValidSelectedSlot = !loadingSlots && Boolean(selectedSlot && selectedSlot.date === selectedDate);
+
   return (
     <section
       id="storefront-departure-section"
@@ -107,7 +109,7 @@ export function StorefrontDepartureSection({
         viewMonthLabel={calendarCopy.viewMonth}
         previousMonthLabel={calendarCopy.previousMonth}
         nextMonthLabel={calendarCopy.nextMonth}
-        mobileStatusCountLabel={calendarCopy.openSlotsCount(availableSlotCount)}
+        mobileStatusCountLabel={loadingSlots ? undefined : calendarCopy.openSlotsCount(availableSlotCount)}
         mobileJumpLabel={calendarCopy.jumpToTimes}
         onJumpToSlots={onScrollToSlots}
       />
@@ -119,7 +121,7 @@ export function StorefrontDepartureSection({
             <Clock className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
             <span>{calendarCopy.departureSlots(formatCalendarDate(selectedDate, language))}</span>
           </span>
-          {selectedSlot && (
+          {hasValidSelectedSlot && selectedSlot && (
             <span className="text-xs font-mono tabular-nums text-emerald-400 font-semibold">
               {calendarCopy.selectedWindow}{' '}
               <bdi dir="ltr">
@@ -160,7 +162,7 @@ export function StorefrontDepartureSection({
           onSelectPackage={onSelectPackage}
           onClearDurationAddons={onClearDurationAddons}
           footer={
-            selectedSlot?.available ? (
+            hasValidSelectedSlot && selectedSlot?.available ? (
               <div className="lg:hidden mt-3 p-3.5 rounded-xl border border-sky-500/40 bg-slate-950/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="text-xs font-mono tabular-nums space-y-0.5">
                   <div className="text-emerald-400 font-semibold flex flex-wrap items-center gap-1.5">

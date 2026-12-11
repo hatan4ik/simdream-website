@@ -34,10 +34,10 @@ export function VoucherBalanceCheckDrawer() {
     setLookupError(null);
     setVerifiedVoucher(null);
     try {
-      const result = await verifyVoucherOrWixCode(trimmed);
+      const result = await verifyVoucherOrWixCode(trimmed, t.vouchers.balanceCheckError);
       setVerifiedVoucher(result);
     } catch (err: unknown) {
-      setLookupError(err instanceof Error ? err.message : 'Unable to check gift code balance right now.');
+      setLookupError(err instanceof Error && err.message ? err.message : t.vouchers.balanceCheckError);
     } finally {
       setIsCheckingBalance(false);
     }
@@ -118,13 +118,13 @@ export function VoucherBalanceCheckDrawer() {
                 className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold text-emerald-300" dir="ltr">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold text-emerald-300">
                     <span className="inline-flex items-center gap-1">
                       <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{verifiedVoucher.code}</span>
+                      <bdi dir="ltr">{verifiedVoucher.code}</bdi>
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[10px] uppercase tracking-wide text-emerald-200">
-                      ACTIVE
+                      {t.vouchers.balanceStatusActive}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-4 text-xs text-slate-300">
@@ -155,12 +155,19 @@ export function VoucherBalanceCheckDrawer() {
                     {verifiedVoucher.kind === 'wix-coupon' && (
                       <span>
                         {t.booking.wixCouponCodeType}:{' '}
-                        <strong className="text-white font-mono tabular-nums" dir="ltr">
-                          {verifiedVoucher.percentageOff
-                            ? `${verifiedVoucher.percentageOff}% OFF${verifiedVoucher.discountIls && verifiedVoucher.discountIls > 0 ? ` (-${formatCurrency(verifiedVoucher.discountIls)})` : ''}`
-                            : verifiedVoucher.discountIls && verifiedVoucher.discountIls > 0
-                              ? `-${formatCurrency(verifiedVoucher.discountIls)}`
-                              : t.booking.discountApplied}
+                        <strong className="text-white font-mono tabular-nums">
+                          {verifiedVoucher.percentageOff ? (
+                            <>
+                              {t.vouchers.balancePercentOff.replace('{percent}', String(verifiedVoucher.percentageOff))}
+                              {verifiedVoucher.discountIls && verifiedVoucher.discountIls > 0 ? (
+                                <> (<bdi dir="ltr">-{formatCurrency(verifiedVoucher.discountIls)}</bdi>)</>
+                              ) : null}
+                            </>
+                          ) : verifiedVoucher.discountIls && verifiedVoucher.discountIls > 0 ? (
+                            <bdi dir="ltr">-{formatCurrency(verifiedVoucher.discountIls)}</bdi>
+                          ) : (
+                            t.booking.discountApplied
+                          )}
                         </strong>
                       </span>
                     )}

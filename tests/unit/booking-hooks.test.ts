@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import BookLayout from '@/app/(public)/book/layout';
 import { AddonCard } from '@/components/booking/AddonCard';
+import { DateSlotStep } from '@/components/booking/DateSlotStep';
 import { RouteIntentBanner } from '@/components/booking/RouteIntentBanner';
+import { KantorovichCalendarScheduler } from '@/components/scheduler/KantorovichCalendarScheduler';
 import {
   ServerIsraelTodayProvider,
   useServerBirthdayPricingEnabled,
@@ -434,7 +436,13 @@ describe('Round-16 audit fixes (#4, #8, #12, #18, #20b)', () => {
           notes: '',
           birthdayValue: '',
           createBirthdayPricingClaim: createClaim,
-          messages: { errorSelectSlot: 'Select slot', paymentStartFailed: 'Failed' },
+          messages: {
+            errorSelectSlot: 'Select slot',
+            paymentStartFailed: 'Failed',
+            errorFullNameRequired: translations.he.booking.errorFullNameRequired,
+            errorValidEmailRequired: translations.he.booking.errorValidEmailRequired,
+            errorValidPhoneRequired: translations.he.booking.errorValidPhoneRequired,
+          },
         });
         return null;
       }
@@ -443,13 +451,19 @@ describe('Round-16 audit fixes (#4, #8, #12, #18, #20b)', () => {
     };
 
     const badName = captureDraft({ pilotName: 'SingleName', pilotEmail: 'ada@example.com', pilotPhone: '0547773074' });
-    await expect(badName.ensureDraft()).rejects.toThrow(WixDraftPrepareError);
+    const badNameErr = await badName.ensureDraft().catch((e: unknown) => e);
+    expect(badNameErr).toBeInstanceOf(WixDraftPrepareError);
+    expect((badNameErr as Error).message).toBe(translations.he.booking.errorFullNameRequired);
 
     const badEmail = captureDraft({ pilotName: 'Ada Lovelace', pilotEmail: 'not-an-email', pilotPhone: '0547773074' });
-    await expect(badEmail.ensureDraft()).rejects.toThrow(WixDraftPrepareError);
+    const badEmailErr = await badEmail.ensureDraft().catch((e: unknown) => e);
+    expect(badEmailErr).toBeInstanceOf(WixDraftPrepareError);
+    expect((badEmailErr as Error).message).toBe(translations.he.booking.errorValidEmailRequired);
 
     const badPhone = captureDraft({ pilotName: 'Ada Lovelace', pilotEmail: 'ada@example.com', pilotPhone: '123' });
-    await expect(badPhone.ensureDraft()).rejects.toThrow(WixDraftPrepareError);
+    const badPhoneErr = await badPhone.ensureDraft().catch((e: unknown) => e);
+    expect(badPhoneErr).toBeInstanceOf(WixDraftPrepareError);
+    expect((badPhoneErr as Error).message).toBe(translations.he.booking.errorValidPhoneRequired);
 
     expect(createClaim).not.toHaveBeenCalled();
   });
@@ -621,5 +635,94 @@ describe('Round-16 audit fixes (#4, #8, #12, #18, #20b)', () => {
     expect(arDate).toMatch(/[0-9]/);
     expect(arDate).not.toMatch(/[٠-٩]/);
     expect(formatCrewDate('not-a-date', 'en')).not.toContain('Invalid Date');
+  });
+
+  it('#10: DateSlotStep gates sticky slot summary & Continue on !loadingSlots and matching date, and KantorovichCalendarScheduler hides yesterday count while loading', () => {
+    const baseSchedule = {
+      browserIsraelToday: '2026-12-26',
+      calendarTodayYmd: '2026-12-26',
+      selectedDate: '2026-12-28',
+      setSelectedDate: vi.fn(),
+      selectedSlot: SLOT_1000, // date is 2026-12-27 (stale previous date)
+      setSelectedSlot: vi.fn(),
+      slotAdjustment: null,
+      scheduleDurationMinutes: 60,
+      isSwitchingGrid: false,
+      missionCompatibleSlots: [SLOT_1000],
+      durationAvailability: { 60: { availableCount: 1, minPriceIls: 690 } },
+      wixBookingsAuthoritative: true,
+      loadingSlots: false,
+      slotsLoadFailed: false,
+      reloadSlots: vi.fn(),
+      slotsState: 'ready' as const,
+    };
+    const manifest = {
+      cleanPackageTitle: CAPTAIN_60.title,
+      baseDurationMinutes: 60,
+      addonsDurationMinutes: 0,
+      totalDurationMinutes: 60,
+      startTime: '10:00',
+      effectiveEndTime: '11:00',
+      maxAvailableMinutes: 180,
+      basePriceIls: 690,
+      addonsPriceIls: 0,
+      subtotalIls: 690,
+      discountIls: 0,
+      totalIls: 690,
+      selectedAddonItems: [],
+    };
+    const renderStep = (scheduleOverrides: Partial<typeof baseSchedule>) =>
+      renderToStaticMarkup(
+        React.createElement(
+          LanguageProvider,
+          { initialLanguage: 'en', children: null },
+          React.createElement(DateSlotStep, {
+            schedule: { ...baseSchedule, ...scheduleOverrides },
+            selectedPackage: CAPTAIN_60,
+            packages: [CAPTAIN_60],
+            onSelectPackage: vi.fn(),
+            manifest,
+            isNoiseFreeBooking: false,
+            onContinue: vi.fn(),
+          })
+        )
+      );
+
+    // Stale date on selectedSlot disables Continue and hides sticky summary
+    const staleDateHtml = renderStep({ selectedDate: '2026-12-28', loadingSlots: false });
+    expect(staleDateHtml).toContain(translations.en.booking.errorSelectSlot);
+    expect(staleDateHtml).toMatch(/<button[^>]*disabled=""[^>]*><span>Continue to Add-ons/);
+
+    // Loading state disables Continue even when date matches
+    const loadingHtml = renderStep({ selectedDate: '2026-12-27', loadingSlots: true });
+    expect(loadingHtml).toContain(translations.en.booking.errorSelectSlot);
+    expect(loadingHtml).toMatch(/<button[^>]*disabled=""[^>]*><span>Continue to Add-ons/);
+
+    // Valid matching slot when loaded enables Continue and displays time window
+    const readyHtml = renderStep({ selectedDate: '2026-12-27', loadingSlots: false });
+    expect(readyHtml).toContain('10:00–11:00');
+    expect(readyHtml).not.toMatch(/<button[^>]*disabled=""[^>]*><span>Continue to Add-ons/);
+
+    // KantorovichCalendarScheduler hides non-zero open slot count while loading
+    const loadingSchedulerHtml = renderToStaticMarkup(
+      React.createElement(
+        LanguageProvider,
+        { initialLanguage: 'en', children: null },
+        React.createElement(KantorovichCalendarScheduler, {
+          selectedDate: '2026-12-28',
+          calendarTodayYmd: '2026-12-26',
+          onSelectDate: vi.fn(),
+          selectedPackage: CAPTAIN_60,
+          packages: [CAPTAIN_60],
+          onSelectPackage: vi.fn(),
+          slots: [SLOT_1000],
+          selectedSlot: SLOT_1000,
+          onSelectSlot: vi.fn(),
+          durationAvailability: { 60: { availableCount: 1, minPriceIls: 690 } },
+          loading: true,
+        })
+      )
+    );
+    expect(loadingSchedulerHtml).not.toContain('1 slot open');
   });
 });

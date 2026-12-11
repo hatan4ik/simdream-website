@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FlightSlot } from '@/types';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 import {
+  clearWixLoyaltyClaimCache,
   requestWixLoyaltyPricingClaim,
   type WixBirthdayClaimPilot,
   type WixLoyaltyPricingClaimResult,
@@ -46,13 +47,6 @@ interface MemberLoyaltySnapshot {
 }
 
 const DEFAULT_SNAPSHOT: MemberLoyaltySnapshot = { balanceIls: 0, rankId: 'cadet', withinCurrencyWindow: false };
-const LOYALTY_CLAIM_CACHE_TTL_MS = 9 * 60 * 1000;
-
-interface CachedLoyaltyClaim {
-  key: string;
-  claim: WixLoyaltyPricingClaimResult;
-  expiresAtMs: number;
-}
 
 function parseSnapshot(data: unknown): MemberLoyaltySnapshot {
   if (!data || typeof data !== 'object' || (data as { enabled?: unknown }).enabled !== true) return DEFAULT_SNAPSHOT;
@@ -94,10 +88,9 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
   const [snapshot, setSnapshot] = useState<MemberLoyaltySnapshot>(DEFAULT_SNAPSHOT);
   const [applied, setApplied] = useState(false);
   const [selectedUpgradeId, setSelectedUpgradeId] = useState<OffPeakUpgradeId | null>(null);
-  const claimCacheRef = useRef<CachedLoyaltyClaim | null>(null);
 
   useEffect(() => {
-    claimCacheRef.current = null;
+    clearWixLoyaltyClaimCache();
   }, [user?.id]);
 
   useEffect(() => {
@@ -168,12 +161,6 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
   }, [selectedUpgradeId, selectedUpgrade]);
 
   const effectiveApplied = loyaltyEnabled && applied && !selectedUpgrade && !blockedByOtherOffer && maxRedeemableIls > 0;
-
-  useEffect(() => {
-    if (!loyaltyEnabled || (!effectiveApplied && !selectedUpgrade)) {
-      claimCacheRef.current = null;
-    }
-  }, [loyaltyEnabled, effectiveApplied, selectedUpgrade]);
   const discountIls = selectedUpgrade ? selectedUpgrade.retailValueMinIls : effectiveApplied ? maxRedeemableIls : 0;
   const estimatedEarnIls = loyaltyEnabled
     ? calculateFlightCreditsEarn({
@@ -209,16 +196,10 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
     async (pilot: WixBirthdayClaimPilot): Promise<WixLoyaltyPricingClaimResult | null> => {
       if (!selectedSlot) return null;
       if (!selectedUpgrade && (!effectiveApplied || discountIls < REDEEM_MIN_ILS)) return null;
-      const addonKey = selectedAddonIds ? [...selectedAddonIds].sort().join(',') : '';
-      const cacheKey = `${packageId}|${flightDate}|${selectedSlot.startTime}|${selectedUpgrade?.id ?? ''}|${discountIls}|${pilot.email.trim().toLowerCase()}|${pilot.phone.trim()}|${addonKey}`;
-      const cached = claimCacheRef.current;
-      if (cached && cached.key === cacheKey && cached.expiresAtMs > Date.now()) {
-        return cached.claim;
-      }
       const claimError = (await loadCrewClubMemberCopy(language).catch(() => CREW_CLUB_MEMBER_COPY_EN)).booking.claimError;
       const accessToken = await getWixMemberBearerToken();
       if (!accessToken) throw new Error(claimError);
-      const claim = await requestWixLoyaltyPricingClaim(
+      return requestWixLoyaltyPricingClaim(
         selectedUpgrade
           ? {
               packageId,
@@ -233,10 +214,6 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
         accessToken,
         claimError
       );
-      if (claim) {
-        claimCacheRef.current = { key: cacheKey, claim, expiresAtMs: Date.now() + LOYALTY_CLAIM_CACHE_TTL_MS };
-      }
-      return claim;
     },
     [selectedSlot, selectedUpgrade, effectiveApplied, discountIls, packageId, flightDate, selectedAddonIds, language]
   );

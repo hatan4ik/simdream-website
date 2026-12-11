@@ -166,7 +166,7 @@ describe('LanguageProvider switch persistence and out-of-order fetch race', () =
       render();
       const mountEffect = effects[0]!;
       mountEffect();
-      expect(fetchMock).toHaveBeenCalledWith('/data/i18n/en.json', { cache: 'force-cache' });
+      expect(fetchMock).toHaveBeenCalledWith('/data/i18n/en.json');
       expect(store.get('simdream_lang')).toBe('en');
 
       latestContext!.setLanguage('he');

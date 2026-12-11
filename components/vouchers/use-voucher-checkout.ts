@@ -201,7 +201,7 @@ export function useVoucherCheckout() {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) {
-        setCheckoutError(data.error || 'Unable to start gift checkout. Please try again.');
+        setCheckoutError(data.error || t.vouchers.checkoutStartFailed);
         inFlightRef.current = false;
         setIsSubmitting(false);
         return;
@@ -215,7 +215,7 @@ export function useVoucherCheckout() {
       setCheckoutError(
         offline
           ? t.booking.offlineError
-          : 'Unable to start gift checkout. Please try again.'
+          : t.vouchers.checkoutStartFailed
       );
       inFlightRef.current = false;
       setIsSubmitting(false);

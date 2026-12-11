@@ -77,13 +77,15 @@ export function MemberVoucherConverter({
   const [createdGiftCard, setCreatedGiftCard] = useState<CreatedGiftCardResult | null>(null);
   const pendingCouponKeyRef = useRef<PendingIdempotencyState | null>(null);
   const pendingGiftCardKeyRef = useRef<PendingIdempotencyState | null>(null);
+  const convertInFlightRef = useRef(false);
+  const giftCardInFlightRef = useRef(false);
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => {
     if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
   }, []);
 
-  const canStartGiftCard = balanceIls >= FRIEND_GIFTCARD_CONVERSION_POINTS && !issuingGiftCard;
+  const hasEnoughPointsForGiftCard = balanceIls >= FRIEND_GIFTCARD_CONVERSION_POINTS;
   const giftCardMissingPts = Math.max(0, FRIEND_GIFTCARD_CONVERSION_POINTS - balanceIls);
   const showRankMismatchNote = Boolean(memberRankId && memberRankId !== rankId);
   const formatPts = (pts: number) => formatPointsLabel(pts, shortLabels.ptsUnit);
@@ -107,7 +109,8 @@ export function MemberVoucherConverter({
 
   const handleConvert = async (spec: TierVoucherSpec, scope: VoucherScope) => {
     const optionKey = `${scope}:${spec.amountIls}`;
-    if (balanceIls < spec.pointsCost || convertingKey !== null) return;
+    if (balanceIls < spec.pointsCost || convertingKey !== null || convertInFlightRef.current) return;
+    convertInFlightRef.current = true;
     setConvertingKey(optionKey);
     setConvertError(null);
     setCopiedCode(null);
@@ -136,13 +139,14 @@ export function MemberVoucherConverter({
     } catch {
       setConvertError(copy.convertError);
     } finally {
+      convertInFlightRef.current = false;
       setConvertingKey(null);
     }
   };
 
   const handleIssueGiftCard = async (event: FormEvent) => {
     event.preventDefault();
-    if (!canStartGiftCard) return;
+    if (!hasEnoughPointsForGiftCard || issuingGiftCard || giftCardInFlightRef.current) return;
     const trimmedName = friendName.trim();
     const trimmedEmail = friendEmail.trim();
     if (trimmedEmail && !isValidEmail(trimmedEmail)) {
@@ -150,6 +154,7 @@ export function MemberVoucherConverter({
       setGiftCardError(vCopy.invalidEmailError);
       return;
     }
+    giftCardInFlightRef.current = true;
     setGiftCardEmailInvalid(false);
     setIssuingGiftCard(true);
     setGiftCardError(null);
@@ -187,6 +192,7 @@ export function MemberVoucherConverter({
     } catch {
       setGiftCardError(vCopy.giftCardError);
     } finally {
+      giftCardInFlightRef.current = false;
       setIssuingGiftCard(false);
     }
   };
@@ -287,7 +293,7 @@ export function MemberVoucherConverter({
             variant="outline"
             size="sm"
             aria-expanded={giftCardOpen}
-            disabled={!canStartGiftCard}
+            disabled={!hasEnoughPointsForGiftCard || issuingGiftCard}
             onClick={() => { setGiftCardError(null); setGiftCardEmailInvalid(false); setGiftCardOpen((prev) => !prev); }}
           >
             <span><BidiText text={friendGiftCardButtonLabel} /></span>
@@ -306,7 +312,7 @@ export function MemberVoucherConverter({
           )}
         </div>
 
-        {giftCardOpen && canStartGiftCard && (
+        {giftCardOpen && hasEnoughPointsForGiftCard && (
           <form onSubmit={(event) => void handleIssueGiftCard(event)} className="pt-3 border-t border-slate-800 space-y-3" data-gift-card-form noValidate>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">

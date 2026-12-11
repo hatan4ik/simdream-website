@@ -90,7 +90,13 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
     requestedRouteId: activeRequestedRoute?.id,
     selectedAdventureId: activeAdventure?.id,
     createBirthdayPricingClaim: createPricingClaim,
-    messages: { errorSelectSlot: copy.errorSelectSlot, paymentStartFailed: copy.paymentStartFailed },
+    messages: {
+      errorSelectSlot: copy.errorSelectSlot,
+      paymentStartFailed: copy.paymentStartFailed,
+      errorFullNameRequired: copy.errorFullNameRequired,
+      errorValidEmailRequired: copy.errorValidEmailRequired,
+      errorValidPhoneRequired: copy.errorValidPhoneRequired,
+    },
   });
   const voucher = useBookingVoucher({
     initialVoucherCode: args.initialVoucherCode,

@@ -16,20 +16,18 @@
  * LOAD_BUDGET_SCALE (for example 0.5) to tighten them; never raise it to hide a regression.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 
-interface AutocannonOptions {
+interface LoadTargetOptions {
   url: string;
   title: string;
   connections: number;
   duration: number;
   /** Seconds before a request counts as a timeout. */
   timeout: number;
-  pipelining: number;
 }
 
-interface AutocannonResult {
+interface LoadTargetResult {
   title: string;
   url: string;
   requests: { average: number; total: number; sent: number };
@@ -38,22 +36,6 @@ interface AutocannonResult {
   timeouts: number;
   non2xx: number;
   duration: number;
-}
-
-type Autocannon = (options: AutocannonOptions, done: (error: Error | null, result: AutocannonResult) => void) => unknown;
-
-/**
- * autocannon ships CommonJS without type definitions; the interfaces above cover
- * what this script reads. If the installed copy cannot load (a broken dependency
- * tree), the smoke falls back to a built-in closed-loop driver with the same
- * metrics and the same pass/fail rules, and says so in the report.
- */
-function loadAutocannon(): { engine: Autocannon | null; reason?: string } {
-  try {
-    return { engine: createRequire(import.meta.url)('autocannon') as Autocannon };
-  } catch (error) {
-    return { engine: null, reason: error instanceof Error ? error.message.split('\n')[0] : String(error) };
-  }
 }
 
 const BASE_URL = (process.env.BASE_URL ?? `http://127.0.0.1:${process.env.PW_PORT ?? 3304}`).replace(/\/$/, '');
@@ -89,19 +71,13 @@ const ENDPOINTS: Endpoint[] = [
   { name: 'slots API', path: `/api/slots?date=${nextIsraelSunday()}&duration=60`, p99BudgetMs: 1_100 },
 ].map((endpoint) => ({ ...endpoint, p99BudgetMs: Math.round(endpoint.p99BudgetMs * BUDGET_SCALE) }));
 
-function runWithAutocannon(autocannon: Autocannon, options: AutocannonOptions): Promise<AutocannonResult> {
-  return new Promise((resolve, reject) => {
-    autocannon(options, (error, result) => (error ? reject(error) : resolve(result)));
-  });
-}
-
 function percentile(sorted: number[], p: number): number {
   if (sorted.length === 0) return 0;
   return Math.round(sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)]);
 }
 
-/** Fallback driver: `connections` workers issue back-to-back requests for `duration` seconds. */
-async function runBuiltIn(options: AutocannonOptions): Promise<AutocannonResult> {
+/** Closed-loop driver: `connections` workers issue back-to-back requests for `duration` seconds. */
+async function runBuiltIn(options: LoadTargetOptions): Promise<LoadTargetResult> {
   const latencies: number[] = [];
   let sent = 0;
   let completed = 0;
@@ -119,7 +95,7 @@ async function runBuiltIn(options: AutocannonOptions): Promise<AutocannonResult>
         const response = await fetch(options.url, { signal: AbortSignal.timeout(options.timeout * 1_000) });
         await response.arrayBuffer();
         completed += 1;
-        // Like autocannon, only 2xx responses contribute to the latency histogram.
+        // Only 2xx responses contribute to the latency histogram.
         if (response.status >= 200 && response.status < 300) latencies.push(performance.now() - requestStartedAt);
         else non2xx += 1;
       } catch (error) {
@@ -162,7 +138,7 @@ async function assertServerReachable(): Promise<void> {
   }
 }
 
-function evaluate(endpoint: Endpoint, result: AutocannonResult) {
+function evaluate(endpoint: Endpoint, result: LoadTargetResult) {
   const failures: string[] = [];
   if (result.requests.total === 0) failures.push('no request completed');
   if (result.errors > 0) failures.push(`${result.errors} connection errors`);
@@ -198,9 +174,7 @@ async function main(): Promise<void> {
     process.exit(2);
   }
   await assertServerReachable();
-  const { engine: autocannon, reason } = loadAutocannon();
-  const engine = autocannon ? 'autocannon' : `built-in (autocannon unavailable: ${reason})`;
-  if (!autocannon) console.warn(`autocannon could not be loaded (${reason}); using the built-in driver.`);
+  const engine = 'built-in';
   const startedAt = new Date().toISOString();
   console.log(
     `Load smoke: ${ENDPOINTS.length} endpoints x ${CONNECTIONS_PER_ENDPOINT} connections for ${DURATION_SECONDS}s against ${BASE_URL}`
@@ -209,15 +183,14 @@ async function main(): Promise<void> {
   // All endpoints run in parallel, so each budget holds under the combined load.
   const results = await Promise.all(
     ENDPOINTS.map((endpoint) => {
-      const options: AutocannonOptions = {
+      const options: LoadTargetOptions = {
         url: `${BASE_URL}${endpoint.path}`,
         title: endpoint.name,
         connections: CONNECTIONS_PER_ENDPOINT,
         duration: DURATION_SECONDS,
         timeout: REQUEST_TIMEOUT_SECONDS,
-        pipelining: 1,
       };
-      return autocannon ? runWithAutocannon(autocannon, options) : runBuiltIn(options);
+      return runBuiltIn(options);
     })
   );
   const endpoints = ENDPOINTS.map((endpoint, index) => evaluate(endpoint, results[index]));
