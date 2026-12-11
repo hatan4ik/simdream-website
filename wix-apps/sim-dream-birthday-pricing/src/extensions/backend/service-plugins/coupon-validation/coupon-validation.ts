@@ -1,10 +1,10 @@
 import { extendedBookings } from '@wix/bookings';
 import { validations } from '@wix/ecom/service-plugins';
 import { auth } from '@wix/essentials';
-import { WIX_BOOKINGS_APP_ID, verifyClaimToken } from '../../shared/birthday-claim.ts';
+import { WIX_BOOKINGS_APP_ID, servicePricingFor, verifyClaimToken } from '../../shared/birthday-claim.ts';
 
 const STACKING_VIOLATION_DESCRIPTION =
-  'Birthday and Crew Club discounts cannot be combined with promo coupons. Remove the coupon code to keep your discount, or pay with a Gift Card instead.';
+  'לא ניתן לשלב הטבת מועדון, מבצע יום או יום הולדת עם קוד קופון. יש להסיר את הקופון כדי להמשיך (ניתן לשלם בגיפט קארד). / Crew Club, Daytime Promo, and Birthday discounts cannot be combined with promo coupons. Remove the coupon code to continue (Gift Cards remain accepted).';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -25,20 +25,30 @@ function hasCouponObject(value: unknown): boolean {
   );
 }
 
+function discountArrayHasPromoCoupon(appliedDiscounts: unknown): boolean {
+  if (!Array.isArray(appliedDiscounts)) return false;
+  for (const discount of appliedDiscounts) {
+    if (!isRecord(discount)) continue;
+    const dtype = typeof discount.discountType === 'string' ? discount.discountType.toUpperCase() : '';
+    if (dtype === 'COUPON' || dtype === 'LOYALTY') return true;
+    if (hasCouponObject(discount.coupon)) return true;
+    if (isRecord(discount.loyalty)) return true;
+  }
+  return false;
+}
+
 /**
- * Only flags Wix promo COUPONS — never flags Pricing Plan / Subscription benefits,
- * automatic discounts, or Gift Card tender.
+ * Only flags Wix promo/loyalty COUPONS — never flags Pricing Plan / Subscription benefits,
+ * automatic discounts, or Gift Card tender (`validationInfo.giftCard`).
  */
 function hasAppliedPromoCoupon(validationInfo: unknown): boolean {
   if (!isRecord(validationInfo)) return false;
-  const appliedDiscounts = validationInfo.appliedDiscounts;
-  if (Array.isArray(appliedDiscounts)) {
-    for (const discount of appliedDiscounts) {
-      if (!isRecord(discount)) continue;
-      if (typeof discount.discountType === 'string' && discount.discountType.toUpperCase() === 'COUPON') {
-        return true;
-      }
-      if (hasCouponObject(discount.coupon)) return true;
+  if (discountArrayHasPromoCoupon(validationInfo.appliedDiscounts)) return true;
+  if (hasCouponObject(validationInfo.coupon)) return true;
+  if (Array.isArray(validationInfo.coupons) && validationInfo.coupons.some(hasCouponObject)) return true;
+  if (Array.isArray(validationInfo.lineItems)) {
+    for (const item of validationInfo.lineItems) {
+      if (isRecord(item) && discountArrayHasPromoCoupon(item.appliedDiscounts)) return true;
     }
   }
   return false;
@@ -79,16 +89,28 @@ function extractInlineClaimToken(item: unknown, claimFieldId: string): string | 
   );
 }
 
-function blockingViolation() {
-  return {
-    violations: [
-      {
-        severity: validations.Severity.ERROR,
-        target: { other: { name: validations.NameInOther.OTHER_DEFAULT } },
-        description: STACKING_VIOLATION_DESCRIPTION,
-      },
-    ],
-  };
+function blockingViolation(lineItemId?: string) {
+  const list: Array<{
+    severity: validations.Severity;
+    target:
+      | { other: { name: validations.NameInOther } }
+      | { lineItem: { name: validations.NameInLineItem; _id: string } };
+    description: string;
+  }> = [
+    {
+      severity: validations.Severity.ERROR,
+      target: { other: { name: validations.NameInOther.OTHER_DEFAULT } },
+      description: STACKING_VIOLATION_DESCRIPTION,
+    },
+  ];
+  if (lineItemId) {
+    list.push({
+      severity: validations.Severity.ERROR,
+      target: { lineItem: { name: validations.NameInLineItem.LINE_ITEM_DEFAULT, _id: lineItemId } },
+      description: STACKING_VIOLATION_DESCRIPTION,
+    });
+  }
+  return { violations: list };
 }
 
 validations.provideHandlers({
@@ -101,25 +123,29 @@ validations.provideHandlers({
 
     const claimFieldId = process.env.WIX_BIRTHDAY_CLAIM_FIELD_ID?.trim();
     const claimSecret = process.env.WIX_BIRTHDAY_CLAIM_SECRET?.trim();
-    if (!claimFieldId || !claimSecret) {
-      return { violations: [] };
-    }
 
     const lineItems = Array.isArray(validationInfo?.lineItems) ? validationInfo.lineItems : [];
     const bookingIds: string[] = [];
+    const lineItemIdByBookingId = new Map<string, string>();
 
     for (const item of lineItems) {
-      const inlineToken = extractInlineClaimToken(item, claimFieldId);
-      if (inlineToken) {
-        const verified = await verifyClaimToken(inlineToken, claimSecret, { allowExpired: true });
-        if (verified && (verified.promoKind === 'birthday' || verified.promoKind === 'loyalty')) {
-          return blockingViolation();
+      const lineItemId = isRecord(item) ? nonEmptyString(item._id) ?? nonEmptyString(item.id) : undefined;
+      if (claimFieldId && claimSecret) {
+        const inlineToken = extractInlineClaimToken(item, claimFieldId);
+        if (inlineToken) {
+          const verified = await verifyClaimToken(inlineToken, claimSecret, { allowExpired: true });
+          if (verified && (verified.promoKind === 'birthday' || verified.promoKind === 'loyalty')) {
+            return blockingViolation(lineItemId);
+          }
         }
       }
 
       if (item.catalogReference?.appId === WIX_BOOKINGS_APP_ID) {
         const bookingId = nonEmptyString(item.catalogReference.catalogItemId);
-        if (bookingId) bookingIds.push(bookingId);
+        if (bookingId) {
+          bookingIds.push(bookingId);
+          if (lineItemId) lineItemIdByBookingId.set(bookingId, lineItemId);
+        }
       }
     }
 
@@ -136,11 +162,24 @@ validations.provideHandlers({
       });
 
       for (const entry of result.extendedBookings ?? []) {
-        const token = findFieldValue(entry.booking?.additionalFields, claimFieldId);
+        const booking = entry.booking;
+        const bookingId = nonEmptyString((booking as { _id?: unknown; id?: unknown } | undefined)?._id) ??
+          nonEmptyString((booking as { _id?: unknown; id?: unknown } | undefined)?.id);
+        const lineItemId = bookingId ? lineItemIdByBookingId.get(bookingId) : undefined;
+
+        // Daytime Promo 45m (pkg-promo-45) is already discounted — never combinable with promo coupons.
+        const serviceId = nonEmptyString(booking?.bookedEntity?.slot?.serviceId);
+        const spec = serviceId ? servicePricingFor(serviceId) : undefined;
+        if (spec?.packageId === 'pkg-promo-45') {
+          return blockingViolation(lineItemId);
+        }
+
+        if (!claimFieldId || !claimSecret) continue;
+        const token = findFieldValue(booking?.additionalFields, claimFieldId);
         if (!token) continue;
         const verified = await verifyClaimToken(token, claimSecret, { allowExpired: true });
         if (verified && (verified.promoKind === 'birthday' || verified.promoKind === 'loyalty')) {
-          return blockingViolation();
+          return blockingViolation(lineItemId);
         }
       }
     } catch (err) {

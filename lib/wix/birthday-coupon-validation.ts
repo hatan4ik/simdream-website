@@ -2,6 +2,7 @@ import type { WixBirthdayPricingProviderConfig } from './birthday-pricing-config
 import { verifyPromotionClaimForSettlement } from './birthday-pricing-claim';
 import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
 import { WIX_BOOKINGS_APP_ID } from './cart-v2-shared';
+import { wixServiceIdFor } from './catalog';
 
 /**
  * Server-side Wix eCommerce Validations Service Plugin (`getValidationViolations`)
@@ -46,18 +47,27 @@ function hasCouponObject(value: unknown): boolean {
   );
 }
 
-function containerHasCoupon(container: Record<string, unknown>): boolean {
-  if (Array.isArray(container.appliedDiscounts)) {
-    for (const discount of container.appliedDiscounts) {
-      if (!isRecord(discount)) continue;
-      if (typeof discount.discountType === 'string' && discount.discountType.toUpperCase() === 'COUPON') {
-        return true;
-      }
-      if (hasCouponObject(discount.coupon)) return true;
-    }
+function appliedDiscountsHasCoupon(appliedDiscounts: unknown): boolean {
+  if (!Array.isArray(appliedDiscounts)) return false;
+  for (const discount of appliedDiscounts) {
+    if (!isRecord(discount)) continue;
+    const dtype = typeof discount.discountType === 'string' ? discount.discountType.toUpperCase() : '';
+    if (dtype === 'COUPON' || dtype === 'LOYALTY') return true;
+    if (hasCouponObject(discount.coupon)) return true;
+    if (isRecord(discount.loyalty)) return true;
   }
+  return false;
+}
+
+function containerHasCoupon(container: Record<string, unknown>): boolean {
+  if (appliedDiscountsHasCoupon(container.appliedDiscounts)) return true;
   if (hasCouponObject(container.coupon)) return true;
   if (Array.isArray(container.coupons) && container.coupons.some(hasCouponObject)) return true;
+  if (Array.isArray(container.lineItems)) {
+    for (const item of container.lineItems) {
+      if (isRecord(item) && appliedDiscountsHasCoupon(item.appliedDiscounts)) return true;
+    }
+  }
   return false;
 }
 
@@ -185,8 +195,16 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
         100,
         1
       );
+      const promo45ServiceId = wixServiceIdFor('pkg-promo-45');
       for (const raw of extendedBookings) {
         if (!isRecord(raw) || !isRecord(raw.booking)) continue;
+        const slotServiceId =
+          isRecord(raw.booking.bookedEntity) && isRecord(raw.booking.bookedEntity.slot)
+            ? nonEmptyString(raw.booking.bookedEntity.slot.serviceId)
+            : undefined;
+        if (promo45ServiceId && slotServiceId === promo45ServiceId) {
+          return blockingViolationResponse();
+        }
         const token = findClaimFieldValue(raw.booking.additionalFields, config.claimFieldId);
         if (!token) continue;
         if (config.claimSecret) {
