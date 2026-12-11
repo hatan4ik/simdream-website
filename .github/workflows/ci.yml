@@ -329,7 +329,7 @@ jobs:
           retention-days: 1
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name != 'push' && needs.release-integrity.outputs.fast_path != 'true'
+        if: github.event_name != 'push' && needs.release-integrity.outputs.fast_path != 'true' && needs.release-integrity.outputs.docs_only != 'true'
         with:
           name: next-build
           path: |

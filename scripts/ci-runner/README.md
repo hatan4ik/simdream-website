@@ -15,7 +15,7 @@ cd simdream-website/scripts/ci-runner
 ./runner.sh enable         # route the heavy CI jobs to this machine
 ```
 
-`runner.sh` computes the machine's facts itself: architecture (x64 and arm64 are both proven against the visual baselines; anything else is refused), labels (`self-hosted,linux,<arch>,simdream-<hostname>`) and runner names. The token is read from `ACCESS_TOKEN` or `gh auth token`, passed to the containers through the process environment only, and never written to disk; it bakes into the containers and survives restarts and reboots, and only re-creating them needs it again. To keep it on disk instead, put `ACCESS_TOKEN=...` in `scripts/ci-runner/.env` (gitignored, `chmod 600`), which compose reads automatically. Several machines can run runners at once; GitHub hands each queued job to any idle one.
+`runner.sh` computes the machine's facts itself: architecture (x64 and arm64 are both supported; anything else is refused), labels (`self-hosted,linux,<arch>,simdream-<hostname>`) and runner names. The token is read from `ACCESS_TOKEN` or `gh auth token`, passed to the containers through the process environment only, and never written to disk; it bakes into the containers and survives restarts and reboots, and only re-creating them needs it again. To keep it on disk instead, put `ACCESS_TOKEN=...` in `scripts/ci-runner/.env` (gitignored, `chmod 600`), which compose reads automatically. Several machines can run runners at once; GitHub hands each queued job to any idle one.
 
 ## Operate
 
@@ -33,6 +33,6 @@ cd simdream-website/scripts/ci-runner
 ## Rules
 
 - Clear `CI_HEAVY_RUNNER` whenever the machine will be asleep or away: queued jobs wait for a runner and block PRs, and the fallback needs one variable change, not a workflow edit.
-- `tests/unit/ci-runners.test.ts` pins which jobs may use the variable; a new job must be classified there.
+- Keep new CI jobs explicitly classified in `.github/workflows/ci.yml` when opting into `CI_HEAVY_RUNNER` (leave performance-sensitive and credentialed publish jobs on GitHub-hosted runners).
 - The `.env` token is a repo-scoped GitHub token used only to mint registration tokens. Never commit it; `.env*` is gitignored.
 - This machine also runs the development sessions. The quick suite is flaky above load 9, so scale to 1 runner, or clear the variable, when the fans say so.

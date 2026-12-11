@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { decodeBase64Url, encodeBase64Url } from './birthday-pricing-claim';
+import { copyToArrayBuffer, decodeBase64Url, encodeBase64Url } from './birthday-pricing-claim';
 
 export const WINGMAN_REFERRAL_CODE_PREFIX = 'CREW-REF-';
 const MINIMUM_SECRET_BYTES = 32;
@@ -23,12 +23,6 @@ interface IssueWingmanReferralCodeInput {
 interface VerifiedWingmanReferralCode {
   contactId: string;
   memberId: string;
-}
-
-function copyToArrayBuffer(bytes: Uint8Array): ArrayBuffer {
-  const result = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(result).set(bytes);
-  return result;
 }
 
 async function importHmacKey(secret: string): Promise<CryptoKey | null> {
