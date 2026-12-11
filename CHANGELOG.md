@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.65.3](https://github.com/hatan4ik/simdream-website/compare/v1.65.2...v1.65.3) (2026-12-11)
+
+
+### Bug Fixes
+
+* **booking,i18n,ci:** fix slot races, i18n cache/copy, auth teardown, and secret-scan dispatch ([#578](https://github.com/hatan4ik/simdream-website/issues/578)) ([e625680](https://github.com/hatan4ik/simdream-website/commit/e625680e3c3146acf2a105b33cd12779ff1158cd))
+
 ## [1.65.2](https://github.com/hatan4ik/simdream-website/compare/v1.65.1...v1.65.2) (2026-12-11)
 
 
