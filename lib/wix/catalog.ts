@@ -130,6 +130,7 @@ export const WIX_GIFT_CARD_VARIANT_IDS: Readonly<Record<number, string>> = {
   700: 'f92531a5-dda1-46c6-82b6-8dcd739af8ff',
   750: '74d47287-0c5c-4ae8-ac12-405d74280c2f',
   800: 'bc36ccf2-c2c7-4a54-a507-7a769d5b5c9c',
+  850: 'd2aff366-2134-465b-8eab-a3f9e509cc97',
   900: 'd3f4f8b2-1592-4bc3-b051-29108ccd1194',
   950: '25252775-7774-4ee3-9d6b-2f0ea0e0d2c1',
   1000: 'ee1dc594-f0a8-48bf-bb0b-80afef7f4736',

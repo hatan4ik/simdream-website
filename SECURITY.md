@@ -99,7 +99,7 @@ Because rate limiting runs in bounded per-isolate memory on Cloudflare/Wix Worke
 
 **Owner checklist. None of this is verified from this repository;** confirm each item in the Wix hosting settings or with Wix support:
 
-- [ ] Which header carries the visitor's address to the worker, and whether Wix overwrites (rather than appends to or passes on) a copy the visitor sent. Then set `RATE_LIMIT_CLIENT_IP_HEADER`, and for `x-forwarded-for` also `RATE_LIMIT_TRUSTED_PROXY_HOPS`.
+- [x] Which header carries the visitor's address to the worker, and whether Wix overwrites (rather than appends to or passes on) a copy the visitor sent. Empirically verified on `*.wix-site-host.com` via `/api/diagnostics/client-address` (2026-12-11): `cf-connecting-ip` is single-entry (`entries: 1`, `matchesExpected: true`, `spoofEntryFromRight: null`; forged `cf-connecting-ip` blocked with HTTP 403 at Cloudflare's edge, while `x-forwarded-for` carries 3 hops and `x-vercel-forwarded-for` is spoofable). Set `RATE_LIMIT_CLIENT_IP_HEADER=cf-connecting-ip` via `wix env set` and closed `CLIENT_ADDRESS_DIAGNOSTIC_UNTIL`; re-verify on `simdream.co.il` at custom-domain cutover.
 - [ ] That the worker is reachable only through Wix's edge, on the custom domain and on the `*.wix-site-host.com` hosts alike.
 - [ ] Which WAF, bot, DDoS and edge rate-limit protections apply to the site and to `/api/*`, and whether they can be configured.
 - [ ] The request body size and duration limits at the edge.

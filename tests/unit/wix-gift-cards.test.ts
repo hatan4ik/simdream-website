@@ -532,7 +532,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     resetWixGiftCardProductsCacheForTests();
     expect(await resolveWixGiftCardVariant({ amountIls: 850 })).toEqual({
       productId: WIX_GIFT_CARD_PRODUCT_ID,
-      variantId: null,
+      variantId: WIX_GIFT_CARD_VARIANT_IDS[850],
     });
 
     resetWixGiftCardProductsCacheForTests();
@@ -562,7 +562,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
         designId: 'pkg-ultimate-90',
         amountIls: 850,
         field: 'variant_missing',
-        expected: 'preset:850',
+        expected: WIX_GIFT_CARD_VARIANT_IDS[850],
         actual: 'missing',
       },
     ]);
@@ -571,7 +571,10 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       {
         id: WIX_GIFT_CARD_PRODUCT_ID,
         name: 'SimDream Gift Card',
-        presetVariants: [...baseVariants, { id: 'live-850-uuid', price: { amount: '850' } }],
+        presetVariants: [
+          ...baseVariants,
+          { id: WIX_GIFT_CARD_VARIANT_IDS[850]!, price: { amount: '850' } },
+        ],
       },
     ]);
     expect(with850).toEqual([]);
