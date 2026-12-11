@@ -53,7 +53,7 @@ The Wix reference lists `$hasSome` for `slug`, but the live API rejects it. Neve
 To avoid redundant upstream Wix Blog v3 calls and protect the Worker against 404 scanner traffic, `resolveBlogPost()` applies two lightweight guards before hitting Wix:
 
 - **Scanner-probe short-circuit:** Unknown slugs (not present in `blog-slug-map.json` or short/legacy slug maps) that are empty, exceed 180 characters, or end with a file-extension pattern (`/\.[a-z0-9]{1,8}$/i`, e.g. `.php`, `.env`, `.xml`) return `undefined` (404) immediately without calling Wix Blog v3.
-- **Bounded `wixBlogPostCache`:** Per-isolate map capped at **200 entries** (`WIX_BLOG_POST_CACHE_MAX = 200`; expired entries are purged first, then the oldest entry on overflow). Successful Wix post lookups are cached for **5 minutes** (`WIX_BLOG_LIST_CACHE_TTL_MS = 300_000` ms) and confirmed `NO_SLUG` 404 misses are negative-cached for **2 minutes** (`WIX_BLOG_POST_MISS_TTL_MS = 120_000` ms). `resetWixBlogListCacheForTests()` clears both `wixBlogListCache` and `wixBlogPostCache`.
+- **Bounded `wixBlogPostCache` & 60s outage backoff:** Per-isolate map capped at **200 entries** (`WIX_BLOG_POST_CACHE_MAX = 200`; expired entries are purged first, then the oldest entry on overflow). Successful Wix post lookups are cached for **5 minutes** (`WIX_BLOG_LIST_CACHE_TTL_MS = 300_000` ms), confirmed `NO_SLUG` 404 misses are negative-cached for **2 minutes** (`WIX_BLOG_POST_MISS_TTL_MS = 120_000` ms), and upstream list failures activate a **60-second** per-isolate `wixBlogRetryAfterMs` backoff so non-Hebrew requests serve the local fallback immediately instead of stalling 8s. `resetWixBlogListCacheForTests()` clears caches and backoff.
 
 ## Fallbacks, and why they must be loud
 
