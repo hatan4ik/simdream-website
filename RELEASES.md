@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.65.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.65.5) — 2026-12-11
+
+#### Bug Fixes
+
+- **loyalty:** harden hold replay, webhook status, gift-card rollback, referrals, and blog backoff (#581) (ce08fb1)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.65.5).
+
 ### [v1.65.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.65.4) — 2026-12-11
 
 #### Bug Fixes

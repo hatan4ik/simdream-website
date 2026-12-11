@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.65.5](https://github.com/hatan4ik/simdream-website/compare/v1.65.4...v1.65.5) (2026-12-11)
+
+
+### Bug Fixes
+
+* **loyalty:** harden hold replay, webhook status, gift-card rollback, referrals, and blog backoff ([#581](https://github.com/hatan4ik/simdream-website/issues/581)) ([ce08fb1](https://github.com/hatan4ik/simdream-website/commit/ce08fb1aced7f1100a9a85a29e594b8adebdc0f7))
+
 ## [1.65.4](https://github.com/hatan4ik/simdream-website/compare/v1.65.3...v1.65.4) (2026-12-11)
 
 
