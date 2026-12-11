@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.63.1](https://github.com/hatan4ik/simdream-website/compare/v1.63.0...v1.63.1) (2026-12-11)
+
+
+### Performance Improvements
+
+* **release:** ship 5-phase slimming architecture, semantic CSS & per-locale i18n bundles ([#561](https://github.com/hatan4ik/simdream-website/issues/561)) ([d00804f](https://github.com/hatan4ik/simdream-website/commit/d00804f2f114a3a446702ce9b84e98c5b33fdfb9))
+
 ## [1.63.0](https://github.com/hatan4ik/simdream-website/compare/v1.62.1...v1.63.0) (2026-12-11)
 
 
