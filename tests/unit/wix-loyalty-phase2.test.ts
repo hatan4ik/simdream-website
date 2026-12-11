@@ -63,7 +63,9 @@ import {
   extractReferrerContactId,
   fetchWixReferralContact,
   phoneDigitVariants,
+  queryUsedWingmanCouponIds,
   searchPaidWixOrders,
+  searchUsedWingmanPaidOrders,
 } from '@/lib/wix/loyalty-referral-wix';
 import { reverseOrderLoyalty } from '@/lib/wix/loyalty-settlement';
 import type { WixOrderWebhookEvent } from '@/lib/wix/loyalty-webhooks';
@@ -740,6 +742,9 @@ describe('lib/wix/loyalty-referral (getMemberWingmanReferralStatus)', () => {
             ],
             pagingMetadata: { hasNext: false },
           });
+        }
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [{ id: 'cpn-vet-used', numberOfUsages: 1 }], totalResults: 1 });
         }
         if (url.endsWith('/ecom/v1/orders/search')) {
           return jsonResponse({
@@ -1573,6 +1578,9 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
           capturedGiftCardSince.push(body.query.filter.createdDate.$gte);
           return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
         }
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [{ id: 'cpn-cache-used', numberOfUsages: 1 }], totalResults: 1 });
+        }
         if (url.endsWith('/ecom/v1/orders/search')) {
           orderSearches += 1;
           const body = JSON.parse(String(init?.body)) as { search: { filter?: { createdDate?: { $gte?: string } } } };
@@ -1774,6 +1782,9 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
           return jsonResponse({ giftCards: existingGiftCards, pagingMetadata: { hasNext: false } });
         }
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [{ id: 'cpn-settle-1', numberOfUsages: 1 }], totalResults: 1 });
+        }
         if (url.endsWith('/ecom/v1/orders/search')) {
           return jsonResponse({ orders: paidOrders, metadata: { hasNext: false } });
         }
@@ -1887,6 +1898,9 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
             pagingMetadata: { hasNext: false },
           });
         }
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [{ id: 'cpn-iso-used', numberOfUsages: 1 }], totalResults: 1 });
+        }
         if (url.endsWith('/ecom/v1/orders/search')) {
           return jsonResponse({
             orders: [
@@ -1969,6 +1983,9 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
             pagingMetadata: { hasNext: false },
           });
         }
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [{ id: 'cpn-nc-used', numberOfUsages: 1 }], totalResults: 1 });
+        }
         if (url.endsWith('/ecom/v1/orders/search')) {
           return jsonResponse({
             orders: ['p1', 'p2', 'p3'].map((id) => ({
@@ -2023,6 +2040,9 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
         }
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-sg', expires_in: 3600 });
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [{ id: 'cpn-sg-used', numberOfUsages: 1 }], totalResults: 1 });
+        }
         if (url.endsWith('/ecom/v1/orders/search')) {
           return jsonResponse({
             orders: [
@@ -2098,6 +2118,9 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-bk', expires_in: 3600 });
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [{ id: 'cpn-bk-used', numberOfUsages: 1 }], totalResults: 1 });
+        }
         if (url.endsWith('/ecom/v1/orders/search')) {
           return jsonResponse({
             orders: [
@@ -2204,6 +2227,9 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
       vi.fn(async (url: string) => {
         if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-r15-5', expires_in: 3600 });
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [{ id: 'cpn-r15-used', numberOfUsages: 1 }], totalResults: 1 });
+        }
         if (url.endsWith('/ecom/v1/orders/search')) {
           return jsonResponse({
             orders: [
@@ -2333,6 +2359,9 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
             pagingMetadata: { hasNext: false },
           });
         }
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [{ id: 'cpn-jan1-used', numberOfUsages: 1 }], totalResults: 1 });
+        }
         if (url.endsWith('/ecom/v1/orders/search')) {
           capturedOrdersFilter = (JSON.parse(String(init?.body)) as { search: { filter: Record<string, unknown> } }).search.filter;
           return jsonResponse({
@@ -2378,7 +2407,11 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
     expect(mintedIds).toEqual(['referral-gc:ord-dec-new']);
     const expectedLookbackIso = `${new Date(jan1Now.getTime() - 180 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}T00:00:00.000Z`;
     expect(capturedGcFilter).toEqual({ createdDate: { $gte: expectedLookbackIso } });
-    expect(capturedOrdersFilter).toEqual({ paymentStatus: { $eq: 'PAID' }, createdDate: { $gte: expectedLookbackIso } });
+    expect(capturedOrdersFilter).toEqual({
+      paymentStatus: { $eq: 'PAID' },
+      'appliedDiscounts.coupon.id': { $hasSome: ['cpn-jan1-used'] },
+      createdDate: { $gte: expectedLookbackIso },
+    });
 
     // 3. Audit #6: getMemberWingmanReferralStatus caches orders/gift-cards reads for 60s across repeat dashboard loads
     resetManagedWixAppAuthForTests();
@@ -2392,6 +2425,9 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
           gcQueries += 1;
           return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
+        }
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({ coupons: [{ id: 'cpn-cache-used', numberOfUsages: 1 }], totalResults: 1 });
         }
         if (url.endsWith('/ecom/v1/orders/search')) {
           orderSearches += 1;
@@ -2420,6 +2456,78 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
     await getMemberWingmanReferralStatus({ memberId: 'm-c1', contactId: 'c-cache', snapshot: unlockedSnapshot, now: NOW });
     expect(gcQueries).toBe(1);
     expect(orderSearches).toBe(1);
+  });
+
+  it('short-circuits settleEligibleWingmanReferrals without scanning eCom orders when no Wingman coupons are redeemed, and batches >50 used coupons via appliedDiscounts.coupon.id', async () => {
+    stubManagedAppEnv();
+    resetWingmanReferralReadCacheForTests();
+    let orderSearchCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-zero', expires_in: 3600 });
+        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({
+            coupons: [{ id: 'cpn-unused-1', numberOfUsages: 0 }, { id: 'cpn-unused-2', numberOfUsages: 0 }],
+            totalResults: 2,
+          });
+        }
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          orderSearchCalls += 1;
+          return jsonResponse({ orders: [], metadata: { hasNext: false } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const zeroRes = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(zeroRes).toEqual({ inspectedCount: 0, issuedCount: 0, skippedCount: 0, failedCount: 0, issued: [], failed: [] });
+    expect(orderSearchCalls).toBe(0);
+
+    // 52 redeemed Wingman coupons + 10 unused -> batches into 2 indexed eCom order searches (50 + 2) and deduplicates orders.
+    resetManagedWixAppAuthForTests();
+    const seenBatches: string[][] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-batch', expires_in: 3600 });
+        if (url.endsWith('/stores/v2/coupons/query')) {
+          return jsonResponse({
+            coupons: [
+              ...Array.from({ length: 52 }, (_, i) => ({ id: `cpn-used-${i + 1}`, numberOfUsages: 1 })),
+              ...Array.from({ length: 10 }, (_, i) => ({ id: `cpn-idle-${i + 1}`, numberOfUsages: 0 })),
+            ],
+            totalResults: 62,
+          });
+        }
+        if (url.endsWith('/ecom/v1/orders/search')) {
+          const body = JSON.parse(String(init?.body)) as { search: { filter: { 'appliedDiscounts.coupon.id': { $hasSome: string[] } } } };
+          seenBatches.push(body.search.filter['appliedDiscounts.coupon.id'].$hasSome);
+          return jsonResponse({
+            orders: [{ id: 'ord-shared-dup', paymentStatus: 'PAID' }],
+            metadata: { hasNext: false },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const mkErr = (status: number, message: string) => new WingmanReferralError('upstream', status, message);
+    const batchedOrders = await searchUsedWingmanPaidOrders(mkErr, { strict: true, sinceIso: '2026-06-01T00:00:00.000Z' });
+    expect(seenBatches.map((b) => b.length)).toEqual([50, 2]);
+    expect(batchedOrders).toHaveLength(1);
+
+    // Fails closed when Coupons V2 returns 503 or truncates in strict mode.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-fail', expires_in: 3600 });
+        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ error: 'coupons down' }, 503);
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(queryUsedWingmanCouponIds(mkErr, { strict: true })).rejects.toMatchObject({ status: 503 });
   });
 });
 
