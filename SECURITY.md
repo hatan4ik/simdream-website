@@ -21,7 +21,7 @@ If a credential reaches Git history, a public issue, an action log, or any other
 - Vitest scans all committable files and the production client bundle for server-only names and credential-shaped values.
 - Gitleaks runs event-scope scans on pull requests, `main` pushes, and non-`fast_path` manual `workflow_dispatch` runs (including the Wix Headless API-key shape), while [`.github/workflows/codeql.yml`](.github/workflows/codeql.yml) (`full_history_secret_audit=true`) owns manual full-history audits.
 - GitHub Secret Scanning and Push Protection are enabled.
-- Dependabot alerts/security updates and CodeQL (uploading SARIF + database to GitHub Code Scanning with `upload: always` on the public repository, falling back to local SARIF `upload: never` and fail-closed `errors == 0` only when private) continuously review dependencies and application code.
+- Dependabot alerts/security updates, monthly grouped dependency updates via `.github/dependabot.yml`, and CodeQL (uploading SARIF + database to GitHub Code Scanning with `upload: always` on the public repository, falling back to local SARIF `upload: never` and fail-closed `errors == 0` only when private) continuously review dependencies and application code.
 - Release credentials exist only as GitHub Environment secrets. They must never be placed in source, dotenv templates, Wix configuration, browser code, or workflow output.
 
 ## Client address for rate limiting
