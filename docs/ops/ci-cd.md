@@ -52,8 +52,8 @@ devel/<topic> → Pull Request → Verify (incl. Clean merge with base)
 
 - **Runner assignment:**
   - **Hybrid heavy jobs (`CI_HEAVY_RUNNER` repo variable):** Vitest, `wix-bundle`, Chromium `e2e`, and single-VM `web-quality` run on the owner's ephemeral Docker runner (`scripts/ci-runner/runner.sh`, `$0/min`) when `CI_HEAVY_RUNNER=self-hosted`, and automatically fall back to hosted `ubuntu-24.04-arm` when unset. Clear the variable when the machine sleeps.
-  - **Always hosted `ubuntu-24.04-arm`:** `build` (load-smoke p99 budgets), nightly `exhaustive-property-tests`, and Lighthouse (require dedicated quiet hardware).
-  - **Always hosted `ubuntu-slim`:** `release-integrity`, `mergeability`, `secret-scan`, `report`, `verify-release`, `release-please`, `enable-trusted-automerge`, `loyalty-maintenance`, `google-rating-refresh`, `wix-blog-languages`, and manual `full-history-secret-audit`.
+  - **Always hosted `ubuntu-24.04-arm`:** `build` (`ci.yml` load-smoke p99 budgets & `nightly.yml`), nightly `exhaustive-property-tests`, and Lighthouse (require dedicated quiet hardware).
+  - **Always hosted `ubuntu-slim`:** `release-integrity`, `mergeability`, `secret-scan`, `report`, `verify-release`, `release-please`, `enable-trusted-automerge`, `loyalty-maintenance`, `google-rating-refresh`, `check-changes` (`nightly.yml`), `wix-blog-languages`, and manual `full-history-secret-audit`.
   - **Always hosted x64 `ubuntu-latest`:** Firefox/WebKit cross-browser matrix, ZAP, CodeQL, and Wix preview/release publish & post-deploy verification jobs.
 - **Artifact retention:** `results-*` and `next-build` expire in **1 day**; `debug-*` failure bundles expire in **3 days** (raw `test-results/playwright-<port>/` only, no duplicate HTML data); `wix-*` publish records and ZAP keep the 7-day repository default.
 - **Storage cleanup (`npm run gh:storage`):** `scripts/gh-storage.ts` supports `inventory [--all-repos]`, `clean artifacts`, and `clean caches` (dry-run by default until `--apply`, writing a JSONL ledger under `test-results/`). Never deletes `wix-*`, ZAP, gitleaks, or in-progress artifacts.
@@ -82,5 +82,5 @@ Stop a queued auto-merge with `gh pr merge <num> --disable-auto && gh pr edit <n
 
 1. **Environments:** `wix-preview` (restricted to `main`, secret `WIX_CI_API_KEY`) and `wix-production` (restricted to `v*` tags, separate `WIX_CI_API_KEY`, required approver, no admin bypass).
 2. **Activation variables:** `WIX_PREVIEW_CI_ENABLED` and `WIX_PRODUCTION_CI_ENABLED` control preview and release jobs independently.
-3. **Branch & tag rules:** Protect `main` (squash-only, up-to-date branch, linear history, `enforce_admins: true`, all 6 required `Verify` status checks including `Clean merge with base`). Make `v*` tags immutable (no update/delete).
+3. **Branch & tag rules:** Protect `main` (squash-only, up-to-date branch, linear history, `enforce_admins: true`; `ci.yml` defines 9 PR jobs, with branch protection requiring the active `Verify` status checks including `Clean merge with base`). Make `v*` tags immutable (no update/delete).
 4. **Actions permissions:** Default `GITHUB_TOKEN` read-only, allow Actions to create and approve PRs, auto-delete head branches.

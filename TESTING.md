@@ -35,7 +35,7 @@ No secrets, Wix API credentials, or SendGrid keys are needed. Every test runs in
 | `npm run lint` | Strict TypeScript check plus deterministic rejection of unsafe `any` escapes and TypeScript suppression directives in application source. |
 | `npm run check:unused-exports` | Report-only, compiler-backed list of the `lib/` and `components/` exports no other file imports (through barrels, `import type`, `import()` and `app/` included), in about 6 s; `-- --max <n>` exits 1 when more than `n` are listed. Not yet a CI gate. |
 | `npm run test:all` | Typecheck and type hygiene, Vitest with coverage, sandboxed build, e2e on Chromium, a11y, usability, security-web, resilience and load. Writes `test-results/quality-report.md`. |
-| `npm run test:quick` | Typecheck/type hygiene and Vitest only: seconds, no build, no browser |
+| `npm run test:quick` | All 4 non-browser stages: `lint`, `releases:verify`, `docs:verify`, and all 4 Vitest projects (`unit`, `integration`, `security`, `reliability`) with `--coverage` — seconds, no build, no browser |
 | `npm run test:full` | `test:all` on all five browser projects, plus Lighthouse |
 | `npm run test:all -- --no-build` | Reuses the current test build in `.next-test` |
 | `npm run test:all -- --bail` | Stops at the first failing stage |
@@ -69,7 +69,7 @@ npx playwright test --project=usability --ui      # interactive runner
 - `SANDBOX_ENV` blanks every external secret (Wix, SendGrid, Google). An accidental `.env.local` can never leak into a test.
 - Production routes fail closed without live Wix availability or SendGrid. Browser test servers opt into deterministic offline slots and simulated SendGrid with `ALLOW_IN_MEMORY_STORE=true` (`SERVER_SANDBOX_ENV`). Production never sets it.
 - Browser test servers also use a triple-gated `.next-test` marker (`SIMDREAM_TEST_RATE_LIMIT_BYPASS=true` + `ALLOW_IN_MEMORY_STORE=true` + `NEXT_DIST_DIR=.next-test`) so parallel Playwright journeys do not trip per-isolate rate limits; Vitest continues to exercise the actual rate-limit boundary and production never receives that marker.
-- `TZ` is pinned to `Asia/Jerusalem`, the business's time zone. Tests that go through the app harness (`tests/support/app.ts`) get a clock frozen at 2026-11-01 08:00 Israel time unless the test chooses another moment. `tests/support/vitest.setup.ts` restores real timers after every test, so a test that calls library code directly with a fixed date must pin the clock itself in a `beforeEach` (a `beforeAll` lasts for one test only): the slot engine closes departures that already left on today's date, and `wix-dynamic-availability.test.ts` broke `main` that way on its own date. Browser tests read live availability through `tests/e2e/pages/schedule-api.ts` instead of hardcoding dates.
+- `TZ` is pinned to `Asia/Jerusalem`, the business's time zone. Tests that go through the app harness (`tests/support/app.ts`) get a clock frozen at 2026-11-01 08:00 Israel time unless the test chooses another moment. `tests/support/vitest.setup.ts` restores real timers after every test, so a test that calls library code directly with a fixed date must pin the clock itself in a `beforeEach` (a `beforeAll` lasts for one test only): the slot engine closes departures that already left on today's date, and the historical `wix-dynamic-availability.test.ts` (since superseded by `wix-capacity-preserving-availability.test.ts` and `wix-capacity-availability-adapter.test.ts`) broke `main` that way on its own date. Browser tests read live availability through `tests/e2e/pages/schedule-api.ts` instead of hardcoding dates.
 
 ### Writing a Vitest test
 
@@ -198,6 +198,5 @@ These are coverage gaps the framework review found that are not yet closed. Each
 | GAP-9 | Transactional email rendering (escaping, recipient routing, no PII in logs) is only partly covered |
 | GAP-11 | No browser checks that booked slots stay hidden (open slots only), storefront/wizard parity or the Friday/Saturday grids (`AGENTS.md` §2 / `docs/specs/scheduler.md`) |
 | GAP-12 | The `/pro` page content required by `AGENTS.md` §2 is unverified |
-| GAP-13 *(closed in PR #490)* | Closed by PR #490: `tests/unit/seo-integrity.test.ts` and `tests/e2e/seo-contract.spec.ts` (alongside `tests/unit/route-coverage.test.ts`, `tests/unit/llms-txt.test.ts`, and `tests/unit/blog-structured-data.test.ts`) now verify canonical URLs, 7-language reciprocal `hreflang`, OpenGraph, and the global JSON-LD graph end to end. |
 | GAP-15 | CSP violations are checked on only four routes, in Chromium |
 | GAP-16 | No JavaScript bundle-size budget. Load smoke runs in Verify (`build`) and Lighthouse runs nightly / on `cross-browser` PRs. |

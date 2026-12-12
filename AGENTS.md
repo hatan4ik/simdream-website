@@ -87,7 +87,7 @@ Run before reporting any code change complete (never claim done on a red check):
 ```bash
 npm run lint          # Strict TypeScript typecheck + type-hygiene check
 npm run docs:verify   # Single-Source-of-Truth docs & byte-budget check
-npm run test:quick    # Fast Vitest unit & integration suite (every change)
+npm run test:quick    # lint + releases:verify + docs:verify + all 4 Vitest projects with coverage
 npm run build         # Production Next.js compile (0 errors)
 ```
 

@@ -3,7 +3,7 @@
 Live operational snapshot for **SimDream LTD** (`simdream.co.il`). Start every session with `npm run status`, then read this file and [`docs/adr/README.md`](adr/README.md). Update this file only when live release state, active initiatives, or owner blockers change.
 
 - **Staging URL (sole test target):** `https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com`
-- **Live / latest release:** `v1.67.2` live & verified on Wix Staging (run `48984255249`); **`v1.68.0`** (`e970fc9`, PR `#615`: end-to-end Wix promo/voucher/referral/gift-card traceability + settled-hold & unapplied-claim reversal fixes) + PR `#614` (`5339c95`: Wix CLI live `availabilityTimeSlots` parity + `/<lang>/experiences` SSR) merged on `main` (Next.js 16, React 19, TS strict, Node 26 / npm 12, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker `< 9.2 MiB` UTF-8 / `14.00 MiB` budget)
+- **Live / latest release:** **`v1.68.1`** (`82c143b`, PR `#617`) **live & verified green on Wix Staging** (run `49024192604` — all 3 jobs `success`, incl. post-deploy Playwright suite & 39×7 blog verification; supersedes `v1.68.0` `49022872529` & `v1.67.2` `48984255249`), shipping PR `#615` (`e970fc9`: Wix promo/voucher/referral/gift-card traceability + settled-hold & unapplied-claim reversal fixes) + PR `#614` (`5339c95`: Wix CLI live `availabilityTimeSlots` parity + `/<lang>/experiences` SSR). Stack: Next.js 16, React 19, TS strict, Node 26 / npm 12, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker `< 9.2 MiB` UTF-8 / `14.00 MiB` budget.
 - **CI heavy runners:** `CI_HEAVY_RUNNER` currently unset → hosted `ubuntu-24.04-arm` (`scripts/ci-runner/runner.sh` available for opt-in self-hosted runs)
 
 ## Active Initiative: 5-Phase Repo Slimming & Single Source of Truth
@@ -24,6 +24,6 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 ## Next Milestone
 
-**`v1.68.0` (`e970fc9`, PR `#615`: promo/voucher/referral/gift-card traceability + settled-hold/unapplied-claim reversal fixes) + PR `#614` (`5339c95`: Wix CLI live availability parity + `/<lang>/experiences` SSR)** are merged on `main`, with `PromoAndReferralLedger` and the 5 Contacts V4 fields already live-provisioned on Staging (`v1.67.2` currently deployed). **Next:** deploy latest `v1.68.x` to SimDream-Staging and publish updated `wix-apps/sim-dream-birthday-pricing/` (`wix app release`). **Blockers:** GBP API approval, Crew Club Phase 4 backfill sign-off, production PayPlus cutover.
+**`v1.68.1`** (`82c143b`, PR `#617`; shipping PR `#615` traceability + settled-hold/replayed-claim fixes + PR `#614` Wix CLI availability parity + `/<lang>/experiences` SSR) is **live & verified green on SimDream-Staging** (run `49024192604`), with `PromoAndReferralLedger` and the 5 Contacts V4 fields live-provisioned. **Next:** publish updated `wix-apps/sim-dream-birthday-pricing/` (`wix app release`, covering PR `#602` + PR `#614`). **Blockers:** GBP API approval, Crew Club Phase 4 backfill sign-off, production PayPlus cutover.
 
 *Last updated: 2026-12-12*
