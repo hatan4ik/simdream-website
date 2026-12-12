@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.67.1](https://github.com/hatan4ik/simdream-website/compare/v1.67.0...v1.67.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **frontend,ci:** split experience-routes i18n bundle, localize ARIA/RTL, fail-closed health cron, and lean cleanup ([#601](https://github.com/hatan4ik/simdream-website/issues/601)) ([1f97f97](https://github.com/hatan4ik/simdream-website/commit/1f97f9769843be2596b4f836c0bd0edb1904d085))
+* **loyalty:** harden hold replay, reversal retry, Wingman fail-closed checks, and plan earn ([#600](https://github.com/hatan4ik/simdream-website/issues/600)) ([a09fef1](https://github.com/hatan4ik/simdream-website/commit/a09fef16220efa8479633b3799a6528dff736718))
+
 ## [1.67.0](https://github.com/hatan4ik/simdream-website/compare/v1.66.0...v1.67.0) (2026-12-12)
 
 
