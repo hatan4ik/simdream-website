@@ -4,6 +4,7 @@ import type { WorldRoute } from '@/lib/data/experience-routes';
 export const EXPANSION_ROUTES_EAST: WorldRoute[] = [
   {
     id: 'route-ring-of-fire-sea',
+    addonId: 'addon-ring-of-fire-sea',
     region: 'asia_pacific',
     difficulty: 3,
     icon: 'Globe',
@@ -101,6 +102,7 @@ export const EXPANSION_ROUTES_EAST: WorldRoute[] = [
   },
   {
     id: 'route-east-asia-insiders',
+    addonId: 'addon-east-asia-insiders',
     region: 'asia_pacific',
     difficulty: 4,
     icon: 'Compass',
@@ -198,6 +200,7 @@ export const EXPANSION_ROUTES_EAST: WorldRoute[] = [
   },
   {
     id: 'route-red-sea-rift',
+    addonId: 'addon-red-sea-rift',
     region: 'africa_middle_east',
     difficulty: 2,
     icon: 'Globe',
@@ -295,6 +298,7 @@ export const EXPANSION_ROUTES_EAST: WorldRoute[] = [
   },
   {
     id: 'route-aegean-meltemi',
+    addonId: 'addon-aegean-meltemi',
     region: 'europe',
     difficulty: 3,
     icon: 'Globe',

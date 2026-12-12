@@ -1,4 +1,5 @@
 import type { FlightAddon, SimulatorPackage } from '@/types';
+import { EXPANSION_WORLD_TRIO_ADDONS } from '@/lib/catalog/flight-addons-expansion';
 
 /**
  * Authoritative SimDream runtime flight catalog (packages and add-ons).
@@ -351,6 +352,7 @@ export const FLIGHT_ADDONS: FlightAddon[] = [
     durationMinutes: 40,
     icon: 'Globe',
   },
+  ...EXPANSION_WORLD_TRIO_ADDONS,
   {
     id: 'addon-extra-seat',
     name: 'Extra Cockpit Jumpseat Passenger',

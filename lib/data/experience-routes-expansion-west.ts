@@ -4,6 +4,7 @@ import type { WorldRoute } from '@/lib/data/experience-routes';
 export const EXPANSION_ROUTES_WEST: WorldRoute[] = [
   {
     id: 'route-lost-runways',
+    addonId: 'addon-lost-runways',
     region: 'extreme',
     difficulty: 4,
     icon: 'Compass',
@@ -101,6 +102,7 @@ export const EXPANSION_ROUTES_WEST: WorldRoute[] = [
   },
   {
     id: 'route-italian-volcanoes',
+    addonId: 'addon-italian-volcanoes',
     region: 'europe',
     difficulty: 4,
     icon: 'Compass',
@@ -198,6 +200,7 @@ export const EXPANSION_ROUTES_WEST: WorldRoute[] = [
   },
   {
     id: 'route-patagonia-end',
+    addonId: 'addon-patagonia-end',
     region: 'americas',
     difficulty: 4,
     icon: 'Compass',
@@ -295,6 +298,7 @@ export const EXPANSION_ROUTES_WEST: WorldRoute[] = [
   },
   {
     id: 'route-atlantic-stepping-stones',
+    addonId: 'addon-atlantic-stepping-stones',
     region: 'europe',
     difficulty: 3,
     icon: 'Globe',
