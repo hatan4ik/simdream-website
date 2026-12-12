@@ -24,6 +24,7 @@ import {
   type WixReferralOrder,
 } from './loyalty-referral-wix';
 import { buyerMatchesReferrerContact, hasBuyerPriorConfirmedBooking } from './loyalty-referral-settlement-guard';
+import { recordWingmanClaimTraceability, recordWingmanPayoutTraceability } from './promo-traceability-orders';
 
 const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
 const WINGMAN_COUPON_NAME_MAX_LEN = 50;
@@ -167,9 +168,7 @@ export async function getMemberWingmanReferralStatus(input: {
   const secret = getWixLoyaltyReferralSecret();
   const trimmedContactId = input.contactId?.trim();
 
-  let annualRewardedCount = txAnnualCount;
-  let pendingCount = 0;
-  let nativeReferralCode: string | null = null;
+  let annualRewardedCount = txAnnualCount, pendingCount = 0, nativeReferralCode: string | null = null;
 
   if (unlocked && trimmedContactId) {
     const [{ cards: existingCards, orders }, nativeCustomer] = await Promise.all([
@@ -243,8 +242,7 @@ export async function claimWingmanFriendCoupon(input: {
   const emailCandidates = canonicalFriendEmail === normalizedFriendEmail ? [normalizedFriendEmail] : [canonicalFriendEmail, normalizedFriendEmail];
   const phoneCandidates = buildReferralPhoneQueryCandidates(input.friendPhone);
   const eqOrIn = (field: string, vals: string[]) => (vals.length === 1 ? { [field]: { $eq: vals[0] } } : { [field]: { $in: vals } });
-  let hasPriorBooking = false;
-  let phoneContacts: { contactIds: string[]; hasWingmanReferredLabel: boolean } = { contactIds: [], hasWingmanReferredLabel: false };
+  let hasPriorBooking = false, phoneContacts: { contactIds: string[]; hasWingmanReferredLabel: boolean } = { contactIds: [], hasWingmanReferredLabel: false };
   try {
     const [emailPriorRes, resolvedPhoneContacts] = await Promise.all([
       queryWixExtendedBookings({ $and: [eqOrIn('booking.contactDetails.email', emailCandidates), { 'booking.status': { $eq: 'CONFIRMED' } }] }, 1, 1, { allowTruncated: true }),
@@ -253,12 +251,7 @@ export async function claimWingmanFriendCoupon(input: {
     phoneContacts = resolvedPhoneContacts;
     hasPriorBooking = emailPriorRes.extendedBookings.length > 0;
     if (!hasPriorBooking && phoneContacts.contactIds.length > 0) {
-      const phoneBookings = await queryWixExtendedBookings(
-        { $and: [eqOrIn('booking.contactDetails.contactId', phoneContacts.contactIds), { 'booking.status': { $eq: 'CONFIRMED' } }] },
-        1,
-        1,
-        { allowTruncated: true }
-      );
+      const phoneBookings = await queryWixExtendedBookings({ $and: [eqOrIn('booking.contactDetails.contactId', phoneContacts.contactIds), { 'booking.status': { $eq: 'CONFIRMED' } }] }, 1, 1, { allowTruncated: true });
       hasPriorBooking = phoneBookings.extendedBookings.length > 0;
     }
   } catch { throw new WingmanReferralError('upstream', 503, 'Could not verify pilot flight history.'); }
@@ -269,8 +262,7 @@ export async function claimWingmanFriendCoupon(input: {
   const canonicalPhone = canonicalPhoneDigits(input.friendPhone);
   const phoneTag = canonicalPhone ? await sha256Hex12(canonicalPhone) : '';
   const code = `WINGMAN-${emailTag.slice(0, 8).toUpperCase()}`;
-  let annualGiftCards: WixGiftCardRecord[];
-  let alreadyClaimedCoupon: boolean;
+  let annualGiftCards: WixGiftCardRecord[], alreadyClaimedCoupon: boolean;
   try {
     [annualGiftCards, alreadyClaimedCoupon] = await Promise.all([
       fetchAnnualWingmanGiftCardsStrictCached(yearStartIso), hasExistingWingmanCoupon(code),
@@ -297,10 +289,15 @@ export async function claimWingmanFriendCoupon(input: {
     upstreamError,
     () => new WingmanReferralError('existing-customer', 409)
   );
-  await Promise.all([
+  const [friendContact] = await Promise.all([
     upsertWixWingmanFriendContact({ friendEmail: normalizedFriendEmail, friendPhone: input.friendPhone, ...(input.friendName?.trim() ? { friendName: input.friendName.trim() } : {}) }).catch(() => null),
     isNativeWixReferral && input.memberAccessToken?.trim() ? registerWixReferredFriend(input.memberAccessToken, trimmedCode).catch(() => false) : Promise.resolve(false),
   ]);
+  await recordWingmanClaimTraceability({
+    code, friendEmail: normalizedFriendEmail, friendPhone: input.friendPhone.trim(), referrerContactId, discountIls: WINGMAN_FRIEND_PROMO_ILS, now,
+    ...(friendContact?.contactId ? { friendContactId: friendContact.contactId } : {}), ...(input.friendName?.trim() ? { friendName: input.friendName.trim() } : {}),
+    ...(referrerContact.primaryEmail ? { referrerEmail: referrerContact.primaryEmail } : {}), ...(referrerContact.fullName ? { referrerName: referrerContact.fullName } : {}),
+  });
   return { code, discountIls: WINGMAN_FRIEND_PROMO_ILS, minOrderIls: WELCOME_JUMPSEAT_MIN_ORDER_ILS };
 }
 
@@ -320,10 +317,8 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
   const { issuedOrderIds, annualCountByRefLower } = indexWingmanGiftCards(existingCards, currentYear);
   const loyaltyCache = new Map<string, Awaited<ReturnType<typeof getWixLoyaltyAccountByContactId>>>();
   const contactCache = new Map<string, ParsedWixContact | null>();
-  const issued: SettledWingmanReferralEntry[] = [];
-  const failed: FailedWingmanReferralEntry[] = [];
-  let inspectedCount = 0;
-  let skippedCount = 0;
+  const issued: SettledWingmanReferralEntry[] = [], failed: FailedWingmanReferralEntry[] = [];
+  let inspectedCount = 0, skippedCount = 0;
 
   for (const order of wingmanOrders) {
     inspectedCount += 1;
@@ -376,6 +371,15 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
             })
         ).catch(() => false);
       }
+      const couponCode = order.coupon?.code?.trim() || order.appliedDiscounts.find((d) => d.coupon?.code?.trim())?.coupon?.code?.trim();
+      const buyerEmail = order.buyerInfo?.email?.trim() || buyerContact?.primaryEmail;
+      const buyerPhone = order.billingInfo?.contactDetails?.phone?.trim();
+      await recordWingmanPayoutTraceability({
+        orderId, referrerContactId, payoutGiftCardId: minted.giftCardId, now,
+        ...(couponCode ? { couponCode } : {}), ...(buyerContactId ? { buyerContactId } : {}),
+        ...(buyerEmail ? { buyerEmail } : {}), ...(buyerPhone ? { buyerPhone } : {}),
+        ...(buyerContact?.fullName ? { buyerName: buyerContact.fullName } : {}), ...(referrerContact?.primaryEmail ? { referrerEmail: referrerContact.primaryEmail } : {}),
+      });
       issued.push({ orderId, referrerContactId, ...minted });
     } catch (error) {
       const status =

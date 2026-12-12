@@ -1,0 +1,316 @@
+import 'server-only';
+
+import { z } from 'zod';
+import { cancelResponseBody } from '@/lib/http/timeouts';
+import type { VerifiedPromotionClaim } from './birthday-pricing-claim';
+import type { WixOrderWebhookAppliedCoupon, WixOrderWebhookEvent } from './loyalty-webhooks';
+import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
+import {
+  maskGiftCardCode,
+  queryPromoLedgerItems,
+  stampContactPromoTraceability,
+  upsertPromoLedgerEntry,
+  type ContactPromoTraceabilityStamp,
+  type PromoInstrumentKind,
+} from './promo-traceability-ledger';
+
+interface OrderGiftCardPayment {
+  giftCardPaymentId?: string;
+  giftCardId?: string;
+  appId?: string;
+  obfuscatedCode: string;
+  amountIls: number;
+}
+
+const WIX_ECOM_ORDER_PAYMENTS_BASE_URL = 'https://www.wixapis.com/ecom/v1/payments/orders';
+const WINGMAN_CODE_RE = /^WINGMAN-/i;
+const WINGMAN_NAME_REF_RE = /Wingman ref:([A-Za-z0-9_-]+)/i;
+const LOYALTY_VOUCHER_CODE_RE = /^CREW-/i;
+const LOYALTY_VOUCHER_NAME_RE = /crew club|loyalty|voucher/i;
+
+const giftCardDetailsSchema = z
+  .object({
+    giftCardPaymentId: z.string().optional(),
+    giftCardId: z.string().optional(),
+    appId: z.string().optional(),
+    voided: z.boolean().optional(),
+    obfuscatedCode: z.string().optional(),
+  })
+  .loose();
+
+const orderPaymentSchema = z
+  .object({
+    status: z.string().optional(),
+    amount: z.object({ amount: z.union([z.string(), z.number()]).optional() }).loose().optional(),
+    giftcardPaymentDetails: giftCardDetailsSchema.optional(),
+    giftCardPaymentDetails: giftCardDetailsSchema.optional(),
+  })
+  .loose();
+
+const orderPaymentsResponseSchema = z
+  .object({
+    orderTransactions: z.object({ payments: z.array(orderPaymentSchema).default([]) }).loose().optional(),
+    payments: z.array(orderPaymentSchema).optional(),
+  })
+  .loose();
+
+function parseRoundedMoney(raw: string | number | undefined): number {
+  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+  return Number.isFinite(num) && num >= 0 ? Math.round(num) : 0;
+}
+
+/**
+ * Fetches approved, non-voided Gift Card payments on a Wix eCom order via Order Transactions V1.
+ * Reads lowercase `giftcardPaymentDetails` (with `giftCardPaymentDetails` fallback) and masks codes.
+ * Best-effort: returns `[]` on any error and never throws.
+ */
+export async function fetchOrderGiftCardPayments(orderId: string): Promise<OrderGiftCardPayment[]> {
+  const trimmedOrderId = orderId.trim();
+  if (!trimmedOrderId || !getManagedWixAppCredentials()) return [];
+  try {
+    const res = await fetchManagedWixApi(
+      `${WIX_ECOM_ORDER_PAYMENTS_BASE_URL}/${encodeURIComponent(trimmedOrderId)}`,
+      { method: 'GET', readOnly: true }
+    );
+    if (!res.ok) {
+      await cancelResponseBody(res);
+      console.warn('Order gift card payments lookup failed', { status: res.status });
+      return [];
+    }
+    const parsed = orderPaymentsResponseSchema.parse(await res.json());
+    const results: OrderGiftCardPayment[] = [];
+    for (const payment of parsed.orderTransactions?.payments ?? parsed.payments ?? []) {
+      if (payment.status?.trim().toUpperCase() !== 'APPROVED') continue;
+      const details = payment.giftcardPaymentDetails ?? payment.giftCardPaymentDetails;
+      if (!details || details.voided === true) continue;
+      const giftCardPaymentId = details.giftCardPaymentId?.trim();
+      const giftCardId = details.giftCardId?.trim();
+      const appId = details.appId?.trim();
+      results.push({
+        ...(giftCardPaymentId ? { giftCardPaymentId } : {}),
+        ...(giftCardId ? { giftCardId } : {}),
+        ...(appId ? { appId } : {}),
+        obfuscatedCode: maskGiftCardCode(details.obfuscatedCode),
+        amountIls: parseRoundedMoney(payment.amount?.amount),
+      });
+    }
+    return results;
+  } catch (error) {
+    console.warn('Order gift card payments error', error instanceof Error ? error.name : 'unknown');
+    return [];
+  }
+}
+
+function classifyCoupon(coupon: WixOrderWebhookAppliedCoupon): { instrumentKind: PromoInstrumentKind; referrerContactId?: string } {
+  const refMatch = coupon.name ? WINGMAN_NAME_REF_RE.exec(coupon.name) : null;
+  if (WINGMAN_CODE_RE.test(coupon.code) || refMatch?.[1]) {
+    return { instrumentKind: 'WINGMAN_REFERRAL', ...(refMatch?.[1] ? { referrerContactId: refMatch[1].trim() } : {}) };
+  }
+  if (LOYALTY_VOUCHER_CODE_RE.test(coupon.code) || (coupon.name && LOYALTY_VOUCHER_NAME_RE.test(coupon.name))) {
+    return { instrumentKind: 'LOYALTY_VOUCHER' };
+  }
+  return { instrumentKind: 'PROMO_COUPON' };
+}
+
+const formatOrderRefSuffix = (orderNumber: string | undefined): string =>
+  orderNumber?.trim() ? ` (#${orderNumber.trim()})` : '';
+
+const normalizedAppliedCoupons = (event: WixOrderWebhookEvent): WixOrderWebhookAppliedCoupon[] =>
+  event.appliedCoupons?.length ? event.appliedCoupons : event.appliedCouponCodes.map((code) => ({ code }));
+
+/**
+ * Best-effort Wix Dashboard traceability for a paid eCom order:
+ * records coupons, Wingman referrals, loyalty holds, birthday claims, and Gift Card payments
+ * into `PromoAndReferralLedger` and stamps customer Contact extended fields. Never throws.
+ */
+export async function recordOrderPaidTraceability(input: {
+  event: WixOrderWebhookEvent;
+  claims?: readonly VerifiedPromotionClaim[];
+  bookingId?: string;
+  now?: Date;
+}): Promise<void> {
+  if (!getManagedWixAppCredentials()) return;
+  const { event, bookingId } = input;
+  const claims = input.claims ?? [];
+  const redeemedAt = (input.now ?? new Date()).toISOString();
+  const orderSuffix = formatOrderRefSuffix(event.orderNumber);
+  const contactId = event.contactId?.trim() || undefined;
+
+  try {
+    const giftCardPayments = await fetchOrderGiftCardPayments(event.orderId);
+    const coupons = normalizedAppliedCoupons(event);
+    if (coupons.length === 0 && claims.length === 0 && giftCardPayments.length === 0) return;
+
+    const common = {
+      orderId: event.orderId,
+      ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}),
+      ...(bookingId?.trim() ? { bookingId: bookingId.trim() } : {}),
+      ...(contactId ? { customerContactId: contactId } : {}),
+      ...(event.customerEmail ? { customerEmail: event.customerEmail } : {}),
+      ...(event.customerPhone ? { customerPhone: event.customerPhone } : {}),
+      ...(event.customerName ? { customerName: event.customerName } : {}),
+      ...(typeof event.orderTotalIls === 'number' ? { orderTotalIls: event.orderTotalIls } : {}),
+      redeemedAt,
+    };
+    const contactStamp: ContactPromoTraceabilityStamp = {};
+
+    for (const coupon of coupons) {
+      const { instrumentKind, referrerContactId } = classifyCoupon(coupon);
+      await upsertPromoLedgerEntry({
+        ...common, code: coupon.code, instrumentKind, status: 'REDEEMED',
+        ...(referrerContactId ? { referrerContactId } : {}),
+        ...(coupon.amountIls ? { discountIls: coupon.amountIls } : {}),
+        ...(coupon.name ? { notes: coupon.name } : {}),
+      });
+      if (!contactStamp.lastPromoUsed) contactStamp.lastPromoUsed = `${coupon.code}${orderSuffix}`;
+      if (instrumentKind === 'WINGMAN_REFERRAL') contactStamp.wingmanStatus = `REDEEMED${orderSuffix}`;
+    }
+
+    const seenClaimKeys = new Set<string>();
+    for (const claim of claims) {
+      if (claim.promoKind === 'loyalty') {
+        const code = claim.holdId?.trim() ? `HOLD-${claim.holdId.trim()}` : `LOYALTY-${event.orderId}`;
+        if (seenClaimKeys.has(code)) continue;
+        seenClaimKeys.add(code);
+        await upsertPromoLedgerEntry({
+          ...common, code, instrumentKind: 'LOYALTY_POINTS', status: 'REDEEMED',
+          ...(claim.discountIls ? { discountIls: claim.discountIls } : {}),
+          ...(claim.upgradeId ? { notes: `upgrade:${claim.upgradeId}` } : {}),
+        });
+        if (!contactStamp.lastPromoUsed) {
+          const label = claim.upgradeId ? `CREW-UPGRADE (${claim.upgradeId})` : claim.discountIls ? `CREW-POINTS (₪${claim.discountIls})` : 'CREW-POINTS';
+          contactStamp.lastPromoUsed = `${label}${orderSuffix}`;
+        }
+      } else if (claim.promoKind === 'birthday') {
+        const code = `BIRTHDAY-${claim.birthdayMonthDay || event.orderId}`;
+        if (seenClaimKeys.has(code)) continue;
+        seenClaimKeys.add(code);
+        await upsertPromoLedgerEntry({
+          ...common, code, instrumentKind: 'BIRTHDAY', status: 'REDEEMED',
+          ...(claim.discountPercent ? { notes: `birthday:${claim.discountPercent}%` } : {}),
+        });
+        if (!contactStamp.lastPromoUsed) contactStamp.lastPromoUsed = `${code}${orderSuffix}`;
+      }
+    }
+
+    for (const gc of giftCardPayments) {
+      await upsertPromoLedgerEntry({
+        ...common, code: gc.obfuscatedCode, instrumentKind: 'GIFT_CARD', status: 'REDEEMED',
+        giftCardCode: gc.obfuscatedCode, giftCardPaidIls: gc.amountIls,
+        ...(gc.giftCardPaymentId ? { giftCardPaymentId: gc.giftCardPaymentId } : {}),
+        ...(gc.giftCardId ? { notes: `giftCardId:${gc.giftCardId}` } : {}),
+      });
+      if (!contactStamp.lastGiftCardUsed) {
+        const meta = [gc.amountIls > 0 ? `₪${gc.amountIls}` : '', event.orderNumber ? `#${event.orderNumber}` : ''].filter(Boolean).join(', ');
+        contactStamp.lastGiftCardUsed = meta ? `${gc.obfuscatedCode} (${meta})` : gc.obfuscatedCode;
+      }
+    }
+
+    if (contactId && Object.keys(contactStamp).length > 0) {
+      await stampContactPromoTraceability(contactId, contactStamp);
+    }
+  } catch (error) {
+    console.warn('Promo order-paid traceability failed', error instanceof Error ? error.name : 'unknown');
+  }
+}
+
+/**
+ * Best-effort Wix Dashboard traceability for canceled/refunded orders:
+ * marks matching `PromoAndReferralLedger` rows for `orderId` as `REVERSED` and updates
+ * `Wingman Status` on the Contact when a Wingman referral was involved. Never throws.
+ */
+export async function recordOrderReversedTraceability(event: WixOrderWebhookEvent, now: Date = new Date()): Promise<void> {
+  if (!getManagedWixAppCredentials()) return;
+  const reversedAt = now.toISOString();
+  const orderSuffix = formatOrderRefSuffix(event.orderNumber);
+  try {
+    const existingRows = await queryPromoLedgerItems({ orderId: { $eq: event.orderId } }, 10);
+    let isWingman = event.appliedCouponCodes.some((code) => WINGMAN_CODE_RE.test(code));
+    let ledgerContactId: string | undefined;
+
+    for (const row of existingRows) {
+      if (row.data.instrumentKind === 'WINGMAN_REFERRAL') isWingman = true;
+      if (!ledgerContactId && typeof row.data.customerContactId === 'string' && row.data.customerContactId.trim()) {
+        ledgerContactId = row.data.customerContactId.trim();
+      }
+      await upsertPromoLedgerEntry({
+        status: 'REVERSED', orderId: event.orderId, reversedAt, existingItem: row,
+        ...(event.orderNumber ? { orderNumber: event.orderNumber } : {}),
+      });
+    }
+    const contactId = event.contactId?.trim() || ledgerContactId;
+    if (isWingman && contactId) {
+      await stampContactPromoTraceability(contactId, { wingmanStatus: `REVERSED${orderSuffix}` });
+    }
+  } catch (error) {
+    console.warn('Promo order-reversed traceability failed', error instanceof Error ? error.name : 'unknown');
+  }
+}
+
+/** Best-effort traceability on Wingman friend coupon issuance (`ISSUED` + Contact stamp). Never throws. */
+export async function recordWingmanClaimTraceability(input: {
+  code: string; friendContactId?: string; friendEmail: string; friendPhone: string; friendName?: string;
+  referrerContactId: string; referrerEmail?: string; referrerName?: string; discountIls: number; now: Date;
+}): Promise<void> {
+  if (!getManagedWixAppCredentials()) return;
+  try {
+    await upsertPromoLedgerEntry({
+      code: input.code, instrumentKind: 'WINGMAN_REFERRAL', status: 'ISSUED',
+      customerEmail: input.friendEmail, customerPhone: input.friendPhone,
+      referrerContactId: input.referrerContactId, discountIls: input.discountIls, claimedAt: input.now.toISOString(),
+      ...(input.friendContactId ? { customerContactId: input.friendContactId } : {}),
+      ...(input.friendName ? { customerName: input.friendName } : {}),
+      ...(input.referrerEmail ? { referrerEmail: input.referrerEmail } : {}),
+    });
+    if (input.friendContactId) {
+      const referredBy = input.referrerName && input.referrerEmail
+        ? `${input.referrerName} (${input.referrerEmail})`
+        : input.referrerEmail || input.referrerName || input.referrerContactId;
+      await stampContactPromoTraceability(input.friendContactId, {
+        referredBy, wingmanCodeIssued: input.code, wingmanStatus: 'CLAIMED',
+      });
+    }
+  } catch (error) {
+    console.warn('Wingman claim traceability failed', error instanceof Error ? error.name : 'unknown');
+  }
+}
+
+/** Best-effort traceability when Wingman referrer ₪100 Gift Card payout is minted (`PAYOUT_SENT`). Never throws. */
+export async function recordWingmanPayoutTraceability(input: {
+  orderId: string; couponCode?: string; buyerContactId?: string; buyerEmail?: string; buyerPhone?: string;
+  buyerName?: string; referrerContactId: string; referrerEmail?: string; payoutGiftCardId: string; now: Date;
+}): Promise<void> {
+  if (!getManagedWixAppCredentials()) return;
+  try {
+    const trimmedCode = input.couponCode?.trim();
+    const existingByOrder = await queryPromoLedgerItems({ orderId: { $eq: input.orderId } }, 10);
+    const existing =
+      existingByOrder.find((item) => item.data.instrumentKind === 'WINGMAN_REFERRAL') ??
+      existingByOrder[0] ??
+      (trimmedCode
+        ? (await queryPromoLedgerItems({ code: { $eq: trimmedCode } }, 10)).find(
+            (item) => item.data.instrumentKind === 'WINGMAN_REFERRAL' || !item.data.instrumentKind
+          )
+        : undefined);
+    const resolvedCode =
+      trimmedCode ||
+      (typeof existing?.data.code === 'string' && existing.data.code.trim() ? existing.data.code.trim() : undefined) ||
+      `WINGMAN-${input.orderId}`;
+    await upsertPromoLedgerEntry({
+      code: resolvedCode, instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT',
+      orderId: input.orderId, referrerContactId: input.referrerContactId,
+      payoutGiftCardId: input.payoutGiftCardId, settledAt: input.now.toISOString(),
+      ...(input.buyerContactId ? { customerContactId: input.buyerContactId } : {}),
+      ...(input.buyerEmail ? { customerEmail: input.buyerEmail } : {}),
+      ...(input.buyerPhone ? { customerPhone: input.buyerPhone } : {}),
+      ...(input.buyerName ? { customerName: input.buyerName } : {}),
+      ...(input.referrerEmail ? { referrerEmail: input.referrerEmail } : {}),
+      ...(existing ? { existingItem: existing } : {}),
+    });
+    if (input.buyerContactId) {
+      await stampContactPromoTraceability(input.buyerContactId, { wingmanStatus: 'PAYOUT_SENT' });
+    }
+  } catch (error) {
+    console.warn('Wingman payout traceability failed', error instanceof Error ? error.name : 'unknown');
+  }
+}
