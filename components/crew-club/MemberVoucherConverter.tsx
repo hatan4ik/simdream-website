@@ -9,7 +9,12 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
-import { FRIEND_GIFTCARD_CONVERSION_POINTS, type CrewRankId, type TierVoucherSpec } from '@/lib/loyalty/loyalty-rules';
+import {
+  FRIEND_GIFTCARD_CONVERSION_POINTS,
+  REDEEM_MIN_POINTS,
+  type CrewRankId,
+  type TierVoucherSpec,
+} from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy/types';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
@@ -177,7 +182,7 @@ export function MemberVoucherConverter({
       const parsed = data && typeof data === 'object' ? (data as Record<string, unknown>) : null;
       if (response.status === 409) {
         return setGiftCardError(
-          resolveGiftCard409Error(parsed, { insufficientBalanceError: copy.insufficientBalanceError, giftCardError: vCopy.giftCardError }, language).message
+          resolveGiftCard409Error(parsed, { insufficientBalanceError: copy.insufficientBalanceError, giftCardError: vCopy.giftCardError }).message
         );
       }
       const converted = response.ok ? parseGiftCardConvertResult(data, { friendName: trimmedName, friendEmail: trimmedEmail }) : null;
@@ -244,7 +249,7 @@ export function MemberVoucherConverter({
             );
           })}
         </div>
-        {hasInsufficientVoucherOption && balanceIls >= 250 && (
+        {hasInsufficientVoucherOption && balanceIls >= REDEEM_MIN_POINTS && (
           <p className="text-xs text-sky-400 leading-relaxed" data-direct-checkout-hint>
             <Link href={localHref('/book')} className="hover:underline">
               <BidiText text={vCopy.directCheckoutAvailableHint} />
@@ -303,7 +308,7 @@ export function MemberVoucherConverter({
               <BidiText text={vCopy.pointsNeededHint.replace('{pts}', formatPts(giftCardMissingPts))} />
             </p>
           )}
-          {giftCardMissingPts > 0 && balanceIls >= 250 && (
+          {giftCardMissingPts > 0 && balanceIls >= REDEEM_MIN_POINTS && (
             <p className="text-xs text-sky-400 leading-relaxed" data-gift-card-checkout-hint>
               <Link href={localHref('/book')} className="hover:underline">
                 <BidiText text={vCopy.directCheckoutAvailableHint} />

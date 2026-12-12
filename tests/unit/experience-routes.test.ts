@@ -10,6 +10,9 @@ import {
   countRouteAirports,
   findOnRequestWorldRoute,
 } from '@/lib/data/experience-routes';
+import { ADVENTURES_META, WORLD_ROUTES_META } from '@/lib/data/experience-routes-meta';
+import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
+import { EXPERIENCES_NAMESPACE_COPY } from '@/lib/data/experience-routes-namespace';
 import {
   MINIMUM_ROUTE_REQUEST_MINUTES as INDEX_MIN_MINUTES,
   ON_REQUEST_ROUTE_INDEX,
@@ -213,5 +216,11 @@ describe('experience routes catalog: five-language discipline (AGENTS.md section
     }
     expect(getOnRequestRouteTitle(undefined, 'he')).toBeUndefined();
     expect(getOnRequestRouteTitle('unknown-route', 'en')).toBeUndefined();
+  });
+
+  it('keeps slim experience-routes-meta and Hebrew SSR copy in exact parity with full experience-routes', () => {
+    expect(WORLD_ROUTES_META).toEqual(WORLD_ROUTES.map(({ copy: _copy, ...meta }) => meta));
+    expect(ADVENTURES_META).toEqual(ADVENTURES.map(({ copy: _copy, ...meta }) => meta));
+    expect(EXPERIENCES_COPY_HE).toEqual(EXPERIENCES_NAMESPACE_COPY.he);
   });
 });

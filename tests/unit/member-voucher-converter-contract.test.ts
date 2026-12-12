@@ -353,13 +353,10 @@ describe('Round-15 Audit fixes (#1, #11, #14, #15, #17)', () => {
     expect(resolveCoupon409Error({ code: 'insufficient-balance' }, dashCopy)).toBe(dashCopy.insufficientBalanceError);
     expect(resolveCoupon409Error(null, dashCopy)).toBe(dashCopy.insufficientBalanceError);
 
-    const gcCopy = { insufficientBalanceError: dashCopy.insufficientBalanceError, giftCardError: 'Gift card conversion failed', cooldownNotice: 'Available again on {date}' };
-    expect(resolveGiftCard409Error({ code: 'duplicate-request' }, gcCopy, 'en')).toEqual({ message: 'Gift card conversion failed' });
-    expect(resolveGiftCard409Error({ code: 'insufficient-balance' }, gcCopy, 'en')).toEqual({ message: dashCopy.insufficientBalanceError });
-    const cooldown = resolveGiftCard409Error({ nextEligibleAt: '2026-12-01' }, gcCopy, 'en');
-    expect(cooldown.cooldownAt).toBe('2026-12-01');
-    expect(cooldown.message).toMatch(/Dec/i);
-    expect(cooldown.message).toMatch(/\b1\b/);
+    const gcCopy = { insufficientBalanceError: dashCopy.insufficientBalanceError, giftCardError: 'Gift card conversion failed' };
+    expect(resolveGiftCard409Error({ code: 'duplicate-request' }, gcCopy)).toEqual({ message: 'Gift card conversion failed' });
+    expect(resolveGiftCard409Error({ code: 'insufficient-balance' }, gcCopy)).toEqual({ message: dashCopy.insufficientBalanceError });
+    expect(resolveGiftCard409Error(null, gcCopy)).toEqual({ message: dashCopy.insufficientBalanceError });
   });
 
   it('#17: reuses pending idempotencyKey across network/5xx retries and clears only on 2xx/4xx or scope switch', () => {

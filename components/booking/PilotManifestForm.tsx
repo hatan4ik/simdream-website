@@ -90,11 +90,11 @@ export function PilotManifestForm({
         autoCapitalize="off"
         spellCheck={false}
         required={!isWixSubscriptionRedemption}
-        dir={compact ? 'ltr' : undefined}
+        dir="ltr"
         value={pilotEmail}
         onChange={(e) => setPilotEmail(e.target.value)}
         placeholder={compact ? 'captain@example.com' : 'pilot@example.com'}
-        className={compact ? `${inputCls} text-left rtl:text-right` : inputCls}
+        className={`${inputCls} text-left rtl:text-right`}
       />
     </div>
   );

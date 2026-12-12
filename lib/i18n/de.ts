@@ -20,6 +20,8 @@ export const germanTranslations = {
     pilotLogin: 'Piloten-Login',
     logbook: 'Flugbuch & Buchungen',
     logout: 'Abmelden',
+    whatsappAriaLabel: 'Sim Dream auf WhatsApp kontaktieren: +972 55 507 1307',
+    whatsappTitle: 'Sim Dream auf WhatsApp',
   },
   uiTheme: {
     cockpit: 'Cockpit-Nacht',
@@ -354,6 +356,7 @@ export const germanTranslations = {
     applyCode: 'Einlösen',
     verifyingVoucher: 'Wird geprüft...',
     orderSummary: 'Flugübersicht',
+    removeAddonAria: '{name} entfernen',
     voucherDiscount: 'Geschenk- oder Aktionsrabatt',
     totalAmount: 'Gesamtbetrag',
     proceedToPayment: 'Weiter zur sicheren Zahlung',

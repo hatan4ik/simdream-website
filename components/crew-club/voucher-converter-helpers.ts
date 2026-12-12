@@ -1,4 +1,3 @@
-import type { Language } from '@/lib/i18n/translations';
 import {
   FLIGHT_VOUCHER_BY_RANK,
   FRIEND_GIFTCARD_CONVERSION_ILS,
@@ -8,7 +7,6 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy/types';
 import type { ConverterShortLabels } from '@/lib/loyalty/points-unit';
-import { formatCrewDate } from './format-crew-date';
 
 export type VoucherScope = 'flight' | 'plan';
 
@@ -195,14 +193,7 @@ export function parseCouponConvertResult(
 
 export function resolveGiftCard409Error(
   parsed: Record<string, unknown> | null,
-  copy: { insufficientBalanceError: string; giftCardError: string; cooldownNotice?: string },
-  language: Language
-): { message: string; cooldownAt?: string } {
-  if (typeof parsed?.nextEligibleAt === 'string' && parsed.nextEligibleAt && copy.cooldownNotice) {
-    return {
-      cooldownAt: parsed.nextEligibleAt,
-      message: copy.cooldownNotice.replace('{date}', formatCrewDate(parsed.nextEligibleAt, language)),
-    };
-  }
+  copy: { insufficientBalanceError: string; giftCardError: string }
+): { message: string } {
   return { message: parsed?.code === 'duplicate-request' ? copy.giftCardError : copy.insufficientBalanceError };
 }
