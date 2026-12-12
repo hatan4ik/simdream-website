@@ -11,6 +11,7 @@ import { WixLoyaltyInsufficientBalanceError } from './loyalty-coupon-convert';
 import { ensureWixLoyaltyAccountRevision } from './loyalty-hold-reconcile';
 import { sha256Hex12 } from './loyalty-referral-wix';
 import { fetchManagedWixApi } from './managed-app-auth';
+import { maskGiftCardCode, upsertPromoLedgerEntry } from './promo-traceability-ledger';
 
 const WIX_GIFT_CARDS_BASE_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards';
 const MAX_PERSONALIZED_MESSAGE_LENGTH = 500;
@@ -230,10 +231,25 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
     }
   }
   const codeObfuscated = code.includes('*');
+  const resolvedSuffix = codeSuffix || code.slice(-4);
+  const maskedCode = maskGiftCardCode(code, resolvedSuffix);
+  await upsertPromoLedgerEntry({
+    code: maskedCode,
+    instrumentKind: 'GIFT_CARD',
+    status: 'ISSUED',
+    customerContactId: input.contactId,
+    ...(deliveryEmail ? { customerEmail: deliveryEmail } : {}),
+    ...(deliveryName ? { customerName: deliveryName } : {}),
+    giftCardCode: maskedCode,
+    giftCardPaymentId: giftCardId,
+    discountIls: FRIEND_GIFTCARD_CONVERSION_ILS,
+    claimedAt: new Date(input.nowMs ?? Date.now()).toISOString(),
+    notes: `giftCardId:${giftCardId}; pointsSpent:${FRIEND_GIFTCARD_CONVERSION_POINTS}${senderEmail && friendEmail ? `; sender:${senderEmail}` : ''}`,
+  });
   return {
     giftCardId,
     code,
-    codeSuffix: codeSuffix || code.slice(-4),
+    codeSuffix: resolvedSuffix,
     ...(codeObfuscated ? { codeObfuscated: true } : {}),
     amountIls: FRIEND_GIFTCARD_CONVERSION_ILS,
     pointsSpent: FRIEND_GIFTCARD_CONVERSION_POINTS,

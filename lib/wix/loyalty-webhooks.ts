@@ -19,13 +19,24 @@ export interface WixOrderWebhookLineItem {
   claimToken?: string;
 }
 
+export interface WixOrderWebhookAppliedCoupon {
+  code: string;
+  name?: string;
+  amountIls?: number;
+}
+
 export interface WixOrderWebhookEvent {
   eventType: WixOrderWebhookEventType;
   orderId: string;
+  orderNumber?: string;
   contactId: string | null;
   memberId?: string | null;
+  customerEmail?: string;
+  customerPhone?: string;
+  customerName?: string;
   orderTotalIls?: number | null;
   appliedCouponCodes: string[];
+  appliedCoupons?: WixOrderWebhookAppliedCoupon[];
   hasAnyDiscount: boolean;
   lineItems: WixOrderWebhookLineItem[];
 }
@@ -112,15 +123,35 @@ function resolveEventType(hints: unknown[], order: Record<string, unknown>): Wix
   return 'unknown';
 }
 
-function extractDiscounts(order: Record<string, unknown>): { appliedCouponCodes: string[]; hasAnyDiscount: boolean } {
-  const codes = new Set<string>();
+function extractDiscounts(order: Record<string, unknown>): {
+  appliedCouponCodes: string[];
+  appliedCoupons: WixOrderWebhookAppliedCoupon[];
+  hasAnyDiscount: boolean;
+} {
+  const byCode = new Map<string, WixOrderWebhookAppliedCoupon>();
+  const recordCoupon = (code: string, name?: string, amountIls?: number) => {
+    const existing = byCode.get(code);
+    if (!existing) {
+      byCode.set(code, {
+        code,
+        ...(name ? { name } : {}),
+        ...(amountIls && amountIls > 0 ? { amountIls } : {}),
+      });
+      return;
+    }
+    if (!existing.name && name) existing.name = name;
+    if (!existing.amountIls && amountIls && amountIls > 0) existing.amountIls = amountIls;
+  };
+
   let hasAnyDiscount = false;
   if (Array.isArray(order.appliedDiscounts)) {
     for (const d of order.appliedDiscounts) {
       if (!isRecord(d)) continue;
       if (isRecord(d.coupon)) {
         const code = nonEmpty(d.coupon.code);
-        if (code) codes.add(code);
+        const name = nonEmpty(d.coupon.name) ?? nonEmpty(d.name);
+        const amountIls = parseAmount(d.coupon.amount) || parseAmount(d.discountAmount) || parseAmount(d.amount);
+        if (code) recordCoupon(code, name, amountIls);
         hasAnyDiscount = true;
       }
       const dtype = nonEmpty(d.discountType)?.toUpperCase();
@@ -131,11 +162,14 @@ function extractDiscounts(order: Record<string, unknown>): { appliedCouponCodes:
   }
   if (isRecord(order.coupon)) {
     const code = nonEmpty(order.coupon.code);
-    if (code) codes.add(code);
+    const name = nonEmpty(order.coupon.name);
+    const amountIls = parseAmount(order.coupon.amount);
+    if (code) recordCoupon(code, name, amountIls);
     hasAnyDiscount = true;
   }
   if (isRecord(order.priceSummary) && parseAmount(order.priceSummary.discount) > 0) hasAnyDiscount = true;
-  return { appliedCouponCodes: [...codes], hasAnyDiscount };
+  const appliedCoupons = [...byCode.values()];
+  return { appliedCouponCodes: [...byCode.keys()], appliedCoupons, hasAnyDiscount };
 }
 
 function extractOrder(outer: Record<string, unknown>, inner: Record<string, unknown>): Record<string, unknown> {
@@ -166,18 +200,42 @@ function normalizeWixOrderPayload(
     nonEmpty(outer.orderId);
   if (!orderId) return null;
 
+  const rawOrderNumber = order.number ?? inner.number;
+  const orderNumber =
+    typeof rawOrderNumber === 'number' && Number.isFinite(rawOrderNumber)
+      ? String(rawOrderNumber)
+      : nonEmpty(rawOrderNumber);
+
+  const orderBuyer = isRecord(order.buyerInfo) ? order.buyerInfo : undefined;
+  const innerBuyer = isRecord(inner.buyerInfo) ? inner.buyerInfo : undefined;
+  const billingContact =
+    isRecord(order.billingInfo) && isRecord(order.billingInfo.contactDetails)
+      ? order.billingInfo.contactDetails
+      : undefined;
+
   const contactId =
-    (isRecord(order.buyerInfo) ? nonEmpty(order.buyerInfo.contactId) : undefined) ??
-    (isRecord(inner.buyerInfo) ? nonEmpty(inner.buyerInfo.contactId) : undefined) ??
+    nonEmpty(orderBuyer?.contactId) ??
+    nonEmpty(innerBuyer?.contactId) ??
     nonEmpty(order.contactId) ??
     null;
   const memberId =
-    (isRecord(order.buyerInfo) ? nonEmpty(order.buyerInfo.memberId) : undefined) ??
-    (isRecord(inner.buyerInfo) ? nonEmpty(inner.buyerInfo.memberId) : undefined) ??
+    nonEmpty(orderBuyer?.memberId) ??
+    nonEmpty(innerBuyer?.memberId) ??
     nonEmpty(order.memberId);
+  const customerEmail =
+    nonEmpty(orderBuyer?.email) ??
+    nonEmpty(innerBuyer?.email) ??
+    nonEmpty(billingContact?.email);
+  const customerPhone =
+    nonEmpty(billingContact?.phone) ??
+    nonEmpty(orderBuyer?.phone) ??
+    nonEmpty(innerBuyer?.phone);
+  const firstName = nonEmpty(billingContact?.firstName) ?? nonEmpty(orderBuyer?.firstName);
+  const lastName = nonEmpty(billingContact?.lastName) ?? nonEmpty(orderBuyer?.lastName);
+  const customerName = [firstName, lastName].filter(Boolean).join(' ') || undefined;
   const orderTotalIls = extractOrderTotalIls(order);
   const eventType = resolveEventType([outer.eventType, outer.slug, inner.eventType, inner.slug, payloadEventType], order);
-  const { appliedCouponCodes, hasAnyDiscount } = extractDiscounts(order);
+  const { appliedCouponCodes, appliedCoupons, hasAnyDiscount } = extractDiscounts(order);
 
   const lineItems: WixOrderWebhookLineItem[] = [];
   for (const rawItem of Array.isArray(order.lineItems) ? order.lineItems : []) {
@@ -205,10 +263,15 @@ function normalizeWixOrderPayload(
   return {
     eventType,
     orderId,
+    ...(orderNumber ? { orderNumber } : {}),
     contactId,
     ...(memberId ? { memberId } : {}),
+    ...(customerEmail ? { customerEmail } : {}),
+    ...(customerPhone ? { customerPhone } : {}),
+    ...(customerName ? { customerName } : {}),
     ...(orderTotalIls !== null ? { orderTotalIls } : {}),
     appliedCouponCodes,
+    ...(appliedCoupons.length > 0 ? { appliedCoupons } : {}),
     hasAnyDiscount,
     lineItems,
   };

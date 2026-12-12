@@ -10,6 +10,7 @@ import { getWixLoyaltyAccountByContactId, resolveLiveWixAccountRank } from './lo
 import { sha256Hex12 } from './loyalty-referral-wix';
 import { fetchWixRest } from './http';
 import { fetchManagedWixApi, formatBearerHeader, getManagedWixAppAuthEpoch } from './managed-app-auth';
+import { upsertPromoLedgerEntry } from './promo-traceability-ledger';
 
 const WIX_LOYALTY_REWARDS_URL = 'https://www.wixapis.com/loyalty-rewards/v1/rewards';
 const WIX_LOYALTY_REDEEM_MY_COUPON_URL = 'https://www.wixapis.com/loyalty-coupons/v1/coupons/redeem-my-coupon';
@@ -183,12 +184,8 @@ async function resolveLoyaltyRewardId(spec: ResolvedVoucherSpec, tierId?: string
  * - `scope: 'plan'`: tiered ₪200/₪400/₪650/₪800 Wix Pricing Plans coupon (min ₪2,500).
  */
 export async function convertWixLoyaltyCreditsToCoupon(input: {
-  memberId: string;
-  contactId: string;
-  amountIls?: number;
-  scope?: LoyaltyVoucherScope;
-  idempotencyKey?: string;
-  memberAccessToken?: string | null;
+  memberId: string; contactId: string; amountIls?: number; scope?: LoyaltyVoucherScope;
+  idempotencyKey?: string; memberAccessToken?: string | null; customerEmail?: string; customerName?: string;
 }): Promise<ConvertLoyaltyCouponResult> {
   const scope = input.scope ?? 'flight';
   validateRequestedVoucherInputs(scope, input.amountIls);
@@ -280,6 +277,14 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
   const remainingBalanceIls = accountUpdated && refreshedAccount
     ? refreshedAccount.balanceIls
     : Math.max(0, account.balanceIls - pointsSpent);
+
+  await upsertPromoLedgerEntry({
+    code, instrumentKind: 'LOYALTY_VOUCHER', status: 'ISSUED', customerContactId: input.contactId,
+    ...(input.customerEmail?.trim() ? { customerEmail: input.customerEmail.trim() } : {}),
+    ...(input.customerName?.trim() ? { customerName: input.customerName.trim() } : {}),
+    discountIls: actualAmountIls, claimedAt: new Date().toISOString(),
+    notes: `scope:${spec.scope}; pointsSpent:${pointsSpent}${id ? `; couponId:${id}` : ''}`,
+  });
 
   return {
     ...(id ? { id } : {}), code, amountIls: actualAmountIls, pointsSpent,
