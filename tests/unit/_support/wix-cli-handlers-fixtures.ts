@@ -1,4 +1,7 @@
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import type { OffPeakUpgradeId } from '@/lib/loyalty/loyalty-rules';
+import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
+import { createWixBirthdayPricingClaim, issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
 
@@ -11,7 +14,76 @@ export const CAPTAIN_60_ID = wixServiceIdFor('pkg-captain-60')!;
 export const ULTIMATE_90_ID = wixServiceIdFor('pkg-ultimate-90')!;
 export const JUMPSEAT_ADDON_ID = WIX_NATIVE_ADDON_ENTRIES['addon-extra-seat'].id;
 export const COLD_DARK_ADDON_ID = WIX_NATIVE_ADDON_ENTRIES['addon-cold-dark'].id;
-export const PILOT_CONTACT = { email: 'pilot@simdream.co.il', phone: '050-123-4567' };
+const PILOT_CONTACT = { email: 'pilot@simdream.co.il', phone: '050-123-4567' };
+
+export const BASE_ORDER = {
+  id: 'ord-handler-1',
+  paymentStatus: 'PAID',
+  buyerInfo: { contactId: 'contact-1', memberId: 'member-1' },
+  priceSummary: { total: { amount: '690' } },
+  lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_ID }, quantity: 1, totalPriceAfterTax: { amount: '690' } }],
+};
+
+export const mkPeer = (
+  _id: string,
+  status: string,
+  startDate: string,
+  endDate: string,
+  claimToken?: string
+) => ({
+  booking: {
+    _id,
+    status,
+    startDate,
+    endDate,
+    ...(claimToken ? { additionalFields: [{ _id: CLAIM_FIELD_ID, value: claimToken }] } : {}),
+  },
+});
+
+export async function mkBirthdayClaim(input: {
+  packageId: string;
+  serviceId: string;
+  discountPercent: 10 | 15;
+  flightDate?: string;
+}) {
+  const identityKeys = await birthdayClaimIdentityKeys(PILOT_CONTACT, TEST_SECRET);
+  return createWixBirthdayPricingClaim({
+    packageId: input.packageId,
+    serviceId: input.serviceId,
+    flightDate: input.flightDate ?? '2026-12-27',
+    birthdayMonth: 12,
+    birthdayDay: 25,
+    discountPercent: input.discountPercent,
+    identityKeys,
+    secret: TEST_SECRET,
+  });
+}
+
+export async function mkLoyaltyClaim(input: {
+  packageId: string;
+  serviceId: string;
+  discountIls: number;
+  flightDate?: string;
+  holdId?: string;
+  upgradeId?: OffPeakUpgradeId;
+  now?: Date;
+  ttlSeconds?: number;
+}) {
+  const identityKeys = await birthdayClaimIdentityKeys(PILOT_CONTACT, TEST_SECRET);
+  return issuePromotionClaim({
+    promoKind: 'loyalty',
+    packageId: input.packageId,
+    serviceId: input.serviceId,
+    flightDate: input.flightDate ?? '2026-12-27',
+    discountIls: input.discountIls,
+    ...(input.holdId ? { holdId: input.holdId } : {}),
+    ...(input.upgradeId ? { upgradeId: input.upgradeId } : {}),
+    ...(input.now ? { now: input.now } : {}),
+    ...(input.ttlSeconds ? { ttlSeconds: input.ttlSeconds } : {}),
+    identityKeys,
+    secret: TEST_SECRET,
+  });
+}
 
 const SERVICE_DURATION_BY_ID: Record<string, number> = Object.fromEntries(
   SIMULATOR_PACKAGES.flatMap((pkg) => {
