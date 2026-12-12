@@ -169,9 +169,9 @@ First-time, Hebrew, and locale-prefixed (`/en/...`) visitors paint SSR HTML imme
 
 | Capability | Start Here | Key Guard / Companion |
 | :--- | :--- | :--- |
-| Prices, packages, add-ons | `lib/catalog/flight-catalog.ts` | Reconcile `lib/wix/catalog.ts`; run `npm run wix:smoke` |
+| Prices, packages, add-ons | `lib/catalog/flight-catalog.ts`, `lib/catalog/flight-addons-expansion.ts` (19 add-ons total) | Reconcile `lib/wix/catalog.ts`; run `npm run wix:smoke` |
 | Flight tracks (subscriptions) | `lib/data/subscription-passes.ts`, `lib/wix/plans.ts` | Keep consumer vs PRO split (`subscription-passes.test.ts`) |
-| World Trio routes & adventures | `lib/data/experience-routes.ts`, `experience-routes-expansion-{west,east}.ts`, `experience-adventures-expansion.ts`, `on-request-route-index.ts`, `components/experiences/` | 24 trios (8 bookable + 16 on-request), 10 adventures; strict 7-locale `LocalizedRecord<T>` + real ICAO codes |
+| World Trio routes & adventures | `lib/data/experience-routes.ts`, `experience-routes-meta.ts`, `experience-routes-he.ts`, `experience-routes-section-copy.ts`, `experience-routes-namespace.ts` (`public/data/i18n/ns/experiences/*.json`), `experience-routes-expansion-{west,east}.ts`, `experience-adventures-expansion.ts`, `on-request-route-index.ts`, `components/experiences/` | 24 trios (16 bookable native Wix add-ons + 8 on-request), 10 adventures; strict 7-locale `LocalizedRecord<T>` + real ICAO codes |
 | Scheduling & Wix capacity | `lib/scheduler/kantorovich-engine.ts`, `lib/wix/capacity-preserving-availability.ts` | [`docs/specs/scheduler.md`](docs/specs/scheduler.md) |
 | Booking UI & Wix checkout | `components/booking/`, `components/scheduler/`, `lib/booking/client/`, `lib/wix/booking-checkout*.ts` | Keep Wizard + Express Shop parity & dual consents |
 | Gifts & Gift Cards (`/gifts`) | `app/(public)/gifts/`, `lib/catalog/gift-card-designs.ts`, `lib/wix/gift-cards.ts`, `voucher-verify-server.ts` | Preserve `301` redirects from `/vouchers` in `next.config.mjs` |
