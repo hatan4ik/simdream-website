@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.68.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.3) — 2026-12-12
+
+#### Bug Fixes
+
+- **wix:** harden Bookings Reader V2, Contacts V4, and promo traceability (#621) (208f1e8)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.3).
+
 ### [v1.68.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.2) — 2026-12-12
 
 #### Bug Fixes
