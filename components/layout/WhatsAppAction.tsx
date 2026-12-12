@@ -1,4 +1,7 @@
+'use client';
+
 import { FACILITY_INFO } from '@/lib/config/facility-info';
+import { useLanguage } from '@/lib/i18n/language-context';
 
 type WhatsAppActionProps = {
   /** The utility bar is compact on desktop; the phone-navbar action keeps its full touch target. */
@@ -30,6 +33,7 @@ function WhatsAppMark({ className }: { className?: string }) {
  * SimDream team in the channel they already use.
  */
 export function WhatsAppAction({ placement = 'utility' }: WhatsAppActionProps) {
+  const { t } = useLanguage();
   const isNavbarAction = placement === 'navbar';
 
   return (
@@ -39,8 +43,8 @@ export function WhatsAppAction({ placement = 'utility' }: WhatsAppActionProps) {
       rel="noopener noreferrer"
       data-whatsapp-action
       data-whatsapp-placement={placement}
-      aria-label="Contact Sim Dream on WhatsApp: +972 55 507 1307"
-      title="WhatsApp Sim Dream"
+      aria-label={t.nav.whatsappAriaLabel}
+      title={t.nav.whatsappTitle}
       className={`inline-flex shrink-0 items-center justify-center rounded-full border border-[#25D366] bg-[#25D366] text-slate-950 transition-colors hover:bg-[#1DA851] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 touch-manipulation ${
         isNavbarAction ? 'min-h-11 min-w-11' : 'min-h-9 min-w-9 pointer-coarse:min-w-11 md:h-9 md:w-9'
       }`}

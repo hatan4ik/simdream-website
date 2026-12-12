@@ -9,10 +9,18 @@ import {
 import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
 import {
-  ADVENTURES, EXPERIENCE_ROUTES_COPY, ROUTE_REGIONS, WORLD_ROUTES,
-  countRouteAirports, type Adventure, type RouteRegion, type WorldRoute,
-} from '@/lib/data/experience-routes';
+  ADVENTURES_META,
+  ROUTE_REGIONS,
+  WORLD_ROUTES_META,
+  countRouteAirports,
+  hydrateExperienceRoutesCopy,
+  type AdventureMeta,
+  type RouteRegion,
+  type WorldRouteMeta,
+} from '@/lib/data/experience-routes-meta';
+import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
@@ -25,13 +33,13 @@ const ICONS: Record<AddonIconName, LucideIcon> = {
   Zap, CloudLightning, Compass, Globe, Video, BookOpen, Users, GraduationCap,
 };
 
-const addonFor = (route: WorldRoute) => (route.addonId ? FLIGHT_ADDONS.find((a) => a.id === route.addonId) : undefined);
-const requestHref = (route: WorldRoute) => `/book?${new URLSearchParams({ package: 'captains-command-60', route: route.id }).toString()}`;
-const ADVENTURE_PACKAGE_SLUGS: Record<Adventure['minimumSessionMinutes'], string> = { 45: 'daytime-promo-45', 60: 'captains-command-60', 90: 'ultimate-aviator-90' };
-const adventureBookHref = (adventure: Adventure) =>
+const addonFor = (route: WorldRouteMeta) => (route.addonId ? FLIGHT_ADDONS.find((a) => a.id === route.addonId) : undefined);
+const requestHref = (route: WorldRouteMeta) => `/book?${new URLSearchParams({ package: 'captains-command-60', route: route.id }).toString()}`;
+const ADVENTURE_PACKAGE_SLUGS: Record<AdventureMeta['minimumSessionMinutes'], string> = { 45: 'daytime-promo-45', 60: 'captains-command-60', 90: 'ultimate-aviator-90' };
+const adventureBookHref = (adventure: AdventureMeta) =>
   `/book?${new URLSearchParams({ package: ADVENTURE_PACKAGE_SLUGS[adventure.minimumSessionMinutes], adventure: adventure.id }).toString()}`;
 const adventureInquiryHref = (id: string) => `/contact?subject=route&route=${encodeURIComponent(id)}`;
-function bookHref(route: WorldRoute): string {
+function bookHref(route: WorldRouteMeta): string {
   const addon = addonFor(route);
   if (!addon) return requestHref(route);
   return `/book?${new URLSearchParams({ package: 'captains-command-60', addons: addon.id, route: route.id }).toString()}`;
@@ -44,11 +52,12 @@ function bookHref(route: WorldRoute): string {
 export function WorldRoutesSection() {
   const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = EXPERIENCE_ROUTES_COPY[language] || EXPERIENCE_ROUTES_COPY.en;
+  const experiencesCopy = useNamespaceCopyForLanguage('experiences', language, 'he', EXPERIENCES_COPY_HE);
+  const copy = useMemo(() => hydrateExperienceRoutesCopy(experiencesCopy.section), [experiencesCopy.section]);
   const [region, setRegion] = useState<RouteRegion | 'all'>('all');
 
   const visibleRoutes = useMemo(
-    () => (region === 'all' ? WORLD_ROUTES : WORLD_ROUTES.filter((route) => route.region === region)),
+    () => (region === 'all' ? WORLD_ROUTES_META : WORLD_ROUTES_META.filter((route) => route.region === region)),
     [region]
   );
   const airportCount = countRouteAirports();
@@ -77,7 +86,7 @@ export function WorldRoutesSection() {
       {/* Stats */}
       <dl className="grid grid-cols-3 gap-3 max-w-3xl mx-auto text-center">
         {[
-          { value: String(WORLD_ROUTES.length), label: copy.statsRoutes },
+          { value: String(WORLD_ROUTES_META.length), label: copy.statsRoutes },
           { value: String(airportCount), label: copy.statsAirports },
           { value: '24,000+', label: copy.statsWorldwide },
         ].map((stat) => (
@@ -136,7 +145,7 @@ export function WorldRoutesSection() {
               <h4 className="text-sm font-bold text-white">{copy.includedPillarTitle}</h4>
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              {copy.includedPillarDesc(WORLD_ROUTES.filter((route) => !route.addonId).length)}
+              {copy.includedPillarDesc(WORLD_ROUTES_META.filter((route) => !route.addonId).length)}
             </p>
           </div>
 
@@ -167,7 +176,7 @@ export function WorldRoutesSection() {
       {/* Trio cards */}
       <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 list-none p-0 m-0" data-world-routes>
         {visibleRoutes.map((route) => {
-          const text = route.copy[language] || route.copy.en;
+          const text = experiencesCopy.routes[route.id] ?? EXPERIENCES_COPY_HE.routes[route.id];
           const addon = addonFor(route);
           const trioOffer = addon ? resolveWorldTrioOffer(addon.id) : null;
           const Icon = ICONS[route.icon];
@@ -322,8 +331,8 @@ export function WorldRoutesSection() {
         </div>
 
         <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 list-none p-0 m-0" data-adventures>
-          {ADVENTURES.map((adventure) => {
-            const text = adventure.copy[language] || adventure.copy.en;
+          {ADVENTURES_META.map((adventure) => {
+            const text = experiencesCopy.adventures[adventure.id] ?? EXPERIENCES_COPY_HE.adventures[adventure.id];
             const Icon = ICONS[adventure.icon];
             return (
               <li key={adventure.id} className="min-w-0">

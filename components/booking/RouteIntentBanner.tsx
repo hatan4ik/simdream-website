@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useMemo } from 'react';
 import type { FlightAddon, MissionUpgradePromo } from '@/types';
 import type { Adventure, EXPERIENCE_ROUTES_COPY, WorldRoute } from '@/lib/data/experience-routes';
+import { hydrateExperienceRoutesCopy } from '@/lib/data/experience-routes-meta';
+import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
 import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 
 interface RouteIntentBannerProps {
   /** A World Trio sold as an add-on, deep-linked with `?route=`. */
@@ -49,26 +52,29 @@ export function RouteIntentBanner({
 }: RouteIntentBannerProps) {
   const { language } = useLanguage();
   const hasIntent = Boolean(!isNoiseFreeBooking && (selectedRoute || requestedRoute || selectedAdventure));
-  const [fallbackCopy, setFallbackCopy] = useState<typeof EXPERIENCE_ROUTES_COPY | undefined>(undefined);
+  const experiencesCopy = useNamespaceCopyForLanguage(
+    'experiences',
+    hasIntent && !routesCopy ? language : 'he',
+    'he',
+    EXPERIENCES_COPY_HE
+  );
+  const hydratedFallback = useMemo(
+    () => hydrateExperienceRoutesCopy(experiencesCopy.section),
+    [experiencesCopy.section]
+  );
 
-  useEffect(() => {
-    if (!hasIntent || routesCopy || fallbackCopy) return;
-    let cancelled = false;
-    void import('@/lib/data/experience-routes').then((mod) => {
-      if (!cancelled) setFallbackCopy(mod.EXPERIENCE_ROUTES_COPY);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [hasIntent, routesCopy, fallbackCopy]);
+  if (!hasIntent) return null;
 
-  const activeCopy = routesCopy ?? fallbackCopy;
-  if (!hasIntent || !activeCopy) return null;
-
-  const routeCopy = activeCopy[language] || activeCopy.en;
+  const routeCopy = routesCopy ? (routesCopy[language] || routesCopy.en) : hydratedFallback;
   const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
-  const selectedRouteText = selectedRoute?.copy[language] || selectedRoute?.copy.en;
-  const selectedAdventureText = selectedAdventure?.copy[language] || selectedAdventure?.copy.en;
+  const selectedRouteText =
+    selectedRoute?.copy[language] ||
+    selectedRoute?.copy.en ||
+    (selectedRoute ? experiencesCopy.routes[selectedRoute.id] : undefined);
+  const selectedAdventureText =
+    selectedAdventure?.copy[language] ||
+    selectedAdventure?.copy.en ||
+    (selectedAdventure ? experiencesCopy.adventures[selectedAdventure.id] : undefined);
 
   if (!isNoiseFreeBooking && selectedAdventure && selectedAdventureText && !selectedRoute) {
     return (
