@@ -1,4 +1,6 @@
+import { extendedBookings } from '@wix/bookings';
 import { pricingProvider } from '@wix/bookings/service-plugins';
+import { auth } from '@wix/essentials';
 import {
   applyPercentDiscount,
   calculateLoyaltyDiscountIls,
@@ -7,6 +9,84 @@ import {
   servicePricingFor,
   verifyClaimToken,
 } from '../../shared/birthday-claim.ts';
+import {
+  bookingRecordId,
+  isActiveBookingStatus,
+  isOnCapacityPreservingGrid,
+  type DayBookingRecord,
+} from '../../shared/schedule-grid.ts';
+
+const DAY_MS = 86_400_000;
+const DAY_BOOKINGS_PAGE_LIMIT = 100;
+const DAY_BOOKINGS_MAX_PAGES = 2;
+
+async function fetchDayActiveBookings(flightDate: string): Promise<DayBookingRecord[]> {
+  const dayMs = Date.parse(`${flightDate}T00:00:00.000Z`);
+  if (!Number.isFinite(dayMs)) return [];
+
+  const elevatedQuery = auth.elevate(extendedBookings.queryExtendedBookings);
+  const filter = {
+    $and: [
+      { 'booking.startDate': { $gte: new Date(dayMs - DAY_MS) } },
+      { 'booking.startDate': { $lt: new Date(dayMs + 2 * DAY_MS) } },
+      { 'booking.status': { $ne: 'CREATED' as const } },
+    ],
+  };
+
+  const activeBookings: DayBookingRecord[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < DAY_BOOKINGS_MAX_PAGES; page += 1) {
+    const result = await elevatedQuery(
+      cursor
+        ? { cursorPaging: { limit: DAY_BOOKINGS_PAGE_LIMIT, cursor } }
+        : { filter, cursorPaging: { limit: DAY_BOOKINGS_PAGE_LIMIT } }
+    );
+    for (const entry of result.extendedBookings ?? []) {
+      const candidate = (entry as { booking?: DayBookingRecord } | undefined)?.booking;
+      if (candidate && isActiveBookingStatus(candidate.status)) {
+        activeBookings.push(candidate);
+      }
+    }
+    const paging = (
+      result as { pagingMetadata?: { hasNext?: boolean; cursors?: { next?: string } } }
+    ).pagingMetadata;
+    if (!paging?.hasNext || !paging.cursors?.next) break;
+    cursor = paging.cursors.next;
+  }
+
+  return activeBookings;
+}
+
+async function isLoyaltyHoldUsedByPeerBooking(input: {
+  holdId: string;
+  currentBookingId: string | undefined;
+  claimFieldId: string;
+  claimSecret: string;
+  activeBookings: readonly DayBookingRecord[];
+}): Promise<boolean> {
+  const targetHoldId = input.holdId.trim();
+  if (!targetHoldId) return false;
+
+  for (const peer of input.activeBookings) {
+    // Only CONFIRMED and PENDING peer bookings consume a hold (never CREATED drafts or CANCELED/DECLINED).
+    if (!isActiveBookingStatus(peer.status)) continue;
+    const peerId = bookingRecordId(peer);
+    if (input.currentBookingId && peerId && peerId === input.currentBookingId) continue;
+
+    const peerToken = (peer.additionalFields ?? [])
+      .find((field) => (field._id ?? field.id) === input.claimFieldId)
+      ?.value?.trim();
+    if (!peerToken) continue;
+
+    // Peer bookings may be older than the 10-minute checkout claim TTL; verify HMAC without expiry.
+    const verified = await verifyClaimToken(peerToken, input.claimSecret, { allowExpired: true });
+    if (verified?.promoKind === 'loyalty' && verified.holdId?.trim() === targetHoldId) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 pricingProvider.provideHandlers({
   calculatePrice: async ({ request }) => {
@@ -17,14 +97,45 @@ pricingProvider.provideHandlers({
       throw new Error(`Unsupported SimDream service: ${serviceId ?? 'unknown'}`);
     }
 
-    const slot = israelSlotContext(booking?.bookedEntity?.slot?.startDate);
-    if (!slot) {
+    const startDate = booking?.bookedEntity?.slot?.startDate;
+    const endDate = booking?.bookedEntity?.slot?.endDate;
+    const slot = israelSlotContext(startDate);
+    if (!slot || !startDate) {
       throw new Error('Invalid booking startDate');
     }
 
-    const bookingStatus = String((booking as { status?: string } | undefined)?.status ?? '').toUpperCase();
+    const bookingStatus = String((booking as { status?: string } | undefined)?.status ?? '')
+      .trim()
+      .toUpperCase();
     if (spec.packageId === 'pkg-promo-45' && bookingStatus !== 'CONFIRMED' && !slot.isPromo45Window) {
       throw new Error('Daytime Special 45m is only available Sunday–Tuesday 10:00–18:00 Israel time');
+    }
+
+    const currentBookingId = bookingRecordId(booking as { _id?: unknown; id?: unknown } | undefined);
+
+    // Memoize the single elevated Bookings Reader query so schedule-grid validation (#3)
+    // and cross-booking loyalty holdId replay checks (#1) reuse the same fetch.
+    let dayActiveBookingsPromise: Promise<DayBookingRecord[]> | undefined;
+    const loadDayActiveBookings = (): Promise<DayBookingRecord[]> => {
+      if (!dayActiveBookingsPromise) {
+        dayActiveBookingsPromise = fetchDayActiveBookings(slot.flightDate);
+      }
+      return dayActiveBookingsPromise;
+    };
+
+    if (bookingStatus !== 'CONFIRMED') {
+      const activeBookings = await loadDayActiveBookings();
+      const onGrid = isOnCapacityPreservingGrid({
+        packageId: spec.packageId,
+        startDate,
+        endDate: endDate ?? undefined,
+        flightDate: slot.flightDate,
+        currentBookingId,
+        activeBookings,
+      });
+      if (!onGrid) {
+        throw new Error(`Off-grid departure start time for ${spec.packageId}: ${slot.flightDate} ${slot.startTime}`);
+      }
     }
 
     const basePriceIls = slot.isPrimeTime && spec.primeTimePriceIls ? spec.primeTimePriceIls : spec.priceIls;
@@ -69,6 +180,20 @@ pricingProvider.provideHandlers({
     }
 
     if (claim.promoKind === 'loyalty') {
+      if (claim.holdId && claimFieldId) {
+        const activeBookings = await loadDayActiveBookings();
+        const holdUsedByPeer = await isLoyaltyHoldUsedByPeerBooking({
+          holdId: claim.holdId,
+          currentBookingId,
+          claimFieldId,
+          claimSecret,
+          activeBookings,
+        });
+        if (holdUsedByPeer) {
+          return { calculatedPrice: basePriceIls };
+        }
+      }
+
       const bookedAddOns = (
         (booking as { bookedAddOns?: Array<{ id?: string; _id?: string }> } | undefined)?.bookedAddOns ?? []
       )
