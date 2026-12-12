@@ -59,7 +59,7 @@
   "dependencies": {
     "@wix/members": "^1.0.574",
     "@wix/pricing-plans": "^1.0.455",
-    "@wix/redirects": "^1.0.134",
+    "@wix/redirects": "^1.0.135",
     "@wix/sdk": "^1.21.19",
     "jose": "^6.2.19",
     "lucide-react": "^0.577.0",
