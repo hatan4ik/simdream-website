@@ -32,7 +32,11 @@ import {
   parseLoyaltyHoldTransaction,
   reconcileExpiredLoyaltyHolds,
 } from '@/lib/wix/loyalty-hold-reconcile';
-import { fetchMember24mRankHistory, isBookingPaidWithPlan } from '@/lib/wix/loyalty-rank-history';
+import {
+  fetchMember24mRankHistory,
+  isBookingPaidWithPlan,
+  resolveExtendedBookingPaidPriceIls,
+} from '@/lib/wix/loyalty-rank-history';
 import {
   reverseOrderLoyalty,
   settlePaidOrderLoyalty,
@@ -3677,5 +3681,294 @@ describe('lib/wix/loyalty-settlement', () => {
     expect(revBundledAddon).toEqual({ action: 'reversed', restoredIls: 1500, revokedIls: 0, newBalanceIls: 1700 });
     expect(addonAdjusts).toHaveLength(1);
     expect(addonAdjusts[0]?.amount).toBe(1500);
+  });
+
+  it('Audit #1, #7, #16, #20: Bookings Reader V2 withEcomOrder/selectedPaymentOption/order.bookingPrice, guest Birthday & coupon bookingId traceability, booking loyalty hold on hasAnyDiscount, and quantity * unit price webhook fallback', async () => {
+    // #1 + #20: V2 selectedPaymentOption & resolveExtendedBookingPaidPriceIls
+    expect(isBookingPaidWithPlan({ selectedPaymentOption: 'MEMBERSHIP' })).toBe(true);
+    expect(isBookingPaidWithPlan({ selectedPaymentOption: 'MEMBERSHIP_OFFLINE' })).toBe(true);
+    expect(isBookingPaidWithPlan({ selectedPaymentOption: 'ONLINE' })).toBe(false);
+    expect(
+      resolveExtendedBookingPaidPriceIls({
+        order: { bookingPrice: { amount: '540' }, totalPrice: { amount: '690' } },
+        booking: { paymentDetails: { balance: { finalPrice: { amount: '999' } } } },
+      })
+    ).toBe(540);
+    expect(resolveExtendedBookingPaidPriceIls({ order: { totalPrice: { amount: '0' } } })).toBe(0);
+    expect(resolveExtendedBookingPaidPriceIls({ booking: { price: '690' } })).toBe(690);
+
+    // #1: fetchMember24mRankHistory sends withEcomOrder: true and honors V2 selectedPaymentOption: MEMBERSHIP + order.bookingPrice
+    stubManagedAppEnv();
+    const readerBodies: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-v2-hist', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          readerBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return jsonResponse({
+            extendedBookings: [
+              // V2 MEMBERSHIP booking -> +1 flight, +₪0 spend
+              {
+                booking: {
+                  status: 'CONFIRMED',
+                  selectedPaymentOption: 'MEMBERSHIP',
+                  startDate: '2026-10-01T10:00:00Z',
+                  endDate: '2026-10-01T11:00:00Z',
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                },
+                order: { bookingPrice: { amount: '0' } },
+              },
+              // V2 paid booking with order.bookingPrice -> +1 flight, +₪690 spend
+              {
+                booking: {
+                  status: 'CONFIRMED',
+                  selectedPaymentOption: 'ONLINE',
+                  startDate: '2026-10-05T10:00:00Z',
+                  endDate: '2026-10-05T11:00:00Z',
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                },
+                order: { bookingPrice: { amount: '690' } },
+              },
+            ],
+          });
+        }
+        if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const v2Hist = await fetchMember24mRankHistory('c-v2-hist', NOW, { strict: true });
+    expect(readerBodies[0]?.withEcomOrder).toBe(true);
+    expect(v2Hist).toEqual({
+      qualifyingFlights24m: 2,
+      qualifyingSpendIls24m: 690,
+      hasFivePackTrack: false,
+      hasTenPackTrack: false,
+    });
+
+    // #16: Webhook rawItem.price fallback multiplied by quantity
+    const config = { appId: APP_ID, publicKey: primaryPublicPem };
+    const qty2Jwt = await signWebhookJwt({
+      data: {
+        eventType: 'ORDER_PAID',
+        entity: {
+          id: 'ord-qty2-unit-price',
+          paymentStatus: 'PAID',
+          buyerInfo: { contactId: 'contact-qty2' },
+          priceSummary: { total: { amount: '1380' } },
+          lineItems: [
+            { catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 2, price: { amount: '690' } },
+          ],
+        },
+      },
+    });
+    const qty2Event = await verifyWixLoyaltyWebhookEvent(qty2Jwt, config, CLAIM_FIELD_ID, NOW);
+    expect(qty2Event?.lineItems[0]).toMatchObject({ quantity: 2, priceIls: 1380 });
+
+    // #7: Guest Birthday booking (contactId: null) logs BIRTHDAY row with bookingId & skips Contact patch
+    resetManagedWixAppAuthForTests();
+    stubManagedAppEnv();
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', CLAIM_FIELD_ID);
+    const guestBookingId = '88888888-aaaa-4bbb-8ccc-888888888888';
+    const guestBirthdayToken = await issuePromotionClaim({
+      promoKind: 'birthday',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-20',
+      birthdayMonth: 11,
+      birthdayDay: 20,
+      identityKeys: ['e:guest@example.com'],
+      secret: CLAIM_SECRET,
+      now: NOW,
+      ttlSeconds: 600,
+    });
+    const savedLedgerRows: Array<{ id?: string; data: Record<string, unknown> }> = [];
+    let contactPatchCount = 0;
+    const v2ReaderRequests: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-f7', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          v2ReaderRequests.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return jsonResponse({
+            extendedBookings: [
+              {
+                booking: {
+                  id: guestBookingId,
+                  status: 'CONFIRMED',
+                  selectedPaymentOption: 'ONLINE',
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                  additionalFields: [{ id: CLAIM_FIELD_ID, value: guestBirthdayToken }],
+                },
+                order: { bookingPrice: { amount: '587' } },
+              },
+            ],
+          });
+        }
+        if (url.includes('/ecom/v1/payments/orders/')) return jsonResponse({ orderTransactions: { payments: [] } });
+        if (url.endsWith('/wix-data/v2/items/query')) return jsonResponse({ dataItems: [] });
+        if (url.endsWith('/wix-data/v2/items/save')) {
+          const body = JSON.parse(String(init?.body)) as { dataItem: { id?: string; data: Record<string, unknown> } };
+          savedLedgerRows.push(body.dataItem);
+          return jsonResponse({ dataItem: body.dataItem });
+        }
+        if (url.includes('/contacts/')) {
+          contactPatchCount += 1;
+          return jsonResponse({ fields: [] });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const guestRes = await settlePaidOrderLoyalty(
+      {
+        eventType: 'order_paid',
+        orderId: 'ord-guest-bday',
+        orderNumber: '10701',
+        contactId: null,
+        customerEmail: 'guest@example.com',
+        orderTotalIls: 587,
+        appliedCouponCodes: [],
+        hasAnyDiscount: false,
+        lineItems: [{ serviceId: guestBookingId, quantity: 1, priceIls: 587 }],
+      },
+      { claimSecret: CLAIM_SECRET, claimFieldId: CLAIM_FIELD_ID, now: NOW }
+    );
+    expect(guestRes).toEqual({ action: 'ignored-no-contact', earnedIls: 0 });
+    expect(v2ReaderRequests[0]?.withEcomOrder).toBe(true);
+    expect(contactPatchCount).toBe(0);
+    expect(savedLedgerRows).toContainEqual(
+      expect.objectContaining({
+        id: 'order-ord-guest-bday-birthday',
+        data: expect.objectContaining({
+          instrumentKind: 'BIRTHDAY',
+          status: 'REDEEMED',
+          orderId: 'ord-guest-bday',
+          bookingId: guestBookingId,
+          customerEmail: 'guest@example.com',
+        }),
+      })
+    );
+
+    // #7: Coupon/Wingman booking order resolves bookingId before early return + booking loyalty hold settles even when hasAnyDiscount is true
+    resetManagedWixAppAuthForTests();
+    stubManagedAppEnv();
+    const couponBookingId = '99999999-aaaa-4bbb-8ccc-999999999999';
+    const holdBookingId = 'aaaaaaaa-bbbb-4ccc-8ddd-aaaaaaaaaaaa';
+    const bookingHoldToken = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-25',
+      discountIls: 150,
+      holdId: 'hold-booking-hasdiscount',
+      identityKeys: ['e:pilot@example.com'],
+      secret: CLAIM_SECRET,
+      now: NOW,
+      ttlSeconds: 600,
+    });
+    const couponAndHoldSaves: Array<{ id?: string; data: Record<string, unknown> }> = [];
+    const settledHoldAdjusts: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-f7-b', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          const body = JSON.parse(String(init?.body)) as { query: { filter: { 'booking.id'?: { $in?: string[] } } } };
+          const ids = body.query.filter['booking.id']?.$in ?? [];
+          if (ids.includes(couponBookingId)) {
+            return jsonResponse({
+              extendedBookings: [{
+                booking: { id: couponBookingId, status: 'CONFIRMED', bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } } },
+                order: { bookingPrice: { amount: '640' } },
+              }],
+            });
+          }
+          if (ids.includes(holdBookingId)) {
+            return jsonResponse({
+              extendedBookings: [{
+                booking: {
+                  id: holdBookingId,
+                  status: 'CONFIRMED',
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                  additionalFields: [{ id: CLAIM_FIELD_ID, value: bookingHoldToken }],
+                },
+                order: { bookingPrice: { amount: '540' } },
+              }],
+            });
+          }
+          return jsonResponse({ extendedBookings: [] });
+        }
+        if (url.includes('/ecom/v1/payments/orders/')) return jsonResponse({ orderTransactions: { payments: [] } });
+        if (url.endsWith('/wix-data/v2/items/query')) return jsonResponse({ dataItems: [] });
+        if (url.endsWith('/wix-data/v2/items/save')) {
+          const body = JSON.parse(String(init?.body)) as { dataItem: { id?: string; data: Record<string, unknown> } };
+          couponAndHoldSaves.push(body.dataItem);
+          return jsonResponse({ dataItem: body.dataItem });
+        }
+        if (url.endsWith('/contacts/v4/extended-fields/query')) return jsonResponse({ fields: [] });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-f7', contactId: 'contact-pilot-1', revision: 4, points: { balance: 300 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
+        if (url.endsWith('/adjust-points')) {
+          settledHoldAdjusts.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return jsonResponse({ account: { id: 'acc-f7', revision: 5, points: { balance: 300 } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const couponOrderRes = await settlePaidOrderLoyalty(
+      basePaidEvent({
+        orderId: 'ord-wing-booking',
+        appliedCouponCodes: ['WINGMAN-BK123456'],
+        appliedCoupons: [{ code: 'WINGMAN-BK123456', amountIls: 50 }],
+        hasAnyDiscount: true,
+        orderTotalIls: 640,
+        lineItems: [{ serviceId: couponBookingId, quantity: 1, priceIls: 640 }],
+      }),
+      { claimSecret: CLAIM_SECRET, claimFieldId: CLAIM_FIELD_ID, now: NOW }
+    );
+    expect(couponOrderRes).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+    expect(couponAndHoldSaves).toContainEqual(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          code: 'WINGMAN-BK123456',
+          instrumentKind: 'WINGMAN_REFERRAL',
+          orderId: 'ord-wing-booking',
+          bookingId: couponBookingId,
+        }),
+      })
+    );
+
+    const holdWithDiscountFlagRes = await settlePaidOrderLoyalty(
+      basePaidEvent({
+        orderId: 'ord-hold-flagged-discount',
+        hasAnyDiscount: true,
+        orderTotalIls: 540,
+        lineItems: [{ serviceId: holdBookingId, quantity: 1, priceIls: 540 }],
+      }),
+      { claimSecret: CLAIM_SECRET, claimFieldId: CLAIM_FIELD_ID, now: NOW }
+    );
+    expect(holdWithDiscountFlagRes).toEqual({
+      action: 'settled-hold',
+      earnedIls: 0,
+      holdId: 'hold-booking-hasdiscount',
+      discountIls: 150,
+    });
+    expect(settledHoldAdjusts).toEqual([
+      { balance: 300, description: 'Crew Club hold settled [hold-settled:hold-booking-hasdiscount]', revision: 4 },
+    ]);
+    expect(couponAndHoldSaves).toContainEqual(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          code: 'HOLD-hold-booking-hasdiscount',
+          instrumentKind: 'LOYALTY_POINTS',
+          orderId: 'ord-hold-flagged-discount',
+          bookingId: holdBookingId,
+        }),
+      })
+    );
   });
 });

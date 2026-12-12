@@ -15,6 +15,7 @@ import {
   type WixLoyaltyAccountSummary,
   type WixLoyaltyTransaction,
 } from './loyalty';
+import { isBookingPaidWithPlan, resolveExtendedBookingPaidPriceIls } from './loyalty-rank-history';
 import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
 
 /** Abandoned checkout holds expire after 20 minutes unless matched by a confirmed booking. */
@@ -33,11 +34,13 @@ const ROLLBACK_HOLD_TAG_PATTERN = /\[hold(?:-release)?:([a-zA-Z0-9_-]+)\]/g;
 const numericLike = z.union([z.number(), z.string()]);
 const moneyLike = z.union([numericLike, z.object({ amount: numericLike.optional() }).loose()]);
 const confirmedBookingEntrySchema = z.object({
+  order: z.object({ bookingPrice: moneyLike.optional(), totalPrice: moneyLike.optional() }).loose().optional(),
   booking: z.object({
     status: z.string().optional(),
     startDate: z.string().optional(),
     createdDate: z.string().optional(),
     _createdDate: z.string().optional(),
+    selectedPaymentOption: z.string().optional(),
     price: moneyLike.optional(),
     finalPrice: moneyLike.optional(),
     bookedAddOns: z.array(z.unknown()).optional(),
@@ -48,7 +51,7 @@ const confirmedBookingEntrySchema = z.object({
     paymentDetails: z.object({
       state: z.string().optional(),
       planOrderId: z.string().optional(),
-      wixPayDetails: z.object({ orderAmount: moneyLike.optional() }).loose().optional(),
+      wixPayDetails: z.object({ orderId: z.string().optional(), orderAmount: moneyLike.optional() }).loose().optional(),
       balance: z.object({ finalPrice: z.object({ amount: numericLike.optional() }).loose().optional() }).loose().optional(),
     }).loose().optional(),
     additionalFields: z.array(z.object({ id: z.string().optional(), _id: z.string().optional(), value: z.string().optional() }).loose()).optional(),
@@ -165,30 +168,6 @@ async function inspectBookingPromotionClaim(
   return sawNonLoyalty ? { kind: 'non-loyalty' } : { kind: 'none' };
 }
 
-function parseNonNegativeMoney(value: z.infer<typeof moneyLike> | undefined): number | undefined {
-  if (value === undefined) return undefined;
-  const raw = typeof value === 'object' ? value.amount : value;
-  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-  return Number.isFinite(num) && num >= 0 ? Math.round(num) : undefined;
-}
-
-function resolveBookingPaidPriceIls(booking: ConfirmedBookingRecord): number | undefined {
-  return (
-    parseNonNegativeMoney(booking.paymentDetails?.balance?.finalPrice) ??
-    parseNonNegativeMoney(booking.paymentDetails?.wixPayDetails?.orderAmount) ??
-    parseNonNegativeMoney(booking.finalPrice) ??
-    parseNonNegativeMoney(booking.price)
-  );
-}
-
-function isPlanPaidBooking(booking: ConfirmedBookingRecord): boolean {
-  return Boolean(
-    booking.bookedEntity?.planOrderId?.trim() ||
-      booking.paymentDetails?.planOrderId?.trim() ||
-      booking.paymentDetails?.state?.trim().toUpperCase() === 'PAID_WITH_PLAN'
-  );
-}
-
 function parseOptionalTimestampMs(value: string | undefined): number | null {
   const trimmed = value?.trim();
   if (!trimmed) return null;
@@ -209,7 +188,8 @@ async function fetchConfirmedBookingsMatchState(
       ],
     },
     100,
-    3
+    3,
+    { withEcomOrder: true }
   );
 
   const claimFieldId = process.env.WIX_BIRTHDAY_CLAIM_FIELD_ID?.trim() || undefined;
@@ -225,7 +205,7 @@ async function fetchConfirmedBookingsMatchState(
     const serviceId = booking.bookedEntity?.slot?.serviceId?.trim();
     const packageId = serviceId ? packageIdForWixService(serviceId) : null;
     const pkg = packageId ? SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId) : undefined;
-    const paidPriceIls = resolveBookingPaidPriceIls(booking);
+    const paidPriceIls = resolveExtendedBookingPaidPriceIls(parsed.data);
     const fullBasePriceIls = pkg ? (pkg.primeTimePriceIls ?? pkg.priceIls) : undefined;
 
     const claim = await inspectBookingPromotionClaim(booking.additionalFields, claimFieldId, claimSecret);
@@ -239,7 +219,7 @@ async function fetchConfirmedBookingsMatchState(
       if (!discountNotApplied) confirmedHoldIds.add(claim.holdId);
       continue;
     }
-    if (claim.kind === 'non-loyalty' || isPlanPaidBooking(booking)) {
+    if (claim.kind === 'non-loyalty' || isBookingPaidWithPlan(booking)) {
       continue;
     }
     if (paidPriceIls !== undefined && pkg && paidPriceIls >= pkg.priceIls) {

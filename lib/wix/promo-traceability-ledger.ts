@@ -3,16 +3,9 @@ import 'server-only';
 import { z } from 'zod';
 import { cancelResponseBody } from '@/lib/http/timeouts';
 import { fetchManagedWixApi, getManagedWixAppAuthEpoch, getManagedWixAppCredentials } from './managed-app-auth';
+import { PROMO_CONTACT_FIELD_NAMES, PROMO_LEDGER_COLLECTION_ID } from './promo-traceability-schema';
 
-export const PROMO_LEDGER_COLLECTION_ID = 'PromoAndReferralLedger';
-
-export const PROMO_CONTACT_FIELD_NAMES = {
-  referredBy: 'Referred By',
-  wingmanCodeIssued: 'Wingman Code Issued',
-  wingmanStatus: 'Wingman Status',
-  lastPromoUsed: 'Last Promo / Voucher Used',
-  lastGiftCardUsed: 'Last Gift Card Used',
-} as const;
+export { PROMO_CONTACT_FIELD_NAMES, PROMO_LEDGER_COLLECTION_ID };
 
 export type PromoInstrumentKind =
   | 'WINGMAN_REFERRAL' | 'LOYALTY_VOUCHER' | 'PROMO_COUPON' | 'GIFT_CARD' | 'LOYALTY_POINTS' | 'BIRTHDAY';
@@ -28,6 +21,7 @@ interface PromoLedgerEntryInput {
   giftCardCode?: string; giftCardPaymentId?: string; discountIls?: number; giftCardPaidIls?: number;
   orderTotalIls?: number; payoutGiftCardId?: string; claimedAt?: string; redeemedAt?: string;
   settledAt?: string; reversedAt?: string; notes?: string; existingItem?: PromoLedgerItem;
+  deterministicId?: string;
 }
 
 export interface ContactPromoTraceabilityStamp {
@@ -41,6 +35,8 @@ const WIX_DATA_QUERY_URL = 'https://www.wixapis.com/wix-data/v2/items/query';
 const WIX_DATA_SAVE_URL = 'https://www.wixapis.com/wix-data/v2/items/save';
 const EXTENDED_FIELDS_CACHE_TTL_MS = 5 * 60_000;
 const DATETIME_KEYS = new Set(['claimedAt', 'redeemedAt', 'settledAt', 'reversedAt']);
+const PROMO_SPECIFIC_KINDS = new Set<string>(['LOYALTY_VOUCHER', 'WINGMAN_REFERRAL']);
+const MAX_LEDGER_ITEM_ID_LENGTH = 128;
 
 const extendedFieldItemSchema = z.object({ key: z.string().optional(), displayName: z.string().optional() }).loose();
 const extendedFieldsQueryResponseSchema = z
@@ -65,12 +61,26 @@ let cachedExtendedFieldKeys: { epoch: number; expiresAtMs: number; keysByDisplay
 /** Test seam: clears the per-isolate Contacts V4 extended-field key cache. */
 export function resetPromoTraceabilityCachesForTests(): void { cachedExtendedFieldKeys = null; }
 
-/** Masks any raw or partially formatted Gift Card code so full bearer codes are never persisted. */
+/** Masks any raw or already-masked Gift Card code to canonical `****-XXXX` (or `****`). */
 export function maskGiftCardCode(rawCode?: string, suffix?: string): string {
-  const trimmedCode = rawCode?.trim() ?? '';
-  if (trimmedCode.includes('*')) return trimmedCode;
-  const source = ((suffix?.trim() ?? '') || trimmedCode).replace(/[^A-Za-z0-9]/g, '');
+  const cleanSuffix = (suffix?.trim() ?? '').replace(/[^A-Za-z0-9]/g, '');
+  const cleanCode = (rawCode?.trim() ?? '').replace(/[^A-Za-z0-9]/g, '');
+  const source = cleanSuffix.length >= 4 ? cleanSuffix : cleanCode;
   return source.length >= 4 ? `****-${source.slice(-4).toUpperCase()}` : '****';
+}
+
+function sanitizeLedgerItemId(raw: string | undefined): string | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed) return undefined;
+  const cleaned = trimmed.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, MAX_LEDGER_ITEM_ID_LENGTH);
+  return cleaned || undefined;
+}
+
+function parseContactRevision(raw: unknown): number | null {
+  if (raw === undefined || raw === null) return null;
+  const str = typeof raw === 'string' ? raw.trim() : '';
+  const num = typeof raw === 'number' ? raw : str ? Number(str) : NaN;
+  return Number.isFinite(num) && num >= 0 ? Math.trunc(num) : null;
 }
 
 function toWixDateValue(value: unknown): { $date: string } | undefined {
@@ -109,7 +119,8 @@ async function resolveContactExtendedFieldKeys(): Promise<Record<string, string>
 
 /**
  * Best-effort Contacts V4 extended-field stamper. Resolves custom field keys dynamically
- * by `displayName` using a `workerd`-safe TTL cache and patches via `?revision=`. Never throws.
+ * by `displayName` using a `workerd`-safe TTL cache, passes integer `revision` in the
+ * JSON body, and retries once on HTTP 409 conflict. Never throws.
  */
 export async function stampContactPromoTraceability(
   contactId: string,
@@ -138,40 +149,55 @@ export async function stampContactPromoTraceability(
     }
     if (Object.keys(items).length === 0) return false;
 
-    const getRes = await fetchManagedWixApi(`${WIX_CONTACTS_BASE_URL}/${encodeURIComponent(trimmedContactId)}`, {
-      method: 'GET', readOnly: true,
-    });
-    if (!getRes.ok) {
-      await cancelResponseBody(getRes);
-      console.warn('Promo traceability contact revision lookup failed', { status: getRes.status });
-      return false;
-    }
-    const parsedContact = contactGetResponseSchema.parse(await getRes.json());
-    const rawRevision = parsedContact.contact?.revision ?? parsedContact.revision;
-    const revision = rawRevision !== undefined ? String(rawRevision).trim() : '';
-    if (!revision) return false;
+    const contactUrl = `${WIX_CONTACTS_BASE_URL}/${encodeURIComponent(trimmedContactId)}`;
+    const fetchRevision = async (): Promise<number | null> => {
+      const getRes = await fetchManagedWixApi(contactUrl, { method: 'GET', readOnly: true });
+      if (!getRes.ok) {
+        await cancelResponseBody(getRes);
+        console.warn('Promo traceability contact revision lookup failed', { status: getRes.status });
+        return null;
+      }
+      const parsedContact = contactGetResponseSchema.parse(await getRes.json());
+      return parseContactRevision(parsedContact.contact?.revision ?? parsedContact.revision);
+    };
+    const patchOnce = async (revision: number): Promise<{ ok: boolean; status: number }> => {
+      const patchRes = await fetchManagedWixApi(contactUrl, {
+        method: 'PATCH',
+        body: { revision, info: { extendedFields: { items } } },
+        readOnly: false,
+      });
+      const result = { ok: patchRes.ok, status: patchRes.status };
+      await cancelResponseBody(patchRes);
+      return result;
+    };
 
-    const patchRes = await fetchManagedWixApi(
-      `${WIX_CONTACTS_BASE_URL}/${encodeURIComponent(trimmedContactId)}?revision=${encodeURIComponent(revision)}`,
-      { method: 'PATCH', body: { info: { extendedFields: { items } } }, readOnly: false }
-    );
-    const ok = patchRes.ok;
-    await cancelResponseBody(patchRes);
-    if (!ok) console.warn('Promo traceability contact patch failed', { status: patchRes.status });
-    return ok;
+    let revision = await fetchRevision();
+    if (revision === null) return false;
+    let attempt = await patchOnce(revision);
+    if (!attempt.ok && attempt.status === 409) {
+      revision = await fetchRevision();
+      if (revision === null) return false;
+      attempt = await patchOnce(revision);
+    }
+    if (!attempt.ok) console.warn('Promo traceability contact patch failed', { status: attempt.status });
+    return attempt.ok;
   } catch (error) {
     console.warn('Promo traceability contact stamp failed', error instanceof Error ? error.name : 'unknown');
     return false;
   }
 }
 
-/** Best-effort query against `PromoAndReferralLedger` via Wix Data V2. Never throws. */
+/** Best-effort strongly consistent query against `PromoAndReferralLedger` via Wix Data V2. Never throws. */
 export async function queryPromoLedgerItems(filter: Record<string, unknown>, limit = 10): Promise<PromoLedgerItem[]> {
   if (!getManagedWixAppCredentials()) return [];
   try {
     const res = await fetchManagedWixApi(WIX_DATA_QUERY_URL, {
       method: 'POST',
-      body: { dataCollectionId: PROMO_LEDGER_COLLECTION_ID, query: { filter, paging: { limit } } },
+      body: {
+        dataCollectionId: PROMO_LEDGER_COLLECTION_ID,
+        query: { filter, paging: { limit } },
+        consistentRead: true,
+      },
       readOnly: true,
     });
     if (!res.ok) {
@@ -196,18 +222,49 @@ function selectMatchingLedgerItem(candidates: readonly PromoLedgerItem[], entry:
   const orderId = entry.orderId?.trim();
   const code = entry.code?.trim();
   const kind = entry.instrumentKind;
-  const kindMatches = (item: PromoLedgerItem) => !kind || !item.data.instrumentKind || item.data.instrumentKind === kind;
+  const paymentId = entry.giftCardPaymentId?.trim();
+  const kindMatches = (item: PromoLedgerItem) => {
+    const existingKind = typeof item.data.instrumentKind === 'string' ? item.data.instrumentKind : undefined;
+    if (!kind || !existingKind || existingKind === kind) return true;
+    return kind === 'PROMO_COUPON' && PROMO_SPECIFIC_KINDS.has(existingKind);
+  };
+  const codeMatches = (item: PromoLedgerItem) => {
+    if (!code) return false;
+    const itemCode = typeof item.data.code === 'string' ? item.data.code.trim() : '';
+    if (!itemCode) return false;
+    return kind === 'GIFT_CARD' ? maskGiftCardCode(itemCode) === code : itemCode === code;
+  };
+  const isUnattached = (item: PromoLedgerItem) => !String(item.data.orderId ?? '').trim();
+
+  if (kind === 'GIFT_CARD' && orderId) {
+    if (paymentId) {
+      const byPayment = candidates.find(
+        (item) => item.data.orderId === orderId && item.data.giftCardPaymentId === paymentId && kindMatches(item)
+      );
+      if (byPayment) return byPayment;
+    } else if (code) {
+      const byOrderCode = candidates.find(
+        (item) => item.data.orderId === orderId && !String(item.data.giftCardPaymentId ?? '').trim() && codeMatches(item) && kindMatches(item)
+      );
+      if (byOrderCode) return byOrderCode;
+    }
+    if (code && code !== '****') {
+      return candidates.find((item) => isUnattached(item) && codeMatches(item) && kindMatches(item));
+    }
+    return undefined;
+  }
+
   if (orderId) {
-    const exact = candidates.find((item) => item.data.orderId === orderId && (!code || item.data.code === code) && kindMatches(item));
+    const exact = candidates.find((item) => item.data.orderId === orderId && (!code || codeMatches(item)) && kindMatches(item));
     if (exact) return exact;
     if (code) {
-      const unattached = candidates.find((item) => item.data.code === code && !String(item.data.orderId ?? '').trim() && kindMatches(item));
+      const unattached = candidates.find((item) => isUnattached(item) && codeMatches(item) && kindMatches(item));
       if (unattached) return unattached;
     }
-    return !code ? candidates.find((item) => item.data.orderId === orderId) : undefined;
+    return !code ? candidates.find((item) => item.data.orderId === orderId && kindMatches(item)) : undefined;
   }
   return code
-    ? candidates.find((item) => item.data.code === code && !String(item.data.orderId ?? '').trim() && kindMatches(item))
+    ? candidates.find((item) => isUnattached(item) && codeMatches(item) && kindMatches(item))
     : undefined;
 }
 
@@ -224,12 +281,16 @@ function buildMergedLedgerData(existingData: Record<string, unknown> | undefined
       }
     }
   }
-  const effectiveKind = entry.instrumentKind ?? (typeof merged.instrumentKind === 'string' ? merged.instrumentKind : undefined);
+  const existingKind = typeof merged.instrumentKind === 'string' ? merged.instrumentKind : undefined;
+  const resolvedInstrumentKind =
+    entry.instrumentKind === 'PROMO_COUPON' && existingKind && PROMO_SPECIFIC_KINDS.has(existingKind)
+      ? existingKind
+      : (entry.instrumentKind ?? existingKind);
   const safeGiftCardCode = entry.giftCardCode?.trim() ? maskGiftCardCode(entry.giftCardCode) : undefined;
-  const safeCode = entry.code?.trim() ? (effectiveKind === 'GIFT_CARD' ? maskGiftCardCode(entry.code) : entry.code.trim()) : undefined;
+  const safeCode = entry.code?.trim() ? (resolvedInstrumentKind === 'GIFT_CARD' ? maskGiftCardCode(entry.code) : entry.code.trim()) : undefined;
 
   const textFields: Record<string, string | undefined> = {
-    code: safeCode, instrumentKind: entry.instrumentKind, status: entry.status,
+    code: safeCode, instrumentKind: resolvedInstrumentKind, status: entry.status,
     customerContactId: entry.customerContactId, customerEmail: entry.customerEmail,
     customerPhone: entry.customerPhone, customerName: entry.customerName,
     referrerContactId: entry.referrerContactId, referrerEmail: entry.referrerEmail,
@@ -257,7 +318,8 @@ function buildMergedLedgerData(existingData: Record<string, unknown> | undefined
 /**
  * Best-effort Wix Data V2 upsert into `PromoAndReferralLedger`.
  * Merges existing fields so `claimedAt` and identity fields survive lifecycle transitions,
- * wraps all DATETIME fields as `{ $date: iso }`, and masks any gift card codes. Never throws.
+ * wraps all DATETIME fields as `{ $date: iso }`, uses deterministic IDs when provided to
+ * prevent concurrent webhook duplicates, and masks any gift card codes. Never throws.
  */
 export async function upsertPromoLedgerEntry(entry: PromoLedgerEntryInput): Promise<boolean> {
   if (!getManagedWixAppCredentials()) return false;
@@ -270,11 +332,12 @@ export async function upsertPromoLedgerEntry(entry: PromoLedgerEntryInput): Prom
       if (orderId) existing = selectMatchingLedgerItem(await queryPromoLedgerItems({ orderId: { $eq: orderId } }, 10), lookupEntry);
       if (!existing && code) existing = selectMatchingLedgerItem(await queryPromoLedgerItems({ code: { $eq: code } }, 10), lookupEntry);
     }
+    const itemId = existing?.id || sanitizeLedgerItemId(entry.deterministicId);
     const saveRes = await fetchManagedWixApi(WIX_DATA_SAVE_URL, {
       method: 'POST',
       body: {
         dataCollectionId: PROMO_LEDGER_COLLECTION_ID,
-        dataItem: { ...(existing?.id ? { id: existing.id } : {}), data: buildMergedLedgerData(existing?.data, entry) },
+        dataItem: { ...(itemId ? { id: itemId } : {}), data: buildMergedLedgerData(existing?.data, entry) },
       },
       readOnly: false,
     });

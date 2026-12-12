@@ -61,11 +61,11 @@ function parseAmount(value: unknown): number {
   return Number.isFinite(num) && num > 0 ? Math.round(num) : 0;
 }
 
-function parseNonNegativeAmountOrNull(value: unknown): number | null {
+function parseNonNegativeAmountOrNull(value: unknown, multiplier = 1): number | null {
   if (value === undefined || value === null) return null;
   const raw = isRecord(value) ? value.amount : value;
   const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-  return Number.isFinite(num) && num >= 0 ? Math.round(num) : null;
+  return Number.isFinite(num) && num >= 0 ? Math.round(num * multiplier) : null;
 }
 
 function extractOrderTotalIls(order: Record<string, unknown>): number | null {
@@ -249,7 +249,7 @@ function normalizeWixOrderPayload(
     const priceIls =
       parseNonNegativeAmountOrNull(rawItem.totalPriceAfterTax) ??
       parseNonNegativeAmountOrNull(rawItem.lineItemPrice) ??
-      parseNonNegativeAmountOrNull(rawItem.price);
+      parseNonNegativeAmountOrNull(rawItem.price, quantity);
     const claimToken = extractLineItemClaimToken(rawItem, claimFieldId);
     lineItems.push({
       ...(serviceId ? { serviceId } : {}),

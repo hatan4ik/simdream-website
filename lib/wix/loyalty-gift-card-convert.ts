@@ -241,7 +241,6 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
     ...(deliveryEmail ? { customerEmail: deliveryEmail } : {}),
     ...(deliveryName ? { customerName: deliveryName } : {}),
     giftCardCode: maskedCode,
-    giftCardPaymentId: giftCardId,
     discountIls: FRIEND_GIFTCARD_CONVERSION_ILS,
     claimedAt: new Date(input.nowMs ?? Date.now()).toISOString(),
     notes: `giftCardId:${giftCardId}; pointsSpent:${FRIEND_GIFTCARD_CONVERSION_POINTS}${senderEmail && friendEmail ? `; sender:${senderEmail}` : ''}`,

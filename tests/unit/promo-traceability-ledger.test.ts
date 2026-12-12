@@ -72,11 +72,14 @@ afterEach(() => {
 });
 
 describe('lib/wix/promo-traceability-ledger', () => {
-  it('masks raw Gift Card codes while preserving Wix obfuscatedCode strings', () => {
-    expect(maskGiftCardCode('************LLNN')).toBe('************LLNN');
+  it('normalizes raw and already-masked Gift Card codes to canonical ****-XXXX', () => {
+    expect(maskGiftCardCode('************LLNN')).toBe('****-LLNN');
+    expect(maskGiftCardCode('************4321')).toBe('****-4321');
+    expect(maskGiftCardCode('****-4321')).toBe('****-4321');
     expect(maskGiftCardCode('GC-SECRET-1234-ABCD')).toBe('****-ABCD');
     expect(maskGiftCardCode('RAWCODE9876', '9876')).toBe('****-9876');
     expect(maskGiftCardCode('ab')).toBe('****');
+    expect(maskGiftCardCode('****')).toBe('****');
   });
 
   it('upserts PromoAndReferralLedger with { $date } wrappers, merges existing fields across transitions, and isolates multi-use coupons per order', async () => {
@@ -90,7 +93,11 @@ describe('lib/wix/promo-traceability-ledger', () => {
       vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-cms', expires_in: 3600 });
         if (url.endsWith('/wix-data/v2/items/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { filter: Record<string, { $eq?: string }> } };
+          const body = JSON.parse(String(init?.body)) as {
+            consistentRead?: boolean;
+            query: { filter: Record<string, { $eq?: string }> };
+          };
+          expect(body.consistentRead).toBe(true);
           const filter = body.query.filter;
           const matches = store.filter((row) =>
             Object.entries(filter).every(([k, cond]) => row.data[k] === cond.$eq)
@@ -194,10 +201,12 @@ describe('lib/wix/promo-traceability-ledger', () => {
     expect(store.filter((r) => r.data.code === 'SAVE15')).toHaveLength(2);
   });
 
-  it('resolves Contact extended field keys dynamically via data.fields, caches per isolate & auth epoch, and patches via ?revision=', async () => {
+  it('resolves Contact extended field keys dynamically via data.fields, caches per isolate & auth epoch, patches with integer body revision, and retries once on HTTP 409', async () => {
     stubManagedEnv();
     let extQueryCalls = 0;
     const patchCalls: Array<{ url: string; body: Record<string, unknown> }> = [];
+    let conflictGetCalls = 0;
+    let conflictPatchCalls = 0;
 
     vi.stubGlobal(
       'fetch',
@@ -207,12 +216,22 @@ describe('lib/wix/promo-traceability-ledger', () => {
           extQueryCalls += 1;
           return jsonRes({ fields: SAMPLE_EXTENDED_FIELDS });
         }
-        if (url.endsWith('/contacts/v4/contacts/contact-77') && init?.method === 'GET') {
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/contact-77' && init?.method === 'GET') {
           return jsonRes({ contact: { id: 'contact-77', revision: 14 } });
         }
-        if (url.includes('/contacts/v4/contacts/contact-77?revision=14') && init?.method === 'PATCH') {
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/contact-77' && init?.method === 'PATCH') {
           patchCalls.push({ url, body: JSON.parse(String(init.body)) as Record<string, unknown> });
           return jsonRes({ contact: { id: 'contact-77', revision: 15 } });
+        }
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/contact-409' && init?.method === 'GET') {
+          conflictGetCalls += 1;
+          return jsonRes({ contact: { id: 'contact-409', revision: conflictGetCalls === 1 ? '14' : 15 } });
+        }
+        if (url === 'https://www.wixapis.com/contacts/v4/contacts/contact-409' && init?.method === 'PATCH') {
+          conflictPatchCalls += 1;
+          patchCalls.push({ url, body: JSON.parse(String(init.body)) as Record<string, unknown> });
+          if (conflictPatchCalls === 1) return jsonRes({ error: 'revision conflict' }, 409);
+          return jsonRes({ contact: { id: 'contact-409', revision: 16 } });
         }
         throw new Error(`Unexpected URL: ${url}`);
       })
@@ -228,14 +247,16 @@ describe('lib/wix/promo-traceability-ledger', () => {
     expect(
       await stampContactPromoTraceability('contact-77', {
         lastPromoUsed: 'WINGMAN-11223344 (#10500)',
-        lastGiftCardUsed: '************LLNN (₪200, #10500)',
+        lastGiftCardUsed: '****-LLNN (₪200, #10500)',
       })
     ).toBe(true);
 
     // Second stamp reused the per-isolate TTL cache (only 1 extended-fields query!)
     expect(extQueryCalls).toBe(1);
     expect(patchCalls).toHaveLength(2);
+    expect(patchCalls[0]?.url).toBe('https://www.wixapis.com/contacts/v4/contacts/contact-77');
     expect(patchCalls[0]?.body).toEqual({
+      revision: 14,
       info: {
         extendedFields: {
           items: {
@@ -247,15 +268,23 @@ describe('lib/wix/promo-traceability-ledger', () => {
       },
     });
     expect(patchCalls[1]?.body).toEqual({
+      revision: 14,
       info: {
         extendedFields: {
           items: {
             'custom.last-promo-jkl': 'WINGMAN-11223344 (#10500)',
-            'custom.last-gc-mno': '************LLNN (₪200, #10500)',
+            'custom.last-gc-mno': '****-LLNN (₪200, #10500)',
           },
         },
       },
     });
+
+    // HTTP 409 conflict re-fetches fresh revision and retries PATCH once with integer revision
+    expect(await stampContactPromoTraceability('contact-409', { wingmanStatus: 'REDEEMED (#10501)' })).toBe(true);
+    expect(conflictGetCalls).toBe(2);
+    expect(conflictPatchCalls).toBe(2);
+    expect(patchCalls[2]?.body).toMatchObject({ revision: 14 });
+    expect(patchCalls[3]?.body).toMatchObject({ revision: 15 });
 
     // Auth epoch bump invalidates the TTL cache
     resetManagedWixAppAuthForTests();
@@ -324,7 +353,7 @@ describe('lib/wix/promo-traceability-ledger', () => {
         giftCardPaymentId: 'gcp-1',
         giftCardId: 'gc-id-1',
         appId: '225dd912-7dea-4738-8688-4b8c695b729a',
-        obfuscatedCode: '************LLNN',
+        obfuscatedCode: '****-LLNN',
         amountIls: 200,
       },
       {
@@ -473,10 +502,15 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
           return jsonRes({ contact: { id: cid, revision: 5, primaryInfo: { email: 'friend@example.com' } } });
         }
         if (url.includes('/contacts/v4/contacts/') && init?.method === 'PATCH') {
-          const cid = url.split('/contacts/v4/contacts/')[1]!.split('?')[0]!;
-          const body = JSON.parse(String(init.body)) as { info: { extendedFields: { items: Record<string, string> } } };
+          expect(url).not.toContain('?revision=');
+          const cid = url.split('/contacts/v4/contacts/')[1]!;
+          const body = JSON.parse(String(init.body)) as {
+            revision: number;
+            info: { extendedFields: { items: Record<string, string> } };
+          };
+          expect(Number.isInteger(body.revision)).toBe(true);
           contactPatches.push({ contactId: cid, items: body.info.extendedFields.items });
-          return jsonRes({ contact: { id: cid, revision: 6 } });
+          return jsonRes({ contact: { id: cid, revision: body.revision + 1 } });
         }
         // Wix Data V2 CMS
         if (url.endsWith('/wix-data/v2/items/query')) {
@@ -598,7 +632,7 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
       discountIls: 100,
     });
 
-    // 3. Loyalty gift card conversion -> GIFT_CARD ISSUED with MASKED code (never SECRET-BEARER-4321!)
+    // 3. Loyalty gift card conversion -> GIFT_CARD ISSUED with MASKED code (never SECRET-BEARER-4321, no giftCardPaymentId!)
     await convertWixLoyaltyCreditsToGiftCard({
       memberId: 'm-1',
       contactId: 'c-member-1',
@@ -612,9 +646,10 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
       giftCardCode: '****-4321',
       instrumentKind: 'GIFT_CARD',
       status: 'ISSUED',
-      giftCardPaymentId: 'gc-conv-200',
       discountIls: 200,
     });
+    expect(gcSave).not.toHaveProperty('giftCardPaymentId');
+    expect(String(gcSave?.notes)).toContain('giftCardId:gc-conv-200');
     expect(JSON.stringify(gcSave)).not.toContain('SECRET-BEARER-4321');
 
     // 4. Paid order with Wingman coupon + Birthday claim + Gift Card payment -> REDEEMED rows + Contact stamps
@@ -645,7 +680,8 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     const gcPaidRow = cmsStore.find((r) => r.data.giftCardPaymentId === 'gcp-paid-1');
     expect(gcPaidRow?.data).toMatchObject({
       instrumentKind: 'GIFT_CARD',
-      giftCardCode: '************5566',
+      code: '****-5566',
+      giftCardCode: '****-5566',
       giftCardPaidIls: 150,
       status: 'REDEEMED',
     });
@@ -654,7 +690,7 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
       items: {
         'custom.last-promo-jkl': `${wingmanClaim.code} (#10555)`,
         'custom.wingman-status-ghi': 'REDEEMED (#10555)',
-        'custom.last-gc-mno': '************5566 (₪150, #10555)',
+        'custom.last-gc-mno': '****-5566 (₪150, #10555)',
       },
     });
 
@@ -709,5 +745,219 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
       contactId: 'c-friend-new',
       items: { 'custom.wingman-status-ghi': 'REVERSED (#10555)' },
     });
+  });
+
+  it('Audit #2, #4, #5, #6: deduplicates concurrent webhooks via deterministic IDs, isolates Wingman payout from Gift Card rows, matches split-tender & ISSUED Gift Cards, and preserves LOYALTY_VOUCHER kind on random codes', async () => {
+    const { recordWingmanPayoutTraceability } = await import('@/lib/wix/promo-traceability-orders');
+    stubManagedEnv();
+
+    const store: Array<{ id: string; data: Record<string, unknown> }> = [
+      // Pre-existing ISSUED Friend Gift Card (****-4321, no orderId)
+      {
+        id: 'issued-gc-4321',
+        data: {
+          code: '****-4321',
+          giftCardCode: '****-4321',
+          instrumentKind: 'GIFT_CARD',
+          status: 'ISSUED',
+          customerContactId: 'c-buyer',
+          claimedAt: { $date: '2026-12-01T10:00:00.000Z' },
+        },
+      },
+      // Pre-existing ISSUED random-code Loyalty Voucher (Wix-generated code, no CREW- prefix)
+      {
+        id: 'issued-lv-rand',
+        data: {
+          code: '7278R54R4TVT',
+          instrumentKind: 'LOYALTY_VOUCHER',
+          status: 'ISSUED',
+          customerContactId: 'c-buyer',
+          discountIls: 100,
+          claimedAt: { $date: '2026-12-02T10:00:00.000Z' },
+        },
+      },
+      // Pre-existing GIFT_CARD row on ord-gc-only-wing + unattached Wingman ISSUED row
+      {
+        id: 'row-gc-on-wing-order',
+        data: {
+          code: '****-8899',
+          giftCardCode: '****-8899',
+          giftCardPaymentId: 'gcp-wing-ord',
+          instrumentKind: 'GIFT_CARD',
+          status: 'REDEEMED',
+          orderId: 'ord-gc-only-wing',
+          giftCardPaidIls: 200,
+        },
+      },
+      {
+        id: 'issued-wing-fall',
+        data: {
+          code: 'WINGMAN-FALL1234',
+          instrumentKind: 'WINGMAN_REFERRAL',
+          status: 'ISSUED',
+          referrerContactId: 'c-ref-fall',
+          claimedAt: { $date: '2026-12-03T10:00:00.000Z' },
+        },
+      },
+    ];
+    let seq = 0;
+    let queryCount = 0;
+    const savedIds: string[] = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-audit', expires_in: 3600 });
+        if (url.endsWith('/contacts/v4/extended-fields/query')) return jsonRes({ fields: SAMPLE_EXTENDED_FIELDS });
+        if (/\/contacts\/v4\/contacts\/[^/?]+$/.test(url) && init?.method === 'GET') {
+          return jsonRes({ contact: { id: 'c-buyer', revision: 3 } });
+        }
+        if (/\/contacts\/v4\/contacts\/[^/?]+$/.test(url) && init?.method === 'PATCH') {
+          return jsonRes({ contact: { id: 'c-buyer', revision: 4 } });
+        }
+        if (url.endsWith('/wix-data/v2/items/query')) {
+          queryCount += 1;
+          const body = JSON.parse(String(init?.body)) as {
+            consistentRead?: boolean;
+            query: { filter: Record<string, { $eq?: string }> };
+          };
+          expect(body.consistentRead).toBe(true);
+          const matches = store.filter((row) =>
+            Object.entries(body.query.filter).every(([k, cond]) => row.data[k] === cond.$eq)
+          );
+          return jsonRes({ dataItems: matches });
+        }
+        if (url.endsWith('/wix-data/v2/items/save')) {
+          const body = JSON.parse(String(init?.body)) as { dataItem: { id?: string; data: Record<string, unknown> } };
+          const id = body.dataItem.id ?? `rand-${++seq}`;
+          savedIds.push(id);
+          const idx = store.findIndex((r) => r.id === id);
+          const item = { id, data: body.dataItem.data };
+          if (idx >= 0) store[idx] = item;
+          else store.push(item);
+          return jsonRes({ dataItem: item });
+        }
+        if (url.endsWith('/ecom/v1/payments/orders/ord-race-1')) {
+          return jsonRes({ orderTransactions: { payments: [] } });
+        }
+        if (url.endsWith('/ecom/v1/payments/orders/ord-split-gc')) {
+          return jsonRes({
+            orderTransactions: {
+              payments: [
+                {
+                  status: 'APPROVED',
+                  amount: { amount: '200' },
+                  giftcardPaymentDetails: { giftCardPaymentId: 'gcp-split-1', giftCardId: 'gc-s1', voided: false, obfuscatedCode: '************4321' },
+                },
+                {
+                  status: 'APPROVED',
+                  amount: { amount: '150' },
+                  giftcardPaymentDetails: { giftCardPaymentId: 'gcp-split-2', giftCardId: 'gc-s2', voided: false, obfuscatedCode: '************4321' },
+                },
+              ],
+            },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    // #2: Concurrent onOrderApproved + onOrderPaymentStatusUpdated for generic coupon upsert ONE deterministic row
+    const raceEvent: WixOrderWebhookEvent = {
+      eventType: 'order_paid',
+      orderId: 'ord-race-1',
+      contactId: 'c-buyer',
+      appliedCouponCodes: ['SAVE20'],
+      appliedCoupons: [{ code: 'SAVE20', amountIls: 80 }],
+      hasAnyDiscount: true,
+      lineItems: [],
+    };
+    await Promise.all([
+      recordOrderPaidTraceability({ event: raceEvent, now: NOW }),
+      recordOrderPaidTraceability({ event: raceEvent, now: NOW }),
+    ]);
+    const raceRows = store.filter((r) => r.data.orderId === 'ord-race-1');
+    expect(raceRows).toHaveLength(1);
+    expect(raceRows[0]?.id).toBe('order-ord-race-1-coupon-SAVE20');
+    expect(queryCount).toBeGreaterThan(0);
+
+    // #5 + #6: Split-tender two Gift Cards (same last-4 ************4321) + random Loyalty Voucher with Hebrew coupon.name
+    const splitEvent: WixOrderWebhookEvent = {
+      eventType: 'order_paid',
+      orderId: 'ord-split-gc',
+      orderNumber: '10888',
+      contactId: 'c-buyer',
+      appliedCouponCodes: ['7278R54R4TVT'],
+      appliedCoupons: [{ code: '7278R54R4TVT', name: 'הנחת מועדון', amountIls: 100 }],
+      hasAnyDiscount: true,
+      lineItems: [],
+    };
+    await recordOrderPaidTraceability({ event: splitEvent, now: NOW });
+    // Replaying the webhook must be 100% idempotent (no duplicate rows)
+    await recordOrderPaidTraceability({ event: splitEvent, now: NOW });
+
+    // Random Loyalty Voucher preserved LOYALTY_VOUCHER kind & transitioned ISSUED -> REDEEMED in place
+    const lvRows = store.filter((r) => r.data.code === '7278R54R4TVT');
+    expect(lvRows).toHaveLength(1);
+    expect(lvRows[0]).toEqual({
+      id: 'issued-lv-rand',
+      data: expect.objectContaining({
+        code: '7278R54R4TVT',
+        instrumentKind: 'LOYALTY_VOUCHER',
+        status: 'REDEEMED',
+        orderId: 'ord-split-gc',
+        claimedAt: { $date: '2026-12-02T10:00:00.000Z' },
+        redeemedAt: { $date: NOW.toISOString() },
+      }),
+    });
+
+    // Split-tender Gift Cards: card 1 transitioned issued-gc-4321, card 2 created a distinct deterministic row (zero overwrite)
+    const gcRows = store.filter((r) => r.data.orderId === 'ord-split-gc' && r.data.instrumentKind === 'GIFT_CARD');
+    expect(gcRows).toHaveLength(2);
+    expect(gcRows.find((r) => r.data.giftCardPaymentId === 'gcp-split-1')).toMatchObject({
+      id: 'issued-gc-4321',
+      data: expect.objectContaining({
+        code: '****-4321',
+        giftCardCode: '****-4321',
+        giftCardPaidIls: 200,
+        status: 'REDEEMED',
+        claimedAt: { $date: '2026-12-01T10:00:00.000Z' },
+      }),
+    });
+    expect(gcRows.find((r) => r.data.giftCardPaymentId === 'gcp-split-2')).toMatchObject({
+      id: 'order-ord-split-gc-gc-gcp-split-2',
+      data: expect.objectContaining({
+        code: '****-4321',
+        giftCardCode: '****-4321',
+        giftCardPaidIls: 150,
+        status: 'REDEEMED',
+      }),
+    });
+
+    // #4: Wingman payout when orderId only has a GIFT_CARD row falls through to couponCode lookup and leaves GIFT_CARD row untouched
+    await recordWingmanPayoutTraceability({
+      orderId: 'ord-gc-only-wing',
+      couponCode: 'WINGMAN-FALL1234',
+      buyerContactId: 'c-buyer',
+      referrerContactId: 'c-ref-fall',
+      payoutGiftCardId: 'gc-payout-fall',
+      now: NOW,
+    });
+    expect(store.find((r) => r.id === 'row-gc-on-wing-order')?.data).toMatchObject({
+      instrumentKind: 'GIFT_CARD',
+      status: 'REDEEMED',
+      giftCardPaymentId: 'gcp-wing-ord',
+      giftCardPaidIls: 200,
+    });
+    expect(store.find((r) => r.id === 'issued-wing-fall')?.data).toMatchObject({
+      code: 'WINGMAN-FALL1234',
+      instrumentKind: 'WINGMAN_REFERRAL',
+      status: 'PAYOUT_SENT',
+      orderId: 'ord-gc-only-wing',
+      payoutGiftCardId: 'gc-payout-fall',
+      claimedAt: { $date: '2026-12-03T10:00:00.000Z' },
+      settledAt: { $date: NOW.toISOString() },
+    });
+    expect(savedIds.length).toBeGreaterThan(0);
   });
 });

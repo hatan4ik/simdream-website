@@ -92,8 +92,10 @@ async function paginateBookingsReader<T>(
   limit: number,
   maxPages: number,
   parsePage: (json: unknown) => { items: T[]; hasNext: boolean; nextCursor?: string },
-  allowTruncated = false
+  options: { allowTruncated?: boolean; withEcomOrder?: boolean } = {}
 ): Promise<T[]> {
+  const allowTruncated = options.allowTruncated === true;
+  const withEcomOrder = options.withEcomOrder === true;
   const results: T[] = [];
   let cursor: string | undefined;
   const startedAt = Date.now();
@@ -105,9 +107,12 @@ async function paginateBookingsReader<T>(
         504
       );
     }
-    const body = cursor
-      ? { query: { cursorPaging: { limit, cursor } } }
-      : { query: { filter, cursorPaging: { limit } } };
+    const body = {
+      query: cursor
+        ? { cursorPaging: { limit, cursor } }
+        : { filter, cursorPaging: { limit } },
+      ...(withEcomOrder ? { withEcomOrder: true } : {}),
+    };
     const response = await postBookingsReaderPage(body);
     if (!response.ok) {
       await cancelResponseBody(response);
@@ -142,7 +147,7 @@ export async function queryWixExtendedBookings(
   filter: Record<string, unknown>,
   limit = PAGE_LIMIT,
   maxPages = 10,
-  options?: { allowTruncated?: boolean }
+  options?: { allowTruncated?: boolean; withEcomOrder?: boolean }
 ): Promise<{ extendedBookings: unknown[] }> {
   const extendedBookings = await paginateBookingsReader<unknown>(
     filter,
@@ -159,7 +164,7 @@ export async function queryWixExtendedBookings(
         nextCursor: payload.pagingMetadata?.cursors?.next,
       };
     },
-    options?.allowTruncated === true
+    options
   );
   return { extendedBookings };
 }

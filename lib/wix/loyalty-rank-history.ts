@@ -29,84 +29,82 @@ const PLAN_PURCHASE_EARN_RE = /flight track|plan earn/i;
 const ORDER_TAG_RE = /\[order:([^\]]+)\]/i;
 const REVOKE_TAG_RE = /\[revoke:([^\]]+)\]/gi;
 
-interface FetchMemberRankHistoryOptions {
-  strict?: boolean;
-  memberId?: string;
-}
-
+interface FetchMemberRankHistoryOptions { strict?: boolean; memberId?: string; }
 interface Member24mRankHistory {
-  qualifyingFlights24m: number;
-  qualifyingSpendIls24m: number;
-  hasFivePackTrack: boolean;
-  hasTenPackTrack: boolean;
+  qualifyingFlights24m: number; qualifyingSpendIls24m: number; hasFivePackTrack: boolean; hasTenPackTrack: boolean;
 }
-
-const EMPTY_HISTORY: Member24mRankHistory = {
-  qualifyingFlights24m: 0,
-  qualifyingSpendIls24m: 0,
-  hasFivePackTrack: false,
-  hasTenPackTrack: false,
-};
+const EMPTY_HISTORY: Member24mRankHistory = { qualifyingFlights24m: 0, qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false };
 
 const numericLike = z.union([z.number(), z.string()]);
 const moneyField = z.union([numericLike, z.object({ amount: numericLike.optional() }).loose()]);
 
-const bookingEntrySchema = z
-  .object({
-    booking: z
-      .object({
-        status: z.string().optional(),
-        startDate: z.string().optional(),
-        endDate: z.string().optional(),
-        bookedEntity: z
-          .object({
-            slot: z.object({ serviceId: z.string().optional() }).loose().optional(),
-            planOrderId: z.string().optional(),
-          })
-          .loose()
-          .optional(),
-        paymentDetails: z
-          .object({
-            state: z.string().optional(),
-            planOrderId: z.string().optional(),
-            wixPayDetails: z.object({ orderId: z.string().optional(), orderAmount: moneyField.optional() }).loose().optional(),
-            balance: z.object({ finalPrice: z.object({ amount: numericLike.optional() }).loose().optional() }).loose().optional(),
-          })
-          .loose()
-          .optional(),
-      })
-      .loose()
-      .optional(),
-  })
-  .loose();
-
-const planOrderSchema = z
-  .object({
-    planId: z.string().optional(),
-    planName: z.string().optional(),
+const bookingEntrySchema = z.object({
+  order: z.object({ bookingPrice: moneyField.optional(), totalPrice: moneyField.optional() }).loose().optional(),
+  booking: z.object({
     status: z.string().optional(),
-    lastPaymentStatus: z.string().optional(),
-    createdDate: z.string().optional(),
-    _createdDate: z.string().optional(),
-    planPrice: numericLike.optional(),
-    buyer: z.object({ contactId: z.string().optional(), memberId: z.string().optional() }).loose().optional(),
-    pricing: z
-      .object({
-        prices: z.array(z.object({ price: z.object({ total: moneyField.optional(), subtotal: moneyField.optional() }).loose().optional() }).loose()).optional(),
-      })
-      .loose()
-      .optional(),
-    priceDetails: z.object({ subtotal: moneyField.optional(), total: moneyField.optional() }).loose().optional(),
-  })
-  .loose();
+    startDate: z.string().optional(),
+    endDate: z.string().optional(),
+    selectedPaymentOption: z.string().optional(),
+    price: moneyField.optional(),
+    finalPrice: moneyField.optional(),
+    bookedEntity: z.object({ slot: z.object({ serviceId: z.string().optional() }).loose().optional(), planOrderId: z.string().optional() }).loose().optional(),
+    paymentDetails: z.object({
+      state: z.string().optional(), planOrderId: z.string().optional(),
+      wixPayDetails: z.object({ orderId: z.string().optional(), orderAmount: moneyField.optional() }).loose().optional(),
+      balance: z.object({ finalPrice: z.object({ amount: numericLike.optional() }).loose().optional() }).loose().optional(),
+    }).loose().optional(),
+  }).loose().optional(),
+}).loose();
+
+const planOrderSchema = z.object({
+  planId: z.string().optional(), planName: z.string().optional(), status: z.string().optional(),
+  lastPaymentStatus: z.string().optional(), createdDate: z.string().optional(), _createdDate: z.string().optional(),
+  planPrice: numericLike.optional(),
+  buyer: z.object({ contactId: z.string().optional(), memberId: z.string().optional() }).loose().optional(),
+  pricing: z.object({
+    prices: z.array(z.object({ price: z.object({ total: moneyField.optional(), subtotal: moneyField.optional() }).loose().optional() }).loose()).optional(),
+  }).loose().optional(),
+  priceDetails: z.object({ subtotal: moneyField.optional(), total: moneyField.optional() }).loose().optional(),
+}).loose();
 
 const planOrdersResponseSchema = z.object({ orders: z.array(planOrderSchema).default([]) }).loose();
 
-function parsePositiveIls(value: z.infer<typeof moneyField> | undefined): number | null {
-  if (value === undefined) return null;
+type MoneyLikeValue = number | string | { amount?: number | string };
+
+function parseNonNegativeMoney(value: MoneyLikeValue | undefined): number | undefined {
+  if (value === undefined) return undefined;
   const raw = typeof value === 'object' ? value.amount : value;
   const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-  return Number.isFinite(num) && num > 0 ? Math.round(num) : null;
+  return Number.isFinite(num) && num >= 0 ? Math.round(num) : undefined;
+}
+
+function parsePositiveIls(value: MoneyLikeValue | undefined): number | null {
+  const parsed = parseNonNegativeMoney(value);
+  return parsed !== undefined && parsed > 0 ? parsed : null;
+}
+
+interface ExtendedBookingPriceShape {
+  order?: { bookingPrice?: MoneyLikeValue; totalPrice?: MoneyLikeValue };
+  booking?: {
+    price?: MoneyLikeValue; finalPrice?: MoneyLikeValue;
+    paymentDetails?: {
+      wixPayDetails?: { orderAmount?: MoneyLikeValue };
+      balance?: { finalPrice?: { amount?: number | string } };
+    };
+  };
+}
+
+/** Resolves paid price in ILS from Wix Bookings Reader V2 `order` first, then V1 `paymentDetails`/price fallbacks. */
+export function resolveExtendedBookingPaidPriceIls(extendedBooking: ExtendedBookingPriceShape | undefined): number | undefined {
+  if (!extendedBooking) return undefined;
+  return (
+    parseNonNegativeMoney(extendedBooking.order?.bookingPrice) ??
+    parseNonNegativeMoney(extendedBooking.order?.totalPrice) ??
+    parseNonNegativeMoney(extendedBooking.booking?.paymentDetails?.balance?.finalPrice) ??
+    parseNonNegativeMoney(extendedBooking.booking?.paymentDetails?.wixPayDetails?.orderAmount) ??
+    parseNonNegativeMoney(extendedBooking.booking?.finalPrice) ??
+    parseNonNegativeMoney(extendedBooking.booking?.price)
+  );
 }
 
 function matchSubscriptionPass(order: z.infer<typeof planOrderSchema>, amountIls: number | null): SubscriptionPass | undefined {
@@ -133,31 +131,32 @@ function inferSessionsFromName(planName: string | undefined): 5 | 10 | null {
 }
 
 interface PlanPaymentBookingShape {
+  selectedPaymentOption?: string;
   bookedEntity?: { planOrderId?: string };
   paymentDetails?: {
     state?: string;
     planOrderId?: string;
-    wixPayDetails?: { orderId?: string; orderAmount?: number | string | { amount?: number | string } };
+    wixPayDetails?: { orderId?: string; orderAmount?: MoneyLikeValue };
     balance?: { finalPrice?: { amount?: number | string } };
   };
 }
 
 /** Identifies bookings covered by a Wix Pricing Plan / Flight Track session unless wixPayDetails shows nonzero cash paid. */
 export function isBookingPaidWithPlan(booking: PlanPaymentBookingShape): boolean {
-  const finalAmountRaw = booking.paymentDetails?.balance?.finalPrice?.amount;
-  const trimmed = typeof finalAmountRaw === 'string' ? finalAmountRaw.trim() : '';
-  const finalAmount = typeof finalAmountRaw === 'number' ? finalAmountRaw : trimmed ? Number(trimmed) : NaN;
+  const finalAmount = parseNonNegativeMoney(booking.paymentDetails?.balance?.finalPrice);
   const hasPositiveWixPay =
     Boolean(booking.paymentDetails?.wixPayDetails?.orderId?.trim()) &&
-    ((parsePositiveIls(booking.paymentDetails?.wixPayDetails?.orderAmount) ?? 0) > 0 ||
-      (Number.isFinite(finalAmount) && finalAmount > 0));
+    ((parsePositiveIls(booking.paymentDetails?.wixPayDetails?.orderAmount) ?? 0) > 0 || (finalAmount ?? 0) > 0);
+  const paymentOption = booking.selectedPaymentOption?.trim().toUpperCase();
   const hasPlanMarker = Boolean(
-    booking.bookedEntity?.planOrderId?.trim() ||
+    paymentOption === 'MEMBERSHIP' ||
+      paymentOption === 'MEMBERSHIP_OFFLINE' ||
+      booking.bookedEntity?.planOrderId?.trim() ||
       booking.paymentDetails?.planOrderId?.trim() ||
       booking.paymentDetails?.state?.trim().toUpperCase() === 'PAID_WITH_PLAN'
   );
   if (hasPlanMarker) return !hasPositiveWixPay;
-  return Number.isFinite(finalAmount) && finalAmount === 0;
+  return finalAmount === 0;
 }
 
 async function fetchCompletedBookings24m(
@@ -177,7 +176,8 @@ async function fetchCompletedBookings24m(
         ],
       },
       100,
-      3
+      3,
+      { withEcomOrder: true }
     );
 
     let qualifyingFlights24m = 0;
@@ -196,8 +196,9 @@ async function fetchCompletedBookings24m(
       if (!pkg || !isEligibleLoyaltyPackage(pkg.id)) continue;
 
       qualifyingFlights24m += 1;
-      if (!isBookingPaidWithPlan(b)) {
-        qualifyingSpendIls24m += pkg.priceIls;
+      const paidPriceIls = resolveExtendedBookingPaidPriceIls(parsed.data);
+      if (!isBookingPaidWithPlan(b) && paidPriceIls !== 0) {
+        qualifyingSpendIls24m += paidPriceIls ?? pkg.priceIls;
       }
     }
     return { qualifyingFlights24m, qualifyingSpendIls24m };
