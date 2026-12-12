@@ -70,7 +70,7 @@ async function fetchDayActiveBookings(flightDate: string): Promise<DayBookingRec
     $and: [
       { 'booking.startDate': { $gte: new Date(dayMs - DAY_MS) } },
       { 'booking.startDate': { $lt: new Date(dayMs + 2 * DAY_MS) } },
-      { 'booking.status': { $ne: 'CREATED' as const } },
+      { 'booking.status': { $in: ['CONFIRMED' as const, 'PENDING' as const] } },
     ],
   };
 
@@ -91,11 +91,17 @@ async function fetchDayActiveBookings(flightDate: string): Promise<DayBookingRec
     const paging = (
       result as { pagingMetadata?: { hasNext?: boolean; cursors?: { next?: string } } }
     ).pagingMetadata;
-    if (!paging?.hasNext || !paging.cursors?.next) break;
+    if (!paging?.hasNext) return activeBookings;
+    if (page + 1 >= DAY_BOOKINGS_MAX_PAGES) {
+      throw new Error(`Wix extended bookings exceeded ${DAY_BOOKINGS_MAX_PAGES}-page limit`);
+    }
+    if (!paging.cursors?.next) {
+      throw new Error('Wix extended bookings reported another page without a cursor');
+    }
     cursor = paging.cursors.next;
   }
 
-  return activeBookings;
+  throw new Error(`Wix extended bookings exceeded ${DAY_BOOKINGS_MAX_PAGES}-page limit`);
 }
 
 async function isLoyaltyHoldUsedByPeerBooking(input: {
@@ -164,7 +170,11 @@ pricingProvider.provideHandlers({
       return dayActiveBookingsPromise;
     };
 
-    if (bookingStatus !== 'CONFIRMED') {
+    // Once a booking is CONFIRMED or PENDING, Wix Bookings already holds the single simulator
+    // resource for it, so listAvailabilityTimeSlots omits its own startDate. Exempt both from
+    // the new-booking live availability grid gate while keeping loyalty holdId replay checks active.
+    const requiresAvailabilityGridGate = bookingStatus !== 'CONFIRMED' && bookingStatus !== 'PENDING';
+    if (requiresAvailabilityGridGate) {
       const [activeBookings, availableTimeSlots] = await Promise.all([
         loadDayActiveBookings(),
         fetchDayAvailabilityTimeSlots(serviceId!, slot.flightDate),
