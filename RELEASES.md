@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.68.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.1) — 2026-12-12
+
+#### Bug Fixes
+
+- enforce live Wix availability in CLI pricing grid and SSR /&lt;lang&gt;/experiences (#614) (5339c95)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.1).
+
 ### [v1.68.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.0) — 2026-12-12
 
 #### Features
