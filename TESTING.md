@@ -14,7 +14,7 @@ No secrets, Wix API credentials, or SendGrid keys are needed. Every test runs in
 
 | Layer | Tool | Location | Guards |
 | --- | --- | --- | --- |
-| Unit / domain | Vitest, fast-check | `tests/unit` | Scheduler and gap optimiser, pricing, validation, Israel clock, Wix adapters & CLI Custom App parity (`wix-cli-app-parity.test.ts`), loyalty & referral rules, catalog and i18n integrity (run with `FAST_CHECK_EXHAUSTIVE=1` for deep property-based sweeps) |
+| Unit / domain | Vitest, fast-check | `tests/unit` | Scheduler and gap optimiser, pricing, validation, Israel clock, Wix adapters & CLI Custom App parity/handlers (`wix-cli-app-parity.test.ts`, `wix-cli-app-handlers.test.ts`), loyalty & referral rules, catalog and i18n integrity (run with `FAST_CHECK_EXHAUSTIVE=1` for deep property-based sweeps) |
 | API integration | Vitest | `tests/integration` | Route handler contracts: slots, packages, Wix checkout/vouchers, loyalty & referrals, contact, workshops, Ground School, refund requests, blog, reviews, members, body-byte caps |
 | Security | Vitest | `tests/security` | Authorization matrix, input fuzzing, error disclosure, secrets hygiene (including client bundle scan) |
 | Reliability | Vitest | `tests/reliability` | DST and midnight calendar edges |
@@ -186,7 +186,7 @@ They run in the pinned Playwright Docker image through `scripts/booking-qa/run.s
 
 The same workflow runs `wix-blog-languages` every night: `npm run wix:check-blog-languages` queries the live Wix Blog API as an anonymous visitor (read-only, 14 requests) and fails if any of the 39 translation groups lacks a post in any of the 7 languages. It exists because mocks cannot see an operator the live API rejects (`docs/ops/blog-language.md`).
 
-`.github/workflows/loyalty-maintenance.yml` (**Crew Club loyalty maintenance**) runs every 6 hours (`23 */6 * * *` UTC, plus `workflow_dispatch`) on `ubuntu-slim` when `WIX_LOYALTY_CRON_SECRET` is configured, calling `POST /api/wix/loyalty/referrals/settle` and `GET /api/wix/loyalty/health` against `SimDream-Staging` to settle 24h post-flight Wingman referrals and verify live 8-API Wix backend health.
+`.github/workflows/loyalty-maintenance.yml` (**Crew Club loyalty maintenance**) runs every 6 hours (`23 */6 * * *` UTC, plus `workflow_dispatch`) on `ubuntu-slim` when `WIX_LOYALTY_CRON_SECRET` is configured, calling `POST /api/wix/loyalty/referrals/settle` and `GET /api/wix/loyalty/health` against `SimDream-Staging` to settle 24h post-flight Wingman referrals and verify live 8-API Wix backend health, failing closed (`exit 1`) on non-200 HTTP responses or `ok != true` probes.
 
 ## Backlog
 
