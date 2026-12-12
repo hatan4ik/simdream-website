@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.68.2](https://github.com/hatan4ik/simdream-website/compare/v1.68.1...v1.68.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **wix-pricing:** exempt PENDING re-prices from live grid gate and fail closed on booking pagination ([#620](https://github.com/hatan4ik/simdream-website/issues/620)) ([fc4c3ab](https://github.com/hatan4ik/simdream-website/commit/fc4c3abc64989a4b000c84c52dbf673b290c3061))
+
 ## [1.68.1](https://github.com/hatan4ik/simdream-website/compare/v1.68.0...v1.68.1) (2026-12-12)
 
 
