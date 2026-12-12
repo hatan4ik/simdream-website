@@ -250,11 +250,14 @@ export async function resolveReferralOrderBookings(
 /** Queries Wix Coupons V2 for Wingman referral coupons that have been redeemed at least once (`numberOfUsages > 0`). */
 export async function queryUsedWingmanCouponIds(
   onError: (status: number, message: string) => Error,
-  options?: { maxPages?: number; strict?: boolean }
+  options?: { maxPages?: number; strict?: boolean; sinceIso?: string }
 ): Promise<string[]> {
   const maxPages = options?.maxPages ?? 20;
   const strict = options?.strict === true;
-  const filter = JSON.stringify({ 'specification.name': { $contains: 'Wingman ref:' } });
+  const sinceMs = options?.sinceIso?.trim() ? Date.parse(options.sinceIso.trim()) : NaN;
+  const cutoffMs = Number.isFinite(sinceMs) ? sinceMs - 90 * 86_400_000 : undefined;
+  const filter = JSON.stringify({ 'specification.name': { $contains: 'Wingman ref:' }, ...(cutoffMs !== undefined ? { dateCreated: { $gte: cutoffMs } } : {}) });
+  const sort = JSON.stringify([{ dateCreated: 'desc' }]);
   const usedIds = new Set<string>();
   const deadlineMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
   let offset = 0;
@@ -263,7 +266,7 @@ export async function queryUsedWingmanCouponIds(
     const remainingMs = deadlineMs - Date.now();
     if (remainingMs <= 0) throw onError(504, 'Wix Coupons query exceeded the total read deadline.');
     const res = await callManagedWixReferralApi(
-      WIX_COUPONS_QUERY_URL, 'POST', { query: { filter, paging: { limit: 100, offset } } }, true, onError, Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs)
+      WIX_COUPONS_QUERY_URL, 'POST', { query: { filter, sort, paging: { limit: 100, offset } } }, true, onError, Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs)
     );
     if (!res.ok) { await cancelResponseBody(res); throw onError(res.status, `Wix Coupons query returned HTTP ${res.status}.`); }
     const parsed = wingmanCouponsQuerySchema.parse(await res.json());

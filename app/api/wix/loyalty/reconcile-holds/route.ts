@@ -92,7 +92,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const account = await getWixLoyaltyAccountByContactId(targetContactId);
+    const account = await getWixLoyaltyAccountByContactId(targetContactId, { strict: true, maxPages: 4 });
     if (!account) {
       return NextResponse.json(
         { releasedCount: 0, releasedIls: 0, balanceIls: 0 },

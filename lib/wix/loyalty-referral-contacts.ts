@@ -120,7 +120,7 @@ async function attachLabelToContact(contactId: string, labelKey: string): Promis
   return ok;
 }
 
-export interface WixReferralPhoneContactsMatch {
+interface WixReferralPhoneContactsMatch {
   contactIds: string[];
   hasWingmanReferredLabel: boolean;
 }
@@ -132,7 +132,7 @@ const eqOrIn = (field: string, vals: readonly string[]): Record<string, unknown>
  * Resolves Wix Contacts V4 records matching candidate phone numbers (E.164 and/or local plain format).
  * Returns deduplicated contact IDs (so callers can filter Bookings Reader V2 by `booking.contactDetails.contactId`,
  * since `booking.contactDetails.phone` is a non-filterable PII field) plus whether any match already carries
- * the `"Wingman Referred"` label. Best-effort: returns an empty match on HTTP error or network failure.
+ * the `"Wingman Referred"` label. Fails closed by throwing on HTTP error, malformed payload, or network failure.
  */
 export async function findWixReferralContactsByPhone(
   phoneCandidates: readonly string[]
@@ -151,35 +151,33 @@ export async function findWixReferralContactsByPhone(
         ? eqOrIn('info.phones.e164Phone', e164Phones)
         : eqOrIn('info.phones.phone', plainPhones);
 
-  try {
-    const res = await fetchManagedWixApi(WIX_CONTACTS_QUERY_URL, {
-      method: 'POST',
-      body: { query: { filter, paging: { limit: 25 } } },
-      readOnly: true,
-    });
-    if (!res.ok) {
-      await cancelResponseBody(res);
-      return { contactIds: [], hasWingmanReferredLabel: false };
-    }
-    const parsed = queryContactsResponseSchema.safeParse(await res.json());
-    if (!parsed.success) return { contactIds: [], hasWingmanReferredLabel: false };
-
-    const contactIdSet = new Set<string>();
-    let hasWingmanReferredLabel = false;
-    for (const contact of parsed.data.contacts) {
-      const id = (contact.id ?? contact._id ?? '').trim();
-      if (id) contactIdSet.add(id);
-      if (
-        !hasWingmanReferredLabel &&
-        (contact.info?.labelKeys?.items ?? []).some((key) => key.toLowerCase().includes('wingman-referred'))
-      ) {
-        hasWingmanReferredLabel = true;
-      }
-    }
-    return { contactIds: [...contactIdSet], hasWingmanReferredLabel };
-  } catch {
-    return { contactIds: [], hasWingmanReferredLabel: false };
+  const res = await fetchManagedWixApi(WIX_CONTACTS_QUERY_URL, {
+    method: 'POST',
+    body: { query: { filter, paging: { limit: 25 } } },
+    readOnly: true,
+  });
+  if (!res.ok) {
+    await cancelResponseBody(res);
+    throw new Error(`Wix Contacts phone query returned HTTP ${res.status}.`);
   }
+  const parsed = queryContactsResponseSchema.safeParse(await res.json());
+  if (!parsed.success) {
+    throw new Error('Wix Contacts phone query returned a malformed payload.');
+  }
+
+  const contactIdSet = new Set<string>();
+  let hasWingmanReferredLabel = false;
+  for (const contact of parsed.data.contacts) {
+    const id = (contact.id ?? contact._id ?? '').trim();
+    if (id) contactIdSet.add(id);
+    if (
+      !hasWingmanReferredLabel &&
+      (contact.info?.labelKeys?.items ?? []).some((key) => key.toLowerCase().includes('wingman-referred'))
+    ) {
+      hasWingmanReferredLabel = true;
+    }
+  }
+  return { contactIds: [...contactIdSet], hasWingmanReferredLabel };
 }
 
 /**

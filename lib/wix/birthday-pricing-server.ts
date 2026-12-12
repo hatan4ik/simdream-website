@@ -219,14 +219,14 @@ async function isLoyaltyHoldUsedByOtherBooking(
   const dayMs = Date.parse(`${flightDate}T00:00:00.000Z`);
   if (!Number.isFinite(dayMs)) return false;
   const { extendedBookings } = await queryWixExtendedBookings(
-    { $and: [{ 'booking.startDate': { $gte: new Date(dayMs - 86_400_000).toISOString() } }, { 'booking.startDate': { $lt: new Date(dayMs + 2 * 86_400_000).toISOString() } }, { 'booking.status': { $ne: 'CANCELED' } }] },
+    { $and: [{ 'booking.startDate': { $gte: new Date(dayMs - 86_400_000).toISOString() } }, { 'booking.startDate': { $lt: new Date(dayMs + 2 * 86_400_000).toISOString() } }, { 'booking.status': { $in: ['CONFIRMED', 'PENDING'] } }] },
     100, 2, { allowTruncated: true }
   );
   for (const raw of extendedBookings) {
     const b = (raw as { booking?: { id?: string; _id?: string; status?: string; additionalFields?: Array<{ id?: string; _id?: string; value?: string }> } })?.booking;
     if (!b) continue;
     const status = b.status?.trim().toUpperCase();
-    if (status === 'CANCELED' || status === 'CANCELLED' || status === 'DECLINED') continue;
+    if (status !== 'CONFIRMED' && status !== 'PENDING') continue;
     const otherId = (b.id ?? b._id ?? '').trim();
     if (currentBookingId && otherId && otherId === currentBookingId) continue;
     const token = b.additionalFields?.find((f) => (f.id ?? f._id) === claimFieldId)?.value?.trim();
