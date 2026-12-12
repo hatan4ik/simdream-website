@@ -1,4 +1,5 @@
 import { germanTranslations } from './de';
+import { EXPANSION_ADDON_TRANSLATIONS } from './addon-translations-expansion';
 import { localizeAddonsWithBundle, localizePackagesWithBundle } from './locale-bundle';
 import {
   LANGUAGES,
@@ -4262,6 +4263,7 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
       description:
         'Route & Sights (+40 min): Soar past the Burj Khalifa and Palm Jumeirah into Dubai International (OMDB), battle mechanical wind rotors around the 1,400-ft Rock of Gibraltar onto a runway intersected by a live city avenue (LXGB), and fly the classic Eastern Med coastal approach into Larnaca, Cyprus (LCLK).',
     },
+    ...EXPANSION_ADDON_TRANSLATIONS.en,
   },
   he: {
     'addon-cold-dark': {
@@ -4314,6 +4316,7 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
       description:
         'מסלול ונופים (+40 דק׳): חליפה ליד הבורג׳ ח׳ליפה ואיי התמרים בדובאי (OMDB), התמודדות עם מערבולות הרוח של צוק גיברלטר ונחיתה על מסלול החוצה כביש עירוני חי (LXGB), וגישת החוף הקלאסית ללרנקה קפריסין (LCLK).',
     },
+    ...EXPANSION_ADDON_TRANSLATIONS.he,
   },
   ru: {
     'addon-cold-dark': {
@@ -4366,6 +4369,7 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
       description:
         'Маршрут и виды (+40 мин): Пролёт мимо Бурдж-Халифа и Пальмы Джумейра в Дубай (OMDB), борьба с ветровыми роторами у скалы Гибралтар на полосе, пересекаемой городским шоссе (LXGB), и классический морской заход в Ларнаку, Кипр (LCLK).',
     },
+    ...EXPANSION_ADDON_TRANSLATIONS.ru,
   },
   fr: {
     'addon-cold-dark': {
@@ -4418,6 +4422,7 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
       description:
         'Itinéraire & Vues (+40 min) : Survolez le Burj Khalifa et Palm Jumeirah à Dubaï (OMDB), affrontez les turbulences du Rocher de Gibraltar sur une piste traversée par une avenue routière (LXGB) et réalisez l’approche côtière de Larnaca à Chypre (LCLK).',
     },
+    ...EXPANSION_ADDON_TRANSLATIONS.fr,
   },
   ar: {
     'addon-cold-dark': {
@@ -4470,6 +4475,7 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
       description:
         'المسار والمشاهد (+40 دقيقة): التحليق بجوار برج خليفة ونخلة جميرا إلى مطار دبي (OMDB)، ومواجهة الرياح الدوامية حول صخرة جبل طارق على مدرج يقطعه شارع حي (LXGB)، والاقتراب الساحلي الكلاسيكي إلى لارنكا في قبرص (LCLK).',
     },
+    ...EXPANSION_ADDON_TRANSLATIONS.ar,
   },
   de: {
     'addon-cold-dark': {
@@ -4522,6 +4528,7 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
       description:
         'Route & Ausblick (+40 Min.): Gleiten Sie vorbei an Burj Khalifa und Palm Jumeirah nach Dubai International (OMDB), meistern Sie Fallwinde am Felsen von Gibraltar auf einer von einer Straße gekreuzten Piste (LXGB) und fliegen Sie den klassischen Küstenanflug auf Larnaka, Zypern (LCLK).',
     },
+    ...EXPANSION_ADDON_TRANSLATIONS.de,
   },
   es: {
     'addon-cold-dark': {
@@ -4574,6 +4581,7 @@ export const MISSION_ADDONS_TRANSLATIONS: LocalizedRecord<Record<string, { name:
       description:
         'Ruta y vistas (+40 min): Vuela junto al Burj Khalifa hacia Dubái (OMDB), afronta las rachas del Peñón de Gibraltar sobre una pista cruzada por una avenida (LXGB) y disfruta la aproximación costera a Lárnaca en Chipre (LCLK).',
     },
+    ...EXPANSION_ADDON_TRANSLATIONS.es,
   },
 };
 
