@@ -3,9 +3,9 @@
  * line captain would put in front of a guest.
  *
  * Two kinds of entries live here:
- *  - World Trios: three real-world airports flown back to back. The eight trios that are sold as
+ *  - World Trios: three real-world airports flown back to back. The sixteen trios that are sold as
  *    booking add-ons point at their `FLIGHT_ADDONS` id, so price and extra cockpit minutes always
- *    come from the authoritative catalog (never from this file). The remaining trios are proposed
+ *    come from the authoritative catalog (never from this file). The remaining eight trios are proposed
  *    "on request" routes: a guest chooses an eligible 60+ minute flight slot first, then the
  *    requested route is retained with the booking for a captain to confirm. They are not an
  *    automatically priced add-on and must never be presented as a guaranteed online purchase.
@@ -14,7 +14,7 @@
  *
  * Every airport is real, every ICAO code is real, and every destination is one the Boeing 737 can
  * operate to in reality (AGENTS.md §1, pillar 5 "Authentic Aviation Integrity"). All text is
- * provided for the five supported languages (AGENTS.md §5); ICAO codes are telemetry and are
+ * provided for all seven supported languages (AGENTS.md §2); ICAO codes are telemetry and are
  * rendered in LTR.
  */
 import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
