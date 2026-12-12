@@ -121,6 +121,8 @@ export async function POST(request: Request) {
       ...(parsed.data.amountIls !== undefined ? { amountIls: parsed.data.amountIls } : {}),
       ...(parsed.data.idempotencyKey ? { idempotencyKey: parsed.data.idempotencyKey } : {}),
       ...(memberAccessToken ? { memberAccessToken } : {}),
+      ...(authenticated.email ? { customerEmail: authenticated.email } : {}),
+      ...(authenticated.fullName ? { customerName: authenticated.fullName } : {}),
     });
     return NextResponse.json(result, { headers: PRIVATE_NO_STORE });
   } catch (error) {

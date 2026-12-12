@@ -27,6 +27,7 @@ const MINIMUM_CLAIM_SECRET_BYTES = 32;
 const HOLD_DESCRIPTION_PATTERN =
   /^Crew Club checkout hold \(([a-zA-Z0-9_-]+) (\d{4}-\d{2}-\d{2})\) \[hold:([a-zA-Z0-9_-]+)\]$/;
 const RESOLVED_TAG_PATTERN = /\[hold-(?:release|settled):([a-zA-Z0-9_-]+)\]/g;
+const RELEASED_TAG_PATTERN = /\[hold-release:([a-zA-Z0-9_-]+)\]/g;
 const ROLLBACK_HOLD_TAG_PATTERN = /\[hold(?:-release)?:([a-zA-Z0-9_-]+)\]/g;
 
 const numericLike = z.union([z.number(), z.string()]);
@@ -79,19 +80,19 @@ export function parseLoyaltyHoldTransaction(tx: WixLoyaltyTransaction): ParsedLo
   };
 }
 
-/** Collects every hold ID already released, settled, or rolled back in the ledger. */
-export function extractResolvedHoldIds(transactions: readonly WixLoyaltyTransaction[]): Set<string> {
+/** Collects hold IDs already released, rolled back, or (when `includeSettled` is true) settled in the ledger. */
+export function extractResolvedHoldIds(
+  transactions: readonly WixLoyaltyTransaction[],
+  options?: { includeSettled?: boolean }
+): Set<string> {
   const resolved = new Set<string>();
+  const tagPattern = options?.includeSettled === false ? RELEASED_TAG_PATTERN : RESOLVED_TAG_PATTERN;
   for (const tx of transactions) {
     const desc = tx.description;
     if (!desc) continue;
-    for (const match of desc.matchAll(RESOLVED_TAG_PATTERN)) {
-      if (match[1]) resolved.add(match[1]);
-    }
+    for (const match of desc.matchAll(tagPattern)) if (match[1]) resolved.add(match[1]);
     if (/rollback/i.test(desc)) {
-      for (const match of desc.matchAll(ROLLBACK_HOLD_TAG_PATTERN)) {
-        if (match[1]) resolved.add(match[1]);
-      }
+      for (const match of desc.matchAll(ROLLBACK_HOLD_TAG_PATTERN)) if (match[1]) resolved.add(match[1]);
     }
   }
   return resolved;
@@ -233,8 +234,8 @@ async function fetchConfirmedBookingsMatchState(
         !claim.upgradeId &&
         !(booking.bookedAddOns && booking.bookedAddOns.length > 0) &&
         paidPriceIls !== undefined &&
-        fullBasePriceIls !== undefined &&
-        paidPriceIls >= fullBasePriceIls;
+        pkg !== undefined &&
+        (paidPriceIls === pkg.priceIls || paidPriceIls === fullBasePriceIls);
       if (!discountNotApplied) confirmedHoldIds.add(claim.holdId);
       continue;
     }

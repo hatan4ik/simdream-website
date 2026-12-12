@@ -1317,6 +1317,7 @@ describe('lib/wix/loyalty-webhooks', () => {
       orderId: 'order-paid-1',
       contactId: 'contact-1',
       appliedCouponCodes: ['CREW-ABCD2345'],
+      appliedCoupons: [{ code: 'CREW-ABCD2345', amountIls: 100 }],
       hasAnyDiscount: true,
       lineItems: [
         {
@@ -1357,6 +1358,7 @@ describe('lib/wix/loyalty-webhooks', () => {
       orderId: 'order-cancel-2',
       contactId: 'contact-2',
       appliedCouponCodes: ['VIP10'],
+      appliedCoupons: [{ code: 'VIP10' }],
       hasAnyDiscount: true,
       lineItems: [
         {
@@ -2100,9 +2102,20 @@ describe('lib/wix/loyalty-settlement', () => {
       accountId: 'acc-plan-10x90',
     });
 
-    // 3. Discounted / coupon plan purchase earns 0 (strict No Double Discounts)
-    const noopFetch = vi.fn();
-    vi.stubGlobal('fetch', noopFetch);
+    // 3. Discounted / coupon plan purchase earns 0 (strict No Double Discounts; never calls loyalty earn/adjust)
+    const calledUrls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        calledUrls.push(url);
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-disc-plan', expires_in: 3600 });
+        if (url.includes('/ecom/v1/payments/orders/')) return jsonResponse({ orderTransactions: { payments: [] } });
+        if (url.endsWith('/wix-data/v2/items/query')) return jsonResponse({ dataItems: [] });
+        if (url.endsWith('/wix-data/v2/items/save')) return jsonResponse({ dataItem: { id: 'led-plan-1' } });
+        if (url.endsWith('/contacts/v4/extended-fields/query')) return jsonResponse({ fields: [] });
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
     expect(
       await settlePaidOrderLoyalty(
         basePaidEvent({
@@ -2123,7 +2136,7 @@ describe('lib/wix/loyalty-settlement', () => {
         { now: NOW }
       )
     ).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
-    expect(noopFetch).not.toHaveBeenCalled();
+    expect(calledUrls.some((u) => u.includes('/loyalty-accounts/') || u.includes('/earn-points') || u.includes('/adjust-points'))).toBe(false);
 
     // 4. Refunding a Flight Track plan order automatically revokes the earned credits
     const planRevokeCalls: Array<Record<string, unknown>> = [];
@@ -3497,5 +3510,172 @@ describe('lib/wix/loyalty-settlement', () => {
     );
     expect(livePlanRes).toEqual({ action: 'earned', earnedIls: 5950, newBalanceIls: 6050, accountId: 'acc-live-plan' });
     resetWixPlansCacheForTests();
+  });
+
+  it('Must-Fix #1 regression: reverseOrderLoyalty restores paid [hold-settled:<id>] holds on cancel/refund, reconciler still skips them, and second cancel does not double-restore', async () => {
+    const holdTxs: WixLoyaltyTransaction[] = [
+      { id: '1', type: 'ADJUST', amountIls: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-25', 'hold-paid-1'), createdAt: '2026-11-10T10:00:00Z' },
+      { id: '2', type: 'ADJUST', amountIls: 0, description: 'Crew Club hold settled [hold-settled:hold-paid-1]', createdAt: '2026-11-10T10:05:00Z' },
+      { id: '3', type: 'ADJUST', amountIls: 1000, description: 'Crew Club expired hold release [hold-release:hold-rel-1]', createdAt: '2026-11-10T10:06:00Z' },
+      { id: '4', type: 'ADJUST', amountIls: 500, description: 'Crew Club claim rollback [hold:hold-rb-1]', createdAt: '2026-11-10T10:07:00Z' },
+    ];
+    // Default (includeSettled = true): reconciler treats settled holds as resolved
+    expect([...extractResolvedHoldIds(holdTxs)].sort()).toEqual(['hold-paid-1', 'hold-rb-1', 'hold-rel-1']);
+    // Reversal mode (includeSettled = false): settled holds are NOT excluded, only released/rolled-back holds are
+    expect([...extractResolvedHoldIds(holdTxs, { includeSettled: false })].sort()).toEqual(['hold-rb-1', 'hold-rel-1']);
+
+    const token = await issuePromotionClaim({
+      promoKind: 'loyalty', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-25', discountIls: 150, holdId: 'hold-paid-1',
+      identityKeys: ['e:pilot@example.com'], secret: CLAIM_SECRET, now: new Date('2026-11-10T10:00:00Z'), ttlSeconds: 600,
+    });
+
+    // 1. Abandoned-hold reconciler STILL skips [hold-settled:hold-paid-1] with ZERO API calls
+    const zeroFetch = vi.fn();
+    vi.stubGlobal('fetch', zeroFetch);
+    const recRes = await reconcileExpiredLoyaltyHolds(
+      {
+        accountId: 'acc-mf1', contactId: 'contact-pilot-1', balanceIls: 350, totalEarnedIls: 1850,
+        revision: '7', lastActivityAt: '2026-11-10T10:05:00Z', transactions: holdTxs.slice(0, 2),
+      },
+      NOW
+    );
+    expect(recRes).toEqual({ releasedCount: 0, releasedIls: 0, updatedBalanceIls: 350 });
+    expect(zeroFetch).not.toHaveBeenCalled();
+
+    // 2. Customer cancels/refunds the paid order -> reverseOrderLoyalty MUST restore 1500 points despite [hold-settled:hold-paid-1]!
+    const restoreCalls: Array<Record<string, unknown>> = [];
+    mockSettlementFetch({
+      existingAccount: { id: 'acc-mf1', balance: 350, revision: 7 },
+      transactions: [
+        { id: '1', transactionType: 'ADJUST', amount: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-25', 'hold-paid-1'), createdDate: '2026-11-10T10:00:00Z' },
+        { id: '2', transactionType: 'ADJUST', amount: 0, description: 'Crew Club hold settled [hold-settled:hold-paid-1]', createdDate: '2026-11-10T10:05:00Z' },
+      ],
+      onAdjust: (b) => restoreCalls.push(b),
+    });
+    const rev1 = await reverseOrderLoyalty(
+      basePaidEvent({
+        eventType: 'order_refunded', orderId: 'ord-mf1-cancel',
+        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 540, claimToken: token }],
+      }),
+      { claimSecret: CLAIM_SECRET, now: NOW }
+    );
+    expect(rev1).toEqual({ action: 'reversed', restoredIls: 1500, revokedIls: 0, newBalanceIls: 1850 });
+    expect(restoreCalls).toEqual([
+      { amount: 1500, description: 'Crew Club order reversal restore [restore:ord-mf1-cancel] [hold-release:hold-paid-1]', revision: 7 },
+    ]);
+
+    // 3. Replayed second reversal after [hold-release:hold-paid-1] MUST NOT double-restore!
+    resetManagedWixAppAuthForTests();
+    const secondCalls: Array<Record<string, unknown>> = [];
+    mockSettlementFetch({
+      existingAccount: { id: 'acc-mf1', balance: 1850, revision: 8 },
+      transactions: [
+        { id: '1', transactionType: 'ADJUST', amount: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-25', 'hold-paid-1'), createdDate: '2026-11-10T10:00:00Z' },
+        { id: '2', transactionType: 'ADJUST', amount: 0, description: 'Crew Club hold settled [hold-settled:hold-paid-1]', createdDate: '2026-11-10T10:05:00Z' },
+        { id: '3', transactionType: 'ADJUST', amount: 1500, description: 'Crew Club order reversal restore [restore:ord-mf1-cancel] [hold-release:hold-paid-1]', createdDate: NOW.toISOString() },
+      ],
+      onAdjust: (b) => secondCalls.push(b),
+    });
+    const rev2 = await reverseOrderLoyalty(
+      basePaidEvent({
+        eventType: 'order_refunded', orderId: 'ord-mf1-cancel-retry',
+        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 540, claimToken: token }],
+      }),
+      { claimSecret: CLAIM_SECRET, now: NOW }
+    );
+    expect(rev2).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 0, newBalanceIls: 1850 });
+    expect(secondCalls).toHaveLength(0);
+  });
+
+  it('Must-Fix #3 regression: reverseOrderLoyalty skips unapplied full-price replayed claims (line item & booking fallback) while preserving discounted inline add-on orders (> base price)', async () => {
+    const unappliedToken = await issuePromotionClaim({
+      promoKind: 'loyalty', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-25', discountIls: 150, holdId: 'hold-unapplied-mf3',
+      identityKeys: ['e:pilot@example.com'], secret: CLAIM_SECRET, now: new Date('2026-11-10T10:00:00Z'), ttlSeconds: 600,
+    });
+
+    // (a) Line-item unapplied claim on exact full-price ₪690 cancelled order -> 0 restored!
+    const lineAdjusts: Array<Record<string, unknown>> = [];
+    mockSettlementFetch({
+      existingAccount: { id: 'acc-mf3', balance: 500, revision: 2 },
+      transactions: [],
+      onAdjust: (b) => lineAdjusts.push(b),
+    });
+    const revLineFull = await reverseOrderLoyalty(
+      basePaidEvent({
+        eventType: 'order_canceled', orderId: 'ord-mf3-line-full',
+        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 690, claimToken: unappliedToken }],
+      }),
+      { claimSecret: CLAIM_SECRET, now: NOW }
+    );
+    expect(revLineFull).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 0, newBalanceIls: 500 });
+    expect(lineAdjusts).toHaveLength(0);
+
+    // (b) Booking-fallback unapplied claim where booking paid full ₪690 without add-ons -> 0 restored!
+    resetManagedWixAppAuthForTests();
+    stubManagedAppEnv();
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', CLAIM_FIELD_ID);
+    const FULL_BK_ID = '77777777-aaaa-4bbb-8ccc-777777777777';
+    const bookingAdjusts: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-mf3-bk', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-mf3-bk', contactId: 'contact-pilot-1', revision: 4, points: { balance: 500 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
+        if (url.includes('/extended-bookings/query')) {
+          return jsonResponse({
+            extendedBookings: [{
+              booking: {
+                id: FULL_BK_ID,
+                bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                paymentDetails: { balance: { finalPrice: { amount: '690' } } },
+                additionalFields: [{ id: CLAIM_FIELD_ID, value: unappliedToken }],
+              },
+            }],
+          });
+        }
+        if (url.endsWith('/adjust-points')) {
+          bookingAdjusts.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return jsonResponse({ account: { id: 'acc-mf3-bk', revision: 5, points: { balance: 2000 } } });
+        }
+        if (url.endsWith('/wix-data/v2/items/query')) return jsonResponse({ dataItems: [] });
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const revBkFull = await reverseOrderLoyalty(
+      basePaidEvent({
+        eventType: 'order_canceled', orderId: 'ord-mf3-bk-full',
+        lineItems: [{ serviceId: FULL_BK_ID, quantity: 1, priceIls: 690 }],
+      }),
+      { claimSecret: CLAIM_SECRET, now: NOW }
+    );
+    expect(revBkFull).toEqual({ action: 'reversed', restoredIls: 0, revokedIls: 0, newBalanceIls: 500 });
+    expect(bookingAdjusts).toHaveLength(0);
+
+    // (c) Discounted flight + inline bundled add-on (690 - 150 + 210 = 750 > 690, no bookedAddOns) MUST NOT be falsely skipped!
+    resetManagedWixAppAuthForTests();
+    const addonAdjusts: Array<Record<string, unknown>> = [];
+    mockSettlementFetch({
+      existingAccount: { id: 'acc-mf3-addon', balance: 200, revision: 5 },
+      transactions: [
+        { id: 'h-add', transactionType: 'ADJUST', amount: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-25', 'hold-unapplied-mf3'), createdDate: '2026-11-10T10:00:00Z' },
+        { id: 's-add', transactionType: 'ADJUST', amount: 0, description: 'Crew Club hold settled [hold-settled:hold-unapplied-mf3]', createdDate: '2026-11-10T10:05:00Z' },
+      ],
+      onAdjust: (b) => addonAdjusts.push(b),
+    });
+    const revBundledAddon = await reverseOrderLoyalty(
+      basePaidEvent({
+        eventType: 'order_canceled', orderId: 'ord-mf3-bundled-addon',
+        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 750, claimToken: unappliedToken }],
+      }),
+      { claimSecret: CLAIM_SECRET, now: NOW }
+    );
+    expect(revBundledAddon).toEqual({ action: 'reversed', restoredIls: 1500, revokedIls: 0, newBalanceIls: 1700 });
+    expect(addonAdjusts).toHaveLength(1);
+    expect(addonAdjusts[0]?.amount).toBe(1500);
   });
 });

@@ -122,6 +122,112 @@ async function wixAdminPatch(
   return (await res.json()) as Record<string, unknown>;
 }
 
+async function wixAdminGet(
+  url: string,
+  siteId: string,
+  adminApiKey: string
+): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
+  const res = await fetch(url, {
+    method: 'GET',
+    headers: { Authorization: adminApiKey, 'wix-site-id': siteId },
+  });
+  if (res.status === 404) {
+    await res.body?.cancel().catch(() => undefined);
+    return { ok: false, status: 404, data: null };
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    throw new Error(`Wix Admin API ${res.status} on ${url}: ${text.slice(0, 300)}`);
+  }
+  return { ok: true, status: res.status, data: (await res.json()) as Record<string, unknown> };
+}
+
+const PROMO_LEDGER_COLLECTION_PAYLOAD = {
+  collection: {
+    id: 'PromoAndReferralLedger',
+    displayName: 'Promo & Referral Ledger',
+    displayField: 'code',
+    permissions: { read: 'ADMIN', insert: 'ADMIN', update: 'ADMIN', remove: 'ADMIN' },
+    fields: [
+      { key: 'code', displayName: 'Code / Masked Gift Card', type: 'TEXT' },
+      { key: 'instrumentKind', displayName: 'Instrument Kind', type: 'TEXT' },
+      { key: 'status', displayName: 'Status', type: 'TEXT' },
+      { key: 'customerContactId', displayName: 'Customer Contact ID', type: 'TEXT' },
+      { key: 'customerEmail', displayName: 'Customer Email', type: 'TEXT' },
+      { key: 'customerPhone', displayName: 'Customer Phone', type: 'TEXT' },
+      { key: 'customerName', displayName: 'Customer Name', type: 'TEXT' },
+      { key: 'referrerContactId', displayName: 'Referrer Contact ID', type: 'TEXT' },
+      { key: 'referrerEmail', displayName: 'Referrer Email', type: 'TEXT' },
+      { key: 'orderId', displayName: 'Wix Order ID', type: 'TEXT' },
+      { key: 'orderNumber', displayName: 'Order Number', type: 'TEXT' },
+      { key: 'bookingId', displayName: 'Booking ID', type: 'TEXT' },
+      { key: 'giftCardCode', displayName: 'Gift Card (Masked)', type: 'TEXT' },
+      { key: 'giftCardPaymentId', displayName: 'Gift Card Payment ID', type: 'TEXT' },
+      { key: 'discountIls', displayName: 'Discount (ILS)', type: 'NUMBER' },
+      { key: 'giftCardPaidIls', displayName: 'Gift Card Paid (ILS)', type: 'NUMBER' },
+      { key: 'orderTotalIls', displayName: 'Order Total (ILS)', type: 'NUMBER' },
+      { key: 'payoutGiftCardId', displayName: 'Referrer Payout Gift Card ID', type: 'TEXT' },
+      { key: 'claimedAt', displayName: 'Claimed / Issued At', type: 'DATETIME' },
+      { key: 'redeemedAt', displayName: 'Redeemed At', type: 'DATETIME' },
+      { key: 'settledAt', displayName: 'Payout Settled At', type: 'DATETIME' },
+      { key: 'reversedAt', displayName: 'Reversed At', type: 'DATETIME' },
+      { key: 'notes', displayName: 'Audit Notes', type: 'TEXT' },
+    ],
+  },
+};
+
+const PROMO_CONTACT_EXTENDED_FIELD_NAMES = [
+  'Referred By',
+  'Wingman Code Issued',
+  'Wingman Status',
+  'Last Promo / Voucher Used',
+  'Last Gift Card Used',
+] as const;
+
+async function provisionPromoTraceabilitySchema(siteId: string, adminApiKey: string): Promise<void> {
+  const existingCollection = await wixAdminGet(
+    'https://www.wixapis.com/wix-data/v2/collections/PromoAndReferralLedger',
+    siteId,
+    adminApiKey
+  );
+  if (existingCollection.ok) {
+    console.log('CMS collection PromoAndReferralLedger already exists (skipping).');
+  } else {
+    await wixAdminPost(
+      'https://www.wixapis.com/wix-data/v2/collections',
+      siteId,
+      adminApiKey,
+      PROMO_LEDGER_COLLECTION_PAYLOAD
+    );
+    console.log('Created admin-only CMS collection PromoAndReferralLedger.');
+  }
+
+  const extRes = await wixAdminPost(
+    'https://www.wixapis.com/contacts/v4/extended-fields/query',
+    siteId,
+    adminApiKey,
+    { query: { paging: { limit: 100 } } }
+  );
+  const rawFields = (Array.isArray(extRes.fields) ? extRes.fields : Array.isArray(extRes.extendedFields) ? extRes.extendedFields : []) as Array<{ displayName?: unknown }>;
+  const existingNames = new Set(
+    rawFields.map((f) => (typeof f.displayName === 'string' ? f.displayName.trim() : '')).filter(Boolean)
+  );
+  // Create Contacts V4 extended fields SEQUENTIALLY (parallel calls trigger Wix HTTP 409/400).
+  for (const displayName of PROMO_CONTACT_EXTENDED_FIELD_NAMES) {
+    if (existingNames.has(displayName)) {
+      console.log(`Contact extended field "${displayName}" already exists (skipping).`);
+      continue;
+    }
+    await wixAdminPost(
+      'https://www.wixapis.com/contacts/v4/extended-fields',
+      siteId,
+      adminApiKey,
+      { displayName, dataType: 'TEXT' }
+    );
+    console.log(`Created Contact extended field "${displayName}".`);
+  }
+}
+
 const args = parseCliArgs(process.argv.slice(2));
 const targetSiteId = getWixSiteId();
 
@@ -261,4 +367,6 @@ if (needsGiftCardPatch) {
   );
   console.log(`Updated Wix Gift Card product ${productId}:`, updated);
 }
+
+await provisionPromoTraceabilitySchema(targetSiteId, adminApiKey);
 
