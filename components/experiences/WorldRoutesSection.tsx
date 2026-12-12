@@ -15,12 +15,13 @@ import {
   countRouteAirports,
   hydrateExperienceRoutesCopy,
   type AdventureMeta,
+  type ExperiencesNamespaceCopy,
   type RouteRegion,
   type WorldRouteMeta,
 } from '@/lib/data/experience-routes-meta';
-import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
@@ -45,14 +46,19 @@ function bookHref(route: WorldRouteMeta): string {
   return `/book?${new URLSearchParams({ package: 'captains-command-60', addons: addon.id, route: route.id }).toString()}`;
 }
 
+interface WorldRoutesSectionProps {
+  initialLanguage?: Language;
+  initialCopy?: ExperiencesNamespaceCopy;
+}
+
 /**
  * Experience Flights ("טיסות חוויה"): the World Trio route catalog and flight adventures,
  * written in the captain's voice. Rendered on /experiences under the package grid.
  */
-export function WorldRoutesSection() {
-  const { t, language, isRTL } = useLanguage();
+export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutesSectionProps = {}) {
+  const { t, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const experiencesCopy = useNamespaceCopyForLanguage('experiences', language, 'he', EXPERIENCES_COPY_HE);
+  const experiencesCopy = useNamespaceCopy('experiences', initialLanguage, initialCopy);
   const copy = useMemo(() => hydrateExperienceRoutesCopy(experiencesCopy.section), [experiencesCopy.section]);
   const [region, setRegion] = useState<RouteRegion | 'all'>('all');
 
@@ -100,7 +106,7 @@ export function WorldRoutesSection() {
       </dl>
 
       {/* Interactive Scenario Visual Switcher (approved illustrative cockpit context, no video dependency) */}
-      <RouteVisualShowcase />
+      <RouteVisualShowcase initialLanguage={initialLanguage} initialCopy={initialCopy} />
 
       {/* Region filter */}
       <div role="group" aria-label={copy.filterAll} className="flex flex-wrap items-center justify-center gap-2">
@@ -176,7 +182,8 @@ export function WorldRoutesSection() {
       {/* Trio cards */}
       <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 list-none p-0 m-0" data-world-routes>
         {visibleRoutes.map((route) => {
-          const text = experiencesCopy.routes[route.id] ?? EXPERIENCES_COPY_HE.routes[route.id];
+          const text = experiencesCopy.routes[route.id];
+          if (!text) return null;
           const addon = addonFor(route);
           const trioOffer = addon ? resolveWorldTrioOffer(addon.id) : null;
           const Icon = ICONS[route.icon];
@@ -332,7 +339,8 @@ export function WorldRoutesSection() {
 
         <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 list-none p-0 m-0" data-adventures>
           {ADVENTURES_META.map((adventure) => {
-            const text = experiencesCopy.adventures[adventure.id] ?? EXPERIENCES_COPY_HE.adventures[adventure.id];
+            const text = experiencesCopy.adventures[adventure.id];
+            if (!text) return null;
             const Icon = ICONS[adventure.icon];
             return (
               <li key={adventure.id} className="min-w-0">

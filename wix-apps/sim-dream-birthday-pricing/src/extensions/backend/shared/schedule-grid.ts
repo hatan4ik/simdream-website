@@ -1,4 +1,16 @@
+import {
+  byStartEnd,
+  calendarDayDistance,
+  mergeOpenIntervals,
+  normalizeAvailabilitySlots,
+  splitWindowsByNonBookingBlocks,
+  type AvailabilityTimeSlotRecord,
+  type CapacityInterval,
+  type FreeWindow,
+} from './availability-slots';
 import { servicePricingFor } from './birthday-claim';
+
+export type { AvailabilityTimeSlotRecord };
 
 export const OPERATING_OPEN_MINUTES = 9 * 60; // 09:00 Israel time (Sun–Sat)
 export const OPERATING_CLOSE_MINUTES = 24 * 60; // 24:00 Israel time (Sun–Sat)
@@ -36,18 +48,6 @@ export interface DayBookingRecord {
     slot?: { serviceId?: string; startDate?: string | Date | null; endDate?: string | Date | null };
   };
   additionalFields?: Array<{ _id?: string; id?: string; value?: string | null }>;
-}
-
-interface CapacityInterval {
-  startMinutes: number;
-  endMinutes: number;
-}
-
-interface FreeWindow {
-  startMinutes: number;
-  endMinutes: number;
-  leftBooking?: CapacityInterval;
-  rightBooking?: CapacityInterval;
 }
 
 interface IsraelClockParts {
@@ -103,14 +103,6 @@ function israelClockParts(ms: number): IsraelClockParts | null {
   const minuteNum = Number(minute);
   if (!Number.isFinite(hourNum) || !Number.isFinite(minuteNum)) return null;
   return { date: `${year}-${month}-${day}`, minutes: hourNum * 60 + minuteNum, weekday };
-}
-
-function calendarDayDistance(fromDate: string, toDate: string): number {
-  return Math.round((Date.parse(`${toDate}T00:00:00Z`) - Date.parse(`${fromDate}T00:00:00Z`)) / 86_400_000);
-}
-
-function byStartEnd(left: CapacityInterval, right: CapacityInterval): number {
-  return left.startMinutes - right.startMinutes || left.endMinutes - right.endMinutes;
 }
 
 function projectPeerBookingsOnDate(
@@ -195,15 +187,15 @@ const floorToRaster = (minutes: number) => Math.floor(minutes / RASTER_STEP_MINU
 function preservesAdjacentCapacity(
   startMinutes: number,
   durationMinutes: number,
-  before: CapacityInterval | undefined,
-  after: CapacityInterval | undefined,
+  window: FreeWindow,
   baseEligible: readonly number[]
 ): boolean {
+  const { leftBooking: before, rightBooking: after } = window;
   const endMinutes = startMinutes + durationMinutes;
   const minFillerGap = SHORTEST_FILLER_MINUTES + SHORT_SESSION_CLEARANCE_MINUTES;
 
   if (before && startMinutes - before.endMinutes >= minFillerGap) {
-    const earliestFillerStart = ceilToRaster(Math.max(OPERATING_OPEN_MINUTES, before.endMinutes + SHORT_SESSION_CLEARANCE_MINUTES));
+    const earliestFillerStart = ceilToRaster(Math.max(window.startMinutes, before.endMinutes + SHORT_SESSION_CLEARANCE_MINUTES));
     const potentialBefore = earliestFillerStart + SHORTEST_FILLER_MINUTES <= startMinutes;
     const fitsBefore = (targetStart: number) => earliestFillerStart + minFillerGap <= targetStart;
     if (potentialBefore && !fitsBefore(startMinutes) && baseEligible.some((alt) => alt > startMinutes && fitsBefore(alt))) {
@@ -212,7 +204,7 @@ function preservesAdjacentCapacity(
   }
 
   if (after && after.startMinutes - endMinutes >= minFillerGap) {
-    const latestFillerEnd = floorToRaster(Math.min(OPERATING_CLOSE_MINUTES, after.startMinutes - SHORT_SESSION_CLEARANCE_MINUTES));
+    const latestFillerEnd = floorToRaster(Math.min(window.endMinutes, after.startMinutes - SHORT_SESSION_CLEARANCE_MINUTES));
     const potentialAfter = ceilToRaster(endMinutes) + SHORTEST_FILLER_MINUTES <= latestFillerEnd;
     const fitsAfter = (targetStart: number) =>
       ceilToRaster(targetStart + durationMinutes + SHORT_SESSION_CLEARANCE_MINUTES) + SHORTEST_FILLER_MINUTES <= latestFillerEnd;
@@ -229,7 +221,8 @@ function pickStartsInWindow(
   packageId: string,
   durationMinutes: number,
   edgeClearance: number,
-  stepClearance: number
+  stepClearance: number,
+  candidateStarts?: readonly number[]
 ): number[] {
   const minStart = window.leftBooking ? Math.max(window.startMinutes, window.leftBooking.endMinutes + edgeClearance) : window.startMinutes;
   const maxEnd = window.rightBooking ? Math.min(window.endMinutes, window.rightBooking.startMinutes - edgeClearance) : window.endMinutes;
@@ -238,14 +231,17 @@ function pickStartsInWindow(
       ? Math.min(PROMO_45_LAST_START_MINUTES, maxEnd - durationMinutes)
       : maxEnd - durationMinutes;
 
-  const firstStart = ceilToRaster(minStart);
-  if (firstStart > maxStart) return [];
-
-  const baseEligible: number[] = [];
-  for (let start = firstStart; start <= maxStart; start += RASTER_STEP_MINUTES) baseEligible.push(start);
-  const preserving = baseEligible.filter((start) =>
-    preservesAdjacentCapacity(start, durationMinutes, window.leftBooking, window.rightBooking, baseEligible)
-  );
+  let baseEligible: number[];
+  if (candidateStarts) {
+    baseEligible = candidateStarts.filter((start) => start >= minStart && start <= maxStart);
+    if (baseEligible.length === 0) return [];
+  } else {
+    const firstStart = ceilToRaster(minStart);
+    if (firstStart > maxStart) return [];
+    baseEligible = [];
+    for (let start = firstStart; start <= maxStart; start += RASTER_STEP_MINUTES) baseEligible.push(start);
+  }
+  const preserving = baseEligible.filter((start) => preservesAdjacentCapacity(start, durationMinutes, window, baseEligible));
   const eligible = preserving.length > 0 ? preserving : baseEligible;
 
   const chosen: number[] = [];
@@ -261,11 +257,10 @@ function pickStartsInWindow(
 
 /**
  * Validates an unconfirmed booking's `(packageId, startDate, endDate)` against
- * SimDream's capacity-preserving departure grid (09:00–24:00 Sun–Sat Israel time,
- * `effectiveDuration + 15m` stepping inside each free window between active
- * `CONFIRMED`/`PENDING` bookings, with the narrow 5m short-session exception for
- * 30m/45m sessions when 15m clearance leaves zero slots or a bounded tight gap
- * unlocks >=2 short sessions).
+ * SimDream's capacity-preserving departure grid. When `availableTimeSlots` is
+ * supplied (production pricing SPI), every start and full `[start, end]` span
+ * must exist inside live Wix bookable availability (respecting same-day lead
+ * time and Wix Calendar Blocked Time windows) and fail closed when empty.
  */
 export function isOnCapacityPreservingGrid(input: {
   packageId: string;
@@ -274,6 +269,7 @@ export function isOnCapacityPreservingGrid(input: {
   flightDate: string;
   currentBookingId?: string;
   activeBookings: readonly DayBookingRecord[];
+  availableTimeSlots?: readonly AvailabilityTimeSlotRecord[];
 }): boolean {
   const baseDuration = PACKAGE_DURATION_MINUTES[input.packageId];
   if (!baseDuration) return false;
@@ -305,31 +301,59 @@ export function isOnCapacityPreservingGrid(input: {
   const peerIntervals = projectPeerBookingsOnDate(input.flightDate, input.activeBookings, input.currentBookingId);
   if (peerIntervals.some((b) => startMinutes < b.endMinutes && b.startMinutes < endMinutes)) return false;
 
-  const dayOpen = input.packageId === PROMO_45_PACKAGE_ID ? PROMO_45_OPEN_MINUTES : OPERATING_OPEN_MINUTES;
-  const windows = partitionFreeWindows(dayOpen, OPERATING_CLOSE_MINUTES, peerIntervals);
+  let windows: FreeWindow[];
+  let candidateStarts: number[] | undefined;
+  if (input.availableTimeSlots !== undefined) {
+    const rawSlots = normalizeAvailabilitySlots(
+      input.flightDate,
+      input.availableTimeSlots,
+      OPERATING_OPEN_MINUTES,
+      OPERATING_CLOSE_MINUTES
+    );
+    const sellableSlots =
+      input.packageId === PROMO_45_PACKAGE_ID
+        ? rawSlots.filter((s) => s.startMinutes >= PROMO_45_OPEN_MINUTES && s.startMinutes <= PROMO_45_LAST_START_MINUTES)
+        : rawSlots;
+    if (sellableSlots.length === 0) return false;
+    const openIntervals = mergeOpenIntervals(sellableSlots);
+    const fitsOpen = (s: number, e: number) => openIntervals.some((i) => s >= i.startMinutes && e <= i.endMinutes);
+    const projected: number[] = [];
+    const seen = new Set<number>();
+    for (const slot of sellableSlots) {
+      if (seen.has(slot.startMinutes)) continue;
+      const projEnd = slot.startMinutes + durationMinutes;
+      if (projEnd > OPERATING_CLOSE_MINUTES || !fitsOpen(slot.startMinutes, projEnd)) continue;
+      if (peerIntervals.some((b) => slot.startMinutes < b.endMinutes && b.startMinutes < projEnd)) continue;
+      seen.add(slot.startMinutes);
+      projected.push(slot.startMinutes);
+    }
+    if (!seen.has(startMinutes)) return false;
+    candidateStarts = projected;
+    const dayOpen = projected[0];
+    const dayClose = projected[projected.length - 1] + durationMinutes;
+    windows = splitWindowsByNonBookingBlocks(partitionFreeWindows(dayOpen, dayClose, peerIntervals), openIntervals);
+  } else {
+    const dayOpen = input.packageId === PROMO_45_PACKAGE_ID ? PROMO_45_OPEN_MINUTES : OPERATING_OPEN_MINUTES;
+    windows = partitionFreeWindows(dayOpen, OPERATING_CLOSE_MINUTES, peerIntervals);
+  }
+
   const enclosing = windows.find((w) => startMinutes >= w.startMinutes && endMinutes <= w.endMinutes);
   if (!enclosing) return false;
 
-  const normalPicks = pickStartsInWindow(
-    enclosing,
-    input.packageId,
-    durationMinutes,
-    NORMAL_CLEARANCE_MINUTES,
-    NORMAL_CLEARANCE_MINUTES
-  );
+  const pick = (edge: number, step: number) =>
+    pickStartsInWindow(enclosing, input.packageId, durationMinutes, edge, step, candidateStarts);
+  const normalPicks = pick(NORMAL_CLEARANCE_MINUTES, NORMAL_CLEARANCE_MINUTES);
   const accepted = new Set(normalPicks);
 
   if (SHORT_SESSION_DURATIONS.has(durationMinutes)) {
     if (normalPicks.length === 0) {
-      for (const s of pickStartsInWindow(enclosing, input.packageId, durationMinutes, SHORT_SESSION_CLEARANCE_MINUTES, SHORT_SESSION_CLEARANCE_MINUTES)) {
-        accepted.add(s);
-      }
+      for (const s of pick(SHORT_SESSION_CLEARANCE_MINUTES, SHORT_SESSION_CLEARANCE_MINUTES)) accepted.add(s);
     } else if (normalPicks.length === 1 && enclosing.leftBooking && enclosing.rightBooking) {
-      const tightEdge = pickStartsInWindow(enclosing, input.packageId, durationMinutes, SHORT_SESSION_CLEARANCE_MINUTES, NORMAL_CLEARANCE_MINUTES);
+      const tightEdge = pick(SHORT_SESSION_CLEARANCE_MINUTES, NORMAL_CLEARANCE_MINUTES);
       if (tightEdge.length >= 2) {
         for (const s of tightEdge) accepted.add(s);
       } else {
-        const tightFull = pickStartsInWindow(enclosing, input.packageId, durationMinutes, SHORT_SESSION_CLEARANCE_MINUTES, SHORT_SESSION_CLEARANCE_MINUTES);
+        const tightFull = pick(SHORT_SESSION_CLEARANCE_MINUTES, SHORT_SESSION_CLEARANCE_MINUTES);
         if (tightFull.length >= 2) for (const s of tightFull) accepted.add(s);
       }
     }

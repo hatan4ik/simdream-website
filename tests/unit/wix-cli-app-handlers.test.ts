@@ -5,9 +5,12 @@ import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
 import { createWixBirthdayPricingClaim, issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
 import { WIX_BOOKINGS_APP_ID } from '@/lib/wix/cart-v2-shared';
-import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { verifyWixLoyaltyWebhookRequest } from '@/lib/wix/loyalty-webhooks';
-import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
+import {
+  CAPTAIN_60_ID, CLAIM_FIELD_ID, CLI_TEST_TIMES as T, COLD_DARK_ADDON_ID, DISCOVERY_30_ID,
+  JUMPSEAT_ADDON_ID, PILOT_CONTACT, PROMO_45_ID, SITE_ORIGIN, TEST_SECRET, ULTIMATE_90_ID,
+  durationForWixServiceId, mkBooking, rasterSlots,
+} from './_support/wix-cli-handlers-fixtures';
 import {
   PACKAGE_DURATION_MINUTES,
   isOnCapacityPreservingGrid,
@@ -21,6 +24,7 @@ type OrderEventFn = (event: { data?: { order?: Record<string, unknown> } }) => P
 
 const mocks = vi.hoisted(() => ({
   queryExtendedBookings: vi.fn(),
+  listAvailabilityTimeSlots: vi.fn(),
   elevate: vi.fn(<T>(fn: T): T => fn),
   calculatePriceHandler: null as CalculatePriceFn | null,
   validationHandler: null as ValidationViolationsFn | null,
@@ -30,7 +34,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const wixEssentialsMock = () => ({ auth: { elevate: mocks.elevate } });
-const wixBookingsMock = () => ({ extendedBookings: { queryExtendedBookings: mocks.queryExtendedBookings } });
+const wixBookingsMock = () => ({
+  extendedBookings: { queryExtendedBookings: mocks.queryExtendedBookings },
+  availabilityTimeSlots: { listAvailabilityTimeSlots: mocks.listAvailabilityTimeSlots },
+});
 const wixBookingsSpMock = () => ({
   pricingProvider: {
     provideHandlers: (h: { calculatePrice: CalculatePriceFn }) => { mocks.calculatePriceHandler = h.calculatePrice; },
@@ -51,53 +58,6 @@ const wixEcomMock = () => ({
     onOrderPaymentStatusUpdated: (fn: OrderEventFn) => (mocks.orderPaymentUpdatedHandler = fn),
   },
 });
-
-const TEST_SECRET = 'simdream-cli-handler-test-secret-0123456789abcdef';
-const CLAIM_FIELD_ID = 'field-simdream-claim';
-const SITE_ORIGIN = 'https://simdream.co.il';
-const DISCOVERY_30_ID = wixServiceIdFor('pkg-discovery-30')!;
-const PROMO_45_ID = wixServiceIdFor('pkg-promo-45')!;
-const CAPTAIN_60_ID = wixServiceIdFor('pkg-captain-60')!;
-const ULTIMATE_90_ID = wixServiceIdFor('pkg-ultimate-90')!;
-const JUMPSEAT_ADDON_ID = WIX_NATIVE_ADDON_ENTRIES['addon-extra-seat'].id;
-const COLD_DARK_ADDON_ID = WIX_NATIVE_ADDON_ENTRIES['addon-cold-dark'].id;
-const PILOT_CONTACT = { email: 'pilot@simdream.co.il', phone: '050-123-4567' };
-
-// Winter IST = UTC+2 (2026-12-27 is Sunday, 2026-12-30 is Wednesday)
-const T = {
-  sun0900: '2026-12-27T07:00:00.000Z',
-  sun0930: '2026-12-27T07:30:00.000Z',
-  sun1000: '2026-12-27T08:00:00.000Z',
-  sun1005: '2026-12-27T08:05:00.000Z',
-  sun1015: '2026-12-27T08:15:00.000Z',
-  sun1030: '2026-12-27T08:30:00.000Z',
-  sun1035: '2026-12-27T08:35:00.000Z',
-  sun1045: '2026-12-27T08:45:00.000Z',
-  sun1135: '2026-12-27T09:35:00.000Z',
-  sun1145: '2026-12-27T09:45:00.000Z',
-  sun1215: '2026-12-27T10:15:00.000Z',
-  sun1230: '2026-12-27T10:30:00.000Z',
-  sun1400: '2026-12-27T12:00:00.000Z',
-  sun1800: '2026-12-27T16:00:00.000Z',
-  sun1815: '2026-12-27T16:15:00.000Z',
-  sun1900: '2026-12-27T17:00:00.000Z',
-  sun1930: '2026-12-27T17:30:00.000Z',
-  wed1200: '2026-12-30T10:00:00.000Z',
-} as const;
-
-function mkBooking(overrides: Record<string, unknown> = {}) {
-  const { slot, ...rest } = overrides;
-  return {
-    _id: 'booking-current',
-    status: 'CREATED',
-    bookedEntity: {
-      slot: { serviceId: CAPTAIN_60_ID, startDate: T.sun1015, ...(slot as Record<string, unknown> | undefined) },
-    },
-    contactDetails: PILOT_CONTACT,
-    additionalFields: [],
-    ...rest,
-  };
-}
 
 beforeAll(async () => {
   const appNm = resolve(process.cwd(), 'wix-apps/sim-dream-birthday-pricing/node_modules');
@@ -122,6 +82,10 @@ beforeAll(async () => {
 
 beforeEach(() => {
   mocks.queryExtendedBookings.mockReset().mockResolvedValue({ extendedBookings: [] });
+  mocks.listAvailabilityTimeSlots.mockReset().mockImplementation(async (opts?: { serviceId?: string; fromLocalDate?: string }) => {
+    const date = opts?.fromLocalDate?.slice(0, 10) ?? '2026-12-27';
+    return rasterSlots(date, durationForWixServiceId(opts?.serviceId));
+  });
   mocks.elevate.mockClear();
   vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', CLAIM_FIELD_ID);
   vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', TEST_SECRET);
@@ -184,10 +148,53 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     await expect(calculatePrice({ request: { booking: mkBooking({ slot: { serviceId: DISCOVERY_30_ID, startDate: T.sun1005 } }) } })).resolves.toEqual({ calculatedPrice: 450 });
     await expect(calculatePrice({ request: { booking: mkBooking({ slot: { serviceId: CAPTAIN_60_ID, startDate: T.sun1005 } }) } })).rejects.toThrow(/Off-grid departure start time/);
 
-    // CONFIRMED bypasses grid and skips Bookings Reader query when no loyalty hold exists
+    // CONFIRMED bypasses grid and skips both Bookings Reader and Availability Time Slots queries
     mocks.queryExtendedBookings.mockClear();
+    mocks.listAvailabilityTimeSlots.mockClear();
     await expect(calculatePrice({ request: { booking: mkBooking({ status: 'CONFIRMED', slot: { startDate: T.sun1930 } }) } })).resolves.toEqual({ calculatedPrice: 690 });
     expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
+    expect(mocks.listAvailabilityTimeSlots).not.toHaveBeenCalled();
+  });
+
+  it('enforces live Wix availability for same-day bookings after 09:00, Blocked Time on 60m->90m upgrades, and fail-closed errors', async () => {
+    const calculatePrice = mocks.calculatePriceHandler!;
+    const identityKeys = await birthdayClaimIdentityKeys(PILOT_CONTACT, TEST_SECRET);
+    const upgradeClaim = await issuePromotionClaim({
+      promoKind: 'loyalty', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_ID,
+      flightDate: '2026-12-27', discountIls: 160, upgradeId: 'offpeak_plus_30m', identityKeys, secret: TEST_SECRET,
+    });
+    const upgradeBooking = (startDate: string) =>
+      mkBooking({ slot: { serviceId: ULTIMATE_90_ID, startDate }, additionalFields: [{ _id: CLAIM_FIELD_ID, value: upgradeClaim }] });
+
+    // 1. Same-day after 09:00: live availability opens at 10:30 with a 11:45-12:30 block -> 10:30-12:00 upgrade blocked, 10:15 departed rejected, 12:30 open 90m accepted
+    mocks.listAvailabilityTimeSlots.mockImplementation(async (opts?: { serviceId?: string }) =>
+      rasterSlots('2026-12-27', durationForWixServiceId(opts?.serviceId), 10 * 60 + 30, 24 * 60, [[11 * 60 + 45, 12 * 60 + 30]])
+    );
+    await expect(calculatePrice({ request: { booking: mkBooking({ slot: { startDate: T.sun1015 } }) } })).rejects.toThrow(/Off-grid departure/);
+    await expect(calculatePrice({ request: { booking: mkBooking({ slot: { startDate: T.sun1030 } }) } })).resolves.toEqual({ calculatedPrice: 690 });
+    await expect(calculatePrice({ request: { booking: upgradeBooking(T.sun1030) } })).rejects.toThrow(/Off-grid departure/);
+    await expect(calculatePrice({ request: { booking: upgradeBooking(T.sun1230) } })).resolves.toEqual({ calculatedPrice: 690 });
+
+    // 2. Blocked Time 11:45-12:30 blocks the extra 30m of 10:45-12:15 (both offpeak_plus_30m and 60m+30m native add-on rejected)
+    mocks.listAvailabilityTimeSlots.mockImplementation(async (opts?: { serviceId?: string }) =>
+      rasterSlots('2026-12-27', durationForWixServiceId(opts?.serviceId), 9 * 60, 24 * 60, [[11 * 60 + 45, 12 * 60 + 30]])
+    );
+    await expect(calculatePrice({ request: { booking: upgradeBooking(T.sun1045) } })).rejects.toThrow(/Off-grid departure/);
+    await expect(calculatePrice({ request: { booking: mkBooking({ slot: { startDate: T.sun1045, endDate: T.sun1215 } }) } })).rejects.toThrow(/Off-grid departure/);
+    await expect(calculatePrice({ request: { booking: upgradeBooking(T.sun1230) } })).resolves.toEqual({ calculatedPrice: 690 });
+
+    // 3. Open 90m availability window allows 60m->90m upgrade and native +30m add-on
+    mocks.listAvailabilityTimeSlots.mockImplementation(async (opts?: { serviceId?: string }) =>
+      rasterSlots('2026-12-27', durationForWixServiceId(opts?.serviceId))
+    );
+    await expect(calculatePrice({ request: { booking: upgradeBooking(T.sun1045) } })).resolves.toEqual({ calculatedPrice: 690 });
+    await expect(calculatePrice({ request: { booking: mkBooking({ slot: { startDate: T.sun1045, endDate: T.sun1215 } }) } })).resolves.toEqual({ calculatedPrice: 690 });
+
+    // 4. Fail-closed on empty availability (closed day) and API failures
+    mocks.listAvailabilityTimeSlots.mockResolvedValueOnce({ timeSlots: [] });
+    await expect(calculatePrice({ request: { booking: upgradeBooking(T.sun1045) } })).rejects.toThrow(/Off-grid departure/);
+    mocks.listAvailabilityTimeSlots.mockRejectedValueOnce(new Error('Wix availability 503'));
+    await expect(calculatePrice({ request: { booking: upgradeBooking(T.sun1045) } })).rejects.toThrow(/Wix availability 503/);
   });
 
   it('enforces pkg-promo-45 Sun–Tue 10:00–18:00 window for unconfirmed bookings while allowing CONFIRMED', async () => {
@@ -323,22 +330,19 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
 
     // Plan-paid booking (no promo coupon) -> safe, skips query
     mocks.queryExtendedBookings.mockClear();
-    await expect(
-      getViolations({
-        request: {
-          validationInfo: {
-            appliedDiscounts: [{ discountType: 'AUTOMATIC' }],
-            lineItems: [{ ...lineItem, additionalFields: [{ _id: CLAIM_FIELD_ID, value: bdayClaim }] }],
-          },
+    const planReq = {
+      request: {
+        validationInfo: {
+          appliedDiscounts: [{ discountType: 'AUTOMATIC' }],
+          lineItems: [{ ...lineItem, additionalFields: [{ _id: CLAIM_FIELD_ID, value: bdayClaim }] }],
         },
-      })
-    ).resolves.toEqual({ violations: [] });
+      },
+    };
+    await expect(getViolations(planReq)).resolves.toEqual({ violations: [] });
     expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
 
     // Gift Card tender without promo coupon -> allowed
-    await expect(
-      getViolations({ request: { validationInfo: { giftCard: { code: 'GC-999' }, lineItems: [lineItem] } } })
-    ).resolves.toEqual({ violations: [] });
+    await expect(getViolations({ request: { validationInfo: { giftCard: { code: 'GC-999' }, lineItems: [lineItem] } } })).resolves.toEqual({ violations: [] });
   });
 });
 
