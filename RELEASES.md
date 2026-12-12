@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.68.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.2) — 2026-12-12
+
+#### Bug Fixes
+
+- **wix-pricing:** exempt PENDING re-prices from live grid gate and fail closed on booking pagination (#620) (fc4c3ab)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.2).
+
 ### [v1.68.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.1) — 2026-12-12
 
 #### Bug Fixes
