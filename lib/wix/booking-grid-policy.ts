@@ -48,11 +48,12 @@ function signedWixTimeSlot(startDate: string | undefined, endDate: string | unde
 }
 
 /**
- * The pricing provider accepts an unconfirmed booking only if the live shared
- * capacity policy offers that exact start. It never reconstructs bookings from
- * holes in Time Slots and never falls back to a fixed timetable. A confirmed
- * native booking is already a final Wix state, so it is priced from its Wix
- * start rather than treated as a new availability request.
+ * The pricing provider accepts a new unconfirmed (`CREATED`) booking only if
+ * the live shared capacity policy offers that exact start. It never
+ * reconstructs bookings from holes in Time Slots and never falls back to a
+ * fixed timetable. Both `CONFIRMED` and `PENDING` native bookings already hold
+ * the single simulator resource in Wix Bookings, so they are priced from their
+ * Wix start rather than treated as a new availability request.
  */
 export async function offeredWixDepartureFor(
   packageId: string,
@@ -62,7 +63,8 @@ export async function offeredWixDepartureFor(
 ): Promise<WixCapacityDeparture | null> {
   const departure = wixDepartureFromStartDate(startDate);
   if (!departure) return null;
-  if (bookingStatus === 'CONFIRMED') return departure;
+  const normalizedStatus = bookingStatus?.trim().toUpperCase();
+  if (normalizedStatus === 'CONFIRMED' || normalizedStatus === 'PENDING') return departure;
 
   const selectedTimeSlot = endDate === undefined ? undefined : signedWixTimeSlot(startDate, endDate);
   // An end date is part of the provider's signed slot. Reject malformed data
