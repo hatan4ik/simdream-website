@@ -57,7 +57,7 @@ npm run start:local
 | `npm run status` | Fast read-only snapshot of git state, PRs, CI, releases, and staging health |
 | `npm run lint` | Strict TypeScript typecheck + type-hygiene check |
 | `npm run docs:verify` | Single-Source-of-Truth docs & byte-budget verification |
-| `npm run test:quick` | Fast Vitest unit & integration suite (run on every change) |
+| `npm run test:quick` | Run `lint`, `releases:verify`, `docs:verify`, and all 4 Vitest projects with coverage |
 | `npm run test:all` | Full Vitest + Playwright + axe quality suite |
 | `npm run build` | Production Next.js build |
 | `npm run wix:build` | Build Cloudflare Worker artifact & enforce `14 MiB` budget + cookie guards |
