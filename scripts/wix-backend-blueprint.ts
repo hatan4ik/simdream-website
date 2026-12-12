@@ -34,6 +34,10 @@ import {
   type WixGiftCardProduct,
 } from '@/lib/wix/gift-cards';
 import { matchLiveWixPlan, type WixPlan } from '@/lib/wix/plans';
+import {
+  PROMO_CONTACT_EXTENDED_FIELD_NAME_LIST,
+  PROMO_LEDGER_COLLECTION_ID,
+} from '@/lib/wix/promo-traceability-schema';
 
 /**
  * Canonical writable Wix Headless staging/recovery target (`AGENTS.md` §6.7).
@@ -228,7 +232,7 @@ export const WIX_BACKEND_BLUEPRINT: WixBackendBlueprint = {
 export type WixProvisionActionKind = 'in_sync' | 'create' | 'update';
 
 export interface WixProvisionPlanItem {
-  domain: 'bookings_service' | 'pricing_plan' | 'gift_card_variant';
+  domain: 'bookings_service' | 'pricing_plan' | 'gift_card_variant' | 'promo_traceability';
   localId: string;
   title: string;
   expectedWixId: string | null;
@@ -238,16 +242,23 @@ export interface WixProvisionPlanItem {
   reason: string;
 }
 
+export interface WixPromoTraceabilityLiveState {
+  ledgerCollectionExists: boolean;
+  existingContactFieldDisplayNames: readonly string[];
+}
+
 export interface WixBackendLiveState {
   services: readonly WixService[];
   plans: readonly WixPlan[];
   giftCardProducts: readonly WixGiftCardProduct[];
+  promoTraceability?: WixPromoTraceabilityLiveState;
 }
 
 export interface WixBackendProvisionPlan {
   services: WixProvisionPlanItem[];
   pricingPlans: WixProvisionPlanItem[];
   giftCardVariants: WixProvisionPlanItem[];
+  promoTraceabilityItems: WixProvisionPlanItem[];
   sharedCapacityResourceTypeIds: string[];
   sharedCapacityResourceAligned: boolean;
   giftCardProductPresent: boolean;
@@ -493,7 +504,45 @@ export function planWixBackendProvisioning(
     matchedServiceIds.length === WIX_BACKEND_BLUEPRINT.bookingsServices.length &&
     sharedCapacityResourceTypeIds.length > 0;
 
-  const allItems = [...serviceItems, ...planItems, ...giftCardItems];
+  const promoTraceabilityItems: WixProvisionPlanItem[] = liveState.promoTraceability
+    ? (() => {
+        const existingNames = new Set(
+          liveState.promoTraceability.existingContactFieldDisplayNames.map((n) => n.trim()).filter(Boolean)
+        );
+        const ledgerExists = liveState.promoTraceability.ledgerCollectionExists;
+        return [
+          {
+            domain: 'promo_traceability',
+            localId: PROMO_LEDGER_COLLECTION_ID,
+            title: `CMS Collection ${PROMO_LEDGER_COLLECTION_ID}`,
+            expectedWixId: PROMO_LEDGER_COLLECTION_ID,
+            matchedWixId: ledgerExists ? PROMO_LEDGER_COLLECTION_ID : null,
+            action: ledgerExists ? 'in_sync' : 'create',
+            driftFields: ledgerExists ? [] : ['missing'],
+            reason: ledgerExists
+              ? `Admin-only CMS collection ${PROMO_LEDGER_COLLECTION_ID} exists.`
+              : `Missing admin-only CMS collection ${PROMO_LEDGER_COLLECTION_ID}.`,
+          },
+          ...PROMO_CONTACT_EXTENDED_FIELD_NAME_LIST.map((displayName): WixProvisionPlanItem => {
+            const exists = existingNames.has(displayName);
+            return {
+              domain: 'promo_traceability',
+              localId: displayName,
+              title: `Contact Field "${displayName}"`,
+              expectedWixId: displayName,
+              matchedWixId: exists ? displayName : null,
+              action: exists ? 'in_sync' : 'create',
+              driftFields: exists ? [] : ['missing'],
+              reason: exists
+                ? `Contact extended field "${displayName}" exists.`
+                : `Missing Contact extended field "${displayName}".`,
+            };
+          }),
+        ];
+      })()
+    : [];
+
+  const allItems = [...serviceItems, ...planItems, ...giftCardItems, ...promoTraceabilityItems];
   const inSyncCount = allItems.filter((item) => item.action === 'in_sync').length;
   const createCount = allItems.filter((item) => item.action === 'create').length;
   const updateCount = allItems.filter((item) => item.action === 'update').length;
@@ -508,6 +557,7 @@ export function planWixBackendProvisioning(
     services: serviceItems,
     pricingPlans: planItems,
     giftCardVariants: giftCardItems,
+    promoTraceabilityItems,
     sharedCapacityResourceTypeIds,
     sharedCapacityResourceAligned,
     giftCardProductPresent,
@@ -530,6 +580,7 @@ export type WixProvisionSafetyBlockerCode =
 
 export interface WixProvisionSafetyGateInput {
   apply: boolean;
+  promoSchemaOnly?: boolean;
   targetSiteId: string | null | undefined;
   confirmSiteId?: string | null | undefined;
   envAllowApply?: string | null | undefined;
@@ -585,8 +636,9 @@ export function evaluateWixProvisionSafetyGate(
     };
   }
 
-  // Circuit breaker: NEVER recreate or mutate a site that is already 100% aligned!
-  if (input.plan.alreadyFullyProvisioned) {
+  // Circuit breaker: NEVER recreate or mutate a site that is already 100% aligned
+  // (unless explicitly running idempotent `--promo-schema-only` traceability setup).
+  if (input.plan.alreadyFullyProvisioned && !input.promoSchemaOnly) {
     return {
       allowedToMutate: false,
       blockerCode: 'already-provisioned',

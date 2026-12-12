@@ -158,6 +158,7 @@ export async function recordOrderPaidTraceability(input: {
       const { instrumentKind, referrerContactId } = classifyCoupon(coupon);
       await upsertPromoLedgerEntry({
         ...common, code: coupon.code, instrumentKind, status: 'REDEEMED',
+        deterministicId: `order-${event.orderId}-coupon-${coupon.code}`,
         ...(referrerContactId ? { referrerContactId } : {}),
         ...(coupon.amountIls ? { discountIls: coupon.amountIls } : {}),
         ...(coupon.name ? { notes: coupon.name } : {}),
@@ -174,6 +175,7 @@ export async function recordOrderPaidTraceability(input: {
         seenClaimKeys.add(code);
         await upsertPromoLedgerEntry({
           ...common, code, instrumentKind: 'LOYALTY_POINTS', status: 'REDEEMED',
+          deterministicId: `order-${event.orderId}-loyalty-${claim.holdId?.trim() || 'direct'}`,
           ...(claim.discountIls ? { discountIls: claim.discountIls } : {}),
           ...(claim.upgradeId ? { notes: `upgrade:${claim.upgradeId}` } : {}),
         });
@@ -187,22 +189,26 @@ export async function recordOrderPaidTraceability(input: {
         seenClaimKeys.add(code);
         await upsertPromoLedgerEntry({
           ...common, code, instrumentKind: 'BIRTHDAY', status: 'REDEEMED',
+          deterministicId: `order-${event.orderId}-birthday`,
           ...(claim.discountPercent ? { notes: `birthday:${claim.discountPercent}%` } : {}),
         });
         if (!contactStamp.lastPromoUsed) contactStamp.lastPromoUsed = `${code}${orderSuffix}`;
       }
     }
 
-    for (const gc of giftCardPayments) {
+    for (let idx = 0; idx < giftCardPayments.length; idx += 1) {
+      const gc = giftCardPayments[idx]!;
+      const maskedCode = maskGiftCardCode(gc.obfuscatedCode);
       await upsertPromoLedgerEntry({
-        ...common, code: gc.obfuscatedCode, instrumentKind: 'GIFT_CARD', status: 'REDEEMED',
-        giftCardCode: gc.obfuscatedCode, giftCardPaidIls: gc.amountIls,
+        ...common, code: maskedCode, instrumentKind: 'GIFT_CARD', status: 'REDEEMED',
+        deterministicId: `order-${event.orderId}-gc-${gc.giftCardPaymentId || idx}`,
+        giftCardCode: maskedCode, giftCardPaidIls: gc.amountIls,
         ...(gc.giftCardPaymentId ? { giftCardPaymentId: gc.giftCardPaymentId } : {}),
         ...(gc.giftCardId ? { notes: `giftCardId:${gc.giftCardId}` } : {}),
       });
       if (!contactStamp.lastGiftCardUsed) {
         const meta = [gc.amountIls > 0 ? `₪${gc.amountIls}` : '', event.orderNumber ? `#${event.orderNumber}` : ''].filter(Boolean).join(', ');
-        contactStamp.lastGiftCardUsed = meta ? `${gc.obfuscatedCode} (${meta})` : gc.obfuscatedCode;
+        contactStamp.lastGiftCardUsed = meta ? `${maskedCode} (${meta})` : maskedCode;
       }
     }
 
@@ -286,7 +292,6 @@ export async function recordWingmanPayoutTraceability(input: {
     const existingByOrder = await queryPromoLedgerItems({ orderId: { $eq: input.orderId } }, 10);
     const existing =
       existingByOrder.find((item) => item.data.instrumentKind === 'WINGMAN_REFERRAL') ??
-      existingByOrder[0] ??
       (trimmedCode
         ? (await queryPromoLedgerItems({ code: { $eq: trimmedCode } }, 10)).find(
             (item) => item.data.instrumentKind === 'WINGMAN_REFERRAL' || !item.data.instrumentKind
@@ -298,6 +303,7 @@ export async function recordWingmanPayoutTraceability(input: {
       `WINGMAN-${input.orderId}`;
     await upsertPromoLedgerEntry({
       code: resolvedCode, instrumentKind: 'WINGMAN_REFERRAL', status: 'PAYOUT_SENT',
+      deterministicId: `order-${input.orderId}-wingman-${resolvedCode}`,
       orderId: input.orderId, referrerContactId: input.referrerContactId,
       payoutGiftCardId: input.payoutGiftCardId, settledAt: input.now.toISOString(),
       ...(input.buyerContactId ? { customerContactId: input.buyerContactId } : {}),
