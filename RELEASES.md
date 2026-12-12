@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.66.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.66.0) — 2026-12-11
+
+#### Features
+
+- **experiences:** add 8 Chief Pilot World Trios and 4 Flight Adventures across 7 locales (#586) (5fd707a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.66.0).
+
 ### [v1.65.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.65.5) — 2026-12-11
 
 #### Bug Fixes
