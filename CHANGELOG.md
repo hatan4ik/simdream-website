@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.68.0](https://github.com/hatan4ik/simdream-website/compare/v1.67.2...v1.68.0) (2026-12-12)
+
+
+### Features
+
+* **loyalty:** fix settled-hold/unapplied-claim reversals and add Wix promo traceability ([#615](https://github.com/hatan4ik/simdream-website/issues/615)) ([333d05f](https://github.com/hatan4ik/simdream-website/commit/333d05ffd1ae68250346949fae7ca0201b54235c))
+
 ## [1.67.2](https://github.com/hatan4ik/simdream-website/compare/v1.67.1...v1.67.2) (2026-12-12)
 
 
