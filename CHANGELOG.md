@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.67.0](https://github.com/hatan4ik/simdream-website/compare/v1.66.0...v1.67.0) (2026-12-12)
+
+
+### Features
+
+* **booking:** promote 8 Chief Pilot World Trios to native Wix add-ons in Cockpit Upgrades & Route Add-Ons ([#589](https://github.com/hatan4ik/simdream-website/issues/589)) ([6e42699](https://github.com/hatan4ik/simdream-website/commit/6e42699f77e1ad5a5dc4868cc57f36831ce5d1b8))
+
+
+### Bug Fixes
+
+* prevent older or non-loyalty bookings from blocking expired hold releases ([#591](https://github.com/hatan4ik/simdream-website/issues/591)) ([80a55aa](https://github.com/hatan4ik/simdream-website/commit/80a55aa8a7469816affc84552d8b4b0b2699f340))
+* resolve Wingman phone prior-booking checks via Contacts V4 contactId instead of non-filterable Bookings phone PII field ([#590](https://github.com/hatan4ik/simdream-website/issues/590)) ([e935dff](https://github.com/hatan4ik/simdream-website/commit/e935dfff54e4ec550c969f8cfe5fedfe712d2153))
+
 ## [1.66.0](https://github.com/hatan4ik/simdream-website/compare/v1.65.5...v1.66.0) (2026-12-11)
 
 
