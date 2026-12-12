@@ -3,7 +3,7 @@
 Live operational snapshot for **SimDream LTD** (`simdream.co.il`). Start every session with `npm run status`, then read this file and [`docs/adr/README.md`](adr/README.md). Update this file only when live release state, active initiatives, or owner blockers change.
 
 - **Staging URL (sole test target):** `https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com`
-- **Live release on Wix Staging:** `v1.66.0` (24 World Trios / 10 Adventures + full `/ponytail-audit` hardening from `v1.65.5`; Next.js 16, React 19, TypeScript strict, Node 26 / npm 12, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker `< 9 MiB` UTF-8 / `14.00 MiB` budget)
+- **Live release on Wix Staging:** `v1.67.0` (`v1.67.1+` on `main` incl. full `v1.67.0` `/ponytail-audit` fixes `#1`–`#18` in PRs `#600`–`#602`; Next.js 16, React 19, TypeScript strict, Node 26 / npm 12, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker `< 9.2 MiB` UTF-8 / `14.00 MiB` budget)
 - **CI heavy runners:** `CI_HEAVY_RUNNER` currently unset → hosted `ubuntu-24.04-arm` (`scripts/ci-runner/runner.sh` available for opt-in self-hosted runs)
 
 ## Active Initiative: 5-Phase Repo Slimming & Single Source of Truth
@@ -24,6 +24,6 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 ## Next Milestone
 
-All 5 repo-slimming phases, Staging alignment (`RATE_LIMIT_CLIENT_IP_HEADER=cf-connecting-ip`, pinned `₪850` preset), `/ponytail-audit` hardening (`#1`–`#20`, PRs `#576`–`#581`, deployed `v1.65.5`), and the 24 World Trios / 10 Adventures expansion (PR `#586`, deployed `v1.66.0`) are live on SimDream-Staging. Next: publish updated `wix-apps/sim-dream-birthday-pricing/` (`v5.0.0+` hardening) to SimDream-Staging when ready; remaining blockers are GBP API approval (Google Support ticket), Crew Club Phase 4 backfill sign-off, and production PayPlus cutover.
+All 5 repo-slimming phases, Staging alignment (`RATE_LIMIT_CLIENT_IP_HEADER=cf-connecting-ip`, pinned `₪850` preset), World Trio native add-ons + Wingman/hold fixes (`v1.67.0` live on Staging), and full `v1.67.0` `/ponytail-audit` fixes (`#1`–`#18`, PRs `#600`–`#602`: Wix CLI schedule-grid & hold-replay parity, `CREATED`-draft retry safety, fail-closed Wingman Contacts V4, `[hold-settled:]` ledger markers, `experiences` per-locale i18n namespace, fail-closed health cron, and handler tests) are landed. Next: deploy latest `v1.67.x` to Staging and publish updated `wix-apps/sim-dream-birthday-pricing/` (`v5.0.0+`); remaining blockers are GBP API approval (Google Support ticket), Crew Club Phase 4 backfill sign-off, and production PayPlus cutover.
 
 *Last updated: 2026-12-11*
