@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { cancelResponseBody } from '@/lib/http/timeouts';
 import { israelDateMinutes } from '@/lib/scheduler/israel-clock';
 import { decodeBase64Url, verifyPromotionClaimForSettlement } from './birthday-pricing-claim';
@@ -9,11 +10,12 @@ import { packageIdForWixService } from './catalog';
 import {
   adjustWixLoyaltyPoints,
   formatTaggedLoyaltyDescription,
+  getWixLoyaltyAccountByContactId,
   WixLoyaltyUpstreamError,
   type WixLoyaltyAccountSummary,
   type WixLoyaltyTransaction,
 } from './loyalty';
-import { fetchManagedWixApi } from './managed-app-auth';
+import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
 
 /** Abandoned checkout holds expire after 20 minutes unless matched by a confirmed booking. */
 export const LOYALTY_HOLD_TTL_MS = 20 * 60 * 1000;
@@ -27,57 +29,35 @@ const HOLD_DESCRIPTION_PATTERN =
 const RESOLVED_TAG_PATTERN = /\[hold-(?:release|settled):([a-zA-Z0-9_-]+)\]/g;
 const ROLLBACK_HOLD_TAG_PATTERN = /\[hold(?:-release)?:([a-zA-Z0-9_-]+)\]/g;
 
-const confirmedBookingEntrySchema = z
-  .object({
-    booking: z
-      .object({
-        status: z.string().optional(),
-        startDate: z.string().optional(),
-        createdDate: z.string().optional(),
-        _createdDate: z.string().optional(),
-        bookedEntity: z
-          .object({
-            slot: z.object({ serviceId: z.string().optional() }).loose().optional(),
-            planOrderId: z.string().optional(),
-          })
-          .loose()
-          .optional(),
-        paymentDetails: z
-          .object({
-            state: z.string().optional(),
-            planOrderId: z.string().optional(),
-          })
-          .loose()
-          .optional(),
-        additionalFields: z
-          .array(
-            z
-              .object({
-                id: z.string().optional(),
-                _id: z.string().optional(),
-                value: z.string().optional(),
-              })
-              .loose()
-          )
-          .optional(),
-      })
-      .loose()
-      .optional(),
-  })
-  .loose();
+const numericLike = z.union([z.number(), z.string()]);
+const moneyLike = z.union([numericLike, z.object({ amount: numericLike.optional() }).loose()]);
+const confirmedBookingEntrySchema = z.object({
+  booking: z.object({
+    status: z.string().optional(),
+    startDate: z.string().optional(),
+    createdDate: z.string().optional(),
+    _createdDate: z.string().optional(),
+    price: moneyLike.optional(),
+    finalPrice: moneyLike.optional(),
+    bookedAddOns: z.array(z.unknown()).optional(),
+    bookedEntity: z.object({
+      slot: z.object({ serviceId: z.string().optional() }).loose().optional(),
+      planOrderId: z.string().optional(),
+    }).loose().optional(),
+    paymentDetails: z.object({
+      state: z.string().optional(),
+      planOrderId: z.string().optional(),
+      wixPayDetails: z.object({ orderAmount: moneyLike.optional() }).loose().optional(),
+      balance: z.object({ finalPrice: z.object({ amount: numericLike.optional() }).loose().optional() }).loose().optional(),
+    }).loose().optional(),
+    additionalFields: z.array(z.object({ id: z.string().optional(), _id: z.string().optional(), value: z.string().optional() }).loose()).optional(),
+  }).loose().optional(),
+}).loose();
 
-interface ParsedLoyaltyHold {
-  holdId: string;
-  packageId: string;
-  flightDate: string;
-  amountIls: number;
-}
-
-interface ReconcileLoyaltyHoldsResult {
-  releasedCount: number;
-  releasedIls: number;
-  updatedBalanceIls: number;
-}
+interface ParsedLoyaltyHold { holdId: string; packageId: string; flightDate: string; amountIls: number; }
+interface ReconcileLoyaltyHoldsResult { releasedCount: number; releasedIls: number; updatedBalanceIls: number; }
+interface LegacyConfirmedBooking { createdMs: number | null; }
+interface ConfirmedBookingsMatchState { confirmedHoldIds: Set<string>; legacyConfirmedByPair: Map<string, LegacyConfirmedBooking[]>; }
 
 /** Formats the canonical checkout hold ledger description parsed during reconciliation. */
 export function formatLoyaltyHoldDescription(packageId: string, flightDate: string, holdId: string): string {
@@ -127,7 +107,7 @@ function startDateLowerBoundIso(oldestHoldDate: string): string {
 type ConfirmedBookingRecord = NonNullable<z.infer<typeof confirmedBookingEntrySchema>['booking']>;
 
 type BookingPromotionClaimInspection =
-  | { kind: 'loyalty'; holdId: string }
+  | { kind: 'loyalty'; holdId: string; upgradeId?: string }
   | { kind: 'non-loyalty' }
   | { kind: 'none' };
 
@@ -138,14 +118,12 @@ function inspectUnverifiedPromotionClaim(token: string): BookingPromotionClaimIn
   if (!payloadBytes) return { kind: 'none' };
   try {
     const parsed = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
-      v?: unknown;
-      k?: unknown;
-      h?: unknown;
-      b?: unknown;
+      v?: unknown; k?: unknown; h?: unknown; u?: unknown; b?: unknown;
     };
     if (parsed.v !== 1) return { kind: 'none' };
     if (parsed.k === 'loyalty' && typeof parsed.h === 'string' && parsed.h.trim()) {
-      return { kind: 'loyalty', holdId: parsed.h.trim() };
+      const upgradeId = typeof parsed.u === 'string' && parsed.u.trim() ? parsed.u.trim() : undefined;
+      return { kind: 'loyalty', holdId: parsed.h.trim(), ...(upgradeId ? { upgradeId } : {}) };
     }
     if (parsed.k === 'birthday' || (parsed.k === undefined && typeof parsed.b === 'string')) {
       return { kind: 'non-loyalty' };
@@ -174,7 +152,7 @@ async function inspectBookingPromotionClaim(
       const verified = await verifyPromotionClaimForSettlement(rawValue, usableSecret);
       if (!verified) continue;
       if (verified.promoKind === 'loyalty' && verified.holdId?.trim()) {
-        return { kind: 'loyalty', holdId: verified.holdId.trim() };
+        return { kind: 'loyalty', holdId: verified.holdId.trim(), ...(verified.upgradeId ? { upgradeId: verified.upgradeId } : {}) };
       }
       if (verified.promoKind !== 'loyalty') sawNonLoyalty = true;
       continue;
@@ -184,6 +162,22 @@ async function inspectBookingPromotionClaim(
     if (inspected.kind === 'non-loyalty') sawNonLoyalty = true;
   }
   return sawNonLoyalty ? { kind: 'non-loyalty' } : { kind: 'none' };
+}
+
+function parseNonNegativeMoney(value: z.infer<typeof moneyLike> | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  const raw = typeof value === 'object' ? value.amount : value;
+  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+  return Number.isFinite(num) && num >= 0 ? Math.round(num) : undefined;
+}
+
+function resolveBookingPaidPriceIls(booking: ConfirmedBookingRecord): number | undefined {
+  return (
+    parseNonNegativeMoney(booking.paymentDetails?.balance?.finalPrice) ??
+    parseNonNegativeMoney(booking.paymentDetails?.wixPayDetails?.orderAmount) ??
+    parseNonNegativeMoney(booking.finalPrice) ??
+    parseNonNegativeMoney(booking.price)
+  );
 }
 
 function isPlanPaidBooking(booking: ConfirmedBookingRecord): boolean {
@@ -199,15 +193,6 @@ function parseOptionalTimestampMs(value: string | undefined): number | null {
   if (!trimmed) return null;
   const ms = Date.parse(trimmed);
   return Number.isFinite(ms) ? ms : null;
-}
-
-interface LegacyConfirmedBooking {
-  createdMs: number | null;
-}
-
-interface ConfirmedBookingsMatchState {
-  confirmedHoldIds: Set<string>;
-  legacyConfirmedByPair: Map<string, LegacyConfirmedBooking[]>;
 }
 
 async function fetchConfirmedBookingsMatchState(
@@ -236,17 +221,30 @@ async function fetchConfirmedBookingsMatchState(
     const booking = parsed.success ? parsed.data.booking : undefined;
     if (!booking || booking.status?.toUpperCase() !== 'CONFIRMED') continue;
 
+    const serviceId = booking.bookedEntity?.slot?.serviceId?.trim();
+    const packageId = serviceId ? packageIdForWixService(serviceId) : null;
+    const pkg = packageId ? SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId) : undefined;
+    const paidPriceIls = resolveBookingPaidPriceIls(booking);
+    const fullBasePriceIls = pkg ? (pkg.primeTimePriceIls ?? pkg.priceIls) : undefined;
+
     const claim = await inspectBookingPromotionClaim(booking.additionalFields, claimFieldId, claimSecret);
     if (claim.kind === 'loyalty') {
-      confirmedHoldIds.add(claim.holdId);
+      const discountNotApplied =
+        !claim.upgradeId &&
+        !(booking.bookedAddOns && booking.bookedAddOns.length > 0) &&
+        paidPriceIls !== undefined &&
+        fullBasePriceIls !== undefined &&
+        paidPriceIls >= fullBasePriceIls;
+      if (!discountNotApplied) confirmedHoldIds.add(claim.holdId);
       continue;
     }
     if (claim.kind === 'non-loyalty' || isPlanPaidBooking(booking)) {
       continue;
     }
+    if (paidPriceIls !== undefined && pkg && paidPriceIls >= pkg.priceIls) {
+      continue;
+    }
 
-    const serviceId = booking.bookedEntity?.slot?.serviceId?.trim();
-    const packageId = serviceId ? packageIdForWixService(serviceId) : null;
     const flightDate = booking.startDate ? israelDateMinutes(booking.startDate)?.date : null;
     if (packageId && flightDate) {
       const pairKey = `${packageId}|${flightDate}`;
@@ -324,11 +322,7 @@ export async function reconcileExpiredLoyaltyHolds(
   }
 
   if (expiredHolds.length === 0) {
-    return {
-      releasedCount: 0,
-      releasedIls: 0,
-      updatedBalanceIls: account.balanceIls,
-    };
+    return { releasedCount: 0, releasedIls: 0, updatedBalanceIls: account.balanceIls };
   }
 
   // Evaluate newest holds first so legacy pair fallback claims only the single newest hold per confirmed booking.
@@ -378,16 +372,27 @@ export async function reconcileExpiredLoyaltyHolds(
       updatedBalanceIls = adjusted.newBalanceIls;
       if (adjusted.revision !== undefined) currentRevision = adjusted.revision;
     } catch (error) {
-      if (error instanceof WixLoyaltyUpstreamError && error.status === 409) {
-        break;
-      }
+      if (error instanceof WixLoyaltyUpstreamError && error.status === 409) break;
       throw error;
     }
   }
 
-  return {
-    releasedCount,
-    releasedIls,
-    updatedBalanceIls,
-  };
+  return { releasedCount, releasedIls, updatedBalanceIls };
+}
+
+/** Best-effort zero-delta `[hold-settled:<holdId>]` marker so settled holds skip future Bookings Reader scans. */
+export async function recordSettledLoyaltyHold(contactId: string, holdId: string | undefined): Promise<void> {
+  const trimmedHoldId = holdId?.trim();
+  if (!trimmedHoldId || !getManagedWixAppCredentials()) return;
+  try {
+    const account = await getWixLoyaltyAccountByContactId(contactId, { strict: true, maxPages: 4 });
+    if (!account || extractResolvedHoldIds(account.transactions).has(trimmedHoldId)) return;
+    const revision = await ensureWixLoyaltyAccountRevision(account.accountId, account.revision);
+    if (!revision) return;
+    await adjustWixLoyaltyPoints({
+      accountId: account.accountId, balance: account.balanceIls,
+      description: formatTaggedLoyaltyDescription('Crew Club hold settled', `[hold-settled:${trimmedHoldId}]`),
+      revision, requireRevision: true,
+    });
+  } catch { /* Never fail order-paid settlement on marker/409 error. */ }
 }

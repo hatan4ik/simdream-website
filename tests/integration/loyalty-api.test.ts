@@ -1755,6 +1755,34 @@ describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => 
       expect(upFail.status).toBe(503);
       expect(errSpy).toHaveBeenCalledTimes(1);
 
+      // Finding #11: transaction-read 503 must fail closed with HTTP 503 (never 200 { releasedCount: 0 })
+      resetManagedWixAppAuthForTests();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-tx503', expires_in: 3600 });
+          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+            return jsonResponse({
+              loyaltyAccounts: [{ id: 'acc-tx503', contactId: 'contact-captain-1', revision: 2, points: { balance: 250 } }],
+            });
+          }
+          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+            return jsonResponse({ error: 'transactions down' }, 503);
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+      const txFail = await readJson<{ error: string }>(
+        await POST(
+          apiRequest('/api/wix/loyalty/reconcile-holds', {
+            method: 'POST',
+            headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
+          })
+        )
+      );
+      expect(txFail.status).toBe(503);
+      expect(txFail.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
       // Rate limit (15 per IP -> 429 + Retry-After)
       await app.resetRateLimits();
       const rlHeaders = { origin: TEST_ORIGIN, ...bearer('tok-nocontact'), 'x-forwarded-for': '203.0.113.88' };
@@ -2072,6 +2100,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
               contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } },
             });
           }
+          if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
           if (url.includes('/extended-bookings/query')) {
             return jsonResponse({ extendedBookings: [{ booking: { id: 'bk-1', status: 'CONFIRMED' } }] });
           }
@@ -2105,6 +2134,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
               contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } },
             });
           }
+          if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
           if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
           if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
           if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
