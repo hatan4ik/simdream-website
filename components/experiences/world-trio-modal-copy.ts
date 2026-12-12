@@ -11,9 +11,17 @@ export const WORLD_TRIO_ADDON_IDS: ReadonlySet<string> = new Set([
   'addon-tropical-ocean',
   'addon-middle-east-legends',
   'addon-extreme-airports',
+  'addon-lost-runways',
+  'addon-italian-volcanoes',
+  'addon-patagonia-end',
+  'addon-atlantic-stepping-stones',
+  'addon-ring-of-fire-sea',
+  'addon-east-asia-insiders',
+  'addon-red-sea-rift',
+  'addon-aegean-meltemi',
 ]);
 
-/** True when an add-on ID represents one of the 8 bookable World Trio routes. */
+/** True when an add-on ID represents one of the 16 bookable World Trio routes. */
 export function isWorldTrioAddonId(addonId: string): boolean {
   return WORLD_TRIO_ADDON_IDS.has(addonId);
 }

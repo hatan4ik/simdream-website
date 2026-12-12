@@ -42,6 +42,14 @@ export const WIX_NATIVE_ADDON_ENTRIES: Readonly<Record<string, WixNativeAddOnEnt
   'addon-alpine-mountains': { id: 'c57ac05d-6d79-46e6-a98f-e5db0776ce36', group: 'trios', durationBased: true },
   'addon-tropical-ocean': { id: 'd12d1729-061f-4f01-8f19-4a7a8828ab87', group: 'trios', durationBased: true },
   'addon-middle-east-legends': { id: 'd7121bcc-bc8b-42ee-b926-986dd5fc1c12', group: 'trios', durationBased: true },
+  'addon-lost-runways': { id: '018fc781-f96a-4182-b7ba-0a1dfaa2e36d', group: 'mission', durationBased: true },
+  'addon-italian-volcanoes': { id: '376d1a5d-23a4-4997-9211-1af541eea6a7', group: 'mission', durationBased: true },
+  'addon-patagonia-end': { id: 'afb69391-c626-43bd-9e92-ab4994a41e7b', group: 'mission', durationBased: true },
+  'addon-atlantic-stepping-stones': { id: 'afbff106-6083-42ac-9fe4-374b17fd52da', group: 'mission', durationBased: true },
+  'addon-ring-of-fire-sea': { id: 'b0ca805e-9f10-45da-9d1f-6e35f5189e22', group: 'guests', durationBased: true },
+  'addon-east-asia-insiders': { id: 'd6ecd884-ee38-4354-ac4b-1893f5de487e', group: 'guests', durationBased: true },
+  'addon-red-sea-rift': { id: 'e46805be-b353-4b96-9d61-bd7d4aa9a550', group: 'guests', durationBased: true },
+  'addon-aegean-meltemi': { id: 'e6cdfede-f17c-4bd1-8159-cc024885419f', group: 'guests', durationBased: true },
   'addon-extra-seat': { id: 'fc135398-ed27-49e0-9505-3b7efa7f2502', group: 'guests', durationBased: false },
 };
 

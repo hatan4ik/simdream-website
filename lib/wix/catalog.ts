@@ -157,6 +157,14 @@ export const WIX_ADDON_PRODUCT_IDS: Readonly<Record<string, string>> = {
   'addon-alpine-mountains': 'eb6d28e5-a5e4-41c6-8853-729b41af301f',
   'addon-tropical-ocean': '11d3359b-6a71-4eba-ba30-efa20ba57fc3',
   'addon-middle-east-legends': 'a78175d8-e134-402e-ae33-a7ed61b62eb9',
+  'addon-lost-runways': '0469e24a-771a-4ed6-8f80-7e53e4dface8',
+  'addon-italian-volcanoes': 'cd087f6b-8459-4813-ab06-e6735713fa22',
+  'addon-patagonia-end': '2047705b-2eeb-47bb-9f64-f56151d92543',
+  'addon-atlantic-stepping-stones': 'a5f4c9bb-b732-4ac6-8c8e-526841262e7a',
+  'addon-ring-of-fire-sea': '10086d24-2b51-4695-9612-e5a741255533',
+  'addon-east-asia-insiders': 'ef0a5f05-9014-4594-b9b6-eba080d27403',
+  'addon-red-sea-rift': '0d637307-1e6e-4533-9d24-033aae6dcf29',
+  'addon-aegean-meltemi': 'a0da3294-27e6-4059-922e-88510e35dedf',
   'addon-extra-seat': '5c873a27-0e54-4736-bccd-9ed7755a23fc',
 };
 

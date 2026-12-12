@@ -82,6 +82,14 @@ Add-ons extend a consumer Experience Flight (max 2 time-extending add-ons). Prof
 - **Alpine & Fjord Mountain Masters Trio — Queenstown (NZQN), Geneva (LSGG) & Salzburg (LOWS)** (+40 min): ₪450
 - **Tropical Caribbean & Ocean Runways Trio — St. Maarten (TNCM), Rio (SBRJ) & Maldives (VRMM)** (+40 min): ₪450
 - **Aviation Legends & Iconic Hubs Trio — Dubai (OMDB), Gibraltar Rock (LXGB) & Larnaca (LCLK)** (+40 min): ₪450
+- **Runways Lost to Time Trio — Old Eilat (LLET), Berlin Tempelhof (EDDI) & Athens Ellinikon (LGAT)** (+40 min): ₪450
+- **Italian Volcanoes Trio — Reggio Calabria (LICR), Naples (LIRN) & Catania Etna (LICC)** (+40 min): ₪450
+- **End of the Earth Patagonia Trio — Ushuaia (SAWH), Punta Arenas (SCCI) & Bariloche (SAZS)** (+40 min): ₪450
+- **Atlantic Stepping Stones Trio — Shannon (EINN), Lajes Azores (LPLA) & Gander (CYQX)** (+40 min): ₪450
+- **Ring of Fire & Sea Runways Trio — Osaka Kansai (RJBB), Macau (VMMC) & Bali (WADD)** (+40 min): ₪450
+- **East Asia Insider Approaches Trio — Busan (RKPK), Taipei Songshan (RCSS) & Fukuoka (RJFF)** (+40 min): ₪450
+- **Red Sea Rift & Spice Route Trio — Aqaba (OJAQ), Sharm el-Sheikh (HESH) & Muscat (OOMS)** (+40 min): ₪450
+- **Aegean Meltemi Holiday Trio — Rhodes (LGRP), Santorini (LGSR) & Paphos Cyprus (LCPH)** (+40 min): ₪450
 - **Extra Cockpit Jumpseat Passenger**: ₪90
 
 ## Flight Tracks (Multi-Flight Subscriptions)
