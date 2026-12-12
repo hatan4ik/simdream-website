@@ -301,4 +301,37 @@ describe('Wix Bookings Reader capacity projection', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('not-json', { status: 200 })));
     await expect(queryWixExtendedBookings({})).rejects.toMatchObject({ status: 502 });
   });
+
+  it('passes withEcomOrder: true on every cursor page when requested and omits it by default', async () => {
+    vi.stubEnv('WIX_BOOKINGS_READ_API_KEY', API_KEY);
+    vi.stubEnv('WIX_SITE_ID', SITE_ID);
+    const sentBodies: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+        sentBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        if (sentBodies.length === 1) {
+          return Response.json({
+            extendedBookings: [{ booking: { id: 'b-1' }, order: { bookingPrice: { amount: '690' } } }],
+            pagingMetadata: { hasNext: true, cursors: { next: 'cur-2' } },
+          });
+        }
+        return Response.json({
+          extendedBookings: [{ booking: { id: 'b-2' }, order: { bookingPrice: { amount: '540' } } }],
+          pagingMetadata: { hasNext: false },
+        });
+      })
+    );
+    const { queryWixExtendedBookings } = await import('@/lib/wix/bookings-reader');
+    const result = await queryWixExtendedBookings({ 'booking.id': { $in: ['b-1', 'b-2'] } }, 50, 2, { withEcomOrder: true });
+    expect(result.extendedBookings).toHaveLength(2);
+    expect(sentBodies[0]).toEqual({
+      query: { filter: { 'booking.id': { $in: ['b-1', 'b-2'] } }, cursorPaging: { limit: 50 } },
+      withEcomOrder: true,
+    });
+    expect(sentBodies[1]).toEqual({
+      query: { cursorPaging: { limit: 50, cursor: 'cur-2' } },
+      withEcomOrder: true,
+    });
+  });
 });

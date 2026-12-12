@@ -351,5 +351,90 @@ describe('Wix-as-Code Backend Blueprint & Multi-Lock Provisioning Protection', (
     expect(plan.sharedCapacityResourceTypeIds).toEqual(['sim-resource-type-1']);
     expect(plan.sharedCapacityResourceAligned).toBe(false);
   });
+
+  it('Audit #8: flips alreadyFullyProvisioned to false when promo traceability schema is missing and allows --promo-schema-only under all site/key locks', () => {
+    const liveState = makeAlignedLiveState();
+
+    // Missing CMS collection + 4 of 5 Contact extended fields -> flips alreadyFullyProvisioned to false
+    const missingTraceabilityPlan = planWixBackendProvisioning({
+      ...liveState,
+      promoTraceability: {
+        ledgerCollectionExists: false,
+        existingContactFieldDisplayNames: ['Referred By'],
+      },
+    });
+    expect(missingTraceabilityPlan.alreadyFullyProvisioned).toBe(false);
+    expect(missingTraceabilityPlan.promoTraceabilityItems).toHaveLength(6);
+    expect(missingTraceabilityPlan.summary).toEqual({
+      inSyncCount: 28,
+      createCount: 5,
+      updateCount: 0,
+    });
+    expect(
+      evaluateWixProvisionSafetyGate({
+        apply: true,
+        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
+        confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
+        envAllowApply: 'true',
+        adminApiKey: 'IST.valid-key',
+        plan: missingTraceabilityPlan,
+      })
+    ).toMatchObject({ allowedToMutate: true, blockerCode: null });
+
+    // All 6 traceability items present -> back to 100% aligned
+    const fullTraceabilityPlan = planWixBackendProvisioning({
+      ...liveState,
+      promoTraceability: {
+        ledgerCollectionExists: true,
+        existingContactFieldDisplayNames: [
+          'Referred By',
+          'Wingman Code Issued',
+          'Wingman Status',
+          'Last Promo / Voucher Used',
+          'Last Gift Card Used',
+        ],
+      },
+    });
+    expect(fullTraceabilityPlan.alreadyFullyProvisioned).toBe(true);
+    expect(fullTraceabilityPlan.summary).toEqual({ inSyncCount: 33, createCount: 0, updateCount: 0 });
+
+    // --promo-schema-only bypasses already-provisioned circuit breaker on staging, but STILL enforces site/key locks
+    const alignedCatalogPlan = planWixBackendProvisioning(liveState);
+    expect(
+      evaluateWixProvisionSafetyGate({
+        apply: true,
+        promoSchemaOnly: true,
+        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
+        confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
+        envAllowApply: 'true',
+        adminApiKey: 'IST.valid-key',
+        plan: alignedCatalogPlan,
+      })
+    ).toMatchObject({ allowedToMutate: true, blockerCode: null });
+
+    expect(
+      evaluateWixProvisionSafetyGate({
+        apply: true,
+        promoSchemaOnly: true,
+        targetSiteId: RETIRED_WIX_SITE_IDS[0],
+        confirmSiteId: RETIRED_WIX_SITE_IDS[0],
+        envAllowApply: 'true',
+        adminApiKey: 'IST.valid-key',
+        plan: alignedCatalogPlan,
+      })
+    ).toMatchObject({ allowedToMutate: false, blockerCode: 'forbidden-site-id' });
+
+    expect(
+      evaluateWixProvisionSafetyGate({
+        apply: true,
+        promoSchemaOnly: true,
+        targetSiteId: CANONICAL_STAGING_WIX_SITE_ID,
+        confirmSiteId: CANONICAL_STAGING_WIX_SITE_ID,
+        envAllowApply: 'true',
+        adminApiKey: '',
+        plan: alignedCatalogPlan,
+      })
+    ).toMatchObject({ allowedToMutate: false, blockerCode: 'missing-admin-api-key' });
+  });
 });
 

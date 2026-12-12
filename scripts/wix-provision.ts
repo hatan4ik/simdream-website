@@ -38,6 +38,11 @@ const [
   { listWixPlans },
   { listWixGiftCardProducts },
   {
+    PROMO_CONTACT_EXTENDED_FIELD_NAME_LIST,
+    PROMO_LEDGER_COLLECTION_ID,
+    PROMO_LEDGER_COLLECTION_PAYLOAD,
+  },
+  {
     WIX_BACKEND_BLUEPRINT,
     planWixBackendProvisioning,
     evaluateWixProvisionSafetyGate,
@@ -50,16 +55,19 @@ const [
   import('../lib/wix/bookings'),
   import('../lib/wix/plans'),
   import('../lib/wix/gift-cards'),
+  import('../lib/wix/promo-traceability-schema'),
   import('./wix-backend-blueprint'),
 ]);
 
 function parseCliArgs(argv: readonly string[]): {
   apply: boolean;
+  promoSchemaOnly: boolean;
   confirmSiteId: string | null;
   resourceTypeId: string | null;
   json: boolean;
 } {
   let apply = false;
+  let promoSchemaOnly = false;
   let confirmSiteId: string | null = null;
   let resourceTypeId: string | null = null;
   let json = false;
@@ -67,6 +75,7 @@ function parseCliArgs(argv: readonly string[]): {
   for (const arg of argv) {
     if (arg === '--apply') apply = true;
     else if (arg === '--dry-run') apply = false;
+    else if (arg === '--promo-schema-only') promoSchemaOnly = true;
     else if (arg === '--json') json = true;
     else if (arg.startsWith('--confirm-site-id=')) {
       confirmSiteId = arg.slice('--confirm-site-id='.length).trim() || null;
@@ -75,7 +84,7 @@ function parseCliArgs(argv: readonly string[]): {
     }
   }
 
-  return { apply, confirmSiteId, resourceTypeId, json };
+  return { apply, promoSchemaOnly, confirmSiteId, resourceTypeId, json };
 }
 
 async function wixAdminPost(
@@ -142,56 +151,32 @@ async function wixAdminGet(
   return { ok: true, status: res.status, data: (await res.json()) as Record<string, unknown> };
 }
 
-const PROMO_LEDGER_COLLECTION_PAYLOAD = {
-  collection: {
-    id: 'PromoAndReferralLedger',
-    displayName: 'Promo & Referral Ledger',
-    displayField: 'code',
-    permissions: { read: 'ADMIN', insert: 'ADMIN', update: 'ADMIN', remove: 'ADMIN' },
-    fields: [
-      { key: 'code', displayName: 'Code / Masked Gift Card', type: 'TEXT' },
-      { key: 'instrumentKind', displayName: 'Instrument Kind', type: 'TEXT' },
-      { key: 'status', displayName: 'Status', type: 'TEXT' },
-      { key: 'customerContactId', displayName: 'Customer Contact ID', type: 'TEXT' },
-      { key: 'customerEmail', displayName: 'Customer Email', type: 'TEXT' },
-      { key: 'customerPhone', displayName: 'Customer Phone', type: 'TEXT' },
-      { key: 'customerName', displayName: 'Customer Name', type: 'TEXT' },
-      { key: 'referrerContactId', displayName: 'Referrer Contact ID', type: 'TEXT' },
-      { key: 'referrerEmail', displayName: 'Referrer Email', type: 'TEXT' },
-      { key: 'orderId', displayName: 'Wix Order ID', type: 'TEXT' },
-      { key: 'orderNumber', displayName: 'Order Number', type: 'TEXT' },
-      { key: 'bookingId', displayName: 'Booking ID', type: 'TEXT' },
-      { key: 'giftCardCode', displayName: 'Gift Card (Masked)', type: 'TEXT' },
-      { key: 'giftCardPaymentId', displayName: 'Gift Card Payment ID', type: 'TEXT' },
-      { key: 'discountIls', displayName: 'Discount (ILS)', type: 'NUMBER' },
-      { key: 'giftCardPaidIls', displayName: 'Gift Card Paid (ILS)', type: 'NUMBER' },
-      { key: 'orderTotalIls', displayName: 'Order Total (ILS)', type: 'NUMBER' },
-      { key: 'payoutGiftCardId', displayName: 'Referrer Payout Gift Card ID', type: 'TEXT' },
-      { key: 'claimedAt', displayName: 'Claimed / Issued At', type: 'DATETIME' },
-      { key: 'redeemedAt', displayName: 'Redeemed At', type: 'DATETIME' },
-      { key: 'settledAt', displayName: 'Payout Settled At', type: 'DATETIME' },
-      { key: 'reversedAt', displayName: 'Reversed At', type: 'DATETIME' },
-      { key: 'notes', displayName: 'Audit Notes', type: 'TEXT' },
-    ],
-  },
-};
-
-const PROMO_CONTACT_EXTENDED_FIELD_NAMES = [
-  'Referred By',
-  'Wingman Code Issued',
-  'Wingman Status',
-  'Last Promo / Voucher Used',
-  'Last Gift Card Used',
-] as const;
+async function inspectPromoTraceabilityLiveState(
+  siteId: string,
+  adminApiKey: string
+): Promise<{ ledgerCollectionExists: boolean; existingContactFieldDisplayNames: string[] }> {
+  const [existingCollection, extRes] = await Promise.all([
+    wixAdminGet(`https://www.wixapis.com/wix-data/v2/collections/${PROMO_LEDGER_COLLECTION_ID}`, siteId, adminApiKey),
+    wixAdminPost('https://www.wixapis.com/contacts/v4/extended-fields/query', siteId, adminApiKey, {
+      query: { paging: { limit: 100 } },
+    }),
+  ]);
+  const rawFields = (
+    Array.isArray(extRes.fields) ? extRes.fields : Array.isArray(extRes.extendedFields) ? extRes.extendedFields : []
+  ) as Array<{ displayName?: unknown }>;
+  const existingContactFieldDisplayNames = rawFields
+    .map((f) => (typeof f.displayName === 'string' ? f.displayName.trim() : ''))
+    .filter(Boolean);
+  return { ledgerCollectionExists: existingCollection.ok, existingContactFieldDisplayNames };
+}
 
 async function provisionPromoTraceabilitySchema(siteId: string, adminApiKey: string): Promise<void> {
-  const existingCollection = await wixAdminGet(
-    'https://www.wixapis.com/wix-data/v2/collections/PromoAndReferralLedger',
+  const { ledgerCollectionExists, existingContactFieldDisplayNames } = await inspectPromoTraceabilityLiveState(
     siteId,
     adminApiKey
   );
-  if (existingCollection.ok) {
-    console.log('CMS collection PromoAndReferralLedger already exists (skipping).');
+  if (ledgerCollectionExists) {
+    console.log(`CMS collection ${PROMO_LEDGER_COLLECTION_ID} already exists (skipping).`);
   } else {
     await wixAdminPost(
       'https://www.wixapis.com/wix-data/v2/collections',
@@ -199,21 +184,12 @@ async function provisionPromoTraceabilitySchema(siteId: string, adminApiKey: str
       adminApiKey,
       PROMO_LEDGER_COLLECTION_PAYLOAD
     );
-    console.log('Created admin-only CMS collection PromoAndReferralLedger.');
+    console.log(`Created admin-only CMS collection ${PROMO_LEDGER_COLLECTION_ID}.`);
   }
 
-  const extRes = await wixAdminPost(
-    'https://www.wixapis.com/contacts/v4/extended-fields/query',
-    siteId,
-    adminApiKey,
-    { query: { paging: { limit: 100 } } }
-  );
-  const rawFields = (Array.isArray(extRes.fields) ? extRes.fields : Array.isArray(extRes.extendedFields) ? extRes.extendedFields : []) as Array<{ displayName?: unknown }>;
-  const existingNames = new Set(
-    rawFields.map((f) => (typeof f.displayName === 'string' ? f.displayName.trim() : '')).filter(Boolean)
-  );
+  const existingNames = new Set(existingContactFieldDisplayNames);
   // Create Contacts V4 extended fields SEQUENTIALLY (parallel calls trigger Wix HTTP 409/400).
-  for (const displayName of PROMO_CONTACT_EXTENDED_FIELD_NAMES) {
+  for (const displayName of PROMO_CONTACT_EXTENDED_FIELD_NAME_LIST) {
     if (existingNames.has(displayName)) {
       console.log(`Contact extended field "${displayName}" already exists (skipping).`);
       continue;
@@ -238,24 +214,30 @@ if (!isWixConfigured()) {
   process.exit(1);
 }
 
-const [services, plans, giftCardProducts] = await Promise.all([
+const adminApiKey = (process.env.WIX_ADMIN_API_KEY ?? '').trim();
+const [services, plans, giftCardProducts, promoTraceability] = await Promise.all([
   listWixServices(),
   listWixPlans(),
   listWixGiftCardProducts(),
+  targetSiteId && adminApiKey
+    ? inspectPromoTraceabilityLiveState(targetSiteId, adminApiKey)
+    : Promise.resolve(undefined),
 ]);
 
 const plan = planWixBackendProvisioning({
   services,
   plans,
   giftCardProducts,
+  ...(promoTraceability ? { promoTraceability } : {}),
 });
 
 const gate = evaluateWixProvisionSafetyGate({
   apply: args.apply,
+  promoSchemaOnly: args.promoSchemaOnly,
   targetSiteId,
   confirmSiteId: args.confirmSiteId,
   envAllowApply: process.env.WIX_PROVISION_ALLOW_APPLY,
-  adminApiKey: process.env.WIX_ADMIN_API_KEY,
+  adminApiKey,
   plan,
 });
 
@@ -291,7 +273,7 @@ if (args.json) {
     `  already 100% provisioned: ${plan.alreadyFullyProvisioned ? 'YES (protected)' : 'NO'}`
   );
 
-  for (const item of [...plan.services, ...plan.pricingPlans, ...plan.giftCardVariants]) {
+  for (const item of [...plan.services, ...plan.pricingPlans, ...plan.giftCardVariants, ...plan.promoTraceabilityItems]) {
     const badge =
       item.action === 'in_sync'
         ? '[IN_SYNC]'
@@ -316,10 +298,15 @@ if (!gate.allowedToMutate || !targetSiteId) {
   process.exit(1);
 }
 
-const adminApiKey = (process.env.WIX_ADMIN_API_KEY ?? '').trim();
+if (args.promoSchemaOnly) {
+  await provisionPromoTraceabilitySchema(targetSiteId, adminApiKey);
+  process.exit(0);
+}
+
+const needsServiceCreate = plan.services.some((item) => item.action === 'create');
 const sharedResourceTypeId = args.resourceTypeId ?? plan.sharedCapacityResourceTypeIds[0];
 
-if (!sharedResourceTypeId) {
+if (needsServiceCreate && !sharedResourceTypeId) {
   console.error(
     '\nABORTED: No shared Boeing 737 simulator resource type ID found on target site. Create or specify the shared resource type before creating services.'
   );
@@ -327,7 +314,7 @@ if (!sharedResourceTypeId) {
 }
 
 for (const item of plan.services) {
-  if (item.action !== 'create') continue;
+  if (item.action !== 'create' || !sharedResourceTypeId) continue;
   const spec = WIX_BACKEND_BLUEPRINT.bookingsServices.find((s) => s.packageId === item.localId);
   if (!spec) continue;
   const payload = buildWixServiceCreatePayload(spec, sharedResourceTypeId);
