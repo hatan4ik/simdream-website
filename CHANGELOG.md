@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.68.3](https://github.com/hatan4ik/simdream-website/compare/v1.68.2...v1.68.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **wix:** harden Bookings Reader V2, Contacts V4, and promo traceability ([#621](https://github.com/hatan4ik/simdream-website/issues/621)) ([208f1e8](https://github.com/hatan4ik/simdream-website/commit/208f1e86238d5669029064254ad8a803f83e9a2b))
+
 ## [1.68.2](https://github.com/hatan4ik/simdream-website/compare/v1.68.1...v1.68.2) (2026-12-12)
 
 
