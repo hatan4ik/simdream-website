@@ -703,6 +703,343 @@ describe('lib/wix/loyalty-hold-reconcile', () => {
       revision: 2,
     });
   });
+
+  it('does not let a confirmed Birthday booking block releasing an expired loyalty hold (verified & unverified claim paths)', async () => {
+    const holdCreatedMs = NOW.getTime() - LOYALTY_HOLD_TTL_MS - 120_000;
+    const holdCreatedIso = new Date(holdCreatedMs).toISOString();
+    const nineDaysEarlierIso = new Date(holdCreatedMs - 9 * 24 * 60 * 60 * 1000).toISOString();
+    const oneMinuteAfterHoldIso = new Date(holdCreatedMs + 60_000).toISOString();
+
+    const birthdayToken = await issuePromotionClaim({
+      promoKind: 'birthday',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-20',
+      birthdayMonth: 11,
+      birthdayDay: 20,
+      identityKeys: ['e:pilot@example.com'],
+      secret: CLAIM_SECRET,
+      now: new Date(nineDaysEarlierIso),
+      ttlSeconds: 600,
+    });
+
+    for (const secretValue of [CLAIM_SECRET, '']) {
+      resetManagedWixAppAuthForTests();
+      stubManagedAppEnv();
+      vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', CLAIM_FIELD_ID);
+      vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', secretValue);
+
+      const adjustBodies: Array<Record<string, unknown>> = [];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string, init?: RequestInit) => {
+          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-bday', expires_in: 3600 });
+          if (url.includes('/extended-bookings/query')) {
+            return jsonResponse({
+              extendedBookings: [
+                // Live bug shape: older confirmed Birthday booking from 9 days earlier on exact same package + date
+                {
+                  booking: {
+                    status: 'CONFIRMED',
+                    startDate: '2026-11-20T10:00:00.000Z',
+                    createdDate: nineDaysEarlierIso,
+                    bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                    additionalFields: [{ id: CLAIM_FIELD_ID, value: birthdayToken }],
+                  },
+                },
+                // Even a Birthday booking created 1m after the hold (inside legacy window) must be excluded by claim kind
+                {
+                  booking: {
+                    status: 'CONFIRMED',
+                    startDate: '2026-11-20T12:00:00.000Z',
+                    createdDate: oneMinuteAfterHoldIso,
+                    bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                    additionalFields: [{ id: CLAIM_FIELD_ID, value: birthdayToken }],
+                  },
+                },
+              ],
+            });
+          }
+          if (url.endsWith('/loyalty-accounts/v1/accounts/acc-bday/adjust-points')) {
+            const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+            adjustBodies.push(body);
+            return jsonResponse({
+              account: { id: 'acc-bday', revision: 4, points: { balance: 200 + Number(body.amount) } },
+            });
+          }
+          throw new Error(`Unexpected URL: ${url}`);
+        })
+      );
+
+      const res = await reconcileExpiredLoyaltyHolds(
+        {
+          accountId: 'acc-bday',
+          contactId: 'contact-bday',
+          balanceIls: 200,
+          totalEarnedIls: 1000,
+          revision: '3',
+          lastActivityAt: holdCreatedIso,
+          transactions: [
+            {
+              id: 'tx-hold-bday',
+              type: 'ADJUST',
+              amountIls: -150,
+              description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-after-bday'),
+              createdAt: holdCreatedIso,
+            },
+          ],
+        },
+        NOW
+      );
+
+      expect(res).toEqual({ releasedCount: 1, releasedIls: 150, updatedBalanceIls: 350 });
+      expect(adjustBodies).toHaveLength(1);
+      expect(adjustBodies[0]).toMatchObject({
+        amount: 150,
+        description: 'Crew Club expired hold release (pkg-captain-60 2026-11-20) [hold-release:hold-after-bday]',
+        revision: 3,
+      });
+    }
+  });
+
+  it('enforces timestamp causality on claimless legacy bookings (rejects 9d earlier, 2m earlier, and 2h later)', async () => {
+    stubManagedAppEnv();
+    const holdCreatedMs = NOW.getTime() - LOYALTY_HOLD_TTL_MS - 120_000;
+    const holdCreatedIso = new Date(holdCreatedMs).toISOString();
+    const adjustBodies: Array<Record<string, unknown>> = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ts', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          return jsonResponse({
+            extendedBookings: [
+              // 9 days before hold creation
+              {
+                booking: {
+                  status: 'CONFIRMED',
+                  startDate: '2026-11-20T10:00:00.000Z',
+                  createdDate: new Date(holdCreatedMs - 9 * 24 * 60 * 60 * 1000).toISOString(),
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                },
+              },
+              // 2 minutes before hold creation (outside -60s clock skew) via _createdDate
+              {
+                booking: {
+                  status: 'CONFIRMED',
+                  startDate: '2026-11-20T11:00:00.000Z',
+                  _createdDate: new Date(holdCreatedMs - 2 * 60 * 1000).toISOString(),
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                },
+              },
+              // 2 hours after hold creation (outside +30m match window)
+              {
+                booking: {
+                  status: 'CONFIRMED',
+                  startDate: '2026-11-20T14:00:00.000Z',
+                  createdDate: new Date(holdCreatedMs + 2 * 60 * 60 * 1000).toISOString(),
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                },
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/acc-ts/adjust-points')) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          adjustBodies.push(body);
+          return jsonResponse({
+            account: { id: 'acc-ts', revision: 6, points: { balance: 100 + Number(body.amount) } },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const res = await reconcileExpiredLoyaltyHolds(
+      {
+        accountId: 'acc-ts',
+        contactId: 'contact-ts',
+        balanceIls: 100,
+        totalEarnedIls: 500,
+        revision: '5',
+        lastActivityAt: holdCreatedIso,
+        transactions: [
+          {
+            id: 'tx-hold-ts',
+            type: 'ADJUST',
+            amountIls: -120,
+            description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-causal-1'),
+            createdAt: holdCreatedIso,
+          },
+        ],
+      },
+      NOW
+    );
+
+    expect(res).toEqual({ releasedCount: 1, releasedIls: 120, updatedBalanceIls: 220 });
+    expect(adjustBodies).toHaveLength(1);
+    expect(adjustBodies[0]).toMatchObject({
+      amount: 120,
+      description: 'Crew Club expired hold release (pkg-captain-60 2026-11-20) [hold-release:hold-causal-1]',
+    });
+  });
+
+  it('excludes PAID_WITH_PLAN and planOrderId bookings from swallowing expired loyalty holds', async () => {
+    stubManagedAppEnv();
+    const holdCreatedMs = NOW.getTime() - LOYALTY_HOLD_TTL_MS - 120_000;
+    const holdCreatedIso = new Date(holdCreatedMs).toISOString();
+    const oneMinuteAfterHoldIso = new Date(holdCreatedMs + 60_000).toISOString();
+    const adjustBodies: Array<Record<string, unknown>> = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-plan-ex', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          return jsonResponse({
+            extendedBookings: [
+              {
+                booking: {
+                  status: 'CONFIRMED',
+                  startDate: '2026-11-20T10:00:00.000Z',
+                  createdDate: oneMinuteAfterHoldIso,
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                  paymentDetails: { state: 'PAID_WITH_PLAN' },
+                },
+              },
+              {
+                booking: {
+                  status: 'CONFIRMED',
+                  startDate: '2026-11-20T12:00:00.000Z',
+                  createdDate: oneMinuteAfterHoldIso,
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID }, planOrderId: 'plan-ord-booked' },
+                },
+              },
+              {
+                booking: {
+                  status: 'CONFIRMED',
+                  startDate: '2026-11-20T14:00:00.000Z',
+                  createdDate: oneMinuteAfterHoldIso,
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                  paymentDetails: { planOrderId: 'plan-ord-pay' },
+                },
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/acc-plan-ex/adjust-points')) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          adjustBodies.push(body);
+          return jsonResponse({
+            account: { id: 'acc-plan-ex', revision: 8, points: { balance: 50 + Number(body.amount) } },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const res = await reconcileExpiredLoyaltyHolds(
+      {
+        accountId: 'acc-plan-ex',
+        contactId: 'contact-plan-ex',
+        balanceIls: 50,
+        totalEarnedIls: 500,
+        revision: '7',
+        lastActivityAt: holdCreatedIso,
+        transactions: [
+          {
+            id: 'tx-hold-plan',
+            type: 'ADJUST',
+            amountIls: -90,
+            description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-vs-plan'),
+            createdAt: holdCreatedIso,
+          },
+        ],
+      },
+      NOW
+    );
+
+    expect(res).toEqual({ releasedCount: 1, releasedIls: 90, updatedBalanceIls: 140 });
+    expect(adjustBodies).toHaveLength(1);
+    expect(adjustBodies[0]).toMatchObject({
+      amount: 90,
+      description: 'Crew Club expired hold release (pkg-captain-60 2026-11-20) [hold-release:hold-vs-plan]',
+    });
+  });
+
+  it('matches a single claimless legacy booking created within the window while still releasing a second abandoned hold on the same pair', async () => {
+    stubManagedAppEnv();
+    const newerHoldMs = NOW.getTime() - LOYALTY_HOLD_TTL_MS - 120_000;
+    const olderHoldMs = newerHoldMs - 5 * 60 * 1000;
+    const bookingCreatedIso = new Date(newerHoldMs + 2 * 60 * 1000).toISOString();
+    const adjustBodies: Array<Record<string, unknown>> = [];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-leg-pos', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          return jsonResponse({
+            extendedBookings: [
+              // Single claimless legacy booking created 2m after the newer hold -> consumes newer hold only
+              {
+                booking: {
+                  status: 'CONFIRMED',
+                  startDate: '2026-11-20T10:00:00.000Z',
+                  createdDate: bookingCreatedIso,
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                },
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/acc-leg-pos/adjust-points')) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          adjustBodies.push(body);
+          return jsonResponse({
+            account: { id: 'acc-leg-pos', revision: 10, points: { balance: 80 + Number(body.amount) } },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    const res = await reconcileExpiredLoyaltyHolds(
+      {
+        accountId: 'acc-leg-pos',
+        contactId: 'contact-leg-pos',
+        balanceIls: 80,
+        totalEarnedIls: 600,
+        revision: '9',
+        lastActivityAt: new Date(newerHoldMs).toISOString(),
+        transactions: [
+          {
+            id: 'tx-hold-newer',
+            type: 'ADJUST',
+            amountIls: -100,
+            description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-legacy-matched'),
+            createdAt: new Date(newerHoldMs).toISOString(),
+          },
+          {
+            id: 'tx-hold-older',
+            type: 'ADJUST',
+            amountIls: -110,
+            description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-legacy-extra'),
+            createdAt: new Date(olderHoldMs).toISOString(),
+          },
+        ],
+      },
+      NOW
+    );
+
+    expect(res).toEqual({ releasedCount: 1, releasedIls: 110, updatedBalanceIls: 190 });
+    expect(adjustBodies).toHaveLength(1);
+    expect(adjustBodies[0]).toMatchObject({
+      amount: 110,
+      description: 'Crew Club expired hold release (pkg-captain-60 2026-11-20) [hold-release:hold-legacy-extra]',
+    });
+  });
 });
 
 describe('lib/wix/loyalty (Phase 1.5 account creation & integrated snapshot)', () => {
