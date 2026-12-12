@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.68.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.0) — 2026-12-12
+
+#### Features
+
+- **loyalty:** fix settled-hold/unapplied-claim reversals and add Wix promo traceability (#615) (333d05f)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.68.0).
+
 ### [v1.67.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.67.2) — 2026-12-12
 
 #### Bug Fixes
