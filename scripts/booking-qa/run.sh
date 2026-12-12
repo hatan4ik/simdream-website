@@ -20,4 +20,4 @@ exec docker run --rm --name "simdream-qa-$$" \
   -v "$REPO/node_modules/playwright:/work/node_modules/playwright:ro" \
   -v "$REPO/node_modules/playwright-core:/work/node_modules/playwright-core:ro" \
   -v "$HERE:/qa:ro" -v "$OUT:/out" -v "$SECRETS:/secrets:ro" -w /out \
-  mcr.microsoft.com/playwright:v1.65.1-noble node "/qa/$S" "$@"
+  mcr.microsoft.com/playwright:v1.65.2-noble node "/qa/$S" "$@"

@@ -27,6 +27,8 @@ const UI_COPY: Record<
     noResultsTitle: string;
     noResultsText: string;
     resetSearch: string;
+    filterControlsLabel: string;
+    articlesGridLabel: string;
   }
 > = {
   he: {
@@ -40,6 +42,8 @@ const UI_COPY: Record<
     noResultsTitle: 'לא נמצאו מאמרים התואמים לחיפוש',
     noResultsText: 'נסו לבחור קטגוריה אחרת או לנקות את שורת החיפוש.',
     resetSearch: 'הצגת כל המאמרים',
+    filterControlsLabel: 'סינון וחיפוש מאמרי הבלוג',
+    articlesGridLabel: 'רשימת מאמרים',
   },
   en: {
     heroBadge: 'SIM DREAM FLIGHT DECK JOURNAL',
@@ -52,6 +56,8 @@ const UI_COPY: Record<
     noResultsTitle: 'No articles match your search',
     noResultsText: 'Try choosing another category or clearing the search box.',
     resetSearch: 'Show all articles',
+    filterControlsLabel: 'Filter and search blog articles',
+    articlesGridLabel: 'Articles Grid',
   },
   ru: {
     heroBadge: 'БОРТОВОЙ ЖУРНАЛ SIM DREAM · FLIGHT DECK JOURNAL',
@@ -64,6 +70,8 @@ const UI_COPY: Record<
     noResultsTitle: 'Статьи по запросу не найдены',
     noResultsText: 'Попробуйте выбрать другую категорию или очистить строку поиска.',
     resetSearch: 'Показать все статьи',
+    filterControlsLabel: 'Фильтрация и поиск статей блога',
+    articlesGridLabel: 'Сетка статей',
   },
   fr: {
     heroBadge: 'JOURNAL DE BORD SIM DREAM · FLIGHT DECK JOURNAL',
@@ -76,6 +84,8 @@ const UI_COPY: Record<
     noResultsTitle: 'Aucun article ne correspond à votre recherche',
     noResultsText: 'Essayez de choisir une autre catégorie ou de réinitialiser la recherche.',
     resetSearch: 'Afficher tous les articles',
+    filterControlsLabel: 'Filtrer et rechercher des articles du blog',
+    articlesGridLabel: 'Grille des articles',
   },
   es: {
     heroBadge: 'DIARIO DE VUELO DE SIM DREAM · FLIGHT DECK JOURNAL',
@@ -88,6 +98,8 @@ const UI_COPY: Record<
     noResultsTitle: 'No se encontraron artículos que coincidan con la búsqueda',
     noResultsText: 'Intente elegir otra categoría o borrar el cuadro de búsqueda.',
     resetSearch: 'Mostrar todos los artículos',
+    filterControlsLabel: 'Filtrar y buscar artículos del blog',
+    articlesGridLabel: 'Cuadrícula de artículos',
   },
   ar: {
     heroBadge: 'سجل رحلات سيم دريم · FLIGHT DECK JOURNAL',
@@ -100,6 +112,8 @@ const UI_COPY: Record<
     noResultsTitle: 'لم يتم العثور على مقالات مطابقة للبحث',
     noResultsText: 'جرب اختيار فئة أخرى أو مسح شريط البحث.',
     resetSearch: 'عرض جميع المقالات',
+    filterControlsLabel: 'تصفية والبحث في مقالات المدونة',
+    articlesGridLabel: 'شبكة المقالات',
   },
   de: {
     heroBadge: 'SIM DREAM COCKPIT-JOURNAL · FLIGHT DECK JOURNAL',
@@ -112,6 +126,8 @@ const UI_COPY: Record<
     noResultsTitle: 'Keine Artikel zu Ihrer Suche gefunden',
     noResultsText: 'Wählen Sie eine andere Kategorie oder leeren Sie das Suchfeld.',
     resetSearch: 'Alle Artikel anzeigen',
+    filterControlsLabel: 'Blog-Artikel filtern und durchsuchen',
+    articlesGridLabel: 'Artikelübersicht',
   },
 };
 
@@ -206,7 +222,7 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
 
       {/* Interactive Category & Search Controls */}
       <section
-        aria-label="Filter and search blog articles"
+        aria-label={copy.filterControlsLabel}
         className="p-5 sm:p-6 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-4 shadow-md"
       >
         <div className="flex flex-col sm:flex-row gap-4 justify-between items-center">
@@ -268,7 +284,7 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
       </section>
 
       {/* Articles Grid */}
-      <section aria-label="Articles Grid">
+      <section aria-label={copy.articlesGridLabel}>
         {filteredPosts.length === 0 ? (
           <div className="text-center py-16 px-4 rounded-3xl bg-slate-900/40 border border-slate-800">
             <BookOpen className="w-10 h-10 text-slate-500 mx-auto mb-3" />

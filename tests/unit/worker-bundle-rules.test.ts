@@ -188,6 +188,23 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
     }
   });
 
+  it('keeps /experiences UI, WorldTrioDialogBody, and RouteIntentBanner off the 7-language experience-routes catalog', () => {
+    const guarded = [
+      'app/(public)/experiences/page.tsx',
+      'components/experiences/WorldRoutesSection.tsx',
+      'components/experiences/RouteVisualShowcase.tsx',
+      'components/experiences/WorldTrioDialogBody.tsx',
+      'components/booking/RouteIntentBanner.tsx',
+    ];
+    const sevenLocaleExperiences = /^lib\/data\/experience-routes(-namespace|-section-copy|-expansion-west|-expansion-east)?\.ts$/;
+    for (const file of guarded) {
+      const offenders = importEdgesOf(path.join(REPO_ROOT, file))
+        .filter((edge) => !edge.typeOnly && sevenLocaleExperiences.test(relative(edge.to)))
+        .map((edge) => `${relative(edge.from)} -> ${relative(edge.to)}`);
+      expect(offenders, file).toEqual([]);
+    }
+  });
+
   it('keeps booking URL intent, RouteIntentBanner, member callback, catalog, and offers client UI off heavy static value imports', () => {
     for (const file of [
       'components/booking/hooks/use-booking-url-intent.ts',

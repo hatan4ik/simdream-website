@@ -11,7 +11,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
-import { DIRECT_REDEEM_POINTS_PER_ILS } from '@/lib/loyalty/loyalty-rules';
+import { DIRECT_REDEEM_POINTS_PER_ILS, REDEEM_MIN_POINTS } from '@/lib/loyalty/loyalty-rules';
 import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
 import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
@@ -241,7 +241,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
             />
           </p>
           <p className="text-xs text-slate-400 leading-relaxed"><BidiText text={copy.neverExpiresHint} /></p>
-          {account.balanceIls >= 250 && (
+          {account.balanceIls >= REDEEM_MIN_POINTS && (
             <Link href={localHref('/book')} className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-sky-400 hover:underline">
               <span>{vCopy.useAtCheckoutCta}</span>
               <ArrowUpRight className="w-3.5 h-3.5 rtl:-scale-x-100" aria-hidden="true" />

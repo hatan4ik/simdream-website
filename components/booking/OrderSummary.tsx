@@ -167,7 +167,7 @@ export function OrderSummary({
                   <button
                     type="button"
                     onClick={() => onRemoveAddon(addonId)}
-                    aria-label={`Remove ${addon.name}`}
+                    aria-label={formatBookingTemplate(t.booking.removeAddonAria, { name: addon.name })}
                     className="p-1 rounded hover:bg-red-500/20 text-slate-400 hover:text-red-300 transition-colors"
                   >
                     <X className="w-3.5 h-3.5" />
