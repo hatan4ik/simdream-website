@@ -13,7 +13,7 @@ import { getWixLoyaltyAccountByContactId, resolveMemberCrewClubSnapshot, WixLoya
 import { getWixLoyaltyReferralSecret } from './loyalty-config';
 import { sendWingmanGiftCardEmail } from './loyalty-referral-email';
 import { issueWingmanReferralCode, verifyWingmanReferralCode } from './loyalty-referral-token';
-import { upsertWixWingmanFriendContact } from './loyalty-referral-contacts';
+import { findWixReferralContactsByPhone, upsertWixWingmanFriendContact } from './loyalty-referral-contacts';
 import { getOrCreateWixReferringCustomer, isWixNativeReferralCode, lookupWixReferringCustomerByCode, registerWixReferredFriend, WixReferralProgramError } from './wix-referral-program';
 import { getManagedWixAppAuthEpoch } from './managed-app-auth';
 import {
@@ -26,7 +26,6 @@ import {
 import { buyerMatchesReferrerContact, hasBuyerPriorConfirmedBooking } from './loyalty-referral-settlement-guard';
 
 const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
-const WIX_CONTACTS_QUERY_URL = 'https://www.wixapis.com/contacts/v4/contacts/query';
 const WINGMAN_COUPON_NAME_MAX_LEN = 50;
 const WINGMAN_COUPON_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const WINGMAN_LOOKBACK_DAYS = 180;
@@ -35,9 +34,6 @@ const MAX_WINGMAN_READ_CACHE_ENTRIES = 4;
 const WINGMAN_GC_ORDER_TAG_RE = /\[wingman-gc:([^\]\s]+)\]/i;
 const WINGMAN_GC_REF_TAG_RE = /\[ref:([^\]\s]+)\]/i;
 const couponsQuerySchema = z.object({ coupons: z.array(z.unknown()).default([]) }).loose();
-const contactsLabelQuerySchema = z.object({
-  contacts: z.array(z.object({ info: z.object({ labelKeys: z.object({ items: z.array(z.string()).default([]) }).loose().optional() }).loose().optional() }).loose()).default([]),
-}).loose();
 
 export type WingmanReferralErrorCode = 'self-referral' | 'existing-customer' | 'invalid-code' | 'annual-cap' | 'upstream';
 const DEFAULT_ERROR_MESSAGES: Record<WingmanReferralErrorCode, string> = {
@@ -130,22 +126,6 @@ async function hasExistingWingmanCoupon(code: string, emailTag: string, phoneTag
   const res = await callManagedWixReferralApi(WIX_COUPONS_QUERY_URL, 'POST', { query: { filter: JSON.stringify({ $or }), paging: { limit: 1 } } }, true, upstreamError);
   if (!res.ok) { await cancelResponseBody(res); throw upstreamError(res.status, `Wix Coupons query returned HTTP ${res.status}.`); }
   return couponsQuerySchema.parse(await res.json()).coupons.length > 0;
-}
-
-async function hasWingmanReferredContactByPhone(phoneCandidates: readonly string[]): Promise<boolean> {
-  if (phoneCandidates.length === 0) return false;
-  const e164Phones = phoneCandidates.filter((p) => p.startsWith('+'));
-  const field = e164Phones.length > 0 ? 'info.phones.e164Phone' : 'info.phones.phone';
-  const values = e164Phones.length > 0 ? e164Phones : [...phoneCandidates];
-  const filter = values.length === 1 ? { [field]: { $eq: values[0] } } : { [field]: { $in: values } };
-  try {
-    const res = await callManagedWixReferralApi(WIX_CONTACTS_QUERY_URL, 'POST', { query: { filter, paging: { limit: 10 } } }, true, upstreamError);
-    if (!res.ok) { await cancelResponseBody(res); return false; }
-    const parsed = contactsLabelQuerySchema.safeParse(await res.json());
-    return parsed.success && parsed.data.contacts.some((c) => (c.info?.labelKeys?.items ?? []).some((k) => k.toLowerCase().includes('wingman-referred')));
-  } catch {
-    return false;
-  }
 }
 
 function indexWingmanGiftCards(cards: readonly WixGiftCardRecord[], currentYear: number): { issuedOrderIds: Set<string>; annualCountByRefLower: Map<string, number> } {
@@ -265,10 +245,23 @@ export async function claimWingmanFriendCoupon(input: {
   const phoneCandidates = buildReferralPhoneQueryCandidates(input.friendPhone);
   const eqOrIn = (field: string, vals: string[]) => (vals.length === 1 ? { [field]: { $eq: vals[0] } } : { [field]: { $in: vals } });
   let hasPriorBooking = false;
+  let phoneContacts: { contactIds: string[]; hasWingmanReferredLabel: boolean } = { contactIds: [], hasWingmanReferredLabel: false };
   try {
-    const queries = [queryWixExtendedBookings({ $and: [eqOrIn('booking.contactDetails.email', emailCandidates), { 'booking.status': { $eq: 'CONFIRMED' } }] }, 1, 1, { allowTruncated: true })];
-    if (phoneCandidates.length > 0) queries.push(queryWixExtendedBookings({ $and: [eqOrIn('booking.contactDetails.phone', phoneCandidates), { 'booking.status': { $eq: 'CONFIRMED' } }] }, 1, 1, { allowTruncated: true }));
-    hasPriorBooking = (await Promise.all(queries)).some((r) => r.extendedBookings.length > 0);
+    const [emailPriorRes, resolvedPhoneContacts] = await Promise.all([
+      queryWixExtendedBookings({ $and: [eqOrIn('booking.contactDetails.email', emailCandidates), { 'booking.status': { $eq: 'CONFIRMED' } }] }, 1, 1, { allowTruncated: true }),
+      findWixReferralContactsByPhone(phoneCandidates),
+    ]);
+    phoneContacts = resolvedPhoneContacts;
+    hasPriorBooking = emailPriorRes.extendedBookings.length > 0;
+    if (!hasPriorBooking && phoneContacts.contactIds.length > 0) {
+      const phoneBookings = await queryWixExtendedBookings(
+        { $and: [eqOrIn('booking.contactDetails.contactId', phoneContacts.contactIds), { 'booking.status': { $eq: 'CONFIRMED' } }] },
+        1,
+        1,
+        { allowTruncated: true }
+      );
+      hasPriorBooking = phoneBookings.extendedBookings.length > 0;
+    }
   } catch { throw new WingmanReferralError('upstream', 503, 'Could not verify pilot flight history.'); }
   if (hasPriorBooking) throw new WingmanReferralError('existing-customer', 409);
 
@@ -279,10 +272,9 @@ export async function claimWingmanFriendCoupon(input: {
   const code = `WINGMAN-${emailTag.slice(0, 8).toUpperCase()}`;
   let annualGiftCards: WixGiftCardRecord[];
   let alreadyClaimedCoupon: boolean;
-  let alreadyClaimedPhoneContact: boolean;
   try {
-    [annualGiftCards, alreadyClaimedCoupon, alreadyClaimedPhoneContact] = await Promise.all([
-      fetchAnnualWingmanGiftCardsStrictCached(yearStartIso), hasExistingWingmanCoupon(code, emailTag, phoneTag), hasWingmanReferredContactByPhone(phoneCandidates),
+    [annualGiftCards, alreadyClaimedCoupon] = await Promise.all([
+      fetchAnnualWingmanGiftCardsStrictCached(yearStartIso), hasExistingWingmanCoupon(code, emailTag, phoneTag),
     ]);
   } catch (error) {
     if (error instanceof WingmanReferralError) throw error;
@@ -290,7 +282,7 @@ export async function claimWingmanFriendCoupon(input: {
   }
   const { annualCountByRefLower } = indexWingmanGiftCards(annualGiftCards, now.getUTCFullYear());
   if ((annualCountByRefLower.get(referrerContactId.toLowerCase()) ?? 0) >= WINGMAN_ANNUAL_CAP) throw new WingmanReferralError('annual-cap', 409);
-  if (alreadyClaimedCoupon || alreadyClaimedPhoneContact) throw new WingmanReferralError('existing-customer', 409);
+  if (alreadyClaimedCoupon || phoneContacts.hasWingmanReferredLabel) throw new WingmanReferralError('existing-customer', 409);
 
   const startTime = String(now.getTime());
   const expirationTime = String(now.getTime() + WINGMAN_COUPON_TTL_MS);

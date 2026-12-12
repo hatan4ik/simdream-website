@@ -15,7 +15,24 @@ const labelResponseSchema = z
   .object({ label: z.object({ key: z.string().min(1) }).loose().optional() })
   .loose();
 const queryContactsResponseSchema = z
-  .object({ contacts: z.array(z.object({ id: z.string().optional(), _id: z.string().optional() }).loose()).default([]) })
+  .object({
+    contacts: z
+      .array(
+        z
+          .object({
+            id: z.string().optional(),
+            _id: z.string().optional(),
+            info: z
+              .object({
+                labelKeys: z.object({ items: z.array(z.string()).default([]) }).loose().optional(),
+              })
+              .loose()
+              .optional(),
+          })
+          .loose()
+      )
+      .default([]),
+  })
   .loose();
 const createContactResponseSchema = z
   .object({ contact: z.object({ id: z.string().optional(), _id: z.string().optional() }).loose().optional() })
@@ -101,6 +118,68 @@ async function attachLabelToContact(contactId: string, labelKey: string): Promis
   const ok = res.ok;
   await cancelResponseBody(res);
   return ok;
+}
+
+export interface WixReferralPhoneContactsMatch {
+  contactIds: string[];
+  hasWingmanReferredLabel: boolean;
+}
+
+const eqOrIn = (field: string, vals: readonly string[]): Record<string, unknown> =>
+  vals.length === 1 ? { [field]: { $eq: vals[0] } } : { [field]: { $in: [...vals] } };
+
+/**
+ * Resolves Wix Contacts V4 records matching candidate phone numbers (E.164 and/or local plain format).
+ * Returns deduplicated contact IDs (so callers can filter Bookings Reader V2 by `booking.contactDetails.contactId`,
+ * since `booking.contactDetails.phone` is a non-filterable PII field) plus whether any match already carries
+ * the `"Wingman Referred"` label. Best-effort: returns an empty match on HTTP error or network failure.
+ */
+export async function findWixReferralContactsByPhone(
+  phoneCandidates: readonly string[]
+): Promise<WixReferralPhoneContactsMatch> {
+  if (phoneCandidates.length === 0) return { contactIds: [], hasWingmanReferredLabel: false };
+  const e164Phones = [...new Set(phoneCandidates.filter((p) => p.startsWith('+')))];
+  const plainPhones = [...new Set(phoneCandidates.filter((p) => p.length > 0 && !p.startsWith('+')))];
+  if (e164Phones.length === 0 && plainPhones.length === 0) {
+    return { contactIds: [], hasWingmanReferredLabel: false };
+  }
+
+  const filter =
+    e164Phones.length > 0 && plainPhones.length > 0
+      ? { $or: [eqOrIn('info.phones.e164Phone', e164Phones), eqOrIn('info.phones.phone', plainPhones)] }
+      : e164Phones.length > 0
+        ? eqOrIn('info.phones.e164Phone', e164Phones)
+        : eqOrIn('info.phones.phone', plainPhones);
+
+  try {
+    const res = await fetchManagedWixApi(WIX_CONTACTS_QUERY_URL, {
+      method: 'POST',
+      body: { query: { filter, paging: { limit: 25 } } },
+      readOnly: true,
+    });
+    if (!res.ok) {
+      await cancelResponseBody(res);
+      return { contactIds: [], hasWingmanReferredLabel: false };
+    }
+    const parsed = queryContactsResponseSchema.safeParse(await res.json());
+    if (!parsed.success) return { contactIds: [], hasWingmanReferredLabel: false };
+
+    const contactIdSet = new Set<string>();
+    let hasWingmanReferredLabel = false;
+    for (const contact of parsed.data.contacts) {
+      const id = (contact.id ?? contact._id ?? '').trim();
+      if (id) contactIdSet.add(id);
+      if (
+        !hasWingmanReferredLabel &&
+        (contact.info?.labelKeys?.items ?? []).some((key) => key.toLowerCase().includes('wingman-referred'))
+      ) {
+        hasWingmanReferredLabel = true;
+      }
+    }
+    return { contactIds: [...contactIdSet], hasWingmanReferredLabel };
+  } catch {
+    return { contactIds: [], hasWingmanReferredLabel: false };
+  }
 }
 
 /**
