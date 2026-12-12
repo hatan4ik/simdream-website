@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { queryWixExtendedBookings } from './bookings-reader';
+import { findWixReferralContactsByPhone } from './loyalty-referral-contacts';
 import {
   buildReferralPhoneQueryCandidates,
   canonicalizeReferralEmail,
@@ -118,10 +119,15 @@ export async function hasBuyerPriorConfirmedBooking(input: {
   const emailCandidates = [...new Set([...buyer.canonicalEmails, ...buyer.emails])];
   const phoneCandidates = [...new Set(buyer.rawPhones.flatMap(buildReferralPhoneQueryCandidates))];
 
+  const phoneContacts =
+    phoneCandidates.length > 0
+      ? await findWixReferralContactsByPhone(phoneCandidates)
+      : { contactIds: [], hasWingmanReferredLabel: false };
+  const contactIds = [...new Set([...(buyer.contactId ? [buyer.contactId] : []), ...phoneContacts.contactIds])];
+
   const filters: Array<Record<string, unknown>> = [];
-  if (buyer.contactId) filters.push({ 'booking.contactDetails.contactId': { $eq: buyer.contactId } });
+  if (contactIds.length > 0) filters.push(eqOrIn('booking.contactDetails.contactId', contactIds));
   if (emailCandidates.length > 0) filters.push(eqOrIn('booking.contactDetails.email', emailCandidates));
-  if (phoneCandidates.length > 0) filters.push(eqOrIn('booking.contactDetails.phone', phoneCandidates));
   if (filters.length === 0) return false;
 
   const startTimes = entries

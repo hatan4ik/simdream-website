@@ -1409,8 +1409,11 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
         if (url.endsWith('/contacts/v4/contacts/contact-alias-ref')) {
           return jsonResponse({ contact: { primaryInfo: { email: 'referrer@gmail.com', phone: '+972501111111' } } });
         }
+        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
         if (url.includes('/extended-bookings/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { filter: { $and: Array<Record<string, unknown>> } } };
+          const rawBody = String(init?.body ?? '');
+          expect(rawBody).not.toContain('booking.contactDetails.phone');
+          const body = JSON.parse(rawBody) as { query: { filter: { $and: Array<Record<string, unknown>> } } };
           const firstClause = body.query.filter.$and[0] ?? {};
           if ('booking.contactDetails.email' in firstClause) {
             seenEmailFilters.push(firstClause['booking.contactDetails.email']);
@@ -1446,7 +1449,9 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
       })
     ).rejects.toMatchObject({ code: 'self-referral', status: 409 });
 
-    // 3. Brand-new email paired with a returning pilot's phone -> 409 existing-customer via phone bookings query
+    // 3. Brand-new email paired with a returning pilot's phone -> 409 existing-customer via Contacts V4 -> Bookings contactId query (never non-filterable booking.contactDetails.phone)
+    const seenPhoneBookingQueryBodies: string[] = [];
+    const seenContactIdFilters: unknown[] = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
@@ -1454,12 +1459,22 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
         if (url.endsWith('/contacts/v4/contacts/contact-alias-ref')) {
           return jsonResponse({ contact: { primaryInfo: { email: 'referrer@gmail.com', phone: '+972501111111' } } });
         }
+        if (url.endsWith('/contacts/v4/contacts/query')) {
+          const rawBody = String(init?.body ?? '');
+          if (rawBody.includes('+972528887777')) {
+            return jsonResponse({ contacts: [{ id: 'contact-phone-ret' }] });
+          }
+          return jsonResponse({ contacts: [] });
+        }
         if (url.includes('/extended-bookings/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { filter: { $and: Array<Record<string, unknown>> } } };
+          const rawBody = String(init?.body ?? '');
+          seenPhoneBookingQueryBodies.push(rawBody);
+          const body = JSON.parse(rawBody) as { query: { filter: { $and: Array<Record<string, unknown>> } } };
           const firstClause = body.query.filter.$and[0] ?? {};
-          if ('booking.contactDetails.phone' in firstClause) {
-            const candidates = (firstClause['booking.contactDetails.phone'] as { $in?: string[] }).$in ?? [];
-            if (candidates.includes('+972528887777')) {
+          if ('booking.contactDetails.contactId' in firstClause) {
+            seenContactIdFilters.push(firstClause['booking.contactDetails.contactId']);
+            const cidFilter = firstClause['booking.contactDetails.contactId'] as { $eq?: string; $in?: string[] };
+            if (cidFilter.$eq === 'contact-phone-ret' || cidFilter.$in?.includes('contact-phone-ret')) {
               return jsonResponse({ extendedBookings: [{ booking: { id: 'bk-phone-1', status: 'CONFIRMED' } }] });
             }
           }
@@ -1477,6 +1492,9 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
         now: NOW,
       })
     ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    expect(seenPhoneBookingQueryBodies.length).toBeGreaterThanOrEqual(2);
+    expect(seenPhoneBookingQueryBodies.every((raw) => !raw.includes('booking.contactDetails.phone'))).toBe(true);
+    expect(seenContactIdFilters).toEqual([{ $eq: 'contact-phone-ret' }]);
 
     // 4. Brand-new email paired with phone that already claimed a Wingman coupon ([phone:<hash>]) -> 409 existing-customer
     vi.stubGlobal(
@@ -1486,7 +1504,11 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
         if (url.endsWith('/contacts/v4/contacts/contact-alias-ref')) {
           return jsonResponse({ contact: { primaryInfo: { email: 'referrer@gmail.com', phone: '+972501111111' } } });
         }
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
+        if (url.includes('/extended-bookings/query')) {
+          expect(String(init?.body ?? '')).not.toContain('booking.contactDetails.phone');
+          return jsonResponse({ extendedBookings: [] });
+        }
         if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
         if (url.endsWith('/stores/v2/coupons/query')) {
           const body = JSON.parse(String(init?.body)) as { query: { filter: string } };
@@ -2404,6 +2426,7 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
     // 2. settleEligibleWingmanReferrals skips buyer matching referrer email/phone AND skips buyer with prior confirmed booking
     resetManagedWixAppAuthForTests();
     const mintedOrderIds: string[] = [];
+    const seenSettleBookingBodies: string[] = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url: string, init?: RequestInit) => {
@@ -2443,12 +2466,24 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
                 purchasedDate: '2026-11-10T10:00:00.000Z',
                 lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
               },
-              // (d) Genuine brand-new first-time friend -> SHOULD ISSUE
+              // (c2) Burner email + new contactId, but phone resolves via Contacts V4 to returning pilot -> SKIP via contactId (never booking.contactDetails.phone)
+              {
+                id: 'ord-returning-phone-buyer',
+                status: 'APPROVED',
+                paymentStatus: 'PAID',
+                buyerInfo: { contactId: 'contact-burner-phone-buyer', email: 'burner.phone@pilots.test' },
+                billingInfo: { contactDetails: { phone: '052-888-7777' } },
+                coupon: { name: 'Wingman ref:contact-ref-a4' },
+                purchasedDate: '2026-11-10T10:00:00.000Z',
+                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
+              },
+              // (d) Genuine brand-new first-time friend with a phone -> SHOULD ISSUE (without ever sending booking.contactDetails.phone)
               {
                 id: 'ord-legit-friend',
                 status: 'APPROVED',
                 paymentStatus: 'PAID',
                 buyerInfo: { contactId: 'contact-legit-friend', email: 'brandnew@pilots.test' },
+                billingInfo: { contactDetails: { phone: '054-123-4567' } },
                 coupon: { name: 'Wingman ref:contact-ref-a4' },
                 purchasedDate: '2026-11-10T10:00:00.000Z',
                 lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
@@ -2458,6 +2493,13 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
           });
         }
         if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
+        if (url.endsWith('/contacts/v4/contacts/query')) {
+          const rawBody = String(init?.body ?? '');
+          if (rawBody.includes('+972528887777')) {
+            return jsonResponse({ contacts: [{ id: 'contact-prior-phone-owner' }] });
+          }
+          return jsonResponse({ contacts: [] });
+        }
         if (url.endsWith('/contacts/v4/contacts/contact-ref-a4')) {
           return jsonResponse({ contact: { primaryInfo: { email: 'refa4@gmail.com', phone: '+972501112222' } } });
         }
@@ -2467,7 +2509,12 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
         if (url.includes('/contacts/v4/contacts/contact-')) return jsonResponse({}, 404);
         if (url.includes('/extended-bookings/query')) {
           const rawBody = String(init?.body ?? '');
-          if (rawBody.includes('contact-returning-pilot') || rawBody.includes('returning@pilots.test')) {
+          seenSettleBookingBodies.push(rawBody);
+          if (
+            rawBody.includes('contact-returning-pilot') ||
+            rawBody.includes('returning@pilots.test') ||
+            rawBody.includes('contact-prior-phone-owner')
+          ) {
             return jsonResponse({
               extendedBookings: [
                 {
@@ -2493,10 +2540,17 @@ describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
     );
 
     const settleRes = await settleEligibleWingmanReferrals({ now: NOW });
-    expect(settleRes.inspectedCount).toBe(4);
+    expect(settleRes.inspectedCount).toBe(5);
     expect(settleRes.issuedCount).toBe(1);
-    expect(settleRes.skippedCount).toBe(3);
+    expect(settleRes.skippedCount).toBe(4);
     expect(mintedOrderIds).toEqual(['referral-gc:ord-legit-friend']);
+    expect(seenSettleBookingBodies.length).toBeGreaterThan(0);
+    expect(seenSettleBookingBodies.every((raw) => !raw.includes('booking.contactDetails.phone'))).toBe(true);
+    expect(
+      seenSettleBookingBodies.some(
+        (raw) => raw.includes('booking.contactDetails.contactId') && raw.includes('contact-prior-phone-owner')
+      )
+    ).toBe(true);
   });
 
   it('Audit #3 & #6 regression: signup bonus alone stays locked, Jan 1 rollover avoids Dec double-mint & resets annual cap, and status read cache bounds /dashboard fan-out', async () => {
