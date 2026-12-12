@@ -46,11 +46,11 @@ describe('Wix pricing departure policy', () => {
     });
   });
 
-  it('refuses an unconfirmed start that raw Wix capacity does not offer, without a fixed-grid fallback', async () => {
+  it('refuses an unconfirmed draft start that raw Wix capacity does not offer, without a fixed-grid fallback', async () => {
     mocks.getWixCapacityPreservingSlots.mockResolvedValue([]);
 
     await expect(
-      offeredWixDepartureFor('pkg-captain-60', '2026-12-27T10:20:00.000Z', 'PENDING')
+      offeredWixDepartureFor('pkg-captain-60', '2026-12-27T10:20:00.000Z', 'CREATED')
     ).resolves.toBeNull();
   });
 
@@ -62,10 +62,15 @@ describe('Wix pricing departure policy', () => {
     ).rejects.toThrow('Booking Reader unavailable');
   });
 
-  it('can price a confirmed native booking from its fixed Wix start without treating it as a new availability choice', async () => {
+  it('prices CONFIRMED and PENDING native bookings from their Wix start without querying live availability', async () => {
+    mocks.getWixCapacityPreservingSlots.mockResolvedValue([]);
+
     await expect(
       offeredWixDepartureFor('pkg-captain-60', '2026-12-26T17:30:00.000Z', 'CONFIRMED')
     ).resolves.toEqual({ flightDate: '2026-12-26', startTime: '19:30', isPrimeTime: true });
+    await expect(
+      offeredWixDepartureFor('pkg-captain-60', '2026-12-27T08:15:00.000Z', 'PENDING')
+    ).resolves.toEqual({ flightDate: '2026-12-27', startTime: '10:15', isPrimeTime: false });
     expect(mocks.getWixCapacityPreservingSlots).not.toHaveBeenCalled();
   });
 });
