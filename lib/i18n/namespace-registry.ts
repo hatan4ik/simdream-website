@@ -7,6 +7,8 @@ import {
 } from '@/lib/data/experience-routes-namespace';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
 import { SUBSCRIPTION_PAGE_COPY, type SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
+import { SUBSCRIPTION_PASSES_NAMESPACE_COPY } from '@/lib/data/subscription-passes-namespace';
+import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
 import {
   DASHBOARD_VOUCHERS_COPY,
   type DashboardVouchersCopy,
@@ -26,6 +28,7 @@ export interface NamespaceCopyMap {
   consent: ConsentCopy;
   pro: ProCopy;
   subscriptions: SubscriptionPageCopy;
+  'subscription-passes': SubscriptionPassesNamespaceCopy;
   about: AboutCopy;
   'fear-of-flying': FearCopy;
   'dashboard-vouchers': DashboardVouchersCopy;
@@ -41,6 +44,7 @@ const NAMESPACE_REGISTRY: {
   consent: CONSENT_COPY,
   pro: PRO_COPY,
   subscriptions: SUBSCRIPTION_PAGE_COPY,
+  'subscription-passes': SUBSCRIPTION_PASSES_NAMESPACE_COPY,
   about: ABOUT_COPY,
   'fear-of-flying': FEAR_COPY,
   'dashboard-vouchers': DASHBOARD_VOUCHERS_COPY,

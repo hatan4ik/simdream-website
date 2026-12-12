@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, Compass, BookOpen, Loader2 } from 'lucide-react';
 import {
   BLOG_CATEGORIES,
@@ -13,6 +13,7 @@ import { BlogCard } from './BlogCard';
 
 interface BlogIndexViewProps {
   initialPosts: readonly BlogPost[];
+  initialLanguage?: Language;
 }
 
 const UI_COPY: Record<
@@ -131,20 +132,27 @@ const UI_COPY: Record<
   },
 };
 
-export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
+export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewProps) {
   const { language, languageResolved } = useLanguage();
   const [posts, setPosts] = useState<readonly BlogPost[]>(initialPosts);
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoadingLanguage, setIsLoadingLanguage] = useState(false);
 
-  const lang = language || 'he';
+  const lang = language || initialLanguage || 'he';
   const isRTL = lang === 'he' || lang === 'ar';
   const copy = UI_COPY[lang] || UI_COPY.en!;
+  const hasInitialPostsInLanguage =
+    Boolean(initialLanguage) &&
+    initialPosts.length > 0 &&
+    initialPosts.every((post) => (post.language || 'he') === initialLanguage);
+  const loadedLanguageRef = useRef<Language | null>(hasInitialPostsInLanguage ? initialLanguage! : null);
 
   // When language preference is resolved or toggled, fetch the localized article catalog
+  // unless SSR already provided posts in the active language.
   useEffect(() => {
     if (!languageResolved) return;
+    if (loadedLanguageRef.current === lang) return;
 
     const controller = new AbortController();
     let cancelled = false;
@@ -158,6 +166,8 @@ export function BlogIndexView({ initialPosts }: BlogIndexViewProps) {
       .then((data) => {
         if (!cancelled && Array.isArray(data.posts) && data.posts.length > 0) {
           setPosts(data.posts);
+          const matchesLang = data.posts.every((post: BlogPost) => (post.language || 'he') === lang);
+          loadedLanguageRef.current = matchesLang ? lang : null;
         }
       })
       .catch((err: unknown) => {

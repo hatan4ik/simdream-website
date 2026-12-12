@@ -88,6 +88,22 @@ describe('/<lang>/experiences Server Component SSR', () => {
     expect(html).not.toMatch(HEBREW);
   });
 
+  it('renders /ar/experiences in Arabic RTL with zero Hebrew flash and Bidi-isolated numbers', async () => {
+    const html = await renderExperiencesSsr('ar');
+    const arExperiences = EXPERIENCES_NAMESPACE_COPY.ar;
+
+    expect(html).toContain(translations.ar.experiences.title);
+    expect(html).toContain(translations.ar.experiences.subtitle);
+    expect(html).toContain(translations.ar.packages['pkg-captain-60'].title);
+    expect(html).toContain(SUBSCRIPTION_SECTION_COPY.ar.title);
+    expect(html).toContain(arExperiences.section.title);
+    expect(html).toContain(arExperiences.routes['route-extreme-airports'].title);
+    expect(html).toContain(arExperiences.adventures['adventure-dead-sea-low-pass'].title);
+    expect(html).toContain('<bdi dir="ltr" class="tabular-nums">10 × 60</bdi>');
+    expect(html).toMatch(/<bdi dir="ltr">\$\d+ USD<\/bdi>/);
+    expect(html).not.toMatch(HEBREW);
+  });
+
   it('keeps default /experiences rendering in Hebrew on SSR', async () => {
     const html = await renderExperiencesSsr('he');
 

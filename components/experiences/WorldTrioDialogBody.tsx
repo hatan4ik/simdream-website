@@ -14,9 +14,8 @@ import {
   type WorldRouteCopy,
   type WorldRouteMeta,
 } from '@/lib/data/experience-routes-meta';
-import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import { useOptionalNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
 import { formatCurrency } from '@/lib/utils';
@@ -74,8 +73,11 @@ export function WorldTrioDialogBody({
   const [focusedAddonId, setFocusedAddonId] = useState<string | null>(initialAddonId);
   const [region, setRegion] = useState<RouteRegion | 'all'>('all');
 
-  const experiencesCopy = useNamespaceCopyForLanguage('experiences', language, 'he', EXPERIENCES_COPY_HE);
-  const routesCopy = useMemo(() => hydrateExperienceRoutesCopy(experiencesCopy.section), [experiencesCopy.section]);
+  const experiencesCopy = useOptionalNamespaceCopy('experiences', language, true);
+  const routesCopy = useMemo(
+    () => (experiencesCopy ? hydrateExperienceRoutesCopy(experiencesCopy.section) : null),
+    [experiencesCopy]
+  );
   const modalCopy = WORLD_TRIO_MODAL_COPY[language] || WORLD_TRIO_MODAL_COPY.en;
   const focusedRoute = useMemo(
     () => (focusedAddonId ? WORLD_ROUTES_META.find((route) => route.addonId === focusedAddonId) : undefined),
@@ -87,7 +89,7 @@ export function WorldTrioDialogBody({
   );
   const sampleOffer = resolveWorldTrioOffer('addon-extreme-airports');
   const focusedOffer = focusedRoute?.addonId ? resolveWorldTrioOffer(focusedRoute.addonId) : null;
-  const focusedText = focusedRoute ? (experiencesCopy.routes[focusedRoute.id] ?? EXPERIENCES_COPY_HE.routes[focusedRoute.id]) : null;
+  const focusedText = focusedRoute && experiencesCopy ? (experiencesCopy.routes[focusedRoute.id] ?? null) : null;
   const guideHref = localHref('/experiences#world-routes');
 
   return (
@@ -107,14 +109,24 @@ export function WorldTrioDialogBody({
           <div className="space-y-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-medium">
               <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>{focusedRoute ? routesCopy.regions[focusedRoute.region] : routesCopy.badge}</span>
+              <span>
+                {routesCopy
+                  ? (focusedRoute ? routesCopy.regions[focusedRoute.region] : routesCopy.badge)
+                  : modalCopy.whatIsWorldTrio}
+              </span>
             </div>
             <h3 id="world-trio-modal-title" className="text-lg sm:text-2xl font-bold text-white leading-snug">
-              {focusedText ? focusedText.title : routesCopy.title}
+              {routesCopy
+                ? (focusedText ? focusedText.title : routesCopy.title)
+                : modalCopy.whatIsWorldTrio}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              {focusedText ? focusedText.tagline : routesCopy.howItWorksSubtitle}
-            </p>
+            {routesCopy ? (
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                {focusedText ? focusedText.tagline : routesCopy.howItWorksSubtitle}
+              </p>
+            ) : (
+              <span className="h-4 w-56 max-w-full rounded bg-slate-800/80 animate-pulse block mt-1" />
+            )}
           </div>
 
           <button
@@ -129,7 +141,18 @@ export function WorldTrioDialogBody({
 
         {/* Scrollable Content */}
         <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-5 space-y-5">
-          {focusedRoute && focusedText ? (
+          {!experiencesCopy || !routesCopy ? (
+            <div className="space-y-4" aria-busy="true" data-world-trio-loading>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
+                <div className="h-24 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="h-36 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
+                <div className="h-36 rounded-xl border border-slate-800 bg-slate-950/60 animate-pulse" />
+              </div>
+            </div>
+          ) : focusedRoute && focusedText ? (
             <div className="space-y-4" data-world-trio-focused={focusedRoute.id}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 {focusedOffer && (
@@ -260,7 +283,8 @@ export function WorldTrioDialogBody({
               {/* World Trios List */}
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 list-none p-0 m-0">
                 {visibleRoutes.map((route) => {
-                  const text = experiencesCopy.routes[route.id] ?? EXPERIENCES_COPY_HE.routes[route.id];
+                  const text = experiencesCopy.routes[route.id];
+                  if (!text) return null;
                   const offer = route.addonId ? resolveWorldTrioOffer(route.addonId) : null;
                   return (
                     <li

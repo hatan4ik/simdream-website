@@ -2,6 +2,7 @@
 
 import React, { Suspense, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { PRIVACY_PAGE_COPY } from '@/lib/legal/page-copy';
 import { LegalContactBox, LegalLoadingFallback } from './shared/LegalPagePrimitives';
@@ -23,6 +24,7 @@ const PrivacyBodyIntl = dynamic(() => import('./privacy/PrivacyBodyIntl'), { ssr
  */
 export function PrivacyPolicyContentView({ hebrewBody }: { hebrewBody: ReactNode }) {
   const { language } = useLanguage();
+  const localHref = useLocalizedInternalHref();
   const copy = PRIVACY_PAGE_COPY[language] || PRIVACY_PAGE_COPY.en;
 
   return (
@@ -35,7 +37,7 @@ export function PrivacyPolicyContentView({ hebrewBody }: { hebrewBody: ReactNode
           <PrivacyBodyIntl language={language} tocLabel={copy.tocLabel} />
         </Suspense>
       )}
-      <LegalContactBox question={copy.contactOfficer} crossLinkHref="/rules" crossLinkLabel={copy.rulesLink} />
+      <LegalContactBox question={copy.contactOfficer} crossLinkHref={localHref('/rules')} crossLinkLabel={copy.rulesLink} />
     </div>
   );
 }

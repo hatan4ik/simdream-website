@@ -1,0 +1,231 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { BlogPost } from '@/lib/data/blog-categories';
+import type { Language } from '@/lib/i18n/languages';
+
+const mockState = vi.hoisted(() => ({
+  routedLocale: null as string | null,
+  languageOverride: null as { language: Language; languageResolved: boolean } | null,
+  listWixBlogPosts: vi.fn<(options?: { language?: string }) => Promise<readonly BlogPost[]>>(),
+  harness: {
+    active: false,
+    stateIndex: 0,
+    refIndex: 0,
+    states: new Map<number, unknown>(),
+    refs: new Map<number, { current: unknown }>(),
+    effects: [] as Array<{ cb: () => void | (() => void); deps?: readonly unknown[] }>,
+    prevDeps: [] as Array<readonly unknown[] | undefined>,
+  },
+}));
+
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>();
+  const wrap = {
+    ...actual,
+    useState: (initial?: unknown) => {
+      if (!mockState.harness.active) return actual.useState(initial);
+      const idx = mockState.harness.stateIndex++;
+      if (!mockState.harness.states.has(idx)) {
+        mockState.harness.states.set(idx, typeof initial === 'function' ? (initial as () => unknown)() : initial);
+      }
+      const setState = (next: unknown) => {
+        const prev = mockState.harness.states.get(idx);
+        mockState.harness.states.set(idx, typeof next === 'function' ? (next as (p: unknown) => unknown)(prev) : next);
+      };
+      return [mockState.harness.states.get(idx), setState];
+    },
+    useRef: (initial?: unknown) => {
+      if (!mockState.harness.active) return actual.useRef(initial);
+      const idx = mockState.harness.refIndex++;
+      if (!mockState.harness.refs.has(idx)) mockState.harness.refs.set(idx, { current: initial });
+      return mockState.harness.refs.get(idx)!;
+    },
+    useMemo: (factory: () => unknown, deps?: readonly unknown[]) =>
+      mockState.harness.active ? factory() : actual.useMemo(factory, deps as React.DependencyList),
+    useEffect: (cb: () => void | (() => void), deps?: readonly unknown[]) => {
+      if (!mockState.harness.active) return actual.useEffect(cb, deps);
+      mockState.harness.effects.push({ cb, deps });
+    },
+  };
+  return { ...wrap, default: wrap };
+});
+
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(mockState.routedLocale ? { 'x-simdream-locale': mockState.routedLocale } : {}),
+}));
+
+vi.mock('@/lib/wix/blog', () => ({
+  listWixBlogPosts: (options?: { language?: string }) => mockState.listWixBlogPosts(options),
+}));
+
+vi.mock('@/lib/i18n/language-context', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/i18n/language-context')>();
+  return {
+    ...actual,
+    useLanguage: () => {
+      if (mockState.languageOverride) {
+        return {
+          language: mockState.languageOverride.language,
+          languageResolved: mockState.languageOverride.languageResolved,
+        } as ReturnType<typeof actual.useLanguage>;
+      }
+      return actual.useLanguage();
+    },
+  };
+});
+
+import BlogPage from '@/app/(public)/blog/page';
+import { BlogIndexView } from '@/components/blog/BlogIndexView';
+import { LanguageProvider } from '@/lib/i18n/language-context';
+import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
+
+const HEBREW = /[\u0590-\u05FF]/;
+
+const ENGLISH_POSTS: readonly BlogPost[] = [
+  {
+    id: 'post-en-1',
+    slug: 'boeing-737-max-crosswind-landing',
+    shortSlug: '737-crosswind',
+    canonicalPath: '/post/en/737-crosswind',
+    title: 'Mastering Crosswind Landings in the Boeing 737 MAX',
+    excerpt: 'How airline captains fly the crab-to-decrab transition on wet runways.',
+    coverImage: 'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp',
+    datePublished: '2026-11-12',
+    readingTimeMinutes: 6,
+    category: 'aviation_knowledge',
+    ctaTarget: 'general_booking',
+    contentNodes: [],
+    language: 'en',
+  },
+  {
+    id: 'post-en-2',
+    slug: 'kai-tak-checkerboard-approach',
+    shortSlug: 'kai-tak',
+    canonicalPath: '/post/en/kai-tak',
+    title: 'Inside the Legendary Kai Tak Checkerboard Approach',
+    excerpt: 'Flying the IGS Runway 13 visual turn with an active 737 captain.',
+    coverImage: 'https://static.wixstatic.com/media/49097a_89df782bcec442a4921ae970d077c0f1~mv2.webp',
+    datePublished: '2026-11-08',
+    readingTimeMinutes: 5,
+    category: 'aviation_knowledge',
+    ctaTarget: 'general_booking',
+    contentNodes: [],
+    language: 'en',
+  },
+];
+
+const FRENCH_POSTS: readonly BlogPost[] = [
+  {
+    ...ENGLISH_POSTS[0]!,
+    id: 'post-fr-1',
+    canonicalPath: '/post/fr/737-crosswind',
+    title: 'Maîtriser les atterrissages par vent de travers en Boeing 737 MAX',
+    excerpt: 'Comment les commandants gèrent la dérive sur piste mouillée.',
+    language: 'fr',
+  },
+];
+
+function resetHarness() {
+  mockState.harness.active = false;
+  mockState.harness.stateIndex = 0;
+  mockState.harness.refIndex = 0;
+  mockState.harness.states.clear();
+  mockState.harness.refs.clear();
+  mockState.harness.effects = [];
+  mockState.harness.prevDeps = [];
+}
+
+function flushChangedEffects() {
+  for (let i = 0; i < mockState.harness.effects.length; i += 1) {
+    const effect = mockState.harness.effects[i]!;
+    const prev = mockState.harness.prevDeps[i];
+    const changed =
+      !prev ||
+      !effect.deps ||
+      prev.length !== effect.deps.length ||
+      effect.deps.some((dep, idx) => !Object.is(dep, prev[idx]));
+    if (changed) {
+      mockState.harness.prevDeps[i] = effect.deps ? [...effect.deps] : undefined;
+      effect.cb();
+    }
+  }
+}
+
+describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
+  afterEach(() => {
+    resetHarness();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    mockState.routedLocale = null;
+    mockState.languageOverride = null;
+    mockState.listWixBlogPosts.mockReset();
+  });
+
+  it('SSRs /en/blog with English posts and /post/en/ links and zero Hebrew flash', async () => {
+    mockState.routedLocale = 'en';
+    mockState.listWixBlogPosts.mockResolvedValueOnce(ENGLISH_POSTS);
+
+    const pageElement = await BlogPage();
+    expect(mockState.listWixBlogPosts).toHaveBeenCalledWith({ language: 'en' });
+
+    const html = renderToStaticMarkup(
+      React.createElement(LanguageProvider, {
+        initialLanguage: 'en',
+        routedLanguage: 'en',
+        initialBundle: getServerLocaleBundle('en'),
+        children: pageElement,
+      })
+    );
+
+    expect(html).toContain('Mastering Crosswind Landings in the Boeing 737 MAX');
+    expect(html).toContain('Inside the Legendary Kai Tak Checkerboard Approach');
+    expect(html).toContain('href="/post/en/737-crosswind"');
+    expect(html).toContain('href="/post/en/kai-tak"');
+    expect(html).not.toMatch(HEBREW);
+  });
+
+  it('skips the initial mount fetch when SSR already provided posts in initialLanguage, and fetches on language switch', () => {
+    const fetchMock = vi.fn(async (_url: string) => ({
+      ok: true,
+      json: async () => ({ posts: FRENCH_POSTS }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    mockState.harness.active = true;
+
+    const renderView = (lang: Language, initialPosts = ENGLISH_POSTS) => {
+      mockState.harness.stateIndex = 0;
+      mockState.harness.refIndex = 0;
+      mockState.harness.effects = [];
+      mockState.languageOverride = { language: lang, languageResolved: true };
+      BlogIndexView({ initialPosts, initialLanguage: 'en' });
+      flushChangedEffects();
+    };
+
+    // Initial mount on /en/blog with English SSR posts: skips redundant mount fetch.
+    renderView('en');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Client-side language switch to French: fetches /api/blog?language=fr.
+    renderView('fr');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/blog?language=fr');
+  });
+
+  it('still fetches /api/blog?language=en on mount if SSR had to fall back to Hebrew posts', () => {
+    const fetchMock = vi.fn(async (_url: string) => ({
+      ok: true,
+      json: async () => ({ posts: ENGLISH_POSTS }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    mockState.harness.active = true;
+
+    const degradedHebrewPosts: readonly BlogPost[] = ENGLISH_POSTS.map((p) => ({ ...p, language: 'he' }));
+    mockState.languageOverride = { language: 'en', languageResolved: true };
+    BlogIndexView({ initialPosts: degradedHebrewPosts, initialLanguage: 'en' });
+    flushChangedEffects();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/blog?language=en');
+  });
+});

@@ -51,15 +51,30 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: '/:lang(en|ru|fr|ar|es|de)/simulator',
+        destination: '/:lang/pro',
+        statusCode: 301,
+      },
+      {
         source: '/training',
         destination: '/pro',
         permanent: true,
+      },
+      {
+        source: '/:lang(en|ru|fr|ar|es|de)/training',
+        destination: '/:lang/pro',
+        statusCode: 301,
       },
       {
         // The live Editor site's fear-of-flying page.
         source: '/aerophobia',
         destination: '/fear-of-flying',
         permanent: true,
+      },
+      {
+        source: '/:lang(en|ru|fr|ar|es|de)/aerophobia',
+        destination: '/:lang/fear-of-flying',
+        statusCode: 301,
       },
       // Legacy Wix paths that have an exact, behaviour-preserving replacement.
       // Do not add broad fallbacks for /promotion, /aerophobia, /blog or
@@ -68,6 +83,11 @@ const nextConfig = {
         source: '/book-online',
         destination: '/book',
         permanent: true,
+      },
+      {
+        source: '/:lang(en|ru|fr|ar|es|de)/book-online',
+        destination: '/:lang/book',
+        statusCode: 301,
       },
       {
         // Next matches URL-encoded request paths in redirects().
@@ -91,14 +111,29 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: '/:lang(en|ru|fr|ar|es|de)/cooperation',
+        destination: '/:lang/workshops',
+        statusCode: 301,
+      },
+      {
         source: '/pricing-plans/list',
         destination: '/subscriptions',
         permanent: true,
       },
       {
+        source: '/:lang(en|ru|fr|ar|es|de)/pricing-plans/list',
+        destination: '/:lang/subscriptions',
+        statusCode: 301,
+      },
+      {
         source: '/blog/:slug',
         destination: '/post/:slug',
         permanent: true,
+      },
+      {
+        source: '/:lang(en|ru|fr|ar|es|de)/blog/:slug',
+        destination: '/:lang/post/:slug',
+        statusCode: 301,
       },
     ];
   },

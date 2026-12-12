@@ -14,10 +14,10 @@ import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscripti
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
 import {
-  CONSUMER_SUBSCRIPTION_PASSES,
-  getSubscriptionPassFinancials,
-  SUBSCRIPTION_SECTION_COPY,
-} from '@/lib/data/subscription-passes';
+  CONSUMER_SUBSCRIPTION_PASSES_META,
+  getSubscriptionPassMetaFinancials,
+  type SubscriptionPassesNamespaceCopy,
+} from '@/lib/data/subscription-passes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
@@ -27,9 +27,14 @@ import { siteUrl } from '@/lib/seo/site-routes';
 interface SubscriptionsViewProps {
   initialLanguage?: Language;
   initialCopy?: SubscriptionPageCopy;
+  initialPassesCopy?: SubscriptionPassesNamespaceCopy;
 }
 
-export function SubscriptionsView({ initialLanguage, initialCopy }: SubscriptionsViewProps = {}) {
+export function SubscriptionsView({
+  initialLanguage,
+  initialCopy,
+  initialPassesCopy,
+}: SubscriptionsViewProps = {}) {
   const { language, isRTL, localizedAddons } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const [selectedFilter, setSelectedFilter] = useState<'all' | '5' | '10'>('all');
@@ -37,14 +42,15 @@ export function SubscriptionsView({ initialLanguage, initialCopy }: Subscription
   const { pendingPassId, buySubscription } = useSubscriptionCheckout();
 
   const pageCopy = useNamespaceCopy('subscriptions', initialLanguage, initialCopy);
-  const sectionCopy = SUBSCRIPTION_SECTION_COPY[language] || SUBSCRIPTION_SECTION_COPY.en;
+  const passesNamespaceCopy = useNamespaceCopy('subscription-passes', initialLanguage, initialPassesCopy);
+  const sectionCopy = passesNamespaceCopy.section;
 
-  const passes = CONSUMER_SUBSCRIPTION_PASSES.map((sourcePass) => ({
+  const passes = CONSUMER_SUBSCRIPTION_PASSES_META.map((sourcePass) => ({
     sourcePass,
     resolved: {
       ...sourcePass,
-      copy: sourcePass.copy[language] || sourcePass.copy.en,
-      financials: getSubscriptionPassFinancials(sourcePass),
+      copy: passesNamespaceCopy.passes[sourcePass.id],
+      financials: getSubscriptionPassMetaFinancials(sourcePass),
       trainingAddons: sourcePass.trainingAddonIds.map((addonId) =>
         localizedAddons.find((addon) => addon.id === addonId)
       ),
@@ -211,14 +217,16 @@ export function SubscriptionsView({ initialLanguage, initialCopy }: Subscription
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-slate-700 bg-slate-900/80 text-sm font-semibold text-slate-200 hover:text-white hover:border-emerald-500 transition-colors"
           >
             <MessageSquare className="w-4 h-4 text-emerald-400" />
-            <span>WhatsApp Dispatch ({FACILITY_INFO.contact.phoneDisplay})</span>
+            <span>
+              {pageCopy.whatsappDispatchButton} (<bdi dir="ltr">{FACILITY_INFO.contact.phoneDisplay}</bdi>)
+            </span>
           </a>
         </div>
 
         <p className="text-xs text-slate-400 max-w-xl mx-auto pt-2">
           {pageCopy.bottomContactConcierge}:{' '}
           <a href={FACILITY_INFO.contact.phoneHref} className="text-sky-400 underline underline-offset-2">
-            {FACILITY_INFO.contact.phoneDisplay}
+            <bdi dir="ltr">{FACILITY_INFO.contact.phoneDisplay}</bdi>
           </a>
         </p>
       </section>

@@ -8,13 +8,13 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import type { SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
 import type {
-  SubscriptionPass,
   SubscriptionPassCopy,
+  SubscriptionPassMeta,
   SubscriptionSectionCopy,
-} from '@/lib/data/subscription-passes';
+} from '@/lib/data/subscription-passes-meta';
 import { formatCurrency } from '@/lib/utils';
 
-interface ResolvedSubscriptionPass extends Omit<SubscriptionPass, 'copy'> {
+interface ResolvedSubscriptionPass extends SubscriptionPassMeta {
   copy: SubscriptionPassCopy;
   financials: {
     standardValueIls: number;
@@ -26,12 +26,12 @@ interface ResolvedSubscriptionPass extends Omit<SubscriptionPass, 'copy'> {
 
 interface SubscriptionPassCardProps {
   pass: ResolvedSubscriptionPass;
-  sourcePass: SubscriptionPass;
+  sourcePass: SubscriptionPassMeta;
   pageCopy: SubscriptionPageCopy;
   sectionCopy: SubscriptionSectionCopy;
   isRTL: boolean;
   isPending: boolean;
-  onBuy: (pass: SubscriptionPass) => void;
+  onBuy: (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => void;
   consultHref: string;
 }
 
@@ -63,7 +63,7 @@ export function SubscriptionPassCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Badge variant={pass.sessions === 10 ? 'sky' : 'slate'}>
-              {pass.sessions} × {pass.sessionMinutes} {pageCopy.minutesLabel}
+              <bdi dir="ltr" className="tabular-nums">{pass.sessions} × {pass.sessionMinutes}</bdi> {pageCopy.minutesLabel}
             </Badge>
             {isRecommended && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-full">

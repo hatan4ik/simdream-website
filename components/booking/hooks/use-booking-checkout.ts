@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { FlightAddon, FlightSlot, MissionUpgradePromo, SimulatorPackage } from '@/types';
-import type { Adventure, WorldRoute } from '@/lib/data/experience-routes';
+import type { WorldRouteMeta } from '@/lib/data/experience-routes-meta';
+import type { BookingAdventureIntent } from './use-booking-url-intent';
 import type { translations } from '@/lib/i18n/translations';
 import type { Language } from '@/lib/i18n/translations';
 import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
@@ -34,8 +35,8 @@ interface UseBookingCheckoutArgs {
   selectedAddons: string[];
   addons?: readonly FlightAddon[];
   upgradePromo?: MissionUpgradePromo;
-  activeRequestedRoute: WorldRoute | undefined;
-  activeAdventure?: Adventure;
+  activeRequestedRoute: WorldRouteMeta | undefined;
+  activeAdventure?: BookingAdventureIntent;
   isWixSubscriptionRedemption: boolean;
   canUseWixNativeCheckout: boolean;
   requiresUnsupportedLocalCheckout: boolean;
@@ -195,7 +196,7 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
         const draft = await wixDraft.ensureDraft();
         resolvedDraft = true;
         const adventureSummary = activeAdventure
-          ? { id: activeAdventure.id, title: activeAdventure.copy.en.title }
+          ? { id: activeAdventure.id, title: activeAdventure.title }
           : undefined;
         const note = appendWixMissionSummaryToNote(
           wixCartNote?.(),

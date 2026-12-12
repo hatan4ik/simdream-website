@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Clock, Users, Award, CheckCircle2, Gift, ArrowRight } from 'lucide-react';
 import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -11,6 +12,7 @@ import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
+import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
 import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { WorldRoutesSection } from '@/components/experiences/WorldRoutesSection';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
@@ -21,25 +23,28 @@ import { ExperiencesSubscriptionsSection } from './ExperiencesSubscriptionsSecti
 interface ExperiencesViewProps {
   initialLanguage?: Language;
   initialExperiencesCopy?: ExperiencesNamespaceCopy;
+  initialSubscriptionPassesCopy?: SubscriptionPassesNamespaceCopy;
 }
 
 export function ExperiencesView({
   initialLanguage,
   initialExperiencesCopy,
+  initialSubscriptionPassesCopy,
 }: ExperiencesViewProps = {}) {
   const { t, language, isRTL, localizedPackages, localizedAddons } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const searchParams = useSearchParams();
+  const categoryParam = searchParams.get('category');
+  const resolvedUrlCategory =
+    categoryParam === 'recreational' || categoryParam === 'fear_of_flying' || categoryParam === 'subscriptions'
+      ? categoryParam
+      : 'all';
+  const [selectedCategory, setSelectedCategory] = useState<string>(resolvedUrlCategory);
   const { pendingPassId, buySubscription } = useSubscriptionCheckout();
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const cat = params.get('category');
-    if (cat === 'recreational' || cat === 'fear_of_flying' || cat === 'subscriptions') {
-      setSelectedCategory(cat);
-    }
-  }, []);
+    setSelectedCategory(resolvedUrlCategory);
+  }, [resolvedUrlCategory]);
 
   const categories = [
     { id: 'all', label: t.experiences.all },
@@ -92,6 +97,8 @@ export function ExperiencesView({
         {categories.map((cat) => (
           <button
             key={cat.id}
+            type="button"
+            aria-pressed={selectedCategory === cat.id}
             onClick={() => setSelectedCategory(cat.id)}
             className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors min-h-[44px] touch-manipulation cursor-pointer ${
               selectedCategory === cat.id
@@ -139,16 +146,14 @@ export function ExperiencesView({
                       <span className="text-3xl font-bold tabular-nums text-white">{formatCurrency(pkg.priceIls)}</span>
                       <span className="text-xs text-slate-400 font-mono ms-1">{t.experiences.perFlight}</span>
                     </div>
-                    <span className="text-xs font-mono tabular-nums text-slate-400">{t.experiences.approxUsd} ${pkg.priceUsd} USD</span>
+                    <span className="text-xs font-mono tabular-nums text-slate-400">
+                      {t.experiences.approxUsd} <bdi dir="ltr">${pkg.priceUsd} USD</bdi>
+                    </span>
                   </div>
                   <div className="flex items-center gap-4 mt-2 text-xs text-slate-400">
                     <span className="flex items-center gap-1">
                       <Users className="w-3.5 h-3.5 text-sky-400" />
-                      <span>
-                        {pkg.category === 'corporate'
-                          ? `${pkg.guestSeats} ${t.experiences.jumpseatGuests}`
-                          : SCHEDULER_STEP1_COPY[language].guestsIncluded(pkg.guestSeats)}
-                      </span>
+                      <span>{SCHEDULER_STEP1_COPY[language].guestsIncluded(pkg.guestSeats)}</span>
                     </span>
                     <span className="flex items-center gap-1">
                       <Award className="w-3.5 h-3.5 text-emerald-400" />
@@ -177,11 +182,7 @@ export function ExperiencesView({
               {/* Action Button */}
               <div className="pt-8 mt-auto">
                 <Link
-                  href={localHref(
-                    pkg.category === 'corporate'
-                      ? '/workshops'
-                      : `/book?package=${pkg.slug}`
-                  )}
+                  href={localHref(`/book?package=${pkg.slug}`)}
                   data-ui-control="button"
                   data-button-variant={pkg.featured ? 'primary' : 'secondary'}
                   className={buttonClassName(
@@ -190,11 +191,7 @@ export function ExperiencesView({
                     'w-full justify-between min-h-[44px]'
                   )}
                 >
-                  <span>
-                    {pkg.category === 'corporate'
-                      ? t.experiences.inquireCorporate
-                      : t.experiences.bookThisFlight}
-                  </span>
+                  <span>{t.experiences.bookThisFlight}</span>
                   <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
                 </Link>
               </div>
@@ -215,6 +212,8 @@ export function ExperiencesView({
       {showSubscriptions && (
         <ExperiencesSubscriptionsSection
           language={language}
+          initialLanguage={initialLanguage}
+          initialPassesCopy={initialSubscriptionPassesCopy}
           isRTL={isRTL}
           minutesTimeLabel={t.experiences.minutesTime}
           localizedAddons={localizedAddons}

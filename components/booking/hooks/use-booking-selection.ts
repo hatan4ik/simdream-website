@@ -35,17 +35,20 @@ export function useBookingSelection({ searchParams, intent, localizedPackages, l
   const initialPackage =
     localizedPackages.find((p) => p.slug === defaultPackageSlug) || localizedPackages[2] || localizedPackages[0];
   const [selectedPackage, setSelectedPackage] = useState<SimulatorPackage>(initialPackage);
+  const requestedPackageSlug = searchParams.get('package');
+  const lastAppliedPackageSlugRef = useRef<string | null>(requestedPackageSlug);
 
   useEffect(() => {
-    const requestedSlug = searchParams.get('package');
-    if (requestedSlug) {
-      const pkgSlug = resolvePackageSlug(requestedSlug);
+    if (lastAppliedPackageSlugRef.current === requestedPackageSlug) return;
+    lastAppliedPackageSlugRef.current = requestedPackageSlug;
+    if (requestedPackageSlug) {
+      const pkgSlug = resolvePackageSlug(requestedPackageSlug);
       const matched = localizedPackages.find((p) => p.slug === pkgSlug);
       if (matched) {
         setSelectedPackage(matched);
       }
     }
-  }, [searchParams]);
+  }, [requestedPackageSlug, localizedPackages]);
 
   const activePackage =
     localizedPackages.find((p) => p.id === selectedPackage.id) || selectedPackage;

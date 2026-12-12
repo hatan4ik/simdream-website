@@ -55,7 +55,7 @@ function describePage(file: string): PageFile {
     route: routeOf(file),
     file: path.relative(REPO_ROOT, file),
     noindex: sources.some((source) => NOINDEX.test(source)),
-    redirect: /\bredirect\(\s*['"`]/.test(page),
+    redirect: /\bredirect\(/.test(page),
   };
 }
 
