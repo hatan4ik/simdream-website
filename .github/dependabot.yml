@@ -10,6 +10,29 @@ updates:
       # Take it only together with replacing those icons.
       - dependency-name: "lucide-react"
         update-types: ["version-update:semver-major"]
+    groups:
+      # Keep Next.js and OpenNext/Wrangler bumps tested together against the Wix Worker bundle guard.
+      next-and-cloudflare:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+          - "@opennextjs/*"
+          - "wrangler"
+        update-types:
+          - "minor"
+          - "patch"
+      wix-packages:
+        patterns:
+          - "@wix/*"
+        update-types:
+          - "minor"
+          - "patch"
+      npm-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     labels:
       - dependencies
       - security
@@ -24,6 +47,12 @@ updates:
       codeql-action:
         patterns:
           - "github/codeql-action*"
+      github-actions-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
     labels:
       - dependencies
       - security
