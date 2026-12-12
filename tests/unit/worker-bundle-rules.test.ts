@@ -191,6 +191,8 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
   it('keeps /experiences UI, WorldTrioDialogBody, and RouteIntentBanner off the 7-language experience-routes catalog', () => {
     const guarded = [
       'app/(public)/experiences/page.tsx',
+      'components/experiences/ExperiencesView.tsx',
+      'components/experiences/ExperiencesSubscriptionsSection.tsx',
       'components/experiences/WorldRoutesSection.tsx',
       'components/experiences/RouteVisualShowcase.tsx',
       'components/experiences/WorldTrioDialogBody.tsx',

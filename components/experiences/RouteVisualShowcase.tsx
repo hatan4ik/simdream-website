@@ -5,8 +5,11 @@ import Link from 'next/link';
 import { ArrowRight, Compass } from 'lucide-react';
 import { CockpitMediaFrame } from '@/components/ui/CockpitMediaFrame';
 import { buttonClassName } from '@/components/ui/Button';
-import { WORLD_ROUTES_META, hydrateExperienceRoutesCopy } from '@/lib/data/experience-routes-meta';
-import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
+import {
+  WORLD_ROUTES_META,
+  hydrateExperienceRoutesCopy,
+  type ExperiencesNamespaceCopy,
+} from '@/lib/data/experience-routes-meta';
 import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
 import { formatCurrency } from '@/lib/utils';
 import {
@@ -15,8 +18,14 @@ import {
   pickLocalizedMediaText,
 } from '@/lib/media/cockpit-media';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+
+interface RouteVisualShowcaseProps {
+  initialLanguage?: Language;
+  initialCopy?: ExperiencesNamespaceCopy;
+}
 
 /**
  * Interactive cockpit visual switcher for `/experiences#world-routes`.
@@ -25,16 +34,17 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
  * The visible note keeps a generic cockpit photo from being mistaken for airport photography.
  * Text, scenario metadata, and booking CTA remain fully usable without hover, video, or JS.
  */
-export function RouteVisualShowcase() {
+export function RouteVisualShowcase({ initialLanguage, initialCopy }: RouteVisualShowcaseProps = {}) {
   const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const experiencesCopy = useNamespaceCopyForLanguage('experiences', language, 'he', EXPERIENCES_COPY_HE);
+  const experiencesCopy = useNamespaceCopy('experiences', initialLanguage, initialCopy);
   const routesUiCopy = useMemo(() => hydrateExperienceRoutesCopy(experiencesCopy.section), [experiencesCopy.section]);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
   const activeScenario = EXPERIENCE_ROUTE_SCENARIOS[selectedIndex] ?? EXPERIENCE_ROUTE_SCENARIOS[0];
   const extremeRoute = WORLD_ROUTES_META.find((r) => r.id === activeScenario.routeId) ?? WORLD_ROUTES_META[0];
-  const routeCopy = experiencesCopy.routes[extremeRoute.id] ?? EXPERIENCES_COPY_HE.routes[extremeRoute.id];
+  const routeCopy = experiencesCopy.routes[extremeRoute.id];
+  if (!routeCopy) return null;
   const airportCopy = routeCopy.airports[activeScenario.airportIndex];
   const mediaControls = MEDIA_CONTROL_COPY[language] || MEDIA_CONTROL_COPY.en;
   const illustrativeNote = pickLocalizedMediaText(activeScenario.illustrativeNote, language);

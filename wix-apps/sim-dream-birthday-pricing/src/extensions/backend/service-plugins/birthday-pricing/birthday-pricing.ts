@@ -1,4 +1,4 @@
-import { extendedBookings } from '@wix/bookings';
+import { availabilityTimeSlots, extendedBookings } from '@wix/bookings';
 import { pricingProvider } from '@wix/bookings/service-plugins';
 import { auth } from '@wix/essentials';
 import {
@@ -13,12 +13,53 @@ import {
   bookingRecordId,
   isActiveBookingStatus,
   isOnCapacityPreservingGrid,
+  type AvailabilityTimeSlotRecord,
   type DayBookingRecord,
 } from '../../shared/schedule-grid.ts';
 
 const DAY_MS = 86_400_000;
+const ISRAEL_TIME_ZONE = 'Asia/Jerusalem';
 const DAY_BOOKINGS_PAGE_LIMIT = 100;
 const DAY_BOOKINGS_MAX_PAGES = 2;
+const TIME_SLOTS_PAGE_LIMIT = 1000;
+const TIME_SLOTS_MAX_PAGES = 5;
+
+async function fetchDayAvailabilityTimeSlots(
+  serviceId: string,
+  flightDate: string
+): Promise<AvailabilityTimeSlotRecord[]> {
+  const elevatedListTimeSlots = auth.elevate(availabilityTimeSlots.listAvailabilityTimeSlots);
+  const timeSlots: AvailabilityTimeSlotRecord[] = [];
+  let cursor: string | undefined;
+
+  for (let page = 0; page < TIME_SLOTS_MAX_PAGES; page += 1) {
+    const result = await elevatedListTimeSlots(
+      cursor
+        ? { cursorPaging: { limit: TIME_SLOTS_PAGE_LIMIT, cursor } }
+        : {
+            serviceId,
+            fromLocalDate: `${flightDate}T00:00:00`,
+            toLocalDate: `${flightDate}T23:59:59`,
+            timeZone: ISRAEL_TIME_ZONE,
+            bookable: true,
+            cursorPaging: { limit: TIME_SLOTS_PAGE_LIMIT },
+          }
+    );
+    for (const entry of result.timeSlots ?? []) {
+      timeSlots.push(entry as AvailabilityTimeSlotRecord);
+    }
+    const paging = (
+      result as { cursorPagingMetadata?: { hasNext?: boolean; cursors?: { next?: string } } }
+    ).cursorPagingMetadata;
+    if (!paging?.hasNext) return timeSlots;
+    if (!paging.cursors?.next) {
+      throw new Error('Wix availability time slots reported another page without a cursor');
+    }
+    cursor = paging.cursors.next;
+  }
+
+  throw new Error(`Wix availability time slots exceeded ${TIME_SLOTS_MAX_PAGES}-page limit`);
+}
 
 async function fetchDayActiveBookings(flightDate: string): Promise<DayBookingRecord[]> {
   const dayMs = Date.parse(`${flightDate}T00:00:00.000Z`);
@@ -124,7 +165,10 @@ pricingProvider.provideHandlers({
     };
 
     if (bookingStatus !== 'CONFIRMED') {
-      const activeBookings = await loadDayActiveBookings();
+      const [activeBookings, availableTimeSlots] = await Promise.all([
+        loadDayActiveBookings(),
+        fetchDayAvailabilityTimeSlots(serviceId!, slot.flightDate),
+      ]);
       const onGrid = isOnCapacityPreservingGrid({
         packageId: spec.packageId,
         startDate,
@@ -132,6 +176,7 @@ pricingProvider.provideHandlers({
         flightDate: slot.flightDate,
         currentBookingId,
         activeBookings,
+        availableTimeSlots,
       });
       if (!onGrid) {
         throw new Error(`Off-grid departure start time for ${spec.packageId}: ${slot.flightDate} ${slot.startTime}`);
