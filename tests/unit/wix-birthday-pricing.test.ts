@@ -943,13 +943,15 @@ describe('calculateWixBookingPrice integrated with unmocked offeredWixDepartureF
     });
 
     let existingStatus = 'CONFIRMED';
+    const capturedFilters: unknown[] = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
+      vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/oauth2/token')) {
           return new Response(JSON.stringify({ access_token: 'tok-replay', expires_in: 3600 }), { status: 200 });
         }
         if (url.includes('/extended-bookings/query')) {
+          capturedFilters.push((JSON.parse(String(init?.body ?? '{}')) as { query?: { filter?: unknown } }).query?.filter);
           return new Response(
             JSON.stringify({
               extendedBookings: [
@@ -987,8 +989,27 @@ describe('calculateWixBookingPrice integrated with unmocked offeredWixDepartureF
       discountPercent: 0,
       promoKind: 'loyalty',
     });
+    expect(JSON.stringify(capturedFilters[0])).toContain('"CONFIRMED","PENDING"');
 
-    // Re-pricing the SAME booking (bk-first-1) -> discount still applies (₪490)
+    // A PENDING peer booking also blocks replay (₪690)
+    existingStatus = 'PENDING';
+    await expect(
+      calculateWixBookingPrice({ ...baseBooking, id: 'bk-second-2' }, { config: CONFIG, now: NOW })
+    ).resolves.toMatchObject({ ok: true, calculatedPrice: 690, discountApplied: false });
+
+    // Finding #2: an unpaid CREATED draft peer booking must NOT block retrying/editing on bk-second-2 (₪490)
+    existingStatus = 'CREATED';
+    await expect(
+      calculateWixBookingPrice({ ...baseBooking, id: 'bk-second-2' }, { config: CONFIG, now: NOW })
+    ).resolves.toMatchObject({
+      ok: true,
+      calculatedPrice: 490,
+      discountApplied: true,
+      discountIls: 200,
+    });
+
+    // Re-pricing the SAME CONFIRMED booking (bk-first-1) -> discount still applies (₪490)
+    existingStatus = 'CONFIRMED';
     await expect(
       calculateWixBookingPrice({ ...baseBooking, id: 'bk-first-1' }, { config: CONFIG, now: NOW })
     ).resolves.toMatchObject({

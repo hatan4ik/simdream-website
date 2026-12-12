@@ -1,3 +1,4 @@
+import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
 import type { Adventure } from '@/lib/data/experience-routes';
 
 /**
@@ -20,12 +21,7 @@ export const EXPANSION_ADVENTURES: Adventure[] = [
         description:
           'Fly the approach Israeli airline crews flew for seventy years before Ramon opened. Descend between the Edom and Eilat mountains, skim past the resort hotels on short final and bring a Boeing 737 to a firm stop on the vanished 1,900-metre downtown runway.',
       },
-      he: {
-        title: 'אתגר אילת הישנה מעל גגות המלונות',
-        where: 'שדה אילת הישן (LLET), נסגר ב-2019',
-        description:
-          'טוסו את הגישה שצוותי חברות התעופה בישראל ביצעו במשך שבעים שנה לפני שנפתח רמון. יורדים בין הרי אדום והרי אילת, חולפים בסמוך לגגות המלונות בפיינל קצר ועוצרים בואינג 737 על המסלול העירוני באורך 1,900 מטר שכבר איננו.',
-      },
+      he: EXPERIENCES_COPY_HE.adventures["adventure-old-eilat"],
       ru: {
         title: 'Старый Эйлат: посадка над крышами отелей',
         where: 'Старый аэропорт Эйлата (LLET), закрыт в 2019 году',
@@ -69,12 +65,7 @@ export const EXPANSION_ADVENTURES: Adventure[] = [
         description:
           'Depart LaGuardia on a crisp winter afternoon and lose both engines during the climb at 2,800 feet. Work the real crew decision loop beside your captain: manage airspeed and glide energy, weigh a turn back to LaGuardia or Teterboro against the river, and experience calm CRM under pressure.',
       },
-      he: {
-        title: 'טיפוס מעל ההדסון: פגיעת ציפורים בשני המנועים',
-        where: 'ניו יורק לה גווארדיה (KLGA), מסלול 04',
-        description:
-          'ממריאים מלה גווארדיה באחר צהריים חורפי ומאבדים דחף בשני המנועים בטיפוס בגובה 2,800 רגל. עובדים יחד עם הקברניט לפי סדר הפעולות האמיתי: שומרים על מהירות ואנרגיית גלישה, בוחנים חזרה ללה גווארדיה או טטרבורו מול נהר ההדסון ומתרגלים CRM רגוע תחת לחץ.',
-      },
+      he: EXPERIENCES_COPY_HE.adventures["adventure-hudson-bird-strike"],
       ru: {
         title: 'Набор над Гудзоном: отказ обоих двигателей',
         where: 'Нью-Йорк Ла-Гуардия (KLGA), полоса 04',
@@ -118,12 +109,7 @@ export const EXPANSION_ADVENTURES: Adventure[] = [
         description:
           'Climb out of Sicily as Mount Etna sends a volcanic ash plume drifting across your departure corridor. Interpret the weather and ash advisory with your captain, re-plan the route in the FMC and bring the 737 safely into Malta’s crosswind runway at dusk.',
       },
-      he: {
-        title: 'הסטה מענן אפר של הר אטנה',
-        where: 'קטניה (LICC) אל מלטה (LMML), מרכז הים התיכון',
-        description:
-          'מטפסים מסיציליה בדיוק כשענן אפר געשי מהר אטנה נסחף אל נתיב היציאה שלכם. קוראים יחד עם הקברניט את התראת האפר ומזג האוויר, מתכננים מחדש את הנתיב ב-FMC ומנחיתים את ה-737 בבטחה על מסלול רוח הצד של מלטה בין ערביים.',
-      },
+      he: EXPERIENCES_COPY_HE.adventures["adventure-etna-ash-diversion"],
       ru: {
         title: 'Уход от облака пепла вулкана Этна',
         where: 'Катания (LICC) — Мальта (LMML), Средиземноморье',
@@ -167,12 +153,7 @@ export const EXPANSION_ADVENTURES: Adventure[] = [
         description:
           'Fly a real-world northern-winter airline sector across the Barents Sea into perpetual polar night. Apply cold-temperature altitude corrections, brief a snow-contaminated runway from braking-action reports and manage fuel knowing your nearest diversion alternate is 500 nautical miles behind you.',
       },
-      he: {
-        title: 'קטע קו בליל הקוטב: טרומסה אל סוולבארד',
-        where: 'החוג הארקטי (ENTC אל ENSB), קו רוחב 78° צפון',
-        description:
-          'טוסו קטע קו חורפי אמיתי מעל ים ברנץ אל ליל הקוטב התמידי. מיישמים תיקוני גובה לטמפרטורות קפואות, מתדרכים נחיתה על מסלול מושלג לפי דיווחי בלימה ומנהלים דלק בידיעה ששדה החלופה הקרוב ביותר נמצא 500 מייל ימי מאחוריכם.',
-      },
+      he: EXPERIENCES_COPY_HE.adventures["adventure-polar-night-sector"],
       ru: {
         title: 'Полярная ночь: рейс Тромсё — Шпицберген',
         where: 'За Полярным кругом (ENTC — ENSB), 78° с. ш.',

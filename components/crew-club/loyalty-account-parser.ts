@@ -19,7 +19,6 @@ export interface LoyaltyAccountResponse {
   referral?: WingmanReferralStatusSummary | null;
   vouchers?: MemberVoucherItem[];
   giftCards?: MemberGiftCardItem[];
-  nextGiftCardEligibleAt?: string | null;
 }
 
 const VALID_CREW_RANK_IDS = new Set<CrewRankId>(['cadet', 'first_officer', 'captain', 'fleet_captain']);
@@ -120,7 +119,6 @@ export function parseLoyaltyAccountResponse(data: unknown): LoyaltyAccountRespon
     recentTransactions: parseRecentTransactions(raw.recentTransactions),
     vouchers: parseVouchers(raw.vouchers),
     giftCards: parseGiftCards(raw.giftCards),
-    nextGiftCardEligibleAt: typeof raw.nextGiftCardEligibleAt === 'string' ? raw.nextGiftCardEligibleAt : null,
   };
 }
 

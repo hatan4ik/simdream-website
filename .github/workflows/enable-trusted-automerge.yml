@@ -18,14 +18,37 @@ jobs:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]' &&
+      !startsWith(github.event.pull_request.head.ref, 'release-please--') &&
       github.event.pull_request.draft == false &&
       contains(github.event.pull_request.labels.*.name, 'automerge')
     runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
+      - name: Check optional GitHub App auto-merge token configuration
+        id: check_app_token
+        env:
+          AUTO_MERGE_APP_ID: ${{ vars.AUTO_MERGE_APP_ID }}
+          AUTO_MERGE_APP_PRIVATE_KEY: ${{ secrets.AUTO_MERGE_APP_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${AUTO_MERGE_APP_ID}" ] && [ -n "${AUTO_MERGE_APP_PRIVATE_KEY}" ]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mint optional GitHub App installation token
+        id: app_token
+        if: steps.check_app_token.outputs.configured == 'true'
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ vars.AUTO_MERGE_APP_ID }}
+          private-key: ${{ secrets.AUTO_MERGE_APP_PRIVATE_KEY }}
+
       - name: Enable GitHub-native auto-merge without bypassing protection
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app_token.outputs.token || github.token }}
+          USED_APP_TOKEN: ${{ steps.check_app_token.outputs.configured == 'true' && steps.app_token.outputs.token != '' }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
@@ -39,4 +62,8 @@ jobs:
             echo '### Native auto-merge enabled'
             echo
             echo 'This pull request will squash-merge only after every required check and branch rule passes. This workflow cannot merge conflicts, bypass protection, approve a review, or run pull-request code.'
+            if [ "${USED_APP_TOKEN}" != "true" ]; then
+              echo
+              echo '> **Note:** Auto-merge was enabled with the default `GITHUB_TOKEN` because optional `AUTO_MERGE_APP_ID` / `AUTO_MERGE_APP_PRIVATE_KEY` credentials are not configured. GitHub suppresses `on: push` workflows on `main` for commits merged by `GITHUB_TOKEN`; configure a GitHub App token or merge manually when downstream `main` push workflows (such as Release Please) must trigger automatically.'
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

@@ -17,64 +17,44 @@
  * provided for all seven supported languages (AGENTS.md §2); ICAO codes are telemetry and are
  * rendered in LTR.
  */
-import type { Language, LocalizedRecord } from '@/lib/i18n/translations';
-import type { AddonIconName } from '@/types';
+import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
+import { LANGUAGES, type Language, type LocalizedRecord } from '@/lib/i18n/translations';
 import { EXPANSION_ROUTES_WEST } from '@/lib/data/experience-routes-expansion-west';
 import { EXPANSION_ROUTES_EAST } from '@/lib/data/experience-routes-expansion-east';
 import { EXPANSION_ADVENTURES } from '@/lib/data/experience-adventures-expansion';
+import {
+  MINIMUM_ROUTE_REQUEST_MINUTES,
+  ROUTE_REGIONS,
+  countRouteAirports,
+  hydrateExperienceRoutesCopy,
+  type AdventureCopy,
+  type AdventureMeta,
+  type ExperienceRoutesCopy,
+  type RouteAirport,
+  type RouteAirportCopy,
+  type RouteRegion,
+  type WorldRouteCopy,
+  type WorldRouteMeta,
+} from '@/lib/data/experience-routes-meta';
+import { EXPERIENCE_ROUTES_SECTION_TEMPLATES } from '@/lib/data/experience-routes-section-copy';
 
-export type RouteRegion = 'israel' | 'europe' | 'americas' | 'asia_pacific' | 'africa_middle_east' | 'extreme';
+export {
+  MINIMUM_ROUTE_REQUEST_MINUTES,
+  ROUTE_REGIONS,
+  countRouteAirports,
+  type AdventureCopy,
+  type ExperienceRoutesCopy,
+  type RouteAirport,
+  type RouteAirportCopy,
+  type RouteRegion,
+  type WorldRouteCopy,
+};
 
-export interface RouteAirport {
-  /** Four-letter ICAO location indicator (telemetry, always LTR). */
-  icao: string;
-  /** Three-letter IATA code shown to guests. */
-  iata: string;
-}
-
-export interface RouteAirportCopy {
-  /** Airport name as a guest knows it. */
-  name: string;
-  /** The sight or the piece of airmanship that makes the approach memorable. */
-  sight: string;
-}
-
-export interface WorldRouteCopy {
-  title: string;
-  tagline: string;
-  /** First-person note from the captain, 1–2 sentences. */
-  pilotNote: string;
-  airports: [RouteAirportCopy, RouteAirportCopy, RouteAirportCopy];
-  bestFor: string[];
-}
-
-export interface WorldRoute {
-  id: string;
-  /** Present when the trio is sold as a booking add-on; price and minutes come from FLIGHT_ADDONS. */
-  addonId?: string;
-  region: RouteRegion;
-  /** Captain's handling rating, 1 (relaxed sightseeing) to 5 (captain-only approach). */
-  difficulty: 1 | 2 | 3 | 4 | 5;
-  icon: AddonIconName;
-  airports: [RouteAirport, RouteAirport, RouteAirport];
+export interface WorldRoute extends WorldRouteMeta {
   copy: LocalizedRecord<WorldRouteCopy>;
 }
 
-/** A custom World Trio needs the full Captain's Command session, not a short discovery flight. */
-export const MINIMUM_ROUTE_REQUEST_MINUTES = 60 as const;
-
-export interface AdventureCopy {
-  title: string;
-  description: string;
-  /** Where in the world it is flown. */
-  where: string;
-}
-
-export interface Adventure {
-  id: string;
-  icon: AddonIconName;
-  /** Recommended minimum booked session for the adventure to fit comfortably. */
-  minimumSessionMinutes: 45 | 60 | 90;
+export interface Adventure extends AdventureMeta {
   copy: LocalizedRecord<AdventureCopy>;
 }
 
@@ -104,18 +84,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Thrill seekers', 'Experienced sim pilots', 'Bucket-list gifts'],
       },
-      he: {
-        title: 'שדות התעופה האקסטרימיים בעולם',
-        tagline: 'שלוש גישות שבהן רק ידיו של קברניט מנחיתות את המטוס.',
-        pilotNote:
-          'רק כמה עשרות קברניטי קווים בעולם מוסמכים לנחות בפארו. הטייס האוטומטי כבוי, קירות העמק קרובים, ומטיסים לפי העין. זו ההתנסות הקרובה ביותר לטיסת הרים אמיתית של חברת תעופה.',
-        airports: [
-          { name: 'פארו, בהוטן', sight: 'תמרון ויזואלי בין רכסי הימלאיה בגובה 18,000 רגל אל מסלול חבוי בעמק' },
-          { name: 'הונג קונג קאי טאק', sight: 'פניית ה"שחמט" המפורסמת ב-47° בגובה 650 רגל מעל גגות קאולון' },
-          { name: 'אינסברוק', sight: 'ירידה תלולה בעמק אלפיני עם הקפה ויזואלית למסלול 08' },
-        ],
-        bestFor: ['מחפשי ריגושים', 'טייסי סימולטור מנוסים', 'מתנות חלום'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-extreme-airports"],
       ru: {
         title: 'Самые экстремальные аэропорты мира',
         tagline: 'Три захода, где посадить самолёт могут только руки командира.',
@@ -202,18 +171,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['First-time pilots', 'Frequent flyers', 'Families'],
       },
-      he: {
-        title: 'מרכזי התעופה הקלאסיים של אירופה',
-        tagline: 'שלושת הנמלים הגדולים שכל טייס קווים מכיר בעל פה.',
-        pilotNote:
-          'זה המשרד היומי שלי. מסלול 27L בהית׳רו מעל התמזה, המסלולים המקבילים בשארל דה גול, והפולדרבאן בסכיפהול ארבעה מטרים מתחת לפני הים. תטיסו גישות ILS אמיתיות בדיוק כמו חברות התעופה.',
-        airports: [
-          { name: 'לונדון הית׳רו', sight: 'גישת ILS מעל התמזה עם טירת וינדזור ואצטדיון וומבלי מחוץ לכנף' },
-          { name: 'פריז שארל דה גול', sight: 'תפעול מסלולים מקבילים עם מגדל אייפל באופק' },
-          { name: 'אמסטרדם סכיפהול', sight: 'הפולדרבאן: מסלול ארבעה מטרים מתחת לפני הים' },
-        ],
-        bestFor: ['טייסים בפעם הראשונה', 'נוסעים מתמידים', 'משפחות'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-classical-eu"],
       ru: {
         title: 'Классические хабы Европы',
         tagline: 'Три мегахаба, которые каждый линейный пилот знает наизусть.',
@@ -300,18 +258,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Couples', 'Summer-holiday lovers', 'Visual-flying fans'],
       },
-      he: {
-        title: 'איי הים התיכון והריביירה',
-        tagline: 'גישות חופיות שטופות שמש, שעה וחצי טיסה מתל אביב.',
-        pilotNote:
-          'טיסות הצ׳רטר של הקיץ במיטבן. המסלול בקורפו מתחיל במים, בסקיאתוס המשתזפים שוכבים מתחת לסף המסלול, והגישה הוויזואלית לניס מתעקלת ליד מונקו. טיסה ויזואלית טהורה, הרגליים על ההגה.',
-        airports: [
-          { name: 'קורפו', sight: 'מעל שובר הגלים של מנזר ולכרנה אל מסלול מוקף מים' },
-          { name: 'סקיאתוס', sight: 'הסנט מארטן של אירופה: צלמי מטוסים על החוף מתחת לסף המסלול' },
-          { name: 'ניס קוט ד׳אזור', sight: 'הגישה הוויזואלית של הריביירה: פנייה מתעקלת ליד מונקו וקאפ ד׳אנטיב' },
-        ],
-        bestFor: ['זוגות', 'חובבי חופשות קיץ', 'חובבי טיסה ויזואלית'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-med-islands"],
       ru: {
         title: 'Острова Средиземноморья и Ривьера',
         tagline: 'Солнечные прибрежные заходы в полутора часах полёта от Тель-Авива.',
@@ -398,18 +345,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['US travellers', 'City lovers', 'Landmark lovers'],
       },
-      he: {
-        title: 'קווי הרקיע של הערים הגדולות באמריקה',
-        tagline: 'שלוש הגישות הוויזואליות המצולמות ביותר בארצות הברית.',
-        pilotNote:
-          'גישת ה-Expressway Visual ללה גווארדיה היא פנייה ידנית בגובה 1,500 רגל כשמנהטן ממלאת את השמשה הקדמית. גישת ה-River Visual לוושינגטון עוקבת אחרי הפוטומק בין אזורים אסורים לטיסה. אלה הגישות שטייסים מתגאים בהן.',
-        airports: [
-          { name: 'ניו יורק לה גווארדיה', sight: 'Expressway Visual למסלול 31 ליד האמפייר סטייט ופסל החירות' },
-          { name: 'וושינגטון נשיונל', sight: 'River Visual למסלול 19 לאורך הפוטומק ליד האנדרטה והפנטגון' },
-          { name: 'סן פרנסיסקו', sight: 'ירידה מעל גשר שער הזהב אל המפרץ עם אלקטרז מלמטה' },
-        ],
-        bestFor: ['מטיילים לארה״ב', 'חובבי ערים', 'חובבי נקודות ציון'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-us-megacities"],
       ru: {
         title: 'Небоскрёбы американских мегаполисов',
         tagline: 'Три самых фотографируемых визуальных захода в США.',
@@ -496,18 +432,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Evening sessions', 'Romantic gifts', 'Shared flight memories'],
       },
-      he: {
-        title: 'מרכזי ערים וניאון בלילה',
-        tagline: 'נחיתות שקיעה ולילה בשלוש מהערים הזוהרות בעולם.',
-        pilotNote:
-          'טיסת לילה משנה הכול: המסלול הופך לסרט של אור והעיר לשטיח של ניאון. שיפוע הגלישה של 5.5° בלונדון סיטי תלול וקצר מדי עבור 737 במציאות — בדיוק בגלל זה אנחנו מעיזים לבצע אותו בסימולטור — וטוקיו בלילה היא הגישה היפה ביותר שטסתי.',
-        airports: [
-          { name: 'לונדון סיטי', sight: 'גישה תלולה של 5.5° ליד טאוור ברידג׳ וקנרי וורף' },
-          { name: 'טוקיו הנדה', sight: 'מעל גשר הקשת ומגדל טוקיו אל מסלול שנבנה במפרץ' },
-          { name: 'לאס וגאס', sight: 'נחיתה במקביל לסטריפ, לספרה ולמזרקות הבלאג׳יו' },
-        ],
-        bestFor: ['מפגשי ערב', 'מתנות רומנטיות', 'זיכרון משותף מהטיסה'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-night-neon"],
       ru: {
         title: 'Центры городов и ночной неон',
         tagline: 'Посадки на закате и ночью в трёх самых ярких городах планеты.',
@@ -594,18 +519,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Ski lovers', 'Nature photographers', 'Precision-flying fans'],
       },
-      he: {
-        title: 'אלופי ההרים: אלפים ופיורדים',
-        tagline: 'פסגות מושלגות, אגמים קרחוניים וגישות מתעקלות בין הסלעים.',
-        pilotNote:
-          'טיסת הרים היא ניהול אנרגיה: אי אפשר לבצע הליכה סביב בדרך הרגילה, ולכן כל קשר וכל רגל נחשבים. נתיב ה-RNP המתעקל של קווינסטאון בין רכס הרמרקבלס הוא הטיסה המדויקת ביותר שמטוס נוסעים מבצע.',
-        airports: [
-          { name: 'קווינסטאון', sight: 'גישת RNP-AR מתעקלת דרך רכס הרמרקבלס מעל אגם ווקטיפו' },
-          { name: 'ז׳נבה', sight: 'ירידה ליד המון בלאן לאורך אגם ז׳נבה' },
-          { name: 'זלצבורג', sight: 'הקפה ויזואלית מתחת לצוקי האונטרסברג בעיר של מוצרט' },
-        ],
-        bestFor: ['חובבי סקי', 'צלמי טבע', 'חובבי טיסה מדויקת'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-alpine-mountains"],
       ru: {
         title: 'Мастера гор: Альпы и фьорды',
         tagline: 'Снежные вершины, ледниковые озёра и криволинейные заходы между скалами.',
@@ -692,18 +606,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Honeymooners', 'Beach lovers', 'Short-field challenge'],
       },
-      he: {
-        title: 'הקריביים הטרופיים ומסלולים באוקיינוס',
-        tagline: 'שוניות טורקיז, ספי מסלול על החוף ומסלולים שנבנו בתוך הים.',
-        pilotNote:
-          'קצר, רטוב, חם ולח: מסלולים באוקיינוס מענישים ריחוף ארוך. סנטוס דומון הוא 1,323 מטר עם מים בשני הקצוות, ולכן נקודת הנגיעה היא הכול. אראה לכם איך צוותי תעופה נוחתים בדיוק על המספרים.',
-        airports: [
-          { name: 'סנט מארטן פרינסס ג׳וליאנה', sight: 'ארבעים רגל מעל גדר חוף מאהו אל מסלול 10' },
-          { name: 'ריו דה ז׳ניירו סנטוס דומון', sight: 'ליד פסל ישו הגואל וסוכר-לוף אל מסלול מפרץ של 1,323 מטר' },
-          { name: 'מאלה ולאנה', sight: 'מסלול על אטול אלמוגים מוקף לגונה באוקיינוס ההודי' },
-        ],
-        bestFor: ['ירח דבש', 'חובבי חופים', 'אתגר מסלול קצר'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-tropical-ocean"],
       ru: {
         title: 'Тропики Карибов и океанские полосы',
         tagline: 'Бирюзовые рифы, торцы на пляже и полосы, построенные в море.',
@@ -790,18 +693,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Gulf travellers', 'History buffs', 'First world trio'],
       },
-      he: {
-        title: 'אגדות התעופה ונמלים איקוניים',
-        tagline: 'מהבורג׳ ח׳ליפה לסלע גיברלטר, והביתה דרך קפריסין.',
-        pilotNote:
-          'דובאי הוא שדה התעופה הבינלאומי העמוס בעולם, ובגיברלטר כביש ראשי חוצה את המסלול. לרנקה היא הגישה שכל צוות ישראלי מכיר: שדה החלופה הקרוב ביותר שלנו, ארבעים דקות מנתב״ג.',
-        airports: [
-          { name: 'דובאי הבינלאומי', sight: 'ליד הבורג׳ ח׳ליפה ופאלם ג׳ומיירה אל מסלולים מקבילים' },
-          { name: 'גיברלטר', sight: 'מערבולות רוח מהסלע בגובה 1,400 רגל אל מסלול שחוצה אותו שדרת וינסטון צ׳רצ׳יל' },
-          { name: 'לרנקה', sight: 'הגישה החופית הקלאסית של מזרח הים התיכון, שדה החלופה הקרוב לישראל' },
-        ],
-        bestFor: ['מטיילים למפרץ', 'חובבי היסטוריה', 'שלישייה עולמית ראשונה'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-middle-east-legends"],
       ru: {
         title: 'Легенды авиации и знаковые хабы',
         tagline: 'От Бурдж-Халифы до Гибралтарской скалы и домой через Кипр.',
@@ -889,18 +781,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Families', 'Grandparents and grandchildren', 'New immigrants'],
       },
-      he: {
-        title: 'שמי הבית: ישראל',
-        tagline: 'ממריאים מנתב״ג ורואים את הארץ שלכם מכיסא הקברניט.',
-        pilotNote:
-          'אין כמו לזהות את הרחוב שלכם מגובה 3,000 רגל. נמריא ממסלול 26 מעל תל אביב, נרד לאורך החוף ולים המלח בגובה 1,400 רגל מתחת לפני הים, וננחת במדבר תמנע ברמון. כל ישראלי צריך לטוס את זה פעם אחת.',
-        airports: [
-          { name: 'תל אביב נתב״ג', sight: 'המראה מעל קו החוף של תל אביב ומגדלי עזריאלי' },
-          { name: 'אילת רמון', sight: 'גישה בעמק מדברי לצד הרי תמנע עם ים סוף מלפנים' },
-          { name: 'עובדה', sight: 'מסלול חיל האוויר לשעבר בנגב, כנחיתה מדברית נופית' },
-        ],
-        bestFor: ['משפחות', 'סבים ונכדים', 'עולים חדשים'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-israel-home-skies"],
       ru: {
         title: 'Родное небо: Израиль',
         tagline: 'Взлетите из Бен-Гуриона и увидьте свою страну из кресла командира.',
@@ -986,18 +867,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Weather-flying fans', 'Experienced sim pilots', 'Island hoppers'],
       },
-      he: {
-        title: 'מאחזי האטלנטי',
-        tagline: 'מסלולי איים על עמודים, בפיורדים ובתוך העננים.',
-        pilotNote:
-          'מדיירה דורשת הסמכת קברניט מיוחדת: המסלול יושב על עמודי בטון והרוח מתגלגלת מהצוקים. ואגאר מסתתר בין פיורדים בפארו, וטנריף צפון חי בתוך ענן אורוגרפי. שלושה שדות שדורשים כבוד.',
-        airports: [
-          { name: 'מדיירה פונשל', sight: 'גישה ידנית מתעקלת אל מסלול שהוארך על 180 עמודי בטון' },
-          { name: 'איי פארו ואגאר', sight: 'דרך פיורדים של צפון האטלנטי אל מסלול קצר וסחוף רוח' },
-          { name: 'טנריף צפון', sight: 'גישת ILS לתוך ענן נע במהירות, 2,000 רגל במעלה מדרונות הר טיידה' },
-        ],
-        bestFor: ['חובבי טיסת מזג אוויר', 'טייסי סימולטור מנוסים', 'מדלגי איים'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-atlantic-outposts"],
       ru: {
         title: 'Форпосты Атлантики',
         tagline: 'Островные полосы на сваях, во фьордах и в облаках.',
@@ -1083,18 +953,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Winter romantics', 'Northern-lights dreamers', 'Cold-weather handling'],
       },
-      he: {
-        title: 'הזוהר הצפוני באזור הארקטי',
-        tagline: 'שלג, זוהר צפוני ומסלולים קפואים מצפון לחוג הארקטי.',
-        pilotNote:
-          'סבאלבארד הוא השדה הצפוני ביותר שאליו מגיע בואינג 737 בטיסה סדירה, בקו רוחב 78° צפון. בחורף השמש לא עולה, פעולת הבלימה מדווחת במקדמי חיכוך והזוהר הצפוני רוקד מעל שיפוע הגלישה. תביאו סוודר.',
-        airports: [
-          { name: 'טרומסה', sight: 'גישה בפיורד בין פסגות מושלגות תחת הזוהר הצפוני' },
-          { name: 'סבאלבארד לונגיירביין', sight: 'יעד ה-737 הצפוני בעולם: לילה קוטבי ומסלול קפוא' },
-          { name: 'קפלאוויק', sight: 'שדות לבה ומשבי רוח אטלנטיים בגישת ILS סחופת רוח באיסלנד' },
-        ],
-        bestFor: ['רומנטיקנים של חורף', 'חולמים על הזוהר הצפוני', 'תפעול במזג אוויר קר'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-arctic-lights"],
       ru: {
         title: 'Северное сияние Арктики',
         tagline: 'Снег, полярное сияние и обледенелые полосы за Полярным кругом.',
@@ -1180,18 +1039,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Mountain lovers', 'Trekkers and climbers', 'Pilots who want the numbers'],
       },
-      he: {
-        title: 'גג העולם',
-        tagline: 'שלושה שדות בגובה רב, שבהם האוויר דליל והמרווחים דלילים עוד יותר.',
-        pilotNote:
-          'בגובה 11,000 רגל ה-737 נוחת מהר יותר, מטפס לאט יותר וצריך את רוב המסלול. הירידה התלולה בקטמנדו לעבר ההימלאיה, העמק החד-כיווני של לה, להסה על הרמה הטיבטית: כאן חישובי הביצועים מפסיקים להיות תאוריה.',
-        airports: [
-          { name: 'קטמנדו טריבהובן', sight: 'ירידת VOR/DME תלולה אל הקערה עם האוורסט באופק' },
-          { name: 'לה קושוק באקולה רימפוצ׳ה', sight: 'נחיתה בעמק חד-כיווני בגובה 10,682 רגל, בלי הליכה סביב אחרי נקודת ההחלטה' },
-          { name: 'להסה גונגאר', sight: 'הרמה הטיבטית בגובה 11,713 רגל לאורך נהר הירלונג צאנגפו' },
-        ],
-        bestFor: ['חובבי הרים', 'מטיילים ומטפסים', 'טייסים שרוצים את המספרים'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-himalaya-roof"],
       ru: {
         title: 'Крыша мира',
         tagline: 'Три высокогорных аэропорта, где воздух разрежён, а запасы ещё меньше.',
@@ -1277,18 +1125,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Safari dreamers', 'Relaxed sightseeing', 'Grandparents'],
       },
-      he: {
-        title: 'האופקים הגדולים של אפריקה',
-        tagline: 'הר השולחן, הקילימנג׳רו והפירמידות מתא הטייס.',
-        pilotNote:
-          'אפריקה היא יבשת השמיים הגדולים. הגישה לקייפטאון פונה ימינה מתחת להר השולחן, השלג של הקילימנג׳רו יושב מעל העננים בפיינל קצר, וקהיר עם שחר שמה את פירמידות גיזה מתחת לכנף השמאלית. ארוך, רגוע, בלתי נשכח.',
-        airports: [
-          { name: 'קייפטאון', sight: 'גישה מתחת להר השולחן כששני האוקיינוסים נפגשים מלמטה' },
-          { name: 'קילימנג׳רו', sight: 'פיינל שמכוון אל הפסגה הגבוהה באפריקה מעל העננים' },
-          { name: 'קהיר', sight: 'הגעה עם שחר מעל הנילוס עם פירמידות גיזה מחוץ לכנף' },
-        ],
-        bestFor: ['חולמי ספארי', 'סיור נינוח', 'סבים וסבתות'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-african-horizons"],
       ru: {
         title: 'Великие горизонты Африки',
         tagline: 'Столовая гора, Килиманджаро и пирамиды из кабины экипажа.',
@@ -1374,18 +1211,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Far-East travellers', 'Crosswind practice', 'Tropical sunsets'],
       },
-      he: {
-        title: 'שולי האוקיינוס השקט ורוחות הסחר',
-        tagline: 'גשרי נמל, חופים וולקניים והמסלול הסוער ביותר בפסיפיק.',
-        pilotNote:
-          'ולינגטון מפורסמת בקרב צוותים מסיבה טובה: מסלול קצר עם ים בשני הקצוות ורוח דרומית סוערת שלא נפסקת. מסלול 34L בסידני שם את גשר הנמל ובית האופרה מימינכם, ומסלול הריף בהונולולו נבנה בתוך האוקיינוס.',
-        airports: [
-          { name: 'ולינגטון', sight: 'רוח צד סוערת אל מסלול של 2,081 מטר עם מצר קוק בשני הקצוות' },
-          { name: 'סידני קינגספורד סמית׳', sight: 'גשר הנמל ובית האופרה מחוץ לכנף במסלול 34L' },
-          { name: 'הונולולו דניאל ק. אינואיי', sight: 'דיימונד הד ווייקיקי לפני הנגיעה במסלול הריף' },
-        ],
-        bestFor: ['מטיילים למזרח הרחוק', 'תרגול רוח צד', 'שקיעות טרופיות'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-pacific-winds"],
       ru: {
         title: 'Тихоокеанский пояс и пассаты',
         tagline: 'Портовые мосты, вулканические берега и самая ветреная полоса Тихого океана.',
@@ -1471,18 +1297,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['South America fans', 'Performance geeks', 'Experienced sim pilots'],
       },
-      he: {
-        title: 'הגבהים של אמריקה הלטינית',
-        tagline: 'ממסלול על גבעה בהונדורס ועד שדה התעופה הבינלאומי הגבוה בעולם.',
-        pilotNote:
-          'לה פאס אל אלטו יושב בגובה 13,325 רגל: ה-737 זקוק למסלול של 4,000 מטר ועדיין נוגע במהירויות שמרגישות כמו המראה. טונקונטין הוא הבעיה ההפוכה, מסלול קצר שמסתתר מאחורי רכס. שני קצוות של אותו מטוס.',
-        airports: [
-          { name: 'טגוסיגלפה טונקונטין', sight: 'פנייה יורדת וצמודה מאחורי הרכס אל מסלול קצר על צלע גבעה' },
-          { name: 'קיטו מריסקל סוקרה', sight: 'גישה בגובה 7,900 רגל בין הרי געש אנדיים, הקוטופקסי באופק' },
-          { name: 'לה פאס אל אלטו', sight: 'שדה התעופה הבינלאומי הגבוה בעולם, 13,325 רגל מעל האלטיפלנו' },
-        ],
-        bestFor: ['חובבי דרום אמריקה', 'חובבי נתוני ביצועים', 'טייסי סימולטור מנוסים'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-andes-altitude"],
       ru: {
         title: 'Высоты Латинской Америки',
         tagline: 'От полосы на склоне в Гондурасе до самого высокого международного аэропорта Земли.',
@@ -1568,18 +1383,7 @@ export const WORLD_ROUTES: WorldRoute[] = [
         ],
         bestFor: ['Nature lovers', 'Ski and hiking fans', 'Calm scenic flying'],
       },
-      he: {
-        title: 'הטבע הפראי של צפון אמריקה',
-        tagline: 'קרחונים, הרי הגרנד טיטון ונמל פסיפי מוקף הרים.',
-        pilotNote:
-          'ג׳קסון הול הוא שדה התעופה היחיד בארה״ב בתוך פארק לאומי: הרי הטיטון מתרוממים 7,000 רגל ישר מהמסלול. אנקורג׳ מביאה את דנאלי וקרחוני הצ׳וגאץ׳, והגישה לוונקובר משתחלת בין הרי החוף הצפוני למצר ג׳ורג׳יה.',
-        airports: [
-          { name: 'ג׳קסון הול', sight: 'גישה תלולה מתחת להרי הגרנד טיטון בתוך הפארק הלאומי' },
-          { name: 'אנקורג׳ טד סטיבנס', sight: 'קרחונים ודנאלי באופק, מרכז המטען של הפסיפיק' },
-          { name: 'ונקובר', sight: 'בין הרי החוף הצפוני למצר ג׳ורג׳יה אל מסלול בגובה פני הים' },
-        ],
-        bestFor: ['חובבי טבע', 'חובבי סקי וטרקים', 'טיסה נופית רגועה'],
-      },
+      he: EXPERIENCES_COPY_HE.routes["route-north-american-wilderness"],
       ru: {
         title: 'Дикая природа Северной Америки',
         tagline: 'Ледники, Гранд-Титон и тихоокеанская гавань в кольце гор.',
@@ -1658,12 +1462,7 @@ export const ADVENTURES: Adventure[] = [
         description:
           'The lowest flight on Earth. Depart Ben Gurion, cross Jerusalem at dawn and descend over the Judean Desert to fly along the Dead Sea 1,400 feet below sea level, with Masada and the Ein Gedi cliffs on your wing.',
       },
-      he: {
-        title: 'יעף נמוך מעל ים המלח וזריחה במצדה',
-        where: 'ישראל, מנתב״ג',
-        description:
-          'הטיסה הנמוכה בעולם. ממריאים מנתב״ג, חוצים את ירושלים עם שחר ויורדים מעל מדבר יהודה לטיסה לאורך ים המלח בגובה 1,400 רגל מתחת לפני הים, עם מצדה וצוקי עין גדי על הכנף.',
-      },
+      he: EXPERIENCES_COPY_HE.adventures["adventure-dead-sea-low-pass"],
       ru: {
         title: 'Низкий проход над Мёртвым морем и рассвет над Масадой',
         where: 'Израиль, из Бен-Гуриона',
@@ -1707,12 +1506,7 @@ export const ADVENTURES: Adventure[] = [
         description:
           'Fly a compressed New York to London oceanic leg the way long-haul 737 crews do: oceanic clearance, position reports, a fuel decision over the ocean and an engine failure that sends you to the ice-bound alternate at Keflavík.',
       },
-      he: {
-        title: 'חציית האטלנטי ב-ETOPS',
-        where: 'צפון האטלנטי, קפלאוויק כשדה חלופה',
-        description:
-          'טוסו קטע אוקייני דחוס מניו יורק ללונדון כמו צוותי 737 בטיסות ארוכות: אישור אוקייני, דיווחי מיקום, החלטת דלק מעל האוקיינוס ותקלת מנוע ששולחת אתכם לשדה החלופה הקפוא בקפלאוויק.',
-      },
+      he: EXPERIENCES_COPY_HE.adventures["adventure-etops-crossing"],
       ru: {
         title: 'Трансатлантический перелёт ETOPS',
         where: 'Северная Атлантика, Кеблавик как запасной',
@@ -1756,12 +1550,7 @@ export const ADVENTURES: Adventure[] = [
         description:
           'The scenic flight Nepal is famous for, flown in a 737. Climb out of Kathmandu at sunrise and track east along the Himalayan range at 29,000 feet, eye to eye with Everest, Lhotse and Makalu, before returning to the valley.',
       },
-      he: {
-        title: 'טיסת הרים אל האוורסט',
-        where: 'ההימלאיה, מקטמנדו',
-        description:
-          'טיסת הנוף שנפאל מפורסמת בה, במטוס 737. מטפסים מקטמנדו עם זריחה ועוקבים מזרחה לאורך רכס ההימלאיה בגובה 29,000 רגל, עין בעין עם האוורסט, הלהוטסה והמאקאלו, לפני שחוזרים לעמק.',
-      },
+      he: EXPERIENCES_COPY_HE.adventures["adventure-everest-flyover"],
       ru: {
         title: 'Горный полёт к Эвересту',
         where: 'Гималаи, из Катманду',
@@ -1805,12 +1594,7 @@ export const ADVENTURES: Adventure[] = [
         description:
           'Arrive to find a cell sitting over the airport. Hold, read the weather radar, weigh fuel against time and make the captain’s call: wait it out, or divert to the alternate and land in rain with a 25-knot crosswind. The decision is yours.',
       },
-      he: {
-        title: 'החלטת הסטה בסופת רעמים',
-        where: 'כל יעד, מזג אוויר חי או מותאם',
-        description:
-          'מגיעים ומוצאים תא סערה שיושב מעל השדה. ממתינים בהמתנה, קוראים את מכ״ם מזג האוויר, שוקלים דלק מול זמן ומקבלים את החלטת הקברניט: לחכות, או להסיט לשדה החלופה ולנחות בגשם עם רוח צד של 25 קשר. ההחלטה שלכם.',
-      },
+      he: EXPERIENCES_COPY_HE.adventures["adventure-storm-diversion"],
       ru: {
         title: 'Решение об уходе на запасной в грозу',
         where: 'Любой пункт назначения, реальная или заданная погода',
@@ -1854,12 +1638,7 @@ export const ADVENTURES: Adventure[] = [
         description:
           'A time-compressed world tour: one landing on each continent, chosen with your captain. Sunrise in Sydney, noon over Cape Town, sunset into Rio and the lights of Tokyo, with the simulator repositioning between legs so every minute is spent on approach.',
       },
-      he: {
-        title: 'מסביב לעולם ב-90 דקות',
-        where: 'שש יבשות, שש נחיתות',
-        description:
-          'סיבוב עולם דחוס בזמן: נחיתה אחת בכל יבשת, שנבחרת יחד עם הקברניט. זריחה בסידני, צהריים מעל קייפטאון, שקיעה לריו ואורות טוקיו, כשהסימולטור ממקם מחדש בין הקטעים כך שכל דקה מוקדשת לגישה.',
-      },
+      he: EXPERIENCES_COPY_HE.adventures["adventure-round-the-world"],
       ru: {
         title: 'Вокруг света за 90 минут',
         where: 'Шесть континентов, шесть посадок',
@@ -1903,12 +1682,7 @@ export const ADVENTURES: Adventure[] = [
         description:
           'Where did you grow up? Where do your parents live? Tell us the city and we load the real airport, the real terrain and today’s weather. Land where your family lives, with them watching from the jumpseats.',
       },
-      he: {
-        title: 'טיסה הביתה: שדה התעופה שלכם',
-        where: 'כל אחד מ-24,000 שדות תעופה בעולם',
-        description:
-          'איפה גדלתם? איפה ההורים שלכם גרים? ספרו לנו את העיר ואנחנו נטען את השדה האמיתי, את פני השטח האמיתיים ואת מזג האוויר של היום. תנחתו במקום שבו המשפחה שלכם גרה, כשהם צופים ממושבי הקוקפיט.',
-      },
+      he: EXPERIENCES_COPY_HE.adventures["adventure-your-hometown"],
       ru: {
         title: 'Полёт домой: ваш собственный аэропорт',
         where: 'Любой из 24 000 аэропортов мира',
@@ -1944,504 +1718,11 @@ export const ADVENTURES: Adventure[] = [
   ...EXPANSION_ADVENTURES,
 ];
 
-/** Section-level interface copy for the Experience Flights routes section. */
-export interface ExperienceRoutesCopy {
-  badge: string;
-  title: string;
-  subtitle: string;
-  /** Short captain's introduction, first person. */
-  captainIntro: string;
-  statsRoutes: string;
-  statsAirports: string;
-  statsWorldwide: string;
-  filterAll: string;
-  regions: Record<RouteRegion, string>;
-  bookableBadge: (minutes: number) => string;
-  onRequestBadge: string;
-  /** Registry-derived upgrade summary: e.g. "90 min total · +₪160 vs 60m (Save ₪290)". */
-  extraMinutes: (totalMinutes: number, upgradeDeltaFormatted?: string, savingsFormatted?: string) => string;
-  difficultyLabel: string;
-  difficultyLevels: Record<1 | 2 | 3 | 4 | 5, string>;
-  pilotNoteLabel: string;
-  bestForLabel: string;
-  bookTrioCta: (minutes: number, totalFormatted?: string) => string;
-  requestRouteCta: string;
-  bookingIntentEyebrow: string;
-  bookingIntentDescription: (minutes: number) => string;
-  bookingIntentAddOn: string;
-  routeRequestEyebrow: string;
-  routeRequestDescription: string;
-  routeRequestPriceNote: string;
-  routeRequestSaved: string;
-  routeRequestConfirmation: string;
-  adventuresBadge: string;
-  adventuresTitle: string;
-  adventuresSubtitle: string;
-  /** e.g. "From a 60-minute session" */
-  fromSession: (minutes: number) => string;
-  askCaptainCta: string;
-  bookableHint: string;
-  onRequestHint: string;
-  howItWorksTitle: string;
-  howItWorksSubtitle: string;
-  includedPillarTitle: string;
-  includedPillarDesc: (count: number) => string;
-  extendedPillarTitle: (minutes: number, upgradeDeltaFormatted?: string, totalFormatted?: string) => string;
-  extendedPillarDesc: (minutes: number, savingsFormatted?: string, anchorFormatted?: string) => string;
-}
-
-export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = {
-  en: {
-    badge: 'EXPERIENCE FLIGHTS • FROM THE CAPTAIN’S LOGBOOK',
-    title: 'Routes, Sights & Adventures Around the World',
-    subtitle:
-      'Every experience flight includes a takeoff and landing exercise and a World Trio: three real airports flown back to back. These are the routes I would put in front of a guest, chosen from thirty years on the flight deck.',
-    captainIntro:
-      'I have landed on most of these runways for real. Pick a trio by region or by nerve, read my note on what makes each approach special, and we will fly it together in the Boeing 737 with live or custom weather.',
-    statsRoutes: 'real-world trios',
-    statsAirports: 'hand-picked airports',
-    statsWorldwide: 'airports available on request',
-    filterAll: 'All regions',
-    regions: {
-      israel: 'Israel',
-      europe: 'Europe & Atlantic',
-      americas: 'Americas',
-      asia_pacific: 'Asia-Pacific',
-      africa_middle_east: 'Africa & Middle East',
-      extreme: 'Extreme approaches',
-    },
-    bookableBadge: (minutes) => `${minutes}m Extended Mission`,
-    onRequestBadge: 'Included in 60m Flight',
-    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
-      `${totalMinutes} min total · +${upgradeDelta} over 60m (Save ${savings})`,
-    difficultyLabel: 'Captain’s handling rating',
-    difficultyLevels: {
-      1: 'Relaxed sightseeing',
-      2: 'Easy, fully guided',
-      3: 'Hands-on visual flying',
-      4: 'Demanding, instructor assists',
-      5: 'Captain-only approach',
-    },
-    pilotNoteLabel: 'Captain’s note',
-    bestForLabel: 'Best for',
-    bookTrioCta: (minutes, total = '₪850') => `Book ${minutes}-Min Extended Mission — ${total}`,
-    requestRouteCta: 'Fly this route in 60m flight',
-    bookingIntentEyebrow: 'EXTENDED WORLD TRIO MISSION LOCKED IN',
-    bookingIntentDescription: (minutes) =>
-      `Your flight is upgraded to a full ${minutes}-minute session with all three airports pre-loaded. Pick your date and takeoff time below to go straight to checkout.`,
-    bookingIntentAddOn: 'Extended mission total',
-    routeRequestEyebrow: 'CUSTOM ROUTE REQUEST',
-    routeRequestDescription:
-      'Choose a date and time for a 60-minute or longer session. We save this route request with your booking, then your captain confirms the final mission plan before your visit.',
-    routeRequestPriceNote: 'No route surcharge today',
-    routeRequestSaved: 'Route request saved with booking',
-    routeRequestConfirmation: 'Captain confirmation required',
-    adventuresBadge: 'FLIGHT ADVENTURES',
-    adventuresTitle: 'Beyond the Trios: Missions a Captain Would Fly',
-    adventuresSubtitle:
-      'Scenario flights briefed with your captain and flown inside your booked session. Tell us which one when you book, or ask at the briefing.',
-    fromSession: (minutes) => `From a ${minutes}-minute session`,
-    askCaptainCta: 'Ask your captain',
-    bookableHint: 'Bookable trios upgrade your 60-minute Captain’s Command flight into a full 90-minute mission with the trio pre-loaded; choose a departure time and go straight to checkout.',
-    onRequestHint: 'Route requests open the booking calendar with a 60-minute session selected. We save your request with the booking and your captain confirms the mission plan.',
-    howItWorksTitle: 'How to Choose Your Flight Route',
-    howItWorksSubtitle: 'Fly iconic real-world routes. Choose an included route inside your 60-minute flight, or upgrade to an extended 90-minute World Trio mission.',
-    includedPillarTitle: 'Included in 60m Flight (₪0 extra)',
-    includedPillarDesc: (count) =>
-      `Choose any of our ${count} hand-picked routes worldwide to fly inside your 60-minute Captain’s Command session at no extra cost. Your captain confirms the final mission plan before your visit.`,
-    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
-      `Extended ${minutes}-Min World Trio (+${upgradeDelta} · ${total} total)`,
-    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
-      `Upgrades your 60-minute flight to a full ${minutes}-minute Captains’ Challenge with all 3 airports pre-loaded — saving ${savings} off the ${anchor} combined rate.`,
-  },
-  he: {
-    badge: 'טיסות חוויה • מיומן הטיסה של הקברניט',
-    title: 'מסלולים, נופים והרפתקאות מסביב לעולם',
-    subtitle:
-      'כל טיסת חוויה כוללת תרגיל המראה ונחיתה ושלישייה עולמית: שלושה שדות תעופה אמיתיים שטסים אליהם ברצף. אלה המסלולים שהייתי מציע לאורח, שנבחרו מתוך שלושים שנה בתא הטייס.',
-    captainIntro:
-      'נחתתי ברוב המסלולים האלה באמת. בחרו שלישייה לפי אזור או לפי רמת האתגר, קראו את ההערה שלי על מה שמייחד כל גישה, ונטוס אותה יחד בבואינג 737 עם מזג אוויר חי או מותאם.',
-    statsRoutes: 'שלישיות עולמיות נבחרות',
-    statsAirports: 'שדות תעופה שנבחרו בקפידה',
-    statsWorldwide: 'שדות תעופה זמינים לפי בקשה',
-    filterAll: 'כל האזורים',
-    regions: {
-      israel: 'ישראל',
-      europe: 'אירופה והאטלנטי',
-      americas: 'אמריקה',
-      asia_pacific: 'אסיה והפסיפיק',
-      africa_middle_east: 'אפריקה והמזרח התיכון',
-      extreme: 'גישות אקסטרימיות',
-    },
-    bookableBadge: (minutes) => `משימה מורחבת (${minutes} דק׳)`,
-    onRequestBadge: 'כלול בטיסת 60 דק׳',
-    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
-      `${totalMinutes} דקות סה״כ · שדרוג ב-+${upgradeDelta} מ-60 דק׳ (חיסכון ${savings})`,
-    difficultyLabel: 'דירוג הקושי של הקברניט',
-    difficultyLevels: {
-      1: 'סיור נינוח',
-      2: 'קל, בהנחיה מלאה',
-      3: 'טיסה ויזואלית ידנית',
-      4: 'תובעני, המדריך מסייע',
-      5: 'גישה לקברניטים בלבד',
-    },
-    pilotNoteLabel: 'הערת הקברניט',
-    bestForLabel: 'מתאים במיוחד ל',
-    bookTrioCta: (minutes, total = '₪850') => `הזמנת משימה מורחבת (${minutes} דק׳) — ${total}`,
-    requestRouteCta: 'בחירת מסלול זה (60 דק׳)',
-    bookingIntentEyebrow: 'השלישייה העולמית המורחבת נעולה עבורכם',
-    bookingIntentDescription: (minutes) =>
-      `הטיסה שלכם משודרגת אוטומטית למפגש מלא של ${minutes} דקות עם שלושת שדות התעופה טעונים מראש. בחרו תאריך ושעת המראה ועברו ישר לתשלום.`,
-    bookingIntentAddOn: 'סה״כ משימה מורחבת',
-    routeRequestEyebrow: 'בקשת מסלול מותאם',
-    routeRequestDescription:
-      'בחרו תאריך ושעה למפגש של 60 דקות או יותר. בקשת המסלול נשמרת עם ההזמנה, והקברניט יאשר את תוכנית המשימה הסופית לפני ההגעה.',
-    routeRequestPriceNote: 'אין תוספת מחיר למסלול כעת',
-    routeRequestSaved: 'בקשת המסלול נשמרה עם ההזמנה',
-    routeRequestConfirmation: 'נדרש אישור קברניט',
-    adventuresBadge: 'הרפתקאות טיסה',
-    adventuresTitle: 'מעבר לשלישיות: משימות שקברניט היה טס',
-    adventuresSubtitle:
-      'טיסות תרחיש שמתודרכות עם הקברניט ומבוצעות בתוך המפגש שהזמנתם. ציינו איזו מהן בהזמנה, או בקשו בתדריך.',
-    fromSession: (minutes) => `ממפגש של ${minutes} דקות`,
-    askCaptainCta: 'לשאול את הקברניט',
-    bookableHint: 'שלישיות מורחבות משדרגות את טיסת 60 הדקות למפגש מלא של 90 דקות עם השלישייה טעונה מראש; בחרו שעה ועברו ישר לתשלום.',
-    onRequestHint: 'בקשת מסלול פותחת את יומן ההזמנות עם מפגש של 60 דקות. הבקשה נשמרת עם ההזמנה והקברניט מאשר את תוכנית המשימה.',
-    howItWorksTitle: 'איך בוחרים מסלול לטיסה שלכם?',
-    howItWorksSubtitle: 'טסים ליעדים אמיתיים בעולם. בחרו מסלול הכלול בטיסת 60 הדקות, או שדרגו למשימת שלישייה מורחבת של 90 דקות.',
-    includedPillarTitle: 'כלול בטיסת 60 דק׳ (₪0 תוספת)',
-    includedPillarDesc: (count) =>
-      `בחרו מתוך ${count} מסלולים עולמיים ללא תוספת תשלום לטיסת 60 הדקות. הקברניט מאשר את תוכנית המשימה הסופית לפני ההגעה.`,
-    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
-      `שלישייה מורחבת ${minutes} דק׳ (+${upgradeDelta} · ${total} סה״כ)`,
-    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
-      `משדרג את טיסת 60 הדקות למפגש אתגר הקברניטים המלא של ${minutes} דקות עם כל 3 השדות טעונים מראש — חיסכון של ${savings} מול תעריף ${anchor}.`,
-  },
-  ru: {
-    badge: 'ПОЛЁТЫ-ВПЕЧАТЛЕНИЯ • ИЗ ЛЁТНОЙ КНИЖКИ КОМАНДИРА',
-    title: 'Маршруты, виды и приключения по всему миру',
-    subtitle:
-      'Каждый полёт-впечатление включает упражнение «взлёт и посадка» и мировое трио — три реальных аэропорта один за другим. Это маршруты, которые я предложил бы гостю, выбранные за тридцать лет в кабине экипажа.',
-    captainIntro:
-      'На большинство этих полос я садился по-настоящему. Выберите трио по региону или по уровню смелости, прочитайте мою заметку о том, чем особенен каждый заход, и мы пролетим его вместе на Boeing 737 с реальной или заданной погодой.',
-    statsRoutes: 'отобранных мировых трио',
-    statsAirports: 'аэропортов, выбранных вручную',
-    statsWorldwide: 'аэропортов доступно по запросу',
-    filterAll: 'Все регионы',
-    regions: {
-      israel: 'Израиль',
-      europe: 'Европа и Атлантика',
-      americas: 'Америка',
-      asia_pacific: 'Азия и Тихий океан',
-      africa_middle_east: 'Африка и Ближний Восток',
-      extreme: 'Экстремальные заходы',
-    },
-    bookableBadge: (minutes) => `Расширенная миссия (${minutes} мин)`,
-    onRequestBadge: 'Включено в 60 мин полёт',
-    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
-      `${totalMinutes} мин всего · +${upgradeDelta} к 60 мин (выгода ${savings})`,
-    difficultyLabel: 'Оценка сложности от командира',
-    difficultyLevels: {
-      1: 'Спокойный обзорный полёт',
-      2: 'Легко, с полным сопровождением',
-      3: 'Ручной визуальный полёт',
-      4: 'Требовательно, инструктор помогает',
-      5: 'Заход только для командиров',
-    },
-    pilotNoteLabel: 'Заметка командира',
-    bestForLabel: 'Лучше всего для',
-    bookTrioCta: (minutes, total = '₪850') => `Забронировать миссию ${minutes} мин — ${total}`,
-    requestRouteCta: 'Выбрать этот маршрут (60 мин)',
-    bookingIntentEyebrow: 'РАСШИРЕННОЕ МИРОВОЕ ТРИО ВЫБРАНО',
-    bookingIntentDescription: (minutes) =>
-      `Ваш полёт автоматически повышен до полноценного ${minutes}-минутного сеанса со всеми тремя аэропортами. Выберите дату и время вылета — и сразу к оформлению.`,
-    bookingIntentAddOn: 'Итого за миссию',
-    routeRequestEyebrow: 'ЗАПРОС ИНДИВИДУАЛЬНОГО МАРШРУТА',
-    routeRequestDescription:
-      'Выберите дату и время для сеанса от 60 минут. Мы сохраним запрос маршрута вместе с бронированием, а командир подтвердит окончательный план полёта до вашего визита.',
-    routeRequestPriceNote: 'Доплаты за маршрут сегодня нет',
-    routeRequestSaved: 'Запрос маршрута сохранён с бронированием',
-    routeRequestConfirmation: 'Требуется подтверждение командира',
-    adventuresBadge: 'ЛЁТНЫЕ ПРИКЛЮЧЕНИЯ',
-    adventuresTitle: 'За пределами трио: миссии, которые выбрал бы командир',
-    adventuresSubtitle:
-      'Сценарные полёты, которые разбираются с командиром и выполняются внутри забронированного сеанса. Укажите нужный при бронировании или попросите на брифинге.',
-    fromSession: (minutes) => `От сеанса ${minutes} минут`,
-    askCaptainCta: 'Спросить командира',
-    bookableHint: 'Расширенные трио повышают 60-минутный полёт до 90-минутной миссии с предзагруженным маршрутом; выберите время и перейдите сразу к оплате.',
-    onRequestHint: 'Запрос маршрута открывает календарь бронирования с выбранным сеансом 60 минут. Мы сохраняем запрос с бронированием, а командир подтверждает план полёта.',
-    howItWorksTitle: 'Как выбрать маршрут для вашего полёта',
-    howItWorksSubtitle: 'Летайте по культовым реальным маршрутам. Выберите направление в рамках 60-минутного полёта или расширенную 90-минутную миссию.',
-    includedPillarTitle: 'Включено в 60 мин полёт (₪0 доплаты)',
-    includedPillarDesc: (count) =>
-      `Выберите любой из ${count} мировых маршрутов без доплаты в рамках 60-минутного полёта. Командир подтвердит финальный план перед визитом.`,
-    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
-      `Расширенное трио ${minutes} мин (+${upgradeDelta} · ${total} итого)`,
-    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
-      `Повышает 60-минутный полёт до полного ${minutes}-минутного сеанса с 3 аэропортами подряд — экономия ${savings} от тарифа ${anchor}.`,
-  },
-  fr: {
-    badge: 'VOLS D’EXPÉRIENCE • CHOIX DU COMMANDANT',
-    title: 'Routes, panoramas et aventures autour du monde',
-    subtitle:
-      'Chaque vol d’expérience comprend un exercice de décollage et d’atterrissage et un trio mondial : trois aéroports réels volés à la suite. Voici les routes que je proposerais à un invité, choisies après trente ans de cockpit.',
-    captainIntro:
-      'Je me suis posé pour de vrai sur la plupart de ces pistes. Choisissez un trio par région ou par audace, lisez ma note sur ce qui rend chaque approche spéciale, et nous le volerons ensemble en Boeing 737 avec la météo réelle ou personnalisée.',
-    statsRoutes: 'trios mondiaux sélectionnés',
-    statsAirports: 'aéroports choisis à la main',
-    statsWorldwide: 'aéroports disponibles sur demande',
-    filterAll: 'Toutes les régions',
-    regions: {
-      israel: 'Israël',
-      europe: 'Europe et Atlantique',
-      americas: 'Amériques',
-      asia_pacific: 'Asie-Pacifique',
-      africa_middle_east: 'Afrique et Moyen-Orient',
-      extreme: 'Approches extrêmes',
-    },
-    bookableBadge: (minutes) => `Mission prolongée (${minutes} min)`,
-    onRequestBadge: 'Inclus dans le vol de 60 min',
-    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
-      `${totalMinutes} min au total · +${upgradeDelta} vs 60 min (Économisez ${savings})`,
-    difficultyLabel: 'Niveau de pilotage selon le commandant',
-    difficultyLevels: {
-      1: 'Tourisme aérien détendu',
-      2: 'Facile, entièrement guidé',
-      3: 'Vol à vue aux commandes',
-      4: 'Exigeant, l’instructeur assiste',
-      5: 'Approche réservée aux commandants',
-    },
-    pilotNoteLabel: 'Note du commandant',
-    bestForLabel: 'Idéal pour',
-    bookTrioCta: (minutes, total = '₪850') => `Réserver la mission ${minutes} min — ${total}`,
-    requestRouteCta: 'Choisir cet itinéraire (60 min)',
-    bookingIntentEyebrow: 'MISSION TRIO MONDIAL PROLONGÉE VERROUILLÉE',
-    bookingIntentDescription: (minutes) =>
-      `Votre vol est surclassé en session complète de ${minutes} minutes avec les trois aéroports préchargés. Choisissez date et créneau pour passer directement au paiement.`,
-    bookingIntentAddOn: 'Total mission prolongée',
-    routeRequestEyebrow: 'DEMANDE D’ITINÉRAIRE PERSONNALISÉ',
-    routeRequestDescription:
-      'Choisissez une date et une heure pour une séance de 60 minutes ou plus. Nous enregistrons cette demande avec votre réservation, puis votre commandant confirme le plan de mission final avant votre venue.',
-    routeRequestPriceNote: 'Aucun supplément d’itinéraire aujourd’hui',
-    routeRequestSaved: 'Demande d’itinéraire enregistrée avec la réservation',
-    routeRequestConfirmation: 'Confirmation du commandant requise',
-    adventuresBadge: 'AVENTURES EN VOL',
-    adventuresTitle: 'Au-delà des trios : des missions qu’un commandant volerait',
-    adventuresSubtitle:
-      'Des vols scénarisés, briefés avec votre commandant et volés pendant votre séance réservée. Indiquez-nous lequel à la réservation, ou demandez-le au briefing.',
-    fromSession: (minutes) => `À partir d’une séance de ${minutes} minutes`,
-    askCaptainCta: 'Demander au commandant',
-    bookableHint: 'Les trios prolongés surclassent votre vol de 60 min en mission de 90 min avec le trio préchargé ; choisissez l’heure et passez au paiement.',
-    onRequestHint: 'Les demandes d’itinéraire ouvrent le calendrier avec une séance de 60 minutes sélectionnée. Nous enregistrons la demande avec la réservation et le commandant confirme le plan de mission.',
-    howItWorksTitle: 'Comment choisir votre itinéraire de vol',
-    howItWorksSubtitle: 'Volez sur des routes réelles emblématiques. Choisissez une route incluse en 60 min ou surclassez en mission trio prolongée de 90 min.',
-    includedPillarTitle: 'Inclus dans le vol 60 min (0 ₪ extra)',
-    includedPillarDesc: (count) =>
-      `Choisissez parmi nos ${count} itinéraires mondiaux sans supplément dans votre vol de 60 min. Votre commandant confirme le plan final avant la visite.`,
-    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
-      `Trio prolongé ${minutes} min (+${upgradeDelta} · ${total} total)`,
-    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
-      `Surclasse votre vol de 60 min en session complète de ${minutes} min avec 3 aéroports préchargés — économisez ${savings} sur le tarif ${anchor}.`,
-  },
-  ar: {
-    badge: 'رحلات التجربة • من سجل القبطان',
-    title: 'مسارات ومشاهد ومغامرات حول العالم',
-    subtitle:
-      'كل رحلة تجربة تتضمن تمرين إقلاع وهبوط وثلاثية عالمية: ثلاثة مطارات حقيقية تُطار على التوالي. هذه هي المسارات التي أقدمها لضيف، مختارة من ثلاثين عاماً في مقصورة القيادة.',
-    captainIntro:
-      'هبطتُ فعلاً على معظم هذه المدارج. اختاروا ثلاثية بحسب المنطقة أو بحسب الجرأة، واقرؤوا ملاحظتي عمّا يميّز كل مقاربة، وسنطير بها معاً في بوينغ 737 مع طقس حي أو مخصص.',
-    statsRoutes: 'ثلاثيات عالمية منتقاة',
-    statsAirports: 'مطارات مختارة بعناية',
-    statsWorldwide: 'مطار متاح عند الطلب',
-    filterAll: 'كل المناطق',
-    regions: {
-      israel: 'إسرائيل',
-      europe: 'أوروبا والأطلسي',
-      americas: 'الأمريكتان',
-      asia_pacific: 'آسيا والمحيط الهادئ',
-      africa_middle_east: 'أفريقيا والشرق الأوسط',
-      extreme: 'مقاربات متطرفة',
-    },
-    bookableBadge: (minutes) => `مهمة موسّعة (${minutes} دقيقة)`,
-    onRequestBadge: 'مشمول في رحلة 60 دقيقة',
-    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
-      `${totalMinutes} دقيقة إجمالاً · ترقية بـ +${upgradeDelta} عن 60 د (توفير ${savings})`,
-    difficultyLabel: 'تقييم القبطان لصعوبة القيادة',
-    difficultyLevels: {
-      1: 'جولة مريحة',
-      2: 'سهل، بإرشاد كامل',
-      3: 'طيران بصري يدوي',
-      4: 'متطلّب، بمساعدة المدرب',
-      5: 'مقاربة للقباطنة فقط',
-    },
-    pilotNoteLabel: 'ملاحظة القبطان',
-    bestForLabel: 'الأنسب لـ',
-    bookTrioCta: (minutes, total = '₪850') => `احجزوا المهمة الموسّعة (${minutes} دقيقة) — ${total}`,
-    requestRouteCta: 'اختيار هذا المسار (60 دقيقة)',
-    bookingIntentEyebrow: 'تم تأمين مهمة الثلاثية العالمية الموسّعة',
-    bookingIntentDescription: (minutes) =>
-      `تمت ترقية رحلتكم إلى جلسة كاملة مدتها ${minutes} دقيقة مع تجهيز المطارات الثلاثة مسبقاً. اختاروا التاريخ ووقت الإقلاع أدناه للانتقال مباشرةً إلى الدفع.`,
-    bookingIntentAddOn: 'إجمالي المهمة الموسّعة',
-    routeRequestEyebrow: 'طلب مسار مخصص',
-    routeRequestDescription:
-      'اختاروا تاريخاً ووقتاً لجلسة مدتها 60 دقيقة أو أكثر. نحفظ طلب المسار مع حجزكم، ثم يؤكد القبطان خطة المهمة النهائية قبل زيارتكم.',
-    routeRequestPriceNote: 'لا رسوم إضافية للمسار اليوم',
-    routeRequestSaved: 'تم حفظ طلب المسار مع الحجز',
-    routeRequestConfirmation: 'يلزم تأكيد القبطان',
-    adventuresBadge: 'مغامرات الطيران',
-    adventuresTitle: 'ما بعد الثلاثيات: مهام يطير بها قبطان',
-    adventuresSubtitle:
-      'رحلات سيناريو يتم التحضير لها مع قبطانكم وتُنفَّذ ضمن الجلسة المحجوزة. أخبرونا بأيّها عند الحجز، أو اطلبوها في الإحاطة.',
-    fromSession: (minutes) => `من جلسة مدتها ${minutes} دقيقة`,
-    askCaptainCta: 'اسألوا قبطانكم',
-    bookableHint: 'تعمل الثلاثيات الموسّعة على ترقية رحلة 60 دقيقة إلى مهمة كاملة مدتها 90 دقيقة؛ اختاروا وقت الإقلاع وانتقلوا مباشرةً للدفع.',
-    onRequestHint: 'يفتح طلب المسار تقويم الحجز مع تحديد جلسة 60 دقيقة. نحفظ الطلب مع الحجز ويؤكد القبطان خطة المهمة.',
-    howItWorksTitle: 'كيف تختارون مسار رحلتكم؟',
-    howItWorksSubtitle: 'طيران إلى وجهات حقيقية شهيرة. اختاروا مساراً مشمولاً في رحلة 60 دقيقة أو ترقية إلى مهمة ثلاثية موسّعة مدتها 90 دقيقة.',
-    includedPillarTitle: 'مشمول في رحلة 60 دقيقة (دون تكلفة إضافية)',
-    includedPillarDesc: (count) =>
-      `اختاروا من بين ${count} مسارات عالمية دون رسوم إضافية ضمن رحلة 60 دقيقة. يؤكد القبطان خطة المهمة النهائية قبل الزيارة.`,
-    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
-      `ثلاثية موسّعة ${minutes} دقيقة (+${upgradeDelta} · ${total} إجمالاً)`,
-    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
-      `ترقي رحلة 60 دقيقة إلى جلسة كاملة مدتها ${minutes} دقيقة مع 3 مطارات جاهزة مسبقاً — توفير ${savings} مقارنة بسعر ${anchor}.`,
-  },
-  es: {
-    badge: 'VUELOS DE EXPERIENCIA • DEL LIBRO DE VUELO DEL COMANDANTE',
-    title: 'Rutas, Paisajes y Aventuras por Todo el Mundo',
-    subtitle:
-      'Cada vuelo de experiencia incluye un ejercicio de despegue y aterrizaje y un Trío Mundial: tres aeropuertos reales volados seguidos. Estas son las rutas que pondría ante un invitado, elegidas tras treinta años en cabina.',
-    captainIntro:
-      'He aterrizado de verdad en la mayoría de estas pistas. Elige un trío por región o por nivel de desafío, lee mi nota sobre qué hace especial cada aproximación y la volaremos juntos en el Boeing 737 con meteorología real o a medida.',
-    statsRoutes: 'tríos mundiales seleccionados',
-    statsAirports: 'aeropuertos escogidos',
-    statsWorldwide: 'aeropuertos disponibles bajo petición',
-    filterAll: 'Todas las regiones',
-    regions: {
-      israel: 'Israel',
-      europe: 'Europa y Atlántico',
-      americas: 'América',
-      asia_pacific: 'Asia-Pacífico',
-      africa_middle_east: 'África y Oriente Medio',
-      extreme: 'Aproximaciones extremas',
-    },
-    bookableBadge: (minutes) => `Misión Extendida de ${minutes} min`,
-    onRequestBadge: 'Incluida en el vuelo de 60 min',
-    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
-      `${totalMinutes} min en total · +${upgradeDelta} sobre 60 min (Ahorra ${savings})`,
-    difficultyLabel: 'Valoración de pilotaje del comandante',
-    difficultyLevels: {
-      1: 'Panorámico relajado',
-      2: 'Fácil, totalmente guiado',
-      3: 'Vuelo visual manual',
-      4: 'Exigente, con asistencia del instructor',
-      5: 'Aproximación nivel comandante',
-    },
-    pilotNoteLabel: 'Nota del comandante',
-    bestForLabel: 'Ideal para',
-    bookTrioCta: (minutes, total = '₪850') => `Reservar misión de ${minutes} min — ${total}`,
-    requestRouteCta: 'Volar esta ruta en vuelo de 60 min',
-    bookingIntentEyebrow: 'MISIÓN EXTENDIDA TRÍO MUNDIAL SELECCIONADA',
-    bookingIntentDescription: (minutes) =>
-      `Tu vuelo se amplía a una sesión completa de ${minutes} minutos con los tres aeropuertos precargados. Elige abajo tu fecha y hora de despegue para ir directo al pago.`,
-    bookingIntentAddOn: 'Total de la misión extendida',
-    routeRequestEyebrow: 'SOLICITUD DE RUTA PERSONALIZADA',
-    routeRequestDescription:
-      'Elige fecha y hora para una sesión de 60 minutos o más. Guardamos esta solicitud de ruta en tu reserva y tu comandante confirmará el plan de misión final antes de tu visita.',
-    routeRequestPriceNote: 'Sin recargo de ruta hoy',
-    routeRequestSaved: 'Solicitud de ruta guardada en la reserva',
-    routeRequestConfirmation: 'Requiere confirmación del comandante',
-    adventuresBadge: 'AVENTURAS DE VUELO',
-    adventuresTitle: 'Más Allá de los Tríos: Misiones que Volaría un Comandante',
-    adventuresSubtitle:
-      'Vuelos por escenarios preparados con tu comandante y volados dentro de tu sesión reservada. Indícanos cuál prefieres al reservar o pídelo en el briefing.',
-    fromSession: (minutes) => `Desde una sesión de ${minutes} minutos`,
-    askCaptainCta: 'Pregunta a tu comandante',
-    bookableHint: 'Los tríos reservables amplían tu vuelo Mando de Comandante de 60 minutos a una misión completa de 90 minutos con el trío precargado; elige tu horario y pasa directo al pago.',
-    onRequestHint: 'Las solicitudes de ruta abren el calendario con una sesión de 60 minutos seleccionada. Guardamos tu petición en la reserva y tu comandante confirma el plan de vuelo.',
-    howItWorksTitle: 'Cómo Elegir tu Ruta de Vuelo',
-    howItWorksSubtitle: 'Vuela rutas reales emblemáticas. Escoge una ruta incluida dentro de tu vuelo de 60 minutos o amplía a una misión Trío Mundial de 90 minutos.',
-    includedPillarTitle: 'Incluida en el vuelo de 60 min (₪0 extra)',
-    includedPillarDesc: (count) =>
-      `Elige cualquiera de nuestras ${count} rutas seleccionadas en todo el mundo para volarla dentro de tu sesión Mando de Comandante de 60 minutos sin coste adicional. Tu comandante confirma el plan final antes de tu visita.`,
-    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
-      `Trío Mundial Extendido de ${minutes} min (+${upgradeDelta} · ${total} en total)`,
-    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
-      `Amplía tu vuelo de 60 minutos a un Desafío de Comandantes completo de ${minutes} minutos con los 3 aeropuertos precargados — ahorrando ${savings} respecto a la tarifa combinada de ${anchor}.`,
-  },
-  de: {
-    badge: 'ERLEBNISFLÜGE • AUS DEM LOGBUCH DES KAPITÄNS',
-    title: 'Routen, Aussichten & Abenteuer weltweit',
-    subtitle:
-      'Jeder Erlebnisflug umfasst eine Start- und Landeübung sowie ein Welt-Trio: drei echte Flughäfen direkt hintereinander geflogen. Das sind die Routen, die ich einem Gast vorschlagen würde, ausgewählt aus dreißig Jahren im Cockpit.',
-    captainIntro:
-      'Auf den meisten dieser Pisten bin ich selbst im Linienbetrieb gelandet. Wählen Sie ein Trio nach Region oder Nervenkitzel, lesen Sie meine Notiz zu jedem Anflug und wir fliegen es gemeinsam in der Boeing 737 bei Live- oder Wunschwetter.',
-    statsRoutes: 'handverlesene Welt-Trios',
-    statsAirports: 'handverlesene Flughäfen',
-    statsWorldwide: 'Flughäfen auf Anfrage verfügbar',
-    filterAll: 'Alle Regionen',
-    regions: {
-      israel: 'Israel',
-      europe: 'Europa & Atlantik',
-      americas: 'Amerika',
-      asia_pacific: 'Asien-Pazifik',
-      africa_middle_east: 'Afrika & Naher Osten',
-      extreme: 'Extreme Anflüge',
-    },
-    bookableBadge: (minutes) => `Erweiterte Mission (${minutes} Min.)`,
-    onRequestBadge: 'Im 60-Min.-Flug enthalten',
-    extraMinutes: (totalMinutes, upgradeDelta = '₪160', savings = '₪290') =>
-      `${totalMinutes} Min. gesamt · +${upgradeDelta} ggü. 60 Min. (${savings} sparen)`,
-    difficultyLabel: 'Schwierigkeitswertung des Kapitäns',
-    difficultyLevels: {
-      1: 'Entspannter Rundflug',
-      2: 'Leicht, vollständig geführt',
-      3: 'Manueller Sichtflug',
-      4: 'Anspruchsvoll, Instruktor unterstützt',
-      5: 'Anflug nur für Kapitäne',
-    },
-    pilotNoteLabel: 'Notiz des Kapitäns',
-    bestForLabel: 'Ideal für',
-    bookTrioCta: (minutes, total = '₪850') => `${minutes}-Min.-Mission buchen — ${total}`,
-    requestRouteCta: 'Diese Route im 60-Min.-Flug wählen',
-    bookingIntentEyebrow: 'ERWEITERTE WELT-TRIO-MISSION VORGEMERKT',
-    bookingIntentDescription: (minutes) =>
-      `Ihr Flug wird automatisch auf eine volle ${minutes}-Minuten-Sitzung mit allen drei Flughäfen aufgewertet. Wählen Sie Datum und Startzeit für den direkten Checkout.`,
-    bookingIntentAddOn: 'Gesamtpreis Mission',
-    routeRequestEyebrow: 'INDIVIDUELLE ROUTENANFRAGE',
-    routeRequestDescription:
-      'Wählen Sie Datum und Uhrzeit für eine Sitzung ab 60 Minuten. Wir speichern Ihre Routenanfrage mit der Buchung, und Ihr Kapitän bestätigt vor Ihrem Besuch den endgültigen Missionsplan.',
-    routeRequestPriceNote: 'Kein Routenaufpreis heute',
-    routeRequestSaved: 'Routenanfrage mit Buchung gespeichert',
-    routeRequestConfirmation: 'Kapitänsbestätigung erforderlich',
-    adventuresBadge: 'FLUGABENTEUER',
-    adventuresTitle: 'Jenseits der Trios: Missionen, die ein Kapitän fliegt',
-    adventuresSubtitle:
-      'Szenarioflüge, die mit Ihrem Kapitän gebrieft und während Ihrer gebuchten Sitzung geflogen werden. Nennen Sie uns Ihren Wunsch bei der Buchung oder beim Briefing.',
-    fromSession: (minutes) => `Ab einer ${minutes}-Minuten-Sitzung`,
-    askCaptainCta: 'Kapitän fragen',
-    bookableHint: 'Buchbare Trios erweitern Ihren 60-Min.-Flug auf eine 90-Min.-Mission mit vorgeladenem Trio; wählen Sie die Startzeit und gehen Sie direkt zum Checkout.',
-    onRequestHint: 'Routenanfragen öffnen den Buchungskalender mit einer 60-Minuten-Sitzung. Wir speichern Ihren Wunsch mit der Buchung und Ihr Kapitän bestätigt den Missionsplan.',
-    howItWorksTitle: 'So wählen Sie Ihre Flugroute',
-    howItWorksSubtitle: 'Fliegen Sie legendäre reale Routen. Wählen Sie eine im 60-Min.-Flug enthaltene Route oder erweitern Sie auf eine 90-Min.-Welt-Trio-Mission.',
-    includedPillarTitle: 'Im 60-Min.-Flug enthalten (0 ₪ extra)',
-    includedPillarDesc: (count) =>
-      `Wählen Sie eine unserer ${count} handverlesenen Weltrouten ohne Aufpreis im 60-Min.-Flug. Ihr Kapitän bestätigt den Missionsplan vor Ihrem Besuch.`,
-    extendedPillarTitle: (minutes, upgradeDelta = '₪160', total = '₪850') =>
-      `Erweitertes ${minutes}-Min.-Trio (+${upgradeDelta} · ${total} gesamt)`,
-    extendedPillarDesc: (minutes, savings = '₪290', anchor = '₪1,140') =>
-      `Wertet Ihren 60-Min.-Flug auf die volle ${minutes}-Min.-Kapitäns-Challenge mit 3 vorgeladenen Flughäfen auf — Sie sparen ${savings} ggü. ${anchor}.`,
-  },
-};
-
-export const ROUTE_REGIONS: RouteRegion[] = ['israel', 'europe', 'americas', 'asia_pacific', 'africa_middle_east', 'extreme'];
+export const EXPERIENCE_ROUTES_COPY: LocalizedRecord<ExperienceRoutesCopy> = Object.fromEntries(
+  LANGUAGES.map(({ code }) => [code, hydrateExperienceRoutesCopy(EXPERIENCE_ROUTES_SECTION_TEMPLATES[code])])
+) as LocalizedRecord<ExperienceRoutesCopy>;
 
 /** Only non-priced World Trios can be requested for captain confirmation at checkout. */
 export function findOnRequestWorldRoute(id: string | undefined): WorldRoute | undefined {
   return WORLD_ROUTES.find((route) => route.id === id && !route.addonId);
-}
-
-/** Total number of distinct airports across all curated routes. */
-export function countRouteAirports(routes: readonly WorldRoute[] = WORLD_ROUTES): number {
-  return new Set(routes.flatMap((route) => route.airports.map((airport) => airport.icao))).size;
 }

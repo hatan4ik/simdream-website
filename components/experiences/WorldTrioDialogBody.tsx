@@ -7,13 +7,16 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import {
-  EXPERIENCE_ROUTES_COPY,
   ROUTE_REGIONS,
-  WORLD_ROUTES,
+  WORLD_ROUTES_META,
+  hydrateExperienceRoutesCopy,
   type RouteRegion,
-  type WorldRoute,
-} from '@/lib/data/experience-routes';
+  type WorldRouteCopy,
+  type WorldRouteMeta,
+} from '@/lib/data/experience-routes-meta';
+import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
 import { formatCurrency } from '@/lib/utils';
@@ -27,8 +30,7 @@ interface WorldTrioDialogBodyProps {
   onClose: () => void;
 }
 
-function RouteAirportList({ route, language }: { route: WorldRoute; language: keyof WorldRoute['copy'] }) {
-  const text = route.copy[language] || route.copy.en;
+function RouteAirportList({ route, text }: { route: WorldRouteMeta; text: WorldRouteCopy }) {
   return (
     <ol className="space-y-2 list-none p-0 m-0">
       {route.airports.map((airport, index) => {
@@ -72,19 +74,20 @@ export function WorldTrioDialogBody({
   const [focusedAddonId, setFocusedAddonId] = useState<string | null>(initialAddonId);
   const [region, setRegion] = useState<RouteRegion | 'all'>('all');
 
-  const routesCopy = EXPERIENCE_ROUTES_COPY[language] || EXPERIENCE_ROUTES_COPY.en;
+  const experiencesCopy = useNamespaceCopyForLanguage('experiences', language, 'he', EXPERIENCES_COPY_HE);
+  const routesCopy = useMemo(() => hydrateExperienceRoutesCopy(experiencesCopy.section), [experiencesCopy.section]);
   const modalCopy = WORLD_TRIO_MODAL_COPY[language] || WORLD_TRIO_MODAL_COPY.en;
   const focusedRoute = useMemo(
-    () => (focusedAddonId ? WORLD_ROUTES.find((route) => route.addonId === focusedAddonId) : undefined),
+    () => (focusedAddonId ? WORLD_ROUTES_META.find((route) => route.addonId === focusedAddonId) : undefined),
     [focusedAddonId]
   );
   const visibleRoutes = useMemo(
-    () => (region === 'all' ? WORLD_ROUTES : WORLD_ROUTES.filter((route) => route.region === region)),
+    () => (region === 'all' ? WORLD_ROUTES_META : WORLD_ROUTES_META.filter((route) => route.region === region)),
     [region]
   );
   const sampleOffer = resolveWorldTrioOffer('addon-extreme-airports');
   const focusedOffer = focusedRoute?.addonId ? resolveWorldTrioOffer(focusedRoute.addonId) : null;
-  const focusedText = focusedRoute ? focusedRoute.copy[language] || focusedRoute.copy.en : null;
+  const focusedText = focusedRoute ? (experiencesCopy.routes[focusedRoute.id] ?? EXPERIENCES_COPY_HE.routes[focusedRoute.id]) : null;
   const guideHref = localHref('/experiences#world-routes');
 
   return (
@@ -157,7 +160,7 @@ export function WorldTrioDialogBody({
                   <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{modalCopy.airportsHeading}</span>
                 </h4>
-                <RouteAirportList route={focusedRoute} language={language} />
+                <RouteAirportList route={focusedRoute} text={focusedText} />
               </div>
 
               <div className="rounded-xl border border-orange-500/30 bg-slate-950/60 p-4 space-y-1.5">
@@ -205,7 +208,7 @@ export function WorldTrioDialogBody({
                     <h4 className="text-xs sm:text-sm font-bold text-white">{routesCopy.includedPillarTitle}</h4>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    {routesCopy.includedPillarDesc(WORLD_ROUTES.filter((route) => !route.addonId).length)}
+                    {routesCopy.includedPillarDesc(WORLD_ROUTES_META.filter((route) => !route.addonId).length)}
                   </p>
                 </div>
 
@@ -257,7 +260,7 @@ export function WorldTrioDialogBody({
               {/* World Trios List */}
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 list-none p-0 m-0">
                 {visibleRoutes.map((route) => {
-                  const text = route.copy[language] || route.copy.en;
+                  const text = experiencesCopy.routes[route.id] ?? EXPERIENCES_COPY_HE.routes[route.id];
                   const offer = route.addonId ? resolveWorldTrioOffer(route.addonId) : null;
                   return (
                     <li
@@ -278,7 +281,7 @@ export function WorldTrioDialogBody({
                         <h4 className="text-sm sm:text-base font-bold text-white leading-snug">{text.title}</h4>
                         <p className="text-xs text-slate-400 leading-relaxed">{text.tagline}</p>
                       </div>
-                      <RouteAirportList route={route} language={language} />
+                      <RouteAirportList route={route} text={text} />
                     </li>
                   );
                 })}

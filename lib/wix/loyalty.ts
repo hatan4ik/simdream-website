@@ -292,7 +292,8 @@ async function fetchAccountRevision(accountId: string): Promise<number | undefin
  */
 export async function adjustWixLoyaltyPoints(input: {
   accountId: string;
-  amount: number;
+  amount?: number;
+  balance?: number;
   description: string;
   idempotencyKey?: string;
   revision?: string;
@@ -300,16 +301,15 @@ export async function adjustWixLoyaltyPoints(input: {
   mode?: 'adjust' | 'earn';
 }): Promise<{ newBalanceIls: number; transactionId?: string; revision?: string }> {
   const accountId = input.accountId.trim();
-  const useEarn = input.mode === 'earn' && input.amount > 0;
+  const hasBalance = input.balance !== undefined;
+  const hasAmount = input.amount !== undefined;
+  const validDelta = hasBalance
+    ? !hasAmount && input.mode !== 'earn' && Number.isSafeInteger(input.balance) && input.balance! >= 0
+    : hasAmount && Number.isSafeInteger(input.amount) && input.amount !== 0;
+  const useEarn = input.mode === 'earn' && !hasBalance && (input.amount ?? 0) > 0;
   const rawKey = input.idempotencyKey;
   const idempotencyKey = rawKey?.trim() ?? '';
-  if (
-    !accountId ||
-    !Number.isSafeInteger(input.amount) ||
-    input.amount === 0 ||
-    (useEarn && !idempotencyKey) ||
-    (rawKey !== undefined && !idempotencyKey)
-  ) {
+  if (!accountId || !validDelta || (useEarn && !idempotencyKey) || (rawKey !== undefined && !idempotencyKey)) {
     throw new WixLoyaltyUpstreamError('Invalid Wix Loyalty point adjustment parameters.', 400);
   }
 
@@ -325,7 +325,10 @@ export async function adjustWixLoyaltyPoints(input: {
       throw new WixLoyaltyUpstreamError('Account revision is required for optimistic concurrency.', 409);
     }
     const revision = input.revision !== undefined ? parsedRev : await fetchAccountRevision(accountId);
-    response = await callWixLoyaltyApi('POST', `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(accountId)}/adjust-points`, { amount: input.amount, description, ...(revision !== undefined ? { revision } : {}) }, false);
+    const body = hasBalance
+      ? { balance: input.balance, description, ...(revision !== undefined ? { revision } : {}) }
+      : { amount: input.amount, description, ...(revision !== undefined ? { revision } : {}) };
+    response = await callWixLoyaltyApi('POST', `${LOYALTY_ACCOUNTS_BASE_URL}/${encodeURIComponent(accountId)}/adjust-points`, body, false);
   }
   if (!response.ok) await throwForBadLoyaltyResponse(response, 'Wix Loyalty adjust-points');
 

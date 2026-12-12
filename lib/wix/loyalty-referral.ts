@@ -115,15 +115,14 @@ async function fetchAnnualWingmanGiftCardsStrictCached(yearStartIso: string): Pr
   return cards;
 }
 
-async function hasExistingWingmanCoupon(code: string, emailTag: string, phoneTag: string): Promise<boolean> {
-  const tags = [`friend:${emailTag}`, ...(phoneTag ? [`phone:${phoneTag}`] : [])];
-  const $or: Array<Record<string, unknown>> = [
-    { 'specification.code': { $eq: code } },
-    { tags: { $hasSome: tags } },
-    { 'specification.name': { $contains: `[friend:${emailTag}]` } },
-    ...(phoneTag ? [{ 'specification.name': { $contains: `[phone:${phoneTag}]` } }] : []),
-  ];
-  const res = await callManagedWixReferralApi(WIX_COUPONS_QUERY_URL, 'POST', { query: { filter: JSON.stringify({ $or }), paging: { limit: 1 } } }, true, upstreamError);
+async function hasExistingWingmanCoupon(code: string): Promise<boolean> {
+  const res = await callManagedWixReferralApi(
+    WIX_COUPONS_QUERY_URL,
+    'POST',
+    { query: { filter: JSON.stringify({ 'specification.code': { $eq: code } }), paging: { limit: 1 } } },
+    true,
+    upstreamError
+  );
   if (!res.ok) { await cancelResponseBody(res); throw upstreamError(res.status, `Wix Coupons query returned HTTP ${res.status}.`); }
   return couponsQuerySchema.parse(await res.json()).coupons.length > 0;
 }
@@ -274,7 +273,7 @@ export async function claimWingmanFriendCoupon(input: {
   let alreadyClaimedCoupon: boolean;
   try {
     [annualGiftCards, alreadyClaimedCoupon] = await Promise.all([
-      fetchAnnualWingmanGiftCardsStrictCached(yearStartIso), hasExistingWingmanCoupon(code, emailTag, phoneTag),
+      fetchAnnualWingmanGiftCardsStrictCached(yearStartIso), hasExistingWingmanCoupon(code),
     ]);
   } catch (error) {
     if (error instanceof WingmanReferralError) throw error;
@@ -349,12 +348,12 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
       if (txAlreadyIssued || effectiveAnnual >= WINGMAN_ANNUAL_CAP) { skippedCount += 1; continue; }
 
       if (!contactCache.has(referrerContactId)) {
-        contactCache.set(referrerContactId, await fetchWixReferralContact(referrerContactId, upstreamError).catch(() => null));
+        contactCache.set(referrerContactId, await fetchWixReferralContact(referrerContactId, upstreamError));
       }
       const referrerContact = contactCache.get(referrerContactId);
       const buyerContactId = order.buyerInfo?.contactId?.trim();
       if (buyerContactId && !contactCache.has(buyerContactId)) {
-        contactCache.set(buyerContactId, await fetchWixReferralContact(buyerContactId, upstreamError).catch(() => null));
+        contactCache.set(buyerContactId, await fetchWixReferralContact(buyerContactId, upstreamError));
       }
       const buyerContact = buyerContactId ? contactCache.get(buyerContactId) : null;
       if (

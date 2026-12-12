@@ -3213,4 +3213,289 @@ describe('lib/wix/loyalty-settlement', () => {
     await fetchMember24mRankHistory('contact-missing-memberid', NOW);
     expect(planPageCount).toBe(2);
   });
+
+  it('Ponytail Slice B (#2, #6, #7, #12, #13): full-price hold preservation, multi-hold partial retry, claimless full-price release, zero-delta hold-settled marker, and unset WIX_PLAN_ID_* fallback', async () => {
+    const { resetWixPlansCacheForTests } = await import('@/lib/wix/plans');
+    const holdCreatedMs = NOW.getTime() - LOYALTY_HOLD_TTL_MS - 5 * 60_000;
+    const holdCreatedIso = new Date(holdCreatedMs).toISOString();
+    const threeMinLaterIso = new Date(holdCreatedMs + 3 * 60_000).toISOString();
+
+    // --- #2 & #7: Confirmed full-price non-upgrade booking (with or without loyalty claim) does NOT swallow abandoned hold; upgrade booking DOES keep hold ---
+    stubManagedAppEnv();
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', CLAIM_FIELD_ID);
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', CLAIM_SECRET);
+
+    const directFullPriceToken = await issuePromotionClaim({
+      promoKind: 'loyalty', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-20', discountIls: 150, holdId: 'hold-unapplied-full',
+      identityKeys: ['e:pilot@example.com'], secret: CLAIM_SECRET, now: new Date(holdCreatedMs), ttlSeconds: 600,
+    });
+    const upgradeJumpseatToken = await issuePromotionClaim({
+      promoKind: 'loyalty', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-21', discountIls: 90, holdId: 'hold-jumpseat-ok', upgradeId: 'extra_jumpseat',
+      identityKeys: ['e:pilot@example.com'], secret: CLAIM_SECRET, now: new Date(holdCreatedMs), ttlSeconds: 600,
+    });
+
+    const releasedDescs: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-b27', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          return jsonResponse({
+            extendedBookings: [
+              // #2: Non-upgrade loyalty claim booking that paid full ₪690 -> discount NOT applied -> release hold!
+              {
+                booking: {
+                  status: 'CONFIRMED', startDate: '2026-11-20T10:00:00.000Z', createdDate: threeMinLaterIso,
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                  paymentDetails: { balance: { finalPrice: { amount: '690' } } },
+                  additionalFields: [{ id: CLAIM_FIELD_ID, value: directFullPriceToken }],
+                },
+              },
+              // #2 guard: extra_jumpseat upgrade at ₪690 base price -> hold WAS used -> MUST NOT release!
+              {
+                booking: {
+                  status: 'CONFIRMED', startDate: '2026-11-21T10:00:00.000Z', createdDate: threeMinLaterIso,
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                  paymentDetails: { balance: { finalPrice: { amount: '690' } } },
+                  additionalFields: [{ id: CLAIM_FIELD_ID, value: upgradeJumpseatToken }],
+                },
+              },
+              // #7: Claimless full-price booking confirmed 3m after hold -> must NOT swallow abandoned hold!
+              {
+                booking: {
+                  status: 'CONFIRMED', startDate: '2026-11-22T10:00:00.000Z', createdDate: threeMinLaterIso,
+                  bookedEntity: { slot: { serviceId: ULTIMATE_90_SERVICE_ID } },
+                  paymentDetails: { wixPayDetails: { orderAmount: '850' } },
+                },
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/adjust-points')) {
+          const body = JSON.parse(String(init?.body)) as { amount: number; description: string; revision: number };
+          releasedDescs.push(body.description);
+          return jsonResponse({ account: { id: 'acc-b27', revision: body.revision + 1, points: { balance: 100 + body.amount } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const reconcileFull = await reconcileExpiredLoyaltyHolds(
+      {
+        accountId: 'acc-b27', contactId: 'contact-b27', balanceIls: 100, totalEarnedIls: 2000, revision: '5', lastActivityAt: holdCreatedIso,
+        transactions: [
+          { id: 't-u', type: 'ADJUST', amountIls: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-unapplied-full'), createdAt: holdCreatedIso },
+          { id: 't-j', type: 'ADJUST', amountIls: -500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-21', 'hold-jumpseat-ok'), createdAt: holdCreatedIso },
+          { id: 't-c', type: 'ADJUST', amountIls: -1000, description: formatLoyaltyHoldDescription('pkg-ultimate-90', '2026-11-22', 'hold-claimless-full'), createdAt: holdCreatedIso },
+        ],
+      },
+      NOW
+    );
+    expect(reconcileFull.releasedCount).toBe(2);
+    expect(reconcileFull.releasedIls).toBe(2500);
+    expect(releasedDescs).toEqual([
+      'Crew Club expired hold release (pkg-captain-60 2026-11-20) [hold-release:hold-unapplied-full]',
+      'Crew Club expired hold release (pkg-ultimate-90 2026-11-22) [hold-release:hold-claimless-full]',
+    ]);
+
+    // #2 in settlePaidOrderLoyalty: confirmed full-price non-upgrade booking does NOT forfeit hold (earns instead of settled-hold)
+    resetManagedWixAppAuthForTests();
+    const FULL_BOOKING_ID = '55555555-aaaa-4bbb-8ccc-555555555555';
+    const settleFullAdjusts: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-sf', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          const body = JSON.parse(String(init?.body)) as { query: { filter: Record<string, unknown> } };
+          if ('booking.id' in body.query.filter) {
+            return jsonResponse({
+              extendedBookings: [{
+                booking: {
+                  id: FULL_BOOKING_ID, status: 'CONFIRMED',
+                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
+                  paymentDetails: { balance: { finalPrice: { amount: '690' } } },
+                  additionalFields: [{ id: CLAIM_FIELD_ID, value: directFullPriceToken }],
+                },
+              }],
+            });
+          }
+          return jsonResponse({ extendedBookings: [] });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-sf', contactId: 'contact-pilot-1', revision: 2, points: { balance: 100 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
+        if (url.endsWith('/earn-points')) return jsonResponse({ account: { id: 'acc-sf', revision: 3, points: { balance: 790 } } });
+        if (url.endsWith('/adjust-points')) {
+          settleFullAdjusts.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+          return jsonResponse({ account: { id: 'acc-sf', revision: 3, points: { balance: 100 } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const fullBookingRes = await settlePaidOrderLoyalty(
+      basePaidEvent({ orderId: 'ord-full-unapplied', lineItems: [{ serviceId: FULL_BOOKING_ID, quantity: 1, priceIls: 690 }] }),
+      { claimSecret: CLAIM_SECRET, now: NOW }
+    );
+    expect(fullBookingRes).toMatchObject({ action: 'earned', earnedIls: 690 });
+    expect(settleFullAdjusts).toHaveLength(0);
+
+    // --- #12: settlePaidOrderLoyalty writes zero-delta [hold-settled:<holdId>] via { balance, revision }, preventing future reconcile Bookings Reader calls ---
+    resetManagedWixAppAuthForTests();
+    const discountedToken = await issuePromotionClaim({
+      promoKind: 'loyalty', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-25', discountIls: 150, holdId: 'hold-marker-12',
+      identityKeys: ['e:pilot@example.com'], secret: CLAIM_SECRET, now: new Date(holdCreatedMs), ttlSeconds: 600,
+    });
+    const markerAdjusts: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-m12', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-m12', contactId: 'contact-pilot-1', revision: 6, points: { balance: 350 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          return jsonResponse({
+            loyaltyTransactions: [
+              { id: 'tx-h12', transactionType: 'ADJUST', amount: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-25', 'hold-marker-12'), createdDate: holdCreatedIso },
+            ],
+          });
+        }
+        if (url.endsWith('/adjust-points')) {
+          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+          markerAdjusts.push(body);
+          return jsonResponse({ account: { id: 'acc-m12', revision: 7, points: { balance: 350 } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const settledWithMarker = await settlePaidOrderLoyalty(
+      basePaidEvent({
+        orderId: 'ord-marker-12',
+        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 540, claimToken: discountedToken }],
+      }),
+      { claimSecret: CLAIM_SECRET, now: NOW }
+    );
+    expect(settledWithMarker).toEqual({ action: 'settled-hold', earnedIls: 0, holdId: 'hold-marker-12', discountIls: 150 });
+    expect(markerAdjusts).toEqual([
+      { balance: 350, description: 'Crew Club hold settled [hold-settled:hold-marker-12]', revision: 6 },
+    ]);
+
+    // Reconciling after [hold-settled:hold-marker-12] makes ZERO upstream Bookings Reader calls!
+    const zeroFetch = vi.fn();
+    vi.stubGlobal('fetch', zeroFetch);
+    const afterMarker = await reconcileExpiredLoyaltyHolds(
+      {
+        accountId: 'acc-m12', contactId: 'contact-pilot-1', balanceIls: 350, totalEarnedIls: 1850, revision: '7', lastActivityAt: NOW.toISOString(),
+        transactions: [
+          { id: 'tx-h12', type: 'ADJUST', amountIls: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-25', 'hold-marker-12'), createdAt: holdCreatedIso },
+          { id: 'tx-s12', type: 'ADJUST', amountIls: 0, description: 'Crew Club hold settled [hold-settled:hold-marker-12]', createdAt: NOW.toISOString() },
+        ],
+      },
+      NOW
+    );
+    expect(afterMarker).toEqual({ releasedCount: 0, releasedIls: 0, updatedBalanceIls: 350 });
+    expect(zeroFetch).not.toHaveBeenCalled();
+
+    // --- #6: Multi-hold order-reversed partial-retry dedup (H1 succeeded on attempt 1, H2 failed -> retry restores H2 cleanly) ---
+    resetManagedWixAppAuthForTests();
+    const [tokH1, tokH2] = await Promise.all([
+      issuePromotionClaim({
+        promoKind: 'loyalty', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID,
+        flightDate: '2026-11-25', discountIls: 100, holdId: 'hold-part-1',
+        identityKeys: ['e:pilot@example.com'], secret: CLAIM_SECRET, now: new Date(holdCreatedMs), ttlSeconds: 600,
+      }),
+      issuePromotionClaim({
+        promoKind: 'loyalty', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID,
+        flightDate: '2026-11-26', discountIls: 150, holdId: 'hold-part-2',
+        identityKeys: ['e:pilot@example.com'], secret: CLAIM_SECRET, now: new Date(holdCreatedMs), ttlSeconds: 600,
+      }),
+    ]);
+    const retryRestoreCalls: Array<Record<string, unknown>> = [];
+    mockSettlementFetch({
+      existingAccount: { id: 'acc-part', balance: 1000, revision: 8 },
+      transactions: [
+        { id: 'tx-r1', transactionType: 'ADJUST', amount: 1000, description: 'Crew Club order reversal restore [restore:ord-partial-2h] [hold-release:hold-part-1]', createdDate: NOW.toISOString() },
+      ],
+      onAdjust: (b) => retryRestoreCalls.push(b),
+    });
+    const partialRetryRes = await reverseOrderLoyalty(
+      basePaidEvent({
+        eventType: 'order_canceled', orderId: 'ord-partial-2h',
+        lineItems: [
+          { serviceId: CAPTAIN_60_SERVICE_ID, packageId: 'pkg-captain-60', quantity: 1, priceIls: 590, claimToken: tokH1 },
+          { serviceId: ULTIMATE_90_SERVICE_ID, packageId: 'pkg-ultimate-90', quantity: 1, priceIls: 700, claimToken: tokH2 },
+        ],
+      }),
+      { claimSecret: CLAIM_SECRET }
+    );
+    expect(partialRetryRes).toEqual({ action: 'reversed', restoredIls: 1500, revokedIls: 0, newBalanceIls: 2500 });
+    expect(retryRestoreCalls).toEqual([
+      { amount: 1500, description: 'Crew Club order reversal restore [restore:ord-partial-2h] [hold-release:hold-part-2]', revision: 8 },
+    ]);
+
+    // --- #13: Plan earn resolves Flight Tracks when WIX_PLAN_ID_* env vars are unset (both staging UUID & live listWixPlans fallback) ---
+    for (const envKey of [
+      'WIX_PLAN_ID_FOUNDATIONS_5X60', 'WIX_PLAN_ID_ADVANCED_5X90', 'WIX_PLAN_ID_ATPL_10X60',
+      'WIX_PLAN_ID_AIRLINE_10X90', 'WIX_PLAN_ID_PRO_3X90', 'WIX_PLAN_ID_PRO_5X60',
+      'NEXT_PUBLIC_WIX_PLAN_ID_FOUNDATIONS_5X60', 'NEXT_PUBLIC_WIX_PLAN_ID_ADVANCED_5X90',
+      'NEXT_PUBLIC_WIX_PLAN_ID_ATPL_10X60', 'NEXT_PUBLIC_WIX_PLAN_ID_AIRLINE_10X90',
+      'NEXT_PUBLIC_WIX_PLAN_ID_PRO_3X90', 'NEXT_PUBLIC_WIX_PLAN_ID_PRO_5X60',
+    ]) vi.stubEnv(envKey, '');
+    resetManagedWixAppAuthForTests();
+    resetWixPlansCacheForTests();
+
+    // (a) Staging plan UUID resolves directly with zero extra plan queries
+    mockSettlementFetch({ existingAccount: { id: 'acc-stg-plan', balance: 0 } });
+    const stagingPlanRes = await settlePaidOrderLoyalty(
+      basePaidEvent({
+        orderId: 'ord-staging-plan-unset-env',
+        lineItems: [{ serviceId: '4aef54a4-c9bb-4355-9e39-087733a83fd2', quantity: 1, priceIls: 2750 }],
+      }),
+      { now: NOW }
+    );
+    expect(stagingPlanRes).toEqual({ action: 'earned', earnedIls: 2750, newBalanceIls: 2750, accountId: 'acc-stg-plan' });
+
+    // (b) Custom/production plan UUID resolves via cached listWixPlans() fallback when NEXT_PUBLIC_WIX_CLIENT_ID is configured
+    resetManagedWixAppAuthForTests();
+    resetWixPlansCacheForTests();
+    vi.stubEnv('NEXT_PUBLIC_WIX_CLIENT_ID', 'visitor-client-for-plans');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-live-plan', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.endsWith('/pricing-plans/v3/plans/query')) {
+          return jsonResponse({
+            plans: [{
+              _id: 'custom-prod-plan-10x90', name: 'Captains Course 10 × 90 min', status: 'ACTIVE', buyable: true,
+              pricingVariants: [{ pricingStrategies: [{ flatRate: { amount: '5950' } }] }],
+            }],
+          });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-live-plan', contactId: 'contact-pilot-1', revision: 1, points: { balance: 100 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
+        if (url.endsWith('/earn-points')) {
+          const body = JSON.parse(String(init?.body)) as { amount: number };
+          return jsonResponse({ account: { id: 'acc-live-plan', revision: 2, points: { balance: 100 + body.amount } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const livePlanRes = await settlePaidOrderLoyalty(
+      basePaidEvent({
+        orderId: 'ord-live-plan-unset-env',
+        lineItems: [{ serviceId: 'custom-prod-plan-10x90', quantity: 1, priceIls: 5950 }],
+      }),
+      { now: NOW }
+    );
+    expect(livePlanRes).toEqual({ action: 'earned', earnedIls: 5950, newBalanceIls: 6050, accountId: 'acc-live-plan' });
+    resetWixPlansCacheForTests();
+  });
 });
