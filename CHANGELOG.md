@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.67.2](https://github.com/hatan4ik/simdream-website/compare/v1.67.1...v1.67.2) (2026-12-12)
+
+
+### Bug Fixes
+
+* **wix-app:** enforce schedule grid and loyalty hold-replay parity with handler tests ([#602](https://github.com/hatan4ik/simdream-website/issues/602)) ([15cbe4c](https://github.com/hatan4ik/simdream-website/commit/15cbe4cd0d02c493a7b10dedd81a9e47dbdc94c3))
+
 ## [1.67.1](https://github.com/hatan4ik/simdream-website/compare/v1.67.0...v1.67.1) (2026-12-12)
 
 
