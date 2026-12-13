@@ -3115,25 +3115,26 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       expect(badJson.status).toBe(400);
 
       for (const invalidBody of [
-        { amountIls: 100 },
-        { amountIls: 800 },
-        { amountIls: 200, friendEmail: 'not-an-email' },
+        { amountIls: 200 },
+        { amountIls: 100, idempotencyKey: 'gc-invalid-100' },
+        { amountIls: 800, idempotencyKey: 'gc-invalid-800' },
+        { amountIls: 200, friendEmail: 'not-an-email', idempotencyKey: 'gc-invalid-mail' },
         { amountIls: 200, idempotencyKey: 'short' },
-        { amountIls: 200, personalMessage: 'x'.repeat(301) },
+        { amountIls: 200, personalMessage: 'x'.repeat(301), idempotencyKey: 'gc-invalid-msg' },
       ]) {
         expect((await postGiftCard(postLive, invalidBody, bearer('tok-captain'))).status).toBe(400);
       }
 
-      const noContact = await postGiftCard(postLive, { amountIls: 200 }, bearer('tok-nocontact'));
+      const noContact = await postGiftCard(postLive, { amountIls: 200, idempotencyKey: 'gc-nocontact-01' }, bearer('tok-nocontact'));
       expect(noContact.status).toBe(409);
       expect(noContact.body.code).toBe('insufficient-balance');
 
       await app.resetRateLimits();
       const rlHeaders = { ...bearer('tok-nocontact'), 'x-forwarded-for': '203.0.113.190' };
       for (let i = 0; i < 10; i += 1) {
-        expect((await postGiftCard(postLive, { amountIls: 200 }, rlHeaders)).status).toBe(409);
+        expect((await postGiftCard(postLive, { amountIls: 200, idempotencyKey: `gc-throttle-${i}` }, rlHeaders)).status).toBe(409);
       }
-      const throttled = await postGiftCard(postLive, { amountIls: 200 }, rlHeaders);
+      const throttled = await postGiftCard(postLive, { amountIls: 200, idempotencyKey: 'gc-throttle-10' }, rlHeaders);
       expect(throttled.status).toBe(429);
       expect(Number(throttled.headers.get('retry-after'))).toBeGreaterThan(0);
     });
@@ -3198,7 +3199,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
       // Blank optional strings preprocess to undefined and deliver the real code to the member's own verified email
       const okBlankOpt = await postGiftCard(
         POST,
-        { amountIls: 200, friendName: '  ', friendEmail: '', personalMessage: ' ' },
+        { amountIls: 200, friendName: '  ', friendEmail: '', personalMessage: ' ', idempotencyKey: 'retry-gc-blank-01' },
         bearer('tok-captain')
       );
       expect(okBlankOpt.status).toBe(200);
@@ -3228,7 +3229,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           throw new Error(`Unexpected URL: ${url}`);
         })
       );
-      const secondCardRes = await postGiftCard(POST, { amountIls: 200 }, bearer('tok-captain'));
+      const secondCardRes = await postGiftCard(POST, { amountIls: 200, idempotencyKey: 'retry-gc-second-01' }, bearer('tok-captain'));
       expect(secondCardRes.status).toBe(200);
       expect(secondCardRes.body).toMatchObject({
         giftCardId: 'gc-int-2',
@@ -3270,7 +3271,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           return jsonResponse({ loyaltyTransactions: [] });
         })
       );
-      const lowBalRes = await postGiftCard(POST, { amountIls: 200 }, bearer('tok-captain'));
+      const lowBalRes = await postGiftCard(POST, { amountIls: 200, idempotencyKey: 'retry-gc-lowbal-01' }, bearer('tok-captain'));
       expect(lowBalRes.status).toBe(409);
       expect(lowBalRes.body.code).toBe('insufficient-balance');
 
@@ -3293,7 +3294,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           throw new Error(`Unexpected URL: ${url}`);
         })
       );
-      const conflictRes = await postGiftCard(POST, { amountIls: 200 }, bearer('tok-captain'));
+      const conflictRes = await postGiftCard(POST, { amountIls: 200, idempotencyKey: 'retry-gc-conflict-01' }, bearer('tok-captain'));
       expect(conflictRes.status).toBe(409);
       expect(conflictRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
 
@@ -3305,7 +3306,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
       });
       const { POST: postNoEmail } = await import('@/app/api/loyalty/convert-gift-card/route');
-      expect((await postGiftCard(postNoEmail, { amountIls: 200 }, bearer('tok-noemail'))).status).toBe(400);
+      expect((await postGiftCard(postNoEmail, { amountIls: 200, idempotencyKey: 'retry-gc-noemail-01' }, bearer('tok-noemail'))).status).toBe(400);
       vi.stubGlobal(
         'fetch',
         vi.fn(async (url: string) => {
@@ -3322,13 +3323,13 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
           throw new Error(`Unexpected URL: ${url}`);
         })
       );
-      expect((await postGiftCard(postNoEmail, { amountIls: 200, friendEmail: 'friend@ne.test' }, bearer('tok-noemail'))).status).toBe(200);
+      expect((await postGiftCard(postNoEmail, { amountIls: 200, friendEmail: 'friend@ne.test', idempotencyKey: 'retry-gc-noemail-02' }, bearer('tok-noemail'))).status).toBe(200);
 
       // 5. 503 upstream failure (Error and non-Error)
       await app.resetRateLimits();
       const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
-      expect((await postGiftCard(POST, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
+      expect((await postGiftCard(POST, { amountIls: 200, idempotencyKey: 'retry-gc-503-01' }, bearer('tok-captain'))).status).toBe(503);
 
       await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
       vi.doMock('@/lib/wix/loyalty-gift-card-convert', async (importOriginal) => ({
@@ -3336,7 +3337,7 @@ describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
         convertWixLoyaltyCreditsToGiftCard: vi.fn().mockRejectedValueOnce('raw-gc-err'),
       }));
       const { POST: postRawErr } = await import('@/app/api/loyalty/convert-gift-card/route');
-      expect((await postGiftCard(postRawErr, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
+      expect((await postGiftCard(postRawErr, { amountIls: 200, idempotencyKey: 'retry-gc-503-02' }, bearer('tok-captain'))).status).toBe(503);
       expect(errSpy).toHaveBeenCalledTimes(2);
     });
 

@@ -31,8 +31,7 @@ const convertGiftCardSchema = z.object({
     .trim()
     .min(8)
     .max(64)
-    .regex(/^[A-Za-z0-9:_-]+$/)
-    .optional(),
+    .regex(/^[A-Za-z0-9:_-]+$/),
 });
 
 /**
@@ -105,7 +104,7 @@ export async function POST(request: Request) {
       ...(parsed.data.friendName ? { friendName: parsed.data.friendName } : {}),
       ...(parsed.data.friendEmail ? { friendEmail: parsed.data.friendEmail } : {}),
       ...(parsed.data.personalMessage ? { personalMessage: parsed.data.personalMessage } : {}),
-      ...(parsed.data.idempotencyKey ? { idempotencyKey: parsed.data.idempotencyKey } : {}),
+      idempotencyKey: parsed.data.idempotencyKey,
     });
     return NextResponse.json(result, { headers: PRIVATE_NO_STORE });
   } catch (error) {

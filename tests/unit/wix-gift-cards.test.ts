@@ -298,6 +298,42 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(wixPostSpy).not.toHaveBeenCalled();
   });
 
+  it('rejects POST /api/checkout voucher requests with stale legalVersion or consentVersion with 400 before calling Wix', async () => {
+    const wixPostSpy = vi.spyOn(clientModule, 'wixPost');
+    const response = await checkoutPost(
+      new Request('http://localhost:3000/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'voucher',
+          amountIls: 300,
+          giftCardDesignId: 'aurora',
+          recipientName: 'Aviad Stern',
+          recipientEmail: 'aviad@example.com',
+          senderName: 'Danielle Cohen',
+          senderEmail: 'danielle@example.com',
+          senderPhone: '+972541234567',
+          personalMessage: 'Clear skies!',
+          consent: {
+            ...validConsentBody('en'),
+            legalVersion: '2025-01-01',
+            consentVersion: '2025-01-01.1',
+          },
+        }),
+      })
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: 'Invalid request.',
+      fields: {
+        'consent.legalVersion': expect.any(String),
+        'consent.consentVersion': expect.any(String),
+      },
+    });
+    expect(wixPostSpy).not.toHaveBeenCalled();
+  });
+
   it('rejects an invalid senderPhone with a 400 CheckoutError before calling Wix', async () => {
     const wixPostSpy = vi.spyOn(clientModule, 'wixPost');
 
@@ -351,6 +387,74 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       expect.stringContaining('[wix:gift-cards] Non-fatal customerInfo prefill error'),
       500
     );
+  });
+
+  it('fails closed with CheckoutError (503) when Cart V2 PATCH fails while recording mandatory consent', async () => {
+    const wixPostSpy = vi
+      .spyOn(clientModule, 'wixPost')
+      .mockResolvedValueOnce({ giftCardProducts: [] })
+      .mockResolvedValueOnce({ cart: { id: 'cart-consent-500' } });
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
+      fetchWithAuth: vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        text: async () => 'upstream error',
+      }),
+    } as unknown as ReturnType<typeof clientModule.createWixClient>);
+
+    await expect(
+      createWixGiftCardCheckout({
+        amountIls: 500,
+        giftCardDesignId: 'sunset',
+        recipientName: 'Aviad Stern',
+        recipientEmail: 'aviad@example.com',
+        senderName: 'Danielle Cohen',
+        senderEmail: 'danielle@example.com',
+        senderPhone: '+972541234567',
+        personalMessage: '',
+        consent: {
+          rulesAccepted: true,
+          legalVersion: LEGAL_DOCUMENT_VERSION,
+          consentVersion: CONSENT_VERSION,
+          language: 'en',
+          acceptedAt: '2026-12-13T10:00:00.000Z',
+        },
+      })
+    ).rejects.toMatchObject({
+      name: 'CheckoutError',
+      status: 503,
+    });
+    // Must never call get-checkout-url when the consent stamp PATCH failed.
+    expect(wixPostSpy).toHaveBeenCalledTimes(2);
+
+    // Network throw on PATCH with consent also fails closed with 503 via POST /api/checkout.
+    resetWixGiftCardProductsCacheForTests();
+    vi.spyOn(clientModule, 'wixPost')
+      .mockResolvedValueOnce({ giftCardProducts: [] })
+      .mockResolvedValueOnce({ cart: { id: 'cart-consent-throw' } });
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
+      fetchWithAuth: vi.fn().mockRejectedValue(new Error('socket hang up')),
+    } as unknown as ReturnType<typeof clientModule.createWixClient>);
+
+    const res = await checkoutPost(
+      new Request('http://localhost:3000/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'voucher',
+          amountIls: 500,
+          giftCardDesignId: 'sunset',
+          recipientName: 'Aviad Stern',
+          recipientEmail: 'aviad@example.com',
+          senderName: 'Danielle Cohen',
+          senderEmail: 'danielle@example.com',
+          senderPhone: '+972541234567',
+          personalMessage: '',
+          consent: validConsentBody('he'),
+        }),
+      })
+    );
+    expect(res.status).toBe(503);
   });
 
   it('forwards optional senderBirthDate to Wix _user_fields and falls back without it on rejection', async () => {

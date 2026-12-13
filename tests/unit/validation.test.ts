@@ -151,10 +151,24 @@ describe('voucherConsentSchema', () => {
     expect(failedFields(voucherConsentSchema, { ...validConsentBody(), acceptedAt: 'not-a-timestamp' })).toEqual(['acceptedAt']);
   });
 
-  it('strips unexpected properties from consent', () => {
+  it('strips unexpected properties from consent and rejects stale legalVersion/consentVersion strings', () => {
     const parsed = voucherConsentSchema.parse({ ...validConsentBody('fr'), extraFlag: true });
     expect(parsed).toEqual(validConsentBody('fr'));
     expect('extraFlag' in parsed).toBe(false);
+
+    expect(failedFields(voucherConsentSchema, { ...validConsentBody(), legalVersion: '2025-01-01' })).toEqual(['legalVersion']);
+    expect(failedFields(voucherConsentSchema, { ...validConsentBody(), consentVersion: '2025-01-01.1' })).toEqual(['consentVersion']);
+    expect(
+      failedFields(
+        voucherCheckoutSchema,
+        voucherCheckoutBody({ consent: { ...validConsentBody(), legalVersion: '2025-01-01', consentVersion: '2025-01-01.1' } })
+      )
+    ).toEqual(['consent.legalVersion', 'consent.consentVersion']);
+  });
+
+  it('strips removed packageTitle field from voucherCheckoutSchema', () => {
+    const parsed = voucherCheckoutSchema.parse({ ...voucherCheckoutBody(), packageTitle: 'Legacy Title' });
+    expect('packageTitle' in parsed).toBe(false);
   });
 });
 

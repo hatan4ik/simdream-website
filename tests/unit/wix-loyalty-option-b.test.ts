@@ -962,7 +962,7 @@ describe('Core Loyalty Backend ponytail fixes contract tests', () => {
       })
     );
 
-    const history = await fetchMember24mRankHistory('c-plan-1', new Date(NOW_MS), { strict: true });
+    const history = await fetchMember24mRankHistory('c-plan-1', new Date(NOW_MS), { strict: true, memberId: 'mem-plan-1' });
     expect(capturedPlansUrl).toContain('paymentStatuses=PAID');
     expect(history).toEqual({
       qualifyingFlights24m: 0,
