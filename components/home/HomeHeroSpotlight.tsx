@@ -1,0 +1,296 @@
+'use client';
+
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import Link from 'next/link';
+import { ChevronLeft, ChevronRight, Pause, Plane, Play } from 'lucide-react';
+import { BidiText } from '@/components/crew-club/BidiText';
+import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
+import { useLanguage } from '@/lib/i18n/language-context';
+import { isApprovedMediaUrl } from '@/lib/media/cockpit-media';
+import { fillTemplate } from '@/lib/utils';
+import {
+  createSpotlightController,
+  SPOTLIGHT_INTERVAL_MS,
+} from './hero-spotlight-controller';
+import { getHeroSpotlightCopy } from './home-hero-spotlight-copy';
+import type { HeroSpotlightAccent } from './home-hero-spotlight-specs';
+
+const TAG_ACCENT_CLASSES: Record<HeroSpotlightAccent, string> = {
+  sky: 'border-sky-500/30 bg-sky-500/15 text-sky-400',
+  orange: 'border-orange-500/30 bg-orange-500/15 text-orange-400',
+};
+
+/**
+ * Flight Deck Spotlight Carousel for the Home hero right column.
+ * Crossfades 5 approved real Tel Aviv Boeing 737 MAX cockpit photographs with a
+ * docked briefing card below a cerulean progress hairline (zero overlays on photos).
+ */
+export function HomeHeroSpotlight() {
+  const { language, isRTL } = useLanguage();
+  const localHref = useLocalizedInternalHref();
+  const copy = getHeroSpotlightCopy(language);
+  const slides = copy.slides;
+
+  const [controller] = useState(() => createSpotlightController({ slideCount: slides.length }));
+  const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
+  const [failedImages, setFailedImages] = useState<ReadonlySet<string>>(() => new Set());
+  const [progressActive, setProgressActive] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const sync = () => controller.setReducedMotion(mq.matches);
+      sync();
+      mq.addEventListener?.('change', sync);
+      controller.start();
+      return () => {
+        mq.removeEventListener?.('change', sync);
+        controller.stop();
+      };
+    }
+    controller.start();
+    return () => controller.stop();
+  }, [controller]);
+
+  useEffect(() => {
+    if (!state.isAutoRotating || typeof window === 'undefined') {
+      setProgressActive(false);
+      return;
+    }
+    setProgressActive(false);
+    let innerFrame = 0;
+    const outerFrame = window.requestAnimationFrame(() => {
+      innerFrame = window.requestAnimationFrame(() => setProgressActive(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(outerFrame);
+      if (innerFrame) window.cancelAnimationFrame(innerFrame);
+    };
+  }, [state.cycle, state.isAutoRotating]);
+
+  const activeSlide = slides[state.activeIndex] ?? slides[0];
+  const slideCounter = `${String(state.activeIndex + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
+  const PrevArrowIcon = isRTL ? ChevronRight : ChevronLeft;
+  const NextArrowIcon = isRTL ? ChevronLeft : ChevronRight;
+  const livePoliteness = state.isAutoRotating && !state.lastChangeManual ? 'off' : 'polite';
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      if (isRTL) controller.prev();
+      else controller.next();
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      if (isRTL) controller.next();
+      else controller.prev();
+    }
+  };
+
+  return (
+    <figure
+      data-cockpit-media
+      data-hero-spotlight
+      data-active-slide={activeSlide.id}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={copy.controls.carouselLabel}
+      onMouseEnter={() => controller.setHovered(true)}
+      onMouseLeave={() => controller.setHovered(false)}
+      onFocus={() => controller.setFocusWithin(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          controller.setFocusWithin(false);
+        }
+      }}
+      onKeyDown={handleKeyDown}
+      className="rounded-xl overflow-hidden border border-slate-800 bg-slate-950"
+    >
+      {/* Real Tel Aviv 737 MAX cockpit photo stage (zero overlays covering the image) */}
+      <div className="relative aspect-video w-full overflow-hidden bg-slate-950">
+        {slides.map((slide, index) => {
+          const isActive = index === state.activeIndex;
+          const approved = isApprovedMediaUrl(slide.imageSrc);
+          const failed = !approved || failedImages.has(slide.imageSrc);
+          const visibilityClass = isActive
+            ? 'opacity-100 z-[1]'
+            : 'opacity-0 z-0 pointer-events-none';
+
+          if (failed) {
+            return (
+              <div
+                key={slide.id}
+                role={isActive ? 'img' : undefined}
+                aria-label={isActive ? slide.alt : undefined}
+                aria-hidden={!isActive}
+                className={`absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-900 px-4 text-center text-slate-400 motion-safe:transition-opacity motion-safe:duration-500 ${visibilityClass}`}
+              >
+                <Plane className="h-8 w-8 text-sky-400" aria-hidden="true" />
+                <span dir="ltr" className="font-mono text-xs tabular-nums text-slate-300">
+                  B737 MAX • TEL AVIV
+                </span>
+              </div>
+            );
+          }
+
+          return (
+            <img
+              key={slide.id}
+              src={slide.imageSrc}
+              alt={isActive ? slide.alt : ''}
+              aria-hidden={!isActive}
+              width={slide.width}
+              height={slide.height}
+              loading={index === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              onError={() =>
+                setFailedImages((prev) => {
+                  const next = new Set(prev);
+                  next.add(slide.imageSrc);
+                  return next;
+                })
+              }
+              className={`absolute inset-0 h-full w-full object-cover object-center motion-safe:transition-opacity motion-safe:duration-500 ${visibilityClass}`}
+            />
+          );
+        })}
+      </div>
+
+      {/* Cerulean hairline separating cockpit photography from the docked briefing card */}
+      <div className="relative h-0.5 w-full overflow-hidden bg-slate-800" aria-hidden="true">
+        {state.isAutoRotating ? (
+          <div
+            key={state.cycle}
+            className={`h-full w-full bg-sky-400 origin-left rtl:origin-right ${
+              progressActive ? 'scale-x-100 motion-safe:transition-transform motion-safe:ease-linear' : 'scale-x-0'
+            }`}
+            style={progressActive ? { transitionDuration: `${SPOTLIGHT_INTERVAL_MS}ms` } : undefined}
+          />
+        ) : (
+          <div
+            className="h-full bg-sky-400 motion-safe:transition-[width] motion-safe:duration-300"
+            style={{ width: `${((state.activeIndex + 1) / slides.length) * 100}%` }}
+          />
+        )}
+      </div>
+
+      {/* Docked briefing card (fixed min-height prevents CLS across slide changes) */}
+      <figcaption className="border-t border-slate-800 bg-slate-950 px-4 py-3.5 sm:px-5 sm:py-4">
+        <div className="flex min-h-[152px] sm:min-h-[136px] flex-col justify-between gap-2.5">
+          {/* Active slide briefing copy */}
+          <div aria-live={livePoliteness} aria-atomic="true" className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${TAG_ACCENT_CLASSES[activeSlide.accent]}`}
+              >
+                <BidiText text={activeSlide.tag} />
+              </span>
+              <span
+                dir="ltr"
+                className="shrink-0 font-mono text-[11px] font-semibold tabular-nums tracking-wider text-slate-400"
+              >
+                {slideCounter}
+              </span>
+            </div>
+
+            <p className="text-sm sm:text-base font-bold text-white leading-snug">
+              <BidiText text={activeSlide.headline} />
+            </p>
+            <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+              <BidiText text={activeSlide.subline} />
+            </p>
+          </div>
+
+          {/* Action CTA & compact accessible carousel controls */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-1">
+            <Link
+              href={localHref(activeSlide.href)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md text-xs sm:text-sm font-semibold text-sky-400 hover:text-sky-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+            >
+              <span>
+                <BidiText text={activeSlide.cta} />
+              </span>
+              <NextArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </Link>
+
+            <div className="flex items-center gap-0.5">
+              {/* 5 slide indicator pills with sleek 44px accessible hit wrappers */}
+              <div className="flex items-center">
+                {slides.map((slide, index) => {
+                  const isActive = index === state.activeIndex;
+                  const label = fillTemplate(copy.controls.goToSlide, {
+                    index: index + 1,
+                    total: slides.length,
+                  });
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      onClick={() => controller.goTo(index)}
+                      aria-label={label}
+                      aria-current={isActive ? 'true' : undefined}
+                      className="group inline-flex min-h-[44px] min-w-[20px] items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                    >
+                      <span
+                        className={`block h-1.5 rounded-full motion-safe:transition-all motion-safe:duration-300 ${
+                          isActive
+                            ? 'w-5 bg-sky-400'
+                            : 'w-1.5 bg-slate-700 group-hover:bg-sky-400'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Pause / Play toggle */}
+              <button
+                type="button"
+                onClick={() => controller.togglePause()}
+                aria-pressed={state.isUserPaused}
+                aria-label={
+                  state.isUserPaused
+                    ? copy.controls.resumeRotation
+                    : copy.controls.pauseRotation
+                }
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+              >
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
+                  {state.isUserPaused ? (
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </span>
+              </button>
+
+              {/* Previous slide */}
+              <button
+                type="button"
+                onClick={() => controller.prev()}
+                aria-label={copy.controls.previousSlide}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+              >
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
+                  <PrevArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </button>
+
+              {/* Next slide */}
+              <button
+                type="button"
+                onClick={() => controller.next()}
+                aria-label={copy.controls.nextSlide}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+              >
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
+                  <NextArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </figcaption>
+    </figure>
+  );
+}
