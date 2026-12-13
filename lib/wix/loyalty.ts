@@ -40,6 +40,7 @@ export interface WixLoyaltyTransaction {
 export interface WixLoyaltyAccountSummary {
   accountId: string;
   contactId: string;
+  memberId?: string;
   balanceIls: number;
   totalEarnedIls: number;
   revision?: string;
@@ -75,6 +76,7 @@ const numericLike = z.union([z.number(), z.string()]);
 const loyaltyAccountSchema = z.object({
   id: z.string().min(1),
   contactId: z.string().optional(),
+  memberId: z.string().optional(),
   revision: numericLike.optional(),
   tierName: z.string().optional(),
   tier: z.object({ id: z.string().optional(), name: z.string().optional(), points: numericLike.optional() }).loose().optional(),
@@ -190,6 +192,7 @@ function normalizeLoyaltyAccount(
   fallbackContactId: string,
   transactions: WixLoyaltyTransaction[]
 ): WixLoyaltyAccountSummary {
+  const memberId = account.memberId?.trim();
   const revision = account.revision !== undefined ? String(account.revision).trim() : '';
   const tierId = account.tier?.id?.trim() || null;
   const tierName = (account.tier?.name ?? account.tierName ?? '').trim();
@@ -197,6 +200,7 @@ function normalizeLoyaltyAccount(
   return {
     accountId: account.id,
     contactId: account.contactId?.trim() || fallbackContactId,
+    ...(memberId ? { memberId } : {}),
     balanceIls: parseRoundedInt(account.points?.balance, true),
     totalEarnedIls: parseRoundedInt(account.points?.earned ?? account.points?.totalEarned, true),
     ...(revision ? { revision } : {}),
@@ -363,7 +367,7 @@ export async function resolveMemberCrewClubSnapshot(
   now: Date = new Date()
 ): Promise<MemberCrewClubAccountSnapshot> {
   if (!member.contactId?.trim()) return defaultCadetSnapshot();
-  const account = await getWixLoyaltyAccountByContactId(member.contactId);
+  const account = await getWixLoyaltyAccountByContactId(member.contactId, { maxPages: 4 });
   if (!account) return defaultCadetSnapshot();
 
   const [reconciled, history] = await Promise.all([

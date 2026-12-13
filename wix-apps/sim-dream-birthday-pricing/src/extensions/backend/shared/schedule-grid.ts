@@ -315,7 +315,7 @@ export function isOnCapacityPreservingGrid(input: {
         ? rawSlots.filter((s) => s.startMinutes >= PROMO_45_OPEN_MINUTES && s.startMinutes <= PROMO_45_LAST_START_MINUTES)
         : rawSlots;
     if (sellableSlots.length === 0) return false;
-    const openIntervals = mergeOpenIntervals(sellableSlots);
+    const openIntervals = mergeOpenIntervals(rawSlots);
     const fitsOpen = (s: number, e: number) => openIntervals.some((i) => s >= i.startMinutes && e <= i.endMinutes);
     const projected: number[] = [];
     const seen = new Set<number>();

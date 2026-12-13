@@ -67,7 +67,10 @@ const planOrderSchema = z.object({
   priceDetails: z.object({ subtotal: moneyField.optional(), total: moneyField.optional() }).loose().optional(),
 }).loose();
 
-const planOrdersResponseSchema = z.object({ orders: z.array(planOrderSchema).default([]) }).loose();
+const planOrdersResponseSchema = z.object({
+  orders: z.array(planOrderSchema).default([]),
+  pagingMetadata: z.object({ count: z.number().optional(), offset: z.number().optional(), total: z.number().optional(), tooManyToCount: z.boolean().optional() }).loose().optional(),
+}).loose();
 
 type MoneyLikeValue = number | string | { amount?: number | string };
 
@@ -160,24 +163,12 @@ export function isBookingPaidWithPlan(booking: PlanPaymentBookingShape): boolean
 }
 
 async function fetchCompletedBookings24m(
-  contactId: string,
-  cutoffIso: string,
-  cutoffMs: number,
-  nowMs: number,
-  strict: boolean
+  contactId: string, cutoffIso: string, cutoffMs: number, nowMs: number, strict: boolean
 ): Promise<{ qualifyingFlights24m: number; qualifyingSpendIls24m: number }> {
   try {
     const { extendedBookings } = await queryWixExtendedBookings(
-      {
-        $and: [
-          { 'booking.contactDetails.contactId': { $eq: contactId } },
-          { 'booking.startDate': { $gte: cutoffIso } },
-          { 'booking.status': { $eq: 'CONFIRMED' } },
-        ],
-      },
-      100,
-      3,
-      { withEcomOrder: true }
+      { $and: [{ 'booking.contactDetails.contactId': { $eq: contactId } }, { 'booking.startDate': { $gte: cutoffIso } }, { 'booking.status': { $eq: 'CONFIRMED' } }] },
+      100, 3, { withEcomOrder: true }
     );
 
     let qualifyingFlights24m = 0;
@@ -216,33 +207,21 @@ async function getPricingPlansOrdersPage(offset: number, memberId?: string): Pro
 }
 
 async function fetchPricingPlanTracks24m(
-  contactId: string,
-  _cutoffIso: string,
-  cutoffMs: number,
-  nowMs: number,
-  memberId: string | undefined,
-  strict: boolean
+  contactId: string, _cutoffIso: string, cutoffMs: number, nowMs: number, memberId: string | undefined, strict: boolean
 ): Promise<{ qualifyingSpendIls24m: number; hasFivePackTrack: boolean; hasTenPackTrack: boolean }> {
   const trimmedMemberId = memberId?.trim();
   const maxPages = trimmedMemberId ? PRICING_PLANS_MAX_PAGES : UNFILTERED_PRICING_PLANS_MAX_PAGES;
   const startedAt = Date.now();
   try {
-    let qualifyingSpendIls24m = 0;
-    let hasFivePackTrack = false;
-    let hasTenPackTrack = false;
+    let qualifyingSpendIls24m = 0, hasFivePackTrack = false, hasTenPackTrack = false, truncated = false;
 
     for (let page = 0; page < maxPages; page += 1) {
-      if (page > 0 && Date.now() - startedAt >= PRICING_PLANS_TOTAL_TIMEOUT_MS) break;
-      const response = await getPricingPlansOrdersPage(page * PRICING_PLANS_PAGE_SIZE, trimmedMemberId);
+      if (page > 0 && Date.now() - startedAt >= PRICING_PLANS_TOTAL_TIMEOUT_MS) { truncated = true; break; }
+      const offset = page * PRICING_PLANS_PAGE_SIZE;
+      const response = await getPricingPlansOrdersPage(offset, trimmedMemberId);
       if (!response || !response.ok) {
         if (response) await cancelResponseBody(response);
-        if (strict) {
-          throw new Error(
-            !response
-              ? 'Wix managed app credentials are required for Pricing Plans reads.'
-              : `Wix Pricing Plans orders returned HTTP ${response.status}.`
-          );
-        }
+        if (strict) throw new Error(!response ? 'Wix managed app credentials are required for Pricing Plans reads.' : `Wix Pricing Plans orders returned HTTP ${response.status}.`);
         return { qualifyingSpendIls24m, hasFivePackTrack, hasTenPackTrack };
       }
 
@@ -284,7 +263,17 @@ async function fetchPricingPlanTracks24m(
         qualifyingSpendIls24m += explicitAmount ?? matched?.priceIls ?? 0;
       }
 
-      if (parsed.orders.length < PRICING_PLANS_PAGE_SIZE || reachedOlderThanCutoff) break;
+      const fetchedEnd = offset + parsed.orders.length;
+      const meta = parsed.pagingMetadata;
+      const hasMore =
+        meta?.tooManyToCount === true ||
+        (typeof meta?.total === 'number' ? fetchedEnd < meta.total : parsed.orders.length >= PRICING_PLANS_PAGE_SIZE);
+      if (parsed.orders.length < PRICING_PLANS_PAGE_SIZE || reachedOlderThanCutoff || !hasMore) break;
+      if (page === maxPages - 1) truncated = true;
+    }
+
+    if (!trimmedMemberId && strict && truncated) {
+      throw new Error('Wix Pricing Plans unfiltered scan truncated at page cap without memberId.');
     }
 
     return { qualifyingSpendIls24m, hasFivePackTrack, hasTenPackTrack };

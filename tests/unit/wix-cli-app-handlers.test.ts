@@ -253,7 +253,7 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     await expect(calculatePrice({ request: { booking: upgradeBooking(T.sun1045) } })).rejects.toThrow(/Wix availability 503/);
   });
 
-  it('enforces pkg-promo-45 Sun–Tue 10:00–18:00 window for unconfirmed bookings while allowing CONFIRMED', async () => {
+  it('enforces pkg-promo-45 Sun–Tue 10:00–18:00 window for unconfirmed bookings while allowing CONFIRMED/PENDING and 18:00 extended add-on ending 19:15', async () => {
     const calculatePrice = mocks.calculatePriceHandler!;
     await expect(calculatePrice({ request: { booking: mkBooking({ slot: { serviceId: PROMO_45_ID, startDate: T.sun1000 } }) } })).resolves.toEqual({ calculatedPrice: 490 });
     await expect(calculatePrice({ request: { booking: mkBooking({ slot: { serviceId: PROMO_45_ID, startDate: T.sun1800 } }) } })).resolves.toEqual({ calculatedPrice: 490 });
@@ -261,6 +261,17 @@ describe('Wix CLI handler — birthday-pricing.ts (calculatePrice)', () => {
     await expect(calculatePrice({ request: { booking: mkBooking({ slot: { serviceId: PROMO_45_ID, startDate: T.sun1815 } }) } })).rejects.toThrow(/Daytime Special 45m/);
     await expect(calculatePrice({ request: { booking: mkBooking({ slot: { serviceId: PROMO_45_ID, startDate: T.wed1200 } }) } })).rejects.toThrow(/Daytime Special 45m/);
     await expect(calculatePrice({ request: { booking: mkBooking({ status: 'CONFIRMED', slot: { serviceId: PROMO_45_ID, startDate: T.wed1200 } }) } })).resolves.toEqual({ calculatedPrice: 490 });
+    await expect(calculatePrice({ request: { booking: mkBooking({ status: 'PENDING', slot: { serviceId: PROMO_45_ID, startDate: T.wed1200 } }) } })).resolves.toEqual({ calculatedPrice: 490 });
+
+    // Audit #11: 18:00 pkg-promo-45 + 30m add-on (ends 19:15) fits open simulator hours (up to 24:00) while 18:45-19:30 Blocked Time still rejects it
+    const fullDaySlots = rasterSlots('2026-12-27', 45).timeSlots;
+    const peerEnding1745 = [{ _id: 'p-1745', status: 'CONFIRMED', startDate: T.sun1630, endDate: T.sun1745 }];
+    expect(isOnCapacityPreservingGrid({ packageId: 'pkg-promo-45', startDate: T.sun1800, endDate: T.sun1915, flightDate: '2026-12-27', activeBookings: peerEnding1745, availableTimeSlots: fullDaySlots })).toBe(true);
+    expect(isOnCapacityPreservingGrid({ packageId: 'pkg-promo-45', startDate: T.sun1815, endDate: T.sun1930, flightDate: '2026-12-27', activeBookings: peerEnding1745, availableTimeSlots: fullDaySlots })).toBe(false);
+    const blockedAfter1845 = rasterSlots('2026-12-27', 45, 9 * 60, 24 * 60, [[18 * 60 + 45, 19 * 60 + 30]]).timeSlots;
+    expect(isOnCapacityPreservingGrid({ packageId: 'pkg-promo-45', startDate: T.sun1800, endDate: T.sun1915, flightDate: '2026-12-27', activeBookings: peerEnding1745, availableTimeSlots: blockedAfter1845 })).toBe(false);
+    mocks.queryExtendedBookings.mockResolvedValueOnce({ extendedBookings: [mkPeer('p-1745', 'CONFIRMED', T.sun1630, T.sun1745)] });
+    await expect(calculatePrice({ request: { booking: mkBooking({ slot: { serviceId: PROMO_45_ID, startDate: T.sun1800, endDate: T.sun1915 } }) } })).resolves.toEqual({ calculatedPrice: 490 });
   });
 
   it('applies birthday 10%/15% claims with contact binding and rejects mismatched or tampered claims', async () => {

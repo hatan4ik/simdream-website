@@ -204,7 +204,7 @@ export async function recordOrderPaidTraceability(input: {
         deterministicId: `order-${event.orderId}-gc-${gc.giftCardPaymentId || idx}`,
         giftCardCode: maskedCode, giftCardPaidIls: gc.amountIls,
         ...(gc.giftCardPaymentId ? { giftCardPaymentId: gc.giftCardPaymentId } : {}),
-        ...(gc.giftCardId ? { notes: `giftCardId:${gc.giftCardId}` } : {}),
+        ...(gc.giftCardId ? { giftCardId: gc.giftCardId, notes: `giftCardId:${gc.giftCardId}` } : {}),
       });
       if (!contactStamp.lastGiftCardUsed) {
         const meta = [gc.amountIls > 0 ? `₪${gc.amountIls}` : '', event.orderNumber ? `#${event.orderNumber}` : ''].filter(Boolean).join(', ');
