@@ -6,7 +6,7 @@ import React from 'react';
  * (`he`, `ar`) never invert punctuation or digits (AGENTS.md §5).
  */
 const LTR_TOKEN_PATTERN =
-  /(Boeing\s+737\s+MAX|737\s+MAX|Cold\s*&\s*Dark|X-Wind\/IFR|Raw\s+Data|EL\s+AL|Arkia|Ryanair|Sim\s*Dream|Crew\s+Club|Flight\s+Points|Flight\s+Tracks?|Flight\s+Deck|Wingman|Instagram|Facebook|TikTok|BRAVO15|60m→90m|\d+×\d+|\d{1,2}:\d{2}[–-]\d{1,2}:\d{2}|₪[\d,]+\s*→\s*₪[\d,]+|₪[\d,]+(?:[–-]₪?[\d,]+)?(?:\s*\/\s*\w+)?|[+]?\d+(?:%?[–-]\d+)?%|\d+(?:\.\d+)?×|[+]?\d[\d,]*(?:\.\d+)?(?:m\+?|h)|\b1:1\b|\bV1\b|\bILS\b|\bPRO\b|\bpts\b|\+\d[\d,]*(?:\.\d+)?\b|\b\d[\d,]*(?:\.\d+)?\b)/g;
+  /(Boeing\s+737\s+MAX|737\s+MAX|Cold\s*&\s*Dark|X-Wind\/IFR|Raw\s+Data|EL\s+AL|Arkia|Ryanair|Sim\s*Dream|Crew\s+Club|Flight\s+Points|Flight\s+Tracks?|Flight\s+Deck|Wingman|Instagram|Facebook|TikTok|Google|GOOGLE|BRAVO15|60m→90m|\d+(?:\.\d+)?\s*★|\d+×\d+|\d{1,2}:\d{2}[–-]\d{1,2}:\d{2}|₪[\d,]+\s*→\s*₪[\d,]+|₪[\d,]+(?:[–-]₪?[\d,]+)?(?:\s*\/\s*\w+)?|[+]?\d+(?:%?[–-]\d+)?%|\d+(?:\.\d+)?×|[+]?\d[\d,]*(?:\.\d+)?(?:m\+?|h)|\b1:1\b|\bV1\b|\bILS\b|\bPRO\b|\bpts\b|\+\d[\d,]*(?:\.\d+)?\b|\b\d[\d,]*(?:\.\d+)?\b)/g;
 
 export function BidiText({ text }: { text: string }) {
   const parts = text.split(LTR_TOKEN_PATTERN);

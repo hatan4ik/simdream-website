@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Pause, Plane, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Pause, Plane, Play, Star } from 'lucide-react';
 import { BidiText } from '@/components/crew-club/BidiText';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { isApprovedMediaUrl } from '@/lib/media/cockpit-media';
+import { useGoogleReviewsFeed } from '@/lib/reviews/use-google-reviews';
 import { fillTemplate } from '@/lib/utils';
 import {
   createSpotlightController,
@@ -18,20 +19,32 @@ import type { HeroSpotlightAccent } from './home-hero-spotlight-specs';
 const TAG_ACCENT_CLASSES: Record<HeroSpotlightAccent, string> = {
   sky: 'border-sky-500/30 bg-sky-500/15 text-sky-400',
   orange: 'border-orange-500/30 bg-orange-500/15 text-orange-400',
+  amber: 'border-amber-500/30 bg-amber-500/15 text-amber-400',
 };
+
+const CTA_LINK_CLASS =
+  'inline-flex min-h-[44px] items-center gap-1.5 rounded-md text-xs sm:text-sm font-semibold text-sky-400 hover:text-sky-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950';
+
+interface HomeHeroSpotlightProps {
+  /** Optional starting slide index (0-based), primarily for tests or previews. */
+  initialIndex?: number;
+}
 
 /**
  * Flight Deck Spotlight Carousel for the Home hero right column.
- * Crossfades 5 approved real Tel Aviv Boeing 737 MAX cockpit photographs with a
+ * Crossfades 6 approved real Tel Aviv Boeing 737 MAX cockpit photographs with a
  * docked briefing card below a cerulean progress hairline (zero overlays on photos).
  */
-export function HomeHeroSpotlight() {
+export function HomeHeroSpotlight({ initialIndex = 0 }: HomeHeroSpotlightProps) {
   const { language, isRTL } = useLanguage();
+  const { snapshot } = useGoogleReviewsFeed();
   const localHref = useLocalizedInternalHref();
-  const copy = getHeroSpotlightCopy(language);
+  const copy = getHeroSpotlightCopy(language, snapshot);
   const slides = copy.slides;
 
-  const [controller] = useState(() => createSpotlightController({ slideCount: slides.length }));
+  const [controller] = useState(() =>
+    createSpotlightController({ slideCount: slides.length, initialIndex })
+  );
   const state = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const [failedImages, setFailedImages] = useState<ReadonlySet<string>>(() => new Set());
   const [progressActive, setProgressActive] = useState(false);
@@ -178,10 +191,25 @@ export function HomeHeroSpotlight() {
         <div className="flex min-h-[152px] sm:min-h-[136px] flex-col justify-between gap-2.5">
           {/* Active slide briefing copy */}
           <div aria-live={livePoliteness} aria-atomic="true" className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${TAG_ACCENT_CLASSES[activeSlide.accent]}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${TAG_ACCENT_CLASSES[activeSlide.accent]}`}
               >
+                {activeSlide.id === 'google-reviews' && (
+                  <span
+                    className="inline-flex shrink-0 items-center gap-0.5"
+                    dir="ltr"
+                    aria-hidden="true"
+                    data-spotlight-google-stars
+                  >
+                    {Array.from({ length: 5 }, (_, starIndex) => (
+                      <Star
+                        key={starIndex}
+                        className="h-3 w-3 fill-amber-400 text-amber-400"
+                      />
+                    ))}
+                  </span>
+                )}
                 <BidiText text={activeSlide.tag} />
               </span>
               <span
@@ -202,18 +230,30 @@ export function HomeHeroSpotlight() {
 
           {/* Action CTA & compact accessible carousel controls */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-1">
-            <Link
-              href={localHref(activeSlide.href)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md text-xs sm:text-sm font-semibold text-sky-400 hover:text-sky-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-            >
-              <span>
-                <BidiText text={activeSlide.cta} />
-              </span>
-              <NextArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </Link>
+            {activeSlide.external ? (
+              <a
+                href={activeSlide.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={CTA_LINK_CLASS}
+              >
+                <span>
+                  <BidiText text={activeSlide.cta} />
+                </span>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="sr-only"> ({copy.controls.opensNewTab})</span>
+              </a>
+            ) : (
+              <Link href={localHref(activeSlide.href)} className={CTA_LINK_CLASS}>
+                <span>
+                  <BidiText text={activeSlide.cta} />
+                </span>
+                <NextArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </Link>
+            )}
 
             <div className="flex flex-wrap items-center gap-1">
-              {/* 5 slide indicator pills with WCAG 2.2 AA (>=24px) 28x44 accessible hit wrappers */}
+              {/* 6 slide indicator pills with WCAG 2.2 AA (>=24px) 26x44 accessible hit wrappers */}
               <div className="flex items-center">
                 {slides.map((slide, index) => {
                   const isActive = index === state.activeIndex;
@@ -228,7 +268,7 @@ export function HomeHeroSpotlight() {
                       onClick={() => controller.goTo(index)}
                       aria-label={label}
                       aria-current={isActive ? 'true' : undefined}
-                      className="group inline-flex min-h-[44px] min-w-[28px] items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                      className="group inline-flex min-h-[44px] min-w-[26px] items-center justify-center rounded-full px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                     >
                       <span
                         className={`block h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${
