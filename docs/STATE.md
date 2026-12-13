@@ -3,7 +3,7 @@
 Live operational snapshot for **SimDream LTD** (`simdream.co.il`). Start every session with `npm run status`, then read this file and [`docs/adr/README.md`](adr/README.md). Update this file only when live release state, active initiatives, or owner blockers change.
 
 - **Staging URL (sole test target):** `https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com`
-- **Live / latest release:** **`v1.68.2`** (`c85af66`, PR `#623` / `#620`) **verified green on Wix Staging** (run `49041989851`); **`v1.68.3`** (`c9aac8a`, PR `#624` / `#621`) **deploying to Staging** (`49043014038`); **PR `#622`** (`cce6ea7`: `/<lang>/blog` SSR, RTL/Bidi, route intent & `subscription-passes` i18n) **merged on `main`** (triggering `v1.68.4`). Together, PRs `#620`–`#622` resolve **all 20 findings** from the `v1.68.1` repo audit (superseding `v1.68.1` `49024192604`). Stack: Next.js 16, React 19, TS strict, Node 26 / npm 12, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker `< 9.2 MiB` UTF-8 / `14.00 MiB` budget.
+- **Live / latest release:** **`v1.68.3`** (`c9aac8a`, run `49043014038`) **verified green on Wix Staging**; **`v1.69.0`** (`a789995`, PR `#628` / `#627`) **published to Staging** (`49060000128`; post-deploy `/en/blog` 260 KB SSR budget fix in flight); **PR `#629`** (`8ace4ac`, released as **`v1.70.0`** `bde9c6a`, PR `#630`) merged on `main` — completing the **6-slide `4.5s` `HomeHeroSpotlight` carousel** (`SimDream` one-word branding across all 7 locales, Option A live `useGoogleReviewsFeed()` aggregate rating/count on Slide 2). Stack: Next.js 16, React 19, TS strict, Node 26 / npm 12, Pure Wix Headless + SendGrid, 7 languages, 3 themes / 3 Cockpit tones, Cloudflare Worker `< 9.2 MiB` UTF-8 / `14.00 MiB` budget.
 - **CI heavy runners:** `CI_HEAVY_RUNNER` currently unset → hosted `ubuntu-24.04-arm` (`scripts/ci-runner/runner.sh` available for opt-in self-hosted runs)
 
 ## Active Initiative: 5-Phase Repo Slimming & Single Source of Truth
@@ -24,6 +24,6 @@ Recorded in [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](adr/0002-r
 
 ## Next Milestone
 
-All **20 `v1.68.1` audit findings** are resolved across PRs `#620`–`#622`: **`v1.68.2`** (`c85af66`) verified green on Staging (`49041989851`), **`v1.68.3`** (`c9aac8a`) deploying (`49043014038`), and PR `#622` (`cce6ea7`) merged on `main` (triggering `v1.68.4`). **Next:** publish updated `wix-apps/sim-dream-birthday-pricing/` (`wix app release`, covering PR `#602` + PR `#614` + PR `#620`). **Blockers:** GBP API approval, Crew Club Phase 4 backfill sign-off, production PayPlus cutover.
+**`v1.68.3`** (`c9aac8a`, `49043014038`) verified green; **`v1.69.0`** (`a789995`, `49060000128`) published with `HomeHeroSpotlight` (`PR #627`), upgraded to the 6-slide `4.5s` Option A live Google Reviews carousel in **`PR #629`** (`8ace4ac`) / **`v1.70.0`** (`bde9c6a`, `PR #630`). **Next:** land `/en/blog` 260 KB SSR payload trim and publish updated `wix-apps/sim-dream-birthday-pricing/` (`wix app release`, covering PR `#602` + PR `#614` + PR `#620`). **Blockers:** GBP API approval, Crew Club Phase 4 backfill sign-off, production PayPlus cutover.
 
 *Last updated: 2026-12-13*
