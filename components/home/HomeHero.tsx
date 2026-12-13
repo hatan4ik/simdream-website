@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { Award, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BidiText } from '@/components/crew-club/BidiText';
 import { buttonClassName } from '@/components/ui/Button';
-import { CockpitMediaFrame } from '@/components/ui/CockpitMediaFrame';
-import { HOME_HERO_MEDIA, pickLocalizedMediaText } from '@/lib/media/cockpit-media';
+import { HomeHeroSpotlight } from '@/components/home/HomeHeroSpotlight';
 import { CREW_CLUB_PROMO_COPY } from '@/lib/loyalty/crew-club-promo-copy';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -91,14 +90,9 @@ export function HomeHero() {
           </Link>
         </div>
 
-        {/* Authentic Tel Aviv 737 MAX visual anchor (poster-first static WebP, zero entrance delay) */}
+        {/* Flight Deck Spotlight Carousel (5 slides, 4.5s auto-rotation, real Tel Aviv 737 MAX photography) */}
         <div className="lg:col-span-5 xl:col-span-6 w-full max-w-4xl mx-auto lg:max-w-none text-start">
-          <CockpitMediaFrame
-            media={HOME_HERO_MEDIA}
-            alt={pickLocalizedMediaText(HOME_HERO_MEDIA.alt, language)}
-            caption={HOME_HERO_MEDIA.caption ? pickLocalizedMediaText(HOME_HERO_MEDIA.caption, language) : undefined}
-            priority
-          />
+          <HomeHeroSpotlight />
         </div>
       </div>
     </section>
