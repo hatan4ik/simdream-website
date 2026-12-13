@@ -77,6 +77,7 @@ vi.mock('@/lib/i18n/language-context', async (importOriginal) => {
 
 import BlogPage from '@/app/(public)/blog/page';
 import { BlogIndexView } from '@/components/blog/BlogIndexView';
+import { toBlogIndexPost, type BlogIndexPost } from '@/lib/data/blog-categories';
 import { LanguageProvider } from '@/lib/i18n/language-context';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
 
@@ -227,5 +228,110 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/blog?language=en');
+  });
+
+  it('strips full contentNodes bodies, siblingSlugs, and unused metadata from initialPosts on /en/blog SSR', async () => {
+    const heavyBodyMarker = 'HEAVY_ARTICLE_BODY_SHOULD_NEVER_ENTER_INDEX_SSR_PAYLOAD';
+    const heavyPosts: readonly BlogPost[] = Array.from({ length: 39 }, (_, index) => ({
+      id: `708fda78-388e-42e5-8a17-${String(index).padStart(12, '0')}`,
+      slug: `boeing-737-max-flight-deck-guide-article-${index + 1}`,
+      shortSlug: `737-guide-${index + 1}`,
+      canonicalPath: `/post/en/737-guide-${index + 1}`,
+      title: `Boeing 737 MAX Cockpit Guide #${index + 1}: Mastering Precision Approaches`,
+      excerpt:
+        'Find out how active airline captains fly stabilized approaches, crosswind landings, and authentic Boeing 737 MAX procedures in Tel Aviv.',
+      coverImage: 'https://static.wixstatic.com/media/49097a_62c4ed711b2e4a83b385661316d7942a~mv2.webp',
+      datePublished: '2026-11-09',
+      dateModified: '2026-12-01',
+      readingTimeMinutes: 6,
+      category: 'aviation_knowledge',
+      ctaTarget: 'general_booking',
+      contentNodes: [
+        { type: 'heading', level: 2, text: `Section ${index + 1}` },
+        { type: 'paragraph', text: `${heavyBodyMarker} `.repeat(40) },
+      ],
+      language: 'en',
+      translationId: `a9bb1a95-fec0-46fd-9856-${String(index).padStart(12, '0')}`,
+      siblingSlugs: {
+        he: `סימולטור-בואינג-מדריך-מלא-מאמר-${index + 1}`,
+        en: `boeing-737-max-flight-deck-guide-article-${index + 1}`,
+        ru: `rukovodstvo-po-simulyatoru-boeing-737-statya-${index + 1}`,
+        fr: `guide-simulateur-boeing-737-max-article-${index + 1}`,
+        es: `guia-simulador-boeing-737-max-articulo-${index + 1}`,
+        ar: `دليل-محاكي-بوينغ-737-ماكس-مقال-${index + 1}`,
+        de: `boeing-737-max-simulator-leitfaden-artikel-${index + 1}`,
+      },
+      seoTitle: `SEO Title ${index + 1}`,
+      seoDescription: `Long SEO description ${index + 1}`,
+      seoKeywords: ['boeing 737', 'flight simulator', 'tel aviv'],
+      hasTranslatedBody: true,
+    }));
+
+    mockState.routedLocale = 'en';
+    mockState.listWixBlogPosts.mockResolvedValueOnce(heavyPosts);
+
+    const pageElement = await BlogPage();
+    const container = pageElement.props.children as React.ReactElement<{
+      children: React.ReactElement<{ initialPosts: readonly BlogIndexPost[]; initialLanguage: Language }>;
+    }>;
+    const viewProps = container.props.children.props;
+    const serializedProps = JSON.stringify(viewProps.initialPosts);
+
+    expect(viewProps.initialPosts).toHaveLength(39);
+    expect(serializedProps).not.toContain(heavyBodyMarker);
+    expect(serializedProps).not.toContain('contentNodes');
+    expect(serializedProps).not.toContain('siblingSlugs');
+    expect(serializedProps).not.toContain('translationId');
+    expect(serializedProps).not.toContain('ctaTarget');
+    expect(serializedProps).not.toContain('seoDescription');
+    expect(serializedProps).not.toContain('hasTranslatedBody');
+    expect(Buffer.byteLength(serializedProps, 'utf8')).toBeLessThan(25_000);
+
+    const first = viewProps.initialPosts[0]!;
+    expect(first).toEqual({
+      id: heavyPosts[0]!.id,
+      title: heavyPosts[0]!.title,
+      excerpt: heavyPosts[0]!.excerpt,
+      coverImage: heavyPosts[0]!.coverImage,
+      datePublished: heavyPosts[0]!.datePublished,
+      readingTimeMinutes: heavyPosts[0]!.readingTimeMinutes,
+      category: heavyPosts[0]!.category,
+      canonicalPath: heavyPosts[0]!.canonicalPath,
+      language: 'en',
+    });
+
+    const html = renderToStaticMarkup(
+      React.createElement(LanguageProvider, {
+        initialLanguage: 'en',
+        routedLanguage: 'en',
+        initialBundle: getServerLocaleBundle('en'),
+        children: pageElement,
+      })
+    );
+
+    expect(html).not.toContain(heavyBodyMarker);
+    expect(html).not.toMatch(HEBREW);
+    // All 39 articles remain linked (1 featured + 38 grid), and the 39-card SSR markup stays lean.
+    const uniquePostLinks = new Set(html.match(/href="\/post\/en\/737-guide-\d+"/g) ?? []);
+    expect(uniquePostLinks.size).toBe(39);
+    expect(Buffer.byteLength(html, 'utf8')).toBeLessThan(70_000);
+  });
+
+  it('toBlogIndexPost optionally preserves slug for /api/blog while stripping heavy fields', () => {
+    const projected = toBlogIndexPost(
+      {
+        ...ENGLISH_POSTS[0]!,
+        contentNodes: [{ type: 'paragraph', text: 'Full body that should be omitted' }],
+        siblingSlugs: { he: 'he-slug', en: 'en-slug' },
+        translationId: 'tid-1',
+      },
+      { includeSlug: true }
+    );
+
+    expect(projected.slug).toBe(ENGLISH_POSTS[0]!.slug);
+    expect(projected.canonicalPath).toBe(ENGLISH_POSTS[0]!.canonicalPath);
+    expect('contentNodes' in projected).toBe(false);
+    expect('siblingSlugs' in projected).toBe(false);
+    expect('translationId' in projected).toBe(false);
   });
 });

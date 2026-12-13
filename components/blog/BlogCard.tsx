@@ -1,16 +1,43 @@
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { Clock, Calendar, ArrowLeft, ArrowRight } from 'lucide-react';
 import {
   BLOG_CATEGORIES,
   getBlogCategoryLabel,
-  type BlogPost,
+  type BlogIndexPost,
 } from '@/lib/data/blog-categories';
 
 interface BlogCardProps {
-  post: BlogPost;
+  post: BlogIndexPost;
   featured?: boolean;
+  /** Reference `<BlogCardIconSprite />` symbols instead of inlining 3 Lucide SVGs per card. */
+  useIconSprite?: boolean;
+}
+
+/** Shared SVG symbol sprite rendered once above a grid of `<BlogCard useIconSprite />` items. */
+export function BlogCardIconSprite() {
+  return (
+    <svg aria-hidden="true" className="hidden" width="0" height="0">
+      <symbol id="sd-bc-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 6v6l4 2" />
+      </symbol>
+      <symbol id="sd-bc-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M8 2v4" />
+        <path d="M16 2v4" />
+        <rect width="18" height="18" x="3" y="4" rx="2" />
+        <path d="M3 10h18" />
+      </symbol>
+      <symbol id="sd-bc-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 12h14" />
+        <path d="m12 5 7 7-7 7" />
+      </symbol>
+      <symbol id="sd-bc-al" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="m12 19-7-7 7-7" />
+        <path d="M19 12H5" />
+      </symbol>
+    </svg>
+  );
 }
 
 const READ_TIME_LABELS: Record<string, string> = {
@@ -60,7 +87,7 @@ function formatBlogDate(datePublished: string, lang: string): string {
   return formatter.format(new Date(datePublished));
 }
 
-export function BlogCard({ post, featured = false }: BlogCardProps) {
+export function BlogCard({ post, featured = false, useIconSprite = false }: BlogCardProps) {
   const lang = post.language || 'he';
   const isRTL = lang === 'he' || lang === 'ar';
   const categoryMeta =
@@ -69,11 +96,12 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
 
   const formattedDate = formatBlogDate(post.datePublished, lang);
 
-  const postUrl = post.canonicalPath || `/post/${encodeURIComponent(post.shortSlug || post.slug)}`;
+  const postUrl = post.canonicalPath || `/post/${encodeURIComponent(post.shortSlug || post.slug || post.id)}`;
   const readTimeLabel = READ_TIME_LABELS[lang] || READ_TIME_LABELS.he!;
   const readMore = READ_MORE_LABELS[lang] || READ_MORE_LABELS.he!;
 
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
+  const arrowSpriteHref = isRTL ? '#sd-bc-al' : '#sd-bc-ar';
   const hoverTranslate = isRTL ? 'group-hover:-translate-x-1' : 'group-hover:translate-x-1';
 
   if (featured) {
@@ -83,13 +111,13 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
         className="group relative rounded-3xl bg-slate-900/80 border border-slate-800 hover:border-sky-500/50 overflow-hidden shadow-xl grid grid-cols-1 lg:grid-cols-12 sd-panel-lift"
       >
         <div className="relative aspect-[16/9] lg:aspect-auto lg:col-span-7 overflow-hidden min-h-[260px]">
-          <Image
+          <img
             src={post.coverImage}
             alt={post.title}
-            fill
-            sizes="(max-width: 1024px) 100vw, 60vw"
-            className="object-cover"
-            priority
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
+            className="sd-bc-img"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent lg:hidden" />
         </div>
@@ -103,7 +131,11 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
                 {categoryLabel}
               </span>
               <span className="flex items-center gap-1.5 text-xs text-slate-400">
-                <Clock className="w-3.5 h-3.5" />
+                {useIconSprite ? (
+                  <svg aria-hidden="true" className="w-3.5 h-3.5"><use href="#sd-bc-clock" /></svg>
+                ) : (
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
                 <span>
                   {post.readingTimeMinutes} {readTimeLabel}
                 </span>
@@ -123,7 +155,11 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
 
           <div className="flex items-center justify-between pt-4 border-t border-slate-800/80">
             <span className="flex items-center gap-1.5 text-xs text-slate-400">
-              <Calendar className="w-3.5 h-3.5" />
+              {useIconSprite ? (
+                <svg aria-hidden="true" className="w-3.5 h-3.5"><use href="#sd-bc-cal" /></svg>
+              ) : (
+                <Calendar className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
               <time dateTime={post.datePublished}>{formattedDate}</time>
             </span>
             <Link
@@ -131,7 +167,11 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
               className="inline-flex items-center gap-1 text-sm font-bold text-sky-400 group-hover:text-sky-300 transition-colors"
             >
               <span>{readMore.short}</span>
-              <ArrowIcon className={`w-4 h-4 transition-transform ${hoverTranslate}`} />
+              {useIconSprite ? (
+                <svg aria-hidden="true" className={`w-4 h-4 transition-transform ${hoverTranslate}`}><use href={arrowSpriteHref} /></svg>
+              ) : (
+                <ArrowIcon className={`w-4 h-4 transition-transform ${hoverTranslate}`} aria-hidden="true" />
+              )}
             </Link>
           </div>
         </div>
@@ -140,61 +180,51 @@ export function BlogCard({ post, featured = false }: BlogCardProps) {
   }
 
   return (
-    <article
-      dir={isRTL ? 'rtl' : 'ltr'}
-      className="group relative rounded-2xl bg-slate-900/70 border border-slate-800 hover:border-sky-500/40 overflow-hidden flex flex-col h-full shadow-lg sd-card-lift"
-    >
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-950">
-        <Image
-          src={post.coverImage}
-          alt={post.title}
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="object-cover"
-        />
-        <div className="absolute top-3 start-3">
-          <span
-            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide border backdrop-blur-md shadow ${categoryMeta.badgeColor}`}
-          >
-            {categoryLabel}
-          </span>
+    <article dir={isRTL ? 'rtl' : 'ltr'} className="group sd-bc sd-card-lift">
+      <div className="sd-bc-m">
+        <img src={post.coverImage} alt={post.title} loading="lazy" decoding="async" className="sd-bc-img" />
+        <div className="sd-bc-tag-wrap">
+          <span className={`sd-bc-tag ${categoryMeta.badgeColor}`}>{categoryLabel}</span>
         </div>
       </div>
 
-      <div className="p-5 sm:p-6 flex flex-col justify-between flex-grow">
+      <div className="sd-bc-b">
         <div>
-          <div className="flex items-center gap-3 text-xs text-slate-400 mb-2.5">
-            <span className="flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              <span>
-                {post.readingTimeMinutes} {readTimeLabel}
-              </span>
+          <div className="sd-bc-meta">
+            <span className="sd-bc-mi">
+              {useIconSprite ? (
+                <svg aria-hidden="true" className="w-3 h-3"><use href="#sd-bc-clock" /></svg>
+              ) : (
+                <Clock className="w-3 h-3" aria-hidden="true" />
+              )}
+              <span>{post.readingTimeMinutes} {readTimeLabel}</span>
             </span>
             <span>•</span>
-            <span className="flex items-center gap-1">
-              <Calendar className="w-3 h-3" />
+            <span className="sd-bc-mi">
+              {useIconSprite ? (
+                <svg aria-hidden="true" className="w-3 h-3"><use href="#sd-bc-cal" /></svg>
+              ) : (
+                <Calendar className="w-3 h-3" aria-hidden="true" />
+              )}
               <time dateTime={post.datePublished}>{formattedDate}</time>
             </span>
           </div>
 
-          <h3 className="text-lg font-bold text-white group-hover:text-sky-400 transition-colors leading-snug line-clamp-2 mb-2">
-            <Link href={postUrl} className="focus:outline-none focus:underline">
-              {post.title}
-            </Link>
+          <h3 className="sd-bc-t">
+            <Link href={postUrl}>{post.title}</Link>
           </h3>
 
-          <p className="text-sm text-slate-300 line-clamp-2 leading-relaxed mb-4">
-            {post.excerpt}
-          </p>
+          <p className="sd-bc-x">{post.excerpt}</p>
         </div>
 
-        <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
-          <Link
-            href={postUrl}
-            className="inline-flex items-center gap-1 text-xs font-bold text-sky-400 group-hover:text-sky-300 transition-colors"
-          >
+        <div className="sd-bc-f">
+          <Link href={postUrl} className="sd-bc-cta">
             <span>{readMore.full}</span>
-            <ArrowIcon className={`w-3.5 h-3.5 transition-transform ${hoverTranslate}`} />
+            {useIconSprite ? (
+              <svg aria-hidden="true" className="w-3.5 h-3.5 sd-bc-arr"><use href={arrowSpriteHref} /></svg>
+            ) : (
+              <ArrowIcon className="w-3.5 h-3.5 sd-bc-arr" aria-hidden="true" />
+            )}
           </Link>
         </div>
       </div>

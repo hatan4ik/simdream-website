@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { toBlogIndexPost } from '@/lib/data/blog-categories';
 import { listWixBlogPosts } from '@/lib/wix/blog';
 import { DEFAULT_LANGUAGE, isSupportedLanguage } from '@/lib/i18n/language-preference';
 
@@ -9,9 +10,10 @@ export async function GET(request: Request) {
     const requestedLang = searchParams.get('language') ?? searchParams.get('lang');
     const lang = isSupportedLanguage(requestedLang) ? requestedLang : DEFAULT_LANGUAGE;
 
-    const posts = await listWixBlogPosts({ language: lang });
+    const rawPosts = await listWixBlogPosts({ language: lang });
     // Never pin a degraded Hebrew fallback into shared CDN caches under a non-Hebrew language URL.
-    const isDegradedLocaleFallback = lang !== 'he' && posts.some((post) => post.language !== lang);
+    const isDegradedLocaleFallback = lang !== 'he' && rawPosts.some((post) => post.language !== lang);
+    const posts = rawPosts.map((post) => toBlogIndexPost(post, { includeSlug: true }));
 
     return NextResponse.json(
       { posts, language: lang, count: posts.length },
