@@ -183,5 +183,5 @@ npx playwright test tests/e2e/member-area.spec.ts --project=chromium
 npx playwright test tests/usability/i18n.spec.ts tests/usability/responsive.spec.ts --project=usability
 
 # 3. Accessibility audit (0 axe color-contrast violations baseline across all themes/tones)
-npx playwright test tests/a11y/secondary-routes.spec.ts --project=a11y
+npx playwright test tests/a11y/public-routes.spec.ts --project=a11y
 ```

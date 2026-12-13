@@ -3,6 +3,13 @@ import { completeBookingExtras } from '../support/booking-extras';
 import { addMinutes, israelDate } from './pages/format';
 import { expect, test } from './fixtures';
 import { follow } from './pages/hydration';
+import {
+  clickCalendarDateAndWait,
+  findMultiAddonDay,
+  openLocalizedBook,
+  slotButtonByTime,
+} from './pages/multilang-booking';
+import { assertClearOfStickyChrome } from './pages/sticky-clearance';
 
 test.describe('mobile affordances', () => {
   test.beforeEach(({ isMobile }) => {
@@ -271,4 +278,95 @@ test.describe('real phone layout', () => {
     expect(barWidth).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
     await expect(booking.wizard.continueToAddons()).toBeInViewport();
   });
+});
+
+test.describe('mobile 390x844 multi-addon & RTL sticky clearance (CI guard)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, quarantineMobileLayoutDefects: false });
+
+  test.beforeEach(({ isMobile }) => {
+    test.skip(!isMobile, 'Phone projects only.');
+  });
+
+  // When the wizard changes step it scrolls the page to the top (components/booking/hooks/use-booking-step.ts),
+  // and `scroll-smooth` on <html> (app/layout.tsx) makes that a scroll that travels for a few hundred
+  // milliseconds. A test that brings the first add-on into view and measures at once usually measures
+  // before the page has moved far. When the measurement arrives late the page is near the top again
+  // and the add-on is back behind the sticky bar: Firefox did that once on 2026-11-28 (pull request
+  // 376, "top should clear bottom sticky bar", top 754 against 682). What made that one measurement
+  // late is not known. This test forces the same end state: it holds the wizard's scroll until the
+  // first add-on has been scrolled into view twice, then lets it arrive at once.
+  test('an add-on can still be brought clear of the sticky bar when the step scroll lands late (AR)', async ({ page, schedule }) => {
+    await page.addInitScript(() => {
+      const state = { held: null as (() => void) | null, addonScrolls: 0, released: 0 };
+      (window as unknown as { __stepScrollTest: typeof state }).__stepScrollTest = state;
+      const scrollTo = window.scrollTo.bind(window) as (...args: unknown[]) => void;
+      window.scrollTo = ((...args: unknown[]) => {
+        const options = args[0];
+        if (typeof options === 'object' && options !== null && (options as ScrollToOptions).top === 0 && state.released === 0) {
+          state.held = () => scrollTo({ ...(options as ScrollToOptions), behavior: 'instant' });
+          return;
+        }
+        scrollTo(...args);
+      }) as typeof window.scrollTo;
+      const scrollIntoView = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function patched(this: Element, argument?: boolean | ScrollIntoViewOptions) {
+        scrollIntoView.call(this, argument);
+        if (!(this instanceof HTMLInputElement) || !this.id.endsWith('-addon-cold-dark')) return;
+        state.addonScrolls += 1;
+        if (state.addonScrolls === 2 && state.held) {
+          const release = state.held;
+          state.held = null;
+          state.released += 1;
+          release();
+        }
+      };
+    });
+    const { date, startTimes } = await findMultiAddonDay(schedule, 120);
+    await openLocalizedBook(page, 'ar');
+    await clickCalendarDateAndWait(page, date);
+    await slotButtonByTime(page, startTimes[startTimes.length - 1]!).click();
+    await page.getByRole('button', { name: translations.ar.booking.continueToAddons }).click();
+
+    const firstAddon = page.locator('input[id$="-addon-cold-dark"]').first();
+    await assertClearOfStickyChrome(firstAddon, 'late-step-scroll-addon-cold-dark');
+
+    const released = await page.evaluate(() => (window as unknown as { __stepScrollTest: { released: number } }).__stepScrollTest.released);
+    expect(released, 'the wizard scrolled to the top after the add-on was first brought into view').toBe(1);
+  });
+
+  for (const lang of ['ar', 'he', 'de'] as const) {
+    test(`keeps wizard slots, 3 add-ons and consents clear of sticky bars on 390x844 (${lang.toUpperCase()})`, async ({
+      page,
+      schedule,
+    }) => {
+      const { date, startTimes } = await findMultiAddonDay(schedule, 120);
+      await openLocalizedBook(page, lang);
+      await clickCalendarDateAndWait(page, date);
+
+      const slotBtn = slotButtonByTime(page, startTimes[startTimes.length - 1]!);
+      await assertClearOfStickyChrome(slotBtn, `mobile-${lang}-slot`);
+      await slotBtn.click();
+
+      await page.getByRole('button', { name: translations[lang].booking.continueToAddons }).click();
+      for (const addonId of ['addon-cold-dark', 'addon-xwind-ifr', 'addon-extra-seat']) {
+        const cb = page.locator(`input[id$="-${addonId}"]`).first();
+        await assertClearOfStickyChrome(cb, `mobile-${lang}-${addonId}`);
+        await cb.check();
+      }
+
+      await page.getByRole('button', { name: translations[lang].booking.continueToPilot }).click();
+      await page.locator('input[id$="-pilot-name"]:visible').first().fill('Nat Nat');
+      await page.locator('input[type="email"]:visible').first().fill(`nat.mobile.${lang}@example.com`);
+      await page.locator('input[type="tel"]:visible').first().fill('+972547773074');
+      await completeBookingExtras(page);
+
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow, `horizontal overflow on mobile ${lang}`).toBeLessThanOrEqual(0);
+
+      await page.locator('button[type="submit"][data-ui-control="button"]:visible').last().click();
+      await expect(
+        page.getByRole('alert').filter({ hasText: translations[lang].booking.wixBookingAuthorityRequired }).first()
+      ).toBeVisible();
+    });
+  }
 });
