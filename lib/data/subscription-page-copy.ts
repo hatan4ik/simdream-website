@@ -93,6 +93,7 @@ export interface SubscriptionPageCopy {
   bottomCtaSubtitle: string;
   bottomCtaBadge: string;
   bottomCtaButton: string;
+  whatsappDispatchButton: string;
   bottomContactConcierge: string;
 }
 
@@ -255,6 +256,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       'Choose the track that matches your reason, or talk to our Chief Flight Instructor about a custom one.',
     bottomCtaBadge: 'SIM DREAM PILOT PROGRESSION',
     bottomCtaButton: 'Choose my track',
+    whatsappDispatchButton: 'WhatsApp Dispatch',
     bottomContactConcierge: 'Have questions? Call or WhatsApp Captain Dispatch directly',
   },
 
@@ -415,6 +417,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       'בחרו את המסלול שמתאים לסיבה שלכם, או דברו עם המדריך הראשי על מסלול מותאם אישית.',
     bottomCtaBadge: 'מסלול התקדמות לטייסי Sim Dream',
     bottomCtaButton: 'לבחירת המסלול שלי',
+    whatsappDispatchButton: 'וואטסאפ למחלקת המבצעים',
     bottomContactConcierge: 'יש שאלות? חייגו או שלחו הודעת וואטסאפ ישירות לדיספצ׳ר',
   },
 
@@ -575,6 +578,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       'Выберите программу под вашу причину или обсудите индивидуальную с шеф-пилотом.',
     bottomCtaBadge: 'Путь развития пилота Sim Dream',
     bottomCtaButton: 'Выбрать мою программу',
+    whatsappDispatchButton: 'WhatsApp диспетчерской',
     bottomContactConcierge: 'Вопросы? Позвоните или напишите в WhatsApp диспетчеру',
   },
 
@@ -735,6 +739,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       'Choisissez le parcours qui correspond à votre raison, ou parlez-en avec notre chef-pilote pour un parcours sur mesure.',
     bottomCtaBadge: 'Parcours pilote Sim Dream',
     bottomCtaButton: 'Choisir mon parcours',
+    whatsappDispatchButton: 'Dispatch WhatsApp',
     bottomContactConcierge: 'Une question ? Contactez le Dispatch par téléphone ou WhatsApp',
   },
 
@@ -894,6 +899,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaSubtitle: 'اختاروا المسار الذي يناسب سببكم، أو تحدثوا مع كبير المدربين عن مسار مخصص.',
     bottomCtaBadge: 'مسار تطور طيار Sim Dream',
     bottomCtaButton: 'اختيار مساري',
+    whatsappDispatchButton: 'واتساب العمليات',
     bottomContactConcierge: 'هل لديكم استفسار؟ اتصلوا أو تواصلوا عبر واتساب مباشرة مع العمليات',
   },
   es: {
@@ -1054,6 +1060,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       'Elige el programa que encaja contigo o habla con nuestro Jefe de Instructores para diseñar uno a medida.',
     bottomCtaBadge: 'PROGRESIÓN DE PILOTO SIM DREAM',
     bottomCtaButton: 'Elegir mi programa',
+    whatsappDispatchButton: 'WhatsApp de Despacho',
     bottomContactConcierge: '¿Tienes dudas? Llama o escribe por WhatsApp directamente a Despacho',
   },
   de: {
@@ -1213,6 +1220,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
     bottomCtaSubtitle: 'Wählen Sie das Programm, das zu Ihrem Ziel passt, oder sprechen Sie mit unserem Cheffluglehrer über einen individuellen Plan.',
     bottomCtaBadge: 'Sim Dream Piloten-Entwicklungspfad',
     bottomCtaButton: 'Mein Programm wählen',
+    whatsappDispatchButton: 'WhatsApp-Disposition',
     bottomContactConcierge: 'Fragen? Direkt per Telefon oder WhatsApp mit der Disposition sprechen',
   },
 };

@@ -143,3 +143,60 @@ export function useNamespaceCopy<K extends CopyNamespace>(
   const { language } = useLanguage();
   return useNamespaceCopyForLanguage(namespace, language, initialLanguage, initialCopy);
 }
+
+/**
+ * Lazily loads a single-locale namespace bundle only when `enabled` is true, returning `null`
+ * until the requested locale is available so non-Hebrew visitors never see a Hebrew flash.
+ */
+export function useOptionalNamespaceCopy<K extends CopyNamespace>(
+  namespace: K,
+  language: Language,
+  enabled = true
+): NamespaceCopyMap[K] | null {
+  const [loaded, setLoaded] = useState<{ language: Language; copy: NamespaceCopyMap[K] } | null>(() => {
+    if (!enabled) return null;
+    const cached = getNamespaceMap(namespace).get(language);
+    if (cached !== undefined) return { language, copy: cached };
+    if (testNamespaceFallbackResolver) {
+      const resolved = testNamespaceFallbackResolver(namespace, language);
+      getNamespaceMap(namespace).set(language, resolved);
+      return { language, copy: resolved };
+    }
+    return null;
+  });
+
+  useEffect(() => {
+    if (!enabled) return;
+    const cached = getNamespaceMap(namespace).get(language);
+    if (cached !== undefined) {
+      setLoaded((prev) => (prev?.language === language && prev.copy === cached ? prev : { language, copy: cached }));
+      return;
+    }
+    if (testNamespaceFallbackResolver) {
+      const resolved = testNamespaceFallbackResolver(namespace, language);
+      getNamespaceMap(namespace).set(language, resolved);
+      setLoaded({ language, copy: resolved });
+      return;
+    }
+
+    let cancelled = false;
+    void fetchNamespaceCopy(namespace, language).then((fetched) => {
+      if (!cancelled && fetched !== null) {
+        setLoaded({ language, copy: fetched });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, language, namespace]);
+
+  if (!enabled) return null;
+  const cached = getNamespaceMap(namespace).get(language);
+  if (cached !== undefined) return cached;
+  if (testNamespaceFallbackResolver) {
+    const resolved = testNamespaceFallbackResolver(namespace, language);
+    getNamespaceMap(namespace).set(language, resolved);
+    return resolved;
+  }
+  return loaded?.language === language ? loaded.copy : null;
+}

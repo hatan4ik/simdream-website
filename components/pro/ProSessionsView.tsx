@@ -7,7 +7,11 @@ import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscript
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { getSubscriptionPassFinancials, PRO_SUBSCRIPTION_PASSES } from '@/lib/data/subscription-passes';
+import {
+  getSubscriptionPassMetaFinancials,
+  PRO_SUBSCRIPTION_PASSES_META,
+  type SubscriptionPassesNamespaceCopy,
+} from '@/lib/data/subscription-passes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -34,12 +38,18 @@ const SIMDREAM_SERVICE_URLS: Record<string, string> = {
 interface ProSessionsViewProps {
   initialLanguage?: Language;
   initialCopy?: ProCopy;
+  initialPassesCopy?: SubscriptionPassesNamespaceCopy;
 }
 
-export function ProSessionsView({ initialLanguage, initialCopy }: ProSessionsViewProps = {}) {
-  const { language, isRTL } = useLanguage();
+export function ProSessionsView({
+  initialLanguage,
+  initialCopy,
+  initialPassesCopy,
+}: ProSessionsViewProps = {}) {
+  const { isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = useNamespaceCopy('pro', initialLanguage, initialCopy);
+  const passesNamespaceCopy = useNamespaceCopy('subscription-passes', initialLanguage, initialPassesCopy);
   const { pendingPassId, buySubscription } = useSubscriptionCheckout();
 
   /** PRO prices come from the package registry, never from the copy (AGENTS.md §6.3, §8). */
@@ -48,10 +58,10 @@ export function ProSessionsView({ initialLanguage, initialCopy }: ProSessionsVie
     if (!pkg) throw new Error(`Unknown PRO package slug ${slug}`);
     return formatCurrency(pkg.priceIls);
   };
-  const proTracks = PRO_SUBSCRIPTION_PASSES.map((sourcePass) => ({
+  const proTracks = PRO_SUBSCRIPTION_PASSES_META.map((sourcePass) => ({
     sourcePass,
-    localizedCopy: sourcePass.copy[language] || sourcePass.copy.en,
-    financials: getSubscriptionPassFinancials(sourcePass),
+    localizedCopy: passesNamespaceCopy.passes[sourcePass.id],
+    financials: getSubscriptionPassMetaFinancials(sourcePass),
   }));
 
   return (

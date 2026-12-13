@@ -23,7 +23,8 @@ import { AuthProvider } from '@/lib/auth/auth-context';
 import { getUpgradePromoCopy, WixDraftPrepareError } from '@/lib/booking/client';
 import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { EXPERIENCE_ROUTES_COPY, WORLD_ROUTES } from '@/lib/data/experience-routes';
+import { EXPERIENCES_NAMESPACE_COPY } from '@/lib/data/experience-routes-namespace';
+import { WORLD_ROUTES_META } from '@/lib/data/experience-routes-meta';
 import { LanguageProvider } from '@/lib/i18n/language-context';
 import { translations } from '@/lib/i18n/translations';
 import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
@@ -384,7 +385,7 @@ describe('Booking UI component invariants (AddonCard, StorefrontAddonCard, Route
     expect(storefrontHtml).not.toContain('Exceeds 180m');
   });
 
-  it('RouteIntentBanner renders nothing without route/adventure and renders banner with passed routesCopy', () => {
+  it('RouteIntentBanner renders nothing without route/adventure and renders banner with passed experiencesCopy', () => {
     const empty = renderToStaticMarkup(
       React.createElement(
         LanguageProvider,
@@ -401,7 +402,7 @@ describe('Booking UI component invariants (AddonCard, StorefrontAddonCard, Route
     );
     expect(empty).not.toContain('<section');
 
-    const extremeRoute = WORLD_ROUTES.find((r) => r.id === 'route-extreme-airports')!;
+    const extremeRoute = WORLD_ROUTES_META.find((r) => r.id === 'route-extreme-airports')!;
     const extremeAddon = FLIGHT_ADDONS.find((a) => a.id === 'addon-extreme-airports')!;
     const rendered = renderToStaticMarkup(
       React.createElement(
@@ -410,7 +411,7 @@ describe('Booking UI component invariants (AddonCard, StorefrontAddonCard, Route
         React.createElement(RouteIntentBanner, {
           selectedRoute: extremeRoute,
           requestedRoute: undefined,
-          routesCopy: EXPERIENCE_ROUTES_COPY,
+          experiencesCopy: EXPERIENCES_NAMESPACE_COPY.en,
           selectedRouteAddon: extremeAddon,
           hasSelectedRouteAddon: true,
           isNoiseFreeBooking: false,

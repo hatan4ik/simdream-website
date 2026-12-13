@@ -6,5 +6,12 @@ import { resolveRequestLanguage } from '@/lib/seo/request-locale';
 export default async function SubscriptionsPage() {
   const initialLanguage = await resolveRequestLanguage();
   const initialCopy = getServerNamespaceCopy('subscriptions', initialLanguage);
-  return <SubscriptionsView initialLanguage={initialLanguage} initialCopy={initialCopy} />;
+  const initialPassesCopy = getServerNamespaceCopy('subscription-passes', initialLanguage);
+  return (
+    <SubscriptionsView
+      initialLanguage={initialLanguage}
+      initialCopy={initialCopy}
+      initialPassesCopy={initialPassesCopy}
+    />
+  );
 }

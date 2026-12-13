@@ -5,12 +5,12 @@ import { ArrowRight, Award, CheckCircle2, ChevronDown, Loader2, TrendingUp } fro
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
-import type { SubscriptionPass, SubscriptionPassCopy } from '@/lib/data/subscription-passes';
+import type { SubscriptionPassCopy, SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
 import { formatCurrency } from '@/lib/utils';
 import type { ProCopy } from './pro-copy';
 
 interface ResolvedProTrack {
-  sourcePass: SubscriptionPass;
+  sourcePass: SubscriptionPassMeta;
   localizedCopy: SubscriptionPassCopy;
   financials: {
     standardValueIls: number;
@@ -25,7 +25,7 @@ interface ProTracksAndBridgeSectionProps {
   localHref: (path: string) => string;
   proTracks: ResolvedProTrack[];
   pendingPassId: string | null;
-  onBuyTrack: (pass: SubscriptionPass) => void;
+  onBuyTrack: (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => void;
 }
 
 export function ProTracksAndBridgeSection({

@@ -197,11 +197,37 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
       'components/experiences/RouteVisualShowcase.tsx',
       'components/experiences/WorldTrioDialogBody.tsx',
       'components/booking/RouteIntentBanner.tsx',
+      'components/booking/hooks/use-booking-url-intent.ts',
     ];
     const sevenLocaleExperiences = /^lib\/data\/experience-routes(-namespace|-section-copy|-expansion-west|-expansion-east)?\.ts$/;
     for (const file of guarded) {
       const offenders = importEdgesOf(path.join(REPO_ROOT, file))
         .filter((edge) => !edge.typeOnly && sevenLocaleExperiences.test(relative(edge.to)))
+        .map((edge) => `${relative(edge.from)} -> ${relative(edge.to)}`);
+      expect(offenders, file).toEqual([]);
+    }
+    for (const file of ['components/booking/RouteIntentBanner.tsx', 'components/experiences/WorldTrioDialogBody.tsx']) {
+      expect(
+        importsValueFrom(path.join(REPO_ROOT, file), (specifier) => /(^|\/)data\/experience-routes-he$/.test(specifier)),
+        file
+      ).toBe(false);
+    }
+  });
+
+  it('keeps /experiences, /subscriptions, and /pro client UI off the 7-language subscription-passes catalog', () => {
+    const guarded = [
+      'components/experiences/ExperiencesView.tsx',
+      'components/experiences/ExperiencesSubscriptionsSection.tsx',
+      'components/subscriptions/SubscriptionsView.tsx',
+      'components/subscriptions/SubscriptionPassCard.tsx',
+      'components/subscriptions/useSubscriptionCheckout.ts',
+      'components/pro/ProSessionsView.tsx',
+      'components/pro/ProTracksAndBridgeSection.tsx',
+    ];
+    const sevenLocalePasses = /^lib\/data\/subscription-passes(-namespace)?\.ts$/;
+    for (const file of guarded) {
+      const offenders = importEdgesOf(path.join(REPO_ROOT, file))
+        .filter((edge) => !edge.typeOnly && sevenLocalePasses.test(relative(edge.to)))
         .map((edge) => `${relative(edge.from)} -> ${relative(edge.to)}`);
       expect(offenders, file).toEqual([]);
     }

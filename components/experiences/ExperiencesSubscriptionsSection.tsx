@@ -10,24 +10,29 @@ import { formatCurrency } from '@/lib/utils';
 import type { Language } from '@/lib/i18n/languages';
 import type { FlightAddon } from '@/types';
 import {
-  CONSUMER_SUBSCRIPTION_PASSES,
-  getSubscriptionPassFinancials,
-  SUBSCRIPTION_SECTION_COPY,
-  type SubscriptionPass,
-} from '@/lib/data/subscription-passes';
+  CONSUMER_SUBSCRIPTION_PASSES_META,
+  getSubscriptionPassMetaFinancials,
+  type SubscriptionPassMeta,
+  type SubscriptionPassesNamespaceCopy,
+} from '@/lib/data/subscription-passes-meta';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 
 interface ExperiencesSubscriptionsSectionProps {
   language: Language;
+  initialLanguage?: Language;
+  initialPassesCopy?: SubscriptionPassesNamespaceCopy;
   isRTL: boolean;
   minutesTimeLabel: string;
   localizedAddons: readonly FlightAddon[];
   localHref: (href: string) => string;
   pendingPassId: string | null;
-  onBuySubscription: (pass: Pick<SubscriptionPass, 'id' | 'audience'>) => void;
+  onBuySubscription: (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => void;
 }
 
 export function ExperiencesSubscriptionsSection({
   language,
+  initialLanguage,
+  initialPassesCopy,
   isRTL,
   minutesTimeLabel,
   localizedAddons,
@@ -35,11 +40,17 @@ export function ExperiencesSubscriptionsSection({
   pendingPassId,
   onBuySubscription,
 }: ExperiencesSubscriptionsSectionProps) {
-  const subscriptionCopy = SUBSCRIPTION_SECTION_COPY[language] ?? SUBSCRIPTION_SECTION_COPY.en;
-  const subscriptionPasses = CONSUMER_SUBSCRIPTION_PASSES.map((pass) => ({
+  const passesNamespaceCopy = useNamespaceCopyForLanguage(
+    'subscription-passes',
+    language,
+    initialLanguage,
+    initialPassesCopy
+  );
+  const subscriptionCopy = passesNamespaceCopy.section;
+  const subscriptionPasses = CONSUMER_SUBSCRIPTION_PASSES_META.map((pass) => ({
     ...pass,
-    copy: pass.copy[language] ?? pass.copy.en,
-    financials: getSubscriptionPassFinancials(pass),
+    copy: passesNamespaceCopy.passes[pass.id],
+    financials: getSubscriptionPassMetaFinancials(pass),
     trainingAddons: pass.trainingAddonIds.map((addonId) => localizedAddons.find((addon) => addon.id === addonId)),
   }));
 
@@ -66,7 +77,7 @@ export function ExperiencesSubscriptionsSection({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Badge variant={pass.sessions === 10 ? 'sky' : 'slate'}>
-                  {pass.sessions} × {pass.sessionMinutes} {minutesTimeLabel}
+                  <bdi dir="ltr" className="tabular-nums">{pass.sessions} × {pass.sessionMinutes}</bdi> {minutesTimeLabel}
                 </Badge>
                 <span className="text-xs text-slate-400">
                   <span dir="ltr" className="tabular-nums">{pass.sessions * pass.sessionMinutes}</span>{' '}

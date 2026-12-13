@@ -18,6 +18,8 @@ vi.mock('@/lib/i18n/language-context', () => ({
 
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { WORLD_ROUTES } from '@/lib/data/experience-routes';
+import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
+import { setNamespaceFallbackForTests } from '@/lib/i18n/use-namespace-copy';
 import type { Language } from '@/lib/i18n/translations';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioDialogBody } from '@/components/experiences/WorldTrioDialogBody';
@@ -109,6 +111,25 @@ describe('World Trio explainer modal and triggers', () => {
     expect(html).toContain('VQPR');
     expect(html).toContain('/experiences#world-routes');
     expect(html).not.toContain('target="_blank"');
+  });
+
+  it('renders a loading skeleton without Hebrew flash when non-Hebrew experiences namespace is not yet loaded', () => {
+    setNamespaceFallbackForTests(null);
+    mockState.language = 'fr' as unknown as 'en';
+    try {
+      const html = renderToStaticMarkup(
+        React.createElement(WorldTrioDialogBody, {
+          initialAddonId: null,
+          openGuideInNewTab: false,
+          onClose: vi.fn(),
+        })
+      );
+      expect(html).toContain('data-world-trio-loading');
+      expect(html).not.toMatch(HEBREW);
+    } finally {
+      mockState.language = 'en';
+      setNamespaceFallbackForTests((namespace, language) => resolveNamespaceCopy(namespace, language));
+    }
   });
 
   it('renders context-specific trigger labels for general vs focused Trio triggers', () => {

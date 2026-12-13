@@ -2,23 +2,26 @@
 
 import { useMemo } from 'react';
 import type { FlightAddon, MissionUpgradePromo } from '@/types';
-import type { Adventure, EXPERIENCE_ROUTES_COPY, WorldRoute } from '@/lib/data/experience-routes';
-import { hydrateExperienceRoutesCopy } from '@/lib/data/experience-routes-meta';
-import { EXPERIENCES_COPY_HE } from '@/lib/data/experience-routes-he';
+import {
+  hydrateExperienceRoutesCopy,
+  type AdventureMeta,
+  type ExperiencesNamespaceCopy,
+  type WorldRouteMeta,
+} from '@/lib/data/experience-routes-meta';
 import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import { useOptionalNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 
 interface RouteIntentBannerProps {
   /** A World Trio sold as an add-on, deep-linked with `?route=`. */
-  selectedRoute: WorldRoute | undefined;
+  selectedRoute: WorldRouteMeta | undefined;
   /** An on-request World Trio that a captain confirms before the visit. */
-  requestedRoute: WorldRoute | undefined;
+  requestedRoute: WorldRouteMeta | undefined;
   /** A scenario Flight Adventure carried from `/experiences#world-routes`. */
-  selectedAdventure?: Adventure | undefined;
-  /** Localized route/adventure labels resolved lazily by `useBookingUrlIntent`. */
-  routesCopy?: typeof EXPERIENCE_ROUTES_COPY;
+  selectedAdventure?: AdventureMeta | undefined;
+  /** Active-locale `experiences` namespace copy resolved lazily by `useBookingUrlIntent`. */
+  experiencesCopy?: ExperiencesNamespaceCopy | null;
   /** The add-on of `selectedRoute`, when the catalog offers it for this booking. */
   selectedRouteAddon: FlightAddon | undefined;
   /** The add-on is currently part of the booking. */
@@ -42,7 +45,7 @@ export function RouteIntentBanner({
   selectedRoute,
   requestedRoute,
   selectedAdventure,
-  routesCopy,
+  experiencesCopy,
   selectedRouteAddon,
   hasSelectedRouteAddon,
   isNoiseFreeBooking,
@@ -52,31 +55,68 @@ export function RouteIntentBanner({
 }: RouteIntentBannerProps) {
   const { language } = useLanguage();
   const hasIntent = Boolean(!isNoiseFreeBooking && (selectedRoute || requestedRoute || selectedAdventure));
-  const experiencesCopy = useNamespaceCopyForLanguage(
+  const fetchedExperiencesCopy = useOptionalNamespaceCopy(
     'experiences',
-    hasIntent && !routesCopy ? language : 'he',
-    'he',
-    EXPERIENCES_COPY_HE
+    language,
+    hasIntent && !experiencesCopy
   );
-  const hydratedFallback = useMemo(
-    () => hydrateExperienceRoutesCopy(experiencesCopy.section),
-    [experiencesCopy.section]
+  const resolvedExperiencesCopy = experiencesCopy ?? fetchedExperiencesCopy;
+  const routeCopy = useMemo(
+    () => (resolvedExperiencesCopy ? hydrateExperienceRoutesCopy(resolvedExperiencesCopy.section) : null),
+    [resolvedExperiencesCopy]
   );
 
   if (!hasIntent) return null;
 
-  const routeCopy = routesCopy ? (routesCopy[language] || routesCopy.en) : hydratedFallback;
-  const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
-  const selectedRouteText =
-    selectedRoute?.copy[language] ||
-    selectedRoute?.copy.en ||
-    (selectedRoute ? experiencesCopy.routes[selectedRoute.id] : undefined);
-  const selectedAdventureText =
-    selectedAdventure?.copy[language] ||
-    selectedAdventure?.copy.en ||
-    (selectedAdventure ? experiencesCopy.adventures[selectedAdventure.id] : undefined);
+  const isAdventureIntent = Boolean(selectedAdventure && !selectedRoute);
+  const isRouteIntent = Boolean((hasSelectedRouteAddon && selectedRouteAddon) || requestedRoute);
 
-  if (!isNoiseFreeBooking && selectedAdventure && selectedAdventureText && !selectedRoute) {
+  if (!isAdventureIntent && !isRouteIntent) {
+    return null;
+  }
+
+  const icaoLine = selectedRoute?.airports.map((a) => a.icao).join(' · ');
+
+  // Compact script-safe fallback while the active locale's JSON bundle is in flight (zero Hebrew flash).
+  if (!resolvedExperiencesCopy || !routeCopy) {
+    return (
+      <section
+        aria-live="polite"
+        aria-busy="true"
+        data-route-intent-loading
+        className={`rounded-2xl border px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+          isAdventureIntent
+            ? 'border-amber-400/40 bg-amber-500/10'
+            : 'border-sky-400/40 bg-sky-500/10'
+        }`}
+      >
+        <div className="min-w-0 space-y-2 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedRouteAddon && !requestedRoute && !isAdventureIntent ? (
+              <h2 className="text-base sm:text-lg font-bold text-white">{selectedRouteAddon.name}</h2>
+            ) : (
+              <span className="h-5 w-44 rounded bg-slate-800/80 animate-pulse inline-block" />
+            )}
+            {icaoLine && (
+              <bdi
+                dir="ltr"
+                className="rounded-md border border-slate-700 bg-slate-950/70 px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider text-sky-300"
+              >
+                {icaoLine}
+              </bdi>
+            )}
+          </div>
+          <span className="h-3.5 w-64 max-w-full rounded bg-slate-800/60 animate-pulse block" />
+        </div>
+      </section>
+    );
+  }
+
+  const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
+  const selectedRouteText = selectedRoute ? resolvedExperiencesCopy.routes[selectedRoute.id] : undefined;
+  const selectedAdventureText = selectedAdventure ? resolvedExperiencesCopy.adventures[selectedAdventure.id] : undefined;
+
+  if (isAdventureIntent && selectedAdventure && selectedAdventureText) {
     return (
       <section
         data-adventure-booking-intent={selectedAdventure.id}
@@ -102,11 +142,10 @@ export function RouteIntentBanner({
     );
   }
 
-  if (!(((hasSelectedRouteAddon && selectedRouteAddon) || requestedRoute) && selectedRouteText && !isNoiseFreeBooking)) {
+  if (!isRouteIntent || !selectedRouteText) {
     return null;
   }
 
-  const icaoLine = selectedRoute?.airports.map((a) => a.icao).join(' · ');
   const showPromoPrice = Boolean(upgradePromo?.isPromoActive && totalDurationMinutes && subtotalIls);
 
   return (

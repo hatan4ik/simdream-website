@@ -11,5 +11,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ProPage() {
   const initialLanguage = await resolveRequestLanguage();
   const initialCopy = getServerNamespaceCopy('pro', initialLanguage);
-  return <ProSessionsView initialLanguage={initialLanguage} initialCopy={initialCopy} />;
+  const initialPassesCopy = getServerNamespaceCopy('subscription-passes', initialLanguage);
+  return (
+    <ProSessionsView
+      initialLanguage={initialLanguage}
+      initialCopy={initialCopy}
+      initialPassesCopy={initialPassesCopy}
+    />
+  );
 }

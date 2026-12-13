@@ -1,7 +1,8 @@
 'use client';
 
 import type { FlightAddon, FlightSlot, MissionUpgradePromo, SimulatorPackage } from '@/types';
-import type { Adventure, WorldRoute } from '@/lib/data/experience-routes';
+import type { WorldRouteMeta } from '@/lib/data/experience-routes-meta';
+import type { BookingAdventureIntent } from './use-booking-url-intent';
 import { buildWixMissionNotes, presentManifestWithDraft, resolveWixBookingTarget, type WixBirthdayClaimPilot } from '@/lib/booking/client';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import type { translations } from '@/lib/i18n/translations';
@@ -18,8 +19,8 @@ interface UseBookingPricingArgs {
   };
   selectedDate: string;
   pilot: PilotDetails;
-  activeRequestedRoute?: WorldRoute;
-  activeAdventure?: Adventure;
+  activeRequestedRoute?: WorldRouteMeta;
+  activeAdventure?: BookingAdventureIntent;
   initialVoucherCode: string;
   isWixSubscriptionRedemption: boolean;
   canUseWixNativeCheckout: boolean;
@@ -64,7 +65,7 @@ export function useBookingPricing(args: UseBookingPricingArgs) {
     (id) => Boolean(wixServiceIdFor(id))
   );
   const adventureSummary = activeAdventure
-    ? { id: activeAdventure.id, title: activeAdventure.copy.en.title }
+    ? { id: activeAdventure.id, title: activeAdventure.title }
     : undefined;
   const bookingNotes = buildWixMissionNotes(
     pilot.notes,

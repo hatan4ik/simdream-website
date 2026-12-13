@@ -11,6 +11,13 @@ import {
   SUBSCRIPTION_SECTION_COPY,
   subscriptionPassReturnPath,
 } from '@/lib/data/subscription-passes';
+import {
+  CONSUMER_SUBSCRIPTION_PASSES_META,
+  PRO_SUBSCRIPTION_PASSES_META,
+  SUBSCRIPTION_PASSES_META,
+  getSubscriptionPassMetaFinancials,
+  subscriptionPassMetaReturnPath,
+} from '@/lib/data/subscription-passes-meta';
 import { SUBSCRIPTION_PAGE_COPY } from '@/lib/data/subscription-page-copy';
 
 const CODES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
@@ -116,6 +123,22 @@ describe('flight subscription catalogue', () => {
       for (const addonId of pass.trainingAddonIds) {
         expect(FLIGHT_ADDONS.some((addon) => addon.id === addonId), `${pass.id} ${addonId}`).toBe(true);
       }
+    }
+  });
+
+  it('keeps slim subscription-passes-meta in exact parity with full subscription-passes', () => {
+    expect(SUBSCRIPTION_PASSES_META).toEqual(
+      SUBSCRIPTION_PASSES.map(({ copy: _copy, ...meta }) => meta)
+    );
+    expect(CONSUMER_SUBSCRIPTION_PASSES_META.map((p) => p.id)).toEqual(
+      CONSUMER_SUBSCRIPTION_PASSES.map((p) => p.id)
+    );
+    expect(PRO_SUBSCRIPTION_PASSES_META.map((p) => p.id)).toEqual(
+      PRO_SUBSCRIPTION_PASSES.map((p) => p.id)
+    );
+    for (const pass of SUBSCRIPTION_PASSES) {
+      expect(getSubscriptionPassMetaFinancials(pass)).toEqual(getSubscriptionPassFinancials(pass));
+      expect(subscriptionPassMetaReturnPath(pass)).toBe(subscriptionPassReturnPath(pass));
     }
   });
 

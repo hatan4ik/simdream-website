@@ -129,9 +129,11 @@ function BookContent() {
     : undefined;
   const skipAddonsStep = isNoiseFreeBooking || (selection.hasSelectedRouteAddon && !addonsStepOpened);
   const canOpenOptionalAddons = !isNoiseFreeBooking && selection.hasSelectedRouteAddon && !addonsStepOpened && !isMissionAddonCapReached(selectedAddons, selection.scopedAddons);
-  const routeText = intent.selectedRoute?.copy[language] || intent.selectedRoute?.copy.en;
-  const missionLockedSummary = !isNoiseFreeBooking && selection.hasSelectedRouteAddon && routeText
-    ? { title: routeText.title, minutes: manifest.totalDurationMinutes, priceIls: subtotalIls }
+  const routeTitle =
+    (intent.selectedRoute && intent.experiencesCopy?.routes[intent.selectedRoute.id]?.title) ||
+    selection.selectedRouteAddon?.name;
+  const missionLockedSummary = !isNoiseFreeBooking && selection.hasSelectedRouteAddon && routeTitle
+    ? { title: routeTitle, minutes: manifest.totalDurationMinutes, priceIls: subtotalIls }
     : null;
 
   return (
@@ -145,7 +147,7 @@ function BookContent() {
         selectedRoute={intent.selectedRoute}
         requestedRoute={intent.requestedRoute}
         selectedAdventure={intent.selectedAdventure}
-        routesCopy={intent.routesCopy}
+        experiencesCopy={intent.experiencesCopy}
         selectedRouteAddon={selection.selectedRouteAddon}
         hasSelectedRouteAddon={selection.hasSelectedRouteAddon}
         isNoiseFreeBooking={isNoiseFreeBooking}

@@ -6,7 +6,7 @@ import {
   hasStoredWixMemberSession,
   isWixBrowserClientConfigured,
 } from '@/lib/wix/member-client-config';
-import { subscriptionPassReturnPath, type SubscriptionPass } from '@/lib/data/subscription-passes';
+import { subscriptionPassMetaReturnPath, type SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 
@@ -41,7 +41,7 @@ export function useSubscriptionCheckout() {
     return () => window.removeEventListener('pageshow', onPageShow);
   }, []);
 
-  const buySubscription = async (pass: Pick<SubscriptionPass, 'id' | 'audience'>) => {
+  const buySubscription = async (pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>) => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     const passId = pass.id;
@@ -81,7 +81,7 @@ export function useSubscriptionCheckout() {
           const redirectSession = await wixClient.redirects.createRedirectSession({
             paidPlansCheckout: { planId: data.wixPlanId },
             callbacks: {
-              postFlowUrl: `${window.location.origin}${localizeInternalHref(subscriptionPassReturnPath(pass), language)}`,
+              postFlowUrl: `${window.location.origin}${localizeInternalHref(subscriptionPassMetaReturnPath(pass), language)}`,
               thankYouPageUrl: `${window.location.origin}${localizeInternalHref('/subscriptions/thank-you', language)}`,
             },
             preferences: {
