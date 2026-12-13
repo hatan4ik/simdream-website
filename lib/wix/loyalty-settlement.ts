@@ -77,7 +77,10 @@ const resolveEligiblePlanPass = (serviceId: string | undefined): SubscriptionPas
   return SUBSCRIPTION_PASSES.find((candidate) => candidate.id === passId);
 };
 
-async function extractVerifiedLineItemClaims(event: WixOrderWebhookEvent, claimSecret: string | undefined, skipUnappliedLoyalty = false): Promise<VerifiedPromotionClaim[]> {
+async function extractVerifiedLineItemClaims(
+  event: WixOrderWebhookEvent, claimSecret: string | undefined, skipUnappliedLoyalty = false,
+  bookingMap?: ReadonlyMap<string, ResolvedBookingSettlementInfo>
+): Promise<VerifiedPromotionClaim[]> {
   if (!hasUsableClaimSecret(claimSecret)) return [];
   const claims: VerifiedPromotionClaim[] = [];
   for (const item of event.lineItems) {
@@ -85,8 +88,10 @@ async function extractVerifiedLineItemClaims(event: WixOrderWebhookEvent, claimS
     const verified = await verifyPromotionClaimForSettlement(item.claimToken, claimSecret);
     if (!verified) continue;
     if (skipUnappliedLoyalty) {
-      const pkgId = item.packageId ?? (item.serviceId ? packageIdForWixService(item.serviceId) : null);
-      if (isUnappliedLoyaltyClaim({ claim: verified, paidPriceIls: item.priceIls, pkg: pkgId ? SIMULATOR_PACKAGES.find((c) => c.id === pkgId) : undefined, quantity: item.quantity })) continue;
+      const info = item.serviceId ? bookingMap?.get(item.serviceId.trim()) : undefined;
+      const pkgId = item.packageId ?? (item.serviceId ? packageIdForWixService(item.serviceId) : null) ?? (info?.serviceId ? packageIdForWixService(info.serviceId) : null);
+      const pkg = pkgId ? SIMULATOR_PACKAGES.find((c) => c.id === pkgId) : undefined;
+      if (isUnappliedLoyaltyClaim({ claim: verified, paidPriceIls: item.priceIls ?? info?.paidPriceIls, pkg, quantity: item.quantity, bookedAddOns: info?.bookedAddOns })) continue;
     }
     claims.push(verified);
   }
@@ -165,7 +170,7 @@ async function resolveBookingServiceIds(bookingIds: readonly string[]): Promise<
         ...(serviceId ? { serviceId } : {}),
         paidWithPlan: isBookingPaidWithPlan(booking),
         ...(paidPriceIls !== undefined ? { paidPriceIls } : {}),
-        ...(booking.bookedAddOns?.length ? { bookedAddOns: booking.bookedAddOns } : {}),
+        ...(booking.bookedAddOns !== undefined ? { bookedAddOns: booking.bookedAddOns } : {}),
         ...(booking.additionalFields?.length ? { additionalFields: booking.additionalFields } : {}),
       });
     }
@@ -181,7 +186,6 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
     return result;
   };
   const contactId = event.contactId?.trim();
-  const verifiedClaims = await extractVerifiedLineItemClaims(event, options.claimSecret, true);
   const candidateBookingIds = candidateBookingIdsFromLineItems(event.lineItems);
   let bookingServiceMap = new Map<string, ResolvedBookingSettlementInfo>();
   if (candidateBookingIds.length > 0) {
@@ -191,6 +195,7 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
       try { bookingServiceMap = await resolveBookingServiceIds(candidateBookingIds); } catch { /* best-effort guest traceability */ }
     }
   }
+  const verifiedClaims = await extractVerifiedLineItemClaims(event, options.claimSecret, true, bookingServiceMap);
   const resolvedBookingId = bookingServiceMap.keys().next().value;
   const bookingClaims = await extractVerifiedBookingClaims(bookingServiceMap, candidateBookingIds, resolveClaimFieldId(options), options.claimSecret);
   const allClaims = [...verifiedClaims, ...bookingClaims];
@@ -329,13 +334,11 @@ export async function reverseOrderLoyalty(event: WixOrderWebhookEvent, options: 
   if (!account) { await recordOrderReversedTraceability(event, options.now); return { action: 'ignored-no-account', restoredIls: 0, revokedIls: 0 }; }
 
   let currentRevision = await ensureWixLoyaltyAccountRevision(account.accountId, account.revision);
-  const verifiedClaims = await extractVerifiedLineItemClaims(event, options.claimSecret, true);
-  if (verifiedClaims.length === 0 && hasUsableClaimSecret(options.claimSecret)) {
-    const candidateIds = candidateBookingIdsFromLineItems(event.lineItems);
-    if (candidateIds.length > 0) {
-      const bookingMap = await resolveBookingServiceIds(candidateIds);
-      verifiedClaims.push(...await extractVerifiedBookingClaims(bookingMap, candidateIds, resolveClaimFieldId(options), options.claimSecret));
-    }
+  const candidateIds = hasUsableClaimSecret(options.claimSecret) ? candidateBookingIdsFromLineItems(event.lineItems) : [];
+  const bookingMap = candidateIds.length > 0 ? await resolveBookingServiceIds(candidateIds) : new Map<string, ResolvedBookingSettlementInfo>();
+  const verifiedClaims = await extractVerifiedLineItemClaims(event, options.claimSecret, true, bookingMap);
+  if (candidateIds.length > 0) {
+    verifiedClaims.push(...await extractVerifiedBookingClaims(bookingMap, candidateIds, resolveClaimFieldId(options), options.claimSecret));
   }
 
   const resolvedHoldIds = extractResolvedHoldIds(account.transactions, { includeSettled: false });
