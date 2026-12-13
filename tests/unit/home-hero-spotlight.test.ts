@@ -303,6 +303,7 @@ describe('HomeHeroSpotlight & HomeHero SSR markup', () => {
       expect(html).toContain('<bdi dir="ltr">BRAVO15</bdi>');
       expect(html).toContain('<bdi dir="ltr">10%–15%</bdi>');
       expect(html).toContain('aria-current="true"');
+      expect(html.match(/min-h-\[44px\] min-w-\[28px\]/g)).toHaveLength(5);
     }
   );
 

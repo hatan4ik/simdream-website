@@ -212,8 +212,8 @@ export function HomeHeroSpotlight() {
               <NextArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             </Link>
 
-            <div className="flex items-center gap-0.5">
-              {/* 5 slide indicator pills with sleek 44px accessible hit wrappers */}
+            <div className="flex flex-wrap items-center gap-1">
+              {/* 5 slide indicator pills with WCAG 2.2 AA (>=24px) 28x44 accessible hit wrappers */}
               <div className="flex items-center">
                 {slides.map((slide, index) => {
                   const isActive = index === state.activeIndex;
@@ -228,13 +228,13 @@ export function HomeHeroSpotlight() {
                       onClick={() => controller.goTo(index)}
                       aria-label={label}
                       aria-current={isActive ? 'true' : undefined}
-                      className="group inline-flex min-h-[44px] min-w-[20px] items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                      className="group inline-flex min-h-[44px] min-w-[28px] items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                     >
                       <span
-                        className={`block h-1.5 rounded-full motion-safe:transition-all motion-safe:duration-300 ${
+                        className={`block h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${
                           isActive
                             ? 'w-5 bg-sky-400'
-                            : 'w-1.5 bg-slate-700 group-hover:bg-sky-400'
+                            : 'w-2 bg-slate-700 group-hover:bg-sky-400'
                         }`}
                         aria-hidden="true"
                       />
@@ -243,50 +243,52 @@ export function HomeHeroSpotlight() {
                 })}
               </div>
 
-              {/* Pause / Play toggle */}
-              <button
-                type="button"
-                onClick={() => controller.togglePause()}
-                aria-pressed={state.isUserPaused}
-                aria-label={
-                  state.isUserPaused
-                    ? copy.controls.resumeRotation
-                    : copy.controls.pauseRotation
-                }
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-              >
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
-                  {state.isUserPaused ? (
-                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                </span>
-              </button>
+              <div className="flex items-center gap-0.5">
+                {/* Pause / Play toggle */}
+                <button
+                  type="button"
+                  onClick={() => controller.togglePause()}
+                  aria-pressed={state.isUserPaused}
+                  aria-label={
+                    state.isUserPaused
+                      ? copy.controls.resumeRotation
+                      : copy.controls.pauseRotation
+                  }
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                >
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
+                    {state.isUserPaused ? (
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </span>
+                </button>
 
-              {/* Previous slide */}
-              <button
-                type="button"
-                onClick={() => controller.prev()}
-                aria-label={copy.controls.previousSlide}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-              >
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
-                  <PrevArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              </button>
+                {/* Previous slide */}
+                <button
+                  type="button"
+                  onClick={() => controller.prev()}
+                  aria-label={copy.controls.previousSlide}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                >
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
+                    <PrevArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </button>
 
-              {/* Next slide */}
-              <button
-                type="button"
-                onClick={() => controller.next()}
-                aria-label={copy.controls.nextSlide}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
-              >
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
-                  <NextArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              </button>
+                {/* Next slide */}
+                <button
+                  type="button"
+                  onClick={() => controller.next()}
+                  aria-label={copy.controls.nextSlide}
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                >
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-800 hover:border-sky-500/50 hover:bg-slate-800/60 transition-colors">
+                    <NextArrowIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
