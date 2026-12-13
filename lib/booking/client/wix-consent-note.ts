@@ -25,9 +25,8 @@ const pad = (value: number) => String(value).padStart(2, '0');
 
 export function buildWixConsentNote(input: WixConsentNoteInput): string {
   const parts = [
-    'Sim Dream checkout confirmations:',
-    'rules, refund-by-form rule and privacy policy = accepted;',
-    'media release and waiver of claims = accepted;',
+    'Sim Dream checkout confirmation:',
+    'rules, refund-by-form rule, privacy policy and clause 14 media release & waiver = accepted;',
     `consent version ${CONSENT_VERSION}, legal documents ${LEGAL_DOCUMENT_VERSION};`,
     `page language ${input.language};`,
     `confirmed in the browser at ${input.confirmedAtIso} (checkout server time is authoritative).`,

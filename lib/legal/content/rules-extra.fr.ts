@@ -95,12 +95,12 @@ const RULES_EXTRA_FR: LegalBody = {
       clauses: [
         {
           number: '15.1',
-          text: 'Lors du paiement sur le site, le client doit cocher deux consentements distincts : (a) l’acceptation du Règlement, y compris la règle selon laquelle un remboursement se demande par le formulaire prévu à l’article 13, et de la Politique de confidentialité ; (b) l’accord pour la captation d’images et l’utilisation des Contenus ainsi que la renonciation à toute réclamation prévus à l’article 14.',
+          text: 'Lors du paiement sur le site, le client doit cocher une seule confirmation portant sur l’acceptation du Règlement (y compris la règle selon laquelle un remboursement se demande par le formulaire prévu à l’article 13), de la Politique de confidentialité, ainsi que l’accord pour la captation d’images, l’utilisation des Contenus et la renonciation à toute réclamation prévus à l’article 14.',
           added: true,
         },
         {
           number: '15.2',
-          text: 'Lorsque les consentements sont cochés, un enregistrement est conservé avec la commande : la version du Règlement et de la Politique de confidentialité présentée (la date de la version figure en haut de la page), la version du texte de consentement, le moment où les cases ont été cochées et les consentements donnés.',
+          text: 'Lorsque la confirmation est cochée, un enregistrement est conservé avec la commande : la version du Règlement et de la Politique de confidentialité présentée (la date de la version figure en haut de la page), la version du texte de consentement, le moment où la case a été cochée et la confirmation d’acceptation.',
           added: true,
           needsLegalReview: true,
         },

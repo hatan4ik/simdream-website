@@ -17,7 +17,6 @@ export { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from './versions';
 export {
   CONSENT_COPY,
   CONSENT_LINKS,
-  MEDIA_RELEASE_PATH,
   getConsentCopy,
   splitConsentLabel,
 } from './consent-copy';
@@ -32,7 +31,6 @@ export {
   SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS,
 } from './policy-constants';
 export {
-  loadMediaReleaseSectionHe,
   loadPrivacyHe,
   loadRulesCoreHe,
   loadRulesExtraHe,

@@ -1,11 +1,11 @@
-import { type ModuleLoader, mediaReleaseSectionOf, memoLoad } from './loaders';
-import type { LegalBody, LegalIntlLanguage, LegalSectionBody, PrivacyBody } from './types';
+import { type ModuleLoader, memoLoad } from './loaders';
+import type { LegalBody, LegalIntlLanguage, PrivacyBody } from './types';
 
 /**
- * Loaders for the long legal text in English, Russian, French, Arabic and Spanish. CLIENT-ONLY:
+ * Loaders for the long legal text in English, Russian, French, Arabic, Spanish and German. CLIENT-ONLY:
  * the server renders Hebrew, so these bodies must stay out of the Wix worker. Only modules that
  * are themselves reached through `next/dynamic(() => import(...), { ssr: false })` may import this
- * file (`RulesBodyIntl`, `PrivacyBodyIntl`, `MediaReleaseLoaderIntl`); the Hebrew loaders are in
+ * file (`RulesBodyIntl`, `PrivacyBodyIntl`); the Hebrew loaders are in
  * `./loaders`. `tests/unit/worker-bundle-rules.test.ts` fails when a server-reachable file imports it.
  *
  * Per-language modules and memoisation behave exactly as in `./loaders`.
@@ -50,9 +50,4 @@ export function loadRulesExtraIntl(language: LegalIntlLanguage): Promise<LegalBo
 
 export function loadPrivacyIntl(language: LegalIntlLanguage): Promise<PrivacyBody> {
   return memoLoad(`privacy:${language}`, PRIVACY_LOADERS[language]);
-}
-
-/** Clause 14 in full, for the checkout's expandable "read the full text". Loads only the small extras module. */
-export async function loadMediaReleaseSectionIntl(language: LegalIntlLanguage): Promise<LegalSectionBody> {
-  return mediaReleaseSectionOf(await loadRulesExtraIntl(language), language);
 }

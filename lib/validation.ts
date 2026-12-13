@@ -26,13 +26,16 @@ const giftCardDesignIds = GIFT_CARD_DESIGNS.map((design) => design.id) as unknow
 export const CHECKOUT_CONSENT_LANGUAGES = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const satisfies readonly SupportedLanguage[];
 
 /**
- * The two separate confirmations of the checkout (rules clause 15). The browser sends only the two
- * booleans and the page language it displayed; the server stamps the time and the legal versions
- * itself, so any version or timestamp a client adds is ignored.
+ * The single mandatory confirmation of the checkout (rules clause 15: rules, refund-by-form rule,
+ * privacy policy and clause 14 media release & waiver). The browser sends only the boolean and the
+ * page language it displayed; the server stamps the time and legal versions itself, so any version
+ * or timestamp a client adds is ignored.
  */
 const consentSchema = z.object({
-  rulesRefundsAndPrivacy: z.literal(true, 'Accept the rules, the refund rule and the privacy policy to continue.'),
-  mediaReleaseAndWaiver: z.literal(true, 'Agree to the media release and waiver of claims to continue.'),
+  rulesRefundsAndPrivacy: z.literal(
+    true,
+    'Accept the rules, the refund rule, the privacy policy and the media release to continue.'
+  ),
   language: z.enum(CHECKOUT_CONSENT_LANGUAGES),
 });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Award, ChevronDown, ChevronRight, Clock, Users } from 'lucide-react';
+import { Award, ChevronDown, ChevronRight, Clock, Info, Users } from 'lucide-react';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import { packageHasWorldTrio } from '@/components/experiences/world-trio-modal-copy';
 import type { SimulatorPackage } from '@/types';
@@ -109,7 +109,7 @@ export function PackageSelectorStrip({
           <button
             type="button"
             onClick={() => onOpenBlueprint(selectedPackage)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-semibold text-sky-200 hover:border-sky-400/60 hover:bg-sky-500/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation"
+            className="hidden sm:inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 text-sm font-semibold text-sky-200 hover:border-sky-400/60 hover:bg-sky-500/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation cursor-pointer"
           >
             <span>{whatIncludedBtn}</span>
             <ChevronRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -124,14 +124,9 @@ export function PackageSelectorStrip({
           const isBestValue = pkg.id === 'pkg-ultimate-90';
           const shownDuration = effectiveDurationMinutes ?? pkg.durationMinutes;
           return (
-            <button
+            <div
               key={pkg.id}
-              type="button"
-              data-booking-duration={pkg.durationMinutes}
-              data-package-id={pkg.id}
-              aria-pressed={isSelected}
-              onClick={() => onSelectPackage(pkg)}
-              className={`min-h-[84px] p-3 rounded-xl border text-start transition-colors flex flex-col justify-between gap-2 cursor-pointer ${
+              className={`relative rounded-xl border transition-colors flex flex-col justify-between ${
                 isSelected
                   ? 'border-sky-400 bg-sky-500/20 text-white ring-2 ring-sky-400'
                   : isSoldOut
@@ -139,44 +134,83 @@ export function PackageSelectorStrip({
                   : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700 hover:text-white'
               }`}
             >
-              <div className="space-y-1 w-full">
-                {identity.flag && (
-                  <span
-                    className={`inline-block text-xs font-medium px-1.5 py-0.5 rounded border ${
-                      isBestValue
-                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                        : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+              <button
+                type="button"
+                data-booking-duration={pkg.durationMinutes}
+                data-package-id={pkg.id}
+                aria-pressed={isSelected}
+                onClick={() => onSelectPackage(pkg)}
+                className={`flex-1 min-h-[84px] w-full p-3 text-start flex flex-col justify-between gap-2 cursor-pointer touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  isSelected ? 'pb-2' : ''
+                }`}
+              >
+                <div className="space-y-1 w-full pe-11">
+                  {identity.flag && (
+                    <span
+                      className={`inline-block text-xs font-medium px-1.5 py-0.5 rounded border ${
+                        isBestValue
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                          : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                      }`}
+                    >
+                      {identity.flag}
+                    </span>
+                  )}
+                  <div className="text-sm font-semibold text-white leading-snug">{identity.name}</div>
+                  {identity.hook && (
+                    <p className="text-xs text-slate-300 leading-snug">{identity.hook}</p>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-slate-800/80 w-full flex items-center justify-between gap-2">
+                  {isSoldOut ? (
+                    <span className="text-xs text-amber-400 font-semibold">
+                      {copy.zeroSlotsToday}
+                    </span>
+                  ) : (
+                    <bdi dir="ltr" className="text-xs font-mono text-slate-300 tabular-nums">
+                      {copy.minutesShort(shownDuration)}
+                    </bdi>
+                  )}
+                  <bdi
+                    dir="ltr"
+                    className={`text-xs sm:text-sm font-mono font-bold tabular-nums ${
+                      isSelected ? 'text-sky-300' : 'text-white'
                     }`}
                   >
-                    {identity.flag}
-                  </span>
-                )}
-                <div className="text-sm font-semibold text-white leading-snug">{identity.name}</div>
-                {identity.hook && (
-                  <p className="text-xs text-slate-300 leading-snug">{identity.hook}</p>
-                )}
-              </div>
-
-              <div className="pt-2 border-t border-slate-800/80 w-full flex items-center justify-between gap-2">
-                {isSoldOut ? (
-                  <span className="text-xs text-amber-400 font-semibold">
-                    {copy.zeroSlotsToday}
-                  </span>
-                ) : (
-                  <bdi dir="ltr" className="text-xs font-mono text-slate-300 tabular-nums">
-                    {copy.minutesShort(shownDuration)}
+                    {formatCurrency(fromPriceIls)}
                   </bdi>
-                )}
-                <bdi
-                  dir="ltr"
-                  className={`text-xs sm:text-sm font-mono font-bold tabular-nums ${
-                    isSelected ? 'text-sky-300' : 'text-white'
-                  }`}
-                >
-                  {formatCurrency(fromPriceIls)}
-                </bdi>
-              </div>
-            </button>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                data-package-info={pkg.id}
+                onClick={() => onOpenBlueprint(pkg)}
+                aria-label={`${whatIncludedBtn}: ${identity.name}`}
+                className={`absolute top-1.5 end-1.5 z-10 inline-flex size-10 sm:size-9 items-center justify-center rounded-lg border transition-colors touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+                  isSelected
+                    ? 'border-sky-400/40 bg-slate-950/70 text-sky-200 hover:border-sky-300 hover:text-white'
+                    : 'border-slate-700 bg-slate-900/80 text-sky-300 hover:border-sky-400/60 hover:text-white'
+                }`}
+              >
+                <Info className="w-4 h-4" aria-hidden="true" />
+              </button>
+
+              {isSelected && (
+                <div className="px-3 pb-3 pt-1">
+                  <button
+                    type="button"
+                    data-package-included-cta={pkg.id}
+                    onClick={() => onOpenBlueprint(pkg)}
+                    className="inline-flex min-h-11 sm:min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-sky-400/40 bg-slate-950/70 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:border-sky-300 hover:bg-sky-500/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 transition-colors touch-manipulation cursor-pointer"
+                  >
+                    <span>{whatIncludedBtn}</span>
+                    <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
           );
         })}
       </div>

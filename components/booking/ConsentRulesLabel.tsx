@@ -10,8 +10,9 @@ interface ConsentRulesLabelProps {
 }
 
 /**
- * The rules checkbox label with its real links (rules, refund-by-form rule, privacy policy). Each link
- * opens in a new tab, so the booking draft stays in this tab, and says so to screen readers.
+ * The checkout consent checkbox label with its real links (rules, refund-by-form rule, privacy policy,
+ * and clause 14 media release). Each link opens in a new tab so the booking draft stays in this tab,
+ * and says so to screen readers.
  */
 export function ConsentRulesLabel({ copy, newTabHint }: ConsentRulesLabelProps) {
   const localHref = useLocalizedInternalHref();

@@ -44,7 +44,7 @@ test('checkout accepts only the server-priced booking command shape', () => {
     experienceLevel: 'beginner',
     addons: [],
     pilotBirthDate: '1990-06-15',
-    consent: { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'en' },
+    consent: { rulesRefundsAndPrivacy: true, language: 'en' },
     totalIls: 1,
     discountIls: 9999,
   });

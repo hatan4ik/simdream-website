@@ -428,7 +428,6 @@ test.describe('mobile 390x844 multi-addon & RTL sticky clearance (CI guard)', ()
     });
     const { date, startTimes } = await findMultiAddonDay(schedule, 120);
     await openLocalizedBook(page, 'ar');
-    await page.locator('[data-booking-view="wizard"]').filter({ visible: true }).first().click();
     await clickCalendarDateAndWait(page, date);
     await slotButtonByTime(page, startTimes[startTimes.length - 1]!).click();
     await page.getByRole('button', { name: translations.ar.booking.continueToAddons }).click();
@@ -447,7 +446,6 @@ test.describe('mobile 390x844 multi-addon & RTL sticky clearance (CI guard)', ()
     }) => {
       const { date, startTimes } = await findMultiAddonDay(schedule, 120);
       await openLocalizedBook(page, lang);
-      await page.locator('[data-booking-view="wizard"]').filter({ visible: true }).first().click();
       await clickCalendarDateAndWait(page, date);
 
       const slotBtn = slotButtonByTime(page, startTimes[startTimes.length - 1]!);

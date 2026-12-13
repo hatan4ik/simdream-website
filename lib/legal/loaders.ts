@@ -1,4 +1,4 @@
-import type { LegalBody, LegalLanguage, LegalSectionBody, PrivacyBody } from './types';
+import type { LegalBody, PrivacyBody } from './types';
 
 /**
  * Loaders for the long legal text, Hebrew only. The server renders the Hebrew default page and
@@ -32,28 +32,16 @@ export function memoLoad<T>(key: string, loader: ModuleLoader<T>): Promise<T> {
   return promise;
 }
 
-/** Clause 14 (media release and waiver) out of a language's rules extras. */
-export function mediaReleaseSectionOf(extra: LegalBody, language: LegalLanguage): LegalSectionBody {
-  const section = extra.sections.find((candidate) => candidate.id === 'media-release');
-  if (!section) throw new Error(`Media release clause missing for language ${language}`);
-  return section;
-}
-
 /** Rules clauses 1 to 12 and the privacy appendix, in Hebrew. */
 export function loadRulesCoreHe(): Promise<LegalBody> {
   return memoLoad('rules-core:he', () => import('./content/rules-core.he'));
 }
 
-/** Rules clauses 13 to 15 (refunds, media release and waiver, checkout consent record), in Hebrew. */
+/** Rules clauses 13 to 16 (refunds, media release and waiver, checkout consent record, loyalty), in Hebrew. */
 export function loadRulesExtraHe(): Promise<LegalBody> {
   return memoLoad('rules-extra:he', () => import('./content/rules-extra.he'));
 }
 
 export function loadPrivacyHe(): Promise<PrivacyBody> {
   return memoLoad('privacy:he', () => import('./content/privacy.he'));
-}
-
-/** Clause 14 in full, for the checkout's expandable "read the full text". Loads only the small extras module. */
-export async function loadMediaReleaseSectionHe(): Promise<LegalSectionBody> {
-  return mediaReleaseSectionOf(await loadRulesExtraHe(), 'he');
 }

@@ -52,7 +52,7 @@ async function openPilotStep(
 
 const views = (booking: BookingPage, view: PilotStep['view']) => (view === 'wizard' ? booking.wizard : booking.storefront);
 const birthDate = (page: Page) => page.locator('[data-birthday-field] input[type="date"]').filter({ visible: true });
-const agreement = (page: Page, kind: 'rules' | 'media') => page.locator(`[data-consent-agreement="${kind}"] input[type="checkbox"]`).filter({ visible: true });
+const agreement = (page: Page) => page.locator('[data-consent-agreement="rules"] input[type="checkbox"]').filter({ visible: true });
 /** The control's distance from the top of its form: unaffected by scrolling, changed by anything that grows above it. */
 const offsetInForm = (locator: Locator) =>
   locator.evaluate((element) => element.getBoundingClientRect().top - (element.closest('form') as HTMLElement).getBoundingClientRect().top);
@@ -64,7 +64,7 @@ for (const view of ['wizard', 'storefront'] as const) {
       test.skip(view === 'storefront' && isMobile, 'Phones never expose the Express Shop.');
     });
 
-    test('keeps both confirmations unchecked and blocks payment until each is ticked, announcing and focusing the first missing one', async ({
+    test('keeps the confirmation unchecked and blocks payment until ticked, announcing and focusing it', async ({
       page,
       booking,
       schedule,
@@ -74,33 +74,23 @@ for (const view of ['wizard', 'storefront'] as const) {
       const checkoutRequests = recordRequests(page, '/api/checkout');
       const ui = views(booking, view);
       await ui.fillPilot(PILOT, { consent: false });
-      await expect(agreement(page, 'rules')).not.toBeChecked();
-      await expect(agreement(page, 'media')).not.toBeChecked();
+      await expect(page.locator('[data-consent-agreement] input[type="checkbox"]').filter({ visible: true })).toHaveCount(1);
+      await expect(page.locator('[data-consent-agreement="media"]')).toHaveCount(0);
+      await expect(agreement(page)).not.toBeChecked();
 
       await tap(ui.submit(), isMobile);
 
-      // The first failure is announced once in the page's alert; both confirmations show their own
-      // inline error; focus lands on the first missing one.
+      // The failure is announced once in the page's alert; inline error appears and focus lands on the box.
       await expect(page.getByRole('alert').filter({ hasText: CONSENT.rules.error })).toHaveCount(1);
       await expect(page.locator('[data-consent-agreement="rules"] [data-consent-error]')).toHaveText(CONSENT.rules.error);
-      await expect(page.locator('[data-consent-agreement="media"] [data-consent-error]')).toHaveText(CONSENT.media.error);
-      await expect(agreement(page, 'rules')).toBeFocused();
-      await expect(agreement(page, 'rules')).toHaveAttribute('aria-invalid', 'true');
-      await expect(agreement(page, 'rules')).toHaveAccessibleName(CONSENT.rules.ariaLabel);
-      await expect(agreement(page, 'rules')).toHaveAccessibleDescription(new RegExp(CONSENT.rules.error.slice(0, 20)));
+      await expect(agreement(page)).toBeFocused();
+      await expect(agreement(page)).toHaveAttribute('aria-invalid', 'true');
+      await expect(agreement(page)).toHaveAccessibleName(CONSENT.rules.ariaLabel);
+      await expect(agreement(page)).toHaveAccessibleDescription(new RegExp(CONSENT.rules.error.slice(0, 20)));
       expect(checkoutRequests).toHaveLength(0);
 
-      // One box is not enough: the media release is a separate, mandatory confirmation.
-      await agreement(page, 'rules').check();
-      await tap(ui.submit(), isMobile);
-      await expect(agreement(page, 'media')).toBeFocused();
-      await expect(agreement(page, 'media')).toHaveAccessibleName(CONSENT.media.ariaLabel);
-      await expect(page.getByRole('alert').filter({ hasText: CONSENT.media.error })).toHaveCount(1);
-      await expect(page.getByText(CONSENT.rules.error)).toHaveCount(0);
-      expect(checkoutRequests).toHaveLength(0);
-
-      // With both ticked the client validation passes and reports that Wix checkout is required offline.
-      await agreement(page, 'media').check();
+      // With the unified confirmation ticked the client validation passes and reports that Wix checkout is required offline.
+      await agreement(page).check();
       await tap(ui.submit(), isMobile);
       await expect(
         page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
@@ -113,8 +103,7 @@ for (const view of ['wizard', 'storefront'] as const) {
       const checkoutRequests = recordRequests(page, '/api/checkout');
       const ui = views(booking, view);
       await ui.fillPilot(PILOT, false);
-      await agreement(page, 'rules').check();
-      await agreement(page, 'media').check();
+      await agreement(page).check();
 
       await tap(ui.submit(), isMobile);
 
@@ -203,62 +192,43 @@ for (const view of ['wizard', 'storefront'] as const) {
   });
 }
 
-test.describe('the media release and waiver in checkout', () => {
-  test('is a calm, readable expandable clause with real links that open in a new tab and keep the booking draft', async ({
+test.describe('the unified checkout consent in checkout', () => {
+  test('links rules, refunds, privacy policy and clause 14 media release in a new tab while keeping the booking draft', async ({
     page,
     booking,
     schedule,
-    isMobile,
   }) => {
     await openPilotStep(booking, schedule, 'wizard');
     const ui = booking.wizard;
     await ui.fillPilot(PILOT, false);
-    const media = page.locator('[data-consent-agreement="media"]');
 
-    // The plain sentence, the 18+ declaration and the opt-out are visible without opening anything.
-    await expect(media).toContainText(CONSENT.media.summary);
-    await expect(media).toContainText(CONSENT.media.guardianNote);
-    await expect(media).toContainText(CONSENT.media.optOutNote);
-    await expect(page.locator('[data-consent-media-fulltext]')).toHaveCount(0);
-
-    const toggle = media.getByRole('button', { name: CONSENT.media.expand });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await tap(toggle, isMobile);
-
-    const fullText = page.locator('[data-consent-media-fulltext]');
-    await expect(fullText).toBeVisible();
-    await expect(fullText).toHaveAccessibleName(CONSENT.media.fullTextTitle);
-    await expect(fullText.locator('li').first()).toBeVisible();
-    await expect(fullText).toContainText('14.1');
-    await expect(media.getByRole('button', { name: CONSENT.media.collapse })).toHaveAttribute('aria-expanded', 'true');
-    await expect(fullText).toHaveAttribute('tabindex', '0');
-
-    // The three links of the rules label open in a new tab; the draft stays where it is.
+    // Exactly one confirmation checkbox with no separate media release block.
+    await expect(page.locator('[data-consent-agreement]')).toHaveCount(1);
+    await expect(page.locator('[data-consent-agreement="media"]')).toHaveCount(0);
     const rules = page.locator('[data-consent-agreement="rules"]');
+    await expect(rules).toContainText(CONSENT.rules.summary);
+
+    // All four links open in a new tab in order; the draft stays where it is.
     for (const [key, href] of [
       ['rules', '/rules'],
       ['refunds', '/rules#refunds'],
       ['privacy', '/privacy-policy'],
+      ['media', '/rules#media-release'],
     ] as const) {
       const link = rules.locator(`[data-consent-link="${key}"]`);
       await expect(link).toHaveAttribute('href', href);
       await expect(link).toHaveAttribute('target', '_blank');
       await expect(link).toHaveAttribute('rel', /noopener/);
     }
-    const [popup] = await Promise.all([page.waitForEvent('popup'), rules.locator('[data-consent-link="refunds"]').click()]);
+    const [popup] = await Promise.all([page.waitForEvent('popup'), rules.locator('[data-consent-link="media"]').click()]);
     await popup.waitForLoadState('domcontentloaded');
     expect(new URL(popup.url()).pathname).toBe('/rules');
     await popup.close();
     await expect(ui.pilotName()).toHaveValue(PILOT.name);
     await expect(ui.pilotEmail()).toHaveValue(PILOT.email);
-    await expect(fullText).toBeVisible();
-
-    // Ticking either box does not tick the other.
-    await agreement(page, 'media').check();
-    await expect(agreement(page, 'rules')).not.toBeChecked();
   });
 
-  test('passes client validation when both confirmations and birth date are filled through the helper (positive control)', async ({
+  test('passes client validation when confirmation and birth date are filled through the helper (positive control)', async ({
     page,
     booking,
     schedule,
@@ -276,7 +246,7 @@ test.describe('the media release and waiver in checkout', () => {
 });
 
 test.describe('a Wix flight-track redemption (/book?subscription=wix)', () => {
-  test('still requires both confirmations and the birth date, and says the date is not stored', async ({
+  test('still requires the checkout confirmation and the birth date, and says the date is not stored', async ({
     page,
     booking,
     schedule,
@@ -293,7 +263,7 @@ test.describe('a Wix flight-track redemption (/book?subscription=wix)', () => {
     await expect(birthDate(page)).toBeFocused();
     await expect(page.getByRole('alert').filter({ hasText: BIRTHDAY.required })).toHaveCount(1);
     await expect(page.locator('[data-consent-agreement="rules"] [data-consent-error]')).toHaveText(CONSENT.rules.error);
-    await expect(page.locator('[data-consent-agreement="media"] [data-consent-error]')).toHaveText(CONSENT.media.error);
+    await expect(page.locator('[data-consent-agreement="media"]')).toHaveCount(0);
     // A redemption goes to Wix, never to the local checkout, and never earns the birthday discount.
     expect(checkoutRequests).toHaveLength(0);
     await birthDate(page).fill(sameMonthBirthDate((await schedule.findOpenSlot({ duration: 60 })).date));

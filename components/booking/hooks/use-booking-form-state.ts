@@ -10,7 +10,6 @@ import {
   STEP_PILOT,
   firstMissingConsent,
   normalizeStep,
-  type ConsentField,
 } from '@/lib/booking/client';
 import { calculateMissionManifest } from '@/lib/scheduler/mission-calculator';
 
@@ -116,39 +115,35 @@ export function usePilotDetails() {
 export type PilotDetails = ReturnType<typeof usePilotDetails>;
 
 /**
- * The two mandatory checkout confirmations (rules, refund-by-form rule and privacy policy; media release
- * and waiver of claims). Both start unchecked. Errors stay hidden until the visitor tries to submit; a
- * failed `validate()` shows them, moves focus to the first missing box and returns the localized message
- * for the page's live region. The server rejects a booking without both anyway (`POST /api/checkout`).
+ * The single mandatory checkout confirmation (rules, clause 13 refund-by-form rule, privacy policy,
+ * and clause 14 media release & waiver). Starts unchecked. The error stays hidden until the visitor
+ * tries to submit; a failed `validate()` shows it, moves focus to the checkbox and returns the
+ * localized message for the page's live region.
  */
 export function useBookingConsent() {
   const { language } = useLanguage();
   const baseId = useId();
-  const ids: Record<ConsentField, string> = { rules: `${baseId}-consent-rules`, media: `${baseId}-consent-media` };
-  const [choices, setChoices] = useState({ rules: false, media: false });
-  const [showErrors, setShowErrors] = useState(false);
+  const id = `${baseId}-consent-rules`;
+  const [checked, setChecked] = useState(false);
+  const [showError, setShowError] = useState(false);
   const copy = getConsentCopy(language);
 
-  const errors: Record<ConsentField, string> = {
-    rules: showErrors && !choices.rules ? copy.rules.error : '',
-    media: showErrors && !choices.media ? copy.media.error : '',
-  };
+  const error = showError && !checked ? copy.rules.error : '';
 
-  /** Returns the message of the first missing confirmation, or null when both are given. */
+  /** Returns the localized error message if confirmation is missing, or null when accepted. */
   const validate = (moveFocus: boolean): string | null => {
-    const missing = firstMissingConsent(choices);
+    const missing = firstMissingConsent({ rules: checked });
     if (!missing) return null;
-    setShowErrors(true);
-    if (moveFocus) document.getElementById(ids[missing])?.focus();
-    return missing === 'rules' ? copy.rules.error : copy.media.error;
+    setShowError(true);
+    if (moveFocus) document.getElementById(id)?.focus();
+    return copy.rules.error;
   };
 
   return {
-    ids,
-    choices,
-    errors,
-    setRules: (value: boolean) => setChoices((current) => ({ ...current, rules: value })),
-    setMedia: (value: boolean) => setChoices((current) => ({ ...current, media: value })),
+    id,
+    checked,
+    error,
+    setRules: setChecked,
     validate,
   };
 }

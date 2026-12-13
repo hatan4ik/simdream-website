@@ -59,7 +59,6 @@ export const booking = z.strictObject({
       acceptedAt: isoDateTime,
       language: z.enum(['he', 'en', 'ru', 'fr', 'ar', 'es', 'de']),
       rulesRefundsAndPrivacy: z.literal(true),
-      mediaReleaseAndWaiver: z.literal(true),
     })
     .optional(),
   status: bookingStatus,
