@@ -51,14 +51,14 @@ flowchart TD
 
     subgraph NoiseFree["Noise-Free 2-Step (PRO & Fear of Flying)"]
         Cat -->|training / fear_of_flying| Step1NF["1. Date & Operational Slot<br/>Zero recreational add-ons (addons = [])"]
-        Step1NF --> Step2NF["2. Pilot Manifest & Consents"]
+        Step1NF --> Step2NF["2. Pilot Manifest & Consent"]
     end
 
     subgraph RecFlow["Recreational 3-Step (+ 2-Step World Trio Fast-Track)"]
         Cat -->|recreational| Step1R["1. Mission, Date & Live Slot<br/>7-language mission names & runway bar"]
         Step1R -->|Standard| Step2R["2. Cockpit Add-ons (max 2 time add-ons)<br/>Option A upgraded-duration grid switch"]
         Step1R -->|World Trio 90m/₪850 CTA| Step3R
-        Step2R --> Step3R["3. Pilot Manifest, Consents & Offers<br/>Birthday OR Crew Club OR Coupon + Gift Card"]
+        Step2R --> Step3R["3. Pilot Manifest, Consent & Offers<br/>Birthday OR Crew Club OR Coupon + Gift Card"]
     end
 
     subgraph SubFlow["Flight Tracks (4 Consumer + 2 PRO)"]
@@ -70,7 +70,7 @@ flowchart TD
     SubAPI --> WixPlans["Wix Pricing Plans Hosted Checkout"]
 ```
 
-- Both **Guided Wizard** (`KantorovichCalendarScheduler`) and **Express Shop** (`AmazonFlightStorefront`, lazy-loaded) consume the same hooks (`components/booking/hooks/`), availability API, upgrade rules (`lib/scheduler/mission-upgrade-promo.ts`), mandatory dual consents (`bookingExtraSlots()`), and Wix checkout client (`lib/booking/client/`).
+- Both **Guided Wizard** (`KantorovichCalendarScheduler`) and **Express Shop** (`AmazonFlightStorefront`, lazy-loaded) consume the same hooks (`components/booking/hooks/`), availability API, upgrade rules (`lib/scheduler/mission-upgrade-promo.ts`), the unified single unchecked mandatory checkout consent checkbox (`ConsentBlock` / `ConsentAgreement` `kind="rules"`, `data-consent-agreement="rules"`, covering `/rules`, `/rules#refunds`, `/privacy-policy`, and clause 14 `/rules#media-release`; `MediaReleaseDisclosure` & `MediaReleaseLoaderIntl` deleted in PR `#636`; wired via `bookingExtraSlots()`), and Wix checkout client (`lib/booking/client/`). Mobile UX (`PR #636`): `BookingViewSwitcher` hides the desktop mode switcher on `< sm` (`hidden sm:inline-flex`), and `PackageSelectorStrip` renders a non-nested sibling `(i)` info button (`data-package-info`) per card plus an inline `"What's included"` pill (`data-package-included-cta`) on the selected card.
 - Hook dependency chain on `app/(public)/book/page.tsx`: `useBookingUrlIntent` → `useBookingSelection` → `usePilotDetails` → `useBookingSchedule` → `useBookingStep` → `useBookingManifest` → `useBookingExtras` → `useBookingPricing` → `useBookingCheckout` → `useAddonControls` (with `usePilotDetails`/`useBookingStep`/`useBookingManifest` consolidated in `use-booking-form-state.ts`, and draft/voucher/loyalty coordination inside `use-booking-pricing.ts`).
 
 ---
@@ -173,7 +173,7 @@ First-time, Hebrew, and locale-prefixed (`/en/...`) visitors paint SSR HTML imme
 | Flight tracks (subscriptions) | `lib/data/subscription-passes.ts`, `subscription-passes-meta.ts`, `subscription-passes-namespace.ts` (`public/data/i18n/ns/subscription-passes/*.json`, 9th i18n JSON namespace), `lib/wix/plans.ts` | Keep consumer vs PRO split (`subscription-passes.test.ts`, `worker-bundle-rules.test.ts`) |
 | World Trio routes & adventures | `app/(public)/experiences/page.tsx` (SSR `getServerNamespaceCopy`), `components/experiences/ExperiencesView.tsx`, `lib/data/experience-routes.ts`, `experience-routes-meta.ts`, `experience-routes-he.ts`, `experience-routes-section-copy.ts`, `experience-routes-namespace.ts` (`public/data/i18n/ns/experiences/*.json`), `experience-routes-expansion-{west,east}.ts`, `experience-adventures-expansion.ts`, `on-request-route-index.ts` | 24 trios (16 bookable native Wix add-ons + 8 on-request), 10 adventures; SSR `/<lang>/experiences` with zero Hebrew flash; strict 7-locale `LocalizedRecord<T>` + real ICAO codes |
 | Scheduling & Wix capacity | `lib/scheduler/kantorovich-engine.ts`, `lib/wix/capacity-preserving-availability.ts` | [`docs/specs/scheduler.md`](docs/specs/scheduler.md) |
-| Booking UI & Wix checkout | `components/booking/`, `components/scheduler/`, `lib/booking/client/`, `lib/wix/booking-checkout*.ts` | Keep Wizard + Express Shop parity & dual consents |
+| Booking UI & Wix checkout | `components/booking/`, `components/scheduler/`, `lib/booking/client/`, `lib/wix/booking-checkout*.ts` | Keep Wizard + Express Shop parity, unified single mandatory checkout consent (`ConsentBlock` / `ConsentAgreement` `kind="rules"`, `data-consent-agreement="rules"`), `BookingViewSwitcher` (`hidden sm:inline-flex` on `< sm`), and `PackageSelectorStrip` (`data-package-info` + selected `data-package-included-cta`) |
 | Gifts & Gift Cards (`/gifts`) | `app/(public)/gifts/`, `lib/catalog/gift-card-designs.ts`, `lib/wix/gift-cards.ts`, `voucher-verify-server.ts` | Preserve `301` redirects (incl. locale-prefixed `/:lang/*` 301s in `next.config.mjs`) |
 | Member Flight Deck (`/dashboard`) | `app/dashboard/`, `lib/auth/`, `lib/wix/member-*.ts`, `app/api/my-bookings/` | [`docs/specs/dashboard.md`](docs/specs/dashboard.md); lazy `@wix/sdk` |
 | SimDream Crew Club & Referrals | `lib/loyalty/`, `lib/wix/loyalty*.ts`, `lib/wix/promo-traceability-{schema,ledger,orders}.ts`, `components/crew-club/`, `app/api/loyalty/`, `app/api/wix/loyalty/` | [`docs/specs/loyalty.md`](docs/specs/loyalty.md); fail-closed `WIX_LOYALTY_ENABLED`; Wix Data V2 `PromoAndReferralLedger` + 5 Contacts V4 fields |
