@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.72.1](https://github.com/hatan4ik/simdream-website/compare/v1.72.0...v1.72.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* **loyalty:** harden rank history, hold settlement, coupon guard, promo ledger, and Wix CLI pricing ([#639](https://github.com/hatan4ik/simdream-website/issues/639)) ([0fd2ad3](https://github.com/hatan4ik/simdream-website/commit/0fd2ad38ac609768c73baa3fa24326838f1e27ae))
+
 ## [1.72.0](https://github.com/hatan4ik/simdream-website/compare/v1.71.0...v1.72.0) (2026-12-13)
 
 
