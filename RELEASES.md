@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.70.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.70.0) — 2026-12-13
+
+#### Features
+
+- **home:** add live Google reviews social-proof slide to hero spotlight (#629) (8ace4ac)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.70.0).
+
 ### [v1.69.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.69.0) — 2026-12-13
 
 #### Features
