@@ -110,7 +110,7 @@ jobs:
         run: >-
           npx vitest run
           tests/unit/kantorovich-engine.test.ts
-          tests/unit/kantorovich-completeness.test.ts
+          tests/unit/scheduler-policies.test.ts
           tests/unit/israel-clock.test.ts
 
   e2e-cross-browser:

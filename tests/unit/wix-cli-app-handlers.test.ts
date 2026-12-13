@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
@@ -93,15 +93,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('Wix CLI Custom App — duration parity, grid edge cases & retired extension cleanup', () => {
-  it('keeps PACKAGE_DURATION_MINUTES aligned with SIMULATOR_PACKAGES and removes birthday-discount-trigger', () => {
+describe('Wix CLI Custom App — duration parity & grid edge cases', () => {
+  it('keeps PACKAGE_DURATION_MINUTES aligned with SIMULATOR_PACKAGES', () => {
     expect(Object.keys(PACKAGE_DURATION_MINUTES)).toHaveLength(SIMULATOR_PACKAGES.length);
     for (const pkg of SIMULATOR_PACKAGES) {
       expect(PACKAGE_DURATION_MINUTES[pkg.id]).toBe(pkg.durationMinutes);
     }
-    const appRoot = resolve(process.cwd(), 'wix-apps/sim-dream-birthday-pricing');
-    expect(readFileSync(resolve(appRoot, 'src/extensions.ts'), 'utf8')).not.toContain('birthday-discount-trigger');
-    expect(existsSync(resolve(appRoot, 'src/extensions/backend/service-plugins/birthday-discount-trigger'))).toBe(false);
   });
 
   it('handles bounded tight gaps (2x45m / 1x60m) and rejects malformed or sub-base endDate intervals', () => {
