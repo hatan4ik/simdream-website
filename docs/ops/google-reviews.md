@@ -1,11 +1,11 @@
 # Google Reviews Bar & Header Column
 
-Binding operational rules for [`components/layout/LiveMetarBar.tsx`](../../components/layout/LiveMetarBar.tsx), [`components/layout/navbar/`](../../components/layout/navbar/), [`lib/reviews/`](../../lib/reviews/), and [`app/api/reviews/route.ts`](../../app/api/reviews/route.ts).
+Binding operational rules for [`components/layout/LiveMetarBar.tsx`](../../components/layout/LiveMetarBar.tsx), [`components/layout/navbar/`](../../components/layout/navbar/), [`components/home/HomeHeroSpotlight.tsx`](../../components/home/HomeHeroSpotlight.tsx) (Slide 2 aggregate), [`lib/reviews/`](../../lib/reviews/), and [`app/api/reviews/route.ts`](../../app/api/reviews/route.ts).
 
 ## 1. Header Layout & Placement
 
 - **Single centred column:** The utility bar (`LiveMetarBar.tsx`) and navbar share one `max-w-7xl` column. Reviews and quick links form one centred cluster rather than sitting at opposite edges (guarded by `tests/unit/google-reviews-hook.test.ts`, `tests/unit/google-reviews-cache.test.ts`, and `tests/usability/responsive.spec.ts`).
-- **Single placement only:** The utility bar is the **only** place Google reviews render—never add a home-page carousel or duplicate copy.
+- **Single review-list placement only:** Individual Google review texts and the chronological dropdown remain **exclusively** in the header utility bar (`LiveMetarBar.tsx`)—zero home-page review-text carousel or duplicate review copy. As a strictly scoped aggregate social-proof exception, [`HomeHeroSpotlight.tsx`](../../components/home/HomeHeroSpotlight.tsx) (Slide 2, PR `#629`) shares `useGoogleReviewsFeed()`'s single deduplicated aggregate `overallRating` + `totalReviewsCount` + `directReviewsUrl` (reading `LAST_KNOWN_GOOGLE_RATING` until live `/api/reviews` resolves; never hand-typed).
 - **Responsive phone chrome:**
   - From `360px` up to `md`, the WhatsApp action sits beside Book in the navbar so the utility bar fits the rating, social icons, and language selector on one row without overlap. Below `360px` and from `md` up, WhatsApp sits in the utility bar.
   - Because the footer is hidden on phones (`hidden md:block`), the mobile menu's localized "About" group also carries "Cookie settings" (`ConsentSettingsLink`).
@@ -55,6 +55,6 @@ Active when GBP credentials are unset (or fail on cold start) and `GOOGLE_PLACES
 
 When no Google credentials are configured or the first cold-start read fails:
 
-- The utility bar renders the five filled stars, grade, and count as a plain link to the Google profile using `LAST_KNOWN_GOOGLE_RATING` from [`lib/reviews/last-known-rating.json`](../../lib/reviews/last-known-rating.json) (two numbers only—never store review text).
+- The utility bar (and `HomeHeroSpotlight.tsx` Slide 2 via `useGoogleReviewsFeed()`) renders the five filled stars, grade, and count as a plain link to the Google profile using `LAST_KNOWN_GOOGLE_RATING` from [`lib/reviews/last-known-rating.json`](../../lib/reviews/last-known-rating.json) (two numbers only—never store review text).
 - **Never edit `last-known-rating.json` by hand or hard-code its numbers in tests.** [`.github/workflows/google-rating-refresh.yml`](../../.github/workflows/google-rating-refresh.yml) runs `scripts/refresh-google-rating.mjs` weekly against Places API (New) (`rating,userRatingCount`), regenerates `public/llms.txt`, and opens a rolling `automation/google-rating` PR.
 - Live Google numbers always replace the fallback on load, and `tests/a11y/public-routes.spec.ts` holds `/` (including the header utility bar) to zero axe violations across themes.

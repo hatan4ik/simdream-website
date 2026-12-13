@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current post-Phase-2 suite baseline on `main`: **148** Vitest `*.test.ts` files (`131` unit + `12` integration + `4` security + `1` reliability — incl. `blog-ssr.test.ts`, `booking-selection-locale.test.ts`, `promo-traceability-ledger.test.ts`, `experiences-ssr.test.ts`, `wix-cli-app-parity.test.ts`, `wix-cli-app-handlers.test.ts`, and `playwright-docker-parity.test.ts`) and **32** Playwright `*.spec.ts` files (`tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current post-Phase-2 suite baseline on `main`: **149** Vitest `*.test.ts` files (`132` unit + `12` integration + `4` security + `1` reliability — incl. `home-hero-spotlight.test.ts`, `blog-ssr.test.ts`, `booking-selection-locale.test.ts`, `promo-traceability-ledger.test.ts`, `experiences-ssr.test.ts`, `wix-cli-app-parity.test.ts`, `wix-cli-app-handlers.test.ts`, and `playwright-docker-parity.test.ts`) and **32** Playwright `*.spec.ts` files (`tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
