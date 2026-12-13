@@ -1,6 +1,8 @@
 import { ABOUT_COPY, type AboutCopy } from '@/components/about/about-copy';
 import { CONSENT_COPY, type ConsentCopy } from '@/components/consent/consent-copy';
 import { FEAR_COPY, type FearCopy } from '@/components/fear-of-flying/fear-copy';
+import { HERO_SPOTLIGHT_NAMESPACE_COPY } from '@/components/home/home-hero-spotlight-copy';
+import type { HeroSpotlightNamespaceCopy } from '@/components/home/home-hero-spotlight-specs';
 import { PRO_COPY, type ProCopy } from '@/components/pro/pro-copy';
 import {
   EXPERIENCES_NAMESPACE_COPY,
@@ -34,6 +36,7 @@ export interface NamespaceCopyMap {
   'dashboard-vouchers': DashboardVouchersCopy;
   'points-guide': PointsGuideCopy;
   experiences: ExperiencesNamespaceCopy;
+  'hero-spotlight': HeroSpotlightNamespaceCopy;
 }
 
 export type CopyNamespace = keyof NamespaceCopyMap;
@@ -50,6 +53,7 @@ const NAMESPACE_REGISTRY: {
   'dashboard-vouchers': DASHBOARD_VOUCHERS_COPY,
   'points-guide': POINTS_GUIDE_COPY,
   experiences: EXPERIENCES_NAMESPACE_COPY,
+  'hero-spotlight': HERO_SPOTLIGHT_NAMESPACE_COPY,
 };
 
 export const COPY_NAMESPACES = Object.keys(NAMESPACE_REGISTRY) as readonly CopyNamespace[];

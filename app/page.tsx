@@ -1,24 +1,15 @@
-'use client';
-
 import React from 'react';
-import {
-  HomeHero,
-  HomeRouteGate,
-  HomeHowItWorks,
-  HomeWhyUs,
-  HomeFeaturedPackages,
-  HomeCtaRibbon,
-} from '@/components/home';
+import { HomePageView } from '@/components/home';
+import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
+import { resolveRequestLanguage } from '@/lib/seo/request-locale';
 
-export default function HomePage() {
+export default async function HomePage() {
+  const initialLanguage = await resolveRequestLanguage();
+  const initialHeroSpotlightCopy = getServerNamespaceCopy('hero-spotlight', initialLanguage);
   return (
-    <div className="flex-1 flex flex-col">
-      <HomeHero />
-      <HomeRouteGate />
-      <HomeHowItWorks />
-      <HomeWhyUs />
-      <HomeFeaturedPackages />
-      <HomeCtaRibbon />
-    </div>
+    <HomePageView
+      initialLanguage={initialLanguage}
+      initialHeroSpotlightCopy={initialHeroSpotlightCopy}
+    />
   );
 }

@@ -76,8 +76,9 @@ vi.mock('@/lib/i18n/language-context', async (importOriginal) => {
 });
 
 import BlogPage from '@/app/(public)/blog/page';
+import { BlogCard } from '@/components/blog/BlogCard';
 import { BlogIndexView } from '@/components/blog/BlogIndexView';
-import { toBlogIndexPost, type BlogIndexPost } from '@/lib/data/blog-categories';
+import { BLOG_CATEGORIES, toBlogIndexPost, type BlogIndexPost } from '@/lib/data/blog-categories';
 import { LanguageProvider } from '@/lib/i18n/language-context';
 import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
 
@@ -333,5 +334,38 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
     expect('contentNodes' in projected).toBe(false);
     expect('siblingSlugs' in projected).toBe(false);
     expect('translationId' in projected).toBe(false);
+  });
+
+  it('uses WCAG AA purple badge tokens for aviation_knowledge and Western Latin digits for Arabic BlogCard dates', () => {
+    const aviationCat = BLOG_CATEGORIES.find((c) => c.id === 'aviation_knowledge');
+    expect(aviationCat?.badgeColor).toBe('border-purple-500/30 bg-purple-500/10 text-purple-400');
+
+    const arPost: BlogIndexPost = {
+      ...ENGLISH_POSTS[0]!,
+      id: 'post-ar-1',
+      title: 'أسرار هبوط بوينغ 737 MAX',
+      excerpt: 'شرح عملي من قباطنة SimDream.',
+      canonicalPath: '/post/ar/737-crosswind',
+      language: 'ar',
+    };
+    const html = renderToStaticMarkup(React.createElement(BlogCard, { post: arPost }));
+    expect(html).toContain('text-purple-400');
+    expect(html).not.toContain('indigo');
+    expect(html).toContain('2026');
+    expect(html).toContain('12');
+    expect(html).not.toMatch(/[\u0660-\u0669]/);
+  });
+
+  it('treats whitespace-only search as empty in BlogIndexView so the featured article stays featured', () => {
+    mockState.harness.active = true;
+    mockState.languageOverride = { language: 'en', languageResolved: true };
+    // Pre-populate searchQuery state (index 2: posts=0, selectedCategory=1, searchQuery=2) with spaces.
+    mockState.harness.states.set(2, '   ');
+
+    const tree = BlogIndexView({ initialPosts: ENGLISH_POSTS, initialLanguage: 'en' });
+    const html = renderToStaticMarkup(tree);
+    expect(html).toContain('Featured Cockpit Dispatch');
+    expect(html.match(/href="\/post\/en\/737-crosswind"/g)?.length).toBeGreaterThanOrEqual(1);
+    expect(html.match(/class="sd-bc-t"/g)).toHaveLength(1);
   });
 });

@@ -184,14 +184,15 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
     };
   }, [lang, languageResolved]);
 
+  const trimmedSearch = searchQuery.trim();
   const featuredPost = posts[0];
-  const showFeatured = selectedCategory === 'all' && !searchQuery && Boolean(featuredPost);
+  const showFeatured = selectedCategory === 'all' && !trimmedSearch && Boolean(featuredPost);
 
   const filteredPosts = useMemo(() => {
+    const q = trimmedSearch.toLowerCase();
     return posts.filter((post) => {
       const matchesCategory =
         selectedCategory === 'all' || post.category === selectedCategory;
-      const q = searchQuery.trim().toLowerCase();
       const matchesSearch =
         !q ||
         post.title.toLowerCase().includes(q) ||
@@ -199,7 +200,7 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
 
       return matchesCategory && matchesSearch;
     });
-  }, [posts, selectedCategory, searchQuery]);
+  }, [posts, selectedCategory, trimmedSearch]);
 
   const gridPosts = showFeatured ? filteredPosts.slice(1) : filteredPosts;
 
