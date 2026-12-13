@@ -311,7 +311,7 @@ main blockquote {
 }
 
 /* RTL letter-spacing protection: keep Hebrew/Arabic intact while preserving LTR telemetry tracking. */
-:dir(rtl) :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]):not([dir="ltr"] *) {
+:dir(rtl) :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest, .sd-bc-tag):not([dir="ltr"]):not([dir="ltr"] *) {
   letter-spacing: normal;
 }
 
@@ -951,7 +951,7 @@ html[data-look="studio"] .font-mono:not(:is(span, p, time, code, a)[dir="ltr"]):
 /* RTL protection inside Clean Studio: negative tracking breaks connected Arabic letters. */
 html[data-look="studio"][dir="rtl"] body,
 html[data-look="studio"][dir="rtl"] :is(h1, h2, h3, [data-navbar-menu-trigger]),
-html[data-look="studio"][dir="rtl"] :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]):not([dir="ltr"] *),
+html[data-look="studio"][dir="rtl"] :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest, .sd-bc-tag):not([dir="ltr"]):not([dir="ltr"] *),
 html[data-look="studio"] :dir(rtl):is(body, h1, h2, h3, [data-navbar-menu-trigger]) {
   letter-spacing: normal;
 }
@@ -1186,6 +1186,14 @@ html[data-ui="brand"] .sd-bc:hover {
   border-style: solid;
   backdrop-filter: blur(12px);
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+html[data-look="studio"] .sd-bc {
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 18px;
+}
+html[data-look="studio"] .sd-bc-tag {
+  text-transform: none;
 }
 .sd-bc-b {
   padding: 1.25rem;

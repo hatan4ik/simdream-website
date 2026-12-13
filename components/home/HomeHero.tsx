@@ -6,11 +6,18 @@ import { Award, ChevronLeft, ChevronRight } from 'lucide-react';
 import { BidiText } from '@/components/crew-club/BidiText';
 import { buttonClassName } from '@/components/ui/Button';
 import { HomeHeroSpotlight } from '@/components/home/HomeHeroSpotlight';
+import type { HeroSpotlightNamespaceCopy } from '@/components/home/home-hero-spotlight-specs';
 import { CREW_CLUB_PROMO_COPY } from '@/lib/loyalty/crew-club-promo-copy';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 
-export function HomeHero() {
+interface HomeHeroProps {
+  initialLanguage?: Language;
+  initialHeroSpotlightCopy?: HeroSpotlightNamespaceCopy;
+}
+
+export function HomeHero({ initialLanguage, initialHeroSpotlightCopy }: HomeHeroProps) {
   const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const crewClub = CREW_CLUB_PROMO_COPY[language] ?? CREW_CLUB_PROMO_COPY.en;
@@ -92,7 +99,10 @@ export function HomeHero() {
 
         {/* Flight Deck Spotlight Carousel (5 slides, 4.5s auto-rotation, real Tel Aviv 737 MAX photography) */}
         <div className="lg:col-span-5 xl:col-span-6 w-full max-w-4xl mx-auto lg:max-w-none text-start">
-          <HomeHeroSpotlight />
+          <HomeHeroSpotlight
+            initialLanguage={initialLanguage}
+            initialCopy={initialHeroSpotlightCopy}
+          />
         </div>
       </div>
     </section>

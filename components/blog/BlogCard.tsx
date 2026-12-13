@@ -66,7 +66,7 @@ const LOCALE_BY_LANG: Record<string, string> = {
   ru: 'ru-RU',
   fr: 'fr-FR',
   es: 'es-ES',
-  ar: 'ar-EG',
+  ar: 'ar-u-nu-latn',
   de: 'de-DE',
 };
 

@@ -1,3 +1,4 @@
+export { HomePageView } from './HomePageView';
 export { HomeHero } from './HomeHero';
 export { HomeRouteGate } from './HomeRouteGate';
 export { HomeHowItWorks } from './HomeHowItWorks';

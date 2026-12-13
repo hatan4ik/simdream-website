@@ -187,7 +187,7 @@ export const BLOG_CATEGORIES: readonly BlogCategoryMeta[] = [
     labelAr: 'المعرفة وأنظمة الطيران',
     labelDe: 'Luftfahrtwissen & Systeme',
     descriptionHe: 'מערכות בואינג 737, השוואות תעופתיות ומה קורה באמת מאחורי דלת תא הטייס.',
-    badgeColor: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-400',
+    badgeColor: 'border-purple-500/30 bg-purple-500/10 text-purple-400',
   },
 ] as const;
 

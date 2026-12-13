@@ -42,6 +42,17 @@ describe('Crew Club Dashboard UI fixes', () => {
     expect(arHtml).toBe('<span><bdi dir="ltr">+1</bdi> ترقية سنوية</span>');
   });
 
+  it('(a2) BidiText keeps "SimDream Crew Club" as a single <bdi dir="ltr"> isolate so RTL never reverses it', () => {
+    const heHtml = renderToStaticMarkup(React.createElement(BidiText, { text: 'מועדון SimDream Crew Club' }));
+    expect(heHtml).toBe('<span>מועדון <bdi dir="ltr">SimDream Crew Club</bdi></span>');
+
+    const arHtml = renderToStaticMarkup(React.createElement(BidiText, { text: 'عضوية SimDream Crew Club' }));
+    expect(arHtml).toBe('<span>عضوية <bdi dir="ltr">SimDream Crew Club</bdi></span>');
+
+    const soloHtml = renderToStaticMarkup(React.createElement(BidiText, { text: 'SimDream Crew Club' }));
+    expect(soloHtml).toBe('<span><bdi dir="ltr">SimDream Crew Club</bdi></span>');
+  });
+
   it('(b) MemberRankPerksBar renders +1 Annual with intact whitespace inside a single span child', () => {
     const captain = CREW_RANKS.find((r) => r.id === 'captain')!;
     const html = renderToStaticMarkup(React.createElement(MemberRankPerksBar, { rank: captain, language: 'en' }));
