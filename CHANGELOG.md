@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.72.5](https://github.com/hatan4ik/simdream-website/compare/v1.72.4...v1.72.5) (2026-12-13)
+
+
+### Performance Improvements
+
+* **tests:** lazy-load Vitest setup and deduplicate cross-browser Playwright specs ([#650](https://github.com/hatan4ik/simdream-website/issues/650)) ([c55ab12](https://github.com/hatan4ik/simdream-website/commit/c55ab1297f75adc27061be8eaa6e852235d6ccd4))
+
 ## [1.72.4](https://github.com/hatan4ik/simdream-website/compare/v1.72.3...v1.72.4) (2026-12-13)
 
 
