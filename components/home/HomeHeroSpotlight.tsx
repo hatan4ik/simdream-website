@@ -6,6 +6,8 @@ import { ChevronLeft, ChevronRight, ExternalLink, Pause, Plane, Play, Star } fro
 import { BidiText } from '@/components/crew-club/BidiText';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { useLanguage } from '@/lib/i18n/language-context';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { isApprovedMediaUrl } from '@/lib/media/cockpit-media';
 import { useGoogleReviewsFeed } from '@/lib/reviews/use-google-reviews';
 import { fillTemplate } from '@/lib/utils';
@@ -13,8 +15,11 @@ import {
   createSpotlightController,
   SPOTLIGHT_INTERVAL_MS,
 } from './hero-spotlight-controller';
-import { getHeroSpotlightCopy } from './home-hero-spotlight-copy';
-import type { HeroSpotlightAccent } from './home-hero-spotlight-specs';
+import {
+  buildHeroSpotlightCopy,
+  type HeroSpotlightAccent,
+  type HeroSpotlightNamespaceCopy,
+} from './home-hero-spotlight-specs';
 
 const TAG_ACCENT_CLASSES: Record<HeroSpotlightAccent, string> = {
   sky: 'border-sky-500/30 bg-sky-500/15 text-sky-400',
@@ -28,6 +33,8 @@ const CTA_LINK_CLASS =
 interface HomeHeroSpotlightProps {
   /** Optional starting slide index (0-based), primarily for tests or previews. */
   initialIndex?: number;
+  initialLanguage?: Language;
+  initialCopy?: HeroSpotlightNamespaceCopy;
 }
 
 /**
@@ -35,11 +42,16 @@ interface HomeHeroSpotlightProps {
  * Crossfades 8 approved real Tel Aviv Boeing 737 MAX cockpit photographs with a
  * docked briefing card below a cerulean progress hairline (zero overlays on photos).
  */
-export function HomeHeroSpotlight({ initialIndex = 0 }: HomeHeroSpotlightProps) {
+export function HomeHeroSpotlight({
+  initialIndex = 0,
+  initialLanguage,
+  initialCopy,
+}: HomeHeroSpotlightProps) {
   const { language, isRTL } = useLanguage();
   const { snapshot } = useGoogleReviewsFeed();
   const localHref = useLocalizedInternalHref();
-  const copy = getHeroSpotlightCopy(language, snapshot);
+  const namespaceCopy = useNamespaceCopy('hero-spotlight', initialLanguage, initialCopy);
+  const copy = buildHeroSpotlightCopy(language, namespaceCopy, snapshot);
   const slides = copy.slides;
 
   const [controller] = useState(() =>

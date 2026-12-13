@@ -960,4 +960,153 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
     });
     expect(savedIds.length).toBeGreaterThan(0);
   });
+
+  it('Audit #9: preserves issuance notes across ISSUED -> REDEEMED without duplication and prevents retail Gift Card suffix collision from overwriting unspent Friend Gift Card', async () => {
+    stubManagedEnv();
+    const store: Array<{ id: string; data: Record<string, unknown> }> = [
+      {
+        id: 'issued-lv-notes',
+        data: {
+          code: 'CREW-NOTES-200',
+          instrumentKind: 'LOYALTY_VOUCHER',
+          status: 'ISSUED',
+          customerContactId: 'c-pilot',
+          discountIls: 200,
+          claimedAt: { $date: '2026-12-01T10:00:00.000Z' },
+          notes: 'scope:flight; pointsSpent:1800; couponId:cpn-200',
+        },
+      },
+      {
+        id: 'issued-friend-gc-4321',
+        data: {
+          code: '****-4321',
+          giftCardCode: '****-4321',
+          instrumentKind: 'GIFT_CARD',
+          status: 'ISSUED',
+          customerContactId: 'c-friend',
+          discountIls: 200,
+          claimedAt: { $date: '2026-12-01T11:00:00.000Z' },
+          notes: 'giftCardId:gc-friend-4321; pointsSpent:2200; sender:pilot@example.com',
+        },
+      },
+    ];
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-f9', expires_in: 3600 });
+        if (url.endsWith('/contacts/v4/extended-fields/query')) return jsonRes({ fields: [] });
+        if (url.endsWith('/wix-data/v2/items/query')) {
+          const body = JSON.parse(String(init?.body)) as { query: { filter: Record<string, { $eq?: string }> } };
+          const matches = store.filter((row) =>
+            Object.entries(body.query.filter).every(([k, cond]) => row.data[k] === cond.$eq)
+          );
+          return jsonRes({ dataItems: matches });
+        }
+        if (url.endsWith('/wix-data/v2/items/save')) {
+          const body = JSON.parse(String(init?.body)) as { dataItem: { id?: string; data: Record<string, unknown> } };
+          const id = body.dataItem.id ?? `gen-${store.length + 1}`;
+          const idx = store.findIndex((r) => r.id === id);
+          const item = { id, data: body.dataItem.data };
+          if (idx >= 0) store[idx] = item;
+          else store.push(item);
+          return jsonRes({ dataItem: item });
+        }
+        if (url.endsWith('/ecom/v1/payments/orders/ord-retail-collision')) {
+          return jsonRes({
+            orderTransactions: {
+              payments: [
+                {
+                  status: 'APPROVED',
+                  amount: { amount: '500' },
+                  giftcardPaymentDetails: {
+                    giftCardPaymentId: 'gcp-retail-1',
+                    giftCardId: 'gc-retail-other-4321',
+                    voided: false,
+                    obfuscatedCode: '************4321',
+                  },
+                },
+              ],
+            },
+          });
+        }
+        if (url.endsWith('/ecom/v1/payments/orders/ord-friend-actual')) {
+          return jsonRes({
+            orderTransactions: {
+              payments: [
+                {
+                  status: 'APPROVED',
+                  amount: { amount: '200' },
+                  giftcardPaymentDetails: {
+                    giftCardPaymentId: 'gcp-friend-1',
+                    giftCardId: 'gc-friend-4321',
+                    voided: false,
+                    obfuscatedCode: '************4321',
+                  },
+                },
+              ],
+            },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+
+    // 1. Loyalty voucher ISSUED -> REDEEMED preserves issuance notes & appends redemption coupon name once (idempotent on replay)
+    const lvEvent: WixOrderWebhookEvent = {
+      eventType: 'order_paid',
+      orderId: 'ord-retail-collision',
+      orderNumber: '10901',
+      contactId: 'c-stranger',
+      appliedCouponCodes: ['CREW-NOTES-200'],
+      appliedCoupons: [{ code: 'CREW-NOTES-200', name: 'Crew Club ₪200 Flight Voucher', amountIls: 200 }],
+      hasAnyDiscount: true,
+      lineItems: [],
+    };
+    await recordOrderPaidTraceability({ event: lvEvent, now: NOW });
+    await recordOrderPaidTraceability({ event: lvEvent, now: NOW });
+
+    const lvRow = store.find((r) => r.id === 'issued-lv-notes');
+    expect(lvRow?.data.status).toBe('REDEEMED');
+    expect(lvRow?.data.notes).toBe('scope:flight; pointsSpent:1800; couponId:cpn-200 | Crew Club ₪200 Flight Voucher');
+
+    // 2. Retail Gift Card sharing suffix ****-4321 (different giftCardId) did NOT touch unspent Friend Gift Card row!
+    const friendRowAfterRetail = store.find((r) => r.id === 'issued-friend-gc-4321');
+    expect(friendRowAfterRetail?.data.status).toBe('ISSUED');
+    expect(friendRowAfterRetail?.data.orderId).toBeUndefined();
+    expect(friendRowAfterRetail?.data.notes).toBe('giftCardId:gc-friend-4321; pointsSpent:2200; sender:pilot@example.com');
+
+    const retailRow = store.find((r) => r.id === 'order-ord-retail-collision-gc-gcp-retail-1');
+    expect(retailRow?.data).toMatchObject({
+      code: '****-4321',
+      instrumentKind: 'GIFT_CARD',
+      status: 'REDEEMED',
+      orderId: 'ord-retail-collision',
+      giftCardPaidIls: 500,
+      notes: 'giftCardId:gc-retail-other-4321',
+    });
+
+    // 3. Actual Friend Gift Card redemption (matching giftCardId:gc-friend-4321) transitions ISSUED -> REDEEMED and preserves issuance notes without duplicate giftCardId
+    await recordOrderPaidTraceability({
+      event: {
+        eventType: 'order_paid',
+        orderId: 'ord-friend-actual',
+        orderNumber: '10902',
+        contactId: 'c-friend',
+        appliedCouponCodes: [],
+        hasAnyDiscount: false,
+        lineItems: [],
+      },
+      now: NOW,
+    });
+    const friendRowRedeemed = store.find((r) => r.id === 'issued-friend-gc-4321');
+    expect(friendRowRedeemed?.data).toMatchObject({
+      status: 'REDEEMED',
+      orderId: 'ord-friend-actual',
+      giftCardPaymentId: 'gcp-friend-1',
+      giftCardPaidIls: 200,
+      claimedAt: { $date: '2026-12-01T11:00:00.000Z' },
+      notes: 'giftCardId:gc-friend-4321; pointsSpent:2200; sender:pilot@example.com',
+    });
+  });
 });

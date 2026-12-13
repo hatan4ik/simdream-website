@@ -3971,4 +3971,284 @@ describe('lib/wix/loyalty-settlement', () => {
       })
     );
   });
+
+  it('Audit #1, #2, #10: guest checkout filters Pricing Plans via account.memberId, strict unfiltered scan throws on truncation, contact-mismatched add-on/Cockpit Perk holds release & earn, and dashboard snapshot paginates up to 4 pages', async () => {
+    const { WIX_NATIVE_ADDON_ENTRIES } = await import('@/lib/wix/native-addons');
+    const EXTRA_SEAT_WIX_ID = WIX_NATIVE_ADDON_ENTRIES['addon-extra-seat'].id;
+    const COLD_DARK_WIX_ID = WIX_NATIVE_ADDON_ENTRIES['addon-cold-dark'].id;
+    stubManagedAppEnv();
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_FIELD_ID', CLAIM_FIELD_ID);
+    vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', CLAIM_SECRET);
+
+    // 1. Finding #1a: Guest checkout (no event.memberId) resolves memberId from Loyalty Account & filters Pricing Plans by buyerIds
+    let guestPlansUrl = '';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-f1a', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({
+            loyaltyAccounts: [{ id: 'acc-guest-mid', contactId: 'contact-guest-mid', memberId: 'member-from-acct-99', revision: 2, points: { balance: 0 } }],
+          });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) {
+          guestPlansUrl = url;
+          return jsonResponse({
+            orders: [{ status: 'ACTIVE', buyer: { memberId: 'member-from-acct-99' }, planName: 'Flight Foundations 5x60', planPrice: 2750 }],
+          });
+        }
+        if (url.endsWith('/earn-points')) return jsonResponse({ account: { id: 'acc-guest-mid', revision: 3, points: { balance: 1035 } } });
+        if (url.includes('/ecom/v1/payments/orders/')) return jsonResponse({ orderTransactions: { payments: [] } });
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const guestEarned = await settlePaidOrderLoyalty(
+      basePaidEvent({ orderId: 'ord-guest-memberid', contactId: 'contact-guest-mid', orderTotalIls: 690 }),
+      { now: NOW }
+    );
+    expect(guestPlansUrl).toContain('buyerIds=member-from-acct-99');
+    expect(guestEarned).toMatchObject({ action: 'earned', earnedIls: 1035 }); // Captain 1.5x via 5-pack!
+
+    // 2. Finding #1b: Unfiltered Pricing Plans scan throws under strict:true when truncated (>100 orders), but succeeds when total === 100
+    resetManagedWixAppAuthForTests();
+    const makePageOrders = (prefix: string) =>
+      Array.from({ length: 50 }, (_, idx) => ({
+        status: 'ACTIVE',
+        buyer: { contactId: `${prefix}-${idx}` },
+        createdDate: '2026-10-01T10:00:00Z',
+        planPrice: 2750,
+      }));
+    let truncCall = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-f1b', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) {
+          truncCall += 1;
+          return jsonResponse({
+            orders: makePageOrders(`trunc-${truncCall}`),
+            pagingMetadata: { count: 50, offset: (truncCall - 1) * 50, total: 140 },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(fetchMember24mRankHistory('contact-unfiltered-trunc', NOW, { strict: true })).rejects.toThrow(/truncated/i);
+
+    // Exact total === 100 (2 full pages, zero remaining) does NOT throw
+    resetManagedWixAppAuthForTests();
+    let exactCall = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-f1c', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) {
+          exactCall += 1;
+          return jsonResponse({
+            orders: makePageOrders(`exact-${exactCall}`),
+            pagingMetadata: { count: 50, offset: (exactCall - 1) * 50, total: 100 },
+          });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    await expect(fetchMember24mRankHistory('contact-unfiltered-exact', NOW, { strict: true })).resolves.toEqual({
+      qualifyingFlights24m: 0,
+      qualifyingSpendIls24m: 0,
+      hasFivePackTrack: false,
+      hasTenPackTrack: false,
+    });
+
+    // 3. Finding #2: Contact-mismatched loyalty holds WITH bookedAddOns or Cockpit Perks release hold on reconcile & earn points on settle
+    resetManagedWixAppAuthForTests();
+    const holdCreatedMs = NOW.getTime() - LOYALTY_HOLD_TTL_MS - 10 * 60_000;
+    const holdCreatedIso = new Date(holdCreatedMs).toISOString();
+    const mkHoldClaim = (opts: { packageId: string; serviceId: string; flightDate: string; discountIls: number; holdId: string; upgradeId?: 'extra_jumpseat' | 'offpeak_plus_30m' | 'offpeak_module' }) =>
+      issuePromotionClaim({
+        promoKind: 'loyalty',
+        ...opts,
+        identityKeys: ['e:pilot@example.com'],
+        secret: CLAIM_SECRET,
+        now: new Date(holdCreatedMs),
+        ttlSeconds: 600,
+      });
+
+    const directAddonToken = await mkHoldClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-20', discountIls: 150, holdId: 'hold-direct-addon' });
+    const perkJumpseatUnappliedToken = await mkHoldClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-21', discountIls: 90, holdId: 'hold-jumpseat-unapplied', upgradeId: 'extra_jumpseat' });
+    const perkJumpseatAppliedToken = await mkHoldClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-22', discountIls: 90, holdId: 'hold-jumpseat-applied', upgradeId: 'extra_jumpseat' });
+    const perkPlus30UnappliedToken = await mkHoldClaim({ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, flightDate: '2026-11-23', discountIls: 160, holdId: 'hold-plus30-unapplied', upgradeId: 'offpeak_plus_30m' });
+    const perkModuleUnappliedToken = await mkHoldClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-24', discountIls: 200, holdId: 'hold-module-unapplied', upgradeId: 'offpeak_module' });
+    const unknownAddonToken = await mkHoldClaim({ packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-25', discountIls: 150, holdId: 'hold-unknown-addon' });
+
+    const releasedHoldDescs: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-f2-rec', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          return jsonResponse({
+            extendedBookings: [
+              // Direct discount hold + Extra Jumpseat add-on, paid full 690 + 90 = 780 -> UNAPPLIED -> release!
+              {
+                booking: { status: 'CONFIRMED', startDate: '2026-11-20T10:00:00.000Z', bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } }, bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], additionalFields: [{ id: CLAIM_FIELD_ID, value: directAddonToken }] },
+                order: { bookingPrice: { amount: '780' } },
+              },
+              // extra_jumpseat perk + Extra Jumpseat add-on, paid full 690 + 90 = 780 -> UNAPPLIED -> release!
+              {
+                booking: { status: 'CONFIRMED', startDate: '2026-11-21T10:00:00.000Z', bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } }, bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], additionalFields: [{ id: CLAIM_FIELD_ID, value: perkJumpseatUnappliedToken }] },
+                order: { bookingPrice: { amount: '780' } },
+              },
+              // extra_jumpseat perk + Extra Jumpseat add-on, paid discounted 690 -> APPLIED -> MUST NOT release!
+              {
+                booking: { status: 'CONFIRMED', startDate: '2026-11-22T10:00:00.000Z', bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } }, bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], additionalFields: [{ id: CLAIM_FIELD_ID, value: perkJumpseatAppliedToken }] },
+                order: { bookingPrice: { amount: '690' } },
+              },
+              // offpeak_plus_30m perk on 90m, paid full 850 -> UNAPPLIED -> release!
+              {
+                booking: { status: 'CONFIRMED', startDate: '2026-11-23T10:00:00.000Z', bookedEntity: { slot: { serviceId: ULTIMATE_90_SERVICE_ID } }, additionalFields: [{ id: CLAIM_FIELD_ID, value: perkPlus30UnappliedToken }] },
+                order: { bookingPrice: { amount: '850' } },
+              },
+              // offpeak_module perk + Cold & Dark add-on (200), paid full 690 + 200 = 890 -> UNAPPLIED -> release!
+              {
+                booking: { status: 'CONFIRMED', startDate: '2026-11-24T10:00:00.000Z', bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } }, bookedAddOns: [{ id: COLD_DARK_WIX_ID }], additionalFields: [{ id: CLAIM_FIELD_ID, value: perkModuleUnappliedToken }] },
+                order: { bookingPrice: { amount: '890' } },
+              },
+              // Unknown unpriceable add-on -> fail safe -> MUST NOT release!
+              {
+                booking: { status: 'CONFIRMED', startDate: '2026-11-25T10:00:00.000Z', bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } }, bookedAddOns: [{ id: 'unknown-addon-guid' }], additionalFields: [{ id: CLAIM_FIELD_ID, value: unknownAddonToken }] },
+                order: { bookingPrice: { amount: '780' } },
+              },
+            ],
+          });
+        }
+        if (url.endsWith('/adjust-points')) {
+          const body = JSON.parse(String(init?.body)) as { amount: number; description: string; revision: number };
+          releasedHoldDescs.push(body.description);
+          return jsonResponse({ account: { id: 'acc-f2', revision: body.revision + 1, points: { balance: 100 + body.amount } } });
+        }
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const recRes = await reconcileExpiredLoyaltyHolds(
+      {
+        accountId: 'acc-f2', contactId: 'contact-f2', balanceIls: 100, totalEarnedIls: 5000, revision: '10', lastActivityAt: holdCreatedIso,
+        transactions: [
+          { id: 't1', type: 'ADJUST', amountIls: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-direct-addon'), createdAt: holdCreatedIso },
+          { id: 't2', type: 'ADJUST', amountIls: -450, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-21', 'hold-jumpseat-unapplied'), createdAt: holdCreatedIso },
+          { id: 't3', type: 'ADJUST', amountIls: -450, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-22', 'hold-jumpseat-applied'), createdAt: holdCreatedIso },
+          { id: 't4', type: 'ADJUST', amountIls: -900, description: formatLoyaltyHoldDescription('pkg-ultimate-90', '2026-11-23', 'hold-plus30-unapplied'), createdAt: holdCreatedIso },
+          { id: 't5', type: 'ADJUST', amountIls: -1100, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-24', 'hold-module-unapplied'), createdAt: holdCreatedIso },
+          { id: 't6', type: 'ADJUST', amountIls: -1500, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-25', 'hold-unknown-addon'), createdAt: holdCreatedIso },
+        ],
+      },
+      NOW
+    );
+    expect(recRes.releasedCount).toBe(4);
+    expect(recRes.releasedIls).toBe(1500 + 450 + 900 + 1100);
+    expect(releasedHoldDescs).toEqual([
+      expect.stringContaining('[hold-release:hold-direct-addon]'),
+      expect.stringContaining('[hold-release:hold-jumpseat-unapplied]'),
+      expect.stringContaining('[hold-release:hold-plus30-unapplied]'),
+      expect.stringContaining('[hold-release:hold-module-unapplied]'),
+    ]);
+
+    // Settlement side: contact-mismatched extra_jumpseat booking paid full ₪780 earns 780 pts instead of forfeiting hold!
+    resetManagedWixAppAuthForTests();
+    const BK_UNAPPLIED_JS = 'bbbbbbbb-1111-4222-8333-bbbbbbbbbbbb';
+    const BK_UNAPPLIED_PLUS30 = 'cccccccc-1111-4222-8333-cccccccccccc';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-f2-set', expires_in: 3600 });
+        if (url.includes('/extended-bookings/query')) {
+          const body = JSON.parse(String(init?.body)) as { query: { filter: { 'booking.id'?: { $in?: string[] } } } };
+          const ids = body.query.filter['booking.id']?.$in ?? [];
+          if (ids.includes(BK_UNAPPLIED_JS)) {
+            return jsonResponse({
+              extendedBookings: [{
+                booking: { id: BK_UNAPPLIED_JS, status: 'CONFIRMED', bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } }, bookedAddOns: [{ id: EXTRA_SEAT_WIX_ID, quantity: 1 }], additionalFields: [{ id: CLAIM_FIELD_ID, value: perkJumpseatUnappliedToken }] },
+                order: { bookingPrice: { amount: '780' } },
+              }],
+            });
+          }
+          if (ids.includes(BK_UNAPPLIED_PLUS30)) {
+            return jsonResponse({
+              extendedBookings: [{
+                booking: { id: BK_UNAPPLIED_PLUS30, status: 'CONFIRMED', bookedEntity: { slot: { serviceId: ULTIMATE_90_SERVICE_ID } }, additionalFields: [{ id: CLAIM_FIELD_ID, value: perkPlus30UnappliedToken }] },
+                order: { bookingPrice: { amount: '850' } },
+              }],
+            });
+          }
+          return jsonResponse({ extendedBookings: [] });
+        }
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-f2s', contactId: 'contact-pilot-1', memberId: 'mem-f2s', revision: 3, points: { balance: 100 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
+        if (url.endsWith('/earn-points')) {
+          const body = JSON.parse(String(init?.body)) as { amount: number };
+          return jsonResponse({ account: { id: 'acc-f2s', revision: 4, points: { balance: 100 + body.amount } } });
+        }
+        if (url.includes('/ecom/v1/payments/orders/')) return jsonResponse({ orderTransactions: { payments: [] } });
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const settleJsFull = await settlePaidOrderLoyalty(
+      basePaidEvent({ orderId: 'ord-f2-js-full', orderTotalIls: 780, lineItems: [{ serviceId: BK_UNAPPLIED_JS, quantity: 1, priceIls: 780 }] }),
+      { claimSecret: CLAIM_SECRET, claimFieldId: CLAIM_FIELD_ID, now: NOW }
+    );
+    expect(settleJsFull).toMatchObject({ action: 'earned', earnedIls: 780 });
+
+    const settlePlus30Full = await settlePaidOrderLoyalty(
+      basePaidEvent({ orderId: 'ord-f2-plus30-full', orderTotalIls: 850, lineItems: [{ serviceId: BK_UNAPPLIED_PLUS30, quantity: 1, priceIls: 850 }] }),
+      { claimSecret: CLAIM_SECRET, claimFieldId: CLAIM_FIELD_ID, now: NOW }
+    );
+    expect(settlePlus30Full).toMatchObject({ action: 'earned', earnedIls: 850 });
+
+    // 4. Finding #10: resolveMemberCrewClubSnapshot reads up to 4 pages of transactions (beyond 25) while single-page accounts still make 1 request
+    resetManagedWixAppAuthForTests();
+    let txPageCalls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-f10', expires_in: 3600 });
+        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
+          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-f10', contactId: 'contact-f10', memberId: 'mem-f10', revision: 4, points: { balance: 900, earned: 900 } }] });
+        }
+        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
+          txPageCalls += 1;
+          const body = JSON.parse(String(init?.body)) as { query: { cursorPaging: { cursor?: string } } };
+          if (!body.query.cursorPaging.cursor) {
+            return jsonResponse({
+              loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({
+                id: `tx-adj-${i}`, transactionType: 'ADJUST', amount: 10, description: 'Misc bonus', createdDate: '2026-11-10T10:00:00.000Z',
+              })),
+              pagingMetadata: { hasNext: true, cursors: { next: 'cur-page-2' } },
+            });
+          }
+          return jsonResponse({
+            loyaltyTransactions: [
+              { id: 'tx-flight-p2', transactionType: 'EARN', amount: 690, description: 'Crew Club flight earn [order:ord-p2-1]', createdDate: '2026-10-20T10:00:00.000Z' },
+              { id: 'tx-flight-p2b', transactionType: 'EARN', amount: 690, description: 'Crew Club flight earn [order:ord-p2-2]', createdDate: '2026-09-20T10:00:00.000Z' },
+            ],
+            pagingMetadata: { hasNext: false },
+          });
+        }
+        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
+        if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
+        throw new Error(`Unexpected URL: ${url}`);
+      })
+    );
+    const snapF10 = await resolveMemberCrewClubSnapshot({ id: 'mem-f10', contactId: 'contact-f10' }, NOW);
+    expect(txPageCalls).toBe(2);
+    expect(snapF10.recentTransactions).toHaveLength(27);
+    expect(snapF10.qualifyingFlights24m).toBe(2);
+    expect(snapF10.rank.id).toBe('first_officer');
+    expect(snapF10.withinCurrencyWindow).toBe(true);
+  });
 });

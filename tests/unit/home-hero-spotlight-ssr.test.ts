@@ -241,6 +241,7 @@ describe('HomeHeroSpotlight SSR markup, touch targets, Bidi isolation & localize
       expect(slide4).toContain('<bdi dir="ltr">10:00–18:00</bdi>');
 
       const slide5 = renderInLanguage(language, React.createElement(HomeHeroSpotlight, { initialIndex: 4 }));
+      expect(slide5).toContain('<bdi dir="ltr">SimDream Crew Club</bdi>');
       expect(slide5).toContain('<bdi dir="ltr">Wingman</bdi>');
       expect(slide5).toContain('<bdi dir="ltr">₪50</bdi>');
       expect(slide5).toContain('<bdi dir="ltr">₪100</bdi>');

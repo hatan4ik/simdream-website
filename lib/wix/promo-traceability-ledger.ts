@@ -18,7 +18,7 @@ interface PromoLedgerEntryInput {
   code?: string; instrumentKind?: PromoInstrumentKind; status: PromoLedgerStatus;
   customerContactId?: string; customerEmail?: string; customerPhone?: string; customerName?: string;
   referrerContactId?: string; referrerEmail?: string; orderId?: string; orderNumber?: string; bookingId?: string;
-  giftCardCode?: string; giftCardPaymentId?: string; discountIls?: number; giftCardPaidIls?: number;
+  giftCardCode?: string; giftCardId?: string; giftCardPaymentId?: string; discountIls?: number; giftCardPaidIls?: number;
   orderTotalIls?: number; payoutGiftCardId?: string; claimedAt?: string; redeemedAt?: string;
   settledAt?: string; reversedAt?: string; notes?: string; existingItem?: PromoLedgerItem;
   deterministicId?: string;
@@ -36,6 +36,7 @@ const WIX_DATA_SAVE_URL = 'https://www.wixapis.com/wix-data/v2/items/save';
 const EXTENDED_FIELDS_CACHE_TTL_MS = 5 * 60_000;
 const DATETIME_KEYS = new Set(['claimedAt', 'redeemedAt', 'settledAt', 'reversedAt']);
 const PROMO_SPECIFIC_KINDS = new Set<string>(['LOYALTY_VOUCHER', 'WINGMAN_REFERRAL']);
+const GIFT_CARD_ID_NOTE_RE = /(?:^|[;|]\s*)giftCardId:([^\s;|]+)/i;
 const MAX_LEDGER_ITEM_ID_LENGTH = 128;
 
 const extendedFieldItemSchema = z.object({ key: z.string().optional(), displayName: z.string().optional() }).loose();
@@ -218,11 +219,39 @@ export async function queryPromoLedgerItems(filter: Record<string, unknown>, lim
   }
 }
 
+function extractGiftCardId(explicitId: string | undefined, notes: unknown): string | undefined {
+  const direct = explicitId?.trim();
+  if (direct) return direct;
+  if (typeof notes !== 'string') return undefined;
+  return GIFT_CARD_ID_NOTE_RE.exec(notes)?.[1]?.trim() || undefined;
+}
+
+function mergeLedgerNotes(existingRaw: unknown, incomingRaw: string | undefined): string | undefined {
+  const existing = typeof existingRaw === 'string' ? existingRaw.trim() : '';
+  const incoming = incomingRaw?.trim() ?? '';
+  if (!existing) return incoming || undefined;
+  if (!incoming) return existing;
+  const segments = existing.split(' | ').map((s) => s.trim()).filter(Boolean);
+  const existingTokens = new Set<string>();
+  for (const segment of segments) {
+    existingTokens.add(segment);
+    for (const token of segment.split(';').map((t) => t.trim()).filter(Boolean)) existingTokens.add(token);
+  }
+  for (const part of incoming.split(' | ').map((s) => s.trim()).filter(Boolean)) {
+    if (!existingTokens.has(part)) {
+      segments.push(part);
+      existingTokens.add(part);
+    }
+  }
+  return segments.join(' | ');
+}
+
 function selectMatchingLedgerItem(candidates: readonly PromoLedgerItem[], entry: PromoLedgerEntryInput): PromoLedgerItem | undefined {
   const orderId = entry.orderId?.trim();
   const code = entry.code?.trim();
   const kind = entry.instrumentKind;
   const paymentId = entry.giftCardPaymentId?.trim();
+  const entryGiftCardId = extractGiftCardId(entry.giftCardId, entry.notes);
   const kindMatches = (item: PromoLedgerItem) => {
     const existingKind = typeof item.data.instrumentKind === 'string' ? item.data.instrumentKind : undefined;
     if (!kind || !existingKind || existingKind === kind) return true;
@@ -233,6 +262,11 @@ function selectMatchingLedgerItem(candidates: readonly PromoLedgerItem[], entry:
     const itemCode = typeof item.data.code === 'string' ? item.data.code.trim() : '';
     if (!itemCode) return false;
     return kind === 'GIFT_CARD' ? maskGiftCardCode(itemCode) === code : itemCode === code;
+  };
+  const giftCardIdMatches = (item: PromoLedgerItem) => {
+    if (!entryGiftCardId) return true;
+    const itemGiftCardId = extractGiftCardId(undefined, item.data.notes);
+    return !itemGiftCardId || itemGiftCardId === entryGiftCardId;
   };
   const isUnattached = (item: PromoLedgerItem) => !String(item.data.orderId ?? '').trim();
 
@@ -249,7 +283,12 @@ function selectMatchingLedgerItem(candidates: readonly PromoLedgerItem[], entry:
       if (byOrderCode) return byOrderCode;
     }
     if (code && code !== '****') {
-      return candidates.find((item) => isUnattached(item) && codeMatches(item) && kindMatches(item));
+      const unattached = candidates.filter((item) => isUnattached(item) && codeMatches(item) && kindMatches(item));
+      if (entryGiftCardId) {
+        const exactGiftCard = unattached.find((item) => extractGiftCardId(undefined, item.data.notes) === entryGiftCardId);
+        if (exactGiftCard) return exactGiftCard;
+      }
+      return unattached.find((item) => giftCardIdMatches(item));
     }
     return undefined;
   }
@@ -264,7 +303,7 @@ function selectMatchingLedgerItem(candidates: readonly PromoLedgerItem[], entry:
     return !code ? candidates.find((item) => item.data.orderId === orderId && kindMatches(item)) : undefined;
   }
   return code
-    ? candidates.find((item) => isUnattached(item) && codeMatches(item) && kindMatches(item))
+    ? candidates.find((item) => isUnattached(item) && codeMatches(item) && kindMatches(item) && (kind !== 'GIFT_CARD' || giftCardIdMatches(item)))
     : undefined;
 }
 
@@ -296,9 +335,11 @@ function buildMergedLedgerData(existingData: Record<string, unknown> | undefined
     referrerContactId: entry.referrerContactId, referrerEmail: entry.referrerEmail,
     orderId: entry.orderId, orderNumber: entry.orderNumber, bookingId: entry.bookingId,
     giftCardCode: safeGiftCardCode, giftCardPaymentId: entry.giftCardPaymentId,
-    payoutGiftCardId: entry.payoutGiftCardId, notes: entry.notes,
+    payoutGiftCardId: entry.payoutGiftCardId,
   };
   for (const [k, v] of Object.entries(textFields)) if (v?.trim()) merged[k] = v.trim();
+  const mergedNotes = mergeLedgerNotes(merged.notes, entry.notes);
+  if (mergedNotes) merged.notes = mergedNotes;
 
   const numFields: Record<string, number | undefined> = {
     discountIls: entry.discountIls, giftCardPaidIls: entry.giftCardPaidIls, orderTotalIls: entry.orderTotalIls,

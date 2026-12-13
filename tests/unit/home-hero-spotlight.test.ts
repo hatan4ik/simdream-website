@@ -4,8 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { getHeroSpotlightCopy } from '@/components/home/home-hero-spotlight-copy';
 import {
   FEATURED_SPOTLIGHT_BLOG_SHORT_SLUG,
-  FEATURED_SPOTLIGHT_BLOG_SLUGS,
-  FEATURED_SPOTLIGHT_BLOG_TRANSLATION_ID,
   getFeaturedSpotlightBlogHref,
 } from '@/components/home/home-hero-spotlight-specs';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
@@ -40,6 +38,16 @@ import { blogPostPath } from '@/lib/seo/site-routes';
 import { formatWholeIls } from '@/lib/utils';
 
 const ALL_LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
+const FEATURED_SPOTLIGHT_BLOG_TRANSLATION_ID = '1d47b886-a23f-43d9-86cc-54bf8ab2513a';
+const FEATURED_SPOTLIGHT_BLOG_SLUGS: Record<Language, string> = {
+  he: 'האם-טייס-אוטומטי-נוחת-לבד-תשובה-מהקוקפיט',
+  en: 'does-autopilot-land-by-itself-an-answer-from-the-cockpit',
+  ru: 'садится-ли-автопилот-сам-ответ-из-кабины-пилотов',
+  fr: 'le-pilote-automatique-atterrit-il-seul--la-réponse-depuis-le-cockpit',
+  ar: 'هل-يهبط-الطيار-الآلي-بالطائرة-بمفرده-إجابة-من-قمرة-القيادة',
+  es: 'aterriza-el-piloto-automático-solo-la-respuesta-desde-la-cabina',
+  de: 'landet-ein-autopilot-von-selbst-antwort-aus-dem-cockpit',
+};
 const HEBREW_RE = /[\u0590-\u05FF]/;
 const ARABIC_RE = /[\u0600-\u06FF]/;
 const ARABIC_INDIC_DIGITS_RE = /[\u0660-\u0669]/;

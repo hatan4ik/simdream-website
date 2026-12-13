@@ -345,33 +345,36 @@ describe('POST /api/loyalty/convert-coupon', () => {
     );
     expect(badJson.status).toBe(400);
 
-    // Unsupported tiers and mismatched scope/amount pairs -> 400
+    // Unsupported tiers, mismatched scope/amount pairs, and missing/invalid idempotencyKey -> 400
     for (const invalidPayload of [
-      { amountIls: 25 },
-      { amountIls: 75 },
-      { amountIls: 300 },
-      { scope: 'flight', amountIls: 75 },
-      { scope: 'flight', amountIls: 300 },
-      { scope: 'flight', amountIls: 800 },
-      { scope: 'plan', amountIls: 100 },
-      { scope: 'plan', amountIls: 500 },
-      { scope: 'other', amountIls: 200 },
+      { amountIls: 200 },
+      { scope: 'flight', amountIls: 200, idempotencyKey: '   ' },
+      { scope: 'flight', amountIls: 200, idempotencyKey: 'short' },
+      { amountIls: 25, idempotencyKey: 'valid-key-0001' },
+      { amountIls: 75, idempotencyKey: 'valid-key-0002' },
+      { amountIls: 300, idempotencyKey: 'valid-key-0003' },
+      { scope: 'flight', amountIls: 75, idempotencyKey: 'valid-key-0004' },
+      { scope: 'flight', amountIls: 300, idempotencyKey: 'valid-key-0005' },
+      { scope: 'flight', amountIls: 800, idempotencyKey: 'valid-key-0006' },
+      { scope: 'plan', amountIls: 100, idempotencyKey: 'valid-key-0007' },
+      { scope: 'plan', amountIls: 500, idempotencyKey: 'valid-key-0008' },
+      { scope: 'other', amountIls: 200, idempotencyKey: 'valid-key-0009' },
     ]) {
       const bad = await postConvert(POST, invalidPayload, bearer('tok-captain'));
       expect(bad.status, JSON.stringify(invalidPayload)).toBe(400);
     }
 
     // Verified member without contactId -> 409
-    const noContact = await postConvert(POST, { amountIls: 200 }, bearer('tok-nocontact'));
+    const noContact = await postConvert(POST, { amountIls: 200, idempotencyKey: 'nocontact-key-1' }, bearer('tok-nocontact'));
     expect(noContact.status).toBe(409);
 
     // Rate-limit check (10 per IP)
     await app.resetRateLimits();
     const rlHeaders = { ...bearer('tok-nocontact'), 'x-forwarded-for': '203.0.113.55' };
     for (let i = 0; i < 10; i += 1) {
-      expect((await postConvert(POST, { amountIls: 200 }, rlHeaders)).status).toBe(409);
+      expect((await postConvert(POST, { amountIls: 200, idempotencyKey: `rl-key-000${i}` }, rlHeaders)).status).toBe(409);
     }
-    const throttled = await postConvert(POST, { amountIls: 200 }, rlHeaders);
+    const throttled = await postConvert(POST, { amountIls: 200, idempotencyKey: 'rl-key-overlimit' }, rlHeaders);
     expect(throttled.status).toBe(429);
     expect(Number(throttled.headers.get('retry-after'))).toBeGreaterThan(0);
   });
@@ -480,12 +483,12 @@ describe('POST /api/loyalty/convert-coupon', () => {
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
-    const rankResolved = await postConvert(POST, { scope: 'flight' }, bearer('tok-captain'));
+    const rankResolved = await postConvert(POST, { scope: 'flight', idempotencyKey: 'rank-res-key-01' }, bearer('tok-captain'));
     expect(rankResolved.status).toBe(200);
     expect(rankResolved.body).toMatchObject({ code: 'WIX-FLT50', amountIls: 50, pointsSpent: 600 });
 
     snapshotFailFirst = true;
-    const rankFallback = await postConvert(POST, { scope: 'flight' }, bearer('tok-captain'));
+    const rankFallback = await postConvert(POST, { scope: 'flight', idempotencyKey: 'rank-res-key-02' }, bearer('tok-captain'));
     expect(rankFallback.status).toBe(200);
     expect(rankFallback.body).toMatchObject({ code: 'WIX-FLT50', amountIls: 50, pointsSpent: 600 });
 
@@ -552,13 +555,13 @@ describe('POST /api/loyalty/convert-coupon', () => {
         throw new Error(`Unexpected URL: ${url}`);
       })
     );
-    expect((await postConvert(POST, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(409);
-    expect((await postConvert(POST, { scope: 'plan', amountIls: 800 }, bearer('tok-captain'))).status).toBe(409);
+    expect((await postConvert(POST, { amountIls: 200, idempotencyKey: 'insuff-key-0001' }, bearer('tok-captain'))).status).toBe(409);
+    expect((await postConvert(POST, { scope: 'plan', amountIls: 800, idempotencyKey: 'insuff-key-0002' }, bearer('tok-captain'))).status).toBe(409);
 
     // Upstream failure -> 503 (Error and non-Error)
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'boom' }, 500)));
-    expect((await postConvert(POST, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
+    expect((await postConvert(POST, { amountIls: 200, idempotencyKey: 'upstream-key-01' }, bearer('tok-captain'))).status).toBe(503);
 
     await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
     vi.doMock('@/lib/wix/loyalty-coupon-convert', async (importOriginal) => ({
@@ -566,7 +569,7 @@ describe('POST /api/loyalty/convert-coupon', () => {
       convertWixLoyaltyCreditsToCoupon: vi.fn().mockRejectedValueOnce('raw-convert-err'),
     }));
     const { POST: postConvertRawErr } = await import('@/app/api/loyalty/convert-coupon/route');
-    expect((await postConvert(postConvertRawErr, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
+    expect((await postConvert(postConvertRawErr, { amountIls: 200, idempotencyKey: 'upstream-key-02' }, bearer('tok-captain'))).status).toBe(503);
   });
 });
 

@@ -10,6 +10,30 @@
 
 ## Product changes by version
 
+### [v1.72.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.2) — 2026-12-13
+
+#### Bug Fixes
+
+- **ui,i18n:** fix RTL Crew Club Bidi, blog theme CSS/digits, and hero-spotlight JSON namespace (#640) (7b1302c)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.2).
+
+### [v1.72.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.1) — 2026-12-13
+
+#### Bug Fixes
+
+- **loyalty:** harden rank history, hold settlement, coupon guard, promo ledger, and Wix CLI pricing (#639) (0fd2ad3)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.1).
+
+### [v1.72.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.0) — 2026-12-13
+
+#### Features
+
+- **booking:** clean up mobile booking UX and unify checkout consent (#636) (7a21eb5)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.0).
+
 ### [v1.71.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.71.0) — 2026-12-13
 
 #### Features

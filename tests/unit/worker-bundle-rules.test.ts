@@ -287,4 +287,21 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
       ).toBe(false);
     }
   });
+
+  it('keeps HomeHeroSpotlight client graph off the 7-locale hero-spotlight copy dictionaries', () => {
+    const guarded = [
+      'components/home/HomeHeroSpotlight.tsx',
+      'components/home/HomeHero.tsx',
+      'components/home/HomePageView.tsx',
+      'components/home/home-hero-spotlight-specs.ts',
+    ];
+    const sevenLocaleHeroSpotlight =
+      /^components\/home\/home-hero-spotlight-copy(-primary|-secondary)?\.ts$/;
+    for (const file of guarded) {
+      const offenders = importEdgesOf(path.join(REPO_ROOT, file))
+        .filter((edge) => !edge.typeOnly && sevenLocaleHeroSpotlight.test(relative(edge.to)))
+        .map((edge) => `${relative(edge.from)} -> ${relative(edge.to)}`);
+      expect(offenders, file).toEqual([]);
+    }
+  });
 });
