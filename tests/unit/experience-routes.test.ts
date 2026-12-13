@@ -1,6 +1,38 @@
-import { describe, expect, it } from 'vitest';
-import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
-import type { Language } from '@/lib/i18n/translations';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const navMockState = vi.hoisted(() => ({
+  routedLocale: null as string | null,
+  pathname: '/experiences',
+}));
+
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers(navMockState.routedLocale ? { 'x-simdream-locale': navMockState.routedLocale } : {}),
+}));
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => navMockState.pathname,
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+import ExperiencesPage from '@/app/(public)/experiences/page';
+import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
+import { WorldTrioDialogBody } from '@/components/experiences/WorldTrioDialogBody';
+import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import {
+  WORLD_TRIO_ADDON_IDS,
+  WORLD_TRIO_MODAL_COPY,
+  isWorldTrioAddonId,
+  packageHasWorldTrio,
+} from '@/components/experiences/world-trio-modal-copy';
+import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { SUBSCRIPTION_SECTION_COPY } from '@/lib/data/subscription-passes';
+import { LanguageProvider } from '@/lib/i18n/language-context';
+import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
+import { getServerLocaleBundle } from '@/lib/i18n/server-locale';
+import { translations, type Language } from '@/lib/i18n/translations';
+import { setNamespaceFallbackForTests } from '@/lib/i18n/use-namespace-copy';
 import {
   ADVENTURES,
   EXPERIENCE_ROUTES_COPY,
@@ -222,5 +254,208 @@ describe('experience routes catalog: five-language discipline (AGENTS.md section
     expect(WORLD_ROUTES_META).toEqual(WORLD_ROUTES.map(({ copy: _copy, ...meta }) => meta));
     expect(ADVENTURES_META).toEqual(ADVENTURES.map(({ copy: _copy, ...meta }) => meta));
     expect(EXPERIENCES_COPY_HE).toEqual(EXPERIENCES_NAMESPACE_COPY.he);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// /<lang>/experiences Server Component SSR
+// ---------------------------------------------------------------------------
+
+function decodeHtmlEntities(html: string): string {
+  return html
+    .replaceAll('&#x27;', "'")
+    .replaceAll('&quot;', '"')
+    .replaceAll('&amp;', '&');
+}
+
+async function renderExperiencesSsr(locale: Language): Promise<string> {
+  navMockState.routedLocale = locale === 'he' ? null : locale;
+  navMockState.pathname = locale === 'he' ? '/experiences' : `/${locale}/experiences`;
+
+  // Disable the unit-test namespace fallback so SSR must rely on the Server Component's
+  // `getServerNamespaceCopy('experiences', initialLanguage)` slice, matching production.
+  setNamespaceFallbackForTests(null);
+  const pageElement = await ExperiencesPage();
+  return decodeHtmlEntities(
+    renderToStaticMarkup(
+      React.createElement(LanguageProvider, {
+        initialLanguage: locale,
+        routedLanguage: locale === 'he' ? undefined : locale,
+        initialBundle: getServerLocaleBundle(locale),
+        children: pageElement,
+      })
+    )
+  );
+}
+
+describe('/<lang>/experiences Server Component SSR', () => {
+  afterEach(() => {
+    navMockState.routedLocale = null;
+    navMockState.pathname = '/experiences';
+    setNamespaceFallbackForTests((namespace, language) => resolveNamespaceCopy(namespace, language));
+  });
+
+  it('renders /en/experiences directly in English on SSR with zero Hebrew flash', async () => {
+    const html = await renderExperiencesSsr('en');
+    const enExperiences = EXPERIENCES_NAMESPACE_COPY.en;
+
+    expect(html).toContain(translations.en.experiences.title);
+    expect(html).toContain(translations.en.experiences.subtitle);
+    expect(html).toContain(translations.en.packages['pkg-captain-60'].title);
+    expect(html).toContain(SUBSCRIPTION_SECTION_COPY.en.title);
+    expect(html).toContain(enExperiences.section.title);
+    expect(html).toContain(enExperiences.routes['route-extreme-airports'].title);
+    expect(html).toContain(enExperiences.adventures['adventure-dead-sea-low-pass'].title);
+    expect(html).not.toMatch(HEBREW);
+  });
+
+  it('renders /ru/experiences directly in Russian on SSR with zero Hebrew flash', async () => {
+    const html = await renderExperiencesSsr('ru');
+    const ruExperiences = EXPERIENCES_NAMESPACE_COPY.ru;
+
+    expect(html).toContain(translations.ru.experiences.title);
+    expect(html).toContain(translations.ru.experiences.subtitle);
+    expect(html).toContain(translations.ru.packages['pkg-captain-60'].title);
+    expect(html).toContain(SUBSCRIPTION_SECTION_COPY.ru.title);
+    expect(html).toContain(ruExperiences.section.title);
+    expect(html).toContain(ruExperiences.routes['route-extreme-airports'].title);
+    expect(html).toContain(ruExperiences.adventures['adventure-dead-sea-low-pass'].title);
+    expect(html).not.toMatch(HEBREW);
+  });
+
+  it('renders /ar/experiences in Arabic RTL with zero Hebrew flash and Bidi-isolated numbers', async () => {
+    const html = await renderExperiencesSsr('ar');
+    const arExperiences = EXPERIENCES_NAMESPACE_COPY.ar;
+
+    expect(html).toContain(translations.ar.experiences.title);
+    expect(html).toContain(translations.ar.experiences.subtitle);
+    expect(html).toContain(translations.ar.packages['pkg-captain-60'].title);
+    expect(html).toContain(SUBSCRIPTION_SECTION_COPY.ar.title);
+    expect(html).toContain(arExperiences.section.title);
+    expect(html).toContain(arExperiences.routes['route-extreme-airports'].title);
+    expect(html).toContain(arExperiences.adventures['adventure-dead-sea-low-pass'].title);
+    expect(html).toContain('<bdi dir="ltr" class="tabular-nums">10 × 60</bdi>');
+    expect(html).toMatch(/<bdi dir="ltr">\$\d+ USD<\/bdi>/);
+    expect(html).not.toMatch(HEBREW);
+  });
+
+  it('keeps default /experiences rendering in Hebrew on SSR', async () => {
+    const html = await renderExperiencesSsr('he');
+
+    expect(html).toContain(translations.he.experiences.title);
+    expect(html).toContain(EXPERIENCES_NAMESPACE_COPY.he.section.title);
+    expect(html).toContain(EXPERIENCES_NAMESPACE_COPY.he.routes['route-extreme-airports'].title);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// World Trio explainer modal and triggers
+// ---------------------------------------------------------------------------
+
+function renderDialogInLanguage(language: Language, element: React.ReactElement): string {
+  navMockState.pathname = `/${language}/book`;
+  return renderToStaticMarkup(
+    React.createElement(LanguageProvider, { initialLanguage: language, children: element })
+  );
+}
+
+describe('World Trio explainer modal and triggers', () => {
+  afterEach(() => {
+    navMockState.pathname = '/experiences';
+    setNamespaceFallbackForTests((namespace, language) => resolveNamespaceCopy(namespace, language));
+  });
+
+  it('stays in exact sync with bookable World Trio routes in catalog', () => {
+    const routeAddonIds = WORLD_ROUTES.filter((r) => r.addonId).map((r) => r.addonId as string);
+    const catalogTrioIds = FLIGHT_ADDONS.filter((a) => /\bTrio\b/.test(a.name)).map((a) => a.id);
+    expect([...WORLD_TRIO_ADDON_IDS].sort()).toEqual([...routeAddonIds].sort());
+    expect([...WORLD_TRIO_ADDON_IDS].sort()).toEqual([...catalogTrioIds].sort());
+    expect(isWorldTrioAddonId('addon-extreme-airports')).toBe(true);
+    expect(isWorldTrioAddonId('addon-cold-dark')).toBe(false);
+  });
+
+  it('matches only 60m+ recreational packages for packageHasWorldTrio', () => {
+    for (const pkg of SIMULATOR_PACKAGES) {
+      const expected = pkg.category === 'recreational' && pkg.durationMinutes >= 60;
+      expect(packageHasWorldTrio(pkg), pkg.id).toBe(expected);
+    }
+  });
+
+  it('provides clean, script-safe, debranded copy for all 7 locales', () => {
+    for (const locale of CODES) {
+      const copy = WORLD_TRIO_MODAL_COPY[locale];
+      for (const [key, value] of Object.entries(copy)) {
+        expect(value.trim().length, `${locale}.${key}`).toBeGreaterThan(0);
+        expect(value.toLowerCase(), `${locale}.${key}`).not.toContain('wix');
+        for (const forbidden of FORBIDDEN[locale]) {
+          expect(forbidden.test(value), `${locale}.${key} leaked script`).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('renders nothing when WorldTrioDialog is closed', () => {
+    const html = renderToStaticMarkup(React.createElement(WorldTrioDialog, { open: false, onClose: vi.fn() }));
+    expect(html).toBe('');
+  });
+
+  it('renders focused Trio mode with 3 ICAO codes, captain note, and new-tab guide link', () => {
+    const html = renderDialogInLanguage(
+      'en',
+      React.createElement(WorldTrioDialogBody, {
+        initialAddonId: 'addon-extreme-airports',
+        openGuideInNewTab: true,
+        onClose: vi.fn(),
+      })
+    );
+    expect(html).toContain('data-world-trio-focused="route-extreme-airports"');
+    expect(html).toContain('<bdi dir="ltr"');
+    expect(html).toContain('VQPR');
+    expect(html).toContain('VHHX');
+    expect(html).toContain('LOWI');
+    expect(html).toContain(WORLD_TRIO_MODAL_COPY.en.browseAllTrios);
+    expect(html).toContain('/experiences#world-routes');
+    expect(html).toContain('target="_blank"');
+  });
+
+  it('renders catalog mode with explainer pillars, region filters, and in-tab guide link', () => {
+    const html = renderDialogInLanguage(
+      'en',
+      React.createElement(WorldTrioDialogBody, {
+        initialAddonId: null,
+        openGuideInNewTab: false,
+        onClose: vi.fn(),
+      })
+    );
+    expect(html).toContain('data-world-trio-catalog');
+    expect(html).toContain('VQPR');
+    expect(html).toContain('/experiences#world-routes');
+    expect(html).not.toContain('target="_blank"');
+  });
+
+  it('renders a loading skeleton without Hebrew flash when non-Hebrew experiences namespace is not yet loaded', () => {
+    setNamespaceFallbackForTests(null);
+    const html = renderDialogInLanguage(
+      'fr',
+      React.createElement(WorldTrioDialogBody, {
+        initialAddonId: null,
+        openGuideInNewTab: false,
+        onClose: vi.fn(),
+      })
+    );
+    expect(html).toContain('data-world-trio-loading');
+    expect(html).not.toMatch(HEBREW);
+  });
+
+  it('renders context-specific trigger labels for general vs focused Trio triggers', () => {
+    const generalHtml = renderDialogInLanguage('en', React.createElement(WorldTrioTrigger, {}));
+    const focusedHtml = renderDialogInLanguage(
+      'en',
+      React.createElement(WorldTrioTrigger, { addonId: 'addon-extreme-airports' })
+    );
+    expect(generalHtml).toContain('data-world-trio-trigger="general"');
+    expect(generalHtml).toContain(WORLD_TRIO_MODAL_COPY.en.whatIsWorldTrio);
+    expect(focusedHtml).toContain('data-world-trio-trigger="addon-extreme-airports"');
+    expect(focusedHtml).toContain(WORLD_TRIO_MODAL_COPY.en.inspectTrioRoute.replace('&', '&amp;'));
   });
 });

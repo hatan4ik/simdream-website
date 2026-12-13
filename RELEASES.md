@@ -10,6 +10,22 @@
 
 ## Product changes by version
 
+### [v1.72.5](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.5) — 2026-12-13
+
+#### Performance Improvements
+
+- **tests:** lazy-load Vitest setup and deduplicate cross-browser Playwright specs (#650) (c55ab12)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.5).
+
+### [v1.72.4](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.4) — 2026-12-13
+
+#### Bug Fixes
+
+- harden loyalty add-on claims, guest rank history, /gifts consent, and gift-card idempotency (#647) (e9dc387)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.4).
+
 ### [v1.72.3](https://github.com/hatan4ik/simdream-website/releases/tag/v1.72.3) — 2026-12-13
 
 #### Bug Fixes

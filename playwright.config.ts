@@ -85,11 +85,32 @@ export default defineConfig({
   },
   projects: [
     // Customer journeys across engines and form factors.
+    // Engine-agnostic HTTP SEO contract checks (`seo-contract.spec.ts`) run once on Chromium.
     { name: 'chromium', testDir: 'tests/e2e', testIgnore: '**/mobile.spec.ts', use: { ...desktopChrome } },
-    { name: 'firefox', testDir: 'tests/e2e', testIgnore: '**/mobile.spec.ts', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', testDir: 'tests/e2e', testIgnore: '**/mobile.spec.ts', use: { ...devices['Desktop Safari'] } },
-    { name: 'mobile-chrome', testDir: 'tests/e2e', use: { ...devices['Pixel 7'] } },
-    { name: 'mobile-safari', testDir: 'tests/e2e', use: { ...devices['iPhone 15'] } },
+    {
+      name: 'firefox',
+      testDir: 'tests/e2e',
+      testIgnore: ['**/mobile.spec.ts', '**/seo-contract.spec.ts'],
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      testDir: 'tests/e2e',
+      testIgnore: ['**/mobile.spec.ts', '**/seo-contract.spec.ts'],
+      use: { ...devices['Desktop Safari'] },
+    },
+    {
+      name: 'mobile-chrome',
+      testDir: 'tests/e2e',
+      testIgnore: '**/seo-contract.spec.ts',
+      use: { ...devices['Pixel 7'] },
+    },
+    {
+      name: 'mobile-safari',
+      testDir: 'tests/e2e',
+      testIgnore: '**/seo-contract.spec.ts',
+      use: { ...devices['iPhone 15'] },
+    },
     // Quality dimensions run once, on Chromium.
     { name: 'a11y', testDir: 'tests/a11y', use: { ...desktopChrome } },
     { name: 'usability', testDir: 'tests/usability', use: { ...desktopChrome } },

@@ -288,7 +288,7 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
     }
   });
 
-  it('keeps HomeHeroSpotlight client graph off the 7-locale hero-spotlight copy dictionaries', () => {
+  it('keeps HomeHeroSpotlight client graph off the 7-locale hero-spotlight copy dictionaries and heavy catalogs', () => {
     const guarded = [
       'components/home/HomeHeroSpotlight.tsx',
       'components/home/HomeHero.tsx',
@@ -300,6 +300,40 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
     for (const file of guarded) {
       const offenders = importEdgesOf(path.join(REPO_ROOT, file))
         .filter((edge) => !edge.typeOnly && sevenLocaleHeroSpotlight.test(relative(edge.to)))
+        .map((edge) => `${relative(edge.from)} -> ${relative(edge.to)}`);
+      expect(offenders, file).toEqual([]);
+    }
+
+    const spotlightModules = [
+      'components/home/HomeHeroSpotlight.tsx',
+      'components/home/hero-spotlight-controller.ts',
+      'components/home/home-hero-spotlight-specs.ts',
+      'components/home/home-hero-spotlight-copy.ts',
+      'components/home/home-hero-spotlight-copy-primary.ts',
+      'components/home/home-hero-spotlight-copy-secondary.ts',
+    ];
+    const heavyCatalogs = /(^|\/)(offers-data|subscription-passes|blog-slug-map)(\.json)?$/;
+    for (const file of spotlightModules) {
+      expect(importsValueFrom(path.join(REPO_ROOT, file), (specifier) => heavyCatalogs.test(specifier)), file).toBe(false);
+    }
+  });
+
+  it('keeps Crew Club and booking loyalty client components off the 7-locale member-copy and phase2-copy barrels', () => {
+    const clientFiles = [
+      'components/crew-club/MemberCrewClubPanel.tsx',
+      'components/crew-club/MemberVoucherConverter.tsx',
+      'components/crew-club/WingmanFriendClaimCard.tsx',
+      'components/crew-club/MemberRankPerksBar.tsx',
+      'components/crew-club/MemberLedgerList.tsx',
+      'components/crew-club/MemberWingmanReferralCard.tsx',
+      'components/booking/LoyaltyRedeemToggle.tsx',
+      'components/booking/GuestCrewClubPrompt.tsx',
+      'components/booking/hooks/use-booking-loyalty.ts',
+    ];
+    const loyaltyCopyBarrels = /^lib\/loyalty\/(member-copy|phase2-copy)(\/index)?\.ts$/;
+    for (const file of clientFiles) {
+      const offenders = importEdgesOf(path.join(REPO_ROOT, file))
+        .filter((edge) => !edge.typeOnly && loyaltyCopyBarrels.test(relative(edge.to)))
         .map((edge) => `${relative(edge.from)} -> ${relative(edge.to)}`);
       expect(offenders, file).toEqual([]);
     }
