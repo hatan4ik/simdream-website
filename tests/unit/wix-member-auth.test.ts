@@ -1,4 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  getManagedWixAppToken,
+  invalidateManagedWixAppToken,
+  resetManagedWixAppAuthForTests,
+  WixManagedAppAuthError,
+} from '@/lib/wix/managed-app-auth';
+import { readWixMemberProfile } from '@/lib/wix/member-profile';
 
 const VALID_MEMBER_TOKEN = 'wix-member-token.' + 'x'.repeat(96);
 
@@ -256,5 +263,150 @@ describe('Wix member identity verification', () => {
     expect(notifySpy).toHaveBeenCalledTimes(1);
     expect(fakeWindow.location.assign).not.toHaveBeenCalled();
     vi.useRealTimers();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Wix member profile projection
+// ---------------------------------------------------------------------------
+
+describe('Wix member profile projection', () => {
+  it('keeps a Google-linked member signed in when Wix supplies email through contact data without marking contact-only email verified', () => {
+    expect(
+      readWixMemberProfile({
+        _id: 'wix-google-member',
+        loginEmailVerified: true,
+        profile: { nickname: 'Google Captain' },
+        contact: { emails: ['captain@gmail.example'], phones: ['+972501234567'] },
+        _createdDate: '2026-11-06T10:00:00.000Z',
+      })
+    ).toEqual({
+      id: 'wix-google-member',
+      email: 'captain@gmail.example',
+      emailVerified: false,
+      fullName: 'Google Captain',
+      phone: '+972501234567',
+      createdAt: '2026-11-06T10:00:00.000Z',
+    });
+  });
+
+  it('treats a member ID as authenticated identity even when no email is currently returned', () => {
+    expect(readWixMemberProfile({ _id: 'wix-member-without-email', profile: { nickname: 'Captain' } })).toEqual({
+      id: 'wix-member-without-email',
+      email: undefined,
+      emailVerified: false,
+      fullName: 'Captain',
+      phone: undefined,
+      createdAt: undefined,
+    });
+  });
+
+  it('prefers the documented login email and uses the rest of Wix contact data for the display profile', () => {
+    expect(
+      readWixMemberProfile({
+        _id: ' ',
+        id: 'wix-member-by-id',
+        loginEmail: '  captain@example.test  ',
+        loginEmailVerified: false,
+        contact: {
+          emails: ['backup@example.test'],
+          phones: [' ', '+972501234567'],
+          firstName: '  Ada ',
+          lastName: ' Lovelace  ',
+        },
+        createdDate: new Date('2026-11-06T11:00:00.000Z'),
+      })
+    ).toEqual({
+      id: 'wix-member-by-id',
+      email: 'captain@example.test',
+      emailVerified: false,
+      fullName: 'Ada Lovelace',
+      phone: '+972501234567',
+      createdAt: '2026-11-06T11:00:00.000Z',
+    });
+  });
+
+  it('safely ignores malformed optional contact fields and invalid dates without de-authenticating a member', () => {
+    expect(
+      readWixMemberProfile({
+        _id: 'wix-member-with-unusable-details',
+        loginEmail: ' ',
+        profile: { nickname: ' ' },
+        contact: { emails: [null, 42], phones: 'not-an-array', firstName: ' ', lastName: ' ' },
+        _createdDate: new Date('not a date'),
+        createdDate: 42,
+      })
+    ).toEqual({
+      id: 'wix-member-with-unusable-details',
+      email: undefined,
+      emailVerified: false,
+      fullName: undefined,
+      phone: undefined,
+      createdAt: undefined,
+    });
+  });
+
+  it('rejects payloads that have no immutable Wix member ID', () => {
+    expect(readWixMemberProfile({ loginEmail: 'captain@example.test' })).toBeNull();
+    expect(readWixMemberProfile(null)).toBeNull();
+  });
+
+  it('marks emailVerified true only when loginEmail itself is present and verified', () => {
+    expect(
+      readWixMemberProfile({
+        _id: 'wix-member-login-email',
+        loginEmail: 'login@example.test',
+        loginEmailVerified: true,
+        contact: { emails: ['contact-only@example.test'] },
+      })
+    ).toMatchObject({
+      id: 'wix-member-login-email',
+      email: 'login@example.test',
+      emailVerified: true,
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Managed Wix App OAuth2 token cache
+// ---------------------------------------------------------------------------
+
+describe('managed-app-auth', () => {
+  beforeEach(() => {
+    resetManagedWixAppAuthForTests();
+  });
+
+  it('caches tokens, ignores stale writes after invalidation, and wraps malformed JSON', async () => {
+    const creds = { clientId: 'cid', clientSecret: 'csec', instanceId: 'iid' };
+    let resolveFirst!: (res: Response) => void;
+    const firstPromise = new Promise<Response>((r) => {
+      resolveFirst = r;
+    });
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockReturnValueOnce(firstPromise)
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access_token: 'fresh-token', expires_in: 3600 }), { status: 200 })
+      )
+      .mockResolvedValueOnce(new Response('not-json', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const p1 = getManagedWixAppToken(creds);
+    // Invalidate while p1 is still in flight so p1 must not poison the cache when it finishes.
+    invalidateManagedWixAppToken();
+    const fresh = await getManagedWixAppToken(creds);
+    expect(fresh).toBe('fresh-token');
+
+    resolveFirst(new Response(JSON.stringify({ access_token: 'revoked-token', expires_in: 3600 }), { status: 200 }));
+    await p1;
+
+    // Cache must still hold the fresh token, not the revoked one.
+    expect(await getManagedWixAppToken(creds)).toBe('fresh-token');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    // Malformed 200 body wraps into WixManagedAppAuthError (502).
+    invalidateManagedWixAppToken();
+    await expect(getManagedWixAppToken(creds)).rejects.toBeInstanceOf(WixManagedAppAuthError);
   });
 });

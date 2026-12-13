@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
+import { MAIL_ENV } from '../reliability/helpers';
 import { loadApp } from '../support/app';
 import { apiRequest, readJson } from '../support/http';
-import { MAIL_ENV } from '../reliability/helpers';
-import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 
 const REFERENCE = /^RF-[A-HJ-NP-Z2-9]{6}$/;
+const PRODUCTION = { NODE_ENV: 'production', ALLOW_IN_MEMORY_STORE: '', NEXT_PUBLIC_APP_URL: 'https://qa.simdream.test' };
 
 function submission(overrides: Record<string, unknown> = {}) {
   return {
@@ -38,12 +39,19 @@ async function routes() {
   };
 }
 
+async function postDirectly(body: unknown) {
+  const { POST } = await import('@/app/api/refund-requests/route');
+  return readJson<Record<string, unknown>>(await POST(apiRequest('/api/refund-requests', { body })));
+}
+
 let sent: Array<{ to: string; replyTo?: string; subject: string; html: string }>;
 function mockMail(failures: { staff?: boolean; customer?: boolean } = {}) {
   sent = [];
   const send = vi.fn(async (message: { to: string; replyTo?: string; subject: string; html: string }) => {
     const toStaff = message.to === 'desk@simdream.co.il';
-    if ((toStaff && failures.staff) || (!toStaff && failures.customer)) throw new Error('SendGrid responded 503 for secret@example.test');
+    if ((toStaff && failures.staff) || (!toStaff && failures.customer)) {
+      throw new Error('SendGrid responded 503 for secret@example.test');
+    }
     sent.push(message);
     return [{ statusCode: 202 }, {}];
   });
@@ -51,13 +59,18 @@ function mockMail(failures: { staff?: boolean; customer?: boolean } = {}) {
     const actual = await importOriginal<typeof import('@/lib/sendgrid-transport')>();
     return { ...actual, sendSendgridMail: send };
   });
+  return { sent, send };
 }
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'info').mockImplementation(() => undefined);
 });
-afterEach(() => vi.doUnmock('@/lib/sendgrid-transport'));
+
+afterEach(() => {
+  vi.doUnmock('@/lib/sendgrid-transport');
+  vi.doUnmock('@/lib/refund/server');
+});
 
 describe('POST /api/refund-requests', () => {
   it('returns a readable reference and likely outcome, never issuing a refund', async () => {
@@ -234,5 +247,123 @@ describe('email', () => {
     for (const secret of ['dana@pilots.test', 'secret@example.test', 'Dana Pilot', '+972501234567', 'WIX-10234', 'cannot make it']) {
       expect(logged.toLowerCase()).not.toContain(secret.toLowerCase());
     }
+  });
+});
+
+describe('production fail-closed and delivery', () => {
+  it('answers 503 with the desk contact and sends nothing when SendGrid is unconfigured in production', async () => {
+    const send = vi.fn();
+    vi.doMock('@/lib/sendgrid-transport', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@/lib/sendgrid-transport')>();
+      return { ...actual, sendSendgridMail: send };
+    });
+    await loadApp({ env: PRODUCTION });
+
+    const response = await postDirectly(submission());
+
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({
+      error: 'Refund requests are temporarily unavailable. Nothing was sent.',
+      contact: { email: 'desk@simdream.co.il', phone: '+972-55-507-1307', whatsapp: 'https://wa.me/972555071307' },
+    });
+    expect(response.body).not.toHaveProperty('reference');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 when staff email fails', async () => {
+    mockMail({ staff: true });
+    await loadApp({ env: { ...PRODUCTION, ...MAIL_ENV } });
+
+    const response = await postDirectly(submission());
+
+    expect(response.status).toBe(503);
+    expect(response.body).not.toHaveProperty('reference');
+  });
+
+  it('throttles abuse with 429 in production', async () => {
+    mockMail();
+    await loadApp({ env: { ...PRODUCTION, ...MAIL_ENV } });
+    for (let index = 0; index < 4; index += 1) expect((await postDirectly(submission())).status).toBe(201);
+    expect((await postDirectly(submission())).status).toBe(429);
+  });
+
+  it('counts as received once the desk was emailed and deduplicates retries by clientRequestId', async () => {
+    const { sent: prodSent } = mockMail();
+    await loadApp({ env: { ...PRODUCTION, ...MAIL_ENV } });
+    const body = submission();
+
+    const first = await postDirectly(body);
+    const second = await postDirectly(body);
+
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({ acknowledged: false, duplicate: false });
+    expect(String(first.body.reference)).toMatch(REFERENCE);
+    expect(second.status).toBe(201);
+    expect(second.body).toMatchObject({ reference: first.body.reference, duplicate: true });
+    expect(prodSent.map((mail) => mail.to)).toEqual(['desk@simdream.co.il']);
+  });
+});
+
+describe('POST /api/refund-requests when the service fails', () => {
+  type ServerModule = typeof import('@/lib/refund/server');
+  const behaviour: { submit: () => Promise<never> } = {
+    submit: async () => {
+      throw new Error('unset');
+    },
+  };
+  let logged: unknown[][];
+
+  beforeEach(() => {
+    logged = [];
+    vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      logged.push(args);
+    });
+  });
+
+  async function loadRoute() {
+    vi.doMock('@/lib/refund/server', async (importOriginal) => ({
+      ...(await importOriginal<ServerModule>()),
+      submitRefundRequest: () => behaviour.submit(),
+    }));
+    await loadApp();
+    const route = await import('@/app/api/refund-requests/route');
+    const server = await import('@/lib/refund/server');
+    return { route, RefundUnavailableError: server.RefundUnavailableError };
+  }
+
+  async function submitWith(makeError: (classes: { RefundUnavailableError: new () => Error }) => unknown) {
+    const { route, RefundUnavailableError } = await loadRoute();
+    behaviour.submit = async () => {
+      throw makeError({ RefundUnavailableError });
+    };
+    return readJson<{ error: string; contact?: unknown }>(
+      await route.POST(apiRequest('/api/refund-requests', { body: submission() }))
+    );
+  }
+
+  it('answers 503 with the desk contact and no log line when email delivery is unavailable', async () => {
+    const response = await submitWith(({ RefundUnavailableError }) => new RefundUnavailableError());
+
+    expect(response.status).toBe(503);
+    expect(response.body.error).toContain('Nothing was sent');
+    expect(response.body.contact).toBeTruthy();
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(logged).toEqual([]);
+  });
+
+  it('answers 503 and logs only the error name for an unexpected failure', async () => {
+    const response = await submitWith(() => new TypeError('connect ECONNREFUSED dana@pilots.test'));
+
+    expect(response.status).toBe(503);
+    expect(response.body.contact).toBeTruthy();
+    expect(logged).toEqual([['Refund request failed', 'TypeError']]);
+    expect(JSON.stringify(logged)).not.toContain('dana@pilots.test');
+  });
+
+  it('answers 503 and logs "unknown" when something that is not an Error is thrown', async () => {
+    const response = await submitWith(() => 'a plain string');
+
+    expect(response.status).toBe(503);
+    expect(logged).toEqual([['Refund request failed', 'unknown']]);
   });
 });
