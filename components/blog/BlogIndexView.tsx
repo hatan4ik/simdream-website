@@ -5,14 +5,14 @@ import { Search, Compass, BookOpen, Loader2 } from 'lucide-react';
 import {
   BLOG_CATEGORIES,
   getBlogCategoryLabel,
-  type BlogPost,
+  type BlogIndexPost,
   type BlogCategory,
 } from '@/lib/data/blog-categories';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
-import { BlogCard } from './BlogCard';
+import { BlogCard, BlogCardIconSprite } from './BlogCard';
 
 interface BlogIndexViewProps {
-  initialPosts: readonly BlogPost[];
+  initialPosts: readonly BlogIndexPost[];
   initialLanguage?: Language;
 }
 
@@ -134,7 +134,7 @@ const UI_COPY: Record<
 
 export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewProps) {
   const { language, languageResolved } = useLanguage();
-  const [posts, setPosts] = useState<readonly BlogPost[]>(initialPosts);
+  const [posts, setPosts] = useState<readonly BlogIndexPost[]>(initialPosts);
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoadingLanguage, setIsLoadingLanguage] = useState(false);
@@ -166,7 +166,7 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
       .then((data) => {
         if (!cancelled && Array.isArray(data.posts) && data.posts.length > 0) {
           setPosts(data.posts);
-          const matchesLang = data.posts.every((post: BlogPost) => (post.language || 'he') === lang);
+          const matchesLang = data.posts.every((post: BlogIndexPost) => (post.language || 'he') === lang);
           loadedLanguageRef.current = matchesLang ? lang : null;
         }
       })
@@ -185,6 +185,7 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
   }, [lang, languageResolved]);
 
   const featuredPost = posts[0];
+  const showFeatured = selectedCategory === 'all' && !searchQuery && Boolean(featuredPost);
 
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {
@@ -200,8 +201,11 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
     });
   }, [posts, selectedCategory, searchQuery]);
 
+  const gridPosts = showFeatured ? filteredPosts.slice(1) : filteredPosts;
+
   return (
     <div dir={isRTL ? 'rtl' : 'ltr'}>
+      <BlogCardIconSprite />
       {/* Header Hero */}
       <header className="text-center max-w-3xl mx-auto mb-12">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-mono uppercase tracking-wide mb-4">
@@ -219,14 +223,14 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
       {/* Interactive Blog Catalog */}
       <div className="space-y-12">
         {/* Featured Spotlight Article */}
-      {selectedCategory === 'all' && !searchQuery && featuredPost && (
+      {showFeatured && featuredPost && (
         <section aria-label={copy.featuredBadge}>
           <div className="flex items-center gap-2 mb-4 text-xs font-mono font-semibold text-sky-400 uppercase tracking-wide">
             <Compass className="w-4 h-4" />
             <span>{copy.featuredBadge}</span>
             {isLoadingLanguage && <Loader2 className="w-3.5 h-3.5 animate-spin ms-2 text-slate-500" />}
           </div>
-          <BlogCard post={featuredPost} featured />
+          <BlogCard post={featuredPost} featured useIconSprite />
         </section>
       )}
 
@@ -313,8 +317,8 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-            {filteredPosts.map((post) => (
-              <BlogCard key={post.id} post={post} />
+            {gridPosts.map((post) => (
+              <BlogCard key={post.id} post={post} useIconSprite />
             ))}
           </div>
         )}

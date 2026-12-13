@@ -77,6 +77,44 @@ export interface BlogPost {
   hasTranslatedBody?: boolean;
 }
 
+/**
+ * Slim card-level projection of a `BlogPost` for `/blog` SSR and `/api/blog` list responses.
+ * Omits article bodies (`contentNodes`), 7-locale `siblingSlugs` maps, SEO metadata, and
+ * internal IDs so the `/<lang>/blog` RSC payload stays lean.
+ */
+export type BlogIndexPost = Pick<
+  BlogPost,
+  | 'id'
+  | 'title'
+  | 'excerpt'
+  | 'coverImage'
+  | 'datePublished'
+  | 'readingTimeMinutes'
+  | 'category'
+  | 'language'
+> &
+  Partial<Pick<BlogPost, 'slug' | 'shortSlug' | 'canonicalPath'>>;
+
+export function toBlogIndexPost(
+  post: BlogPost,
+  options: { includeSlug?: boolean } = {}
+): BlogIndexPost {
+  const canonicalPath =
+    post.canonicalPath || `/post/${encodeURIComponent(post.shortSlug || post.slug)}`;
+  return {
+    id: post.id,
+    title: post.title,
+    excerpt: post.excerpt,
+    coverImage: post.coverImage,
+    datePublished: post.datePublished,
+    readingTimeMinutes: post.readingTimeMinutes,
+    category: post.category,
+    canonicalPath,
+    language: post.language,
+    ...(options.includeSlug ? { slug: post.slug } : {}),
+  };
+}
+
 export interface BlogCategoryMeta {
   id: BlogCategory;
   labelHe: string;
