@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useBookingConsent } from '@/components/booking/hooks';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
@@ -41,7 +43,7 @@ const INITIAL_GIFT_CARD_DESIGN_ID =
 
 /** Client state machine and checkout orchestration for `/gifts`. */
 export function useVoucherCheckout() {
-  const { t, isRTL, localizedPackages } = useLanguage();
+  const { t, language, isRTL, localizedPackages } = useLanguage();
 
   const voucherTiers = useMemo<VoucherTierOption[]>(() => {
     const labels: Record<GiftCertificatePackageId, string> = {
@@ -90,6 +92,18 @@ export function useVoucherCheckout() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [returnBanner, setReturnBanner] = useState<'processing' | 'cancelled' | null>(null);
+
+  const rawConsent = useBookingConsent();
+  const consent = useMemo(
+    () => ({
+      ...rawConsent,
+      setRules: (checked: boolean) => {
+        rawConsent.setRules(checked);
+        if (checked) setCheckoutError(null);
+      },
+    }),
+    [rawConsent]
+  );
 
   useEffect(() => {
     const previousDefault = prevDefaultRef.current;
@@ -167,6 +181,13 @@ export function useVoucherCheckout() {
   const handlePurchase = async (e: React.FormEvent) => {
     e.preventDefault();
     if (inFlightRef.current) return;
+
+    const consentError = consent.validate(true);
+    if (consentError) {
+      setCheckoutError(consentError);
+      return;
+    }
+
     inFlightRef.current = true;
 
     setIsSubmitting(true);
@@ -184,6 +205,13 @@ export function useVoucherCheckout() {
           ? { senderBirthDate: customerDraft.birthDate }
           : {}),
         personalMessage,
+        consent: {
+          rulesAccepted: true,
+          legalVersion: LEGAL_DOCUMENT_VERSION,
+          consentVersion: CONSENT_VERSION,
+          language,
+          acceptedAt: new Date().toISOString(),
+        },
       };
 
       if (giftMode === 'certificate' && activeTierObj) {
@@ -260,6 +288,7 @@ export function useVoucherCheckout() {
     handleSelectCertificateTier,
     handleSelectCardPreset,
     handleSelectGiftCardDesign,
+    consent,
     handlePurchase,
   };
 }

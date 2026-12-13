@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { generateKantorovichSlots } from '@/lib/scheduler/kantorovich-engine';
 import { IN_MEMORY_STORE_ENV, SANDBOX_ENV } from './test-env';
 
@@ -90,31 +91,14 @@ export async function findOpenSlot(_app: TestApp, date: string, durationMinutes:
   return open;
 }
 
-/** Checkout confirmation given, in the page language the booker read it in. */
+/** Checkout confirmation given, in the page language the buyer read it in. */
 export function validConsentBody(language = 'en') {
-  return { rulesRefundsAndPrivacy: true, language };
-}
-
-/**
- * A pilot birth date that earns no birthday discount on any date the suites book.
- */
-export const NO_DISCOUNT_BIRTH_DATE = '1990-06-15';
-
-/** A valid booking checkout body; override any field per test. */
-export function bookingCheckoutBody(overrides: Record<string, unknown> = {}) {
   return {
-    kind: 'booking',
-    packageId: 'pkg-discovery-30',
-    bookingDate: '2026-11-01',
-    startTime: '10:00',
-    pilotName: 'Test Pilot',
-    pilotEmail: 'pilot@example.test',
-    pilotPhone: '+972501234567',
-    experienceLevel: 'beginner',
-    addons: [],
-    pilotBirthDate: NO_DISCOUNT_BIRTH_DATE,
-    consent: validConsentBody(),
-    ...overrides,
+    rulesAccepted: true as const,
+    legalVersion: LEGAL_DOCUMENT_VERSION,
+    consentVersion: CONSENT_VERSION,
+    language,
+    acceptedAt: '2026-11-01T08:00:00.000Z',
   };
 }
 
@@ -129,6 +113,7 @@ export function voucherCheckoutBody(overrides: Record<string, unknown> = {}) {
     senderEmail: 'sender@example.test',
     senderPhone: '+972501234567',
     personalMessage: 'Enjoy the flight',
+    consent: validConsentBody(),
     ...overrides,
   };
 }

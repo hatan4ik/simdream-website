@@ -44,7 +44,7 @@ test.describe('error responses', () => {
     {
       label: 'schema-invalid checkout',
       status: 400,
-      send: (request) => request.post('/api/checkout', { data: { kind: 'booking', packageId: { $ne: null } } }),
+      send: (request) => request.post('/api/checkout', { data: { kind: 'voucher', amountIls: { $ne: null } } }),
     },
     { label: 'invalid slot query', status: 400, send: (request) => request.get('/api/slots?date=%3Cscript%3E&duration=999') },
     {

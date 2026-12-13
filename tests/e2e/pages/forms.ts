@@ -57,16 +57,23 @@ export class GiftVoucherPage {
     return this.page.getByTestId('gift-buyer-phone');
   }
 
+  consentCheckbox(): Locator {
+    return this.page.locator('input[id$="-consent-rules"]');
+  }
+
   submit(): Locator {
     return this.page.getByTestId('gift-checkout-submit');
   }
 
-  async fill(order: VoucherOrder): Promise<void> {
+  async fill(order: VoucherOrder, options?: { acceptConsent?: boolean }): Promise<void> {
     await this.recipientName().fill(order.recipientName);
     await this.recipientEmail().fill(order.recipientEmail);
     await this.senderName().fill(order.senderName);
     await this.senderEmail().fill(order.senderEmail);
     await this.senderPhone().fill(order.senderPhone);
+    if (options?.acceptConsent !== false) {
+      await this.consentCheckbox().check();
+    }
   }
 }
 

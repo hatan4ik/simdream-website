@@ -25,7 +25,7 @@ const run = async (label, url, date, birth) => {
   await page.locator('input[name="pilotEmail"]:visible').first().fill(CONTACT.email);
   await page.locator('input[name="pilotPhone"]:visible').first().fill(CONTACT.phone);
   await page.locator('input[name="pilotBirthDate"]:visible').first().fill(birth);
-  for (const c of ['rules', 'media']) await page.locator(`input[id$="-consent-${c}"]:visible`).first().check();
+  await page.locator('input[id$="-consent-rules"]:visible').first().check();
   await sleep(2500);
   const total = (await page.locator('body').innerText()).match(/Proceed to Secure Checkout \([^)]*\)/)?.[0];
   const selector = page.locator('[data-booking-code-type-selector]').first();

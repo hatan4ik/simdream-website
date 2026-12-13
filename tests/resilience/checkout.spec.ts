@@ -47,6 +47,7 @@ async function openVoucherForm(page: Page, baseURL: string | undefined) {
   await page.getByTestId('gift-recipient-email').fill('recipient.resilience@example.test');
   await page.getByTestId('gift-buyer-email').fill('sender.resilience@example.test');
   await page.getByTestId('gift-buyer-phone').fill('054-555-0102');
+  await page.locator('input[id$="-consent-rules"]').check();
 }
 
 const voucherPurchaseButton = (page: Page) => page.getByTestId('gift-checkout-submit');

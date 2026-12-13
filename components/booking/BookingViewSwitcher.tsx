@@ -20,9 +20,6 @@ export function BookingViewSwitcher({ mode, onChange }: BookingViewSwitcherProps
         <div className="text-xs font-semibold text-amber-400">
           {t.booking.storefrontTitle}
         </div>
-        <p className="text-xs text-slate-400 mt-0.5 sm:hidden leading-relaxed">
-          {t.booking.storefrontSubtitle}
-        </p>
       </div>
 
       <div className="hidden sm:inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800 shrink-0">

@@ -79,7 +79,6 @@ export {
   requestWixLoyaltyPricingClaim,
   type WixLoyaltyPricingClaimResult,
 } from './wix-loyalty-claim';
-export { firstMissingConsent } from './consent-state';
 export { buildWixConsentNote, WIX_CART_NOTE_MAX_LENGTH } from './wix-consent-note';
 export { CHECKOUT_EXTRAS_COPY, getCheckoutExtrasCopy } from './extras-copy';
 export { getUpgradePromoCopy, type UpgradePromoCopy } from './upgrade-promo-copy';

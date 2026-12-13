@@ -4,8 +4,6 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 interface ConsentAgreementProps {
-  /** Which agreement this is; a stable hook for tests and styling. */
-  kind: 'rules';
   /** DOM id of the checkbox (focused when confirmation is missing). */
   id: string;
   checked: boolean;
@@ -29,7 +27,6 @@ interface ConsentAgreementProps {
  * validates on submit, so the error is localized, announced and focused.
  */
 export function ConsentAgreement({
-  kind,
   id,
   checked,
   onChange,
@@ -43,7 +40,7 @@ export function ConsentAgreement({
   const described = [summaryId, error ? errorId : undefined].filter(Boolean).join(' ');
   return (
     <div
-      data-consent-agreement={kind}
+      data-consent-agreement="rules"
       data-consent-state={checked ? 'checked' : error ? 'error' : 'idle'}
       className={cn(
         'max-lg:scroll-mb-[calc(var(--consent-banner-offset,0px)+6rem)] lg:scroll-mb-[var(--consent-banner-offset,0px)] rounded-xl border p-3.5 space-y-2.5 transition-colors',

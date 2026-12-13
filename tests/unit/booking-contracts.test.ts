@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { calculateMissionManifest } from '@/lib/scheduler/mission-calculator';
 import { getReservedMinutesForFlight, canTileIntervalZeroWaste } from '@/lib/scheduler/kantorovich-engine';
-import { checkoutRequestSchema } from '@/lib/validation';
+import { voucherCheckoutSchema } from '@/lib/validation';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 
 test('mission pricing and end time are calculated from server-owned package and add-on data', () => {
   const manifest = calculateMissionManifest({
@@ -32,19 +33,22 @@ test('reserved scheduling capacity includes the mandatory and package-specific t
   assert.equal(canTileIntervalZeroWaste(30, false), false);
 });
 
-test('checkout accepts only the server-priced booking command shape', () => {
-  const parsed = checkoutRequestSchema.safeParse({
-    kind: 'booking',
-    packageId: 'pkg-captain-60',
-    bookingDate: '2026-12-10',
-    startTime: '18:00',
-    pilotName: 'Test Pilot',
-    pilotEmail: 'pilot@example.com',
-    pilotPhone: '+972555071307',
-    experienceLevel: 'beginner',
-    addons: [],
-    pilotBirthDate: '1990-06-15',
-    consent: { rulesRefundsAndPrivacy: true, language: 'en' },
+test('checkout accepts only the server-priced voucher command shape with consent', () => {
+  const parsed = voucherCheckoutSchema.safeParse({
+    kind: 'voucher',
+    amountIls: 500,
+    recipientName: 'Gift Pilot',
+    recipientEmail: 'pilot@example.com',
+    senderName: 'Gift Sender',
+    senderEmail: 'sender@example.com',
+    senderPhone: '+972555071307',
+    consent: {
+      rulesAccepted: true,
+      legalVersion: LEGAL_DOCUMENT_VERSION,
+      consentVersion: CONSENT_VERSION,
+      language: 'en',
+      acceptedAt: '2026-12-10T18:00:00.000Z',
+    },
     totalIls: 1,
     discountIls: 9999,
   });
