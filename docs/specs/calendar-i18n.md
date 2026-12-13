@@ -80,7 +80,7 @@ Browser tests use those ISO identifiers rather than English accessible names. Th
 | `components/scheduler/BookingCalendarPicker.tsx` | Shared localized week/month calendar picker (`BookingWeekPager` + `BookingMonthPager`) |
 | `components/scheduler/AmazonFlightStorefront.tsx` | Localized one-page booking storefront orchestrator (backed by `StorefrontPackagesSection.tsx`, `StorefrontDepartureSection.tsx`, `StorefrontAddonsSection.tsx`, `StorefrontBuyBox.tsx`) |
 | `components/scheduler/KantorovichCalendarScheduler.tsx` | Localized guided-wizard calendar |
-| `tests/unit/calendar-presentation.test.ts` | Locale week-start, 42-cell grid, Hebrew/Arabic script coverage |
+| `tests/unit/scheduler-policies.test.ts` | Locale week-start, 42-cell grid, Hebrew/Arabic script coverage, booking horizon & zero-waste completeness |
 | `tests/usability/i18n.spec.ts` | RTL telemetry isolation in both calendar experiences |
 | `tests/a11y/keyboard.spec.ts` | Keyboard date selection and booking journey coverage |
 | `tests/usability/support/booking.ts` | Locale-neutral booking calendar selectors |
@@ -99,7 +99,7 @@ Original implementation snapshot (2026-10-27):
 | Load smoke | Passed for home, booking, packages API, and slots API |
 | `git diff --check` | Passed |
 
-Current post-Phase-2 suite baseline on `main`: **151** Vitest `*.test.ts` files (`134` unit + `12` integration + `4` security + `1` reliability — incl. PR `#639`/`#640`/`#643` regression coverage across `mobile-booking-ux-consent.test.ts`, `wix-gift-cards.test.ts`, `validation.test.ts`, `crew-club-dashboard-ui.test.ts`, `worker-bundle-rules.test.ts`, `home-hero-spotlight.test.ts`, `home-hero-spotlight-ssr.test.ts`, `blog-ssr.test.ts`, `booking-selection-locale.test.ts`, `wix-loyalty-settlement.test.ts`, `wix-loyalty.test.ts`, `promo-traceability-ledger.test.ts`, `experiences-ssr.test.ts`, `wix-cli-app-parity.test.ts`, `wix-cli-app-handlers.test.ts`, and `playwright-docker-parity.test.ts`) and **32** Playwright `*.spec.ts` files (`tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
+Current suite baseline on `main` (`85675f5`, post-Test Consolidation PRs `#649`/`#650`/`#652`): **99** Vitest `*.test.ts` files (`84` unit + `10` integration + `4` security + `1` reliability — incl. PR `#639`/`#640`/`#643`/`#647` regression coverage across `scheduler-policies.test.ts`, `mobile-booking-ux-consent.test.ts`, `wix-gift-cards.test.ts`, `validation.test.ts`, `crew-club-ui-contracts.test.ts`, `worker-bundle-rules.test.ts`, `home-hero-spotlight.test.ts`, `blog-ssr-and-seo.test.ts`, `booking-ui-and-selection.test.ts`, `wix-loyalty-settlement.test.ts`, `wix-loyalty.test.ts`, `promo-traceability-ledger.test.ts`, `experience-routes.test.ts`, `wix-cli-app-parity.test.ts`, `wix-cli-app-handlers.test.ts`, and `repo-hygiene.test.ts`) and **28** Playwright `*.spec.ts` files (`15` e2e + `4` a11y + `4` usability + `3` security-web + `2` resilience; `tests/visual/` PNG baselines were retired in Phase 2; see [`docs/adr/0002-repo-slimming-single-source-of-truth.md`](../adr/0002-repo-slimming-single-source-of-truth.md)).
 
 ## Developer Workflow
 
@@ -112,7 +112,7 @@ npm run test:all
 For a focused local review:
 
 ```bash
-npx vitest run tests/unit/calendar-presentation.test.ts
+npx vitest run tests/unit/scheduler-policies.test.ts
 npx playwright test tests/usability/i18n.spec.ts --project=usability --grep 'LTR isolation'
 npx playwright test tests/a11y/keyboard.spec.ts --project=a11y
 ```

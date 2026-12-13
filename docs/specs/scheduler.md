@@ -58,7 +58,7 @@ In live Pure Wix Headless mode, Wix Time Slots V2 is the source of raw, package-
 
 ### Duration-aware completeness
 
-The engine judges gaps only against **real** capacity boundaries: the operating window and live bookings. Historical display-only 75-minute block boundaries are not scheduling constraints and must never hide an otherwise valid 30m, 45m, 60m, 90m, or 120m departure. `tests/unit/kantorovich-completeness.test.ts` holds the exact zero-waste oracle and requires no dark safe `(day, duration)` pair or free window in its deterministic sample.
+The engine judges gaps only against **real** capacity boundaries: the operating window and live bookings. Historical display-only 75-minute block boundaries are not scheduling constraints and must never hide an otherwise valid 30m, 45m, 60m, 90m, or 120m departure. `tests/unit/scheduler-policies.test.ts` holds the exact zero-waste oracle and requires no dark safe `(day, duration)` pair or free window in its deterministic sample.
 
 ### Frontend Calendar Resilience & Recovery
 - **Package Visibility Invariant**: Packages and duration options must never be removed or filtered out from the customer view when `availableCount === 0` on a selected date. Instead, they remain visible with a status badge (`0 slots open today` / `0 מקומות היום`).
