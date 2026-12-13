@@ -154,7 +154,8 @@ pricingProvider.provideHandlers({
     const bookingStatus = String((booking as { status?: string } | undefined)?.status ?? '')
       .trim()
       .toUpperCase();
-    if (spec.packageId === 'pkg-promo-45' && bookingStatus !== 'CONFIRMED' && !slot.isPromo45Window) {
+    const isAlreadyBooked = bookingStatus === 'CONFIRMED' || bookingStatus === 'PENDING';
+    if (spec.packageId === 'pkg-promo-45' && !isAlreadyBooked && !slot.isPromo45Window) {
       throw new Error('Daytime Special 45m is only available Sunday–Tuesday 10:00–18:00 Israel time');
     }
 
@@ -173,7 +174,7 @@ pricingProvider.provideHandlers({
     // Once a booking is CONFIRMED or PENDING, Wix Bookings already holds the single simulator
     // resource for it, so listAvailabilityTimeSlots omits its own startDate. Exempt both from
     // the new-booking live availability grid gate while keeping loyalty holdId replay checks active.
-    const requiresAvailabilityGridGate = bookingStatus !== 'CONFIRMED' && bookingStatus !== 'PENDING';
+    const requiresAvailabilityGridGate = !isAlreadyBooked;
     if (requiresAvailabilityGridGate) {
       const [activeBookings, availableTimeSlots] = await Promise.all([
         loadDayActiveBookings(),

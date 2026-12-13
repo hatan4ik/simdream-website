@@ -214,7 +214,7 @@ export async function convertWixLoyaltyCreditsToCoupon(input: {
   let response: Response | null = null;
   try {
     const rewardId = await resolveLoyaltyRewardId(spec, account.tierId);
-    if (reqKey && (await hasRecentActiveCouponForReward({ accountId: account.accountId, memberAccessToken: input.memberAccessToken, rewardId, spec, nowMs: Date.now() }))) {
+    if (await hasRecentActiveCouponForReward({ accountId: account.accountId, memberAccessToken: input.memberAccessToken, rewardId, spec, nowMs: Date.now() })) {
       if (idemCacheKey) conversionIdempotencyCache.set(idemCacheKey, { status: 'done', expiresAtMs: Date.now() + IDEMPOTENCY_TTL_MS });
       throw new WixLoyaltyDuplicateConversionError();
     }

@@ -15,6 +15,7 @@ import {
   type WixLoyaltyAccountSummary,
   type WixLoyaltyTransaction,
 } from './loyalty';
+import { isUnappliedLoyaltyClaim } from './loyalty-claim-pricing';
 import { isBookingPaidWithPlan, resolveExtendedBookingPaidPriceIls } from './loyalty-rank-history';
 import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
 
@@ -111,7 +112,7 @@ function startDateLowerBoundIso(oldestHoldDate: string): string {
 type ConfirmedBookingRecord = NonNullable<z.infer<typeof confirmedBookingEntrySchema>['booking']>;
 
 type BookingPromotionClaimInspection =
-  | { kind: 'loyalty'; holdId: string; upgradeId?: string }
+  | { kind: 'loyalty'; holdId: string; packageId?: string; upgradeId?: string }
   | { kind: 'non-loyalty' }
   | { kind: 'none' };
 
@@ -122,12 +123,13 @@ function inspectUnverifiedPromotionClaim(token: string): BookingPromotionClaimIn
   if (!payloadBytes) return { kind: 'none' };
   try {
     const parsed = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
-      v?: unknown; k?: unknown; h?: unknown; u?: unknown; b?: unknown;
+      v?: unknown; k?: unknown; h?: unknown; p?: unknown; u?: unknown; b?: unknown;
     };
     if (parsed.v !== 1) return { kind: 'none' };
     if (parsed.k === 'loyalty' && typeof parsed.h === 'string' && parsed.h.trim()) {
+      const packageId = typeof parsed.p === 'string' && parsed.p.trim() ? parsed.p.trim() : undefined;
       const upgradeId = typeof parsed.u === 'string' && parsed.u.trim() ? parsed.u.trim() : undefined;
-      return { kind: 'loyalty', holdId: parsed.h.trim(), ...(upgradeId ? { upgradeId } : {}) };
+      return { kind: 'loyalty', holdId: parsed.h.trim(), ...(packageId ? { packageId } : {}), ...(upgradeId ? { upgradeId } : {}) };
     }
     if (parsed.k === 'birthday' || (parsed.k === undefined && typeof parsed.b === 'string')) {
       return { kind: 'non-loyalty' };
@@ -156,7 +158,12 @@ async function inspectBookingPromotionClaim(
       const verified = await verifyPromotionClaimForSettlement(rawValue, usableSecret);
       if (!verified) continue;
       if (verified.promoKind === 'loyalty' && verified.holdId?.trim()) {
-        return { kind: 'loyalty', holdId: verified.holdId.trim(), ...(verified.upgradeId ? { upgradeId: verified.upgradeId } : {}) };
+        return {
+          kind: 'loyalty',
+          holdId: verified.holdId.trim(),
+          ...(verified.packageId ? { packageId: verified.packageId } : {}),
+          ...(verified.upgradeId ? { upgradeId: verified.upgradeId } : {}),
+        };
       }
       if (verified.promoKind !== 'loyalty') sawNonLoyalty = true;
       continue;
@@ -206,16 +213,15 @@ async function fetchConfirmedBookingsMatchState(
     const packageId = serviceId ? packageIdForWixService(serviceId) : null;
     const pkg = packageId ? SIMULATOR_PACKAGES.find((candidate) => candidate.id === packageId) : undefined;
     const paidPriceIls = resolveExtendedBookingPaidPriceIls(parsed.data);
-    const fullBasePriceIls = pkg ? (pkg.primeTimePriceIls ?? pkg.priceIls) : undefined;
 
     const claim = await inspectBookingPromotionClaim(booking.additionalFields, claimFieldId, claimSecret);
     if (claim.kind === 'loyalty') {
-      const discountNotApplied =
-        !claim.upgradeId &&
-        !(booking.bookedAddOns && booking.bookedAddOns.length > 0) &&
-        paidPriceIls !== undefined &&
-        pkg !== undefined &&
-        (paidPriceIls === pkg.priceIls || paidPriceIls === fullBasePriceIls);
+      const discountNotApplied = isUnappliedLoyaltyClaim({
+        claim: { promoKind: 'loyalty', packageId: claim.packageId, upgradeId: claim.upgradeId },
+        paidPriceIls,
+        pkg,
+        bookedAddOns: booking.bookedAddOns,
+      });
       if (!discountNotApplied) confirmedHoldIds.add(claim.holdId);
       continue;
     }
