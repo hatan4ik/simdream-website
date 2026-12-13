@@ -82,5 +82,5 @@ Stop a queued auto-merge with `gh pr merge <num> --disable-auto && gh pr edit <n
 
 1. **Environments:** `wix-preview` (restricted to `main`, secret `WIX_CI_API_KEY`) and `wix-production` (restricted to `v*` tags, separate `WIX_CI_API_KEY`, required approver, no admin bypass).
 2. **Activation variables:** `WIX_PREVIEW_CI_ENABLED` and `WIX_PRODUCTION_CI_ENABLED` control preview and release jobs independently.
-3. **Branch & tag rules:** Protect `main` (squash-only, up-to-date branch, linear history, `enforce_admins: true`; `ci.yml` defines 9 PR jobs, with branch protection requiring the active `Verify` status checks including `Clean merge with base`). Make `v*` tags immutable (no update/delete).
+3. **Branch & tag rules:** Protect `main` (squash-only, up-to-date branch, linear history, `enforce_admins: true`; `ci.yml` defines 10 PR jobs — including label-gated `cross-browser-and-lighthouse` — out of 11 total jobs with push-only `wix-preview`, with branch protection requiring the active `Verify` status checks including `Clean merge with base`). Make `v*` tags immutable (no update/delete).
 4. **Actions permissions:** Default `GITHUB_TOKEN` read-only, allow Actions to create and approve PRs, auto-delete head branches.
