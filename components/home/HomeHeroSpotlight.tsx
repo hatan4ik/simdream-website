@@ -32,7 +32,7 @@ interface HomeHeroSpotlightProps {
 
 /**
  * Flight Deck Spotlight Carousel for the Home hero right column.
- * Crossfades 6 approved real Tel Aviv Boeing 737 MAX cockpit photographs with a
+ * Crossfades 8 approved real Tel Aviv Boeing 737 MAX cockpit photographs with a
  * docked briefing card below a cerulean progress hairline (zero overlays on photos).
  */
 export function HomeHeroSpotlight({ initialIndex = 0 }: HomeHeroSpotlightProps) {
@@ -244,7 +244,10 @@ export function HomeHeroSpotlight({ initialIndex = 0 }: HomeHeroSpotlightProps) 
                 <span className="sr-only"> ({copy.controls.opensNewTab})</span>
               </a>
             ) : (
-              <Link href={localHref(activeSlide.href)} className={CTA_LINK_CLASS}>
+              <Link
+                href={activeSlide.preLocalized ? activeSlide.href : localHref(activeSlide.href)}
+                className={CTA_LINK_CLASS}
+              >
                 <span>
                   <BidiText text={activeSlide.cta} />
                 </span>
@@ -253,8 +256,8 @@ export function HomeHeroSpotlight({ initialIndex = 0 }: HomeHeroSpotlightProps) 
             )}
 
             <div className="flex flex-wrap items-center gap-1">
-              {/* 6 slide indicator pills with WCAG 2.2 AA (>=24px) 26x44 accessible hit wrappers */}
-              <div className="flex items-center">
+              {/* 8 slide indicator pills with WCAG 2.2 AA (>=24px) 26x44 accessible hit wrappers */}
+              <div className="flex flex-wrap items-center">
                 {slides.map((slide, index) => {
                   const isActive = index === state.activeIndex;
                   const label = fillTemplate(copy.controls.goToSlide, {
