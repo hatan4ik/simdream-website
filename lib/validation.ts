@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { GIFT_CARD_DESIGNS, MIN_GIFT_VOUCHER_AMOUNT_ILS, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { isCalendarDate } from '@/lib/utils';
 
 export { isCalendarDate };
@@ -33,8 +34,8 @@ export const voucherConsentSchema = z.object({
     true,
     'Accept the rules, the refund rule, the privacy policy and the media release to continue.'
   ),
-  legalVersion: z.string().trim().min(1).max(32),
-  consentVersion: z.string().trim().min(1).max(32),
+  legalVersion: z.literal(LEGAL_DOCUMENT_VERSION),
+  consentVersion: z.literal(CONSENT_VERSION),
   language: z.enum(CHECKOUT_CONSENT_LANGUAGES),
   acceptedAt: z.iso.datetime({ offset: true }),
 });
@@ -56,7 +57,6 @@ export const voucherCheckoutSchema = z.object({
   senderBirthDate: isoDate.optional(),
   personalMessage: z.string().trim().max(1_500).default(''),
   packageId: z.string().trim().max(80).optional(),
-  packageTitle: z.string().trim().max(160).optional(),
   // A card design is a closed registry value, never customer-controlled markup or a media URL.
   giftCardDesignId: z.enum(giftCardDesignIds).optional(),
   consent: voucherConsentSchema,

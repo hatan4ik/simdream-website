@@ -112,7 +112,7 @@ function startDateLowerBoundIso(oldestHoldDate: string): string {
 type ConfirmedBookingRecord = NonNullable<z.infer<typeof confirmedBookingEntrySchema>['booking']>;
 
 type BookingPromotionClaimInspection =
-  | { kind: 'loyalty'; holdId: string; packageId?: string; upgradeId?: string }
+  | { kind: 'loyalty'; holdId: string; packageId?: string; upgradeId?: string; discountIls?: number }
   | { kind: 'non-loyalty' }
   | { kind: 'none' };
 
@@ -123,13 +123,20 @@ function inspectUnverifiedPromotionClaim(token: string): BookingPromotionClaimIn
   if (!payloadBytes) return { kind: 'none' };
   try {
     const parsed = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
-      v?: unknown; k?: unknown; h?: unknown; p?: unknown; u?: unknown; b?: unknown;
+      v?: unknown; k?: unknown; h?: unknown; p?: unknown; u?: unknown; b?: unknown; c?: unknown;
     };
     if (parsed.v !== 1) return { kind: 'none' };
     if (parsed.k === 'loyalty' && typeof parsed.h === 'string' && parsed.h.trim()) {
       const packageId = typeof parsed.p === 'string' && parsed.p.trim() ? parsed.p.trim() : undefined;
       const upgradeId = typeof parsed.u === 'string' && parsed.u.trim() ? parsed.u.trim() : undefined;
-      return { kind: 'loyalty', holdId: parsed.h.trim(), ...(packageId ? { packageId } : {}), ...(upgradeId ? { upgradeId } : {}) };
+      const discountIls = typeof parsed.c === 'number' && Number.isFinite(parsed.c) && parsed.c > 0 ? Math.round(parsed.c) : undefined;
+      return {
+        kind: 'loyalty',
+        holdId: parsed.h.trim(),
+        ...(packageId ? { packageId } : {}),
+        ...(upgradeId ? { upgradeId } : {}),
+        ...(discountIls !== undefined ? { discountIls } : {}),
+      };
     }
     if (parsed.k === 'birthday' || (parsed.k === undefined && typeof parsed.b === 'string')) {
       return { kind: 'non-loyalty' };
@@ -163,6 +170,7 @@ async function inspectBookingPromotionClaim(
           holdId: verified.holdId.trim(),
           ...(verified.packageId ? { packageId: verified.packageId } : {}),
           ...(verified.upgradeId ? { upgradeId: verified.upgradeId } : {}),
+          ...(verified.discountIls !== undefined ? { discountIls: verified.discountIls } : {}),
         };
       }
       if (verified.promoKind !== 'loyalty') sawNonLoyalty = true;
@@ -217,7 +225,7 @@ async function fetchConfirmedBookingsMatchState(
     const claim = await inspectBookingPromotionClaim(booking.additionalFields, claimFieldId, claimSecret);
     if (claim.kind === 'loyalty') {
       const discountNotApplied = isUnappliedLoyaltyClaim({
-        claim: { promoKind: 'loyalty', packageId: claim.packageId, upgradeId: claim.upgradeId },
+        claim: { promoKind: 'loyalty', packageId: claim.packageId, upgradeId: claim.upgradeId, discountIls: claim.discountIls },
         paidPriceIls,
         pkg,
         bookedAddOns: booking.bookedAddOns,
