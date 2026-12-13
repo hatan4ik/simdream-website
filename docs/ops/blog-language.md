@@ -33,8 +33,8 @@ Code: `lib/wix/blog.ts` (the Wix reads and the local fallback), `lib/wix/blog-sc
 | Round 10 (`v1.42.x`) | Bounded per-isolate `wixBlogPostCache` (5m hit / 2m miss, max 200 entries) and 404 scanner-probe short-circuit in `lib/wix/blog.ts` |
 | #488, #491 (`v1.46.2`) | Cursor pagination in `listWixBlogPosts()` (`MAX_BLOG_PAGES = 10`, up to 500 posts / 20 s deadline) and Cloudflare `ASSETS` static-JSON fallback via `lib/data/static-json-loader.ts` (with warning logs) |
 | #490 | Localized `generateMetadata()` across all 16 `SeoPageKey` routes (`/blog` + 15 other routes including `/crew-club`; `lib/seo/locales/*`, `lib/seo/request-locale.ts`) and localized `BreadcrumbList` URLs (`lib/seo/blog-structured-data.ts`) |
-| #622 | Direct SSR of localized `/<lang>/blog` articles via `resolveRequestLanguage()` + `listWixBlogPosts({ language: initialLanguage })`, skipping redundant mount fetch in `BlogIndexView.tsx` when `lang === initialLanguage` (`tests/unit/blog-ssr.test.ts`), plus locale-prefixed `/:lang/blog/:slug` 301s and the 9th i18n JSON namespace (`subscription-passes`) |
-| #632 | `BlogIndexPost` / `toBlogIndexPost()` SSR & `GET /api/blog` projection (stripping `contentNodes`, `siblingSlugs`, `translationId`, SEO fields), `<BlogCardIconSprite />` shared SVG sprite, and `.sd-bc*` semantic CSS rules — trimming `/en/blog` SSR from `319 KB` → `220 KB` and keeping `/blog` (`245 KB`) comfortably under the `260 KB` Staging SSR payload budget (`tests/unit/blog-ssr.test.ts`) |
+| #622 | Direct SSR of localized `/<lang>/blog` articles via `resolveRequestLanguage()` + `listWixBlogPosts({ language: initialLanguage })`, skipping redundant mount fetch in `BlogIndexView.tsx` when `lang === initialLanguage` (`tests/unit/blog-ssr-and-seo.test.ts`), plus locale-prefixed `/:lang/blog/:slug` 301s and the 9th i18n JSON namespace (`subscription-passes`) |
+| #632 | `BlogIndexPost` / `toBlogIndexPost()` SSR & `GET /api/blog` projection (stripping `contentNodes`, `siblingSlugs`, `translationId`, SEO fields), `<BlogCardIconSprite />` shared SVG sprite, and `.sd-bc*` semantic CSS rules — trimming `/en/blog` SSR from `319 KB` → `220 KB` and keeping `/blog` (`245 KB`) comfortably under the `260 KB` Staging SSR payload budget (`tests/unit/blog-ssr-and-seo.test.ts`) |
 | #640 | Western Latin Arabic digits (`ar-u-nu-latn` in `BlogCard.tsx`), RTL `.sd-bc-tag` letter-spacing & Clean Studio `.sd-bc` theme CSS (`app/globals.css`), brand-safe `purple` category badge (`lib/data/blog-categories.ts`), trimmed search handling (`BlogIndexView.tsx`), and the 10th i18n JSON namespace (`hero-spotlight`, SSR-served from `app/page.tsx`) |
 
 ## Wix queries (verified on the live API, 2026-11-24)
@@ -76,16 +76,16 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 | Guard | File |
 | :--- | :--- |
 | Query shapes, per-language resolution, `$eq` only, logged fallbacks | `tests/unit/wix-blog.test.ts` |
-| Language-sync decisions, simulated render by render | `tests/unit/blog-language-sync.test.ts` |
+| Language-sync decisions, simulated render by render | `tests/unit/blog-multilingual.test.ts` |
 | The loop, in three browsers | `tests/e2e/language-theme.spec.ts` (`blog article language sync`) |
-| Path locale extraction, hero localization | `tests/unit/blog-language-routing.test.ts` |
-| `/<lang>/blog` SSR localized article render, mount-fetch dedup, and `toBlogIndexPost` payload-budget stripping (`< 25 KB` serialized `initialPosts`, `< 70 KB` 39-card HTML) | `tests/unit/blog-ssr.test.ts` |
-| hreflang, `x-default`, noindex fallback, 301s | `tests/unit/blog-seo.test.ts` |
-| A translated article: English title, `en-US` JSON-LD, self canonical, hreflang for 7 languages plus `x-default`; an untranslated one is noindex with the Hebrew canonical | `tests/unit/blog-translated-article.test.ts` |
+| Path locale extraction, hero localization | `tests/unit/blog-multilingual.test.ts` |
+| `/<lang>/blog` SSR localized article render, mount-fetch dedup, and `toBlogIndexPost` payload-budget stripping (`< 25 KB` serialized `initialPosts`, `< 70 KB` 39-card HTML) | `tests/unit/blog-ssr-and-seo.test.ts` |
+| hreflang, `x-default`, noindex fallback, 301s | `tests/unit/blog-ssr-and-seo.test.ts` |
+| A translated article: English title, `en-US` JSON-LD, self canonical, hreflang for 7 languages plus `x-default`; an untranslated one is noindex with the Hebrew canonical | `tests/unit/blog-multilingual.test.ts` |
 | The URL language beats the saved one (`selectPreferredLanguage`: path, then routed, then saved, then server language) | `tests/unit/language-preference.test.ts` |
 | Every language of two articles, the language-sync loop and both blog indexes on the deployed staging site, in a real Chromium | `wix-release.yml` (`verify-deployed-tag`) runs `npm run test:staging:content` automatically in CI after every publish (`npm run test:staging:content:docker` available for local ad-hoc runs) |
-| Every mapped group has all seven languages on live Wix | `tests/unit/wix-blog-language-contract.test.ts` (logic, fake responses) and the nightly job (live) |
-| Article JSON-LD and breadcrumbs | `tests/unit/blog-structured-data.test.ts`, `tests/e2e/seo-contract.spec.ts` |
+| Every mapped group has all seven languages on live Wix | `tests/unit/blog-multilingual.test.ts` (logic, fake responses) and the nightly job (live) |
+| Article JSON-LD and breadcrumbs | `tests/unit/blog-ssr-and-seo.test.ts`, `tests/e2e/seo-contract.spec.ts` |
 | API route | `tests/integration/blog-api.test.ts` |
 | A translated article after a Wix publish | the shared smoke check `scripts/wix-deploy-smoke.sh` (called by `ci.yml` and `wix-release.yml`) |
 
@@ -96,7 +96,7 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 ## Known gaps
 
 - A rejected Wix operator is caught by the nightly job and the post-publish smoke check, not before merge: no pull-request check talks to Wix.
-- The sandbox browser tests cannot see translated articles (the test sandbox blanks the Wix ids, `SANDBOX_ENV`). A real browser verifies them automatically in CI after every publish via `wix-release.yml` (`verify-deployed-tag` runs `npm run test:staging:content` + `npm run wix:check-blog-languages`, with `npm run test:staging:content:docker` available for local ad-hoc runs). The render itself is covered by `tests/unit/blog-translated-article.test.ts` (mocked English post) and the live data by the nightly check.
+- The sandbox browser tests cannot see translated articles (the test sandbox blanks the Wix ids, `SANDBOX_ENV`). A real browser verifies them automatically in CI after every publish via `wix-release.yml` (`verify-deployed-tag` runs `npm run test:staging:content` + `npm run wix:check-blog-languages`, with `npm run test:staging:content:docker` available for local ad-hoc runs). The render itself is covered by `tests/unit/blog-multilingual.test.ts` (mocked English post) and the live data by the nightly check.
 - The proxy locale header (#187) is covered only by e2e.
 - An English article still shows the Hebrew JSON-LD author name by design of the author registry; the related-articles aside heading and canonical links are now localized (shipped in PR #441/#442).
 - Metadata (`<title>`, `<meta description>`, canonical, `hreflang`, `og:locale`, and JSON-LD `BreadcrumbList` URLs) is now localized on the server for all 16 `SeoPageKey` routes (`/blog` + 15 other routes including `/crew-club`) via `generateMetadata()` and `lib/seo/request-locale.ts` (PR `#490`). Both `/<lang>/blog` (PR `#622`) and the routes backed by the **10** `COPY_NAMESPACES` (`consent`, `pro`, `subscriptions`, `subscription-passes` in PR `#622`, `about`, `fear-of-flying`, `dashboard-vouchers`, `points-guide`, `experiences` in PR `#614`, and `hero-spotlight` SSR-served from `app/page.tsx` in PR `#640`) now SSR localized copy in the routed locale via `getServerLocaleBundle()` / `getServerNamespaceCopy()` / `listWixBlogPosts({ language: initialLanguage })`, while remaining client-heavy pages still hydrate copy client-side in `LanguageProvider`, and article markup carries no `lang` attribute.

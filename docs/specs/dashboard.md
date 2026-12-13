@@ -176,7 +176,7 @@ To verify that the Member Flight Deck matches the production standard, run:
 # 1. Typecheck & Unit/Integration verification (incl. Crew Club dashboard UI)
 npm run typecheck
 npm run test:quick
-npx vitest run tests/unit/crew-club-dashboard-ui.test.ts
+npx vitest run tests/unit/crew-club-ui-contracts.test.ts
 
 # 2. Member area E2E, i18n & responsive usability checks
 npx playwright test tests/e2e/member-area.spec.ts --project=chromium
