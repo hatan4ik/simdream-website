@@ -10,6 +10,18 @@
 
 ## Product changes by version
 
+### [v1.71.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.71.0) — 2026-12-13
+
+#### Features
+
+- **home:** upgrade Hero Spotlight to 8-slide 7-locale editorial carousel (#633) (988022c)
+
+#### Bug Fixes
+
+- **blog:** strip full article bodies from /blog index SSR payload (#632) (99a8ca9)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.71.0).
+
 ### [v1.70.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.70.0) — 2026-12-13
 
 #### Features

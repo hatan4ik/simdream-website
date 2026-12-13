@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.71.0](https://github.com/hatan4ik/simdream-website/compare/v1.70.0...v1.71.0) (2026-12-13)
+
+
+### Features
+
+* **home:** upgrade Hero Spotlight to 8-slide 7-locale editorial carousel ([#633](https://github.com/hatan4ik/simdream-website/issues/633)) ([988022c](https://github.com/hatan4ik/simdream-website/commit/988022c7afb113ee7d83266e4ba83c8091a034fd))
+
+
+### Bug Fixes
+
+* **blog:** strip full article bodies from /blog index SSR payload ([#632](https://github.com/hatan4ik/simdream-website/issues/632)) ([99a8ca9](https://github.com/hatan4ik/simdream-website/commit/99a8ca9b2277d7d58d633841efb3442d6a70804a))
+
 ## [1.70.0](https://github.com/hatan4ik/simdream-website/compare/v1.69.0...v1.70.0) (2026-12-13)
 
 
