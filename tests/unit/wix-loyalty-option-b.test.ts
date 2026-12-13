@@ -2,14 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeWhatsAppPhone } from '@/components/crew-club/WingmanInviteComposer';
 import { issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
-import {
-  getWixLoyaltyAccountByContactId,
-  resolveLiveWixAccountRank,
-} from '@/lib/wix/loyalty';
+import { getWixLoyaltyAccountByContactId, resolveLiveWixAccountRank } from '@/lib/wix/loyalty';
 import {
   convertWixLoyaltyCreditsToCoupon,
   listMemberWixLoyaltyCoupons,
-  resetLoyaltyRewardCacheForTests,
   WixLoyaltyConversionError,
   WixLoyaltyDuplicateConversionError,
   WixLoyaltyInsufficientBalanceError,
@@ -21,11 +17,8 @@ import {
   WixGiftCardDuplicateError,
 } from '@/lib/wix/loyalty-gift-card-convert';
 import { fetchMember24mRankHistory } from '@/lib/wix/loyalty-rank-history';
+import { resetWingmanContactLabelCacheForTests, upsertWixWingmanFriendContact } from '@/lib/wix/loyalty-referral-contacts';
 import { reverseOrderLoyalty, settlePaidOrderLoyalty } from '@/lib/wix/loyalty-settlement';
-import {
-  resetWingmanContactLabelCacheForTests,
-  upsertWixWingmanFriendContact,
-} from '@/lib/wix/loyalty-referral-contacts';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import {
   getOrCreateWixReferringCustomer,
@@ -33,26 +26,17 @@ import {
   lookupWixReferringCustomerByCode,
   registerWixReferredFriend,
 } from '@/lib/wix/wix-referral-program';
-
-const MANAGED_ENV = {
-  WIX_CLIENT_ID: 'managed-client-id',
-  WIX_CLIENT_SECRET: 'managed-client-secret',
-  WIX_CLIENT_INSTANCE_ID: 'managed-instance-id',
-};
+import {
+  createWixMockRouter,
+  jsonResponse,
+  makeLoyaltyAccount,
+  makeOrderEvent,
+  resetLoyaltyTestCaches,
+  stubManagedWixEnv,
+} from './_support/wix-mock-harness';
 
 const NOW_MS = Date.parse('2026-11-15T12:00:00.000Z');
 const DAY_MS = 86_400_000;
-
-function stubManagedEnv() {
-  for (const [k, v] of Object.entries(MANAGED_ENV)) vi.stubEnv(k, v);
-}
-
-function jsonRes(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 async function expectedGcTag(reqId: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(reqId));
@@ -60,14 +44,10 @@ async function expectedGcTag(reqId: string): Promise<string> {
   return `[gc-conv:${hex}]`;
 }
 
-beforeEach(() => {
-  resetManagedWixAppAuthForTests();
-  resetLoyaltyRewardCacheForTests();
-});
+beforeEach(resetLoyaltyTestCaches);
 
 afterEach(() => {
-  resetManagedWixAppAuthForTests();
-  resetLoyaltyRewardCacheForTests();
+  resetLoyaltyTestCaches();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -75,40 +55,15 @@ afterEach(() => {
 
 describe('convertWixLoyaltyCreditsToGiftCard', () => {
   it('omits code so Wix auto-generates it, deducts 2,200 points for ₪200, and calls send-email when friendEmail is provided', async () => {
-    stubManagedEnv();
-    let gcBody: Record<string, unknown> | undefined;
-    let emailBody: Record<string, unknown> | undefined;
-    let emailUrl = '';
-    const adjustBodies: Array<Record<string, unknown>> = [];
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-gc-1', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({
-            loyaltyAccounts: [{ id: 'acc-gc', contactId: 'c-gc', revision: 4, points: { balance: 2500 } }],
-          });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonRes({ loyaltyTransactions: [] });
-        }
-        if (url.endsWith('/adjust-points')) {
-          adjustBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-          return jsonRes({ account: { id: 'acc-gc', revision: 5, points: { balance: 300 } } });
-        }
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-          gcBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          return jsonRes({ giftCard: { id: 'gc-id-1', code: 'AUTO-WIX-9876' } });
-        }
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-id-1/send-email') {
-          emailUrl = url;
-          emailBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          return jsonRes({ ok: true });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    stubManagedWixEnv();
+    const wix = createWixMockRouter({
+      oauthToken: 'app-gc-1',
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-gc', contactId: 'c-gc', revision: 4, balance: 2500 }),
+      loyaltyTransactions: [],
+      adjustPoints: { account: { id: 'acc-gc', revision: 5, points: { balance: 300 } } },
+      giftCardsCreate: { giftCard: { id: 'gc-id-1', code: 'AUTO-WIX-9876' } },
+      giftCardSendEmail: { ok: true },
+    });
 
     const res = await convertWixLoyaltyCreditsToGiftCard({
       memberId: 'mem-1',
@@ -133,10 +88,10 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       remainingBalanceIls: 300,
       nextEligibleAt: null,
     });
-    expect(adjustBodies).toEqual([
+    expect(wix.bodiesFor('/adjust-points')).toEqual([
       { amount: -2200, description: `Friend Gift Card ₪200 ${tag}`, revision: 4 },
     ]);
-    const cardPayload = gcBody?.giftCard as Record<string, unknown>;
+    const cardPayload = wix.bodiesFor<{ giftCard: Record<string, unknown> }>('/gift-cards/v1/gift-cards', 'POST')[0]?.giftCard;
     expect(cardPayload).not.toHaveProperty('code');
     expect(cardPayload).toMatchObject({
       initialValue: { amount: '200' },
@@ -148,62 +103,39 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
         personalizedMessage: 'Enjoy your 737 MAX flight!',
       },
     });
-    expect(String((cardPayload.notificationInfo as Record<string, unknown>).personalizedMessage)).not.toContain('[gc-conv:');
-    expect(emailUrl).toBe('https://www.wixapis.com/gift-cards/v1/gift-cards/gc-id-1/send-email');
-    expect(emailBody).toEqual({ recipientEmail: 'yael@friend.test' });
+    expect(String((cardPayload?.notificationInfo as Record<string, unknown>).personalizedMessage)).not.toContain('[gc-conv:');
+    const emailCall = wix.callsFor('/send-email')[0];
+    expect(emailCall?.url).toBe('https://www.wixapis.com/gift-cards/v1/gift-cards/gc-id-1/send-email');
+    expect(emailCall?.body).toEqual({ recipientEmail: 'yael@friend.test' });
   });
 
   it('flags codeObfuscated when Wix returns a masked gift card code', async () => {
-    stubManagedEnv();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-gc-mask', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-m', revision: 1, points: { balance: 2500 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
-        if (url.endsWith('/adjust-points')) return jsonRes({ account: { id: 'acc-m', revision: 2, points: { balance: 300 } } });
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-          return jsonRes({ giftCard: { id: 'gc-masked', code: '************4444', codeSuffix: '4444' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    stubManagedWixEnv();
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-m', revision: 1, balance: 2500 }),
+      loyaltyTransactions: [],
+      adjustPoints: { account: { id: 'acc-m', revision: 2, points: { balance: 300 } } },
+      giftCardsCreate: { giftCard: { id: 'gc-masked', code: '************4444', codeSuffix: '4444' } },
+    });
     const res = await convertWixLoyaltyCreditsToGiftCard({ memberId: 'mem-m', contactId: 'c-m', nowMs: NOW_MS });
     expect(res.codeObfuscated).toBe(true);
     expect(res.codeSuffix).toBe('4444');
   });
 
-  it('returns emailSent: false without losing the card when friendEmail is omitted or send-email fails/throws', async () => {
-    stubManagedEnv();
-    for (const mode of ['no-email', 'email-500', 'email-throw'] as const) {
-      resetManagedWixAppAuthForTests();
-      let emailCalled = false;
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-gc-em', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonRes({ loyaltyAccounts: [{ id: 'acc-em', revision: 1, points: { balance: 2500 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonRes({ loyaltyTransactions: [] });
-          }
-          if (url.endsWith('/adjust-points')) {
-            return jsonRes({ account: { id: 'acc-em', revision: 2, points: { balance: 300 } } });
-          }
-          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-            return jsonRes({ giftCard: { id: 'gc-em-1', code: 'WIX-CARD-4321' } });
-          }
-          if (url.endsWith('/send-email')) {
-            emailCalled = true;
-            if (mode === 'email-throw') throw new Error('smtp drop');
-            return jsonRes({ error: 'email fail' }, 500);
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
+  it.each(['no-email', 'email-500', 'email-throw'] as const)(
+    'returns emailSent: false without losing the card on %s',
+    async (mode) => {
+      stubManagedWixEnv();
+      const wix = createWixMockRouter({
+        loyaltyAccount: makeLoyaltyAccount({ id: 'acc-em', revision: 1, balance: 2500 }),
+        loyaltyTransactions: [],
+        adjustPoints: { account: { id: 'acc-em', revision: 2, points: { balance: 300 } } },
+        giftCardsCreate: { giftCard: { id: 'gc-em-1', code: 'WIX-CARD-4321' } },
+        giftCardSendEmail: () => {
+          if (mode === 'email-throw') throw new Error('smtp drop');
+          return jsonResponse({ error: 'email fail' }, 500);
+        },
+      });
 
       const res = await convertWixLoyaltyCreditsToGiftCard({
         memberId: 'mem-em',
@@ -212,154 +144,75 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
         nowMs: NOW_MS,
       });
 
-      expect(res.giftCardId).toBe('gc-em-1');
-      expect(res.code).toBe('WIX-CARD-4321');
-      expect(res.pointsSpent).toBe(2200);
-      expect(res.emailSent).toBe(false);
-      expect(emailCalled).toBe(mode !== 'no-email');
+      expect(res).toMatchObject({ giftCardId: 'gc-em-1', code: 'WIX-CARD-4321', pointsSpent: 2200, emailSent: false });
+      expect(wix.callsFor('/send-email')).toHaveLength(mode === 'no-email' ? 0 : 1);
     }
-  });
+  );
 
-  it('rejects with 409 cooldown, 409 duplicate-request, and 409 insufficient-balance before mutating', async () => {
-    stubManagedEnv();
+  it('rejects duplicate-request and insufficient-balance before mutating, and allows unlimited back-to-back conversions', async () => {
+    stubManagedWixEnv();
     const dupReqId = 'retry-gc-dup-01';
     const dupTag = await expectedGcTag(dupReqId);
 
     // 1. Duplicate request
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-dup', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-dup', points: { balance: 2500 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonRes({
-            loyaltyTransactions: [
-              { id: 't1', transactionType: 'ADJUST', amount: -2200, description: `Friend Gift Card ₪200 ${dupTag}`, createdDate: new Date(NOW_MS - 40 * DAY_MS).toISOString() },
-            ],
-          });
-        }
-        throw new Error(`Unexpected mutating URL: ${url}`);
-      })
-    );
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-dup', balance: 2500 }),
+      loyaltyTransactions: [
+        { id: 't1', transactionType: 'ADJUST', amount: -2200, description: `Friend Gift Card ₪200 ${dupTag}`, createdDate: new Date(NOW_MS - 40 * DAY_MS).toISOString() },
+      ],
+    });
     await expect(
       convertWixLoyaltyCreditsToGiftCard({ memberId: 'm1', contactId: 'c1', idempotencyKey: dupReqId, nowMs: NOW_MS })
     ).rejects.toMatchObject({ name: 'WixGiftCardDuplicateError', code: 'duplicate-request', status: 409 });
 
     // 2. Back-to-back conversion succeeds (no 30-day cooldown limit!)
-    const recentIso = new Date(NOW_MS - 10 * DAY_MS).toISOString();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-cd', revision: 7, points: { balance: 2500 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonRes({
-            loyaltyTransactions: [
-              { id: 't-cd', transactionType: 'ADJUST', amount: -2200, description: 'Friend Gift Card ₪200 [gc-conv:aa11bb22cc33]', createdDate: recentIso },
-            ],
-          });
-        }
-        if (url.endsWith('/adjust-points')) return jsonRes({ account: { id: 'acc-cd', revision: 8, points: { balance: 300 } } });
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-          return jsonRes({ giftCard: { id: 'gc-unlimited-2', code: 'WIX-UNLIM-2222' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const unlimitedRes = await convertWixLoyaltyCreditsToGiftCard({
-      memberId: 'm1',
-      contactId: 'c1',
-      idempotencyKey: 'second-gc-in-same-month',
-      nowMs: NOW_MS,
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-cd', revision: 7, balance: 2500 }),
+      loyaltyTransactions: [
+        { id: 't-cd', transactionType: 'ADJUST', amount: -2200, description: 'Friend Gift Card ₪200 [gc-conv:aa11bb22cc33]', createdDate: new Date(NOW_MS - 10 * DAY_MS).toISOString() },
+      ],
+      adjustPoints: { account: { id: 'acc-cd', revision: 8, points: { balance: 300 } } },
+      giftCardsCreate: { giftCard: { id: 'gc-unlimited-2', code: 'WIX-UNLIM-2222' } },
     });
-    expect(unlimitedRes).toMatchObject({ giftCardId: 'gc-unlimited-2', code: 'WIX-UNLIM-2222', nextEligibleAt: null });
+    expect(
+      await convertWixLoyaltyCreditsToGiftCard({ memberId: 'm1', contactId: 'c1', idempotencyKey: 'second-gc-in-same-month', nowMs: NOW_MS })
+    ).toMatchObject({ giftCardId: 'gc-unlimited-2', code: 'WIX-UNLIM-2222', nextEligibleAt: null });
     expect(new WixGiftCardDuplicateError()).toBeInstanceOf(Error);
 
     // 3. Insufficient balance (< 2,200) and missing account
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 2199 } }] });
-        }
-        return jsonRes({ loyaltyTransactions: [] });
-      })
-    );
-    await expect(
-      convertWixLoyaltyCreditsToGiftCard({ memberId: 'm1', contactId: 'c1', nowMs: NOW_MS })
-    ).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
+    createWixMockRouter({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-low', balance: 2199 }), loyaltyTransactions: [] });
+    await expect(convertWixLoyaltyCreditsToGiftCard({ memberId: 'm1', contactId: 'c1', nowMs: NOW_MS })).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonRes({ loyaltyAccounts: [] });
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      convertWixLoyaltyCreditsToGiftCard({ memberId: 'm1', contactId: 'c-none', nowMs: NOW_MS })
-    ).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
+    createWixMockRouter({ loyaltyAccount: null });
+    await expect(convertWixLoyaltyCreditsToGiftCard({ memberId: 'm1', contactId: 'c-none', nowMs: NOW_MS })).rejects.toBeInstanceOf(WixLoyaltyInsufficientBalanceError);
   });
 
   it('atomically rolls back +2,200 points on definite HTTP 4xx, disabled missing-code card, or pre-POST OAuth failure, and SKIPS blind refund on ambiguous 5xx/408/network/parse failure', async () => {
-    stubManagedEnv();
+    stubManagedWixEnv();
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     for (const mode of ['http-400', 'missing-code', 'rollback-also-fails'] as const) {
       resetManagedWixAppAuthForTests();
-      const adjustCalls: Array<Record<string, unknown>> = [];
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-rb', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonRes({ loyaltyAccounts: [{ id: 'acc-rb', revision: 3, points: { balance: 2600 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonRes({ loyaltyTransactions: [] });
-          }
-          if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-rb' && init?.method === 'GET') {
-            return jsonRes({ account: { id: 'acc-rb', revision: 9 } });
-          }
-          if (url.endsWith('/adjust-points')) {
-            const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
-            adjustCalls.push(body);
-            if (body.amount === 2200 && mode === 'rollback-also-fails') {
-              return jsonRes({ error: 'rollback boom' }, 500);
-            }
-            return jsonRes({
-              account: {
-                id: 'acc-rb',
-                revision: body.amount === -2200 ? 4 : 10,
-                points: { balance: body.amount === -2200 ? 400 : 2600 },
-              },
-            });
-          }
-          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-            if (mode === 'missing-code') return jsonRes({ giftCard: { id: 'gc-no-code' } });
-            return jsonRes({ error: 'invalid gift card request' }, 400);
-          }
-          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-no-code/disable') {
-            return jsonRes({ giftCard: { id: 'gc-no-code', disabledDate: '2026-11-15T12:00:00Z' } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
+      const wix = createWixMockRouter({
+        loyaltyAccount: makeLoyaltyAccount({ id: 'acc-rb', revision: 3, balance: 2600 }),
+        loyaltyTransactions: [],
+        loyaltyAccountById: { account: { id: 'acc-rb', revision: 9 } },
+        adjustPoints: (c) => {
+          const body = c.body as { amount: number };
+          if (body.amount === 2200 && mode === 'rollback-also-fails') return jsonResponse({ error: 'rollback boom' }, 500);
+          return { account: { id: 'acc-rb', revision: body.amount === -2200 ? 4 : 10, points: { balance: body.amount === -2200 ? 400 : 2600 } } };
+        },
+        giftCardsCreate: () =>
+          mode === 'missing-code' ? { giftCard: { id: 'gc-no-code' } } : jsonResponse({ error: 'invalid gift card request' }, 400),
+        giftCardDisable: { giftCard: { id: 'gc-no-code', disabledDate: '2026-11-15T12:00:00Z' } },
+      });
 
       await expect(
-        convertWixLoyaltyCreditsToGiftCard({
-          memberId: 'mem-rb',
-          contactId: 'c-rb',
-          idempotencyKey: `retry-gc-${mode}`,
-          nowMs: NOW_MS,
-        })
+        convertWixLoyaltyCreditsToGiftCard({ memberId: 'mem-rb', contactId: 'c-rb', idempotencyKey: `retry-gc-${mode}`, nowMs: NOW_MS })
       ).rejects.toBeInstanceOf(WixGiftCardConversionError);
 
       const tag = await expectedGcTag(`retry-gc-${mode}`);
-      expect(adjustCalls).toEqual([
+      expect(wix.bodiesFor('/adjust-points')).toEqual([
         { amount: -2200, description: `Friend Gift Card ₪200 ${tag}`, revision: 3 },
         { amount: 2200, description: `Friend Gift Card ₪200 rollback ${tag}`, revision: 9 },
       ]);
@@ -367,156 +220,87 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
     expect(errSpy).toHaveBeenCalledTimes(1);
 
     // Audit #5: Ambiguous 502/504/408/network drop or malformed HTTP 200 without giftCardId must NOT blindly refund +2,200 pts
-    for (const ambigMode of ['http-502', 'http-504', 'http-408', 'network-throw', 'malformed-200-json'] as const) {
+    const ambigHandlers: Record<string, () => Response> = {
+      'http-502': () => jsonResponse({ error: 'bad gateway' }, 502),
+      'http-504': () => jsonResponse({ error: 'gateway timeout' }, 504),
+      'http-408': () => jsonResponse({ error: 'request timeout' }, 408),
+      'network-throw': () => { throw new Error('socket closed'); },
+      'malformed-200-json': () => new Response('<<<truncated-200>>>', { status: 200 }),
+    };
+    for (const [ambigMode, handler] of Object.entries(ambigHandlers)) {
       resetManagedWixAppAuthForTests();
-      const adjustCalls: Array<Record<string, unknown>> = [];
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-ambig', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonRes({ loyaltyAccounts: [{ id: 'acc-ambig', revision: 3, points: { balance: 2600 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
-          if (url.endsWith('/adjust-points')) {
-            const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
-            adjustCalls.push(body);
-            return jsonRes({ account: { id: 'acc-ambig', revision: 4, points: { balance: 400 } } });
-          }
-          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-            if (ambigMode === 'http-502') return jsonRes({ error: 'bad gateway' }, 502);
-            if (ambigMode === 'http-504') return jsonRes({ error: 'gateway timeout' }, 504);
-            if (ambigMode === 'http-408') return jsonRes({ error: 'request timeout' }, 408);
-            if (ambigMode === 'network-throw') throw new Error('socket closed');
-            return new Response('<<<truncated-200>>>', { status: 200 });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
+      const wix = createWixMockRouter({
+        loyaltyAccount: makeLoyaltyAccount({ id: 'acc-ambig', revision: 3, balance: 2600 }),
+        loyaltyTransactions: [],
+        adjustPoints: { account: { id: 'acc-ambig', revision: 4, points: { balance: 400 } } },
+        giftCardsCreate: handler,
+      });
 
       await expect(
-        convertWixLoyaltyCreditsToGiftCard({
-          memberId: 'mem-ambig',
-          contactId: 'c-ambig',
-          idempotencyKey: `retry-gc-${ambigMode}`,
-          nowMs: NOW_MS,
-        })
+        convertWixLoyaltyCreditsToGiftCard({ memberId: 'mem-ambig', contactId: 'c-ambig', idempotencyKey: `retry-gc-${ambigMode}`, nowMs: NOW_MS })
       ).rejects.toBeInstanceOf(WixGiftCardConversionError);
-      expect(adjustCalls).toHaveLength(1);
-      expect(adjustCalls[0]?.amount).toBe(-2200);
+      expect(wix.bodiesFor<{ amount: number }>('/adjust-points').map((b) => b.amount)).toEqual([-2200]);
     }
     expect(errSpy).toHaveBeenCalledTimes(6);
 
     // Audit #5: Pre-POST OAuth failure (before gift-cards POST is ever dispatched) DOES roll back +2,200 pts!
     resetManagedWixAppAuthForTests();
-    const oauthFailAdjusts: Array<Record<string, unknown>> = [];
     let tokenCalls = 0;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) {
-          tokenCalls += 1;
-          if (tokenCalls === 2) return jsonRes({ error: 'oauth blip' }, 503);
-          return jsonRes({ access_token: `app-oauth-${tokenCalls}`, expires_in: 3600 });
+    const oauthWix = createWixMockRouter({
+      oauthToken: () => {
+        tokenCalls += 1;
+        return tokenCalls === 2 ? jsonResponse({ error: 'oauth blip' }, 503) : { access_token: `app-oauth-${tokenCalls}`, expires_in: 3600 };
+      },
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-oa', revision: 5, balance: 2500 }),
+      loyaltyTransactions: [],
+      loyaltyAccountById: { account: { id: 'acc-oa', revision: 6 } },
+      adjustPoints: (c) => {
+        const amount = (c.body as { amount: number }).amount;
+        if (amount === -2200) {
+          resetManagedWixAppAuthForTests();
+          return { account: { id: 'acc-oa', revision: 6, points: { balance: 300 } } };
         }
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-oa', revision: 5, points: { balance: 2500 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
-        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-oa' && init?.method === 'GET') {
-          return jsonRes({ account: { id: 'acc-oa', revision: 6 } });
-        }
-        if (url.endsWith('/adjust-points')) {
-          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          oauthFailAdjusts.push(body);
-          if (body.amount === -2200) {
-            // Simulate cached OAuth token expiring right before the Gift Cards POST
-            resetManagedWixAppAuthForTests();
-            return jsonRes({ account: { id: 'acc-oa', revision: 6, points: { balance: 300 } } });
-          }
-          return jsonRes({ account: { id: 'acc-oa', revision: 7, points: { balance: 2500 } } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+        return { account: { id: 'acc-oa', revision: 7, points: { balance: 2500 } } };
+      },
+    });
     await expect(
-      convertWixLoyaltyCreditsToGiftCard({
-        memberId: 'mem-oa',
-        contactId: 'c-oa',
-        idempotencyKey: 'retry-gc-oauth-prepost',
-        nowMs: NOW_MS,
-      })
+      convertWixLoyaltyCreditsToGiftCard({ memberId: 'mem-oa', contactId: 'c-oa', idempotencyKey: 'retry-gc-oauth-prepost', nowMs: NOW_MS })
     ).rejects.toBeInstanceOf(WixGiftCardConversionError);
-    expect(oauthFailAdjusts.map((c) => c.amount)).toEqual([-2200, 2200]);
+    expect(oauthWix.bodiesFor<{ amount: number }>('/adjust-points').map((b) => b.amount)).toEqual([-2200, 2200]);
 
     // Audit #5: Retrying with the SAME idempotencyKey after a rollback (net delta === 0) SUCCEEDS!
     resetManagedWixAppAuthForTests();
     const retryAfterRbKey = 'retry-after-rollback-01';
     const retryAfterRbTag = await expectedGcTag(retryAfterRbKey);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-retry-rb', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          // Omit revision here to also cover Audit #9 upfront ensureWixLoyaltyAccountRevision fetch!
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-retry-rb', points: { balance: 2500 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonRes({
-            loyaltyTransactions: [
-              { id: 't-d1', transactionType: 'ADJUST', amount: -2200, description: `Friend Gift Card ₪200 ${retryAfterRbTag}`, createdDate: '2026-11-15T11:00:00Z' },
-              { id: 't-r1', transactionType: 'ADJUST', amount: 2200, description: `Friend Gift Card ₪200 rollback ${retryAfterRbTag}`, createdDate: '2026-11-15T11:00:02Z' },
-            ],
-          });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-retry-rb' && init?.method === 'GET') {
-          return jsonRes({ account: { id: 'acc-retry-rb', revision: 12 } });
-        }
-        if (url.endsWith('/adjust-points')) {
-          expect((JSON.parse(String(init?.body)) as { revision?: number }).revision).toBe(12);
-          return jsonRes({ account: { id: 'acc-retry-rb', revision: 13, points: { balance: 300 } } });
-        }
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-          return jsonRes({ giftCard: { id: 'gc-retry-ok', code: 'WIX-RETRY-OK' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const retryRes = await convertWixLoyaltyCreditsToGiftCard({
-      memberId: 'mem-retry-rb',
-      contactId: 'c-retry-rb',
-      idempotencyKey: retryAfterRbKey,
-      nowMs: NOW_MS,
+    const retryWix = createWixMockRouter({
+      // Omit revision here to also cover Audit #9 upfront ensureWixLoyaltyAccountRevision fetch!
+      loyaltyAccount: { loyaltyAccounts: [{ id: 'acc-retry-rb', points: { balance: 2500 } }] },
+      loyaltyTransactions: [
+        { id: 't-d1', transactionType: 'ADJUST', amount: -2200, description: `Friend Gift Card ₪200 ${retryAfterRbTag}`, createdDate: '2026-11-15T11:00:00Z' },
+        { id: 't-r1', transactionType: 'ADJUST', amount: 2200, description: `Friend Gift Card ₪200 rollback ${retryAfterRbTag}`, createdDate: '2026-11-15T11:00:02Z' },
+      ],
+      loyaltyAccountById: { account: { id: 'acc-retry-rb', revision: 12 } },
+      adjustPoints: (c) => {
+        expect((c.body as { revision?: number }).revision).toBe(12);
+        return { account: { id: 'acc-retry-rb', revision: 13, points: { balance: 300 } } };
+      },
+      giftCardsCreate: { giftCard: { id: 'gc-retry-ok', code: 'WIX-RETRY-OK' } },
     });
-    expect(retryRes).toMatchObject({ giftCardId: 'gc-retry-ok', code: 'WIX-RETRY-OK', remainingBalanceIls: 300 });
+    expect(
+      await convertWixLoyaltyCreditsToGiftCard({ memberId: 'mem-retry-rb', contactId: 'c-retry-rb', idempotencyKey: retryAfterRbKey, nowMs: NOW_MS })
+    ).toMatchObject({ giftCardId: 'gc-retry-ok', code: 'WIX-RETRY-OK', remainingBalanceIls: 300 });
+    expect(retryWix.callsFor('/adjust-points')).toHaveLength(1);
   });
 
   it('falls back to senderEmail for recipient and calls send-email when friendEmail is blank', async () => {
-    stubManagedEnv();
-    let gcBody: Record<string, unknown> | undefined;
-    let emailBody: Record<string, unknown> | undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-self-gc', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-self', revision: 2, points: { balance: 2500 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
-        if (url.endsWith('/adjust-points')) {
-          return jsonRes({ account: { id: 'acc-self', revision: 3, points: { balance: 300 } } });
-        }
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-          gcBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          return jsonRes({ giftCard: { id: 'gc-self-1', code: '************9911', codeSuffix: '9911' } });
-        }
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-self-1/send-email') {
-          emailBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          return jsonRes({ ok: true });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    stubManagedWixEnv();
+    const wix = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-self', revision: 2, balance: 2500 }),
+      loyaltyTransactions: [],
+      adjustPoints: { account: { id: 'acc-self', revision: 3, points: { balance: 300 } } },
+      giftCardsCreate: { giftCard: { id: 'gc-self-1', code: '************9911', codeSuffix: '9911' } },
+      giftCardSendEmail: { ok: true },
+    });
 
     const res = await convertWixLoyaltyCreditsToGiftCard({
       memberId: 'mem-self',
@@ -526,164 +310,113 @@ describe('convertWixLoyaltyCreditsToGiftCard', () => {
       nowMs: NOW_MS,
     });
     expect(res).toMatchObject({ giftCardId: 'gc-self-1', codeObfuscated: true, emailSent: true, nextEligibleAt: null });
-    expect((gcBody?.giftCard as Record<string, unknown>).notificationInfo).toMatchObject({
+    const gcBody = wix.bodiesFor<{ giftCard: { notificationInfo: Record<string, unknown> } }>('/gift-cards/v1/gift-cards', 'POST')[0];
+    expect(gcBody?.giftCard.notificationInfo).toMatchObject({
       recipient: { email: 'pilot@simdream.test', name: 'Captain Avi' },
       sender: { email: 'pilot@simdream.test', name: 'Captain Avi' },
     });
-    expect(emailBody).toEqual({ recipientEmail: 'pilot@simdream.test' });
+    expect(wix.bodiesFor('/send-email')[0]).toEqual({ recipientEmail: 'pilot@simdream.test' });
   });
 
   it('Round 15 #8 regression: omits stale debit revision on rollback and retries once on concurrent HTTP 409', async () => {
-    stubManagedEnv();
-    const adjustCalls: Array<Record<string, unknown>> = [];
+    stubManagedWixEnv();
     let liveRevision = 9;
     let rollbackAttempts = 0;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-r15-8', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-r15', revision: 3, points: { balance: 2500 } }] });
+    const wix = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-r15', revision: 3, balance: 2500 }),
+      loyaltyTransactions: [],
+      loyaltyAccountById: () => ({ account: { id: 'acc-r15', revision: liveRevision } }),
+      adjustPoints: (c) => {
+        const body = c.body as { amount: number };
+        if (body.amount === -2200) return { account: { id: 'acc-r15', revision: 4, points: { balance: 300 } } };
+        rollbackAttempts += 1;
+        if (rollbackAttempts === 1) {
+          liveRevision = 10;
+          return jsonResponse({ error: 'stale revision conflict' }, 409);
         }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonRes({ loyaltyTransactions: [] });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/acc-r15' && init?.method === 'GET') {
-          return jsonRes({ account: { id: 'acc-r15', revision: liveRevision } });
-        }
-        if (url.endsWith('/adjust-points')) {
-          const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          adjustCalls.push(body);
-          if (body.amount === -2200) {
-            return jsonRes({ account: { id: 'acc-r15', revision: 4, points: { balance: 300 } } });
-          }
-          rollbackAttempts += 1;
-          if (rollbackAttempts === 1) {
-            liveRevision = 10;
-            return jsonRes({ error: 'stale revision conflict' }, 409);
-          }
-          return jsonRes({ account: { id: 'acc-r15', revision: 11, points: { balance: 2500 } } });
-        }
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-          return jsonRes({ error: 'wix gc validation error' }, 400);
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+        return { account: { id: 'acc-r15', revision: 11, points: { balance: 2500 } } };
+      },
+      giftCardsCreate: jsonResponse({ error: 'wix gc validation error' }, 400),
+    });
 
     await expect(
-      convertWixLoyaltyCreditsToGiftCard({
-        memberId: 'mem-r15',
-        contactId: 'c-r15',
-        idempotencyKey: 'retry-r15-8',
-        nowMs: NOW_MS,
-      })
+      convertWixLoyaltyCreditsToGiftCard({ memberId: 'mem-r15', contactId: 'c-r15', idempotencyKey: 'retry-r15-8', nowMs: NOW_MS })
     ).rejects.toBeInstanceOf(WixGiftCardConversionError);
 
     expect(rollbackAttempts).toBe(2);
-    expect(adjustCalls.map((c) => ({ amount: c.amount, revision: c.revision }))).toEqual([
+    expect(wix.bodiesFor<{ amount: number; revision: number }>('/adjust-points').map((b) => ({ amount: b.amount, revision: b.revision }))).toEqual([
       { amount: -2200, revision: 3 },
-      { amount: 2200, revision: 9 }, // NOT stale debit revision 4!
-      { amount: 2200, revision: 10 }, // Retried with fresh revision 10 after 409!
+      { amount: 2200, revision: 9 },
+      { amount: 2200, revision: 10 },
     ]);
   });
 
   it('Audit #10 regression: disables created Gift Card before rollback and SKIPS points refund if disable fails (preventing live card + refunded points leak)', async () => {
-    stubManagedEnv();
+    stubManagedWixEnv();
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const adjustCalls: Array<Record<string, unknown>> = [];
-    let disableCalls = 0;
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-dis-fail', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-df', revision: 7, points: { balance: 2500 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonRes({ loyaltyTransactions: [] });
-        }
-        if (url.endsWith('/adjust-points')) {
-          adjustCalls.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-          return jsonRes({ account: { id: 'acc-df', revision: 8, points: { balance: 300 } } });
-        }
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-          return jsonRes({ giftCard: { id: 'gc-orphan-1' } });
-        }
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-orphan-1/disable') {
-          disableCalls += 1;
-          return jsonRes({ error: 'disable failed' }, 500);
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    const wix = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-df', revision: 7, balance: 2500 }),
+      loyaltyTransactions: [],
+      adjustPoints: { account: { id: 'acc-df', revision: 8, points: { balance: 300 } } },
+      giftCardsCreate: { giftCard: { id: 'gc-orphan-1' } },
+      giftCardDisable: jsonResponse({ error: 'disable failed' }, 500),
+    });
 
     await expect(
-      convertWixLoyaltyCreditsToGiftCard({
-        memberId: 'mem-df',
-        contactId: 'c-df',
-        idempotencyKey: 'retry-gc-disable-fail',
-        nowMs: NOW_MS,
-      })
+      convertWixLoyaltyCreditsToGiftCard({ memberId: 'mem-df', contactId: 'c-df', idempotencyKey: 'retry-gc-disable-fail', nowMs: NOW_MS })
     ).rejects.toMatchObject({ name: 'WixGiftCardConversionError', status: 502 });
 
-    expect(disableCalls).toBe(1);
-    expect(adjustCalls).toHaveLength(1);
-    expect(adjustCalls[0]?.amount).toBe(-2200);
+    expect(wix.callsFor('/disable')).toHaveLength(1);
+    expect(wix.bodiesFor<{ amount: number }>('/adjust-points').map((b) => b.amount)).toEqual([-2200]);
     expect(errSpy).toHaveBeenCalled();
   });
 });
 
 describe('listMemberLoyaltyGiftCards', () => {
-  it('returns [] for blank email, maps GET /gift-cards/v1/gift-cards?email=..., retries 401, and throws on 500', async () => {
+  it('returns [] for blank email, maps GET /gift-cards/v1/gift-cards?email=..., retries 401, and throws on 500/504/503', async () => {
     expect(await listMemberLoyaltyGiftCards('   ')).toEqual([]);
 
-    stubManagedEnv();
+    stubManagedWixEnv();
     let getCalls = 0;
-    let capturedUrl = '';
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-list-gc', expires_in: 3600 });
-        if (url.startsWith('https://www.wixapis.com/gift-cards/v1/gift-cards?email=')) {
-          capturedUrl = url;
-          getCalls += 1;
-          if (getCalls === 1) return jsonRes({ error: 'expired' }, 401);
-          return jsonRes({
-            giftCards: [
-              {
-                id: 'gc-1',
-                code: 'WIX-ABCD-7788',
-                initialValue: { amount: '200' },
-                balance: { amount: 150 },
-                createdDate: '2026-11-10T10:00:00Z',
-                notificationInfo: {
-                  recipient: { email: 'friend@test.io', name: 'Noam' },
-                  sender: { email: 'pilot+vip@test.io', name: 'Captain Pilot' },
-                },
+    const wix = createWixMockRouter({
+      giftCardsGet: () => {
+        getCalls += 1;
+        if (getCalls === 1) return jsonResponse({ error: 'expired' }, 401);
+        return {
+          giftCards: [
+            {
+              id: 'gc-1',
+              code: 'WIX-ABCD-7788',
+              initialValue: { amount: '200' },
+              balance: { amount: 150 },
+              createdDate: '2026-11-10T10:00:00Z',
+              notificationInfo: {
+                recipient: { email: 'friend@test.io', name: 'Noam' },
+                sender: { email: 'pilot+vip@test.io', name: 'Captain Pilot' },
               },
-              {
-                _id: 'gc-2',
-                codeSuffix: '9900',
-                initialValue: { amount: 100 },
-                balance: { amount: '0' },
-                _createdDate: '2026-10-01T10:00:00Z',
-                disabledDate: '2026-10-15T10:00:00Z',
-                notificationInfo: { recipient: { email: 'PILOT+VIP@test.io' } },
-              },
-              { code: 'SKIP-NO-ID' },
-            ],
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+            },
+            {
+              _id: 'gc-2',
+              codeSuffix: '9900',
+              initialValue: { amount: 100 },
+              balance: { amount: '0' },
+              _createdDate: '2026-10-01T10:00:00Z',
+              disabledDate: '2026-10-15T10:00:00Z',
+              notificationInfo: { recipient: { email: 'PILOT+VIP@test.io' } },
+            },
+            { code: 'SKIP-NO-ID' },
+          ],
+        };
+      },
+    });
 
     const cards = await listMemberLoyaltyGiftCards('pilot+vip@test.io', NOW_MS);
     expect(getCalls).toBe(2);
-    expect(capturedUrl).toBe('https://www.wixapis.com/gift-cards/v1/gift-cards?email=pilot%2Bvip%40test.io');
+    expect(wix.callsFor('/gift-cards/v1/gift-cards?email=')[0]?.url).toBe(
+      'https://www.wixapis.com/gift-cards/v1/gift-cards?email=pilot%2Bvip%40test.io'
+    );
     expect(cards).toEqual([
       {
         id: 'gc-1',
@@ -708,54 +441,29 @@ describe('listMemberLoyaltyGiftCards', () => {
       },
     ]);
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-err', expires_in: 3600 });
-        return jsonRes({ error: 'down' }, 500);
-      })
-    );
-    await expect(listMemberLoyaltyGiftCards('pilot@test.io')).rejects.toMatchObject({
-      name: 'WixGiftCardConversionError',
-      status: 500,
-    });
+    createWixMockRouter({ giftCardsGet: jsonResponse({ error: 'down' }, 500) });
+    await expect(listMemberLoyaltyGiftCards('pilot@test.io')).rejects.toMatchObject({ name: 'WixGiftCardConversionError', status: 500 });
 
-    // Timeout -> 504; missing credentials -> 503
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError')));
-    await expect(listMemberLoyaltyGiftCards('pilot@test.io')).rejects.toMatchObject({
-      name: 'WixGiftCardConversionError',
-      status: 504,
-    });
+    await expect(listMemberLoyaltyGiftCards('pilot@test.io')).rejects.toMatchObject({ name: 'WixGiftCardConversionError', status: 504 });
 
     vi.stubEnv('WIX_CLIENT_ID', '');
-    await expect(listMemberLoyaltyGiftCards('pilot@test.io')).rejects.toMatchObject({
-      name: 'WixGiftCardConversionError',
-      status: 503,
-    });
+    await expect(listMemberLoyaltyGiftCards('pilot@test.io')).rejects.toMatchObject({ name: 'WixGiftCardConversionError', status: 503 });
   });
 
   it('filters unrelated emails and non-ILS cards, marks past expirationDate disabled, and sorts active-first then newest-first', async () => {
-    stubManagedEnv();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-gc-sort', expires_in: 3600 });
-        if (url.startsWith('https://www.wixapis.com/gift-cards/v1/gift-cards?email=')) {
-          return jsonRes({
-            giftCards: [
-              { id: 'gc-unrelated', balance: { amount: 200 }, createdDate: '2026-11-14T10:00:00Z', notificationInfo: { sender: { email: 'stranger@other.test' } } },
-              { id: 'gc-no-party', balance: { amount: 200 }, createdDate: '2026-11-14T10:00:00Z' },
-              { id: 'gc-usd', currency: 'USD', balance: { amount: 200 }, createdDate: '2026-11-14T10:00:00Z', notificationInfo: { sender: { email: 'pilot@test.io' } } },
-              { id: 'gc-expired', currency: 'ILS', balance: { amount: 200 }, createdDate: '2026-11-14T12:00:00Z', expirationDate: '2026-11-01T00:00:00Z', notificationInfo: { sender: { email: 'PILOT@TEST.IO' } } },
-              { id: 'gc-zero-new', balance: { amount: 0 }, createdDate: '2026-11-13T10:00:00Z', notificationInfo: { recipient: { email: 'pilot@test.io' } } },
-              { id: 'gc-active-old', balance: { amount: 120 }, createdDate: '2026-10-01T10:00:00Z', expirationDate: '2027-01-01T00:00:00Z', notificationInfo: { recipient: { email: 'pilot@test.io' } } },
-              { id: 'gc-active-new', balance: { amount: 200 }, createdDate: '2026-11-10T10:00:00Z', notificationInfo: { sender: { email: 'pilot@test.io' } } },
-            ],
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    stubManagedWixEnv();
+    createWixMockRouter({
+      giftCardsGet: [
+        { id: 'gc-unrelated', balance: { amount: 200 }, createdDate: '2026-11-14T10:00:00Z', notificationInfo: { sender: { email: 'stranger@other.test' } } },
+        { id: 'gc-no-party', balance: { amount: 200 }, createdDate: '2026-11-14T10:00:00Z' },
+        { id: 'gc-usd', currency: 'USD', balance: { amount: 200 }, createdDate: '2026-11-14T10:00:00Z', notificationInfo: { sender: { email: 'pilot@test.io' } } },
+        { id: 'gc-expired', currency: 'ILS', balance: { amount: 200 }, createdDate: '2026-11-14T12:00:00Z', expirationDate: '2026-11-01T00:00:00Z', notificationInfo: { sender: { email: 'PILOT@TEST.IO' } } },
+        { id: 'gc-zero-new', balance: { amount: 0 }, createdDate: '2026-11-13T10:00:00Z', notificationInfo: { recipient: { email: 'pilot@test.io' } } },
+        { id: 'gc-active-old', balance: { amount: 120 }, createdDate: '2026-10-01T10:00:00Z', expirationDate: '2027-01-01T00:00:00Z', notificationInfo: { recipient: { email: 'pilot@test.io' } } },
+        { id: 'gc-active-new', balance: { amount: 200 }, createdDate: '2026-11-10T10:00:00Z', notificationInfo: { sender: { email: 'pilot@test.io' } } },
+      ],
+    });
 
     const cards = await listMemberLoyaltyGiftCards('pilot@test.io', NOW_MS);
     expect(cards.map((c) => ({ id: c.id, disabled: c.disabled, balanceIls: c.balanceIls }))).toEqual([
@@ -773,157 +481,107 @@ describe('Core Loyalty Backend ponytail fixes contract tests', () => {
     expect(resolveLiveWixAccountRank({ totalEarnedIls: 1600 })).toBe('first_officer');
     expect(resolveLiveWixAccountRank({ totalEarnedIls: 500 })).toBe('cadet');
 
-    stubManagedEnv();
-    const txBodies: Array<Record<string, unknown>> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-cursor', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({
-            loyaltyAccounts: [
-              { id: 'acc-cur', contactId: 'c-cur', revision: 2, tier: { id: 'tier-cap-uuid' }, points: { balance: 1000, earned: 3600 } },
-            ],
-          });
+    stubManagedWixEnv();
+    const wix = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-cur', contactId: 'c-cur', revision: 2, tier: { id: 'tier-cap-uuid' }, balance: 1000, earned: 3600 }),
+      loyaltyTransactions: (c) => {
+        const cursor = (c.body as { query: { cursorPaging?: { cursor?: string } } }).query.cursorPaging?.cursor;
+        if (!cursor) {
+          return {
+            loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({
+              id: `tx-${i}`,
+              transactionType: 'EARN',
+              amount: 10,
+              description: `Item ${i}`,
+              createdDate: '2026-11-01T10:00:00Z',
+            })),
+            pagingMetadata: { hasNext: true, cursors: { next: 'cursor-page-2' } },
+          };
         }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { cursorPaging?: { limit: number; cursor?: string } } };
-          txBodies.push(body as unknown as Record<string, unknown>);
-          if (!body.query.cursorPaging?.cursor) {
-            return jsonRes({
-              loyaltyTransactions: Array.from({ length: 25 }, (_, i) => ({
-                id: `tx-${i}`,
-                transactionType: 'EARN',
-                amount: 10,
-                description: `Item ${i}`,
-                createdDate: '2026-11-01T10:00:00Z',
-              })),
-              pagingMetadata: { hasNext: true, cursors: { next: 'cursor-page-2' } },
-            });
-          }
-          return jsonRes({
-            loyaltyTransactions: [
-              { id: 'tx-25', transactionType: 'EARN', amount: 50, description: 'Page 2 tx', createdDate: '2026-10-01T10:00:00Z' },
-            ],
-            pagingMetadata: { hasNext: false },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+        return {
+          loyaltyTransactions: [{ id: 'tx-25', transactionType: 'EARN', amount: 50, description: 'Page 2 tx', createdDate: '2026-10-01T10:00:00Z' }],
+          pagingMetadata: { hasNext: false },
+        };
+      },
+    });
 
     const acc = await getWixLoyaltyAccountByContactId('c-cur', { strict: true, maxPages: 4 });
     expect(acc?.tierId).toBe('tier-cap-uuid');
     expect(resolveLiveWixAccountRank(acc)).toBe('captain');
     expect(acc?.transactions).toHaveLength(26);
-    expect(txBodies.map((b) => (b.query as Record<string, unknown>).cursorPaging)).toEqual([
-      { limit: 25 },
-      { limit: 25, cursor: 'cursor-page-2' },
-    ]);
-    expect((txBodies[0]?.query as Record<string, unknown>).paging).toBeUndefined();
+    const txBodies = wix.bodiesFor<{ query: { cursorPaging?: Record<string, unknown>; paging?: unknown } }>('/loyalty-transactions/v1/loyalty-transactions/query');
+    expect(txBodies.map((b) => b.query.cursorPaging)).toEqual([{ limit: 25 }, { limit: 25, cursor: 'cursor-page-2' }]);
+    expect(txBodies[0]?.query.paging).toBeUndefined();
   });
 
   it('matches distinct rewards per rank without cache poisoning, supports minimumSubtotal/tierId matching, locks idemCacheKey on HTTP 200 parse error, detects PENDING duplicates, and paginates coupons', async () => {
-    stubManagedEnv();
-    let rewardsFetches = 0;
-    const redeemRewardIds: string[] = [];
-    let currentAccount: Record<string, unknown> = {
-      id: 'acc-cadet', contactId: 'c-cadet', revision: 1, tier: { id: 'tier-cadet', name: 'Cadet' }, points: { balance: 2000 },
-    };
-
+    stubManagedWixEnv();
+    let currentAccount = makeLoyaltyAccount({ id: 'acc-cadet', contactId: 'c-cadet', revision: 1, tier: { id: 'tier-cadet', name: 'Cadet' }, balance: 2000 });
     const MULTI_REWARDS = {
       rewards: [
-        {
-          id: 'rwd-flight-cadet', active: true, type: 'COUPON_REWARD',
-          couponReward: { minimumSubtotal: 450, fixedAmount: { amount: 50 }, pointsCost: 600 },
-        },
-        {
-          id: 'rwd-flight-fc', active: true, type: 'COUPON_REWARD',
-          couponReward: { minimumSubtotal: '450', fixedAmount: { configsByTier: [{ tierId: 'tier-fc', amount: 200, costInPoints: 1800 }] } },
-        },
-        {
-          id: 'rwd-plan-minsub', active: true, type: 'COUPON_REWARD',
-          couponReward: { minimumSubtotal: { amount: '2500' }, fixedAmount: { amount: 800 }, pointsCost: 5200 },
-        },
+        { id: 'rwd-flight-cadet', active: true, type: 'COUPON_REWARD', couponReward: { minimumSubtotal: 450, fixedAmount: { amount: 50 }, pointsCost: 600 } },
+        { id: 'rwd-flight-fc', active: true, type: 'COUPON_REWARD', couponReward: { minimumSubtotal: '450', fixedAmount: { configsByTier: [{ tierId: 'tier-fc', amount: 200, costInPoints: 1800 }] } } },
+        { id: 'rwd-plan-minsub', active: true, type: 'COUPON_REWARD', couponReward: { minimumSubtotal: { amount: '2500' }, fixedAmount: { amount: 800 }, pointsCost: 5200 } },
       ],
     };
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-rwd', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonRes({ loyaltyAccounts: [currentAccount] });
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
-        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
-          rewardsFetches += 1;
-          return jsonRes(MULTI_REWARDS);
-        }
-        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons') {
-          const body = JSON.parse(String(init?.body)) as { rewardId: string };
-          redeemRewardIds.push(body.rewardId);
-          return jsonRes({ coupon: { id: `cpn-${body.rewardId}`, status: 'ACTIVE', couponReference: { code: `CREW-${redeemRewardIds.length}` } } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    const wix = createWixMockRouter({
+      loyaltyAccount: () => ({ loyaltyAccounts: [currentAccount] }),
+      loyaltyTransactions: [],
+      loyaltyRewards: MULTI_REWARDS,
+      loyaltyCouponsCreate: (c) => {
+        const rewardId = (c.body as { rewardId: string }).rewardId;
+        return { coupon: { id: `cpn-${rewardId}`, status: 'ACTIVE', couponReference: { code: `CREW-${wix.callsFor('/loyalty-coupons/v1/coupons', 'POST').length}` } } };
+      },
+    });
 
     // 1. Cadet matches rwd-flight-cadet; Fleet Captain matches rwd-flight-fc using the SAME cached rewards list (1 fetch!)
     await convertWixLoyaltyCreditsToCoupon({ memberId: 'm1', contactId: 'c-cadet', scope: 'flight', amountIls: 50 });
-    currentAccount = { id: 'acc-fc', contactId: 'c-fc', revision: 2, tier: { id: 'tier-fc', name: 'Fleet Captain' }, points: { balance: 6000 } };
+    currentAccount = makeLoyaltyAccount({ id: 'acc-fc', contactId: 'c-fc', revision: 2, tier: { id: 'tier-fc', name: 'Fleet Captain' }, balance: 6000 });
     await convertWixLoyaltyCreditsToCoupon({ memberId: 'm2', contactId: 'c-fc', scope: 'flight', amountIls: 200 });
     await convertWixLoyaltyCreditsToCoupon({ memberId: 'm2', contactId: 'c-fc', scope: 'plan', amountIls: 800 });
-    expect(rewardsFetches).toBe(1);
-    expect(redeemRewardIds).toEqual(['rwd-flight-cadet', 'rwd-flight-fc', 'rwd-plan-minsub']);
+    expect(wix.callsFor('/loyalty-rewards/v1/rewards')).toHaveLength(1);
+    expect(wix.bodiesFor<{ rewardId: string }>(/\/loyalty-coupons\/v1\/coupons$/, 'POST').map((b) => b.rewardId)).toEqual([
+      'rwd-flight-cadet',
+      'rwd-flight-fc',
+      'rwd-plan-minsub',
+    ]);
 
     // 2. HTTP 200 with malformed body locks idemCacheKey so retry throws WixLoyaltyDuplicateConversionError instead of double-spending
-    let redeemAttempts = 0;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonRes({ loyaltyAccounts: [currentAccount] });
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
-        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') return jsonRes({ loyaltyCoupons: [] });
-        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons') {
-          redeemAttempts += 1;
-          return new Response('<<<bad-json-after-200>>>', { status: 200 });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    const lockWix = createWixMockRouter({
+      loyaltyAccount: () => ({ loyaltyAccounts: [currentAccount] }),
+      loyaltyTransactions: [],
+      loyaltyCouponsQuery: [],
+      loyaltyCouponsCreate: () => new Response('<<<bad-json-after-200>>>', { status: 200 }),
+    });
     await expect(
       convertWixLoyaltyCreditsToCoupon({ memberId: 'm2', contactId: 'c-fc', scope: 'flight', amountIls: 200, idempotencyKey: 'lock-on-200-key' })
     ).rejects.toBeInstanceOf(WixLoyaltyConversionError);
     await expect(
       convertWixLoyaltyCreditsToCoupon({ memberId: 'm2', contactId: 'c-fc', scope: 'flight', amountIls: 200, idempotencyKey: 'lock-on-200-key' })
     ).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
-    expect(redeemAttempts).toBe(1);
+    expect(lockWix.callsFor(/\/loyalty-coupons\/v1\/coupons$/, 'POST')).toHaveLength(1);
 
     // 3. PENDING coupon blocks cross-isolate duplicate AND listMemberWixLoyaltyCoupons paginates + infers scope without namespace
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonRes({ loyaltyAccounts: [currentAccount] });
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
-        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
-          const body = JSON.parse(String(init?.body)) as { query: { cursorPaging?: { cursor?: string } } };
-          if (!body.query.cursorPaging?.cursor) {
-            return jsonRes({
-              loyaltyCoupons: [
-                { id: 'c-pend', status: 'PENDING', rewardId: 'rwd-flight-fc', createdDate: new Date(Date.now() - 5_000).toISOString(), couponReference: { code: 'CREW-FLT1', specification: { minimumSubtotal: 450, moneyOffAmount: 200 } } },
-              ],
-              pagingMetadata: { hasNext: true, cursors: { next: 'cpn-page-2' } },
-            });
-          }
-          return jsonRes({
+    createWixMockRouter({
+      loyaltyAccount: () => ({ loyaltyAccounts: [currentAccount] }),
+      loyaltyTransactions: [],
+      loyaltyCouponsQuery: (c) => {
+        const cursor = (c.body as { query: { cursorPaging?: { cursor?: string } } }).query.cursorPaging?.cursor;
+        if (!cursor) {
+          return {
             loyaltyCoupons: [
-              { id: 'c-plan-name', status: 'ACTIVE', rewardName: 'Track ₪400', createdDate: '2026-10-01T10:00:00Z', couponReference: { code: 'CREW-PLAN-99' } },
+              { id: 'c-pend', status: 'PENDING', rewardId: 'rwd-flight-fc', createdDate: new Date(Date.now() - 5_000).toISOString(), couponReference: { code: 'CREW-FLT1', specification: { minimumSubtotal: 450, moneyOffAmount: 200 } } },
             ],
-            pagingMetadata: { hasNext: false },
-          });
+            pagingMetadata: { hasNext: true, cursors: { next: 'cpn-page-2' } },
+          };
         }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+        return {
+          loyaltyCoupons: [{ id: 'c-plan-name', status: 'ACTIVE', rewardName: 'Track ₪400', createdDate: '2026-10-01T10:00:00Z', couponReference: { code: 'CREW-PLAN-99' } }],
+          pagingMetadata: { hasNext: false },
+        };
+      },
+    });
     await expect(
       convertWixLoyaltyCreditsToCoupon({ memberId: 'm2', contactId: 'c-fc', scope: 'flight', amountIls: 200, idempotencyKey: 'pending-dup-key' })
     ).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
@@ -936,90 +594,55 @@ describe('Core Loyalty Backend ponytail fixes contract tests', () => {
   });
 
   it('fetchMember24mRankHistory queries paymentStatuses=PAID, skips unpaid orders, and prefers pricing.prices[0].price.total', async () => {
-    stubManagedEnv();
-    let capturedPlansUrl = '';
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-plan', expires_in: 3600 });
-        if (url.includes('/extended-bookings/query')) return jsonRes({ extendedBookings: [] });
-        if (url.includes('/pricing-plans/v2/orders?')) {
-          capturedPlansUrl = url;
-          return jsonRes({
-            orders: [
-              {
-                status: 'ACTIVE', lastPaymentStatus: 'UNPAID', buyer: { contactId: 'c-plan-1' },
-                planName: 'Flight Foundations 5x60', pricing: { prices: [{ price: { total: '2750' } }] },
-              },
-              {
-                status: 'ACTIVE', lastPaymentStatus: 'PAID', buyer: { contactId: 'c-plan-1' },
-                planName: 'Flight Foundations 5x60', planPrice: '100', pricing: { prices: [{ price: { total: '2950' } }] },
-              },
-            ],
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    stubManagedWixEnv();
+    const wix = createWixMockRouter({
+      extendedBookings: [],
+      pricingPlanOrders: [
+        { status: 'ACTIVE', lastPaymentStatus: 'UNPAID', buyer: { contactId: 'c-plan-1' }, planName: 'Flight Foundations 5x60', pricing: { prices: [{ price: { total: '2750' } }] } },
+        { status: 'ACTIVE', lastPaymentStatus: 'PAID', buyer: { contactId: 'c-plan-1' }, planName: 'Flight Foundations 5x60', planPrice: '100', pricing: { prices: [{ price: { total: '2950' } }] } },
+      ],
+    });
 
     const history = await fetchMember24mRankHistory('c-plan-1', new Date(NOW_MS), { strict: true, memberId: 'mem-plan-1' });
-    expect(capturedPlansUrl).toContain('paymentStatuses=PAID');
-    expect(history).toEqual({
-      qualifyingFlights24m: 0,
-      qualifyingSpendIls24m: 2950,
-      hasFivePackTrack: true,
-      hasTenPackTrack: false,
-    });
+    expect(wix.callsFor('/pricing-plans/v2/orders?')[0]?.url).toContain('paymentStatuses=PAID');
+    expect(history).toEqual({ qualifyingFlights24m: 0, qualifyingSpendIls24m: 2950, hasFivePackTrack: true, hasTenPackTrack: false });
   });
 
   it('settlePaidOrderLoyalty earns Prime Time paid amount, caps by orderTotalIls (Gift Card), and reverseOrderLoyalty posts per-hold restores without truncating tags', async () => {
-    stubManagedEnv();
+    stubManagedWixEnv();
     const captainServiceId = wixServiceIdFor('pkg-captain-60')!;
     const earnedAmounts: number[] = [];
 
     const mockSettle = () =>
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-stl', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonRes({ loyaltyAccounts: [{ id: 'acc-stl', contactId: 'c-stl', revision: 1, points: { balance: 0 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
-          if (url.includes('/extended-bookings/query')) return jsonRes({ extendedBookings: [] });
-          if (url.includes('/pricing-plans/v2/orders?')) return jsonRes({ orders: [] });
-          if (url.endsWith('/earn-points')) {
-            const body = JSON.parse(String(init?.body)) as { amount: number };
-            earnedAmounts.push(body.amount);
-            return jsonRes({ account: { id: 'acc-stl', revision: 2, points: { balance: body.amount } } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
+      createWixMockRouter({
+        loyaltyAccount: makeLoyaltyAccount({ id: 'acc-stl', contactId: 'c-stl', revision: 1, balance: 0 }),
+        loyaltyTransactions: [],
+        extendedBookings: [],
+        pricingPlanOrders: [],
+        earnPoints: (c) => {
+          const amount = (c.body as { amount: number }).amount;
+          earnedAmounts.push(amount);
+          return { account: { id: 'acc-stl', revision: 2, points: { balance: amount } } };
+        },
+      });
 
     // 1. Prime Time paid ₪790 on ₪690 base package earns 790 pts
     mockSettle();
-    const primeRes = await settlePaidOrderLoyalty(
-      {
-        eventType: 'order_paid', orderId: 'ord-prime-1', contactId: 'c-stl', orderTotalIls: 790,
-        appliedCouponCodes: [], hasAnyDiscount: false,
-        lineItems: [{ serviceId: captainServiceId, packageId: 'pkg-captain-60', quantity: 1, priceIls: 790 }],
-      },
-      { now: new Date(NOW_MS) }
-    );
-    expect(primeRes).toMatchObject({ action: 'earned', earnedIls: 790 });
+    expect(
+      await settlePaidOrderLoyalty(
+        makeOrderEvent({ orderId: 'ord-prime-1', contactId: 'c-stl', orderTotalIls: 790, lineItems: [{ serviceId: captainServiceId, packageId: 'pkg-captain-60', quantity: 1, priceIls: 790 }] }),
+        { now: new Date(NOW_MS) }
+      )
+    ).toMatchObject({ action: 'earned', earnedIls: 790 });
 
     // 2. Gift Card covered ₪200 of ₪690 flight (orderTotalIls = 490) -> earns 490 pts, not 690
     mockSettle();
-    const gcCapRes = await settlePaidOrderLoyalty(
-      {
-        eventType: 'order_paid', orderId: 'ord-gccap-1', contactId: 'c-stl', orderTotalIls: 490,
-        appliedCouponCodes: [], hasAnyDiscount: false,
-        lineItems: [{ serviceId: captainServiceId, packageId: 'pkg-captain-60', quantity: 1, priceIls: 690 }],
-      },
-      { now: new Date(NOW_MS) }
-    );
-    expect(gcCapRes).toMatchObject({ action: 'earned', earnedIls: 490 });
+    expect(
+      await settlePaidOrderLoyalty(
+        makeOrderEvent({ orderId: 'ord-gccap-1', contactId: 'c-stl', orderTotalIls: 490, lineItems: [{ serviceId: captainServiceId, packageId: 'pkg-captain-60', quantity: 1, priceIls: 690 }] }),
+        { now: new Date(NOW_MS) }
+      )
+    ).toMatchObject({ action: 'earned', earnedIls: 490 });
     expect(earnedAmounts).toEqual([790, 490]);
 
     // 3. reverseOrderLoyalty with 2 long-UUID holds posts one adjustment per hold with intact <=100-char [hold-release:<id>] tags
@@ -1035,39 +658,32 @@ describe('Core Loyalty Backend ponytail fixes contract tests', () => {
         })
       )
     );
-    const reverseBodies: Array<{ amount: number; description: string; revision: number }> = [];
     let rev = 4;
     let bal = 200;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'tok-mrev', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonRes({ loyaltyAccounts: [{ id: 'acc-mrev', contactId: 'c-mrev', revision: rev, points: { balance: bal } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonRes({ loyaltyTransactions: [] });
-        if (url.endsWith('/adjust-points')) {
-          const body = JSON.parse(String(init?.body)) as { amount: number; description: string; revision: number };
-          reverseBodies.push(body);
-          bal += body.amount;
-          rev += 1;
-          return jsonRes({ account: { id: 'acc-mrev', revision: rev, points: { balance: bal } } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    const revWix = createWixMockRouter({
+      loyaltyAccount: () => ({ loyaltyAccounts: [makeLoyaltyAccount({ id: 'acc-mrev', contactId: 'c-mrev', revision: rev, balance: bal })] }),
+      loyaltyTransactions: [],
+      adjustPoints: (c) => {
+        const body = c.body as { amount: number };
+        bal += body.amount;
+        rev += 1;
+        return { account: { id: 'acc-mrev', revision: rev, points: { balance: bal } } };
+      },
+    });
     const revRes = await reverseOrderLoyalty(
-      {
-        eventType: 'order_canceled', orderId: '33333333-aaaa-4bbb-8ccc-333333333333', contactId: 'c-mrev',
-        appliedCouponCodes: [], hasAnyDiscount: false,
+      makeOrderEvent({
+        eventType: 'order_canceled',
+        orderId: '33333333-aaaa-4bbb-8ccc-333333333333',
+        contactId: 'c-mrev',
         lineItems: [
           { serviceId: captainServiceId, packageId: 'pkg-captain-60', quantity: 1, priceIls: 590, claimToken: tokA },
           { serviceId: captainServiceId, packageId: 'pkg-captain-60', quantity: 1, priceIls: 590, claimToken: tokB },
         ],
-      },
+      }),
       { claimSecret }
     );
     expect(revRes).toEqual({ action: 'reversed', restoredIls: 2000, revokedIls: 0, newBalanceIls: 2200 });
+    const reverseBodies = revWix.bodiesFor<{ amount: number; description: string; revision: number }>('/adjust-points');
     expect(reverseBodies).toHaveLength(2);
     expect(reverseBodies[0]?.description.length).toBeLessThanOrEqual(100);
     expect(reverseBodies[1]?.description.length).toBeLessThanOrEqual(100);
@@ -1092,27 +708,17 @@ describe('lib/wix/wix-referral-program', () => {
     vi.stubEnv('WIX_CLIENT_ID', '');
     expect(await getOrCreateWixReferringCustomer('c-1')).toBeNull();
 
-    stubManagedEnv();
+    stubManagedWixEnv();
     let calls = 0;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-ref', expires_in: 3600 });
-        if (url === 'https://www.wixapis.com/referral-customers/v1/referring-customers') {
-          calls += 1;
-          if (calls === 1) return jsonRes({ error: 'expired' }, 401);
-          return jsonRes({
-            referringCustomer: { id: 'rc-1', contactId: 'c-1', referralCode: 'zu9EAVVQPYDi' },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    expect(await getOrCreateWixReferringCustomer('c-1')).toEqual({
-      id: 'rc-1',
-      contactId: 'c-1',
-      referralCode: 'zu9EAVVQPYDi',
+    createWixMockRouter({
+      referrals: () => {
+        calls += 1;
+        return calls === 1
+          ? jsonResponse({ error: 'expired' }, 401)
+          : { referringCustomer: { id: 'rc-1', contactId: 'c-1', referralCode: 'zu9EAVVQPYDi' } };
+      },
     });
+    expect(await getOrCreateWixReferringCustomer('c-1')).toEqual({ id: 'rc-1', contactId: 'c-1', referralCode: 'zu9EAVVQPYDi' });
     expect(calls).toBe(2);
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('network')));
@@ -1125,22 +731,14 @@ describe('lib/wix/wix-referral-program', () => {
     expect(await lookupWixReferringCustomerByCode('CREW-REF-legacy')).toBeNull();
     expect(noopFetch).not.toHaveBeenCalled();
 
-    stubManagedEnv();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-lkp', expires_in: 3600 });
-        if (url === 'https://www.wixapis.com/referral-customers/v1/referring-customers/code/zu9EAVVQPYDi') {
-          return jsonRes({ id: 'rc-2', contactId: 'c-ref-2', referralCode: 'zu9EAVVQPYDi' });
-        }
-        return jsonRes({ error: 'not found' }, 404);
-      })
-    );
-    expect(await lookupWixReferringCustomerByCode('zu9EAVVQPYDi')).toEqual({
-      id: 'rc-2',
-      contactId: 'c-ref-2',
-      referralCode: 'zu9EAVVQPYDi',
+    stubManagedWixEnv();
+    createWixMockRouter({
+      referrals: (c) =>
+        c.pathname.endsWith('/code/zu9EAVVQPYDi')
+          ? { id: 'rc-2', contactId: 'c-ref-2', referralCode: 'zu9EAVVQPYDi' }
+          : jsonResponse({ error: 'not found' }, 404),
     });
+    expect(await lookupWixReferringCustomerByCode('zu9EAVVQPYDi')).toEqual({ id: 'rc-2', contactId: 'c-ref-2', referralCode: 'zu9EAVVQPYDi' });
     expect(await lookupWixReferringCustomerByCode('AbCdEf123456')).toBeNull();
   });
 
@@ -1151,22 +749,14 @@ describe('lib/wix/wix-referral-program', () => {
     expect(await registerWixReferredFriend('mem-1', 'bad-code')).toBe(false);
     expect(noopFetch).not.toHaveBeenCalled();
 
-    let capturedAuth = '';
-    let capturedBody: Record<string, unknown> | undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        expect(url).toBe('https://www.wixapis.com/referral_friends/v1/referred-friends');
-        capturedAuth = (init?.headers as Record<string, string>)?.Authorization ?? '';
-        capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-        return jsonRes({ referredFriend: { id: 'rf-1' } }, 200);
-      })
-    );
+    const wix = createWixMockRouter({ referrals: { referredFriend: { id: 'rf-1' } } });
     expect(await registerWixReferredFriend('mem-access-99', 'zu9EAVVQPYDi')).toBe(true);
-    expect(capturedAuth).toBe('Bearer mem-access-99');
-    expect(capturedBody).toEqual({ referralCode: 'zu9EAVVQPYDi' });
+    const call = wix.calls[0];
+    expect(call?.url).toBe('https://www.wixapis.com/referral_friends/v1/referred-friends');
+    expect(call?.headers.authorization).toBe('Bearer mem-access-99');
+    expect(call?.body).toEqual({ referralCode: 'zu9EAVVQPYDi' });
 
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonRes({ error: 'dup' }, 409)));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'dup' }, 409)));
     expect(await registerWixReferredFriend('Bearer mem-access-99', 'zu9EAVVQPYDi')).toBe(false);
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('timeout')));
@@ -1184,43 +774,27 @@ describe('normalizeWhatsAppPhone', () => {
   });
 
   it('returns empty string for blank, non-numeric, too-short, or too-long inputs', () => {
-    expect(normalizeWhatsAppPhone('')).toBe('');
-    expect(normalizeWhatsAppPhone('   ')).toBe('');
-    expect(normalizeWhatsAppPhone('abc-def')).toBe('');
-    expect(normalizeWhatsAppPhone('12345')).toBe('');
-    expect(normalizeWhatsAppPhone('1234567890123456')).toBe('');
+    for (const bad of ['', '   ', 'abc-def', '12345', '1234567890123456']) {
+      expect(normalizeWhatsAppPhone(bad)).toBe('');
+    }
   });
 });
 
 describe('upsertWixWingmanFriendContact', () => {
-  beforeEach(() => resetWingmanContactLabelCacheForTests());
+  beforeEach(resetWingmanContactLabelCacheForTests);
 
   it('creates a new Wix Contact V4 with name, Israeli mobile phone, and Wingman Referred label', async () => {
-    stubManagedEnv();
-    let capturedCreateBody: Record<string, unknown> | undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-wm-c', expires_in: 3600 });
-        if (url === 'https://www.wixapis.com/contacts/v4/labels') {
-          return jsonRes({ label: { key: 'custom.wingman-referred', displayName: 'Wingman Referred' } });
-        }
-        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonRes({ contacts: [] });
-        if (url === 'https://www.wixapis.com/contacts/v4/contacts') {
-          capturedCreateBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          return jsonRes({ contact: { id: 'ct-new-1' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const res = await upsertWixWingmanFriendContact({
-      friendEmail: '  Noa.Cohen@Example.com ',
-      friendPhone: '052-123-4567',
-      friendName: 'Noa Cohen',
+    stubManagedWixEnv();
+    const wix = createWixMockRouter({
+      contactsQuery: [],
+      contactCreate: { contact: { id: 'ct-new-1' } },
+      routes: [{ match: '/contacts/v4/labels', handle: { label: { key: 'custom.wingman-referred', displayName: 'Wingman Referred' } } }],
     });
-    expect(res).toEqual({ contactId: 'ct-new-1', created: true, labeled: true });
-    expect(capturedCreateBody).toEqual({
+
+    expect(
+      await upsertWixWingmanFriendContact({ friendEmail: '  Noa.Cohen@Example.com ', friendPhone: '052-123-4567', friendName: 'Noa Cohen' })
+    ).toEqual({ contactId: 'ct-new-1', created: true, labeled: true });
+    expect(wix.bodiesFor(/\/contacts\/v4\/contacts$/, 'POST')[0]).toEqual({
       info: {
         name: { first: 'Noa', last: 'Cohen' },
         emails: { items: [{ tag: 'MAIN', email: 'noa.cohen@example.com', primary: true }] },
@@ -1232,41 +806,25 @@ describe('upsertWixWingmanFriendContact', () => {
   });
 
   it('labels an existing contact instead of creating a duplicate, and falls back gracefully on label/write failures', async () => {
-    stubManagedEnv();
-    let labelPostUrl = '';
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonRes({ access_token: 'app-wm-c2', expires_in: 3600 });
-        if (url === 'https://www.wixapis.com/contacts/v4/labels') {
-          return jsonRes({ label: { key: 'custom.wingman-referred' } });
-        }
-        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') {
-          return jsonRes({ contacts: [{ id: 'ct-existing-9' }] });
-        }
-        if (url === 'https://www.wixapis.com/contacts/v4/contacts/ct-existing-9/labels') {
-          labelPostUrl = url;
-          return jsonRes({ contact: { id: 'ct-existing-9' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const existing = await upsertWixWingmanFriendContact({
-      friendEmail: 'existing@example.com',
-      friendPhone: '+14155550100',
+    stubManagedWixEnv();
+    const wix = createWixMockRouter({
+      contactsQuery: [{ id: 'ct-existing-9' }],
+      routes: [
+        { match: '/contacts/v4/labels', handle: { label: { key: 'custom.wingman-referred' } } },
+        { match: '/contacts/v4/contacts/ct-existing-9/labels', handle: { contact: { id: 'ct-existing-9' } } },
+      ],
     });
-    expect(existing).toEqual({ contactId: 'ct-existing-9', created: false, labeled: true });
-    expect(labelPostUrl).toBe('https://www.wixapis.com/contacts/v4/contacts/ct-existing-9/labels');
+    expect(
+      await upsertWixWingmanFriendContact({ friendEmail: 'existing@example.com', friendPhone: '+14155550100' })
+    ).toEqual({ contactId: 'ct-existing-9', created: false, labeled: true });
+    expect(wix.callsFor('/contacts/v4/contacts/ct-existing-9/labels')).toHaveLength(1);
 
     // Graceful null when Contacts write permission is missing (403)
     resetWingmanContactLabelCacheForTests();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonRes({ contacts: [] });
-        return jsonRes({ error: 'forbidden' }, 403);
-      })
-    );
+    createWixMockRouter({
+      contactsQuery: [],
+      fallback: () => jsonResponse({ error: 'forbidden' }, 403),
+    });
     expect(await upsertWixWingmanFriendContact({ friendEmail: 'no-perm@example.com', friendPhone: '050-000-0000' })).toBeNull();
   });
 });

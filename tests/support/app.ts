@@ -14,14 +14,70 @@ export interface LoadAppOptions {
   env?: Record<string, string>;
   /** Bearer token → verified member identity, replacing Wix member token lookups. */
   members?: Record<string, VerifiedMemberIdentity>;
+  /**
+   * When `true`, skip `vi.resetModules()` and reuse the already-imported route/service modules
+   * while still applying `vi.stubEnv`, frozen clock, member map updates, and clean rate-limit/cache resets.
+   * Defaults to `false` (full module isolation).
+   */
+  reuseModules?: boolean;
+}
+
+interface CachedAppModules {
+  seed: typeof import('@/lib/catalog/flight-catalog');
+  reviewsCache: typeof import('@/lib/reviews/google-reviews-cache');
+  rateLimit: typeof import('@/lib/security/rate-limit');
+  membersMockInstalled: boolean;
+}
+
+let cachedAppModules: CachedAppModules | null = null;
+let activeMembersMap: Record<string, VerifiedMemberIdentity> | null = null;
+
+function installDynamicMembersAuthMock(): void {
+  vi.doMock('@/lib/auth/request-auth', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/auth/request-auth')>();
+    const requireAuthenticatedUser = async (request: Request) => {
+      if (!activeMembersMap) return actual.requireAuthenticatedUser(request);
+      const header = request.headers.get('authorization') ?? '';
+      const token = header.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
+      const found = activeMembersMap[token];
+      return found ? { ...found, provider: 'wix' as const } : null;
+    };
+    return {
+      ...actual,
+      requireAuthenticatedUser,
+      requireVerifiedMember: (
+        request: Request,
+        messages: Parameters<typeof actual.requireVerifiedMember>[1]
+      ) => actual.requireVerifiedMember(request, messages, requireAuthenticatedUser),
+    };
+  });
+}
+
+function buildRoutes() {
+  return {
+    checkout: () => import('@/app/api/checkout/route'),
+    loyaltyAccount: () => import('@/app/api/loyalty/account/route'),
+    loyaltyReferral: () => import('@/app/api/loyalty/referral/route'),
+    wixLoyaltyHealth: () => import('@/app/api/wix/loyalty/health/route'),
+    myBookings: () => import('@/app/api/my-bookings/route'),
+    packages: () => import('@/app/api/packages/route'),
+    reviews: () => import('@/app/api/reviews/route'),
+    slots: () => import('@/app/api/slots/route'),
+    workshops: () => import('@/app/api/workshops/route'),
+    groundSchoolInquiries: () => import('@/app/api/ground-school/inquiries/route'),
+    blog: () => import('@/app/api/blog/route'),
+  };
 }
 
 /**
  * Loads the application's server modules with a frozen clock and sandboxed environment.
  */
 export async function loadApp(options: LoadAppOptions = {}) {
-  vi.resetModules();
-  vi.doUnmock('@/lib/auth/request-auth');
+  const reuse = options.reuseModules === true;
+  const reused = cachedAppModules;
+  const needsFreshModules = !reuse || reused === null;
+
+  activeMembersMap = options.members ?? null;
 
   if (options.now !== null) {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(options.now ?? DEFAULT_TEST_NOW) });
@@ -34,50 +90,43 @@ export async function loadApp(options: LoadAppOptions = {}) {
   };
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
 
-  const members = options.members;
-  if (members) {
-    vi.doMock('@/lib/auth/request-auth', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('@/lib/auth/request-auth')>();
-      const requireAuthenticatedUser = async (request: Request) => {
-        const header = request.headers.get('authorization') ?? '';
-        const token = header.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
-        const found = members[token];
-        return found ? { ...found, provider: 'wix' as const } : null;
-      };
-      return {
-        ...actual,
-        requireAuthenticatedUser,
-        requireVerifiedMember: (
-          request: Request,
-          messages: Parameters<typeof actual.requireVerifiedMember>[1]
-        ) => actual.requireVerifiedMember(request, messages, requireAuthenticatedUser),
-      };
-    });
+  if (needsFreshModules) {
+    cachedAppModules = null;
+    vi.resetModules();
+    vi.doUnmock('@/lib/auth/request-auth');
+    if (options.members || reuse) installDynamicMembersAuthMock();
+
+    const [seed, reviewsCache, rateLimit] = await Promise.all([
+      import('@/lib/catalog/flight-catalog'),
+      import('@/lib/reviews/google-reviews-cache'),
+      import('@/lib/security/rate-limit'),
+    ]);
+    if (reuse) {
+      cachedAppModules = { seed, reviewsCache, rateLimit, membersMockInstalled: true };
+    }
+    reviewsCache.resetGoogleReviewsCacheForTests();
+    rateLimit.resetInMemoryRateLimitsForTests();
+    return {
+      seed,
+      /** Clears this app's in-memory rate-limit counters. */
+      resetRateLimits: async () => (await import('@/lib/security/rate-limit')).resetInMemoryRateLimitsForTests(),
+      routes: buildRoutes(),
+    };
   }
 
-  const [seed, reviewsCache] = await Promise.all([
-    import('@/lib/catalog/flight-catalog'),
-    import('@/lib/reviews/google-reviews-cache'),
-  ]);
-  reviewsCache.resetGoogleReviewsCacheForTests();
+  // Re-register the dynamic members mock so any route first imported in this test sees `activeMembersMap`
+  // even after `vitest.setup.ts` calls `vi.doUnmock('@/lib/auth/request-auth')` in `afterEach`.
+  if (reused.membersMockInstalled) installDynamicMembersAuthMock();
+  reused.reviewsCache.resetGoogleReviewsCacheForTests();
+  reused.rateLimit.resetInMemoryRateLimitsForTests();
 
   return {
-    seed,
+    seed: reused.seed,
     /** Clears this app's in-memory rate-limit counters. */
-    resetRateLimits: async () => (await import('@/lib/security/rate-limit')).resetInMemoryRateLimitsForTests(),
-    routes: {
-      checkout: () => import('@/app/api/checkout/route'),
-      loyaltyAccount: () => import('@/app/api/loyalty/account/route'),
-      loyaltyReferral: () => import('@/app/api/loyalty/referral/route'),
-      wixLoyaltyHealth: () => import('@/app/api/wix/loyalty/health/route'),
-      myBookings: () => import('@/app/api/my-bookings/route'),
-      packages: () => import('@/app/api/packages/route'),
-      reviews: () => import('@/app/api/reviews/route'),
-      slots: () => import('@/app/api/slots/route'),
-      workshops: () => import('@/app/api/workshops/route'),
-      groundSchoolInquiries: () => import('@/app/api/ground-school/inquiries/route'),
-      blog: () => import('@/app/api/blog/route'),
+    resetRateLimits: async () => {
+      reused.rateLimit.resetInMemoryRateLimitsForTests();
     },
+    routes: buildRoutes(),
   };
 }
 
