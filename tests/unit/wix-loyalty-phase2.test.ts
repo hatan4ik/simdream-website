@@ -2,12 +2,10 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemberLedgerList, stripInternalLedgerTags } from '@/components/crew-club/MemberLedgerList';
-import type { Language } from '@/lib/i18n/translations';
-import { clearWixLoyaltyClaimCache, requestWixLoyaltyPricingClaim } from '@/lib/booking/client/wix-loyalty-claim';
 import { resolveReferralClaim409Message } from '@/components/crew-club/WingmanFriendClaimCard';
+import { clearWixLoyaltyClaimCache, requestWixLoyaltyPricingClaim } from '@/lib/booking/client/wix-loyalty-claim';
+import type { Language } from '@/lib/i18n/translations';
 import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
-import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
-import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import {
   WELCOME_JUMPSEAT_MIN_ORDER_ILS,
   WINGMAN_ANNUAL_CAP,
@@ -15,6 +13,8 @@ import {
   WINGMAN_REFERRAL_MIN_DURATION_MINUTES,
   WINGMAN_REFERRER_GIFTCARD_ILS,
 } from '@/lib/loyalty/loyalty-rules';
+import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
+import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
 import {
   issuePromotionClaim,
@@ -27,23 +27,14 @@ import {
   type WixBirthdayPricingProviderConfig,
 } from '@/lib/wix/birthday-pricing-server';
 import { wixDepartureFromStartDate } from '@/lib/wix/booking-grid-policy';
-import { wixServiceIdFor, WIX_ADDON_PRODUCT_IDS } from '@/lib/wix/catalog';
-import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
+import { WIX_ADDON_PRODUCT_IDS, wixServiceIdFor } from '@/lib/wix/catalog';
 import {
   issueWingmanReferrerGiftCard,
   queryWixGiftCardsSince,
   sendWixGiftCardEmail,
   WixGiftCardIssueError,
 } from '@/lib/wix/gift-card-issuer';
-import {
-  getOrCreateWixReferringCustomer,
-  lookupWixReferringCustomerByCode,
-  WixReferralProgramError,
-} from '@/lib/wix/wix-referral-program';
-import {
-  getWixLoyaltyReferralSecret,
-  WIX_LOYALTY_REFERRAL_SECRET_ENV,
-} from '@/lib/wix/loyalty-config';
+import { getWixLoyaltyReferralSecret, WIX_LOYALTY_REFERRAL_SECRET_ENV } from '@/lib/wix/loyalty-config';
 import { runWixLoyaltyHealthCheck } from '@/lib/wix/loyalty-health';
 import {
   claimWingmanFriendCoupon,
@@ -68,20 +59,32 @@ import {
   searchUsedWingmanPaidOrders,
 } from '@/lib/wix/loyalty-referral-wix';
 import { reverseOrderLoyalty } from '@/lib/wix/loyalty-settlement';
-import type { WixOrderWebhookEvent } from '@/lib/wix/loyalty-webhooks';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
+import { WIX_NATIVE_ADDON_ENTRIES } from '@/lib/wix/native-addons';
+import {
+  getOrCreateWixReferringCustomer,
+  lookupWixReferringCustomerByCode,
+  WixReferralProgramError,
+} from '@/lib/wix/wix-referral-program';
+import {
+  createWixMockRouter,
+  encodeBase64Url,
+  jsonResponse,
+  makeExtendedBooking,
+  makeLoyaltyAccount,
+  makeOrderEvent,
+  resetLoyaltyTestCaches,
+  signHmacBase64Url,
+  signRawClaimPayload,
+  stubManagedWixEnv,
+  type WixMockRouterConfig,
+} from './_support/wix-mock-harness';
 
 const policy = vi.hoisted(() => ({ offeredWixDepartureFor: vi.fn() }));
 vi.mock('@/lib/wix/booking-grid-policy', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/wix/booking-grid-policy')>()),
   offeredWixDepartureFor: policy.offeredWixDepartureFor,
 }));
-
-const MANAGED_APP_ENV = {
-  WIX_CLIENT_ID: 'managed-client-id',
-  WIX_CLIENT_SECRET: 'managed-client-secret',
-  WIX_CLIENT_INSTANCE_ID: 'managed-instance-id',
-};
 
 const REFERRAL_SECRET = 'wingman-referral-hmac-secret-at-least-thirty-two-bytes-long';
 const OTHER_SECRET = 'different-wingman-referral-secret-at-least-thirty-two-bytes';
@@ -93,52 +96,70 @@ const CONFIG: WixBirthdayPricingProviderConfig = {
   providerPublicKey: '-----BEGIN PUBLIC KEY-----\nphase2-unit-key\n-----END PUBLIC KEY-----',
 };
 const NOW = new Date('2026-11-15T12:00:00.000Z');
-const PILOT_CONTACT = {
-  email: 'captain@example.com',
-  phone: '+972501234567',
-};
+const PILOT_CONTACT = { email: 'captain@example.com', phone: '+972501234567' };
 
 const DISCOVERY_30_SERVICE_ID = wixServiceIdFor('pkg-discovery-30')!;
 const PROMO_45_SERVICE_ID = wixServiceIdFor('pkg-promo-45')!;
 const CAPTAIN_60_SERVICE_ID = wixServiceIdFor('pkg-captain-60')!;
 const ULTIMATE_90_SERVICE_ID = wixServiceIdFor('pkg-ultimate-90')!;
 
-function stubManagedAppEnv() {
-  for (const [k, v] of Object.entries(MANAGED_APP_ENV)) vi.stubEnv(k, v);
-}
+const mkReferralErr = (status: number, msg: string) => new WingmanReferralError('upstream', status, msg);
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
+const wingmanOrder = (
+  id: string,
+  opts: {
+    status?: string;
+    paymentStatus?: string;
+    contactId?: string;
+    email?: string;
+    phone?: string;
+    ref?: string | null;
+    serviceId?: string;
+    endDate?: string;
+    purchasedDate?: string;
+    lineItems?: Array<Record<string, unknown>>;
+    extra?: Record<string, unknown>;
+  } = {}
+): Record<string, unknown> => ({
+  id,
+  status: opts.status ?? 'APPROVED',
+  paymentStatus: opts.paymentStatus ?? 'PAID',
+  buyerInfo: { contactId: opts.contactId ?? `friend-${id}`, ...(opts.email ? { email: opts.email } : {}) },
+  ...(opts.phone ? { billingInfo: { contactDetails: { phone: opts.phone } } } : {}),
+  ...(opts.ref !== null ? { coupon: { name: `Wingman ref:${opts.ref ?? 'ref-valid'}` } } : {}),
+  ...(opts.purchasedDate ? { purchasedDate: opts.purchasedDate } : {}),
+  lineItems: opts.lineItems ?? [
+    { serviceId: opts.serviceId ?? CAPTAIN_60_SERVICE_ID, ...(opts.endDate ? { slot: { endDate: opts.endDate } } : {}) },
+  ],
+  ...opts.extra,
+});
+
+const unlockedSnapshot = (accountId: string) => ({
+  accountId,
+  balanceIls: 690,
+  totalEarnedIls: 690,
+  rank: { id: 'cadet' as const, minFlights24m: 0, minSpendIls24m: 0, multiplier: 1, trackShortcut: null, annualOffPeakUpgrades: 0, earlyAccessHours: 0 },
+  couponRank: 'cadet' as const,
+  nextRank: null,
+  qualifyingFlights24m: 1,
+  qualifyingSpendIls24m: 690,
+  withinCurrencyWindow: true,
+  currencyWindowEndsAt: '2027-02-01',
+  recentTransactions: [],
+});
+
+const healthRouter = (overrides: WixMockRouterConfig = {}) =>
+  createWixMockRouter({
+    loyaltyProgram: { loyaltyProgram: { status: 'ACTIVE', name: 'SimDream Crew Club', pointDefinition: { customName: 'Flight Credits' } } },
+    loyaltyAccount: [],
+    loyaltyRewards: { rewards: [] },
+    contactsQuery: [],
+    giftCardsQuery: [],
+    ordersSearch: [],
+    pricingPlanOrders: [],
+    extendedBookings: [],
+    ...overrides,
   });
-}
-
-function encodeBase64UrlString(value: string): string {
-  return Buffer.from(value, 'utf8')
-    .toString('base64')
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '');
-}
-
-async function signRawHmac(encodedPayload: string, secret: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(encodedPayload)));
-  return Buffer.from(sig).toString('base64').replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-}
-
-async function signRawClaimPayload(payload: Record<string, unknown>, secret: string): Promise<string> {
-  const encoded = encodeBase64UrlString(JSON.stringify(payload));
-  const sig = await signRawHmac(encoded, secret);
-  return `${encoded}.${sig}`;
-}
 
 function collectStrings(value: unknown, path = ''): Array<[string, string]> {
   if (typeof value === 'string') return [[path, value]];
@@ -151,7 +172,7 @@ function collectStrings(value: unknown, path = ''): Array<[string, string]> {
 
 beforeEach(() => {
   clearWixLoyaltyClaimCache();
-  resetManagedWixAppAuthForTests();
+  resetLoyaltyTestCaches();
   policy.offeredWixDepartureFor.mockReset();
   policy.offeredWixDepartureFor.mockImplementation(async (_packageId: string, startDate: string | undefined) =>
     wixDepartureFromStartDate(startDate)
@@ -160,99 +181,52 @@ beforeEach(() => {
 
 afterEach(() => {
   clearWixLoyaltyClaimCache();
-  resetManagedWixAppAuthForTests();
+  resetLoyaltyTestCaches();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-describe('lib/wix/loyalty-referral-token', () => {
-  it('roundtrips issueWingmanReferralCode and verifyWingmanReferralCode with trimmed IDs', async () => {
-    const code = await issueWingmanReferralCode({
-      contactId: '  contact-ref-1  ',
-      memberId: '  member-ref-1  ',
-      secret: REFERRAL_SECRET,
-    });
+describe('lib/wix/loyalty-referral-token & loyalty-config', () => {
+  it('roundtrips issueWingmanReferralCode and verifyWingmanReferralCode and rejects short secrets, tampering, and malformed payloads', async () => {
+    const code = await issueWingmanReferralCode({ contactId: '  contact-ref-1  ', memberId: '  member-ref-1  ', secret: REFERRAL_SECRET });
     expect(code.startsWith(WINGMAN_REFERRAL_CODE_PREFIX)).toBe(true);
+    expect(await verifyWingmanReferralCode(`  ${code}  `, REFERRAL_SECRET)).toEqual({ contactId: 'contact-ref-1', memberId: 'member-ref-1' });
 
-    const verified = await verifyWingmanReferralCode(`  ${code}  `, REFERRAL_SECRET);
-    expect(verified).toEqual({
-      contactId: 'contact-ref-1',
-      memberId: 'member-ref-1',
-    });
+    await expect(issueWingmanReferralCode({ contactId: 'c1', memberId: 'm1', secret: 'too-short-secret' })).rejects.toThrow(/at least 32 UTF-8 bytes/i);
+    expect(await verifyWingmanReferralCode(code, 'short')).toBeNull();
+    expect(await verifyWingmanReferralCode(code, OTHER_SECRET)).toBeNull();
+
+    const [payloadB64, sigB64] = code.slice(WINGMAN_REFERRAL_CODE_PREFIX.length).split('.');
+    const flipped = `${sigB64[0] === 'A' ? 'B' : 'A'}${sigB64.slice(1)}`;
+    const alteredPayload = encodeBase64Url(JSON.stringify({ v: 1, c: 'victim-contact', m: 'member-ref-1' }));
+    const badJsonEnc = encodeBase64Url('not-json{');
+    const badSchemaEnc = encodeBase64Url(JSON.stringify({ v: 2, c: 'c1', m: 'm1' }));
+
+    for (const bad of [
+      `${WINGMAN_REFERRAL_CODE_PREFIX}${payloadB64}.${flipped}`,
+      `${WINGMAN_REFERRAL_CODE_PREFIX}${alteredPayload}.${sigB64}`,
+      'WRONG-PREFIX-abc.def',
+      `${WINGMAN_REFERRAL_CODE_PREFIX}no-dot-here`,
+      `${WINGMAN_REFERRAL_CODE_PREFIX}${payloadB64}.${sigB64}.extra`,
+      `${WINGMAN_REFERRAL_CODE_PREFIX}bad+char.${sigB64}`,
+      `${WINGMAN_REFERRAL_CODE_PREFIX}a.${sigB64}`,
+      `${WINGMAN_REFERRAL_CODE_PREFIX}${badJsonEnc}.${await signHmacBase64Url(badJsonEnc, REFERRAL_SECRET)}`,
+      `${WINGMAN_REFERRAL_CODE_PREFIX}${badSchemaEnc}.${await signHmacBase64Url(badSchemaEnc, REFERRAL_SECRET)}`,
+    ]) {
+      expect(await verifyWingmanReferralCode(bad, REFERRAL_SECRET)).toBeNull();
+    }
   });
 
-  it('rejects short signing secrets (<32 bytes) on both issue and verify', async () => {
-    await expect(
-      issueWingmanReferralCode({ contactId: 'c1', memberId: 'm1', secret: 'too-short-secret' })
-    ).rejects.toThrow(/at least 32 UTF-8 bytes/i);
-
-    const valid = await issueWingmanReferralCode({
-      contactId: 'c1',
-      memberId: 'm1',
-      secret: REFERRAL_SECRET,
-    });
-    expect(await verifyWingmanReferralCode(valid, 'short')).toBeNull();
-  });
-
-  it('rejects wrong secret, tampered payload/signature, malformed prefix, bad structure, and invalid JSON/schema', async () => {
-    const valid = await issueWingmanReferralCode({
-      contactId: 'contact-1',
-      memberId: 'member-1',
-      secret: REFERRAL_SECRET,
-    });
-
-    // Wrong secret
-    expect(await verifyWingmanReferralCode(valid, OTHER_SECRET)).toBeNull();
-
-    // Tampered signature byte (flip first character of signature, not trailing base64 padding bits)
-    const tokenBody = valid.slice(WINGMAN_REFERRAL_CODE_PREFIX.length);
-    const [payloadB64, sigB64] = tokenBody.split('.');
-    const flippedSigFirst = sigB64[0] === 'A' ? 'B' : 'A';
-    expect(
-      await verifyWingmanReferralCode(
-        `${WINGMAN_REFERRAL_CODE_PREFIX}${payloadB64}.${flippedSigFirst}${sigB64.slice(1)}`,
-        REFERRAL_SECRET
-      )
-    ).toBeNull();
-
-    // Tampered payload with original signature
-    const alteredPayload = encodeBase64UrlString(JSON.stringify({ v: 1, c: 'victim-contact', m: 'member-1' }));
-    expect(await verifyWingmanReferralCode(`${WINGMAN_REFERRAL_CODE_PREFIX}${alteredPayload}.${sigB64}`, REFERRAL_SECRET)).toBeNull();
-
-    // Malformed prefix & token parts
-    expect(await verifyWingmanReferralCode('WRONG-PREFIX-abc.def', REFERRAL_SECRET)).toBeNull();
-    expect(await verifyWingmanReferralCode(`${WINGMAN_REFERRAL_CODE_PREFIX}no-dot-here`, REFERRAL_SECRET)).toBeNull();
-    expect(await verifyWingmanReferralCode(`${WINGMAN_REFERRAL_CODE_PREFIX}${payloadB64}.${sigB64}.extra`, REFERRAL_SECRET)).toBeNull();
-    expect(await verifyWingmanReferralCode(`${WINGMAN_REFERRAL_CODE_PREFIX}bad+char.${sigB64}`, REFERRAL_SECRET)).toBeNull();
-    expect(await verifyWingmanReferralCode(`${WINGMAN_REFERRAL_CODE_PREFIX}a.${sigB64}`, REFERRAL_SECRET)).toBeNull(); // invalid base64 length (4n+1)
-
-    // Properly signed non-JSON payload
-    const badJsonEncoded = encodeBase64UrlString('not-json{');
-    const badJsonSig = await signRawHmac(badJsonEncoded, REFERRAL_SECRET);
-    expect(await verifyWingmanReferralCode(`${WINGMAN_REFERRAL_CODE_PREFIX}${badJsonEncoded}.${badJsonSig}`, REFERRAL_SECRET)).toBeNull();
-
-    // Properly signed JSON failing strict schema (v: 2 or unknown field)
-    const badSchemaEncoded = encodeBase64UrlString(JSON.stringify({ v: 2, c: 'c1', m: 'm1' }));
-    const badSchemaSig = await signRawHmac(badSchemaEncoded, REFERRAL_SECRET);
-    expect(await verifyWingmanReferralCode(`${WINGMAN_REFERRAL_CODE_PREFIX}${badSchemaEncoded}.${badSchemaSig}`, REFERRAL_SECRET)).toBeNull();
-  });
-});
-
-describe('lib/wix/loyalty-config (getWixLoyaltyReferralSecret)', () => {
-  it('prefers dedicated WIX_LOYALTY_REFERRAL_SECRET over WIX_BIRTHDAY_CLAIM_SECRET', () => {
+  it('resolves getWixLoyaltyReferralSecret priority, fallback, and 32-byte minimum', () => {
     vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, `  ${REFERRAL_SECRET}  `);
     vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', OTHER_SECRET);
     expect(getWixLoyaltyReferralSecret()).toBe(REFERRAL_SECRET);
-  });
 
-  it('falls back to WIX_BIRTHDAY_CLAIM_SECRET when dedicated var is unset or whitespace', () => {
     vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, '   ');
     vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', `  ${OTHER_SECRET}  `);
     expect(getWixLoyaltyReferralSecret()).toBe(OTHER_SECRET);
-  });
 
-  it('fails closed (null) when unset or shorter than 32 UTF-8 bytes', () => {
     vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, '');
     vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
     expect(getWixLoyaltyReferralSecret()).toBeNull();
@@ -260,57 +234,28 @@ describe('lib/wix/loyalty-config (getWixLoyaltyReferralSecret)', () => {
     vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, 'a'.repeat(31));
     expect(getWixLoyaltyReferralSecret()).toBeNull();
 
-    // Exactly 32 bytes succeeds
-    const exact32 = 'a'.repeat(32);
-    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, exact32);
-    expect(getWixLoyaltyReferralSecret()).toBe(exact32);
+    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, 'a'.repeat(32));
+    expect(getWixLoyaltyReferralSecret()).toBe('a'.repeat(32));
   });
 });
 
 describe('lib/wix/gift-card-issuer', () => {
   it('mints a never-expiring ₪100 Gift Card with idempotencyKey referral-gc:<orderId> and retries once on 401', async () => {
-    stubManagedAppEnv();
+    stubManagedWixEnv();
     let tokenCalls = 0;
     let createCalls = 0;
-    let capturedBody: Record<string, unknown> | undefined;
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) {
-          tokenCalls += 1;
-          return jsonResponse({ access_token: `tok-${tokenCalls}`, expires_in: 3600 });
-        }
-        if (url.endsWith('/gift-cards/v1/gift-cards')) {
-          createCalls += 1;
-          capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          if (createCalls === 1) return jsonResponse({ message: 'expired' }, 401);
-          return jsonResponse({
-            giftCard: {
-              id: 'gc-100',
-              code: 'GC-ABCD-1234',
-            },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    const wix = createWixMockRouter({
+      oauthToken: () => ({ access_token: `tok-${++tokenCalls}`, expires_in: 3600 }),
+      giftCardsCreate: () => (++createCalls === 1 ? jsonResponse({ message: 'expired' }, 401) : { giftCard: { id: 'gc-100', code: 'GC-ABCD-1234' } }),
+    });
 
     const minted = await issueWingmanReferrerGiftCard({
-      referrerContactId: ' contact-ref-1 ',
-      friendOrderId: ' order-friend-42 ',
-      recipientEmail: ' captain@example.com ',
-      recipientName: ' Captain Dana ',
+      referrerContactId: ' contact-ref-1 ', friendOrderId: ' order-friend-42 ', recipientEmail: ' captain@example.com ', recipientName: ' Captain Dana ',
     });
-
-    expect(minted).toEqual({
-      giftCardId: 'gc-100',
-      code: 'GC-ABCD-1234',
-      amountIls: WINGMAN_REFERRER_GIFTCARD_ILS,
-    });
-    expect(tokenCalls).toBe(2);
-    expect(createCalls).toBe(2);
-    expect(capturedBody).toEqual({
+    expect(minted).toEqual({ giftCardId: 'gc-100', code: 'GC-ABCD-1234', amountIls: WINGMAN_REFERRER_GIFTCARD_ILS });
+    expect({ tokenCalls, createCalls }).toEqual({ tokenCalls: 2, createCalls: 2 });
+    const body = wix.bodiesFor<{ giftCard: Record<string, unknown>; idempotencyKey: string }>('/gift-cards/v1/gift-cards', 'POST')[0];
+    expect(body).toEqual({
       giftCard: {
         initialValue: { amount: '100' },
         currency: 'ILS',
@@ -322,164 +267,70 @@ describe('lib/wix/gift-card-issuer', () => {
       },
       idempotencyKey: 'referral-gc:order-friend-42',
     });
-    // Never expires: no expirationDate field on the giftCard payload
-    expect((capturedBody?.giftCard as Record<string, unknown>).expirationDate).toBeUndefined();
+    expect(body?.giftCard.expirationDate).toBeUndefined();
   });
 
-  it('validates inputs and maps missing creds, auth error, 500/502, malformed payload, and missing id/code', async () => {
-    // Invalid parameters -> 400
-    await expect(
-      issueWingmanReferrerGiftCard({ referrerContactId: '  ', friendOrderId: 'ord-1' })
-    ).rejects.toMatchObject({ name: 'WixGiftCardIssueError', status: 400 });
-    await expect(
-      issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1', amountIls: 0 })
-    ).rejects.toMatchObject({ status: 400 });
-    await expect(
-      issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1', amountIls: 50.5 })
-    ).rejects.toMatchObject({ status: 400 });
+  it('validates inputs and maps missing creds, auth error, 502, network, malformed JSON, and missing id/code', async () => {
+    for (const bad of [
+      { referrerContactId: '  ', friendOrderId: 'ord-1' },
+      { referrerContactId: 'c1', friendOrderId: 'ord-1', amountIls: 0 },
+      { referrerContactId: 'c1', friendOrderId: 'ord-1', amountIls: 50.5 },
+    ]) {
+      await expect(issueWingmanReferrerGiftCard(bad)).rejects.toMatchObject({ name: 'WixGiftCardIssueError', status: 400 });
+    }
 
-    // Missing managed credentials -> 503
     vi.stubEnv('WIX_CLIENT_ID', '');
-    await expect(
-      issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1' })
-    ).rejects.toMatchObject({ status: 503 });
+    await expect(issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1' })).rejects.toMatchObject({ status: 503 });
 
-    // OAuth failure -> WixManagedAppAuthError mapped
-    stubManagedAppEnv();
+    stubManagedWixEnv();
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'bad_client' }, 500)));
-    await expect(
-      issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1' })
-    ).rejects.toBeInstanceOf(WixGiftCardIssueError);
+    await expect(issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1' })).rejects.toBeInstanceOf(WixGiftCardIssueError);
 
-    // 500 / 502 from Gift Cards API
-    resetManagedWixAppAuthForTests();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-err', expires_in: 3600 });
-        return jsonResponse({ error: 'upstream fail' }, 502);
-      })
-    );
-    await expect(
-      issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1' })
-    ).rejects.toMatchObject({ status: 502 });
-
-    // Network failure on POST -> 502
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-net', expires_in: 3600 });
-        throw new Error('ECONNRESET');
-      })
-    );
-    await expect(
-      issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1' })
-    ).rejects.toMatchObject({ status: 502 });
-
-    // Malformed response JSON -> 502
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-badjson', expires_in: 3600 });
-        return new Response('not-json', { status: 200 });
-      })
-    );
-    await expect(
-      issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1' })
-    ).rejects.toMatchObject({ status: 502 });
-
-    // Missing id or code -> 502
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-noid', expires_in: 3600 });
-        return jsonResponse({ giftCard: { id: 'gc-only-id' } });
-      })
-    );
-    await expect(
-      issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1' })
-    ).rejects.toMatchObject({ status: 502 });
+    for (const handler of [
+      () => jsonResponse({ error: 'upstream fail' }, 502),
+      () => { throw new Error('ECONNRESET'); },
+      () => new Response('not-json', { status: 200 }),
+      () => jsonResponse({ giftCard: { id: 'gc-only-id' } }),
+    ]) {
+      resetManagedWixAppAuthForTests();
+      createWixMockRouter({ giftCardsCreate: handler });
+      await expect(issueWingmanReferrerGiftCard({ referrerContactId: 'c1', friendOrderId: 'ord-1' })).rejects.toMatchObject({ status: 502 });
+    }
   });
 
-  it('queries Gift Cards across cursor pages, handles 401 retry, timeout (504), and HTTP error', async () => {
-    stubManagedAppEnv();
+  it('queries Gift Cards across cursor pages, handles 401 retry, timeout (504), and HTTP 500', async () => {
+    stubManagedWixEnv();
     let tokenCalls = 0;
     let queryCalls = 0;
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) {
-          tokenCalls += 1;
-          return jsonResponse({ access_token: `tok-q-${tokenCalls}`, expires_in: 3600 });
-        }
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          queryCalls += 1;
-          if (queryCalls === 1) return jsonResponse({ error: 'unauthorized' }, 401);
-          const body = JSON.parse(String(init?.body)) as { query: { cursorPaging?: { cursor?: string } } };
-          if (!body.query.cursorPaging?.cursor) {
-            return jsonResponse({
-              giftCards: [
-                {
-                  id: 'gc-1',
-                  createdDate: '2026-06-01T10:00:00Z',
-                  notificationInfo: {
-                    personalizedMessage: 'Reward [wingman-gc:ord-1] [ref:c1]',
-                    recipient: { email: 'c1@test.com' },
-                  },
-                },
-                { id: '   ' }, // ignored
-              ],
-              pagingMetadata: { hasNext: true, cursors: { next: 'cursor-page-2' } },
-            });
-          }
-          return jsonResponse({
+    createWixMockRouter({
+      oauthToken: () => ({ access_token: `tok-q-${++tokenCalls}`, expires_in: 3600 }),
+      giftCardsQuery: (c) => {
+        if (++queryCalls === 1) return jsonResponse({ error: 'unauthorized' }, 401);
+        const cursor = (c.body as { query: { cursorPaging?: { cursor?: string } } }).query.cursorPaging?.cursor;
+        if (!cursor) {
+          return {
             giftCards: [
-              {
-                _id: 'gc-2',
-                _createdDate: '2026-07-01T10:00:00Z',
-              },
+              { id: 'gc-1', createdDate: '2026-06-01T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-1] [ref:c1]', recipient: { email: 'c1@test.com' } } },
+              { id: '   ' },
             ],
-            pagingMetadata: { hasNext: false },
-          });
+            pagingMetadata: { hasNext: true, cursors: { next: 'cursor-page-2' } },
+          };
         }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+        return { giftCards: [{ _id: 'gc-2', _createdDate: '2026-07-01T10:00:00Z' }], pagingMetadata: { hasNext: false } };
+      },
+    });
 
     const cards = await queryWixGiftCardsSince('2026-01-01T00:00:00.000Z');
     expect(tokenCalls).toBe(2);
     expect(cards).toEqual([
-      {
-        id: 'gc-1',
-        createdDate: '2026-06-01T10:00:00Z',
-        recipientEmail: 'c1@test.com',
-        personalizedMessage: 'Reward [wingman-gc:ord-1] [ref:c1]',
-      },
-      {
-        id: 'gc-2',
-        createdDate: '2026-07-01T10:00:00Z',
-      },
+      { id: 'gc-1', createdDate: '2026-06-01T10:00:00Z', recipientEmail: 'c1@test.com', personalizedMessage: 'Reward [wingman-gc:ord-1] [ref:c1]' },
+      { id: 'gc-2', createdDate: '2026-07-01T10:00:00Z' },
     ]);
 
-    // TimeoutError -> 504
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-to', expires_in: 3600 });
-        throw new DOMException('timed out', 'TimeoutError');
-      })
-    );
+    createWixMockRouter({ giftCardsQuery: () => { throw new DOMException('timed out', 'TimeoutError'); } });
     await expect(queryWixGiftCardsSince('2026-01-01T00:00:00.000Z')).rejects.toMatchObject({ status: 504 });
 
-    // Non-ok status -> WixGiftCardIssueError
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-500', expires_in: 3600 });
-        return jsonResponse({ error: 'boom' }, 500);
-      })
-    );
+    createWixMockRouter({ giftCardsQuery: jsonResponse({ error: 'boom' }, 500) });
     await expect(queryWixGiftCardsSince('2026-01-01T00:00:00.000Z')).rejects.toMatchObject({ status: 500 });
   });
 });
@@ -494,76 +345,43 @@ describe('lib/wix/loyalty-referral-wix helpers', () => {
     expect(phoneDigitVariants('+1 (415) 555-0199')).toEqual(['14155550199']);
   });
 
-  it('handles callManagedWixReferralApi auth/timeout/network/401-retry and fetchWixReferralContact edge cases', async () => {
-    const mkErr = (status: number, msg: string) => new WingmanReferralError('upstream', status, msg);
-
-    // Missing credentials
+  it('handles callManagedWixReferralApi auth/timeout/network errors and fetchWixReferralContact edge cases', async () => {
     vi.stubEnv('WIX_CLIENT_ID', '');
-    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkErr)).rejects.toMatchObject({
-      status: 503,
-    });
+    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkReferralErr)).rejects.toMatchObject({ status: 503 });
 
-    // OAuth failure
-    stubManagedAppEnv();
+    stubManagedWixEnv();
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'nope' }, 502)));
-    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkErr)).rejects.toMatchObject({
-      code: 'upstream',
-    });
+    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkReferralErr)).rejects.toMatchObject({ code: 'upstream' });
 
-    // Timeout -> 504
     resetManagedWixAppAuthForTests();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-r', expires_in: 3600 });
-        throw new DOMException('timeout', 'TimeoutError');
-      })
-    );
-    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkErr)).rejects.toMatchObject({
-      status: 504,
-    });
+    createWixMockRouter({ fallback: () => { throw new DOMException('timeout', 'TimeoutError'); } });
+    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkReferralErr)).rejects.toMatchObject({ status: 504 });
 
-    // Network error -> 502
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-r', expires_in: 3600 });
-        throw new Error('socket hang up');
-      })
-    );
-    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkErr)).rejects.toMatchObject({
-      status: 502,
-    });
+    createWixMockRouter({ fallback: () => { throw new Error('socket hang up'); } });
+    await expect(callManagedWixReferralApi('https://www.wixapis.com/x', 'GET', undefined, true, mkReferralErr)).rejects.toMatchObject({ status: 502 });
 
-    // fetchWixReferralContact: 404 -> null, empty contact -> null, 500 -> error, full contact -> normalized emails/phones/name
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-c', expires_in: 3600 });
-        if (url.endsWith('/contacts/c-404')) return jsonResponse({}, 404);
-        if (url.endsWith('/contacts/c-empty')) return jsonResponse({});
-        if (url.endsWith('/contacts/c-500')) return jsonResponse({ error: 'down' }, 500);
-        if (url.endsWith('/contacts/c-ok')) {
-          return jsonResponse({
-            contact: {
-              primaryEmail: { email: '  Pilot@Example.COM ' },
-              primaryInfo: { phone: '050-123-4567' },
-              info: {
-                name: { first: 'Dana', last: 'Cohen' },
-                emails: { items: [{ email: 'alt@example.com' }] },
-                phones: { items: [{ e164Phone: '+972521112222', phone: '052-111-2222' }] },
-              },
+    createWixMockRouter({
+      contactById: (c) => {
+        if (c.pathname.endsWith('/c-404')) return jsonResponse({}, 404);
+        if (c.pathname.endsWith('/c-empty')) return {};
+        if (c.pathname.endsWith('/c-500')) return jsonResponse({ error: 'down' }, 500);
+        return {
+          contact: {
+            primaryEmail: { email: '  Pilot@Example.COM ' },
+            primaryInfo: { phone: '050-123-4567' },
+            info: {
+              name: { first: 'Dana', last: 'Cohen' },
+              emails: { items: [{ email: 'alt@example.com' }] },
+              phones: { items: [{ e164Phone: '+972521112222', phone: '052-111-2222' }] },
             },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    expect(await fetchWixReferralContact('c-404', mkErr)).toBeNull();
-    expect(await fetchWixReferralContact('c-empty', mkErr)).toBeNull();
-    await expect(fetchWixReferralContact('c-500', mkErr)).rejects.toMatchObject({ status: 500 });
-    expect(await fetchWixReferralContact('c-ok', mkErr)).toEqual({
+          },
+        };
+      },
+    });
+    expect(await fetchWixReferralContact('c-404', mkReferralErr)).toBeNull();
+    expect(await fetchWixReferralContact('c-empty', mkReferralErr)).toBeNull();
+    await expect(fetchWixReferralContact('c-500', mkReferralErr)).rejects.toMatchObject({ status: 500 });
+    expect(await fetchWixReferralContact('c-ok', mkReferralErr)).toEqual({
       emails: ['pilot@example.com', 'alt@example.com'],
       phones: ['0501234567', '972501234567', '972521112222', '0521112222'],
       primaryEmail: 'Pilot@Example.COM',
@@ -572,386 +390,129 @@ describe('lib/wix/loyalty-referral-wix helpers', () => {
   });
 
   it('paginates searchPaidWixOrders and throws on non-ok HTTP status', async () => {
-    stubManagedAppEnv();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ord', expires_in: 3600 });
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          const body = JSON.parse(String(init?.body)) as { search: { cursorPaging?: { cursor?: string } } };
-          if (!body.search.cursorPaging?.cursor) {
-            return jsonResponse({
-              orders: [{ id: 'ord-1', paymentStatus: 'PAID' }],
-              metadata: { hasNext: true, cursors: { next: 'next-2' } },
-            });
-          }
-          return jsonResponse({
-            orders: [{ id: 'ord-2', paymentStatus: 'PAID' }],
-            pagingMetadata: { hasNext: false },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const mkErr = (status: number, msg: string) => new WingmanReferralError('upstream', status, msg);
-    const orders = await searchPaidWixOrders(mkErr, 5);
-    expect(orders.map((o) => o.id)).toEqual(['ord-1', 'ord-2']);
+    stubManagedWixEnv();
+    createWixMockRouter({
+      ordersSearch: (c) => {
+        const cursor = (c.body as { search: { cursorPaging?: { cursor?: string } } }).search.cursorPaging?.cursor;
+        return cursor
+          ? { orders: [{ id: 'ord-2', paymentStatus: 'PAID' }], pagingMetadata: { hasNext: false } }
+          : { orders: [{ id: 'ord-1', paymentStatus: 'PAID' }], metadata: { hasNext: true, cursors: { next: 'next-2' } } };
+      },
+    });
+    expect((await searchPaidWixOrders(mkReferralErr, 5)).map((o) => o.id)).toEqual(['ord-1', 'ord-2']);
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ord', expires_in: 3600 });
-        return jsonResponse({ error: 'bad' }, 503);
-      })
-    );
-    await expect(searchPaidWixOrders(mkErr)).rejects.toMatchObject({ status: 503 });
+    createWixMockRouter({ ordersSearch: jsonResponse({ error: 'bad' }, 503) });
+    await expect(searchPaidWixOrders(mkReferralErr)).rejects.toMatchObject({ status: 503 });
   });
 });
 
 describe('lib/wix/loyalty-referral (getMemberWingmanReferralStatus)', () => {
-  it('stays locked when member has 0 flights and 0 earned credits', async () => {
-    stubManagedAppEnv();
-    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-s1', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const status = await getMemberWingmanReferralStatus({
-      memberId: 'mem-new',
-      contactId: 'contact-new',
-      now: NOW,
-    });
-    expect(status).toEqual({
-      unlocked: false,
-      referralCode: null,
-      annualRewardedCount: 0,
-      pendingCount: 0,
-      annualCap: WINGMAN_ANNUAL_CAP,
-      friendDiscountIls: WINGMAN_FRIEND_PROMO_ILS,
-      referrerGiftCardIls: WINGMAN_REFERRER_GIFTCARD_ILS,
-      minFlightMinutes: WINGMAN_REFERRAL_MIN_DURATION_MINUTES,
-    });
-  });
-
-  it('unlocks after >= 1 completed flight or earned credits and counts current-year Wingman rewards', async () => {
-    stubManagedAppEnv();
-    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-s2', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({
-            loyaltyAccounts: [
-              { id: 'acc-vet', contactId: 'contact-vet', points: { balance: 120, earned: 180 } },
-            ],
-          });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({
-            loyaltyTransactions: [
-              { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-09-01T10:00:00Z' },
-              { id: 't2', transactionType: 'ADJUST', amount: 0, description: 'Wingman Reward [wingman-gc:ord-a]', createdDate: '2026-05-01T10:00:00Z' },
-              { id: 't3', transactionType: 'ADJUST', amount: 0, description: 'Wingman Reward [wingman-gc:ord-b]', createdDate: '2026-08-01T10:00:00Z' },
-              { id: 't4', transactionType: 'ADJUST', amount: 0, description: 'Wingman Reward [wingman-gc:ord-old]', createdDate: '2025-12-31T23:00:00Z' },
-            ],
-          });
-        }
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({ orders: [], metadata: { hasNext: false } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const status = await getMemberWingmanReferralStatus({
-      memberId: 'mem-vet',
-      contactId: 'contact-vet',
-      now: NOW,
-    });
-    expect(status.unlocked).toBe(true);
-    expect(status.annualRewardedCount).toBe(2);
-    expect(status.pendingCount).toBe(0);
-    expect(status.referralCode).toBeTruthy();
-    expect(await verifyWingmanReferralCode(status.referralCode!, REFERRAL_SECRET)).toEqual({
-      contactId: 'contact-vet',
-      memberId: 'mem-vet',
+  it('stays locked with 0 flights, unlocks with >=1 flight, handles missing secret, aggregates Gift Cards + pending orders, and fails soft on read errors', async () => {
+    stubManagedWixEnv({ [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
+    createWixMockRouter({ loyaltyAccount: null });
+    expect(await getMemberWingmanReferralStatus({ memberId: 'mem-new', contactId: 'contact-new', now: NOW })).toEqual({
+      unlocked: false, referralCode: null, annualRewardedCount: 0, pendingCount: 0,
+      annualCap: WINGMAN_ANNUAL_CAP, friendDiscountIls: WINGMAN_FRIEND_PROMO_ILS,
+      referrerGiftCardIls: WINGMAN_REFERRER_GIFTCARD_ILS, minFlightMinutes: WINGMAN_REFERRAL_MIN_DURATION_MINUTES,
     });
 
-    // Unlocked but missing referral secret -> referralCode stays null
+    // Unlocked with 2 current-year tx rewards + 1 prior-year tx reward
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-vet', contactId: 'contact-vet', balance: 120, earned: 180 }),
+      loyaltyTransactions: [
+        { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-09-01T10:00:00Z' },
+        { id: 't2', transactionType: 'ADJUST', amount: 0, description: 'Wingman Reward [wingman-gc:ord-a]', createdDate: '2026-05-01T10:00:00Z' },
+        { id: 't3', transactionType: 'ADJUST', amount: 0, description: 'Wingman Reward [wingman-gc:ord-b]', createdDate: '2026-08-01T10:00:00Z' },
+        { id: 't4', transactionType: 'ADJUST', amount: 0, description: 'Wingman Reward [wingman-gc:ord-old]', createdDate: '2025-12-31T23:00:00Z' },
+      ],
+      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+      ordersSearch: { orders: [], metadata: { hasNext: false } },
+    });
+    const status = await getMemberWingmanReferralStatus({ memberId: 'mem-vet', contactId: 'contact-vet', now: NOW });
+    expect(status).toMatchObject({ unlocked: true, annualRewardedCount: 2, pendingCount: 0 });
+    expect(await verifyWingmanReferralCode(status.referralCode!, REFERRAL_SECRET)).toEqual({ contactId: 'contact-vet', memberId: 'mem-vet' });
+
     vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, '');
     vi.stubEnv('WIX_BIRTHDAY_CLAIM_SECRET', '');
-    const noSecret = await getMemberWingmanReferralStatus({
-      memberId: 'mem-vet',
-      contactId: 'contact-vet',
-      now: NOW,
-    });
-    expect(noSecret.unlocked).toBe(true);
-    expect(noSecret.referralCode).toBeNull();
-  });
+    expect(await getMemberWingmanReferralStatus({ memberId: 'mem-vet', contactId: 'contact-vet', now: NOW })).toMatchObject({ unlocked: true, referralCode: null });
 
-  it('aggregates annualRewardedCount from Wix Gift Cards V1 [ref:<contactId>] and computes pendingCount for unsettled paid Wingman orders', async () => {
-    stubManagedAppEnv();
+    // Aggregates Gift Cards V1 [ref:<contactId>] + deduplicates unsettled paid Wingman orders
     vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-s3', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({
-            loyaltyAccounts: [
-              { id: 'acc-vet', contactId: 'contact-vet', points: { balance: 120, earned: 180 } },
-            ],
-          });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({
-            loyaltyTransactions: [
-              { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-09-01T10:00:00Z' },
-              { id: 't2', transactionType: 'ADJUST', amount: 0, description: 'Wingman Reward [wingman-gc:ord-settled-tx]', createdDate: '2026-09-10T10:00:00Z' },
-            ],
-          });
-        }
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          return jsonResponse({
-            giftCards: [
-              {
-                id: 'gc-1',
-                createdDate: '2026-06-01T10:00:00Z',
-                notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-settled-1] [ref:contact-vet]' },
-              },
-              {
-                id: 'gc-2',
-                createdDate: '2026-07-01T10:00:00Z',
-                notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-settled-2] [ref:CONTACT-VET]' },
-              },
-              {
-                id: 'gc-other',
-                createdDate: '2026-07-01T10:00:00Z',
-                notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-other] [ref:contact-someone-else]' },
-              },
-              { id: 'gc-plain', createdDate: '2026-07-02T10:00:00Z' },
-            ],
-            pagingMetadata: { hasNext: false },
-          });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [{ id: 'cpn-vet-used', numberOfUsages: 1 }], totalResults: 1 });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({
-            orders: [
-              // Already settled via Gift Card -> NOT pending
-              {
-                id: 'ord-settled-1',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-0' },
-                coupon: { name: 'Wingman ref:contact-vet' },
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-              },
-              // Already settled via loyalty transaction -> NOT pending
-              {
-                id: 'ord-settled-tx',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-tx' },
-                coupon: { name: 'Wingman ref:contact-vet' },
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-              },
-              // Unsettled paid 60m order -> PENDING #1
-              {
-                id: 'ord-pending-1',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-1' },
-                coupon: { name: 'Wingman ref:contact-vet' },
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-              },
-              // Duplicate order id -> deduplicated
-              {
-                id: 'ord-pending-1',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-1' },
-                coupon: { name: 'Wingman ref:contact-vet' },
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-              },
-              // Unsettled paid 90m order via appliedDiscounts -> PENDING #2
-              {
-                _id: 'ord-pending-2',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-2' },
-                appliedDiscounts: [{ coupon: { name: 'Wingman ref:contact-vet' } }],
-                lineItems: [{ serviceId: ULTIMATE_90_SERVICE_ID }],
-              },
-              // Ineligible: canceled, unpaid, <60m, self-referral, other referrer
-              {
-                id: 'ord-canceled',
-                status: 'CANCELED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-3' },
-                coupon: { name: 'Wingman ref:contact-vet' },
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-              },
-              {
-                id: 'ord-unpaid',
-                status: 'APPROVED',
-                paymentStatus: 'NOT_PAID',
-                buyerInfo: { contactId: 'friend-4' },
-                coupon: { name: 'Wingman ref:contact-vet' },
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-              },
-              {
-                id: 'ord-30m',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-5' },
-                coupon: { name: 'Wingman ref:contact-vet' },
-                lineItems: [{ serviceId: DISCOVERY_30_SERVICE_ID }],
-              },
-              {
-                id: 'ord-self',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'contact-vet' },
-                coupon: { name: 'Wingman ref:contact-vet' },
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-              },
-              {
-                id: 'ord-other-ref',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-6' },
-                coupon: { name: 'Wingman ref:contact-other' },
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-              },
-            ],
-            metadata: { hasNext: false },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const status = await getMemberWingmanReferralStatus({
-      memberId: 'mem-vet',
-      contactId: 'contact-vet',
-      now: NOW,
+    resetWingmanReferralReadCacheForTests();
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-vet', contactId: 'contact-vet', balance: 120, earned: 180 }),
+      loyaltyTransactions: [
+        { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-09-01T10:00:00Z' },
+        { id: 't2', transactionType: 'ADJUST', amount: 0, description: 'Wingman Reward [wingman-gc:ord-settled-tx]', createdDate: '2026-09-10T10:00:00Z' },
+      ],
+      giftCardsQuery: {
+        giftCards: [
+          { id: 'gc-1', createdDate: '2026-06-01T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-settled-1] [ref:contact-vet]' } },
+          { id: 'gc-2', createdDate: '2026-07-01T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-settled-2] [ref:CONTACT-VET]' } },
+          { id: 'gc-other', createdDate: '2026-07-01T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-other] [ref:contact-someone-else]' } },
+          { id: 'gc-plain', createdDate: '2026-07-02T10:00:00Z' },
+        ],
+        pagingMetadata: { hasNext: false },
+      },
+      couponsQuery: { coupons: [{ id: 'cpn-vet-used', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: {
+        orders: [
+          wingmanOrder('ord-settled-1', { ref: 'contact-vet' }),
+          wingmanOrder('ord-settled-tx', { ref: 'contact-vet' }),
+          wingmanOrder('ord-pending-1', { ref: 'contact-vet', contactId: 'friend-1' }),
+          wingmanOrder('ord-pending-1', { ref: 'contact-vet', contactId: 'friend-1' }), // duplicate
+          { _id: 'ord-pending-2', status: 'APPROVED', paymentStatus: 'PAID', buyerInfo: { contactId: 'friend-2' }, appliedDiscounts: [{ coupon: { name: 'Wingman ref:contact-vet' } }], lineItems: [{ serviceId: ULTIMATE_90_SERVICE_ID }] },
+          wingmanOrder('ord-canceled', { ref: 'contact-vet', status: 'CANCELED' }),
+          wingmanOrder('ord-unpaid', { ref: 'contact-vet', paymentStatus: 'NOT_PAID' }),
+          wingmanOrder('ord-30m', { ref: 'contact-vet', serviceId: DISCOVERY_30_SERVICE_ID }),
+          wingmanOrder('ord-self', { ref: 'contact-vet', contactId: 'contact-vet' }),
+          wingmanOrder('ord-other-ref', { ref: 'contact-other' }),
+        ],
+        metadata: { hasNext: false },
+      },
     });
-    expect(status.unlocked).toBe(true);
-    expect(status.annualRewardedCount).toBe(2);
-    expect(status.pendingCount).toBe(2);
-  });
-
-  it('gracefully falls back to 0 when Wix Gift Cards or Orders queries fail', async () => {
-    stubManagedAppEnv();
-    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-s4', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({
-            loyaltyAccounts: [
-              { id: 'acc-vet', contactId: 'contact-vet', points: { balance: 60, earned: 60 } },
-            ],
-          });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({
-            loyaltyTransactions: [
-              { id: 't1', transactionType: 'EARN', amount: 60, description: 'Flight earn [order:o1]', createdDate: '2026-09-01T10:00:00Z' },
-            ],
-          });
-        }
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          return jsonResponse({ error: 'gift cards unavailable' }, 503);
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          throw new Error('orders network timeout');
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const status = await getMemberWingmanReferralStatus({
-      memberId: 'mem-vet',
-      contactId: 'contact-vet',
-      now: NOW,
+    expect(await getMemberWingmanReferralStatus({ memberId: 'mem-vet', contactId: 'contact-vet', now: NOW })).toMatchObject({
+      unlocked: true, annualRewardedCount: 2, pendingCount: 2,
     });
-    expect(status.unlocked).toBe(true);
-    expect(status.annualRewardedCount).toBe(0);
-    expect(status.pendingCount).toBe(0);
-    expect(status.referralCode).toBeTruthy();
+
+    // Graceful fallback to 0 when Gift Cards / Orders fail
+    resetWingmanReferralReadCacheForTests();
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-vet', contactId: 'contact-vet', balance: 60, earned: 60 }),
+      loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Flight earn [order:o1]', createdDate: '2026-09-01T10:00:00Z' }],
+      giftCardsQuery: jsonResponse({ error: 'gift cards unavailable' }, 503),
+      ordersSearch: () => { throw new Error('orders network timeout'); },
+    });
+    const degraded = await getMemberWingmanReferralStatus({ memberId: 'mem-vet', contactId: 'contact-vet', now: NOW });
+    expect(degraded).toMatchObject({ unlocked: true, annualRewardedCount: 0, pendingCount: 0 });
+    expect(degraded.referralCode).toBeTruthy();
   });
 });
 
 describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () => {
-  it('mints a single-use 90-day WINGMAN-XXXXXXXX ₪50 Bookings coupon with hashed friend email tag on happy path (with 401 retry)', async () => {
-    stubManagedAppEnv();
-    const referralCode = await issueWingmanReferralCode({
-      contactId: 'contact-referrer-1',
-      memberId: 'member-referrer-1',
-      secret: REFERRAL_SECRET,
-    });
+  it('mints a single-use 90-day WINGMAN-XXXXXXXX ₪50 coupon with 401 retry, <=50-char UUID name, 60s gift card cache, and referral lookup 503 handling', async () => {
+    stubManagedWixEnv();
+    const referralCode = await issueWingmanReferralCode({ contactId: 'contact-referrer-1', memberId: 'member-referrer-1', secret: REFERRAL_SECRET });
 
     let couponAttempt = 0;
-    let couponPayload: Record<string, unknown> | undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: `tok-${couponAttempt}`, expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-referrer-1')) {
-          return jsonResponse({
-            contact: {
-              primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' },
-            },
-          });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-        if (url.includes('/extended-bookings/query')) {
-          return jsonResponse({ extendedBookings: [] });
-        }
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [] });
-        }
-        if (url.endsWith('/stores/v2/coupons')) {
-          couponAttempt += 1;
-          couponPayload = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          if (couponAttempt === 1) return jsonResponse({ error: 'expired' }, 401);
-          return jsonResponse({ id: 'cpn-wingman-1' });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const result = await claimWingmanFriendCoupon({
-      referralCode,
-      friendEmail: 'new.friend@pilots.test',
-      friendPhone: '052-999-8877',
-      secret: REFERRAL_SECRET,
-      now: NOW,
+    const wix = createWixMockRouter({
+      oauthToken: () => ({ access_token: `tok-${couponAttempt}`, expires_in: 3600 }),
+      contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } },
+      contactsQuery: [],
+      extendedBookings: [],
+      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+      couponsQuery: [],
+      couponsCreate: () => (++couponAttempt === 1 ? jsonResponse({ error: 'expired' }, 401) : { id: 'cpn-wingman-1' }),
     });
 
+    const result = await claimWingmanFriendCoupon({
+      referralCode, friendEmail: 'new.friend@pilots.test', friendPhone: '052-999-8877', secret: REFERRAL_SECRET, now: NOW,
+    });
     expect(result.code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
-    expect(result.discountIls).toBe(WINGMAN_FRIEND_PROMO_ILS);
-    expect(result.minOrderIls).toBe(WELCOME_JUMPSEAT_MIN_ORDER_ILS);
+    expect(result).toMatchObject({ discountIls: WINGMAN_FRIEND_PROMO_ILS, minOrderIls: WELCOME_JUMPSEAT_MIN_ORDER_ILS });
     expect(couponAttempt).toBe(2);
 
-    const spec = couponPayload?.specification as Record<string, unknown>;
+    const spec = wix.bodiesFor<{ specification: Record<string, unknown> }>(/\/stores\/v2\/coupons$/, 'POST')[0]?.specification;
     expect(spec).toMatchObject({
       code: result.code,
       startTime: String(NOW.getTime()),
@@ -964,2032 +525,648 @@ describe('lib/wix/loyalty-referral (claimWingmanFriendCoupon & anti-fraud)', () 
       active: true,
     });
     expect(spec).not.toHaveProperty('scope');
-    expect(String(spec.name)).toBe('Wingman ref:contact-referrer-1');
-    expect(String(spec.name).length).toBeLessThanOrEqual(50);
-  });
+    expect(spec?.name).toBe('Wingman ref:contact-referrer-1');
 
-  it('keeps WINGMAN-* specification.name <= 50 chars for real 36-char UUIDs, caches strict annual gift cards, dedupes phone via Contacts V4, and maps referral lookup 503 to upstream', async () => {
-    stubManagedAppEnv();
+    // 36-char UUID -> 48-char name (<=50) & 2nd claim reuses 60s gift card cache
     resetWingmanReferralReadCacheForTests();
     const UUID_REFERRER = '11111111-2222-4333-8444-555555555555';
-    const referralCode = await issueWingmanReferralCode({
-      contactId: UUID_REFERRER,
-      memberId: 'member-uuid-1',
-      secret: REFERRAL_SECRET,
+    const uuidCode = await issueWingmanReferralCode({ contactId: UUID_REFERRER, memberId: 'member-uuid-1', secret: REFERRAL_SECRET });
+    const uuidWix = createWixMockRouter({
+      contactById: { contact: { primaryInfo: { email: 'cap.uuid@pilots.test', phone: '+972501112233' } } },
+      extendedBookings: [],
+      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+      couponsQuery: [],
+      contactsQuery: [],
+      couponsCreate: () => ({ id: `cpn-uuid-${uuidWix.callsFor(/\/stores\/v2\/coupons$/, 'POST').length}` }),
+      contactCreate: jsonResponse({}, 403),
+      routes: [{ match: '/contacts/v4/labels', handle: jsonResponse({}, 403) }],
     });
 
-    // 1. 36-char UUID -> specification.name is 48 chars (<= 50) & extractReferrerContactId recovers full UUID; 2nd claim reuses 60s gift card cache
-    let gcQueryCount = 0;
-    const capturedSpecs: Array<Record<string, unknown>> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-uuid', expires_in: 3600 });
-        if (url.endsWith(`/contacts/v4/contacts/${UUID_REFERRER}`)) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'cap.uuid@pilots.test', phone: '+972501112233' } } });
-        }
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          gcQueryCount += 1;
-          return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
-        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-        if (url.endsWith('/stores/v2/coupons')) {
-          const body = JSON.parse(String(init?.body)) as { specification: Record<string, unknown> };
-          capturedSpecs.push(body.specification);
-          return jsonResponse({ id: `cpn-uuid-${capturedSpecs.length}` });
-        }
-        if (url.endsWith('/contacts/v4/labels') || url.endsWith('/contacts/v4/contacts')) {
-          return jsonResponse({}, 403);
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const first = await claimWingmanFriendCoupon({
-      referralCode,
-      friendEmail: 'friend.one@pilots.test',
-      friendPhone: '052-101-2020',
-      secret: REFERRAL_SECRET,
-      now: NOW,
-    });
-    const second = await claimWingmanFriendCoupon({
-      referralCode,
-      friendEmail: 'friend.two@pilots.test',
-      friendPhone: '052-303-4040',
-      secret: REFERRAL_SECRET,
-      now: NOW,
-    });
-    expect(first.code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
-    expect(second.code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
-    expect(gcQueryCount).toBe(1);
-    const couponName = String(capturedSpecs[0]?.name ?? '');
+    expect((await claimWingmanFriendCoupon({ referralCode: uuidCode, friendEmail: 'friend.one@pilots.test', friendPhone: '052-101-2020', secret: REFERRAL_SECRET, now: NOW })).code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
+    expect((await claimWingmanFriendCoupon({ referralCode: uuidCode, friendEmail: 'friend.two@pilots.test', friendPhone: '052-303-4040', secret: REFERRAL_SECRET, now: NOW })).code).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
+    expect(uuidWix.callsFor('/gift-cards/v1/gift-cards/query')).toHaveLength(1);
+    const couponName = String(uuidWix.bodiesFor<{ specification: { name: string } }>(/\/stores\/v2\/coupons$/, 'POST')[0]?.specification.name);
     expect(couponName).toBe(`Wingman ref:${UUID_REFERRER}`);
     expect(couponName.length).toBe(48);
-    expect(couponName.length).toBeLessThanOrEqual(50);
-    expect(
-      extractReferrerContactId({ coupon: { name: couponName }, appliedDiscounts: [], lineItems: [] })
-    ).toBe(UUID_REFERRER);
+    expect(extractReferrerContactId({ coupon: { name: couponName }, appliedDiscounts: [], lineItems: [] })).toBe(UUID_REFERRER);
 
-    // 2. Contacts V4 phone dedupe catches repeat phone with a burner email -> 409 existing-customer
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ph', expires_in: 3600 });
-        if (url.endsWith(`/contacts/v4/contacts/${UUID_REFERRER}`)) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'cap.uuid@pilots.test', phone: '+972501112233' } } });
-        }
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
-        if (url.endsWith('/contacts/v4/contacts/query')) {
-          return jsonResponse({
-            contacts: [{ id: 'c-prev-friend', info: { labelKeys: { items: ['custom.wingman-referred'] } } }],
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'burner.new@pilots.test',
-        friendPhone: '052-101-2020',
-        secret: REFERRAL_SECRET,
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    // Contacts V4 phone dedupe catches repeat phone with burner email -> 409 existing-customer
+    createWixMockRouter({
+      contactById: { contact: { primaryInfo: { email: 'cap.uuid@pilots.test', phone: '+972501112233' } } },
+      extendedBookings: [],
+      couponsQuery: [],
+      contactsQuery: [{ id: 'c-prev-friend', info: { labelKeys: { items: ['custom.wingman-referred'] } } }],
+    });
+    await expect(claimWingmanFriendCoupon({ referralCode: uuidCode, friendEmail: 'burner.new@pilots.test', friendPhone: '052-101-2020', secret: REFERRAL_SECRET, now: NOW }))
+      .rejects.toMatchObject({ code: 'existing-customer', status: 409 });
 
-    // 3. lookupWixReferringCustomerByCode: 404 -> null, 503/403 -> throws WixReferralProgramError -> claim returns 503 upstream (NOT 400 invalid-code!)
+    // lookupWixReferringCustomerByCode: 404 -> null, 503/403 -> WixReferralProgramError -> claim returns 503 upstream
     resetManagedWixAppAuthForTests();
     let postReferringSignal: AbortSignal | null | undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ref-err', expires_in: 3600 });
-        if (url.endsWith('/referral-customers/v1/referring-customers') && init?.method === 'POST') {
-          postReferringSignal = init.signal;
-          return jsonResponse({ referringCustomer: { id: 'rc-post', contactId: UUID_REFERRER, referralCode: 'AbCdEf123456' } });
-        }
-        if (url.endsWith('/code/MissingCode1')) return jsonResponse({ error: 'not found' }, 404);
-        if (url.endsWith('/code/OutageCode12')) return jsonResponse({ error: 'service unavailable' }, 503);
-        if (url.endsWith('/code/ForbidCode12')) return jsonResponse({ error: 'forbidden' }, 403);
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    expect(await getOrCreateWixReferringCustomer(UUID_REFERRER)).toEqual({
-      id: 'rc-post',
-      contactId: UUID_REFERRER,
-      referralCode: 'AbCdEf123456',
+    createWixMockRouter({
+      routes: [
+        {
+          match: (c) => c.pathname.endsWith('/referral-customers/v1/referring-customers') && c.method === 'POST',
+          handle: () => ({ referringCustomer: { id: 'rc-post', contactId: UUID_REFERRER, referralCode: 'AbCdEf123456' } }),
+        },
+        { match: '/code/MissingCode1', handle: jsonResponse({ error: 'not found' }, 404) },
+        { match: '/code/OutageCode12', handle: jsonResponse({ error: 'service unavailable' }, 503) },
+        { match: '/code/ForbidCode12', handle: jsonResponse({ error: 'forbidden' }, 403) },
+      ],
     });
+    const origFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn((u: string | URL | Request, init?: RequestInit) => {
+      if (String(u).endsWith('/referral-customers/v1/referring-customers') && init?.method === 'POST') postReferringSignal = init.signal;
+      return origFetch(u, init);
+    }));
+    expect(await getOrCreateWixReferringCustomer(UUID_REFERRER)).toEqual({ id: 'rc-post', contactId: UUID_REFERRER, referralCode: 'AbCdEf123456' });
     expect(postReferringSignal).toBeUndefined();
     expect(await lookupWixReferringCustomerByCode('MissingCode1')).toBeNull();
     await expect(lookupWixReferringCustomerByCode('OutageCode12')).rejects.toBeInstanceOf(WixReferralProgramError);
     await expect(lookupWixReferringCustomerByCode('ForbidCode12')).rejects.toMatchObject({ status: 403 });
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode: 'OutageCode12',
-        friendEmail: 'friend.outage@pilots.test',
-        friendPhone: '052-555-0001',
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'upstream', status: 503 });
+    await expect(claimWingmanFriendCoupon({ referralCode: 'OutageCode12', friendEmail: 'friend.outage@pilots.test', friendPhone: '052-555-0001', now: NOW }))
+      .rejects.toMatchObject({ code: 'upstream', status: 503 });
   });
 
-  it('rejects invalid/tampered code (400) and missing referrer contact (400)', async () => {
-    stubManagedAppEnv();
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode: 'CREW-REF-tampered.sig',
-        friendEmail: 'friend@pilots.test',
-        friendPhone: '052-999-8877',
-        secret: REFERRAL_SECRET,
-      })
-    ).rejects.toMatchObject({ code: 'invalid-code', status: 400 });
+  it('rejects invalid code, missing referrer, self-referral (email/phone/+alias), existing customer, annual cap, duplicate code race, and upstream errors', async () => {
+    stubManagedWixEnv();
+    await expect(claimWingmanFriendCoupon({ referralCode: 'CREW-REF-tampered.sig', friendEmail: 'friend@pilots.test', friendPhone: '052-999-8877', secret: REFERRAL_SECRET }))
+      .rejects.toMatchObject({ code: 'invalid-code', status: 400 });
 
-    const validCode = await issueWingmanReferralCode({
-      contactId: 'contact-missing',
-      memberId: 'member-missing',
-      secret: REFERRAL_SECRET,
-    });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-m', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-missing')) return jsonResponse({}, 404);
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode: validCode,
-        friendEmail: 'friend@pilots.test',
-        friendPhone: '052-999-8877',
-        secret: REFERRAL_SECRET,
-      })
-    ).rejects.toMatchObject({ code: 'invalid-code', status: 400 });
-  });
+    const code = await issueWingmanReferralCode({ contactId: 'contact-ref-2', memberId: 'member-ref-2', secret: REFERRAL_SECRET });
+    createWixMockRouter({ contactById: jsonResponse({}, 404) });
+    await expect(claimWingmanFriendCoupon({ referralCode: code, friendEmail: 'friend@pilots.test', friendPhone: '052-999-8877', secret: REFERRAL_SECRET }))
+      .rejects.toMatchObject({ code: 'invalid-code', status: 400 });
 
-  it('blocks self-referral by email (409) and by Israeli local vs E.164 phone variant (409)', async () => {
-    stubManagedAppEnv();
-    const referralCode = await issueWingmanReferralCode({
-      contactId: 'contact-ref-self',
-      memberId: 'member-ref-self',
-      secret: REFERRAL_SECRET,
-    });
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-self', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-ref-self')) {
-          return jsonResponse({
-            contact: {
-              primaryInfo: { email: 'Captain.Dana@Pilots.Test', phone: '+972501234567' },
-            },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    // Same email (different casing/whitespace) -> 409 self-referral
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: '  captain.dana@pilots.test  ',
-        friendPhone: '054-000-0000',
-        secret: REFERRAL_SECRET,
-      })
-    ).rejects.toMatchObject({ code: 'self-referral', status: 409 });
-
-    // Local Israeli phone matching referrer's E.164 phone -> 409 self-referral
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'different@pilots.test',
-        friendPhone: '050-123-4567',
-        secret: REFERRAL_SECRET,
-      })
-    ).rejects.toMatchObject({ code: 'self-referral', status: 409 });
-  });
-
-  it('blocks existing customer with prior CONFIRMED booking (409) and maps upstream errors', async () => {
-    stubManagedAppEnv();
-    const referralCode = await issueWingmanReferralCode({
-      contactId: 'contact-ref-2',
-      memberId: 'member-ref-2',
-      secret: REFERRAL_SECRET,
-    });
-
-    // Existing customer with prior CONFIRMED booking -> 409
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ex', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-ref-2')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-        if (url.includes('/extended-bookings/query')) {
-          return jsonResponse({ extendedBookings: [{ booking: { id: 'bk-prior-1', status: 'CONFIRMED' } }] });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'returning@pilots.test',
-        friendPhone: '052-888-7777',
-        secret: REFERRAL_SECRET,
-      })
-    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
-
-    // Bookings query fails -> 503 upstream
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ex', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-ref-2')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
-        }
-        if (url.includes('/extended-bookings/query')) {
-          return jsonResponse({ error: 'bookings down' }, 500);
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'fresh@pilots.test',
-        friendPhone: '052-888-7777',
-        secret: REFERRAL_SECRET,
-      })
-    ).rejects.toMatchObject({ code: 'upstream', status: 503 });
-
-    // Coupon creation HTTP 500 -> upstream 500
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ex', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-ref-2')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
-        if (url.endsWith('/stores/v2/coupons')) return jsonResponse({ error: 'coupon err' }, 500);
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'fresh@pilots.test',
-        friendPhone: '052-888-7777',
-        secret: REFERRAL_SECRET,
-      })
-    ).rejects.toMatchObject({ code: 'upstream', status: 500 });
-
-    // Coupon creation malformed JSON -> upstream 502
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ex', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-ref-2')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
-        if (url.endsWith('/stores/v2/coupons')) return new Response('not-json', { status: 200 });
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'fresh@pilots.test',
-        friendPhone: '052-888-7777',
-        secret: REFERRAL_SECRET,
-      })
-    ).rejects.toMatchObject({ code: 'upstream', status: 502 });
-  });
-
-  it('Bug #6 regression: blocks claim at WINGMAN_ANNUAL_CAP (409 annual-cap) and blocks repeat claim by same email (409 existing-customer)', async () => {
-    stubManagedAppEnv();
-    const referralCode = await issueWingmanReferralCode({
-      contactId: 'contact-capped-ref',
-      memberId: 'member-capped-ref',
-      secret: REFERRAL_SECRET,
-    });
-
-    // 1. Referrer already has 10 gift cards this year -> 409 annual-cap (never mints coupon)
-    let mintCalls = 0;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cap', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-capped-ref')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          return jsonResponse({
-            giftCards: Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
-              id: `gc-${i}`,
-              createdDate: '2026-06-01T10:00:00Z',
-              notificationInfo: { personalizedMessage: `Reward [wingman-gc:o-${i}] [ref:contact-capped-ref]` },
-            })),
-          });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
-        if (url.endsWith('/stores/v2/coupons')) {
-          mintCalls += 1;
-          return jsonResponse({ id: 'should-not-mint' });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'fresh@pilots.test',
-        friendPhone: '052-888-7777',
-        secret: REFERRAL_SECRET,
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'annual-cap', status: 409 });
-    expect(mintCalls).toBe(0);
-
-    // 2. Friend email already has an existing Wingman coupon -> 409 existing-customer (never mints second coupon)
-    resetWingmanReferralReadCacheForTests();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-dup', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-capped-ref')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [{ id: 'cpn-already-claimed' }] });
-        if (url.endsWith('/stores/v2/coupons')) {
-          mintCalls += 1;
-          return jsonResponse({ id: 'should-not-mint' });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'fresh@pilots.test',
-        friendPhone: '052-888-7777',
-        secret: REFERRAL_SECRET,
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
-    expect(mintCalls).toBe(0);
-  });
-
-  it('Audit #10 regression: maps concurrent duplicate-code 409/400 from Wix Coupons V2 to 409 existing-customer', async () => {
-    stubManagedAppEnv();
-    const referralCode = await issueWingmanReferralCode({
-      contactId: 'contact-race-ref',
-      memberId: 'member-race-ref',
-      secret: REFERRAL_SECRET,
-    });
-
-    for (const duplicateResponse of [
-      () => jsonResponse({ message: 'Conflict' }, 409),
-      () => jsonResponse({ message: 'Duplicate coupon code already exists' }, 400),
+    const refContact = { contact: { primaryInfo: { email: 'Captain.Dana@gmail.com', phone: '+972501234567' } } };
+    createWixMockRouter({ contactById: refContact });
+    for (const [friendEmail, friendPhone] of [
+      ['  captain.dana@gmail.com  ', '054-000-0000'],
+      ['different@pilots.test', '050-123-4567'],
+      ['c.a.p.t.a.i.n.dana+promo@googlemail.com', '054-000-0000'],
     ]) {
-      resetManagedWixAppAuthForTests();
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-dup-race', expires_in: 3600 });
-          if (url.endsWith('/contacts/v4/contacts/contact-race-ref')) {
-            return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test', phone: '+972501111111' } } });
-          }
-          if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-          if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
-          if (url.endsWith('/stores/v2/coupons')) return duplicateResponse();
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      await expect(
-        claimWingmanFriendCoupon({
-          referralCode,
-          friendEmail: 'raced.friend@pilots.test',
-          friendPhone: '052-888-7777',
-          secret: REFERRAL_SECRET,
-          now: NOW,
-        })
-      ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+      await expect(claimWingmanFriendCoupon({ referralCode: code, friendEmail, friendPhone, secret: REFERRAL_SECRET }))
+        .rejects.toMatchObject({ code: 'self-referral', status: 409 });
+    }
+
+    // Prior CONFIRMED booking -> 409; bookings 500 -> 503; coupon 500 -> 500; coupon bad JSON -> 502; coupon 409/400 dup -> 409
+    const baseRouter = (over: WixMockRouterConfig) => createWixMockRouter({
+      contactById: refContact, contactsQuery: [], extendedBookings: [], giftCardsQuery: [], couponsQuery: [], ...over,
+    });
+    const cases: Array<{ over: WixMockRouterConfig; expected: { code: string; status: number } }> = [
+      { over: { extendedBookings: [{ booking: { id: 'bk-prior-1', status: 'CONFIRMED' } }] }, expected: { code: 'existing-customer', status: 409 } },
+      { over: { extendedBookings: jsonResponse({ error: 'bookings down' }, 500) }, expected: { code: 'upstream', status: 503 } },
+      { over: { couponsCreate: jsonResponse({ error: 'coupon err' }, 500) }, expected: { code: 'upstream', status: 500 } },
+      { over: { couponsCreate: () => new Response('not-json', { status: 200 }) }, expected: { code: 'upstream', status: 502 } },
+      { over: { couponsCreate: jsonResponse({ message: 'Conflict' }, 409) }, expected: { code: 'existing-customer', status: 409 } },
+      { over: { couponsCreate: jsonResponse({ message: 'Duplicate coupon code already exists' }, 400) }, expected: { code: 'existing-customer', status: 409 } },
+      { over: { couponsQuery: [{ id: 'cpn-already-claimed' }] }, expected: { code: 'existing-customer', status: 409 } },
+      {
+        over: {
+          giftCardsQuery: Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
+            id: `gc-${i}`, createdDate: '2026-06-01T10:00:00Z', notificationInfo: { personalizedMessage: `Reward [wingman-gc:o-${i}] [ref:contact-ref-2]` },
+          })),
+        },
+        expected: { code: 'annual-cap', status: 409 },
+      },
+    ];
+    for (const tc of cases) {
+      resetWingmanReferralReadCacheForTests();
+      const w = baseRouter(tc.over);
+      await expect(claimWingmanFriendCoupon({ referralCode: code, friendEmail: 'fresh@pilots.test', friendPhone: '052-888-7777', secret: REFERRAL_SECRET, now: NOW }))
+        .rejects.toMatchObject(tc.expected);
+      if (tc.over.couponsQuery || tc.over.giftCardsQuery) {
+        expect(w.callsFor(/\/stores\/v2\/coupons$/, 'POST')).toHaveLength(0);
+      }
     }
   });
 
-  it('Round 15 #6 regression: blocks +alias / Gmail-dot email variants and returning-pilot phone with brand-new email as existing-customer (409)', async () => {
-    stubManagedAppEnv();
-    const referralCode = await issueWingmanReferralCode({
-      contactId: 'contact-alias-ref',
-      memberId: 'member-alias-ref',
-      secret: REFERRAL_SECRET,
+  it('Round 15 #6 & Round-16 #6 regressions: blocks Gmail +alias, phone->contactId bookings, Contacts V4 label dedupe, fail-closed Contacts 500/timeout, and limit=1 pagination', async () => {
+    stubManagedWixEnv();
+    const referralCode = await issueWingmanReferralCode({ contactId: 'contact-alias-ref', memberId: 'member-alias-ref', secret: REFERRAL_SECRET });
+    const refContact = { contact: { primaryInfo: { email: 'referrer@gmail.com', phone: '+972501111111' } } };
+
+    // 1. +alias Gmail matches canonical booking & sends limit=1
+    const w1 = createWixMockRouter({
+      contactById: refContact,
+      contactsQuery: [],
+      extendedBookings: (c) => {
+        expect(c.rawBody).not.toContain('booking.contactDetails.phone');
+        const body = c.body as { query: { filter: { $and: Array<Record<string, unknown>> }; cursorPaging?: { limit?: number } } };
+        expect(body.query.cursorPaging?.limit).toBe(1);
+        const inList = (body.query.filter.$and[0]?.['booking.contactDetails.email'] as { $in?: string[] } | undefined)?.$in ?? [];
+        return inList.includes('returning@gmail.com')
+          ? { extendedBookings: [{ booking: { id: 'bk-ret-1', status: 'CONFIRMED' } }], pagingMetadata: { hasNext: true, cursors: { next: 'more' } } }
+          : { extendedBookings: [] };
+      },
     });
+    await expect(claimWingmanFriendCoupon({ referralCode, friendEmail: 'r.e.t.u.r.n.i.n.g+1@googlemail.com', friendPhone: '054-777-6655', secret: REFERRAL_SECRET, now: NOW }))
+      .rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    const emailFilter = (w1.bodiesFor<{ query: { filter: { $and: Array<Record<string, unknown>> } } }>('/extended-bookings/query')[0]?.query.filter.$and[0])?.['booking.contactDetails.email'];
+    expect(emailFilter).toEqual({ $in: ['returning@gmail.com', 'r.e.t.u.r.n.i.n.g+1@googlemail.com'] });
 
-    // 1. +alias Gmail (`returning+1@gmail.com`) matches prior booking for canonical `returning@gmail.com` -> 409 existing-customer
-    const seenEmailFilters: unknown[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-alias', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-alias-ref')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'referrer@gmail.com', phone: '+972501111111' } } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-        if (url.includes('/extended-bookings/query')) {
-          const rawBody = String(init?.body ?? '');
-          expect(rawBody).not.toContain('booking.contactDetails.phone');
-          const body = JSON.parse(rawBody) as { query: { filter: { $and: Array<Record<string, unknown>> } } };
-          const firstClause = body.query.filter.$and[0] ?? {};
-          if ('booking.contactDetails.email' in firstClause) {
-            seenEmailFilters.push(firstClause['booking.contactDetails.email']);
-            const inList = (firstClause['booking.contactDetails.email'] as { $in?: string[] }).$in ?? [];
-            if (inList.includes('returning@gmail.com')) {
-              return jsonResponse({ extendedBookings: [{ booking: { id: 'bk-ret-1', status: 'CONFIRMED' } }] });
-            }
-          }
-          return jsonResponse({ extendedBookings: [] });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'r.e.t.u.r.n.i.n.g+1@googlemail.com',
-        friendPhone: '054-777-6655',
-        secret: REFERRAL_SECRET,
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
-    expect(seenEmailFilters[0]).toEqual({ $in: ['returning@gmail.com', 'r.e.t.u.r.n.i.n.g+1@googlemail.com'] });
+    // 2. Burner email + returning pilot phone -> Contacts V4 -> Bookings contactId query (never booking.contactDetails.phone)
+    const w2 = createWixMockRouter({
+      contactById: refContact,
+      contactsQuery: (c) => ({ contacts: c.rawBody?.includes('+972528887777') ? [{ id: 'contact-phone-ret' }] : [] }),
+      extendedBookings: (c) => {
+        const first = (c.body as { query: { filter: { $and: Array<Record<string, unknown>> } } }).query.filter.$and[0] ?? {};
+        const cidFilter = first['booking.contactDetails.contactId'] as { $eq?: string; $in?: string[] } | undefined;
+        return cidFilter?.$eq === 'contact-phone-ret' || cidFilter?.$in?.includes('contact-phone-ret')
+          ? { extendedBookings: [{ booking: { id: 'bk-phone-1', status: 'CONFIRMED' } }] }
+          : { extendedBookings: [] };
+      },
+    });
+    await expect(claimWingmanFriendCoupon({ referralCode, friendEmail: 'brand.new.burner@example.com', friendPhone: '052-888-7777', secret: REFERRAL_SECRET, now: NOW }))
+      .rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    const bkCalls = w2.callsFor('/extended-bookings/query');
+    expect(bkCalls.length).toBeGreaterThanOrEqual(2);
+    expect(bkCalls.every((c) => !c.rawBody?.includes('booking.contactDetails.phone'))).toBe(true);
+    expect(bkCalls.map((c) => (c.body as { query: { filter: { $and: Array<Record<string, unknown>> } } }).query.filter.$and[0]?.['booking.contactDetails.contactId']).filter(Boolean))
+      .toEqual([{ $eq: 'contact-phone-ret' }]);
 
-    // 2. Self-referral via +alias on referrer email -> 409 self-referral
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'r.e.f.e.r.r.e.r+promo@gmail.com',
-        friendPhone: '054-777-6655',
-        secret: REFERRAL_SECRET,
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'self-referral', status: 409 });
+    // 3. Finding #4: Phone carrying Wingman Referred label + clean { 'specification.code': { $eq } } query
+    const w3 = createWixMockRouter({
+      contactById: refContact,
+      contactsQuery: [{ id: 'c-prev-phone', info: { labelKeys: { items: ['custom.wingman-referred'] } } }],
+      extendedBookings: (c) => { expect(c.rawBody).not.toContain('booking.contactDetails.phone'); return { extendedBookings: [] }; },
+      giftCardsQuery: [],
+      couponsQuery: [],
+    });
+    await expect(claimWingmanFriendCoupon({ referralCode, friendEmail: 'another.burner@example.com', friendPhone: '+972 52-888-7777', secret: REFERRAL_SECRET, now: NOW }))
+      .rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    const cpnFilters = w3.bodiesFor<{ query: { filter: string } }>('/stores/v2/coupons/query').map((b) => JSON.parse(b.query.filter));
+    expect(cpnFilters).toHaveLength(1);
+    expect(Object.keys(cpnFilters[0]!)).toEqual(['specification.code']);
 
-    // 3. Brand-new email paired with a returning pilot's phone -> 409 existing-customer via Contacts V4 -> Bookings contactId query (never non-filterable booking.contactDetails.phone)
-    const seenPhoneBookingQueryBodies: string[] = [];
-    const seenContactIdFilters: unknown[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-phone-ret', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-alias-ref')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'referrer@gmail.com', phone: '+972501111111' } } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) {
-          const rawBody = String(init?.body ?? '');
-          if (rawBody.includes('+972528887777')) {
-            return jsonResponse({ contacts: [{ id: 'contact-phone-ret' }] });
-          }
-          return jsonResponse({ contacts: [] });
-        }
-        if (url.includes('/extended-bookings/query')) {
-          const rawBody = String(init?.body ?? '');
-          seenPhoneBookingQueryBodies.push(rawBody);
-          const body = JSON.parse(rawBody) as { query: { filter: { $and: Array<Record<string, unknown>> } } };
-          const firstClause = body.query.filter.$and[0] ?? {};
-          if ('booking.contactDetails.contactId' in firstClause) {
-            seenContactIdFilters.push(firstClause['booking.contactDetails.contactId']);
-            const cidFilter = firstClause['booking.contactDetails.contactId'] as { $eq?: string; $in?: string[] };
-            if (cidFilter.$eq === 'contact-phone-ret' || cidFilter.$in?.includes('contact-phone-ret')) {
-              return jsonResponse({ extendedBookings: [{ booking: { id: 'bk-phone-1', status: 'CONFIRMED' } }] });
-            }
-          }
-          return jsonResponse({ extendedBookings: [] });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'brand.new.burner@example.com',
-        friendPhone: '052-888-7777',
-        secret: REFERRAL_SECRET,
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
-    expect(seenPhoneBookingQueryBodies.length).toBeGreaterThanOrEqual(2);
-    expect(seenPhoneBookingQueryBodies.every((raw) => !raw.includes('booking.contactDetails.phone'))).toBe(true);
-    expect(seenContactIdFilters).toEqual([{ $eq: 'contact-phone-ret' }]);
-
-    // 4. Finding #4: Brand-new email paired with phone that already carries "Wingman Referred" in Contacts V4 -> 409 existing-customer,
-    // and Coupons V2 query uses ONLY `{ 'specification.code': { $eq: code } }` (zero dead $or/tags/[phone:] filters)
-    const capturedCouponFilters: Array<Record<string, unknown>> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-phone-cpn', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-alias-ref')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'referrer@gmail.com', phone: '+972501111111' } } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) {
-          return jsonResponse({
-            contacts: [{ id: 'c-prev-phone', info: { labelKeys: { items: ['custom.wingman-referred'] } } }],
-          });
-        }
-        if (url.includes('/extended-bookings/query')) {
-          expect(String(init?.body ?? '')).not.toContain('booking.contactDetails.phone');
-          return jsonResponse({ extendedBookings: [] });
-        }
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { filter: string } };
-          capturedCouponFilters.push(JSON.parse(body.query.filter) as Record<string, unknown>);
-          return jsonResponse({ coupons: [] });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'another.burner@example.com',
-        friendPhone: '+972 52-888-7777',
-        secret: REFERRAL_SECRET,
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
-    expect(capturedCouponFilters).toHaveLength(1);
-    expect(Object.keys(capturedCouponFilters[0]!)).toEqual(['specification.code']);
-
-    // 5. Finding #4 fail-closed: Contacts V4 phone query 500 or network timeout -> 503 upstream (never mints coupon)
-    for (const contactsFailure of [
-      () => jsonResponse({ error: 'contacts outage' }, 500),
-      () => Promise.reject(new DOMException('timed out', 'TimeoutError')),
-    ]) {
+    // 4. Finding #4 fail-closed: Contacts V4 500 or timeout -> 503 upstream
+    for (const handler of [() => jsonResponse({ error: 'contacts outage' }, 500), () => Promise.reject(new DOMException('timed out', 'TimeoutError'))]) {
       resetManagedWixAppAuthForTests();
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-c500', expires_in: 3600 });
-          if (url.endsWith('/contacts/v4/contacts/contact-alias-ref')) {
-            return jsonResponse({ contact: { primaryInfo: { email: 'referrer@gmail.com', phone: '+972501111111' } } });
-          }
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.endsWith('/contacts/v4/contacts/query')) return contactsFailure();
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      await expect(
-        claimWingmanFriendCoupon({
-          referralCode,
-          friendEmail: 'fresh.during.outage@example.com',
-          friendPhone: '052-888-7777',
-          secret: REFERRAL_SECRET,
-          now: NOW,
-        })
-      ).rejects.toMatchObject({ code: 'upstream', status: 503 });
+      createWixMockRouter({ contactById: refContact, extendedBookings: [], contactsQuery: handler });
+      await expect(claimWingmanFriendCoupon({ referralCode, friendEmail: 'fresh.during.outage@example.com', friendPhone: '052-888-7777', secret: REFERRAL_SECRET, now: NOW }))
+        .rejects.toMatchObject({ code: 'upstream', status: 503 });
     }
   });
 
-  it('Round-16 #6: returning pilot with >10 confirmed bookings (hasNext: true) gets 409 existing-customer with limit=1', async () => {
-    stubManagedAppEnv();
-    const referralCode = await issueWingmanReferralCode({
-      contactId: 'contact-ref-many',
-      memberId: 'mem-ref-many',
-      secret: REFERRAL_SECRET,
-    });
-    const capturedLimits: number[] = [];
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-many-bk', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-ref-many')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'referrer@example.com', phone: '+972501111111' } } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-        if (url.includes('/extended-bookings/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { cursorPaging?: { limit?: number } } };
-          if (body.query.cursorPaging?.limit !== undefined) capturedLimits.push(body.query.cursorPaging.limit);
-          return jsonResponse({
-            extendedBookings: [{ booking: { id: 'bk-returning-1', status: 'CONFIRMED' } }],
-            pagingMetadata: { hasNext: true, cursors: { next: 'cursor-more-than-10' } },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'returning.pilot@example.com',
-        friendPhone: '052-555-6666',
-        secret: REFERRAL_SECRET,
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
-    expect(capturedLimits.every((limit) => limit === 1)).toBe(true);
-  });
-
-  it('Round-16 #5/M2 & #14: quantizes wingmanReadCache keys to UTC midnight and uses 180d orders lookback vs Jan 1 gift cards lookback in November', async () => {
-    stubManagedAppEnv();
+  it('Round-16 #5/M2 & #14: quantizes wingmanReadCache keys to UTC midnight, separates 180d orders vs Jan 1 gift cards lookback, and strips extra eCom fields', async () => {
+    stubManagedWixEnv({ [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
     resetWingmanReferralReadCacheForTests();
-    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
+    const wix = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-c', contactId: 'contact-c', balance: 100, earned: 100 }),
+      loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-01-10T10:00:00Z' }],
+      referrals: jsonResponse({}, 404),
+      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+      couponsQuery: { coupons: [{ id: 'cpn-cache-used', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: { orders: [{ id: 'ord-strip', paymentStatus: 'PAID', extraHugeBlob: { nested: 'should-be-stripped' } }], metadata: { hasNext: false } },
+      extendedBookings: [],
+      pricingPlanOrders: [],
+    });
 
-    let giftCardQueries = 0;
-    let orderSearches = 0;
-    const capturedGiftCardSince: string[] = [];
-    const capturedOrderSince: string[] = [];
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cache-q', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-c', points: { balance: 100, earned: 100 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({
-            loyaltyTransactions: [{ id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:o1]', createdDate: '2026-01-10T10:00:00Z' }],
-          });
-        }
-        if (url.endsWith('/referral-customers/v1/referring-customers')) return jsonResponse({}, 404);
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          giftCardQueries += 1;
-          const body = JSON.parse(String(init?.body)) as { query: { filter: { createdDate: { $gte: string } } } };
-          capturedGiftCardSince.push(body.query.filter.createdDate.$gte);
-          return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [{ id: 'cpn-cache-used', numberOfUsages: 1 }], totalResults: 1 });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          orderSearches += 1;
-          const body = JSON.parse(String(init?.body)) as { search: { filter?: { createdDate?: { $gte?: string } } } };
-          if (body.search.filter?.createdDate?.$gte) capturedOrderSince.push(body.search.filter.createdDate.$gte);
-          return jsonResponse({
-            orders: [{ id: 'ord-strip', paymentStatus: 'PAID', extraHugeBlob: { nested: 'should-be-stripped' } }],
-            metadata: { hasNext: false },
-          });
-        }
-        return jsonResponse({ extendedBookings: [], orders: [] });
-      })
-    );
-
-    // Two timestamps 500ms apart on Jan 15 hit the same UTC-midnight cache key
     await getMemberWingmanReferralStatus({ memberId: 'm1', contactId: 'contact-c', now: new Date('2026-01-15T10:00:00.100Z') });
     await getMemberWingmanReferralStatus({ memberId: 'm1', contactId: 'contact-c', now: new Date('2026-01-15T10:00:00.600Z') });
-    expect(giftCardQueries).toBe(1);
-    expect(orderSearches).toBe(1);
-    expect(capturedGiftCardSince[0]).toBe('2025-07-19T00:00:00.000Z');
-    expect(capturedOrderSince[0]).toBe('2025-07-19T00:00:00.000Z');
+    expect(wix.callsFor('/gift-cards/v1/gift-cards/query')).toHaveLength(1);
+    expect(wix.callsFor('/ecom/v1/orders/search')).toHaveLength(1);
 
-    // In November: gift cards lookback is Jan 1 (annual cap), while orders lookback stays rolling 180d UTC midnight
     await getMemberWingmanReferralStatus({ memberId: 'm1', contactId: 'contact-c', now: new Date('2026-11-15T12:34:56.789Z') });
-    expect(capturedGiftCardSince[1]).toBe('2026-01-01T00:00:00.000Z');
-    expect(capturedOrderSince[1]).toBe('2026-05-19T00:00:00.000Z');
+    const gcSince = wix.bodiesFor<{ query: { filter: { createdDate: { $gte: string } } } }>('/gift-cards/v1/gift-cards/query').map((b) => b.query.filter.createdDate.$gte);
+    const ordSince = wix.bodiesFor<{ search: { filter?: { createdDate?: { $gte?: string } } } }>('/ecom/v1/orders/search').map((b) => b.search.filter?.createdDate?.$gte);
+    expect(gcSince).toEqual(['2025-07-19T00:00:00.000Z', '2026-01-01T00:00:00.000Z']);
+    expect(ordSince).toEqual(['2025-07-19T00:00:00.000Z', '2026-05-19T00:00:00.000Z']);
 
-    // Also verify unreferenced eCom fields are stripped from WixReferralOrder (no .loose())
-    const parsedOrders = await searchPaidWixOrders((s, m) => new WingmanReferralError('upstream', s, m), 1);
+    const parsedOrders = await searchPaidWixOrders(mkReferralErr, 1);
     expect(parsedOrders[0]).not.toHaveProperty('extraHugeBlob');
   });
 });
 
 describe('lib/wix/loyalty-referral (settleEligibleWingmanReferrals)', () => {
   it('filters ineligible orders, preserves duplicate cron idempotency, enforces annual cap of 10, and mints ₪100 Gift Cards for valid 60m+ orders >= 24h old', async () => {
-    stubManagedAppEnv();
-    const settledNow = new Date('2026-11-15T12:00:00.000Z');
+    stubManagedWixEnv();
     const over24h = '2026-11-14T10:00:00.000Z';
     const under24h = '2026-11-14T20:00:00.000Z';
 
-    // Existing Gift Cards:
-    // - 1 unrelated non-wingman Gift Card (no personalizedMessage)
-    // - 1 already issued for `ord-already-gc`
-    // - 10 existing Gift Cards for `ref-capped` (hits WINGMAN_ANNUAL_CAP = 10)
     const existingGiftCards = [
       { id: 'gc-unrelated', createdDate: '2026-11-01T10:00:00Z' },
-      {
-        id: 'gc-prev-1',
-        createdDate: '2026-11-10T10:00:00Z',
-        notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-already-gc] [ref:ref-valid]' },
-      },
+      { id: 'gc-prev-1', createdDate: '2026-11-10T10:00:00Z', notificationInfo: { personalizedMessage: 'Reward [wingman-gc:ord-already-gc] [ref:ref-valid]' } },
       ...Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
-        id: `gc-cap-${i + 1}`,
-        createdDate: '2026-08-01T10:00:00Z',
+        id: `gc-cap-${i + 1}`, createdDate: '2026-08-01T10:00:00Z',
         notificationInfo: { personalizedMessage: `Reward [wingman-gc:ord-cap-old-${i + 1}] [ref:ref-capped]` },
       })),
     ];
 
     const paidOrders = [
-      // 1. Valid 60m order >= 24h old -> SHOULD ISSUE
-      {
-        id: 'ord-valid-60m',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-1' },
-        coupon: { name: 'Wingman ref:ref-valid', code: 'WINGMAN-AAAA1111' },
-        lineItems: [
-          {
-            catalogReference: {
-              catalogItemId: CAPTAIN_60_SERVICE_ID,
-              options: { slot: { endDate: over24h } },
-            },
-          },
-        ],
-      },
-      // 1b. Second valid order for same referrer (exercises contactCache hit & line-item slot.endDate) -> SHOULD ISSUE
-      {
-        id: 'ord-valid-60m-second',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-1b' },
-        appliedDiscounts: [{ name: 'Wingman ref:ref-valid' }],
-        createdDate: over24h,
-        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: over24h } }],
-      },
-      // 2. Valid 90m order via appliedDiscounts & line-item bookingEndDate -> SHOULD ISSUE (even if contact lookup fails)
-      {
-        _id: 'ord-valid-90m',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-2' },
-        appliedDiscounts: [{ coupon: { name: 'Wingman ref:ref-nocontact', code: 'WINGMAN-BBBB2222' } }],
-        purchasedDate: over24h,
-        lineItems: [{ serviceId: ULTIMATE_90_SERVICE_ID, bookingEndDate: over24h }],
-      },
-      // 3. Too recent (< 24h) -> SKIP
-      {
-        id: 'ord-too-recent',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-3' },
-        coupon: { name: 'Wingman ref:ref-valid' },
-        lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID, options: { bookingEndDate: under24h } } }],
-      },
-      // 4. Cancelled order -> SKIP
-      {
-        id: 'ord-canceled',
-        status: 'CANCELED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-4' },
-        coupon: { name: 'Wingman ref:ref-valid' },
-        purchasedDate: over24h,
-        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-      },
-      // 5. Refunded order -> SKIP
-      {
-        id: 'ord-refunded',
-        status: 'REFUNDED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-5' },
-        coupon: { name: 'Wingman ref:ref-valid' },
-        purchasedDate: over24h,
-        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-      },
-      // 6. < 60m duration (30m Discovery & 45m Promo) -> SKIP
-      {
-        id: 'ord-30m',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-6' },
-        coupon: { name: 'Wingman ref:ref-valid' },
-        purchasedDate: over24h,
-        lineItems: [{ serviceId: DISCOVERY_30_SERVICE_ID }],
-      },
-      {
-        id: 'ord-45m',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-7' },
-        coupon: { name: 'Wingman ref:ref-valid' },
-        purchasedDate: over24h,
-        lineItems: [{ serviceId: PROMO_45_SERVICE_ID }],
-      },
-      // 7. Already issued in Gift Cards (`[wingman-gc:ord-already-gc]`) -> SKIP (cron idempotency)
-      {
-        id: 'ord-already-gc',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-8' },
-        coupon: { name: 'Wingman ref:ref-valid' },
-        purchasedDate: over24h,
-        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-      },
-      // 8. Already issued in Loyalty account transactions (`[wingman-gc:ord-already-tx]`) -> SKIP
-      {
-        id: 'ord-already-tx',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-9' },
-        coupon: { name: 'Wingman ref:ref-valid' },
-        purchasedDate: over24h,
-        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-      },
-      // 9. Referrer at annual cap (10) -> SKIP
-      {
-        id: 'ord-over-cap',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-10' },
-        coupon: { name: 'Wingman ref:ref-capped' },
-        purchasedDate: over24h,
-        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-      },
-      // 10. Self-referral order where buyer === referrer -> SKIP
-      {
-        id: 'ord-self',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'ref-valid' },
-        coupon: { name: 'Wingman ref:ref-valid' },
-        purchasedDate: over24h,
-        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-      },
-      // 11. Unrelated non-Wingman order -> SKIP
-      {
-        id: 'ord-regular',
-        status: 'APPROVED',
-        paymentStatus: 'PAID',
-        buyerInfo: { contactId: 'friend-11' },
-        purchasedDate: over24h,
-        lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-      },
+      wingmanOrder('ord-valid-60m', { contactId: 'friend-1', lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID, options: { slot: { endDate: over24h } } } }], extra: { coupon: { name: 'Wingman ref:ref-valid', code: 'WINGMAN-AAAA1111' } } }),
+      wingmanOrder('ord-valid-60m-second', { contactId: 'friend-1b', ref: null, endDate: over24h, extra: { appliedDiscounts: [{ name: 'Wingman ref:ref-valid' }], createdDate: over24h } }),
+      { _id: 'ord-valid-90m', status: 'APPROVED', paymentStatus: 'PAID', buyerInfo: { contactId: 'friend-2' }, appliedDiscounts: [{ coupon: { name: 'Wingman ref:ref-nocontact', code: 'WINGMAN-BBBB2222' } }], purchasedDate: over24h, lineItems: [{ serviceId: ULTIMATE_90_SERVICE_ID, bookingEndDate: over24h }] },
+      wingmanOrder('ord-too-recent', { contactId: 'friend-3', lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID, options: { bookingEndDate: under24h } } }] }),
+      wingmanOrder('ord-canceled', { contactId: 'friend-4', status: 'CANCELED', purchasedDate: over24h }),
+      wingmanOrder('ord-refunded', { contactId: 'friend-5', status: 'REFUNDED', purchasedDate: over24h }),
+      wingmanOrder('ord-30m', { contactId: 'friend-6', serviceId: DISCOVERY_30_SERVICE_ID, purchasedDate: over24h }),
+      wingmanOrder('ord-45m', { contactId: 'friend-7', serviceId: PROMO_45_SERVICE_ID, purchasedDate: over24h }),
+      wingmanOrder('ord-already-gc', { contactId: 'friend-8', purchasedDate: over24h }),
+      wingmanOrder('ord-already-tx', { contactId: 'friend-9', purchasedDate: over24h }),
+      wingmanOrder('ord-over-cap', { contactId: 'friend-10', ref: 'ref-capped', purchasedDate: over24h }),
+      wingmanOrder('ord-self', { contactId: 'ref-valid', purchasedDate: over24h }),
+      wingmanOrder('ord-regular', { contactId: 'friend-11', ref: null, purchasedDate: over24h }),
     ];
 
-    const issuedPayloads: Array<Record<string, unknown>> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-settle', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          return jsonResponse({ giftCards: existingGiftCards, pagingMetadata: { hasNext: false } });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [{ id: 'cpn-settle-1', numberOfUsages: 1 }], totalResults: 1 });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({ orders: paidOrders, metadata: { hasNext: false } });
-        }
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { filter: { contactId: { $eq: string } } } };
-          const cid = body.query.filter.contactId.$eq;
-          if (cid === 'ref-valid') {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-ref-valid', contactId: cid, points: { balance: 100 } }] });
-          }
-          return jsonResponse({ loyaltyAccounts: [] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({
-            loyaltyTransactions: [
-              { id: 'tx-prev', transactionType: 'ADJUST', amount: 0, description: 'Reward [wingman-gc:ord-already-tx]', createdDate: '2026-10-01T00:00:00Z' },
-            ],
-          });
-        }
-        if (url.endsWith('/contacts/v4/contacts/ref-valid')) {
-          return jsonResponse({
-            contact: {
-              primaryInfo: { email: 'referrer@simdream.test' },
-              info: { name: { first: 'Avi', last: 'Levi' } },
-            },
-          });
-        }
-        if (url.endsWith('/contacts/v4/contacts/ref-nocontact')) {
-          return jsonResponse({}, 404);
-        }
-        if (url.includes('/contacts/v4/contacts/friend-')) {
-          return jsonResponse({}, 404);
-        }
-        if (url.includes('/extended-bookings/query')) {
-          return jsonResponse({ extendedBookings: [] });
-        }
-        if (url.endsWith('/gift-cards/v1/gift-cards')) {
-          const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          issuedPayloads.push(payload);
-          const idx = issuedPayloads.length;
-          return jsonResponse({ giftCard: { id: `gc-new-${idx}`, code: `GC-NEW-${idx}` } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    let gcIdx = 0;
+    const wix = createWixMockRouter({
+      giftCardsQuery: { giftCards: existingGiftCards, pagingMetadata: { hasNext: false } },
+      couponsQuery: { coupons: [{ id: 'cpn-settle-1', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: { orders: paidOrders, metadata: { hasNext: false } },
+      loyaltyAccount: (c) => {
+        const cid = (c.body as { query: { filter: { contactId: { $eq: string } } } }).query.filter.contactId.$eq;
+        return { loyaltyAccounts: cid === 'ref-valid' ? [{ id: 'acc-ref-valid', contactId: cid, points: { balance: 100 } }] : [] };
+      },
+      loyaltyTransactions: [{ id: 'tx-prev', transactionType: 'ADJUST', amount: 0, description: 'Reward [wingman-gc:ord-already-tx]', createdDate: '2026-10-01T00:00:00Z' }],
+      contactById: (c) =>
+        c.pathname.endsWith('/ref-valid')
+          ? { contact: { primaryInfo: { email: 'referrer@simdream.test' }, info: { name: { first: 'Avi', last: 'Levi' } } } }
+          : jsonResponse({}, 404),
+      extendedBookings: [],
+      giftCardsCreate: () => ({ giftCard: { id: `gc-new-${++gcIdx}`, code: `GC-NEW-${gcIdx}` } }),
+    });
 
-    const result = await settleEligibleWingmanReferrals({ now: settledNow });
-    expect(result.inspectedCount).toBe(12);
-    expect(result.issuedCount).toBe(3);
-    expect(result.skippedCount).toBe(9);
-    expect(result.failedCount).toBe(0);
-    expect(result.failed).toEqual([]);
+    const result = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(result).toMatchObject({ inspectedCount: 12, issuedCount: 3, skippedCount: 9, failedCount: 0, failed: [] });
     expect(result.issued).toEqual([
-      {
-        orderId: 'ord-valid-60m',
-        referrerContactId: 'ref-valid',
-        giftCardId: 'gc-new-1',
-        code: 'GC-NEW-1',
-        amountIls: 100,
-      },
-      {
-        orderId: 'ord-valid-60m-second',
-        referrerContactId: 'ref-valid',
-        giftCardId: 'gc-new-2',
-        code: 'GC-NEW-2',
-        amountIls: 100,
-      },
-      {
-        orderId: 'ord-valid-90m',
-        referrerContactId: 'ref-nocontact',
-        giftCardId: 'gc-new-3',
-        code: 'GC-NEW-3',
-        amountIls: 100,
-      },
+      { orderId: 'ord-valid-60m', referrerContactId: 'ref-valid', giftCardId: 'gc-new-1', code: 'GC-NEW-1', amountIls: 100 },
+      { orderId: 'ord-valid-60m-second', referrerContactId: 'ref-valid', giftCardId: 'gc-new-2', code: 'GC-NEW-2', amountIls: 100 },
+      { orderId: 'ord-valid-90m', referrerContactId: 'ref-nocontact', giftCardId: 'gc-new-3', code: 'GC-NEW-3', amountIls: 100 },
     ]);
+    const issuedPayloads = wix.bodiesFor(/\/gift-cards\/v1\/gift-cards$/, 'POST');
     expect(issuedPayloads[0]).toMatchObject({
       idempotencyKey: 'referral-gc:ord-valid-60m',
-      giftCard: {
-        initialValue: { amount: '100' },
-        currency: 'ILS',
-        notificationInfo: {
-          recipient: { email: 'referrer@simdream.test', name: 'Avi Levi' },
-        },
-      },
+      giftCard: { initialValue: { amount: '100' }, currency: 'ILS', notificationInfo: { recipient: { email: 'referrer@simdream.test', name: 'Avi Levi' } } },
     });
-    expect(issuedPayloads[2]).toMatchObject({
-      idempotencyKey: 'referral-gc:ord-valid-90m',
-    });
+    expect(issuedPayloads[2]).toMatchObject({ idempotencyKey: 'referral-gc:ord-valid-90m' });
   });
 
-  it('isolates per-order settlement failures, skips disabledDate gift cards, sends Wix /send-email for masked codes, and caps pendingCount at WINGMAN_ANNUAL_CAP', async () => {
-    stubManagedAppEnv();
-    resetWingmanReferralReadCacheForTests();
+  it('isolates per-order failures, skips disabledDate gift cards, sends Wix /send-email for masked codes, and caps pendingCount at WINGMAN_ANNUAL_CAP', async () => {
+    stubManagedWixEnv({ SENDGRID_API_KEY: 'SG.test-key-for-unit-tests' });
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
 
-    const wixSendEmailCalls: Array<{ url: string; body: Record<string, unknown> }> = [];
-    const sendgridCalls: string[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url === 'https://api.sendgrid.com/v3/mail/send') {
-          sendgridCalls.push(url);
-          return new Response(null, { status: 202 });
-        }
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-iso', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          // 10 disabled cards for ref-ok + 1 disabled card for ord-gc-ok -> NONE should count toward cap or block re-issue!
-          return jsonResponse({
-            giftCards: Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
-              id: `gc-disabled-${i}`,
-              createdDate: '2026-08-01T10:00:00Z',
-              disabledDate: '2026-08-02T10:00:00Z',
-              notificationInfo: {
-                personalizedMessage: `Reward [wingman-gc:${i === 0 ? 'ord-gc-ok' : `ord-dis-${i}`}] [ref:ref-ok]`,
-              },
-            })),
-            pagingMetadata: { hasNext: false },
-          });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [{ id: 'cpn-iso-used', numberOfUsages: 1 }], totalResults: 1 });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({
-            orders: [
-              // Order 1 fails gift card creation with 502 -> isolated into `failed`
-              {
-                id: 'ord-gc-fail',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-x' },
-                coupon: { name: 'Wingman ref:ref-x' },
-                purchasedDate: '2026-11-10T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
-              },
-              // Order 2 still settles and returns masked code -> calls Wix /send-email instead of SendGrid!
-              {
-                id: 'ord-gc-ok',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-ok' },
-                coupon: { name: 'Wingman ref:ref-ok' },
-                purchasedDate: '2026-11-10T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
-              },
-            ],
-            metadata: { hasNext: false },
-          });
-        }
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
-        if (url.endsWith('/contacts/v4/contacts/ref-x')) return jsonResponse({}, 404);
-        if (url.endsWith('/contacts/v4/contacts/ref-ok')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'masked.ref@pilots.test' } } });
-        }
-        if (url.includes('/contacts/v4/contacts/friend-')) {
-          return jsonResponse({}, 404);
-        }
-        if (url.includes('/extended-bookings/query')) {
-          return jsonResponse({ extendedBookings: [] });
-        }
-        if (url.endsWith('/gift-cards/v1/gift-cards')) {
-          const body = JSON.parse(String(init?.body)) as { idempotencyKey: string };
-          if (body.idempotencyKey === 'referral-gc:ord-gc-fail') return jsonResponse({ error: 'gc down' }, 502);
-          return jsonResponse({ giftCard: { id: 'gc-masked-1', code: '****-9876' } });
-        }
-        if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-masked-1/send-email') {
-          wixSendEmailCalls.push({ url, body: JSON.parse(String(init?.body)) as Record<string, unknown> });
-          return jsonResponse({});
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    const wix = createWixMockRouter({
+      giftCardsQuery: {
+        giftCards: Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
+          id: `gc-disabled-${i}`, createdDate: '2026-08-01T10:00:00Z', disabledDate: '2026-08-02T10:00:00Z',
+          notificationInfo: { personalizedMessage: `Reward [wingman-gc:${i === 0 ? 'ord-gc-ok' : `ord-dis-${i}`}] [ref:ref-ok]` },
+        })),
+        pagingMetadata: { hasNext: false },
+      },
+      couponsQuery: { coupons: [{ id: 'cpn-iso-used', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: {
+        orders: [
+          wingmanOrder('ord-gc-fail', { contactId: 'friend-x', ref: 'ref-x', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' }),
+          wingmanOrder('ord-gc-ok', { contactId: 'friend-ok', ref: 'ref-ok', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' }),
+        ],
+        metadata: { hasNext: false },
+      },
+      loyaltyAccount: null,
+      contactById: (c) => (c.pathname.endsWith('/ref-ok') ? { contact: { primaryInfo: { email: 'masked.ref@pilots.test' } } } : jsonResponse({}, 404)),
+      extendedBookings: [],
+      giftCardsCreate: (c) =>
+        (c.body as { idempotencyKey: string }).idempotencyKey === 'referral-gc:ord-gc-fail'
+          ? jsonResponse({ error: 'gc down' }, 502)
+          : { giftCard: { id: 'gc-masked-1', code: '****-9876' } },
+      giftCardSendEmail: {},
+      routes: [{ match: 'api.sendgrid.com', handle: new Response(null, { status: 202 }) }],
+    });
 
-    const settled = await settleEligibleWingmanReferrals({ now: NOW });
-    expect(settled).toEqual({
-      inspectedCount: 2,
-      issuedCount: 1,
-      skippedCount: 0,
-      failedCount: 1,
+    expect(await settleEligibleWingmanReferrals({ now: NOW })).toEqual({
+      inspectedCount: 2, issuedCount: 1, skippedCount: 0, failedCount: 1,
       issued: [{ orderId: 'ord-gc-ok', referrerContactId: 'ref-ok', giftCardId: 'gc-masked-1', code: '****-9876', amountIls: 100 }],
       failed: [{ orderId: 'ord-gc-fail', referrerContactId: 'ref-x', status: 502 }],
     });
-    expect(wixSendEmailCalls).toEqual([
+    expect(wix.callsFor('/send-email').map((c) => ({ url: c.url, body: c.body }))).toEqual([
       { url: 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-masked-1/send-email', body: { recipientEmail: 'masked.ref@pilots.test' } },
     ]);
-    expect(sendgridCalls).toHaveLength(0);
+    expect(wix.callsFor('api.sendgrid.com')).toHaveLength(0);
     expect(errSpy).toHaveBeenCalled();
-
-    // Direct sendWixGiftCardEmail guard on blank id
     expect(await sendWixGiftCardEmail('   ')).toBe(false);
 
-    // getMemberWingmanReferralStatus caps pendingCount at Math.max(0, WINGMAN_ANNUAL_CAP - annualRewardedCount)
-    resetManagedWixAppAuthForTests();
-    resetWingmanReferralReadCacheForTests();
+    // pendingCount capped at WINGMAN_ANNUAL_CAP - annualRewardedCount
+    resetLoyaltyTestCaches();
     vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cap-pend', expires_in: 3600 });
-        if (url.endsWith('/referral-customers/v1/referring-customers')) return jsonResponse({}, 404);
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          return jsonResponse({
-            giftCards: Array.from({ length: WINGMAN_ANNUAL_CAP - 1 }, (_, i) => ({
-              id: `gc-near-cap-${i}`,
-              createdDate: '2026-08-01T10:00:00Z',
-              notificationInfo: { personalizedMessage: `Reward [wingman-gc:ord-done-${i}] [ref:ref-near-cap]` },
-            })),
-            pagingMetadata: { hasNext: false },
-          });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [{ id: 'cpn-nc-used', numberOfUsages: 1 }], totalResults: 1 });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({
-            orders: ['p1', 'p2', 'p3'].map((id) => ({
-              id: `ord-${id}`,
-              status: 'APPROVED',
-              paymentStatus: 'PAID',
-              buyerInfo: { contactId: `friend-${id}` },
-              coupon: { name: 'Wingman ref:ref-near-cap' },
-              lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-            })),
-            metadata: { hasNext: false },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const nearCapStatus = await getMemberWingmanReferralStatus({
-      memberId: 'm-nc',
-      contactId: 'ref-near-cap',
-      snapshot: {
-        accountId: 'acc-nc',
-        balanceIls: 690,
-        totalEarnedIls: 690,
-        rank: { id: 'cadet', minFlights24m: 0, minSpendIls24m: 0, multiplier: 1, trackShortcut: null, annualOffPeakUpgrades: 0, earlyAccessHours: 0 },
-        couponRank: 'cadet',
-        nextRank: null,
-        qualifyingFlights24m: 1,
-        qualifyingSpendIls24m: 690,
-        withinCurrencyWindow: true,
-        currencyWindowEndsAt: '2027-02-01',
-        recentTransactions: [],
+    createWixMockRouter({
+      referrals: jsonResponse({}, 404),
+      giftCardsQuery: {
+        giftCards: Array.from({ length: WINGMAN_ANNUAL_CAP - 1 }, (_, i) => ({
+          id: `gc-near-cap-${i}`, createdDate: '2026-08-01T10:00:00Z',
+          notificationInfo: { personalizedMessage: `Reward [wingman-gc:ord-done-${i}] [ref:ref-near-cap]` },
+        })),
+        pagingMetadata: { hasNext: false },
       },
-      now: NOW,
+      couponsQuery: { coupons: [{ id: 'cpn-nc-used', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: { orders: ['p1', 'p2', 'p3'].map((id) => wingmanOrder(`ord-${id}`, { contactId: `friend-${id}`, ref: 'ref-near-cap' })), metadata: { hasNext: false } },
     });
-    expect(nearCapStatus.annualRewardedCount).toBe(WINGMAN_ANNUAL_CAP - 1);
-    expect(nearCapStatus.pendingCount).toBe(1);
+    expect(await getMemberWingmanReferralStatus({ memberId: 'm-nc', contactId: 'ref-near-cap', snapshot: unlockedSnapshot('acc-nc'), now: NOW }))
+      .toMatchObject({ annualRewardedCount: WINGMAN_ANNUAL_CAP - 1, pendingCount: 1 });
   });
 
-  it('sends SendGrid Wingman Gift Card email when SENDGRID_API_KEY is configured, skips when unconfigured, and never fails settlement on SendGrid 500', async () => {
-    stubManagedAppEnv();
+  it('sends SendGrid Wingman Gift Card email when configured, skips when unconfigured, and never fails settlement on SendGrid 500', async () => {
+    stubManagedWixEnv();
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    const makeWixFetch = (sendgridStatus: number | null) => {
-      const sendgridCalls: Array<{ headers: Record<string, string>; body: Record<string, unknown> }> = [];
-      const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
-        if (url === 'https://api.sendgrid.com/v3/mail/send') {
-          sendgridCalls.push({
-            headers: (init?.headers ?? {}) as Record<string, string>,
-            body: JSON.parse(String(init?.body)) as Record<string, unknown>,
-          });
-          return new Response(sendgridStatus === 202 ? null : 'sg-err', { status: sendgridStatus ?? 202 });
-        }
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-sg', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [{ id: 'cpn-sg-used', numberOfUsages: 1 }], totalResults: 1 });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({
-            orders: [
-              {
-                id: 'ord-sg-1',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-sg' },
-                coupon: { name: 'Wingman ref:ref-sg' },
-                purchasedDate: '2026-11-10T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
-              },
-            ],
-          });
-        }
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
-        if (url.endsWith('/contacts/v4/contacts/ref-sg')) {
-          return jsonResponse({
-            contact: {
-              primaryInfo: { email: 'captain.sg@pilots.test' },
-              info: { name: { first: 'Noa', last: 'Cohen' } },
-            },
-          });
-        }
-        if (url.endsWith('/contacts/v4/contacts/friend-sg')) return jsonResponse({}, 404);
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards')) {
-          return jsonResponse({ giftCard: { id: 'gc-sg-1', code: 'GC-SG-1001' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
+    const mountSettle = (sgStatus: number) =>
+      createWixMockRouter({
+        giftCardsQuery: [],
+        couponsQuery: { coupons: [{ id: 'cpn-sg-used', numberOfUsages: 1 }], totalResults: 1 },
+        ordersSearch: [wingmanOrder('ord-sg-1', { contactId: 'friend-sg', ref: 'ref-sg', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' })],
+        loyaltyAccount: null,
+        contactById: (c) =>
+          c.pathname.endsWith('/ref-sg')
+            ? { contact: { primaryInfo: { email: 'captain.sg@pilots.test' }, info: { name: { first: 'Noa', last: 'Cohen' } } } }
+            : jsonResponse({}, 404),
+        extendedBookings: [],
+        giftCardsCreate: { giftCard: { id: 'gc-sg-1', code: 'GC-SG-1001' } },
+        routes: [{ match: 'api.sendgrid.com', handle: new Response(sgStatus === 202 ? null : 'sg-err', { status: sgStatus }) }],
       });
-      return { fetchMock, sendgridCalls };
-    };
 
-    // 1. Unconfigured SENDGRID_API_KEY -> skips cleanly without calling SendGrid
     vi.stubEnv('SENDGRID_API_KEY', '');
-    const unconfigured = makeWixFetch(202);
-    vi.stubGlobal('fetch', unconfigured.fetchMock);
-    const resUnconfigured = await settleEligibleWingmanReferrals({ now: NOW });
-    expect(resUnconfigured.issuedCount).toBe(1);
-    expect(unconfigured.sendgridCalls).toHaveLength(0);
+    const unconf = mountSettle(202);
+    expect((await settleEligibleWingmanReferrals({ now: NOW })).issuedCount).toBe(1);
+    expect(unconf.callsFor('api.sendgrid.com')).toHaveLength(0);
 
-    // 2. Configured SENDGRID_API_KEY -> sends SendGrid transactional email with minted code
     resetManagedWixAppAuthForTests();
     vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
-    const configured = makeWixFetch(202);
-    vi.stubGlobal('fetch', configured.fetchMock);
-    const resConfigured = await settleEligibleWingmanReferrals({ now: NOW });
-    expect(resConfigured.issuedCount).toBe(1);
-    expect(configured.sendgridCalls).toHaveLength(1);
-    expect(configured.sendgridCalls[0]?.headers.Authorization).toBe('Bearer SG.test-key-for-unit-tests');
-    expect(JSON.stringify(configured.sendgridCalls[0]?.body)).toContain('captain.sg@pilots.test');
-    expect(JSON.stringify(configured.sendgridCalls[0]?.body)).toContain('GC-SG-1001');
+    const conf = mountSettle(202);
+    expect((await settleEligibleWingmanReferrals({ now: NOW })).issuedCount).toBe(1);
+    const sgCall = conf.callsFor('api.sendgrid.com')[0];
+    expect(sgCall?.headers.authorization).toBe('Bearer SG.test-key-for-unit-tests');
+    expect(sgCall?.rawBody).toContain('captain.sg@pilots.test');
+    expect(sgCall?.rawBody).toContain('GC-SG-1001');
 
-    // 3. SendGrid returns 500 -> settlement STILL succeeds without throwing
     resetManagedWixAppAuthForTests();
-    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
-    const failing = makeWixFetch(500);
-    vi.stubGlobal('fetch', failing.fetchMock);
-    const resFailing = await settleEligibleWingmanReferrals({ now: NOW });
-    expect(resFailing.issuedCount).toBe(1);
-    expect(resFailing.issued[0]?.code).toBe('GC-SG-1001');
-    expect(failing.sendgridCalls).toHaveLength(1);
+    const failWix = mountSettle(500);
+    const resFail = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(resFail.issuedCount).toBe(1);
+    expect(resFail.issued[0]?.code).toBe('GC-SG-1001');
+    expect(failWix.callsFor('api.sendgrid.com')).toHaveLength(1);
     expect(errSpy).toHaveBeenCalled();
   });
 
-  it('Bug #1 & #11 regression: resolves bookingId catalogItemId for serviceId + endDate, fails closed on unknown duration, and throws on strict pagination truncation', async () => {
-    stubManagedAppEnv();
+  it('Bug #1, #11 & Round 15 #5 regressions: resolves bookingId/catalogItemId, skips future/canceled/no-endDate/unknown-duration orders, and throws on strict pagination truncation', async () => {
+    stubManagedWixEnv();
     const BK_COMPLETED = '11111111-1111-4111-8111-111111111111';
     const BK_FUTURE = '22222222-2222-4222-8222-222222222222';
     const BK_UNKNOWN = '33333333-3333-4333-8333-333333333333';
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-bk', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [{ id: 'cpn-bk-used', numberOfUsages: 1 }], totalResults: 1 });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({
-            orders: [
-              // 1. Booking completed >24h ago (60m) -> SHOULD ISSUE
-              {
-                id: 'ord-bk-completed',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-c' },
-                coupon: { name: 'Wingman ref:ref-bk' },
-                purchasedDate: '2026-11-01T10:00:00.000Z',
-                lineItems: [{ catalogReference: { catalogItemId: BK_COMPLETED } }],
-              },
-              // 2. Purchased >24h ago, BUT booking endDate is in the future -> MUST SKIP!
-              {
-                id: 'ord-bk-future',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-f' },
-                coupon: { name: 'Wingman ref:ref-bk' },
-                purchasedDate: '2026-11-01T10:00:00.000Z',
-                lineItems: [{ catalogReference: { catalogItemId: BK_FUTURE } }],
-              },
-              // 3. Unresolved / non-flight item (empty durations) -> MUST FAIL CLOSED (SKIP)!
-              {
-                id: 'ord-bk-unknown',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-u' },
-                coupon: { name: 'Wingman ref:ref-bk' },
-                purchasedDate: '2026-11-01T10:00:00.000Z',
-                lineItems: [{ catalogReference: { catalogItemId: BK_UNKNOWN } }],
-              },
-            ],
-          });
-        }
-        if (url.includes('/extended-bookings/query')) {
-          return jsonResponse({
-            extendedBookings: [
-              {
-                booking: {
-                  id: BK_COMPLETED,
-                  status: 'CONFIRMED',
-                  startDate: '2026-11-13T10:00:00.000Z',
-                  endDate: '2026-11-13T11:00:00.000Z',
-                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
-                },
-              },
-              {
-                booking: {
-                  id: BK_FUTURE,
-                  status: 'CONFIRMED',
-                  startDate: '2026-12-01T10:00:00.000Z',
-                  endDate: '2026-12-01T11:00:00.000Z',
-                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
-                },
-              },
-            ],
-          });
-        }
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
-        if (url.endsWith('/contacts/v4/contacts/ref-bk')) return jsonResponse({}, 404);
-        if (url.includes('/contacts/v4/contacts/friend-')) return jsonResponse({}, 404);
-        if (url.endsWith('/gift-cards/v1/gift-cards')) {
-          return jsonResponse({ giftCard: { id: 'gc-bk-1', code: 'GC-BK-1' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const settled = await settleEligibleWingmanReferrals({ now: NOW });
-    expect(settled.issuedCount).toBe(1);
-    expect(settled.skippedCount).toBe(2);
-    expect(settled.issued[0]?.orderId).toBe('ord-bk-completed');
-
-    // Strict pagination truncation guard on queryWixGiftCardsSince & searchPaidWixOrders
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          return jsonResponse({
-            giftCards: [{ id: 'gc-p' }],
-            pagingMetadata: { hasNext: true, cursors: { next: 'more' } },
-          });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({
-            orders: [{ id: 'ord-p' }],
-            metadata: { hasNext: true, cursors: { next: 'more' } },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(queryWixGiftCardsSince('2026-01-01T00:00:00Z', { maxPages: 1, strict: true })).rejects.toMatchObject({ status: 502 });
-    const mkErr = (s: number, m: string) => new WingmanReferralError('upstream', s, m);
-    await expect(searchPaidWixOrders(mkErr, { maxPages: 1, strict: true })).rejects.toMatchObject({ status: 502 });
-  });
-
-  it('Round 15 #5 regression: skips orders without confirmed booking endDate (no purchasedDate fallback), skips CANCELED bookings, and resolves explicit bookingId alongside serviceId', async () => {
-    stubManagedAppEnv();
     const BK_CANCELED = '44444444-4444-4444-8444-444444444444';
-    const BK_CONFIRMED_BY_ID = '55555555-5555-4555-8555-555555555555';
+    const BK_EXPLICIT = '55555555-5555-4555-8555-555555555555';
 
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-r15-5', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [{ id: 'cpn-r15-used', numberOfUsages: 1 }], totalResults: 1 });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({
-            orders: [
-              // (a) Purchased > 24h ago with NO booking endDate -> MUST SKIP (never fall back to purchasedDate!)
-              {
-                id: 'ord-no-enddate',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-noend' },
-                coupon: { name: 'Wingman ref:ref-r15' },
-                purchasedDate: '2026-11-01T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }],
-              },
-              // (b) Booking CANCELED even though endDate is > 24h ago -> MUST SKIP!
-              {
-                id: 'ord-bk-canceled',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-can' },
-                coupon: { name: 'Wingman ref:ref-r15' },
-                purchasedDate: '2026-11-01T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, bookingId: BK_CANCELED }],
-              },
-              // (c) Line item has serviceId + explicit bookingId (no inline slot.endDate) -> fetches booking & settles when CONFIRMED
-              {
-                id: 'ord-bk-explicit-confirmed',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-ok' },
-                coupon: { name: 'Wingman ref:ref-r15' },
-                purchasedDate: '2026-11-01T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, bookingId: BK_CONFIRMED_BY_ID }],
-              },
-            ],
-          });
-        }
-        if (url.includes('/extended-bookings/query')) {
-          return jsonResponse({
-            extendedBookings: [
-              {
-                booking: {
-                  id: BK_CANCELED,
-                  status: 'CANCELED',
-                  startDate: '2026-11-10T10:00:00.000Z',
-                  endDate: '2026-11-10T11:00:00.000Z',
-                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
-                },
-              },
-              {
-                booking: {
-                  id: BK_CONFIRMED_BY_ID,
-                  status: 'CONFIRMED',
-                  startDate: '2026-11-13T10:00:00.000Z',
-                  endDate: '2026-11-13T11:00:00.000Z',
-                  bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID } },
-                },
-              },
-            ],
-          });
-        }
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
-        if (url.endsWith('/contacts/v4/contacts/ref-r15')) return jsonResponse({}, 404);
-        if (url.includes('/contacts/v4/contacts/friend-')) return jsonResponse({}, 404);
-        if (url.endsWith('/gift-cards/v1/gift-cards')) {
-          return jsonResponse({ giftCard: { id: 'gc-r15-ok', code: 'GC-R15-OK' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const settled = await settleEligibleWingmanReferrals({ now: NOW });
-    expect(settled.inspectedCount).toBe(3);
-    expect(settled.issuedCount).toBe(1);
-    expect(settled.skippedCount).toBe(2);
-    expect(settled.issued[0]?.orderId).toBe('ord-bk-explicit-confirmed');
-  });
-
-  it('Audit #4: dedupes repeat email/phone Wingman claims via coupon tags and skips settlement when buyer matches referrer email/phone or has a prior confirmed booking', async () => {
-    stubManagedAppEnv();
-    resetWingmanReferralReadCacheForTests();
-    const referralCode = await issueWingmanReferralCode({
-      contactId: 'contact-ref-a4',
-      memberId: 'member-ref-a4',
-      secret: REFERRAL_SECRET,
+    createWixMockRouter({
+      giftCardsQuery: [],
+      couponsQuery: { coupons: [{ id: 'cpn-bk-used', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: [
+        wingmanOrder('ord-bk-completed', { contactId: 'friend-c', ref: 'ref-bk', purchasedDate: '2026-11-01T10:00:00.000Z', lineItems: [{ catalogReference: { catalogItemId: BK_COMPLETED } }] }),
+        wingmanOrder('ord-bk-future', { contactId: 'friend-f', ref: 'ref-bk', purchasedDate: '2026-11-01T10:00:00.000Z', lineItems: [{ catalogReference: { catalogItemId: BK_FUTURE } }] }),
+        wingmanOrder('ord-bk-unknown', { contactId: 'friend-u', ref: 'ref-bk', purchasedDate: '2026-11-01T10:00:00.000Z', lineItems: [{ catalogReference: { catalogItemId: BK_UNKNOWN } }] }),
+        wingmanOrder('ord-no-enddate', { contactId: 'friend-noend', ref: 'ref-bk', purchasedDate: '2026-11-01T10:00:00.000Z', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID }] }),
+        wingmanOrder('ord-bk-canceled', { contactId: 'friend-can', ref: 'ref-bk', purchasedDate: '2026-11-01T10:00:00.000Z', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, bookingId: BK_CANCELED }] }),
+        wingmanOrder('ord-bk-explicit-confirmed', { contactId: 'friend-ok', ref: 'ref-bk', purchasedDate: '2026-11-01T10:00:00.000Z', lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, bookingId: BK_EXPLICIT }] }),
+      ],
+      extendedBookings: [
+        makeExtendedBooking({ id: BK_COMPLETED, serviceId: CAPTAIN_60_SERVICE_ID, startDate: '2026-11-13T10:00:00.000Z', endDate: '2026-11-13T11:00:00.000Z' }),
+        makeExtendedBooking({ id: BK_FUTURE, serviceId: CAPTAIN_60_SERVICE_ID, startDate: '2026-12-01T10:00:00.000Z', endDate: '2026-12-01T11:00:00.000Z' }),
+        makeExtendedBooking({ id: BK_CANCELED, status: 'CANCELED', serviceId: CAPTAIN_60_SERVICE_ID, startDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-10T11:00:00.000Z' }),
+        makeExtendedBooking({ id: BK_EXPLICIT, serviceId: CAPTAIN_60_SERVICE_ID, startDate: '2026-11-13T10:00:00.000Z', endDate: '2026-11-13T11:00:00.000Z' }),
+      ],
+      loyaltyAccount: null,
+      contactById: jsonResponse({}, 404),
+      giftCardsCreate: () => ({ giftCard: { id: 'gc-bk-1', code: 'GC-BK-1' } }),
     });
 
-    // 1. In-memory coupon + contact store verifying clean `{ 'specification.code': { $eq } }` query & Contacts V4 phone dedup
+    const settled = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(settled.issuedCount).toBe(2);
+    expect(settled.skippedCount).toBe(4);
+    expect(settled.issued.map((r) => r.orderId)).toEqual(['ord-bk-completed', 'ord-bk-explicit-confirmed']);
+
+    // Strict pagination truncation guard
+    createWixMockRouter({
+      giftCardsQuery: { giftCards: [{ id: 'gc-p' }], pagingMetadata: { hasNext: true, cursors: { next: 'more' } } },
+      ordersSearch: { orders: [{ id: 'ord-p' }], metadata: { hasNext: true, cursors: { next: 'more' } } },
+    });
+    await expect(queryWixGiftCardsSince('2026-01-01T00:00:00Z', { maxPages: 1, strict: true })).rejects.toMatchObject({ status: 502 });
+    await expect(searchPaidWixOrders(mkReferralErr, { maxPages: 1, strict: true })).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('Audit #4: dedupes repeat email/phone claims via coupon + Contacts V4 label, and skips settlement when buyer matches referrer email/phone or has prior confirmed booking', async () => {
+    stubManagedWixEnv();
+    const referralCode = await issueWingmanReferralCode({ contactId: 'contact-ref-a4', memberId: 'member-ref-a4', secret: REFERRAL_SECRET });
+
     const createdCoupons: Array<{ code: string; name: string }> = [];
     const storedContacts: Array<{ id: string; phones: string[]; labelKeys: string[] }> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-a4-dedup', expires_in: 3600 });
-        if (url.endsWith('/contacts/v4/contacts/contact-ref-a4')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'ref.a4@pilots.test', phone: '+972501112222' } } });
-        }
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-        if (url.endsWith('/contacts/v4/labels')) {
-          return jsonResponse({ label: { key: 'custom.wingman-referred' } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/query')) {
-          const raw = String(init?.body ?? '');
-          const matched = storedContacts.filter((c) => c.phones.some((p) => raw.includes(p)));
-          return jsonResponse({
-            contacts: matched.map((c) => ({ id: c.id, info: { labelKeys: { items: c.labelKeys } } })),
-          });
-        }
-        if (url.endsWith('/contacts/v4/contacts')) {
-          const body = JSON.parse(String(init?.body)) as {
-            info?: { phones?: { items?: Array<{ phone?: string }> }; labelKeys?: { items?: string[] } };
-          };
-          const phone = body.info?.phones?.items?.[0]?.phone ?? '';
-          storedContacts.push({
-            id: `c-friend-${storedContacts.length + 1}`,
-            phones: phone ? [phone, phone.replace(/\D/g, ''), '+972524445566'] : [],
-            labelKeys: body.info?.labelKeys?.items ?? [],
-          });
-          return jsonResponse({ contact: { id: `c-friend-${storedContacts.length}` } });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { filter: string } };
-          const filter = JSON.parse(body.query.filter) as Record<string, unknown>;
-          expect(Object.keys(filter)).toEqual(['specification.code']);
-          const codeEq = (filter['specification.code'] as { $eq?: string } | undefined)?.$eq;
-          const matched = createdCoupons.filter((c) => codeEq && c.code === codeEq);
-          return jsonResponse({ coupons: matched.map((c, idx) => ({ id: `cpn-${idx}`, specification: c })) });
-        }
-        if (url.endsWith('/stores/v2/coupons')) {
-          const body = JSON.parse(String(init?.body)) as { specification: { code: string; name: string } };
-          createdCoupons.push({ code: body.specification.code, name: body.specification.name });
-          return jsonResponse({ id: `cpn-new-${createdCoupons.length}` });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const firstClaim = await claimWingmanFriendCoupon({
-      referralCode,
-      friendEmail: 'first.friend@gmail.com',
-      friendPhone: '052-444-5566',
-      secret: REFERRAL_SECRET,
-      now: NOW,
+    createWixMockRouter({
+      contactById: { contact: { primaryInfo: { email: 'ref.a4@pilots.test', phone: '+972501112222' } } },
+      extendedBookings: [],
+      giftCardsQuery: [],
+      routes: [{ match: '/contacts/v4/labels', handle: { label: { key: 'custom.wingman-referred' } } }],
+      contactsQuery: (c) => ({
+        contacts: storedContacts.filter((x) => x.phones.some((p) => c.rawBody?.includes(p))).map((x) => ({ id: x.id, info: { labelKeys: { items: x.labelKeys } } })),
+      }),
+      contactCreate: (c) => {
+        const body = c.body as { info?: { phones?: { items?: Array<{ phone?: string }> }; labelKeys?: { items?: string[] } } };
+        const phone = body.info?.phones?.items?.[0]?.phone ?? '';
+        storedContacts.push({ id: `c-friend-${storedContacts.length + 1}`, phones: phone ? [phone, phone.replace(/\D/g, ''), '+972524445566'] : [], labelKeys: body.info?.labelKeys?.items ?? [] });
+        return { contact: { id: `c-friend-${storedContacts.length}` } };
+      },
+      couponsQuery: (c) => {
+        const filter = JSON.parse((c.body as { query: { filter: string } }).query.filter) as Record<string, unknown>;
+        expect(Object.keys(filter)).toEqual(['specification.code']);
+        const codeEq = (filter['specification.code'] as { $eq?: string } | undefined)?.$eq;
+        return { coupons: createdCoupons.filter((x) => codeEq && x.code === codeEq).map((x, idx) => ({ id: `cpn-${idx}`, specification: x })) };
+      },
+      couponsCreate: (c) => {
+        const spec = (c.body as { specification: { code: string; name: string } }).specification;
+        createdCoupons.push({ code: spec.code, name: spec.name });
+        return { id: `cpn-new-${createdCoupons.length}` };
+      },
     });
+
+    const firstClaim = await claimWingmanFriendCoupon({ referralCode, friendEmail: 'first.friend@gmail.com', friendPhone: '052-444-5566', secret: REFERRAL_SECRET, now: NOW });
     expect(firstClaim.code).toMatch(/^WINGMAN-/);
     expect(createdCoupons).toHaveLength(1);
 
-    // Repeat claim with burner email + SAME phone matches Contacts V4 `"Wingman Referred"` label -> 409 existing-customer!
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'burner.second@example.com',
-        friendPhone: '+972 52-444-5566',
-        secret: REFERRAL_SECRET,
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    await expect(claimWingmanFriendCoupon({ referralCode, friendEmail: 'burner.second@example.com', friendPhone: '+972 52-444-5566', secret: REFERRAL_SECRET, now: NOW }))
+      .rejects.toMatchObject({ code: 'existing-customer', status: 409 });
+    await expect(claimWingmanFriendCoupon({ referralCode, friendEmail: 'first.friend+alias@googlemail.com', friendPhone: '054-999-0000', secret: REFERRAL_SECRET, now: NOW }))
+      .rejects.toMatchObject({ code: 'existing-customer', status: 409 });
 
-    // Repeat claim with Gmail +alias email + different phone hashes to SAME `WINGMAN-*` code -> 409 existing-customer!
-    await expect(
-      claimWingmanFriendCoupon({
-        referralCode,
-        friendEmail: 'first.friend+alias@googlemail.com',
-        friendPhone: '054-999-0000',
-        secret: REFERRAL_SECRET,
-        now: NOW,
-      })
-    ).rejects.toMatchObject({ code: 'existing-customer', status: 409 });
-
-    // 2. settleEligibleWingmanReferrals skips buyer matching referrer email/phone AND skips buyer with prior confirmed booking
+    // Settlement self-referral email/phone & prior confirmed booking (email + Contacts V4 phone->contactId)
     resetManagedWixAppAuthForTests();
-    const mintedOrderIds: string[] = [];
-    const seenSettleBookingBodies: string[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-a4-settle', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
-        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [{ id: 'cpn-a4', numberOfUsages: 1 }], totalResults: 1 });
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({
-            orders: [
-              // (a) Different contactId, but buyer email matches referrer email via Gmail +alias -> SKIP (self-referral)
-              {
-                id: 'ord-self-email',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'contact-alt-self-email', email: 'ref.a4+second@gmail.com' },
-                coupon: { name: 'Wingman ref:contact-ref-a4' },
-                purchasedDate: '2026-11-10T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
-              },
-              // (b) Different contactId, but buyer contact phone matches referrer phone -> SKIP (self-referral)
-              {
-                id: 'ord-self-phone',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'contact-alt-self-phone', email: 'throwaway@example.com' },
-                coupon: { name: 'Wingman ref:contact-ref-a4' },
-                purchasedDate: '2026-11-10T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
-              },
-              // (c) Returning customer who already flew in October -> SKIP (existing customer)
-              {
-                id: 'ord-returning-buyer',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'contact-returning-pilot', email: 'returning@pilots.test' },
-                coupon: { name: 'Wingman ref:contact-ref-a4' },
-                purchasedDate: '2026-11-10T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
-              },
-              // (c2) Burner email + new contactId, but phone resolves via Contacts V4 to returning pilot -> SKIP via contactId (never booking.contactDetails.phone)
-              {
-                id: 'ord-returning-phone-buyer',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'contact-burner-phone-buyer', email: 'burner.phone@pilots.test' },
-                billingInfo: { contactDetails: { phone: '052-888-7777' } },
-                coupon: { name: 'Wingman ref:contact-ref-a4' },
-                purchasedDate: '2026-11-10T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
-              },
-              // (d) Genuine brand-new first-time friend with a phone -> SHOULD ISSUE (without ever sending booking.contactDetails.phone)
-              {
-                id: 'ord-legit-friend',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'contact-legit-friend', email: 'brandnew@pilots.test' },
-                billingInfo: { contactDetails: { phone: '054-123-4567' } },
-                coupon: { name: 'Wingman ref:contact-ref-a4' },
-                purchasedDate: '2026-11-10T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T11:00:00.000Z' } }],
-              },
-            ],
-            metadata: { hasNext: false },
-          });
-        }
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
-        if (url.endsWith('/contacts/v4/contacts/query')) {
-          const rawBody = String(init?.body ?? '');
-          if (rawBody.includes('+972528887777')) {
-            return jsonResponse({ contacts: [{ id: 'contact-prior-phone-owner' }] });
-          }
-          return jsonResponse({ contacts: [] });
-        }
-        if (url.endsWith('/contacts/v4/contacts/contact-ref-a4')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'refa4@gmail.com', phone: '+972501112222' } } });
-        }
-        if (url.endsWith('/contacts/v4/contacts/contact-alt-self-phone')) {
-          return jsonResponse({ contact: { primaryInfo: { email: 'throwaway@example.com', phone: '050-111-2222' } } });
-        }
-        if (url.includes('/contacts/v4/contacts/contact-')) return jsonResponse({}, 404);
-        if (url.includes('/extended-bookings/query')) {
-          const rawBody = String(init?.body ?? '');
-          seenSettleBookingBodies.push(rawBody);
-          if (
-            rawBody.includes('contact-returning-pilot') ||
-            rawBody.includes('returning@pilots.test') ||
-            rawBody.includes('contact-prior-phone-owner')
-          ) {
-            return jsonResponse({
-              extendedBookings: [
-                {
-                  booking: {
-                    id: 'bk-prior-october',
-                    status: 'CONFIRMED',
-                    startDate: '2026-10-05T10:00:00.000Z',
-                    endDate: '2026-10-05T11:00:00.000Z',
-                  },
-                },
-              ],
-            });
-          }
-          return jsonResponse({ extendedBookings: [] });
-        }
-        if (url.endsWith('/gift-cards/v1/gift-cards')) {
-          const body = JSON.parse(String(init?.body)) as { idempotencyKey: string };
-          mintedOrderIds.push(body.idempotencyKey);
-          return jsonResponse({ giftCard: { id: 'gc-legit-1', code: 'GC-LEGIT-1' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    const wixSettle = createWixMockRouter({
+      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+      couponsQuery: { coupons: [{ id: 'cpn-a4', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: {
+        orders: [
+          wingmanOrder('ord-self-email', { contactId: 'contact-alt-self-email', email: 'ref.a4+second@gmail.com', ref: 'contact-ref-a4', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' }),
+          wingmanOrder('ord-self-phone', { contactId: 'contact-alt-self-phone', email: 'throwaway@example.com', ref: 'contact-ref-a4', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' }),
+          wingmanOrder('ord-returning-buyer', { contactId: 'contact-returning-pilot', email: 'returning@pilots.test', ref: 'contact-ref-a4', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' }),
+          wingmanOrder('ord-returning-phone-buyer', { contactId: 'contact-burner-phone-buyer', email: 'burner.phone@pilots.test', phone: '052-888-7777', ref: 'contact-ref-a4', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' }),
+          wingmanOrder('ord-legit-friend', { contactId: 'contact-legit-friend', email: 'brandnew@pilots.test', phone: '054-123-4567', ref: 'contact-ref-a4', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T11:00:00.000Z' }),
+        ],
+        metadata: { hasNext: false },
+      },
+      loyaltyAccount: null,
+      contactsQuery: (c) => ({ contacts: c.rawBody?.includes('+972528887777') ? [{ id: 'contact-prior-phone-owner' }] : [] }),
+      contactById: (c) => {
+        if (c.pathname.endsWith('/contact-ref-a4')) return { contact: { primaryInfo: { email: 'refa4@gmail.com', phone: '+972501112222' } } };
+        if (c.pathname.endsWith('/contact-alt-self-phone')) return { contact: { primaryInfo: { email: 'throwaway@example.com', phone: '050-111-2222' } } };
+        return jsonResponse({}, 404);
+      },
+      extendedBookings: (c) => {
+        const hit = ['contact-returning-pilot', 'returning@pilots.test', 'contact-prior-phone-owner'].some((k) => c.rawBody?.includes(k));
+        return { extendedBookings: hit ? [makeExtendedBooking({ id: 'bk-prior-october', startDate: '2026-10-05T10:00:00.000Z', endDate: '2026-10-05T11:00:00.000Z' })] : [] };
+      },
+      giftCardsCreate: { giftCard: { id: 'gc-legit-1', code: 'GC-LEGIT-1' } },
+    });
 
     const settleRes = await settleEligibleWingmanReferrals({ now: NOW });
-    expect(settleRes.inspectedCount).toBe(5);
-    expect(settleRes.issuedCount).toBe(1);
-    expect(settleRes.skippedCount).toBe(4);
-    expect(mintedOrderIds).toEqual(['referral-gc:ord-legit-friend']);
-    expect(seenSettleBookingBodies.length).toBeGreaterThan(0);
-    expect(seenSettleBookingBodies.every((raw) => !raw.includes('booking.contactDetails.phone'))).toBe(true);
-    expect(
-      seenSettleBookingBodies.some(
-        (raw) => raw.includes('booking.contactDetails.contactId') && raw.includes('contact-prior-phone-owner')
-      )
-    ).toBe(true);
+    expect(settleRes).toMatchObject({ inspectedCount: 5, issuedCount: 1, skippedCount: 4 });
+    expect(wixSettle.bodiesFor<{ idempotencyKey: string }>(/\/gift-cards\/v1\/gift-cards$/, 'POST').map((b) => b.idempotencyKey)).toEqual(['referral-gc:ord-legit-friend']);
+    const bkBodies = wixSettle.callsFor('/extended-bookings/query').map((c) => c.rawBody ?? '');
+    expect(bkBodies.length).toBeGreaterThan(0);
+    expect(bkBodies.every((raw) => !raw.includes('booking.contactDetails.phone'))).toBe(true);
+    expect(bkBodies.some((raw) => raw.includes('booking.contactDetails.contactId') && raw.includes('contact-prior-phone-owner'))).toBe(true);
   });
 
-  it('Audit #3 & #6 regression: signup bonus alone stays locked, Jan 1 rollover avoids Dec double-mint & resets annual cap, and status read cache bounds /dashboard fan-out', async () => {
-    stubManagedAppEnv();
-    vi.stubEnv(WIX_LOYALTY_REFERRAL_SECRET_ENV, REFERRAL_SECRET);
-    resetWingmanReferralReadCacheForTests();
+  it('Audit #3, #6 & Finding #5/#17 regressions: signup bonus stays locked, Jan 1 rollover resets annual cap, read cache bounds fan-out, zero-usage short-circuits, >50 batching, and Contacts 500 isolates failure', async () => {
+    stubManagedWixEnv({ [WIX_LOYALTY_REFERRAL_SECRET_ENV]: REFERRAL_SECRET });
 
-    // 1. Audit #3: +50 signup bonus (totalEarnedIls > 0) with 0 flights & 0 spend must NOT unlock Wingman referral
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-signup', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-su', contactId: 'c-su', points: { balance: 50, earned: 50 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({
-            loyaltyTransactions: [{ id: 't-su', transactionType: 'EARN', amount: 50, description: 'Welcome bonus', createdDate: '2026-11-10T10:00:00Z' }],
-          });
-        }
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const lockedStatus = await getMemberWingmanReferralStatus({ memberId: 'm-su', contactId: 'c-su', now: NOW });
-    expect(lockedStatus.unlocked).toBe(false);
-    expect(lockedStatus.referralCode).toBeNull();
+    // 1. Signup bonus alone stays locked
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-su', contactId: 'c-su', balance: 50, earned: 50 }),
+      loyaltyTransactions: [{ id: 't-su', transactionType: 'EARN', amount: 50, description: 'Welcome bonus', createdDate: '2026-11-10T10:00:00Z' }],
+      extendedBookings: [],
+      pricingPlanOrders: [],
+    });
+    expect(await getMemberWingmanReferralStatus({ memberId: 'm-su', contactId: 'c-su', now: NOW })).toMatchObject({ unlocked: false, referralCode: null });
 
-    // 2. Audit #6: Jan 1, 2027 rollover — 180-day lookback covers Dec 2026 orders & Gift Cards,
-    //    prevents re-minting already-settled Dec 2026 order, and does NOT count 2026 Gift Cards toward 2027's cap of 10!
+    // 2. Jan 1, 2027 rollover: 180d lookback prevents Dec re-mint while resetting 2027 annual cap
     resetManagedWixAppAuthForTests();
     const jan1Now = new Date('2027-01-01T12:00:00.000Z');
-    let capturedOrdersFilter: Record<string, unknown> | undefined;
-    let capturedGcFilter: Record<string, unknown> | undefined;
-    const mintedIds: string[] = [];
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-jan1', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          capturedGcFilter = (JSON.parse(String(init?.body)) as { query: { filter: Record<string, unknown> } }).query.filter;
-          return jsonResponse({
-            giftCards: [
-              // 10 Gift Cards from 2026 (including Dec 28 order already settled) -> must NOT count toward 2027 annual cap!
-              ...Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
-                id: `gc-2026-${i}`,
-                createdDate: i === 0 ? '2026-12-29T10:00:00Z' : '2026-08-01T10:00:00Z',
-                notificationInfo: {
-                  personalizedMessage: `Reward [wingman-gc:${i === 0 ? 'ord-dec-settled' : `ord-2026-${i}`}] [ref:ref-jan1]`,
-                },
-              })),
-            ],
-            pagingMetadata: { hasNext: false },
-          });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [{ id: 'cpn-jan1-used', numberOfUsages: 1 }], totalResults: 1 });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          capturedOrdersFilter = (JSON.parse(String(init?.body)) as { search: { filter: Record<string, unknown> } }).search.filter;
-          return jsonResponse({
-            orders: [
-              // Already settled on Dec 29, 2026 -> MUST SKIP on Jan 1, 2027!
-              {
-                id: 'ord-dec-settled',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-dec-1' },
-                coupon: { name: 'Wingman ref:ref-jan1' },
-                purchasedDate: '2026-12-28T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-12-28T11:00:00.000Z' } }],
-              },
-              // Unsettled Dec 30, 2026 order (> 24h old on Jan 1) -> SHOULD ISSUE in 2027 despite 10 cards in 2026!
-              {
-                id: 'ord-dec-new',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-dec-2' },
-                coupon: { name: 'Wingman ref:ref-jan1' },
-                purchasedDate: '2026-12-30T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-12-30T11:00:00.000Z' } }],
-              },
-            ],
-            metadata: { hasNext: false },
-          });
-        }
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
-        if (url.endsWith('/contacts/v4/contacts/ref-jan1')) return jsonResponse({}, 404);
-        if (url.includes('/contacts/v4/contacts/friend-')) return jsonResponse({}, 404);
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards')) {
-          const body = JSON.parse(String(init?.body)) as { idempotencyKey: string };
-          mintedIds.push(body.idempotencyKey);
-          return jsonResponse({ giftCard: { id: 'gc-2027-1', code: 'GC-2027-1' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
+    const jan1Wix = createWixMockRouter({
+      giftCardsQuery: {
+        giftCards: Array.from({ length: WINGMAN_ANNUAL_CAP }, (_, i) => ({
+          id: `gc-2026-${i}`, createdDate: i === 0 ? '2026-12-29T10:00:00Z' : '2026-08-01T10:00:00Z',
+          notificationInfo: { personalizedMessage: `Reward [wingman-gc:${i === 0 ? 'ord-dec-settled' : `ord-2026-${i}`}] [ref:ref-jan1]` },
+        })),
+        pagingMetadata: { hasNext: false },
+      },
+      couponsQuery: { coupons: [{ id: 'cpn-jan1-used', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: {
+        orders: [
+          wingmanOrder('ord-dec-settled', { contactId: 'friend-dec-1', ref: 'ref-jan1', purchasedDate: '2026-12-28T10:00:00.000Z', endDate: '2026-12-28T11:00:00.000Z' }),
+          wingmanOrder('ord-dec-new', { contactId: 'friend-dec-2', ref: 'ref-jan1', purchasedDate: '2026-12-30T10:00:00.000Z', endDate: '2026-12-30T11:00:00.000Z' }),
+        ],
+        metadata: { hasNext: false },
+      },
+      loyaltyAccount: null,
+      contactById: jsonResponse({}, 404),
+      extendedBookings: [],
+      giftCardsCreate: { giftCard: { id: 'gc-2027-1', code: 'GC-2027-1' } },
+    });
     const jan1Res = await settleEligibleWingmanReferrals({ now: jan1Now });
     expect(jan1Res.issuedCount).toBe(1);
     expect(jan1Res.issued[0]?.orderId).toBe('ord-dec-new');
-    expect(mintedIds).toEqual(['referral-gc:ord-dec-new']);
-    const expectedLookbackIso = `${new Date(jan1Now.getTime() - 180 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}T00:00:00.000Z`;
-    expect(capturedGcFilter).toEqual({ createdDate: { $gte: expectedLookbackIso } });
-    expect(capturedOrdersFilter).toEqual({
-      paymentStatus: { $eq: 'PAID' },
-      'appliedDiscounts.coupon.id': { $hasSome: ['cpn-jan1-used'] },
-      createdDate: { $gte: expectedLookbackIso },
+    expect(jan1Wix.bodiesFor<{ idempotencyKey: string }>(/\/gift-cards\/v1\/gift-cards$/, 'POST').map((b) => b.idempotencyKey)).toEqual(['referral-gc:ord-dec-new']);
+    const expectedLookbackIso = `${new Date(jan1Now.getTime() - 180 * 86_400_000).toISOString().slice(0, 10)}T00:00:00.000Z`;
+    expect((jan1Wix.bodiesFor<{ query: { filter: unknown } }>('/gift-cards/v1/gift-cards/query')[0])?.query.filter).toEqual({ createdDate: { $gte: expectedLookbackIso } });
+    expect((jan1Wix.bodiesFor<{ search: { filter: unknown } }>('/ecom/v1/orders/search')[0])?.search.filter).toEqual({
+      paymentStatus: { $eq: 'PAID' }, 'appliedDiscounts.coupon.id': { $hasSome: ['cpn-jan1-used'] }, createdDate: { $gte: expectedLookbackIso },
     });
 
-    // 3. Audit #6: getMemberWingmanReferralStatus caches orders/gift-cards reads for 60s across repeat dashboard loads
+    // 3. 60s read cache across repeat dashboard loads
+    resetLoyaltyTestCaches();
+    const cacheWix = createWixMockRouter({
+      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+      couponsQuery: { coupons: [{ id: 'cpn-cache-used', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: { orders: [], metadata: { hasNext: false } },
+      referrals: { referringCustomer: { id: 'rc-1', contactId: 'c-cache', referralCode: 'AbCdEf123456' } },
+    });
+    const snap = unlockedSnapshot('acc-cache');
+    await getMemberWingmanReferralStatus({ memberId: 'm-c1', contactId: 'c-cache', snapshot: snap, now: NOW });
+    await getMemberWingmanReferralStatus({ memberId: 'm-c1', contactId: 'c-cache', snapshot: snap, now: NOW });
+    expect(cacheWix.callsFor('/gift-cards/v1/gift-cards/query')).toHaveLength(1);
+    expect(cacheWix.callsFor('/ecom/v1/orders/search')).toHaveLength(1);
+
+    // 4. Short-circuits eCom orders when 0 Wingman coupons redeemed
+    resetLoyaltyTestCaches();
+    const zeroWix = createWixMockRouter({
+      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+      couponsQuery: { coupons: [{ id: 'cpn-unused-1', numberOfUsages: 0 }, { id: 'cpn-unused-2', numberOfUsages: 0 }], totalResults: 2 },
+      ordersSearch: { orders: [], metadata: { hasNext: false } },
+    });
+    expect(await settleEligibleWingmanReferrals({ now: NOW })).toEqual({ inspectedCount: 0, issuedCount: 0, skippedCount: 0, failedCount: 0, issued: [], failed: [] });
+    expect(zeroWix.callsFor('/ecom/v1/orders/search')).toHaveLength(0);
+
+    // 5. Batches 52 redeemed coupons into [50, 2] + Finding #17 newest-first sort & dateCreated cutoff
     resetManagedWixAppAuthForTests();
-    resetWingmanReferralReadCacheForTests();
-    let orderSearches = 0;
-    let gcQueries = 0;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cache', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-          gcQueries += 1;
-          return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
-        }
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({ coupons: [{ id: 'cpn-cache-used', numberOfUsages: 1 }], totalResults: 1 });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          orderSearches += 1;
-          return jsonResponse({ orders: [], metadata: { hasNext: false } });
-        }
-        if (url === 'https://www.wixapis.com/referral-customers/v1/referring-customers') {
-          return jsonResponse({ referringCustomer: { id: 'rc-1', contactId: 'c-cache', referralCode: 'AbCdEf123456' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const unlockedSnapshot = {
-      accountId: 'acc-cache',
-      balanceIls: 690,
-      totalEarnedIls: 690,
-      rank: { id: 'cadet' as const, minFlights24m: 0, minSpendIls24m: 0, multiplier: 1, trackShortcut: null, annualOffPeakUpgrades: 0, earlyAccessHours: 0 },
-      couponRank: 'cadet' as const,
-      nextRank: null,
-      qualifyingFlights24m: 1,
-      qualifyingSpendIls24m: 690,
-      withinCurrencyWindow: true,
-      currencyWindowEndsAt: '2027-02-01',
-      recentTransactions: [],
-    };
-    await getMemberWingmanReferralStatus({ memberId: 'm-c1', contactId: 'c-cache', snapshot: unlockedSnapshot, now: NOW });
-    await getMemberWingmanReferralStatus({ memberId: 'm-c1', contactId: 'c-cache', snapshot: unlockedSnapshot, now: NOW });
-    expect(gcQueries).toBe(1);
-    expect(orderSearches).toBe(1);
-  });
-
-  it('short-circuits settleEligibleWingmanReferrals without scanning eCom orders when no Wingman coupons are redeemed, and batches >50 used coupons via appliedDiscounts.coupon.id', async () => {
-    stubManagedAppEnv();
-    resetWingmanReferralReadCacheForTests();
-    let orderSearchCalls = 0;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-zero', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          return jsonResponse({
-            coupons: [{ id: 'cpn-unused-1', numberOfUsages: 0 }, { id: 'cpn-unused-2', numberOfUsages: 0 }],
-            totalResults: 2,
-          });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          orderSearchCalls += 1;
-          return jsonResponse({ orders: [], metadata: { hasNext: false } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const zeroRes = await settleEligibleWingmanReferrals({ now: NOW });
-    expect(zeroRes).toEqual({ inspectedCount: 0, issuedCount: 0, skippedCount: 0, failedCount: 0, issued: [], failed: [] });
-    expect(orderSearchCalls).toBe(0);
-
-    // 52 redeemed Wingman coupons + 10 unused -> batches into 2 indexed eCom order searches (50 + 2), deduplicates orders,
-    // and Finding #17 verifies newest-first sort + dateCreated cutoff (sinceIso - 90d) on Coupons V2 query.
-    resetManagedWixAppAuthForTests();
-    const seenBatches: string[][] = [];
-    const seenCouponQueries: Array<{ filter?: string; sort?: string }> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-batch', expires_in: 3600 });
-        if (url.endsWith('/stores/v2/coupons/query')) {
-          const body = JSON.parse(String(init?.body)) as { query: { filter?: string; sort?: string } };
-          seenCouponQueries.push({ filter: body.query.filter, sort: body.query.sort });
-          return jsonResponse({
-            coupons: [
-              ...Array.from({ length: 52 }, (_, i) => ({ id: `cpn-used-${i + 1}`, numberOfUsages: 1 })),
-              ...Array.from({ length: 10 }, (_, i) => ({ id: `cpn-idle-${i + 1}`, numberOfUsages: 0 })),
-            ],
-            totalResults: 62,
-          });
-        }
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          const body = JSON.parse(String(init?.body)) as { search: { filter: { 'appliedDiscounts.coupon.id': { $hasSome: string[] } } } };
-          seenBatches.push(body.search.filter['appliedDiscounts.coupon.id'].$hasSome);
-          return jsonResponse({
-            orders: [{ id: 'ord-shared-dup', paymentStatus: 'PAID' }],
-            metadata: { hasNext: false },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const mkErr = (status: number, message: string) => new WingmanReferralError('upstream', status, message);
+    const batchWix = createWixMockRouter({
+      couponsQuery: {
+        coupons: [...Array.from({ length: 52 }, (_, i) => ({ id: `cpn-used-${i + 1}`, numberOfUsages: 1 })), ...Array.from({ length: 10 }, (_, i) => ({ id: `cpn-idle-${i + 1}`, numberOfUsages: 0 }))],
+        totalResults: 62,
+      },
+      ordersSearch: { orders: [{ id: 'ord-shared-dup', paymentStatus: 'PAID' }], metadata: { hasNext: false } },
+    });
     const sinceIso = '2026-06-01T00:00:00.000Z';
-    const batchedOrders = await searchUsedWingmanPaidOrders(mkErr, { strict: true, sinceIso });
-    expect(seenBatches.map((b) => b.length)).toEqual([50, 2]);
-    expect(batchedOrders).toHaveLength(1);
-    expect(seenCouponQueries).toHaveLength(1);
-    expect(JSON.parse(seenCouponQueries[0]!.sort!)).toEqual([{ dateCreated: 'desc' }]);
-    expect(JSON.parse(seenCouponQueries[0]!.filter!)).toEqual({
-      'specification.name': { $contains: 'Wingman ref:' },
-      dateCreated: { $gte: Date.parse(sinceIso) - 90 * 86_400_000 },
-    });
+    expect(await searchUsedWingmanPaidOrders(mkReferralErr, { strict: true, sinceIso })).toHaveLength(1);
+    expect(batchWix.bodiesFor<{ search: { filter: { 'appliedDiscounts.coupon.id': { $hasSome: string[] } } } }>('/ecom/v1/orders/search').map((b) => b.search.filter['appliedDiscounts.coupon.id'].$hasSome.length)).toEqual([50, 2]);
+    const cpnQuery = batchWix.bodiesFor<{ query: { filter: string; sort: string } }>('/stores/v2/coupons/query')[0]!.query;
+    expect(JSON.parse(cpnQuery.sort)).toEqual([{ dateCreated: 'desc' }]);
+    expect(JSON.parse(cpnQuery.filter)).toEqual({ 'specification.name': { $contains: 'Wingman ref:' }, dateCreated: { $gte: Date.parse(sinceIso) - 90 * 86_400_000 } });
 
-    // Finding #5: Contacts V4 HTTP 500 during settleEligibleWingmanReferrals queues order in `failed` without minting an un-emailed Gift Card
+    // 6. Finding #5: Contacts V4 500 during settle fails isolated order without minting Gift Card, and Coupons V2 503 fails closed
     resetManagedWixAppAuthForTests();
-    let gcMintAttemptsOn500 = 0;
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-c500-settle', expires_in: 3600 });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
-        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [{ id: 'cpn-500', numberOfUsages: 1 }], totalResults: 1 });
-        if (url.endsWith('/ecom/v1/orders/search')) {
-          return jsonResponse({
-            orders: [
-              {
-                id: 'ord-contact-500',
-                status: 'APPROVED',
-                paymentStatus: 'PAID',
-                buyerInfo: { contactId: 'friend-500' },
-                coupon: { name: 'Wingman ref:ref-500' },
-                purchasedDate: '2026-11-10T10:00:00.000Z',
-                lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-12T10:00:00.000Z' } }],
-              },
-            ],
-            metadata: { hasNext: false },
-          });
-        }
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
-        if (url.endsWith('/contacts/v4/contacts/ref-500')) return jsonResponse({ error: 'contacts outage' }, 500);
-        if (url.endsWith('/gift-cards/v1/gift-cards')) {
-          gcMintAttemptsOn500 += 1;
-          return jsonResponse({ giftCard: { id: 'should-not-mint', code: 'BAD' } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const contact500Res = await settleEligibleWingmanReferrals({ now: NOW });
-    expect(contact500Res.issuedCount).toBe(0);
-    expect(contact500Res.failedCount).toBe(1);
-    expect(contact500Res.failed).toEqual([{ orderId: 'ord-contact-500', referrerContactId: 'ref-500', status: 500 }]);
-    expect(gcMintAttemptsOn500).toBe(0);
+    const c500Wix = createWixMockRouter({
+      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+      couponsQuery: { coupons: [{ id: 'cpn-500', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: { orders: [wingmanOrder('ord-contact-500', { contactId: 'friend-500', ref: 'ref-500', purchasedDate: '2026-11-10T10:00:00.000Z', endDate: '2026-11-12T10:00:00.000Z' })], metadata: { hasNext: false } },
+      loyaltyAccount: null,
+      contactById: jsonResponse({ error: 'contacts outage' }, 500),
+      giftCardsCreate: { giftCard: { id: 'should-not-mint', code: 'BAD' } },
+    });
+    expect(await settleEligibleWingmanReferrals({ now: NOW })).toMatchObject({
+      issuedCount: 0, failedCount: 1, failed: [{ orderId: 'ord-contact-500', referrerContactId: 'ref-500', status: 500 }],
+    });
+    expect(c500Wix.callsFor(/\/gift-cards\/v1\/gift-cards$/, 'POST')).toHaveLength(0);
 
-    // Fails closed when Coupons V2 returns 503 or truncates in strict mode.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-fail', expires_in: 3600 });
-        if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ error: 'coupons down' }, 503);
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    await expect(queryUsedWingmanCouponIds(mkErr, { strict: true })).rejects.toMatchObject({ status: 503 });
+    createWixMockRouter({ couponsQuery: jsonResponse({ error: 'coupons down' }, 503) });
+    await expect(queryUsedWingmanCouponIds(mkReferralErr, { strict: true })).rejects.toMatchObject({ status: 503 });
   });
 });
 
 describe('lib/wix/loyalty-referral-email (sendWingmanGiftCardEmail)', () => {
-  it('skips cleanly when SENDGRID_API_KEY is unset or required fields are blank', async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-
+  it('skips when unconfigured/blank, sends escaped HTML + plain-text SendGrid email, and fails soft without leaking PII on 500', async () => {
+    const noopFetch = vi.fn();
+    vi.stubGlobal('fetch', noopFetch);
     vi.stubEnv('SENDGRID_API_KEY', '');
-    await expect(
-      sendWingmanGiftCardEmail({
-        recipientEmail: 'captain@pilots.test',
-        recipientName: 'Avi',
-        code: 'GC-1234',
-        amountIls: 100,
-        friendOrderId: 'ord-1',
-      })
-    ).resolves.toBe(false);
-
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'captain@pilots.test', recipientName: 'Avi', code: 'GC-1234', amountIls: 100, friendOrderId: 'ord-1' })).toBe(false);
     vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
-    await expect(
-      sendWingmanGiftCardEmail({
-        recipientEmail: '   ',
-        code: 'GC-1234',
-        amountIls: 100,
-        friendOrderId: 'ord-1',
-      })
-    ).resolves.toBe(false);
-    await expect(
-      sendWingmanGiftCardEmail({
-        recipientEmail: 'captain@pilots.test',
-        code: '   ',
-        amountIls: 100,
-        friendOrderId: 'ord-1',
-      })
-    ).resolves.toBe(false);
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: '   ', code: 'GC-1234', amountIls: 100, friendOrderId: 'ord-1' })).toBe(false);
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'captain@pilots.test', code: '   ', amountIls: 100, friendOrderId: 'ord-1' })).toBe(false);
+    expect(noopFetch).not.toHaveBeenCalled();
 
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('sends escaped HTML + plain-text SendGrid email when configured and returns false on HTTP 500 without throwing', async () => {
-    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
     vi.stubEnv('SENDGRID_FROM_EMAIL', 'ops@simdream.co.il');
+    const wix = createWixMockRouter({ routes: [{ match: 'api.sendgrid.com', handle: new Response(null, { status: 202 }) }] });
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', recipientName: 'Avi <Captain> & Co', code: 'GC-SAFE-9999', amountIls: 100, friendOrderId: 'ord-ref-42' })).toBe(true);
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', code: 'GC-NO-NAME', amountIls: 100, friendOrderId: 'ord-ref-43' })).toBe(true);
 
-    const sentPayloads: Array<Record<string, unknown>> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (_url: string, init?: RequestInit) => {
-        sentPayloads.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-        return new Response(null, { status: 202 });
-      })
-    );
+    const payloads = wix.bodiesFor<{ personalizations: unknown; from: unknown; subject: string; content: Array<{ type: string; value: string }> }>('api.sendgrid.com');
+    expect(payloads[0]).toMatchObject({ personalizations: [{ to: [{ email: 'pilot@example.test' }] }], from: { email: 'ops@simdream.co.il' }, subject: 'Your ₪100 SimDream Crew Club Wingman Gift Card' });
+    const text1 = payloads[0]!.content.find((c) => c.type === 'text/plain')?.value ?? '';
+    const html1 = payloads[0]!.content.find((c) => c.type === 'text/html')?.value ?? '';
+    expect(text1).toContain('Hi Avi <Captain> & Co,');
+    expect(text1).toContain('GC-SAFE-9999');
+    expect(html1).toContain('Hi Avi &lt;Captain&gt; &amp; Co,');
+    expect(html1).not.toContain('<Captain>');
+    expect(html1).toContain('GC-SAFE-9999');
+    expect(payloads[1]!.content.find((c) => c.type === 'text/plain')?.value).toContain('Hi Captain,');
 
-    await expect(
-      sendWingmanGiftCardEmail({
-        recipientEmail: 'pilot@example.test',
-        recipientName: 'Avi <Captain> & Co',
-        code: 'GC-SAFE-9999',
-        amountIls: 100,
-        friendOrderId: 'ord-ref-42',
-      })
-    ).resolves.toBe(true);
-
-    expect(sentPayloads).toHaveLength(1);
-    expect(sentPayloads[0]).toMatchObject({
-      personalizations: [{ to: [{ email: 'pilot@example.test' }] }],
-      from: { email: 'ops@simdream.co.il' },
-      subject: 'Your ₪100 SimDream Crew Club Wingman Gift Card',
-    });
-    const content = sentPayloads[0]?.content as Array<{ type: string; value: string }>;
-    const textPart = content.find((c) => c.type === 'text/plain')?.value ?? '';
-    const htmlPart = content.find((c) => c.type === 'text/html')?.value ?? '';
-    expect(textPart).toContain('Hi Avi <Captain> & Co,');
-    expect(textPart).toContain('GC-SAFE-9999');
-    expect(htmlPart).toContain('Hi Avi &lt;Captain&gt; &amp; Co,');
-    expect(htmlPart).not.toContain('<Captain>');
-    expect(htmlPart).toContain('GC-SAFE-9999');
-
-    // Default greeting when recipientName is omitted
-    await expect(
-      sendWingmanGiftCardEmail({
-        recipientEmail: 'pilot@example.test',
-        code: 'GC-NO-NAME',
-        amountIls: 100,
-        friendOrderId: 'ord-ref-43',
-      })
-    ).resolves.toBe(true);
-    const content2 = sentPayloads[1]?.content as Array<{ type: string; value: string }>;
-    expect(content2.find((c) => c.type === 'text/plain')?.value).toContain('Hi Captain,');
-
-    // SendGrid HTTP 500 -> logs error name only and returns false
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', vi.fn(async () => new Response('upstream failure', { status: 500 })));
-    await expect(
-      sendWingmanGiftCardEmail({
-        recipientEmail: 'pilot@example.test',
-        code: 'GC-FAIL-500',
-        amountIls: 100,
-        friendOrderId: 'ord-ref-44',
-      })
-    ).resolves.toBe(false);
+    expect(await sendWingmanGiftCardEmail({ recipientEmail: 'pilot@example.test', code: 'GC-FAIL-500', amountIls: 100, friendOrderId: 'ord-ref-44' })).toBe(false);
     expect(errSpy).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(errSpy.mock.calls)).not.toContain('GC-FAIL-500');
     expect(JSON.stringify(errSpy.mock.calls)).not.toContain('pilot@example.test');
@@ -2997,676 +1174,178 @@ describe('lib/wix/loyalty-referral-email (sendWingmanGiftCardEmail)', () => {
 });
 
 describe('lib/wix/loyalty-health (runWixLoyaltyHealthCheck)', () => {
-  it('reports ok: false with unprobed matrix when Wix managed app credentials are missing or OAuth fails', async () => {
+  it('handles missing creds/OAuth fail, passes 8 probes with 401 refresh and zero secret leaks, and flags 403/500/PAUSED', async () => {
     vi.stubEnv('WIX_CLIENT_ID', '');
     vi.stubEnv('WIX_CLIENT_SECRET', '');
     vi.stubEnv('WIX_CLIENT_INSTANCE_ID', '');
     vi.stubEnv('WIX_LOYALTY_ENABLED', 'true');
-
     const noCreds = await runWixLoyaltyHealthCheck(NOW);
-    expect(noCreds.ok).toBe(false);
-    expect(noCreds.checkedAt).toBe(NOW.toISOString());
-    expect(noCreds.config.managedAppCredsPresent).toBe(false);
-    expect(Object.values(noCreds.probes).every((probe) => !probe.ok && probe.status === null)).toBe(true);
+    expect(noCreds).toMatchObject({ ok: false, checkedAt: NOW.toISOString(), config: expect.objectContaining({ managedAppCredsPresent: false }) });
+    expect(Object.values(noCreds.probes).every((p) => !p.ok && p.status === null)).toBe(true);
 
-    // OAuth failure
-    stubManagedAppEnv();
+    stubManagedWixEnv();
     vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: 'bad_client' }, 401)));
     const oauthFail = await runWixLoyaltyHealthCheck(NOW);
     expect(oauthFail.ok).toBe(false);
     expect(oauthFail.probes.loyaltyProgram).toMatchObject({ ok: false, status: 401 });
-  });
 
-  it('reports ok: true when all 8 read-only probes succeed (including 401 token refresh) and ok: false when any probe returns 403/500, leaking zero secrets', async () => {
+    // Healthy 8/8 with 401 refresh on accounts
     const lowEntropyCron = 'test-cron-secret-0000000000000000';
     const lowEntropyToken = 'test-oauth-access-token-0000';
-    stubManagedAppEnv();
-    vi.stubEnv('WIX_LOYALTY_ENABLED', 'true');
-    vi.stubEnv('WIX_LOYALTY_CRON_SECRET', lowEntropyCron);
-    vi.stubEnv('SENDGRID_API_KEY', 'SG.test-key-for-unit-tests');
-
+    stubManagedWixEnv({ WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: lowEntropyCron, SENDGRID_API_KEY: 'SG.test-key-for-unit-tests' });
     let accountsCalls = 0;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: lowEntropyToken, expires_in: 3600 });
-        if (url === 'https://www.wixapis.com/loyalty-programs/v1/program') {
-          return jsonResponse({
-            loyaltyProgram: {
-              status: 'ACTIVE',
-              name: 'SimDream Crew Club',
-              pointDefinition: { customName: 'Flight Credits' },
-            },
-          });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') {
-          accountsCalls += 1;
-          if (accountsCalls === 1) return jsonResponse({ error: 'expired' }, 401);
-          return jsonResponse({ loyaltyAccounts: [] });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') return jsonResponse({ rewards: [] });
-        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonResponse({ contacts: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-        if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
-        if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
-        if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
-          return jsonResponse({ extendedBookings: [] });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
+    healthRouter({
+      oauthToken: lowEntropyToken,
+      loyaltyAccount: () => (++accountsCalls === 1 ? jsonResponse({ error: 'expired' }, 401) : { loyaltyAccounts: [] }),
+    });
     const healthy = await runWixLoyaltyHealthCheck(NOW);
     expect(healthy.ok).toBe(true);
-    expect(healthy.config).toMatchObject({
-      loyaltyEnabled: true,
-      cronSecretConfigured: true,
-      sendgridConfigured: true,
-      managedAppCredsPresent: true,
-    });
-    expect(healthy.probes.loyaltyProgram).toEqual({
-      ok: true,
-      status: 200,
-      programStatus: 'ACTIVE',
-      programName: 'SimDream Crew Club',
-    });
-    expect(healthy.probes.loyaltyAccounts).toEqual({ ok: true, status: 200 });
-    expect(healthy.probes.loyaltyRewards).toEqual({ ok: true, status: 200 });
-    expect(healthy.probes.contacts).toEqual({ ok: true, status: 200 });
-    expect(healthy.probes.giftCards).toEqual({ ok: true, status: 200 });
-    expect(healthy.probes.ecomOrders).toEqual({ ok: true, status: 200 });
-    expect(healthy.probes.pricingPlans).toEqual({ ok: true, status: 200 });
-    expect(healthy.probes.bookingsReader).toEqual({ ok: true, status: 200 });
+    expect(healthy.config).toMatchObject({ loyaltyEnabled: true, cronSecretConfigured: true, sendgridConfigured: true, managedAppCredsPresent: true });
+    expect(healthy.probes.loyaltyProgram).toEqual({ ok: true, status: 200, programStatus: 'ACTIVE', programName: 'SimDream Crew Club' });
+    for (const k of ['loyaltyAccounts', 'loyaltyRewards', 'contacts', 'giftCards', 'ecomOrders', 'pricingPlans', 'bookingsReader'] as const) {
+      expect(healthy.probes[k]).toEqual({ ok: true, status: 200 });
+    }
     expect(accountsCalls).toBe(2);
+    const serialized = JSON.stringify(healthy);
+    for (const secret of [lowEntropyCron, lowEntropyToken, 'managed-client-secret', 'SG.test-key-for-unit-tests']) {
+      expect(serialized).not.toContain(secret);
+    }
 
-    const serializedHealthy = JSON.stringify(healthy);
-    expect(serializedHealthy).not.toContain(lowEntropyCron);
-    expect(serializedHealthy).not.toContain(lowEntropyToken);
-    expect(serializedHealthy).not.toContain('managed-client-secret');
-    expect(serializedHealthy).not.toContain('SG.test-key-for-unit-tests');
-
-    // Any probe returning 403 or 500 -> ok: false
+    // Degraded probes (403/500) leak zero raw upstream bodies
     resetManagedWixAppAuthForTests();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: lowEntropyToken, expires_in: 3600 });
-        if (url === 'https://www.wixapis.com/loyalty-programs/v1/program') {
-          return jsonResponse({ loyaltyProgram: { status: 'ACTIVE' } });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
-        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') return jsonResponse({ error: 'rewards-forbidden' }, 403);
-        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonResponse({ contacts: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ error: 'forbidden-raw-body' }, 403);
-        if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ error: 'internal-raw-body' }, 500);
-        if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
-        if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
-          return jsonResponse({ extendedBookings: [] });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
+    healthRouter({
+      oauthToken: lowEntropyToken,
+      loyaltyRewards: jsonResponse({ error: 'rewards-forbidden' }, 403),
+      giftCardsQuery: jsonResponse({ error: 'forbidden-raw-body' }, 403),
+      ordersSearch: jsonResponse({ error: 'internal-raw-body' }, 500),
+    });
     const degraded = await runWixLoyaltyHealthCheck(NOW);
     expect(degraded.ok).toBe(false);
     expect(degraded.probes.loyaltyRewards).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
     expect(degraded.probes.giftCards).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
     expect(degraded.probes.ecomOrders).toEqual({ ok: false, status: 500, detail: 'HTTP 500' });
-    expect(JSON.stringify(degraded)).not.toContain('rewards-forbidden');
-    expect(JSON.stringify(degraded)).not.toContain('forbidden-raw-body');
-    expect(JSON.stringify(degraded)).not.toContain('internal-raw-body');
-  });
+    for (const leaked of ['rewards-forbidden', 'forbidden-raw-body', 'internal-raw-body']) expect(JSON.stringify(degraded)).not.toContain(leaked);
 
-  it('extracts loyaltyProgram name/status from live V1 wrapper and marks report ok: false when program status is not ACTIVE', async () => {
-    const lowEntropyToken = 'test-oauth-access-token-0001';
-    stubManagedAppEnv();
-    vi.stubEnv('WIX_LOYALTY_ENABLED', 'true');
-
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: lowEntropyToken, expires_in: 3600 });
-        if (url === 'https://www.wixapis.com/loyalty-programs/v1/program') {
-          return jsonResponse({
-            loyaltyProgram: {
-              name: 'SimDream Flight Credits',
-              status: 'PAUSED',
-              pointDefinition: { customName: 'Flight Credits' },
-            },
-          });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
-        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') return jsonResponse({ rewards: [] });
-        if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonResponse({ contacts: [] });
-        if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-        if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
-        if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
-        if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
-          return jsonResponse({ extendedBookings: [] });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
+    // PAUSED program -> ok: false
+    resetManagedWixAppAuthForTests();
+    healthRouter({ loyaltyProgram: { loyaltyProgram: { name: 'SimDream Flight Credits', status: 'PAUSED', pointDefinition: { customName: 'Flight Credits' } } } });
     const paused = await runWixLoyaltyHealthCheck(NOW);
-    expect(paused.probes.loyaltyProgram).toEqual({
-      ok: true,
-      status: 200,
-      programStatus: 'PAUSED',
-      programName: 'SimDream Flight Credits',
-    });
+    expect(paused.probes.loyaltyProgram).toEqual({ ok: true, status: 200, programStatus: 'PAUSED', programName: 'SimDream Flight Credits' });
     expect(paused.ok).toBe(false);
   });
 });
 
 describe('components/crew-club/MemberLedgerList & stripInternalLedgerTags', () => {
-  it('strips internal hold, hold-release, wingman-gc, and ref bracket tags cleanly', () => {
-    expect(
-      stripInternalLedgerTags('Crew Club checkout hold (pkg-captain-60 2026-11-15) [hold:abc12345]')
-    ).toBe('Crew Club checkout hold (pkg-captain-60 2026-11-15)');
-    expect(
-      stripInternalLedgerTags('Hold release [HOLD-RELEASE:abc12345] [wingman-gc:ord-9] [ref:contact-7]')
-    ).toBe('Hold release');
+  it('strips internal tags cleanly and renders empty state, sanitized rows, fallback labels, and 8-row cap', () => {
+    expect(stripInternalLedgerTags('Crew Club checkout hold (pkg-captain-60 2026-11-15) [hold:abc12345]')).toBe('Crew Club checkout hold (pkg-captain-60 2026-11-15)');
+    expect(stripInternalLedgerTags('Hold release [HOLD-RELEASE:abc12345] [wingman-gc:ord-9] [ref:contact-7]')).toBe('Hold release');
     expect(stripInternalLedgerTags('  [hold:only-tag]  ')).toBe('');
-    expect(stripInternalLedgerTags('Boeing 737 MAX flight (60m) [LLBG-LOWI]')).toBe(
-      'Boeing 737 MAX flight (60m) [LLBG-LOWI]'
-    );
-  });
+    expect(stripInternalLedgerTags('Boeing 737 MAX flight (60m) [LLBG-LOWI]')).toBe('Boeing 737 MAX flight (60m) [LLBG-LOWI]');
 
-  it('renders empty state, strips internal tags from rows, falls back to type label, and caps visible rows at 8', () => {
-    const emptyHtml = renderToStaticMarkup(
-      React.createElement(MemberLedgerList, { transactions: [], language: 'en' })
-    );
+    const emptyHtml = renderToStaticMarkup(React.createElement(MemberLedgerList, { transactions: [], language: 'en' }));
     expect(emptyHtml).toContain('data-crew-club-ledger-empty');
     expect(emptyHtml.replace(/<[^>]+>/g, '')).toContain(CREW_CLUB_PHASE2_COPY_EN.ledger.empty);
 
     const transactions = [
-      {
-        id: 'tx-1',
-        type: 'EARN' as const,
-        amountIls: 120,
-        description: 'Captain 60m flight [wingman-gc:ord-1] [ref:c-1]',
-        createdAt: '2026-11-10T10:00:00.000Z',
-      },
-      {
-        id: 'tx-2',
-        type: 'REDEEM' as const,
-        amountIls: 60,
-        description: 'Crew Club checkout hold [hold:deadbeef]',
-        createdAt: '2026-11-09T10:00:00.000Z',
-      },
-      {
-        id: 'tx-3',
-        type: 'ADJUST' as const,
-        amountIls: 60,
-        description: '[hold-release:deadbeef]',
-        createdAt: '2026-11-08T10:00:00.000Z',
-      },
-      ...Array.from({ length: 7 }, (_, i) => ({
-        id: `tx-extra-${i}`,
-        type: 'EARN' as const,
-        amountIls: 30,
-        description: `Flight ${i + 4}`,
-        createdAt: `2026-10-0${i + 1}T10:00:00.000Z`,
-      })),
+      { id: 'tx-1', type: 'EARN' as const, amountIls: 120, description: 'Captain 60m flight [wingman-gc:ord-1] [ref:c-1]', createdAt: '2026-11-10T10:00:00.000Z' },
+      { id: 'tx-2', type: 'REDEEM' as const, amountIls: 60, description: 'Crew Club checkout hold [hold:deadbeef]', createdAt: '2026-11-09T10:00:00.000Z' },
+      { id: 'tx-3', type: 'ADJUST' as const, amountIls: 60, description: '[hold-release:deadbeef]', createdAt: '2026-11-08T10:00:00.000Z' },
+      ...Array.from({ length: 7 }, (_, i) => ({ id: `tx-extra-${i}`, type: 'EARN' as const, amountIls: 30, description: `Flight ${i + 4}`, createdAt: `2026-10-0${i + 1}T10:00:00.000Z` })),
     ];
-
-    const html = renderToStaticMarkup(
-      React.createElement(MemberLedgerList, { transactions, language: 'he' })
-    );
-    const plainText = html.replace(/<[^>]+>/g, '');
-    expect(html).not.toContain('[wingman-gc:');
-    expect(html).not.toContain('[ref:');
-    expect(html).not.toContain('[hold:');
-    expect(html).not.toContain('[hold-release:');
-    expect(plainText).toContain('Captain 60m flight');
-    expect(plainText).toContain('Crew Club checkout hold');
-    expect(plainText).toContain(CREW_CLUB_PHASE2_COPY_HE.ledger.typeAdjust);
-    expect(plainText).toContain('+120 נק׳');
-    expect(plainText).toContain('-60 נק׳');
-    // Capped at MAX_VISIBLE_TRANSACTIONS (8)
+    const html = renderToStaticMarkup(React.createElement(MemberLedgerList, { transactions, language: 'he' }));
+    const plain = html.replace(/<[^>]+>/g, '');
+    for (const tag of ['[wingman-gc:', '[ref:', '[hold:', '[hold-release:']) expect(html).not.toContain(tag);
+    for (const text of ['Captain 60m flight', 'Crew Club checkout hold', CREW_CLUB_PHASE2_COPY_HE.ledger.typeAdjust, '+120 נק׳', '-60 נק׳']) expect(plain).toContain(text);
     expect(html.match(/data-crew-club-ledger-row/g)).toHaveLength(8);
   });
 });
 
 describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, client)', () => {
-  it('allows upgradeId (u) on fixed-shekel loyalty claims with c+i, and rejects it on birthday/prepaid/percent claims', async () => {
+  it('allows upgradeId (u) on fixed-shekel loyalty claims with c+i and rejects it on birthday/prepaid/percent/unknown claims', async () => {
     const keys = await birthdayClaimIdentityKeys(PILOT_CONTACT, REFERRAL_SECRET);
     const token = await issuePromotionClaim({
-      promoKind: 'loyalty',
-      packageId: 'pkg-ultimate-90',
-      serviceId: ULTIMATE_90_SERVICE_ID,
-      flightDate: '2026-11-15',
-      discountIls: 160,
-      holdId: 'hold-upg-1',
-      upgradeId: 'offpeak_plus_30m',
-      identityKeys: keys,
-      secret: REFERRAL_SECRET,
-      now: NOW,
+      promoKind: 'loyalty', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, flightDate: '2026-11-15',
+      discountIls: 160, holdId: 'hold-upg-1', upgradeId: 'offpeak_plus_30m', identityKeys: keys, secret: REFERRAL_SECRET, now: NOW,
     });
-
-    const verified = await verifyPromotionClaim(token, REFERRAL_SECRET, NOW);
-    expect(verified).toMatchObject({
-      promoKind: 'loyalty',
-      packageId: 'pkg-ultimate-90',
-      discountIls: 160,
-      holdId: 'hold-upg-1',
-      upgradeId: 'offpeak_plus_30m',
-      discountPercent: 0,
+    expect(await verifyPromotionClaim(token, REFERRAL_SECRET, NOW)).toMatchObject({
+      promoKind: 'loyalty', packageId: 'pkg-ultimate-90', discountIls: 160, holdId: 'hold-upg-1', upgradeId: 'offpeak_plus_30m', discountPercent: 0,
     });
 
     const exp = Math.floor(NOW.getTime() / 1_000) + 600;
-    // Rejected on birthday claim
-    const birthdayWithU = await signRawClaimPayload(
-      {
-        v: 1,
-        p: 'pkg-ultimate-90',
-        s: ULTIMATE_90_SERVICE_ID,
-        f: '2026-11-15',
-        b: '11-15',
-        e: exp,
-        k: 'birthday',
-        d: 15,
-        u: 'offpeak_plus_30m',
-        i: keys,
-      },
-      REFERRAL_SECRET
-    );
-    expect(await verifyPromotionClaim(birthdayWithU, REFERRAL_SECRET, NOW)).toBeNull();
-
-    // Rejected on prepaid claim
-    const prepaidWithU = await signRawClaimPayload(
-      {
-        v: 1,
-        p: 'pkg-ultimate-90',
-        s: ULTIMATE_90_SERVICE_ID,
-        f: '2026-11-15',
-        e: exp,
-        k: 'prepaid',
-        d: 0,
-        u: 'extra_jumpseat',
-        i: keys,
-      },
-      REFERRAL_SECRET
-    );
-    expect(await verifyPromotionClaim(prepaidWithU, REFERRAL_SECRET, NOW)).toBeNull();
-
-    // Rejected on percent loyalty claim (no `c`)
-    const percentLoyaltyWithU = await signRawClaimPayload(
-      {
-        v: 1,
-        p: 'pkg-ultimate-90',
-        s: ULTIMATE_90_SERVICE_ID,
-        f: '2026-11-15',
-        e: exp,
-        k: 'loyalty',
-        d: 10,
-        u: 'offpeak_module',
-        i: keys,
-      },
-      REFERRAL_SECRET
-    );
-    expect(await verifyPromotionClaim(percentLoyaltyWithU, REFERRAL_SECRET, NOW)).toBeNull();
-
-    // Rejected when `u` is unknown upgrade id
-    const unknownU = await signRawClaimPayload(
-      {
-        v: 1,
-        p: 'pkg-ultimate-90',
-        s: ULTIMATE_90_SERVICE_ID,
-        f: '2026-11-15',
-        e: exp,
-        k: 'loyalty',
-        c: 160,
-        u: 'made_up_upgrade',
-        i: keys,
-      },
-      REFERRAL_SECRET
-    );
-    expect(await verifyPromotionClaim(unknownU, REFERRAL_SECRET, NOW)).toBeNull();
+    const base = { v: 1, p: 'pkg-ultimate-90', s: ULTIMATE_90_SERVICE_ID, f: '2026-11-15', e: exp, i: keys };
+    for (const payload of [
+      { ...base, b: '11-15', k: 'birthday', d: 15, u: 'offpeak_plus_30m' },
+      { ...base, k: 'prepaid', d: 0, u: 'extra_jumpseat' },
+      { ...base, k: 'loyalty', d: 10, u: 'offpeak_module' },
+      { ...base, k: 'loyalty', c: 160, u: 'made_up_upgrade' },
+    ]) {
+      expect(await verifyPromotionClaim(await signRawClaimPayload(payload, REFERRAL_SECRET), REFERRAL_SECRET, NOW)).toBeNull();
+    }
   });
 
-  it('prices offpeak_plus_30m (₪850 -> ₪690 off-peak 90m only), extra_jumpseat (-₪90 anytime), and offpeak_module (-₪200 off-peak only)', async () => {
-    const offPeakSun = '2026-11-15T11:00:00+02:00'; // Sun 11:00 (off-peak)
-    const peakWed = '2026-11-18T19:00:00+02:00'; // Wed 19:00 (peak)
-
-    // 1. offpeak_plus_30m on Sun 11:00 pkg-ultimate-90 -> ₪850 - ₪160 = ₪690
-    const plus30OffPeak = await issueWixLoyaltyPricingClaimToken({
-      packageId: 'pkg-ultimate-90',
-      serviceId: ULTIMATE_90_SERVICE_ID,
-      flightDate: '2026-11-15',
-      discountIls: 160,
-      holdId: 'h-p30-1',
-      upgradeId: 'offpeak_plus_30m',
-      identityContacts: [PILOT_CONTACT],
-      config: CONFIG,
-      now: NOW,
+  it.each([
+    { label: 'offpeak_plus_30m off-peak 90m', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, flightDate: '2026-11-15', startDate: '2026-11-15T11:00:00+02:00', discountIls: 160, upgradeId: 'offpeak_plus_30m' as const, bookedAddOns: undefined, expected: { calculatedPrice: 690, discountApplied: true, discountIls: 160 } },
+    { label: 'offpeak_plus_30m peak rejected', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, flightDate: '2026-11-18', startDate: '2026-11-18T19:00:00+02:00', discountIls: 160, upgradeId: 'offpeak_plus_30m' as const, bookedAddOns: undefined, expected: { calculatedPrice: 850, discountApplied: false } },
+    { label: 'offpeak_plus_30m wrong pkg rejected', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-15', startDate: '2026-11-15T11:00:00+02:00', discountIls: 160, upgradeId: 'offpeak_plus_30m' as const, bookedAddOns: undefined, expected: { calculatedPrice: 690, discountApplied: false } },
+    { label: 'extra_jumpseat peak with addon', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-18', startDate: '2026-11-18T19:00:00+02:00', discountIls: 90, upgradeId: 'extra_jumpseat' as const, bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-extra-seat'] }], expected: { calculatedPrice: 600, discountApplied: true, discountIls: 90 } },
+    { label: 'extra_jumpseat without addon rejected (Bug #5)', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-18', startDate: '2026-11-18T19:00:00+02:00', discountIls: 90, upgradeId: 'extra_jumpseat' as const, bookedAddOns: undefined, expected: { calculatedPrice: 690, discountApplied: false } },
+    { label: 'offpeak_module off-peak with native addon', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-15', startDate: '2026-11-15T11:00:00+02:00', discountIls: 200, upgradeId: 'offpeak_module' as const, bookedAddOns: [{ id: WIX_NATIVE_ADDON_ENTRIES['addon-cold-dark']!.id }], expected: { calculatedPrice: 490, discountApplied: true, discountIls: 200 } },
+    { label: 'offpeak_module wrong addon rejected', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-15', startDate: '2026-11-15T11:00:00+02:00', discountIls: 200, upgradeId: 'offpeak_module' as const, bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-extra-seat'] }], expected: { calculatedPrice: 690, discountApplied: false } },
+    { label: 'offpeak_module peak rejected', packageId: 'pkg-captain-60', serviceId: CAPTAIN_60_SERVICE_ID, flightDate: '2026-11-18', startDate: '2026-11-18T19:00:00+02:00', discountIls: 200, upgradeId: 'offpeak_module' as const, bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-cold-dark'] }], expected: { calculatedPrice: 690, discountApplied: false } },
+  ])('prices Burn Path #3 upgrade: $label', async ({ packageId, serviceId, flightDate, startDate, discountIls, upgradeId, bookedAddOns, expected }) => {
+    const claim = await issueWixLoyaltyPricingClaimToken({
+      packageId, serviceId, flightDate, discountIls, holdId: `h-${upgradeId}`, upgradeId, identityContacts: [PILOT_CONTACT], config: CONFIG, now: NOW,
     });
-    const decPlus30Ok = await calculateWixBookingPrice(
-      {
-        bookedEntity: { slot: { serviceId: ULTIMATE_90_SERVICE_ID, startDate: offPeakSun } },
-        additionalFields: [{ id: CLAIM_FIELD_ID, value: plus30OffPeak.token }],
-        contactDetails: PILOT_CONTACT,
-      },
+    const decision = await calculateWixBookingPrice(
+      { bookedEntity: { slot: { serviceId, startDate } }, ...(bookedAddOns ? { bookedAddOns } : {}), additionalFields: [{ id: CLAIM_FIELD_ID, value: claim.token }], contactDetails: PILOT_CONTACT },
       { config: CONFIG, now: NOW }
     );
-    expect(decPlus30Ok).toEqual({
-      ok: true,
-      calculatedPrice: 690,
-      birthdayApplied: false,
-      discountApplied: true,
-      discountPercent: 0,
-      discountIls: 160,
-      promoKind: 'loyalty',
-    });
-
-    // 2. offpeak_plus_30m on peak Wed 19:00 -> rejected (standard price ₪850, discountApplied: false)
-    const plus30Peak = await issueWixLoyaltyPricingClaimToken({
-      packageId: 'pkg-ultimate-90',
-      serviceId: ULTIMATE_90_SERVICE_ID,
-      flightDate: '2026-11-18',
-      discountIls: 160,
-      holdId: 'h-p30-2',
-      upgradeId: 'offpeak_plus_30m',
-      identityContacts: [PILOT_CONTACT],
-      config: CONFIG,
-      now: NOW,
-    });
-    const decPlus30Peak = await calculateWixBookingPrice(
-      {
-        bookedEntity: { slot: { serviceId: ULTIMATE_90_SERVICE_ID, startDate: peakWed } },
-        additionalFields: [{ id: CLAIM_FIELD_ID, value: plus30Peak.token }],
-        contactDetails: PILOT_CONTACT,
-      },
-      { config: CONFIG, now: NOW }
-    );
-    expect(decPlus30Peak).toEqual({
-      ok: true,
-      calculatedPrice: 850,
-      birthdayApplied: false,
-      discountApplied: false,
-      discountPercent: 0,
-      promoKind: 'loyalty',
-    });
-
-    // 3. offpeak_plus_30m on non-90m pkg-captain-60 even off-peak -> rejected (standard price ₪690)
-    const plus30WrongPkg = await issueWixLoyaltyPricingClaimToken({
-      packageId: 'pkg-captain-60',
-      serviceId: CAPTAIN_60_SERVICE_ID,
-      flightDate: '2026-11-15',
-      discountIls: 160,
-      holdId: 'h-p30-3',
-      upgradeId: 'offpeak_plus_30m',
-      identityContacts: [PILOT_CONTACT],
-      config: CONFIG,
-      now: NOW,
-    });
-    const decPlus30WrongPkg = await calculateWixBookingPrice(
-      {
-        bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: offPeakSun } },
-        additionalFields: [{ id: CLAIM_FIELD_ID, value: plus30WrongPkg.token }],
-        contactDetails: PILOT_CONTACT,
-      },
-      { config: CONFIG, now: NOW }
-    );
-    expect(decPlus30WrongPkg).toEqual({
-      ok: true,
-      calculatedPrice: 690,
-      birthdayApplied: false,
-      discountApplied: false,
-      discountPercent: 0,
-      promoKind: 'loyalty',
-    });
-
-    // 4. extra_jumpseat (-₪90) allowed on BOTH peak (Wed 19:00) and off-peak ONLY when matching add-on is in bookedAddOns
-    const jumpseatPeak = await issueWixLoyaltyPricingClaimToken({
-      packageId: 'pkg-captain-60',
-      serviceId: CAPTAIN_60_SERVICE_ID,
-      flightDate: '2026-11-18',
-      discountIls: 90,
-      holdId: 'h-js-1',
-      upgradeId: 'extra_jumpseat',
-      identityContacts: [PILOT_CONTACT],
-      config: CONFIG,
-      now: NOW,
-    });
-    const decJumpseatPeak = await calculateWixBookingPrice(
-      {
-        bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: peakWed } },
-        bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-extra-seat'] }],
-        additionalFields: [{ id: CLAIM_FIELD_ID, value: jumpseatPeak.token }],
-        contactDetails: PILOT_CONTACT,
-      },
-      { config: CONFIG, now: NOW }
-    );
-    expect(decJumpseatPeak).toEqual({
-      ok: true,
-      calculatedPrice: 600,
-      birthdayApplied: false,
-      discountApplied: true,
-      discountPercent: 0,
-      discountIls: 90,
-      promoKind: 'loyalty',
-    });
-
-    // Bug #5 regression: extra_jumpseat WITHOUT bookedAddOns grants 0 discount (standard price ₪690)
-    const decJumpseatMissingAddon = await calculateWixBookingPrice(
-      {
-        bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: peakWed } },
-        additionalFields: [{ id: CLAIM_FIELD_ID, value: jumpseatPeak.token }],
-        contactDetails: PILOT_CONTACT,
-      },
-      { config: CONFIG, now: NOW }
-    );
-    expect(decJumpseatMissingAddon).toEqual({
-      ok: true,
-      calculatedPrice: 690,
-      birthdayApplied: false,
-      discountApplied: false,
-      discountPercent: 0,
-      promoKind: 'loyalty',
-    });
-
-    // 5. offpeak_module (-₪200) allowed off-peak with matching native or Stores add-on ID, rejected without add-on or on peak
-    const modOffPeak = await issueWixLoyaltyPricingClaimToken({
-      packageId: 'pkg-captain-60',
-      serviceId: CAPTAIN_60_SERVICE_ID,
-      flightDate: '2026-11-15',
-      discountIls: 200,
-      holdId: 'h-mod-1',
-      upgradeId: 'offpeak_module',
-      identityContacts: [PILOT_CONTACT],
-      config: CONFIG,
-      now: NOW,
-    });
-    const decModOffPeak = await calculateWixBookingPrice(
-      {
-        bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: offPeakSun } },
-        bookedAddOns: [{ id: WIX_NATIVE_ADDON_ENTRIES['addon-cold-dark']!.id }],
-        additionalFields: [{ id: CLAIM_FIELD_ID, value: modOffPeak.token }],
-        contactDetails: PILOT_CONTACT,
-      },
-      { config: CONFIG, now: NOW }
-    );
-    expect(decModOffPeak).toEqual({
-      ok: true,
-      calculatedPrice: 490,
-      birthdayApplied: false,
-      discountApplied: true,
-      discountPercent: 0,
-      discountIls: 200,
-      promoKind: 'loyalty',
-    });
-
-    const decModMissingAddon = await calculateWixBookingPrice(
-      {
-        bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: offPeakSun } },
-        bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-extra-seat'] }],
-        additionalFields: [{ id: CLAIM_FIELD_ID, value: modOffPeak.token }],
-        contactDetails: PILOT_CONTACT,
-      },
-      { config: CONFIG, now: NOW }
-    );
-    expect(decModMissingAddon).toEqual({
-      ok: true,
-      calculatedPrice: 690,
-      birthdayApplied: false,
-      discountApplied: false,
-      discountPercent: 0,
-      promoKind: 'loyalty',
-    });
-
-    const modPeak = await issueWixLoyaltyPricingClaimToken({
-      packageId: 'pkg-captain-60',
-      serviceId: CAPTAIN_60_SERVICE_ID,
-      flightDate: '2026-11-18',
-      discountIls: 200,
-      holdId: 'h-mod-2',
-      upgradeId: 'offpeak_module',
-      identityContacts: [PILOT_CONTACT],
-      config: CONFIG,
-      now: NOW,
-    });
-    const decModPeak = await calculateWixBookingPrice(
-      {
-        bookedEntity: { slot: { serviceId: CAPTAIN_60_SERVICE_ID, startDate: peakWed } },
-        bookedAddOns: [{ id: WIX_ADDON_PRODUCT_IDS['addon-cold-dark'] }],
-        additionalFields: [{ id: CLAIM_FIELD_ID, value: modPeak.token }],
-        contactDetails: PILOT_CONTACT,
-      },
-      { config: CONFIG, now: NOW }
-    );
-    expect(decModPeak).toEqual({
-      ok: true,
-      calculatedPrice: 690,
-      birthdayApplied: false,
-      discountApplied: false,
-      discountPercent: 0,
-      promoKind: 'loyalty',
-    });
+    expect(decision).toEqual({ ok: true, birthdayApplied: false, discountPercent: 0, promoKind: 'loyalty', ...expected });
   });
 
-  it('reverseOrderLoyalty restores 900 points (creditsCostIls) for offpeak_plus_30m — NOT 160 retail discount', async () => {
-    stubManagedAppEnv();
+  it('reverseOrderLoyalty restores 900 points for offpeak_plus_30m and requestWixLoyaltyPricingClaim parses upgrade response', async () => {
+    stubManagedWixEnv();
     const keys = await birthdayClaimIdentityKeys(PILOT_CONTACT, REFERRAL_SECRET);
     const upgradeToken = await issuePromotionClaim({
-      promoKind: 'loyalty',
-      packageId: 'pkg-ultimate-90',
-      serviceId: ULTIMATE_90_SERVICE_ID,
-      flightDate: '2026-11-15',
-      discountIls: 160,
-      holdId: 'hold-upg-rev',
-      upgradeId: 'offpeak_plus_30m',
-      identityKeys: keys,
-      secret: REFERRAL_SECRET,
-      now: new Date(NOW.getTime() - 3_600_000),
-      ttlSeconds: 60,
+      promoKind: 'loyalty', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, flightDate: '2026-11-15',
+      discountIls: 160, holdId: 'hold-upg-rev', upgradeId: 'offpeak_plus_30m', identityKeys: keys, secret: REFERRAL_SECRET,
+      now: new Date(NOW.getTime() - 3_600_000), ttlSeconds: 60,
     });
-    // Settlement verifier ignores checkout TTL and preserves upgradeId
     expect((await verifyPromotionClaimForSettlement(upgradeToken, REFERRAL_SECRET))?.upgradeId).toBe('offpeak_plus_30m');
 
-    const adjustedAmounts: number[] = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rev', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-upg', contactId: 'contact-upg', revision: 1, points: { balance: 40 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({ loyaltyTransactions: [] });
-        }
-        if (url.endsWith('/adjust-points')) {
-          const payload = JSON.parse(String(init?.body)) as { amount: number };
-          adjustedAmounts.push(payload.amount);
-          return jsonResponse({ account: { id: 'acc-upg', revision: 2, points: { balance: 40 + payload.amount } } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-
-    const event: WixOrderWebhookEvent = {
-      orderId: 'ord-upg-cancelled-1',
-      eventType: 'order_canceled',
-      contactId: 'contact-upg',
-      hasAnyDiscount: false,
-      appliedCouponCodes: [],
-      lineItems: [
-        {
-          packageId: 'pkg-ultimate-90',
-          serviceId: ULTIMATE_90_SERVICE_ID,
-          quantity: 1,
-          priceIls: 690,
-          claimToken: upgradeToken,
-        },
-      ],
-    };
-
-    const result = await reverseOrderLoyalty(event, { claimSecret: REFERRAL_SECRET, now: NOW });
-    expect(result).toEqual({
-      action: 'reversed',
-      restoredIls: 900,
-      revokedIls: 0,
-      newBalanceIls: 940,
+    const wix = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-upg', contactId: 'contact-upg', revision: 1, balance: 40 }),
+      loyaltyTransactions: [],
+      adjustPoints: (c) => ({ account: { id: 'acc-upg', revision: 2, points: { balance: 40 + (c.body as { amount: number }).amount } } }),
     });
-    expect(adjustedAmounts).toEqual([900]);
-  });
+    expect(
+      await reverseOrderLoyalty(
+        makeOrderEvent({ orderId: 'ord-upg-cancelled-1', eventType: 'order_canceled', contactId: 'contact-upg', lineItems: [{ packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID, quantity: 1, priceIls: 690, claimToken: upgradeToken }] }),
+        { claimSecret: REFERRAL_SECRET, now: NOW }
+      )
+    ).toEqual({ action: 'reversed', restoredIls: 900, revokedIls: 0, newBalanceIls: 940 });
+    expect(wix.bodiesFor<{ amount: number }>('/adjust-points').map((b) => b.amount)).toEqual([900]);
 
-  it('requestWixLoyaltyPricingClaim sends { upgradeId } and parses creditsChargedIls and upgradeId from response', async () => {
     let sentBody: Record<string, unknown> | undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (_url: string, init?: RequestInit) => {
-        sentBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-        return jsonResponse({
-          applied: true,
-          fieldId: CLAIM_FIELD_ID,
-          token: 'signed.upgrade.token',
-          discountIls: 160,
-          creditsChargedIls: 110,
-          upgradeId: 'offpeak_plus_30m',
-          remainingBalanceIls: 90,
-        });
-      })
-    );
-
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      sentBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return jsonResponse({ applied: true, fieldId: CLAIM_FIELD_ID, token: 'signed.upgrade.token', discountIls: 160, creditsChargedIls: 110, upgradeId: 'offpeak_plus_30m', remainingBalanceIls: 90 });
+    }));
     const result = await requestWixLoyaltyPricingClaim(
-      {
-        packageId: 'pkg-ultimate-90',
-        flightDate: '2026-11-15',
-        startTime: '11:00',
-        upgradeId: 'offpeak_plus_30m',
-        pilotEmail: 'Pilot@Example.COM',
-        pilotPhone: '050-1234567',
-      },
+      { packageId: 'pkg-ultimate-90', flightDate: '2026-11-15', startTime: '11:00', upgradeId: 'offpeak_plus_30m', pilotEmail: 'Pilot@Example.COM', pilotPhone: '050-1234567' },
       'member-access-token',
       'Fallback error'
     );
-
-    expect(sentBody).toEqual({
-      packageId: 'pkg-ultimate-90',
-      flightDate: '2026-11-15',
-      startTime: '11:00',
-      upgradeId: 'offpeak_plus_30m',
-      email: 'pilot@example.com',
-      phone: '050-1234567',
-    });
+    expect(sentBody).toEqual({ packageId: 'pkg-ultimate-90', flightDate: '2026-11-15', startTime: '11:00', upgradeId: 'offpeak_plus_30m', email: 'pilot@example.com', phone: '050-1234567' });
     expect(sentBody).not.toHaveProperty('redeemIls');
-    expect(result).toEqual({
-      fieldId: CLAIM_FIELD_ID,
-      token: 'signed.upgrade.token',
-      discountIls: 160,
-      creditsChargedIls: 110,
-      upgradeId: 'offpeak_plus_30m',
-      remainingBalanceIls: 90,
-    });
+    expect(result).toEqual({ fieldId: CLAIM_FIELD_ID, token: 'signed.upgrade.token', discountIls: 160, creditsChargedIls: 110, upgradeId: 'offpeak_plus_30m', remainingBalanceIls: 90 });
   });
 });
 
 describe('lib/loyalty/phase2-copy (all 7 locales & fallback)', () => {
   const LOCALES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 
-  it('ships complete, non-empty strings for all 7 locales and falls back to en', async () => {
+  it('ships complete, non-empty strings for all 7 locales, maps 409 error codes cleanly, and falls back to en', async () => {
     const enKeys = collectStrings(CREW_CLUB_PHASE2_COPY_EN).map(([path]) => path);
     expect(enKeys.length).toBeGreaterThan(20);
 
@@ -3674,24 +1353,10 @@ describe('lib/loyalty/phase2-copy (all 7 locales & fallback)', () => {
       const copy = await loadCrewClubPhase2Copy(locale);
       const entries = collectStrings(copy);
       expect(entries.map(([path]) => path)).toEqual(enKeys);
-      for (const [path, text] of entries) {
-        expect(text.trim().length, `${locale}.${path} must be non-empty`).toBeGreaterThan(0);
-      }
-      expect(copy.referralDashboard.pendingLabel, `${locale} pendingLabel {count}`).toContain('{count}');
-      expect(copy.referralDashboard.pendingLabel, `${locale} pendingLabel {amount}`).toContain('{amount}');
-      expect(copy.ledger.title.trim().length, `${locale} ledger.title`).toBeGreaterThan(0);
-      expect(copy.ledger.empty.trim().length, `${locale} ledger.empty`).toBeGreaterThan(0);
-      expect(copy.ledger.typeEarn.trim().length, `${locale} ledger.typeEarn`).toBeGreaterThan(0);
-      expect(copy.ledger.typeRedeem.trim().length, `${locale} ledger.typeRedeem`).toBeGreaterThan(0);
-      expect(copy.ledger.typeAdjust.trim().length, `${locale} ledger.typeAdjust`).toBeGreaterThan(0);
-    }
-
-    expect(await loadCrewClubPhase2Copy('xx' as Language)).toBe(CREW_CLUB_PHASE2_COPY_EN);
-  });
-
-  it('maps Wingman 409 error codes to distinct localized messages with a safe fallback', async () => {
-    for (const locale of LOCALES) {
-      const claim = (await loadCrewClubPhase2Copy(locale)).referralClaim;
+      for (const [path, text] of entries) expect(text.trim().length, `${locale}.${path}`).toBeGreaterThan(0);
+      expect(copy.referralDashboard.pendingLabel).toContain('{count}');
+      expect(copy.referralDashboard.pendingLabel).toContain('{amount}');
+      const claim = copy.referralClaim;
       expect(resolveReferralClaim409Message('self-referral', claim)).toBe(claim.errorSelfReferral);
       expect(resolveReferralClaim409Message('existing-customer', claim)).toBe(claim.errorExistingCustomer);
       expect(resolveReferralClaim409Message('annual-cap', claim)).toBe(claim.errorAnnualCap);
@@ -3699,5 +1364,6 @@ describe('lib/loyalty/phase2-copy (all 7 locales & fallback)', () => {
       expect(resolveReferralClaim409Message(undefined, claim)).toBe(claim.errorSelfOrExisting);
       expect(new Set([claim.errorSelfReferral, claim.errorExistingCustomer, claim.errorAnnualCap]).size).toBe(3);
     }
+    expect(await loadCrewClubPhase2Copy('xx' as Language)).toBe(CREW_CLUB_PHASE2_COPY_EN);
   });
 });

@@ -4,28 +4,31 @@ import type { VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
 import { issuePromotionClaim, verifyPromotionClaim } from '@/lib/wix/birthday-pricing-claim';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { formatLoyaltyHoldDescription, LOYALTY_HOLD_TTL_MS } from '@/lib/wix/loyalty-hold-reconcile';
-import { resetLoyaltyRewardCacheForTests } from '@/lib/wix/loyalty-coupon-convert';
 import { issueWingmanReferralCode } from '@/lib/wix/loyalty-referral-token';
-import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
-import { loadApp } from '../support/app';
+import { loadApp, type LoadAppOptions } from '../support/app';
 import { apiRequest, bearer, readJson, TEST_ORIGIN } from '../support/http';
+import {
+  createWixMockRouter,
+  jsonResponse,
+  makeLoyaltyAccount,
+  MANAGED_WIX_TEST_ENV,
+  signCliOrderWebhook,
+} from '../unit/_support/wix-mock-harness';
 
 const PRIVATE_NO_STORE = 'private, no-store';
 const CLAIM_FIELD_ID = '11111111-2222-4333-8444-555555555555';
 const CLAIM_SECRET = 'crew-club-integration-secret-longer-than-thirty-two-bytes';
+const WEBHOOK_APP_ID = '66666666-7777-4888-9999-aaaaaaaaaaaa';
+const REFERRAL_SECRET = 'crew-club-phase2-referral-secret-exceeding-32-bytes-len';
+const CRON_SECRET = 'crew-club-cron-secret-that-exceeds-thirty-two-bytes-length';
+const CAPTAIN_60_SERVICE_ID = wixServiceIdFor('pkg-captain-60')!;
 
 const PRICING_PROVIDER_ENV: Record<string, string> = {
   WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'true',
   WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID,
   WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET,
-  WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: '66666666-7777-4888-9999-aaaaaaaaaaaa',
+  WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: WEBHOOK_APP_ID,
   WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '-----BEGIN PUBLIC KEY-----\nintegration-key\n-----END PUBLIC KEY-----',
-};
-
-const MANAGED_WIX_ENV: Record<string, string> = {
-  WIX_CLIENT_ID: 'managed-client-id',
-  WIX_CLIENT_SECRET: 'managed-client-secret',
-  WIX_CLIENT_INSTANCE_ID: 'managed-instance-id',
 };
 
 const VERIFIED_WITH_CONTACT: VerifiedMemberIdentity = {
@@ -56,11 +59,66 @@ const LOYALTY_MEMBERS: Record<string, VerifiedMemberIdentity> = {
   'tok-unverified': UNVERIFIED_MEMBER,
 };
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
+const VALID_OFFPEAK_CLAIM = {
+  packageId: 'pkg-captain-60',
+  flightDate: '2026-11-15', // Sun off-peak
+  startTime: '11:00',
+  redeemIls: 200,
+  email: 'captain@pilots.test',
+  phone: '050-1234567',
+};
+
+const VALID_UPGRADE_CLAIM = {
+  packageId: 'pkg-ultimate-90',
+  flightDate: '2026-11-15',
+  startTime: '11:00',
+  upgradeId: 'offpeak_plus_30m',
+  email: 'captain@pilots.test',
+  phone: '050-1234567',
+};
+
+const CROSS_ORIGIN_HEADERS = { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' };
+
+async function resetRuntimeCaches(): Promise<void> {
+  const [auth, coupon, ref, contacts, ledger] = await Promise.all([
+    import('@/lib/wix/managed-app-auth'),
+    import('@/lib/wix/loyalty-coupon-convert'),
+    import('@/lib/wix/loyalty-referral'),
+    import('@/lib/wix/loyalty-referral-contacts'),
+    import('@/lib/wix/promo-traceability-ledger'),
+  ]);
+  auth.resetManagedWixAppAuthForTests();
+  coupon.resetLoyaltyRewardCacheForTests();
+  coupon.resetLoyaltyCouponIdempotencyForTests();
+  ref.resetWingmanReferralReadCacheForTests();
+  contacts.resetWingmanContactLabelCacheForTests();
+  ledger.resetPromoTraceabilityCachesForTests();
+}
+
+/** Loads the app reusing the shared module graph (clean env + caches + rate limits, no `vi.resetModules()`). */
+async function loadSharedApp(options: Omit<LoadAppOptions, 'reuseModules'> = {}) {
+  vi.unstubAllEnvs();
+  const app = await loadApp({ ...options, reuseModules: true });
+  await resetRuntimeCaches();
+  return app;
+}
+
+/** Posts JSON with same-origin header to any Loyalty route handler and parses JSON response. */
+async function postJson<T = Record<string, unknown>>(
+  handler: (req: Request) => Promise<Response>,
+  path: string,
+  body?: unknown,
+  headers: Record<string, string> = {}
+) {
+  return readJson<T>(
+    await handler(
+      apiRequest(path, {
+        method: 'POST',
+        ...(body !== undefined ? { body } : {}),
+        headers: { origin: TEST_ORIGIN, ...headers },
+      })
+    )
+  );
 }
 
 function mockRequestAuth(requireAuthenticatedUser: (request: Request) => Promise<unknown>) {
@@ -82,27 +140,70 @@ function mockRequestAuth(requireAuthenticatedUser: (request: Request) => Promise
   });
 }
 
-async function signCliOrderWebhook(rawBody: string, secret: string, timestampSec: number): Promise<Record<string, string>> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
-  const sig = new Uint8Array(
-    await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${timestampSec}.${rawBody}`))
-  );
-  const sigB64Url = Buffer.from(sig).toString('base64').replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+let webhookPrivateKey: CryptoKey;
+let webhookPublicPem: string;
+
+beforeAll(async () => {
+  const pair = await generateKeyPair('RS256');
+  webhookPrivateKey = pair.privateKey;
+  webhookPublicPem = await exportSPKI(pair.publicKey);
+});
+
+function webhookEnv(extra: Record<string, string> = {}): Record<string, string> {
   return {
-    'x-simdream-webhook-timestamp': String(timestampSec),
-    'x-simdream-webhook-signature': sigB64Url,
+    ...PRICING_PROVIDER_ENV,
+    ...MANAGED_WIX_TEST_ENV,
+    WIX_LOYALTY_ENABLED: 'true',
+    WIX_LOYALTY_WEBHOOK_APP_ID: WEBHOOK_APP_ID,
+    WIX_LOYALTY_WEBHOOK_PUBLIC_KEY: webhookPublicPem,
+    ...extra,
   };
 }
 
-afterEach(() => {
-  resetManagedWixAppAuthForTests();
-  resetLoyaltyRewardCacheForTests();
+async function signOrderWebhook(data: Record<string, unknown>): Promise<string> {
+  const nowSec = Math.floor(Date.now() / 1_000);
+  return new SignJWT({ data })
+    .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
+    .setAudience(WEBHOOK_APP_ID)
+    .setIssuer('wix.com')
+    .setIssuedAt(nowSec - 5)
+    .setExpirationTime(nowSec + 300)
+    .sign(webhookPrivateKey);
+}
+
+async function loadRouteHandler(path: string, method: 'GET' | 'POST'): Promise<(req: Request) => Promise<Response>> {
+  switch (path) {
+    case '/api/loyalty/account':
+      return (await import('@/app/api/loyalty/account/route')).GET;
+    case '/api/loyalty/convert-coupon':
+      return (await import('@/app/api/loyalty/convert-coupon/route')).POST;
+    case '/api/wix/loyalty/claim':
+      return (await import('@/app/api/wix/loyalty/claim/route')).POST;
+    case '/api/wix/loyalty/webhooks/order-paid':
+      return (await import('@/app/api/wix/loyalty/webhooks/order-paid/route')).POST;
+    case '/api/wix/loyalty/webhooks/order-reversed':
+      return (await import('@/app/api/wix/loyalty/webhooks/order-reversed/route')).POST;
+    case '/api/wix/loyalty/reconcile-holds':
+      return (await import('@/app/api/wix/loyalty/reconcile-holds/route')).POST;
+    case '/api/loyalty/referral':
+      return (await import('@/app/api/loyalty/referral/route')).GET;
+    case '/api/loyalty/referral/claim':
+      return (await import('@/app/api/loyalty/referral/claim/route')).POST;
+    case '/api/wix/loyalty/referrals/settle':
+      return (await import('@/app/api/wix/loyalty/referrals/settle/route')).POST;
+    case '/api/wix/loyalty/health':
+      return (await import('@/app/api/wix/loyalty/health/route')).GET;
+    case '/api/loyalty/convert-gift-card':
+      return (await import('@/app/api/loyalty/convert-gift-card/route')).POST;
+    case '/api/loyalty/guest-benefits':
+      return (await import('@/app/api/loyalty/guest-benefits/route')).POST;
+    default:
+      throw new Error(`Unknown route: ${method} ${path}`);
+  }
+}
+
+afterEach(async () => {
+  await resetRuntimeCaches();
   vi.doUnmock('@/lib/auth/request-auth');
   vi.doUnmock('@/lib/wix/loyalty');
   vi.doUnmock('@/lib/wix/loyalty-coupon-convert');
@@ -118,100 +219,215 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('GET /api/loyalty/account', () => {
-  it('returns 401 unauthenticated and 403 unverified with private no-store headers', async () => {
-    const app = await loadApp({ members: LOYALTY_MEMBERS });
-    const { GET } = await app.routes.loyaltyAccount();
+// ---------------------------------------------------------------------------
+// 1. Shared Security, Flag, Content-Type & Rate-Limit Matrices (reuseModules)
+// ---------------------------------------------------------------------------
 
-    const unauth = await readJson<{ error: string }>(await GET(apiRequest('/api/loyalty/account')));
-    expect(unauth.status).toBe(401);
-    expect(unauth.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-    const unverified = await readJson<{ error: string }>(
-      await GET(apiRequest('/api/loyalty/account', { headers: bearer('tok-unverified') }))
+describe('Loyalty API shared security, flag, validation & rate-limit contracts', () => {
+  it.each([
+    ['/api/loyalty/convert-coupon', { amountIls: 100 }],
+    ['/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM],
+    ['/api/wix/loyalty/reconcile-holds', {}],
+    ['/api/loyalty/referral/claim', { referralCode: 'x', friendEmail: 'f@test.com', friendPhone: '052-111-2233' }],
+    ['/api/loyalty/convert-gift-card', { amountIls: 200 }],
+    ['/api/loyalty/guest-benefits', { email: 'pilot@example.com' }],
+  ])('blocks cross-origin CSRF on POST %s with 403 + private, no-store', async (path, body) => {
+    await loadSharedApp({
+      members: LOYALTY_MEMBERS,
+      env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET, WIX_LOYALTY_CRON_SECRET: CRON_SECRET },
+    });
+    const handler = await loadRouteHandler(path, 'POST');
+    const res = await readJson<{ error: string }>(
+      await handler(apiRequest(path, { method: 'POST', body, headers: CROSS_ORIGIN_HEADERS }))
     );
-    expect(unverified.status).toBe(403);
-    expect(unverified.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-  });
-
-  it('returns 503 when member auth is unavailable or throws unexpectedly', async () => {
-    await loadApp();
-    const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-    mockRequestAuth(
-      vi
-        .fn()
-        .mockRejectedValueOnce(new WixMemberAuthUnavailableError('wix down'))
-        .mockRejectedValueOnce(new Error('unexpected auth failure'))
-        .mockRejectedValueOnce('non-error-throw')
-    );
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { GET } = await import('@/app/api/loyalty/account/route');
-
-    const unavailable = await readJson<{ error: string }>(
-      await GET(apiRequest('/api/loyalty/account', { headers: bearer('tok-captain') }))
-    );
-    expect(unavailable.status).toBe(503);
-    expect(unavailable.body.error).toBe('Member authentication is temporarily unavailable.');
-    expect(unavailable.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-    const unexpected = await readJson<{ error: string }>(
-      await GET(apiRequest('/api/loyalty/account', { headers: bearer('tok-captain') }))
-    );
-    expect(unexpected.status).toBe(503);
-    expect(unexpected.body.error).toBe('Crew Club account is temporarily unavailable.');
-    expect(unexpected.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-    const nonError = await readJson<{ error: string }>(
-      await GET(apiRequest('/api/loyalty/account', { headers: bearer('tok-captain') }))
-    );
-    expect(nonError.status).toBe(503);
-    expect(errSpy).toHaveBeenCalledTimes(2);
-  });
-
-  it('returns { enabled: false } when WIX_LOYALTY_ENABLED is unset or false', async () => {
-    const app = await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'false' } });
-    const { GET } = await app.routes.loyaltyAccount();
-
-    const res = await readJson<{ enabled: boolean }>(
-      await GET(apiRequest('/api/loyalty/account', { headers: bearer('tok-captain') }))
-    );
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ enabled: false });
+    expect(res.status).toBe(403);
     expect(res.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
   });
 
-  it('returns { enabled: true, ...snapshot } when enabled and 503 on upstream failure', async () => {
-    const app = await loadApp({
+  it.each([
+    { path: '/api/loyalty/account', method: 'GET' as const, body: undefined, checkFlightPointsCopy: false },
+    { path: '/api/loyalty/convert-coupon', method: 'POST' as const, body: { amountIls: 200 }, checkFlightPointsCopy: true },
+    { path: '/api/wix/loyalty/claim', method: 'POST' as const, body: VALID_OFFPEAK_CLAIM, checkFlightPointsCopy: true },
+    { path: '/api/wix/loyalty/reconcile-holds', method: 'POST' as const, body: undefined, checkFlightPointsCopy: false },
+    { path: '/api/loyalty/referral', method: 'GET' as const, body: undefined, checkFlightPointsCopy: false },
+    { path: '/api/loyalty/convert-gift-card', method: 'POST' as const, body: { amountIls: 200 }, checkFlightPointsCopy: false },
+  ])('enforces member auth (401 unauth / 403 unverified + Audit #16 copy) on $method $path', async ({ path, method, body, checkFlightPointsCopy }) => {
+    await loadSharedApp({
       members: LOYALTY_MEMBERS,
-      env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
+      env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET },
     });
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-acc', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-1', contactId: 'contact-captain-1', points: { balance: 240, earned: 360 } }],
-          });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({
-            loyaltyTransactions: [
-              { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-1]', createdDate: '2026-10-20T10:00:00Z' },
-              { id: 't2', transactionType: 'EARN', amount: 120, description: 'Crew Club flight earn [order:ord-2]', createdDate: '2026-09-15T10:00:00Z' },
-            ],
-          });
-        }
-        if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-        if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
-        throw new Error(`Unexpected URL: ${url}`);
-      })
+    const handler = await loadRouteHandler(path, method);
+    const originHeaders: Record<string, string> = method === 'POST' ? { origin: TEST_ORIGIN } : {};
+
+    const unauth = await readJson<{ error: string }>(
+      await handler(apiRequest(path, { method, ...(body ? { body } : {}), headers: originHeaders }))
     );
+    expect(unauth.status).toBe(401);
+    expect(unauth.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+    if (path === '/api/wix/loyalty/reconcile-holds') {
+      const nonBearer = await handler(
+        apiRequest(path, { method, headers: { ...originHeaders, authorization: 'Basic abc' } })
+      );
+      expect(nonBearer.status).toBe(401);
+    }
+
+    const unverified = await readJson<{ error: string }>(
+      await handler(
+        apiRequest(path, { method, ...(body ? { body } : {}), headers: { ...originHeaders, ...bearer('tok-unverified') } })
+      )
+    );
+    expect(unverified.status).toBe(403);
+    expect(unverified.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    if (checkFlightPointsCopy) {
+      expect(unverified.body.error).toContain('Flight Points');
+      expect(unverified.body.error).not.toContain('Flight Credits');
+    }
+  });
+
+  const flagCases: Array<{
+    path: string;
+    method: 'GET' | 'POST';
+    env: Record<string, string>;
+    headers?: Record<string, string>;
+    body?: Record<string, unknown>;
+    rawBody?: string;
+    expectedStatus: number;
+    expectedBody?: Record<string, unknown>;
+  }> = [
+    { path: '/api/loyalty/account', method: 'GET', env: { WIX_LOYALTY_ENABLED: 'false' }, headers: bearer('tok-captain'), expectedStatus: 200, expectedBody: { enabled: false } },
+    { path: '/api/loyalty/referral', method: 'GET', env: { WIX_LOYALTY_ENABLED: 'false' }, headers: bearer('tok-captain'), expectedStatus: 200, expectedBody: { enabled: false } },
+    { path: '/api/loyalty/guest-benefits', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false' }, headers: { origin: TEST_ORIGIN }, body: { email: 'pilot@example.com' }, expectedStatus: 200, expectedBody: { hasBenefits: false, benefitKinds: [] } },
+    { path: '/api/loyalty/convert-coupon', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false' }, headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') }, body: { amountIls: 200 }, expectedStatus: 503 },
+    { path: '/api/wix/loyalty/claim', method: 'POST', env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'false' }, headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') }, body: VALID_OFFPEAK_CLAIM, expectedStatus: 503 },
+    { path: '/api/wix/loyalty/claim', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'true', WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'false' }, headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') }, body: VALID_OFFPEAK_CLAIM, expectedStatus: 503 },
+    { path: '/api/wix/loyalty/webhooks/order-paid', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false' }, rawBody: 'jwt', expectedStatus: 503 },
+    { path: '/api/wix/loyalty/webhooks/order-paid', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_WEBHOOK_APP_ID: '', WIX_LOYALTY_WEBHOOK_PUBLIC_KEY: '', WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: '', WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '', WIX_BIRTHDAY_CLAIM_SECRET: '' }, rawBody: 'jwt', expectedStatus: 503 },
+    { path: '/api/wix/loyalty/webhooks/order-reversed', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false' }, rawBody: 'jwt', expectedStatus: 503 },
+    { path: '/api/wix/loyalty/reconcile-holds', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false', WIX_LOYALTY_CRON_SECRET: CRON_SECRET }, headers: bearer(CRON_SECRET), body: { contactId: 'contact-target-99' }, expectedStatus: 503 },
+    { path: '/api/wix/loyalty/reconcile-holds', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false' }, headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') }, expectedStatus: 503 },
+    { path: '/api/loyalty/referral/claim', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET }, headers: { origin: TEST_ORIGIN }, body: { referralCode: 'CREW-REF-x', friendEmail: 'f@test.com', friendPhone: '052-111-2233' }, expectedStatus: 503 },
+    { path: '/api/loyalty/referral/claim', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: '', WIX_BIRTHDAY_CLAIM_SECRET: '' }, headers: { origin: TEST_ORIGIN }, body: { referralCode: 'CREW-REF-x', friendEmail: 'f@test.com', friendPhone: '052-111-2233' }, expectedStatus: 503 },
+    { path: '/api/wix/loyalty/referrals/settle', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false', WIX_LOYALTY_CRON_SECRET: CRON_SECRET }, headers: bearer(CRON_SECRET), expectedStatus: 503 },
+    { path: '/api/wix/loyalty/referrals/settle', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: '' }, headers: bearer(CRON_SECRET), expectedStatus: 503 },
+    { path: '/api/wix/loyalty/health', method: 'GET', env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: '' }, headers: bearer(CRON_SECRET), expectedStatus: 503 },
+    { path: '/api/loyalty/convert-gift-card', method: 'POST', env: { WIX_LOYALTY_ENABLED: 'false' }, headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') }, body: { amountIls: 200 }, expectedStatus: 503 },
+  ];
+
+  it.each(flagCases)('handles feature-flag/unconfigured fail-closed behavior on $method $path -> $expectedStatus', async ({ path, method, env, headers, body, rawBody, expectedStatus, expectedBody }) => {
+    await loadSharedApp({ members: LOYALTY_MEMBERS, env });
+    const handler = await loadRouteHandler(path, method);
+    const res = await readJson<Record<string, unknown>>(
+      await handler(apiRequest(path, { method, headers, ...(rawBody !== undefined ? { rawBody } : body !== undefined ? { body } : {}) }))
+    );
+    expect(res.status).toBe(expectedStatus);
+    expect(res.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    if (expectedBody) expect(res.body).toEqual(expectedBody);
+  });
+
+  it.each([
+    { path: '/api/loyalty/convert-coupon', headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') }, checkBadJson: true },
+    { path: '/api/wix/loyalty/claim', headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') }, checkBadJson: false },
+    { path: '/api/wix/loyalty/reconcile-holds', headers: bearer(CRON_SECRET), checkBadJson: false },
+    { path: '/api/loyalty/referral/claim', headers: { origin: TEST_ORIGIN }, checkBadJson: false },
+    { path: '/api/loyalty/convert-gift-card', headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') }, checkBadJson: true },
+    { path: '/api/loyalty/guest-benefits', headers: { origin: TEST_ORIGIN }, checkBadJson: false },
+  ])('rejects non-JSON Content-Type (415) and malformed JSON (400) on POST $path', async ({ path, headers, checkBadJson }) => {
+    await loadSharedApp({
+      members: LOYALTY_MEMBERS,
+      env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET, WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
+    });
+    const handler = await loadRouteHandler(path, 'POST');
+    const nonJson = await handler(
+      apiRequest(path, { method: 'POST', rawBody: '{}', headers: { ...headers, 'content-type': 'text/plain' } })
+    );
+    expect(nonJson.status).toBe(415);
+    expect(nonJson.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+    if (checkBadJson) {
+      const badJson = await handler(
+        apiRequest(path, { method: 'POST', rawBody: '{bad', headers: { ...headers, 'content-type': 'application/json' } })
+      );
+      expect(badJson.status).toBe(400);
+    }
+  });
+
+  const rateLimitCases: Array<{
+    path: string;
+    method: 'GET' | 'POST';
+    limit: number;
+    okStatus: number;
+    env: Record<string, string>;
+    headers: Record<string, string>;
+    bodyFor?: (i: number) => Record<string, unknown>;
+    ip: string;
+  }> = [
+    { path: '/api/loyalty/account', method: 'GET', limit: 30, okStatus: 200, env: { WIX_LOYALTY_ENABLED: 'false' }, headers: bearer('tok-captain'), ip: '203.0.113.42' },
+    { path: '/api/loyalty/convert-coupon', method: 'POST', limit: 10, okStatus: 409, env: { WIX_LOYALTY_ENABLED: 'true' }, headers: { origin: TEST_ORIGIN, ...bearer('tok-nocontact') }, bodyFor: (i) => ({ amountIls: 200, idempotencyKey: `rl-key-000${i}` }), ip: '203.0.113.55' },
+    { path: '/api/wix/loyalty/claim', method: 'POST', limit: 10, okStatus: 409, env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' }, headers: { origin: TEST_ORIGIN, ...bearer('tok-nocontact') }, bodyFor: () => ({ ...VALID_OFFPEAK_CLAIM, email: 'nocontact@pilots.test' }), ip: '203.0.113.77' },
+    { path: '/api/wix/loyalty/reconcile-holds', method: 'POST', limit: 15, okStatus: 200, env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET }, headers: { origin: TEST_ORIGIN, ...bearer('tok-nocontact') }, ip: '203.0.113.88' },
+    { path: '/api/loyalty/referral', method: 'GET', limit: 30, okStatus: 200, env: { WIX_LOYALTY_ENABLED: 'false' }, headers: bearer('tok-captain'), ip: '203.0.113.101' },
+    { path: '/api/loyalty/referral/claim', method: 'POST', limit: 10, okStatus: 400, env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET }, headers: { origin: TEST_ORIGIN }, bodyFor: () => ({ referralCode: '', friendEmail: 'bad', friendPhone: '12' }), ip: '203.0.113.102' },
+    { path: '/api/wix/loyalty/referrals/settle', method: 'POST', limit: 15, okStatus: 401, env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET }, headers: {}, ip: '203.0.113.103' },
+    { path: '/api/wix/loyalty/health', method: 'GET', limit: 15, okStatus: 401, env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET }, headers: {}, ip: '203.0.113.104' },
+    { path: '/api/loyalty/convert-gift-card', method: 'POST', limit: 10, okStatus: 409, env: { WIX_LOYALTY_ENABLED: 'true' }, headers: { origin: TEST_ORIGIN, ...bearer('tok-nocontact') }, bodyFor: (i) => ({ amountIls: 200, idempotencyKey: `gc-throttle-${i}` }), ip: '203.0.113.190' },
+    { path: '/api/loyalty/guest-benefits', method: 'POST', limit: 12, okStatus: 400, env: { WIX_LOYALTY_ENABLED: 'true' }, headers: { origin: TEST_ORIGIN }, bodyFor: () => ({}), ip: '203.0.113.240' },
+  ];
+
+  it.each(rateLimitCases)('enforces per-IP rate limit (429 + Retry-After after $limit) on $method $path', async ({ path, method, limit, okStatus, env, headers, bodyFor, ip }) => {
+    await loadSharedApp({ members: LOYALTY_MEMBERS, env });
+    const handler = await loadRouteHandler(path, method);
+    const rlHeaders: Record<string, string> = { ...headers, 'x-forwarded-for': ip };
+    for (let i = 0; i < limit; i += 1) {
+      const res = await handler(apiRequest(path, { method, ...(bodyFor ? { body: bodyFor(i) } : {}), headers: rlHeaders }));
+      expect(res.status).toBe(okStatus);
+    }
+    const throttled = await readJson<{ error: string }>(
+      await handler(apiRequest(path, { method, ...(bodyFor ? { body: bodyFor(limit) } : {}), headers: rlHeaders }))
+    );
+    expect(throttled.status).toBe(429);
+    expect(Number(throttled.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect(throttled.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+  });
+
+  it.each([
+    { path: '/api/wix/loyalty/referrals/settle', method: 'POST' as const },
+    { path: '/api/wix/loyalty/health', method: 'GET' as const },
+  ])('rejects missing, non-Bearer, blank Bearer, and wrong cron secret (401) on $method $path', async ({ path, method }) => {
+    await loadSharedApp({ env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET } });
+    const handler = await loadRouteHandler(path, method);
+    for (const headers of [
+      {},
+      { authorization: 'Basic abc' },
+      { authorization: 'Bearer    ' },
+      bearer('wrong-cron-secret-that-is-also-at-least-32-bytes'),
+    ]) {
+      const res = await readJson<{ error: string }>(await handler(apiRequest(path, { method, headers })));
+      expect(res.status).toBe(401);
+      expect(res.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 2. GET /api/loyalty/account & GET /api/offers/capabilities
+// ---------------------------------------------------------------------------
+
+describe('GET /api/loyalty/account & GET /api/offers/capabilities', () => {
+  it('returns { enabled: true, ...snapshot } when enabled and 503 on upstream failure', async () => {
+    const app = await loadSharedApp({ members: LOYALTY_MEMBERS, env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-1', contactId: 'contact-captain-1', balance: 240, earned: 360 }),
+      loyaltyTransactions: [
+        { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-1]', createdDate: '2026-10-20T10:00:00Z' },
+        { id: 't2', transactionType: 'EARN', amount: 120, description: 'Crew Club flight earn [order:ord-2]', createdDate: '2026-09-15T10:00:00Z' },
+      ],
+      extendedBookings: [],
+      pricingPlanOrders: [],
+    });
 
     const { GET } = await app.routes.loyaltyAccount();
-    const ok = await readJson<Record<string, unknown>>(
-      await GET(apiRequest('/api/loyalty/account', { headers: bearer('tok-captain') }))
-    );
+    const ok = await readJson<Record<string, unknown>>(await GET(apiRequest('/api/loyalty/account', { headers: bearer('tok-captain') })));
     expect(ok.status).toBe(200);
     expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     expect(ok.body).toMatchObject({
@@ -225,127 +441,151 @@ describe('GET /api/loyalty/account', () => {
       nextRank: { id: 'captain' },
     });
 
-    // Upstream failure -> 503 (Error and non-Error)
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
-    const fail = await readJson<{ error: string }>(
-      await GET(apiRequest('/api/loyalty/account', { headers: bearer('tok-captain') }))
-    );
+    const fail = await readJson<{ error: string }>(await GET(apiRequest('/api/loyalty/account', { headers: bearer('tok-captain') })));
     expect(fail.status).toBe(503);
     expect(fail.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-    await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
-    vi.doMock('@/lib/wix/loyalty', () => ({
-      resolveMemberCrewClubSnapshot: vi.fn().mockRejectedValueOnce('raw-string-error'),
-    }));
-    const { GET: getNonErr } = await import('@/app/api/loyalty/account/route');
-    expect((await getNonErr(apiRequest('/api/loyalty/account', { headers: bearer('tok-captain') }))).status).toBe(503);
-    expect(errSpy).toHaveBeenCalledTimes(2);
   });
 
-  it('enforces per-IP rate limiting (429 + Retry-After) after 30 requests', async () => {
-    const app = await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'false' } });
-    const { GET } = await app.routes.loyaltyAccount();
-    const headers = { ...bearer('tok-captain'), 'x-forwarded-for': '203.0.113.42' };
+  it('Bug #12: ?include=referral returns combined account + referral in a single account query', async () => {
+    const app = await loadSharedApp({
+      members: LOYALTY_MEMBERS,
+      env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
+    });
+    const wix = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-comb', contactId: 'contact-captain-1', balance: 180, earned: 180 }),
+      loyaltyTransactions: [
+        { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-comb-1]', createdDate: '2026-10-10T10:00:00Z' },
+      ],
+      extendedBookings: [],
+      pricingPlanOrders: [],
+      giftCardsQuery: [],
+      ordersSearch: [],
+    });
 
-    for (let i = 0; i < 30; i += 1) {
-      const res = await GET(apiRequest('/api/loyalty/account', { headers }));
-      expect(res.status).toBe(200);
-    }
-    const throttled = await readJson<{ error: string }>(
-      await GET(apiRequest('/api/loyalty/account', { headers }))
+    const { GET } = await app.routes.loyaltyAccount();
+    const res = await readJson<Record<string, unknown>>(
+      await GET(apiRequest('/api/loyalty/account?include=referral', { headers: bearer('tok-captain') }))
     );
-    expect(throttled.status).toBe(429);
-    expect(Number(throttled.headers.get('retry-after'))).toBeGreaterThan(0);
-    expect(throttled.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(res.status).toBe(200);
+    expect(wix.callsFor('/loyalty-accounts/v1/accounts/query')).toHaveLength(1);
+    expect(res.body).toMatchObject({
+      enabled: true,
+      accountId: 'acc-comb',
+      balanceIls: 180,
+      referral: { unlocked: true, annualRewardedCount: 0, pendingCount: 0 },
+    });
+    expect(String((res.body.referral as Record<string, unknown>).referralCode)).toMatch(/^CREW-REF-/);
+  });
+
+  it('?include=referral,vouchers returns vouchers, giftCards, nextGiftCardEligibleAt, native referralCode, and degrades cleanly on sub-service failures', async () => {
+    const app = await loadSharedApp({
+      members: LOYALTY_MEMBERS,
+      env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
+    });
+    const fiveDaysAgoIso = new Date(Date.now() - 5 * 86_400_000).toISOString();
+
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-v', contactId: 'contact-captain-1', balance: 300, earned: 500 }),
+      loyaltyTransactions: [
+        { id: 't-earn', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-v-1]', createdDate: '2026-10-10T10:00:00Z' },
+        { id: 't-gc', transactionType: 'ADJUST', amount: -200, description: 'Friend Gift Card ₪200 [gc-conv:123456abcdef]', createdDate: fiveDaysAgoIso },
+      ],
+      extendedBookings: [],
+      pricingPlanOrders: [],
+      giftCardsQuery: [],
+      ordersSearch: [],
+      referrals: { referringCustomer: { id: 'rc-int-1', contactId: 'contact-captain-1', referralCode: 'zu9EAVVQPYDi' } },
+      loyaltyMyCoupons: {
+        loyaltyCoupons: [
+          {
+            id: 'lc-1',
+            status: 'ACTIVE',
+            rewardName: 'Flight Voucher ₪200',
+            createdDate: '2026-10-25T10:00:00Z',
+            couponReference: { code: 'WIX-VCH-1', specification: { moneyOffAmount: 200, scope: { namespace: 'bookings' } } },
+          },
+        ],
+      },
+      giftCardsGet: [
+        {
+          id: 'gc-acc-1',
+          codeSuffix: '4455',
+          initialValue: { amount: '200' },
+          balance: { amount: '200' },
+          createdDate: fiveDaysAgoIso,
+          notificationInfo: {
+            recipient: { email: 'friend@test.io', name: 'Dana' },
+            sender: { email: 'captain@pilots.test', name: 'Captain Dana' },
+          },
+        },
+      ],
+    });
+
+    const { GET } = await app.routes.loyaltyAccount();
+    const res = await readJson<Record<string, unknown>>(
+      await GET(apiRequest('/api/loyalty/account?include=referral,vouchers', { headers: bearer('tok-captain') }))
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(res.body).toMatchObject({
+      enabled: true,
+      accountId: 'acc-v',
+      referral: { unlocked: true, referralCode: 'zu9EAVVQPYDi' },
+      vouchers: [{ id: 'lc-1', code: 'WIX-VCH-1', amountIls: 200, scope: 'flight', status: 'ACTIVE' }],
+      giftCards: [{ id: 'gc-acc-1', codeSuffix: '4455', initialValueIls: 200, balanceIls: 200, recipientEmail: 'friend@test.io', recipientName: 'Dana', disabled: false }],
+      nextGiftCardEligibleAt: null,
+    });
+
+    // Graceful degradation when coupon/gift-card/referral list endpoints fail
+    await resetRuntimeCaches();
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-v', contactId: 'contact-captain-1', balance: 300, earned: 500 }),
+      loyaltyTransactions: [],
+      extendedBookings: [],
+      pricingPlanOrders: [],
+      fallback: () => jsonResponse({ error: 'sub-service down' }, 500),
+    });
+    const degraded = await readJson<Record<string, unknown>>(
+      await GET(apiRequest('/api/loyalty/account?include=referral,vouchers', { headers: bearer('tok-captain') }))
+    );
+    expect(degraded.status).toBe(200);
+    expect(degraded.body.vouchers).toEqual([]);
+    expect(degraded.body.giftCards).toEqual([]);
+    expect(degraded.body.nextGiftCardEligibleAt).toBeNull();
+  });
+
+  it.each([
+    { label: 'all off', env: {}, expected: { birthdayDiscountEnforceable: false, wixBirthdayPricingProviderEnabled: false, wixLoyaltyEnabled: false } },
+    { label: 'avail + pricing on, loyalty off', env: { ...PRICING_PROVIDER_ENV, NEXT_PUBLIC_WIX_CLIENT_ID: 'v', WIX_AVAILABILITY_ADAPTER_ENABLED: 'true', WIX_LOYALTY_ENABLED: 'false' }, expected: { birthdayDiscountEnforceable: true, wixBirthdayPricingProviderEnabled: true, wixLoyaltyEnabled: false } },
+    { label: 'loyalty on, avail off', env: { ...PRICING_PROVIDER_ENV, NEXT_PUBLIC_WIX_CLIENT_ID: 'v', WIX_AVAILABILITY_ADAPTER_ENABLED: 'false', WIX_LOYALTY_ENABLED: 'true' }, expected: { birthdayDiscountEnforceable: false, wixBirthdayPricingProviderEnabled: false, wixLoyaltyEnabled: false } },
+    { label: 'all three on', env: { ...PRICING_PROVIDER_ENV, NEXT_PUBLIC_WIX_CLIENT_ID: 'v', WIX_AVAILABILITY_ADAPTER_ENABLED: 'true', WIX_LOYALTY_ENABLED: 'true' }, expected: { birthdayDiscountEnforceable: true, wixBirthdayPricingProviderEnabled: true, wixLoyaltyEnabled: true } },
+  ])('GET /api/offers/capabilities ($label)', async ({ env, expected }) => {
+    await loadSharedApp({ env });
+    const { GET } = await import('@/app/api/offers/capabilities/route');
+    const res = await readJson(await GET());
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(expected);
   });
 });
 
+// ---------------------------------------------------------------------------
+// 3. POST /api/loyalty/convert-coupon
+// ---------------------------------------------------------------------------
+
 describe('POST /api/loyalty/convert-coupon', () => {
-  const postConvert = async (
-    POST: (req: Request) => Promise<Response>,
-    body: unknown,
-    headers: Record<string, string> = {}
-  ) =>
-    readJson<Record<string, unknown>>(
-      await POST(
-        apiRequest('/api/loyalty/convert-coupon', {
-          method: 'POST',
-          body,
-          headers: { origin: TEST_ORIGIN, ...headers },
-        })
-      )
-    );
+  const REWARDS_PAYLOAD = {
+    rewards: [
+      { id: 'rwd-int-flight-200', active: true, type: 'COUPON_REWARD', couponReward: { scope: { namespace: 'bookings' }, fixedAmount: { amount: 200 } } },
+      { id: 'rwd-int-plan-800', active: true, type: 'COUPON_REWARD', couponReward: { scope: { namespace: 'pricingPlans' }, fixedAmount: { amount: 800 } } },
+    ],
+  };
 
-  it('blocks cross-origin (403), unauthenticated (401), unverified (403), and auth outage (503)', async () => {
-    await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
+  it('rejects invalid tiers/scopes/keys (400) and verified member without contactId (409)', async () => {
+    await loadSharedApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
     const { POST } = await import('@/app/api/loyalty/convert-coupon/route');
 
-    const crossOrigin = await readJson<{ error: string }>(
-      await POST(
-        apiRequest('/api/loyalty/convert-coupon', {
-          method: 'POST',
-          body: { amountIls: 100 },
-          headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' },
-        })
-      )
-    );
-    expect(crossOrigin.status).toBe(403);
-    expect(crossOrigin.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-    expect((await postConvert(POST, { amountIls: 200 })).status).toBe(401);
-    expect((await postConvert(POST, { amountIls: 200 }, bearer('tok-unverified'))).status).toBe(403);
-
-    await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
-    const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-    mockRequestAuth(
-      vi
-        .fn()
-        .mockRejectedValueOnce(new WixMemberAuthUnavailableError('auth down'))
-        .mockRejectedValueOnce(new Error('boom'))
-        .mockRejectedValueOnce('raw-auth-err')
-    );
-    const convertAuthErrSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { POST: POSTAuthErr } = await import('@/app/api/loyalty/convert-coupon/route');
-    const authUnavail = await postConvert(POSTAuthErr, { amountIls: 200 }, bearer('tok-captain'));
-    expect(authUnavail.status).toBe(503);
-    expect(authUnavail.body.error).toBe('Member authentication is temporarily unavailable.');
-    const authUnexpected = await postConvert(POSTAuthErr, { amountIls: 200 }, bearer('tok-captain'));
-    expect(authUnexpected.status).toBe(503);
-    expect(authUnexpected.body.error).toBe('Crew Club voucher conversion is temporarily unavailable.');
-    expect((await postConvert(POSTAuthErr, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
-    expect(convertAuthErrSpy).toHaveBeenCalledTimes(2);
-  });
-
-  it('returns 503 when flag is off, 400/415 on invalid payload or tier, and 409 on missing contactId', async () => {
-    await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'false' } });
-    const { POST: flagOffPost } = await import('@/app/api/loyalty/convert-coupon/route');
-    expect((await postConvert(flagOffPost, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
-
-    const app = await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
-    const { POST } = await import('@/app/api/loyalty/convert-coupon/route');
-
-    // Non-JSON content-type -> 415; malformed JSON -> 400
-    const nonJson = await POST(
-      apiRequest('/api/loyalty/convert-coupon', {
-        method: 'POST',
-        rawBody: '{}',
-        headers: { origin: TEST_ORIGIN, 'content-type': 'text/plain', ...bearer('tok-captain') },
-      })
-    );
-    expect(nonJson.status).toBe(415);
-    expect(nonJson.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-    const badJson = await POST(
-      apiRequest('/api/loyalty/convert-coupon', {
-        method: 'POST',
-        rawBody: '{bad',
-        headers: { origin: TEST_ORIGIN, 'content-type': 'application/json', ...bearer('tok-captain') },
-      })
-    );
-    expect(badJson.status).toBe(400);
-
-    // Unsupported tiers, mismatched scope/amount pairs, and missing/invalid idempotencyKey -> 400
     for (const invalidPayload of [
       { amountIls: 200 },
       { scope: 'flight', amountIls: 200, idempotencyKey: '   ' },
@@ -360,81 +600,27 @@ describe('POST /api/loyalty/convert-coupon', () => {
       { scope: 'plan', amountIls: 500, idempotencyKey: 'valid-key-0008' },
       { scope: 'other', amountIls: 200, idempotencyKey: 'valid-key-0009' },
     ]) {
-      const bad = await postConvert(POST, invalidPayload, bearer('tok-captain'));
+      const bad = await postJson(POST, '/api/loyalty/convert-coupon', invalidPayload, bearer('tok-captain'));
       expect(bad.status, JSON.stringify(invalidPayload)).toBe(400);
     }
 
-    // Verified member without contactId -> 409
-    const noContact = await postConvert(POST, { amountIls: 200, idempotencyKey: 'nocontact-key-1' }, bearer('tok-nocontact'));
+    const noContact = await postJson(POST, '/api/loyalty/convert-coupon', { amountIls: 200, idempotencyKey: 'nocontact-key-1' }, bearer('tok-nocontact'));
     expect(noContact.status).toBe(409);
-
-    // Rate-limit check (10 per IP)
-    await app.resetRateLimits();
-    const rlHeaders = { ...bearer('tok-nocontact'), 'x-forwarded-for': '203.0.113.55' };
-    for (let i = 0; i < 10; i += 1) {
-      expect((await postConvert(POST, { amountIls: 200, idempotencyKey: `rl-key-000${i}` }, rlHeaders)).status).toBe(409);
-    }
-    const throttled = await postConvert(POST, { amountIls: 200, idempotencyKey: 'rl-key-overlimit' }, rlHeaders);
-    expect(throttled.status).toBe(429);
-    expect(Number(throttled.headers.get('retry-after'))).toBeGreaterThan(0);
   });
 
-  it('converts valid flight (₪200) and plan (₪800) tiers via Wix Loyalty Rewards/Coupons V1 (200), returns 409 on insufficient balance, and 503 on upstream failure', async () => {
-    await loadApp({
-      members: LOYALTY_MEMBERS,
-      env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-    });
+  it('converts flight (₪200), omitted amountIls (rank-resolved + snapshot fallback), and plan (₪800 managed fallback), and handles 409/503', async () => {
+    const app = await loadSharedApp({ members: LOYALTY_MEMBERS, env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
     const { POST } = await import('@/app/api/loyalty/convert-coupon/route');
 
-    const rewardsPayload = {
-      rewards: [
-        {
-          id: 'rwd-int-flight-200',
-          active: true,
-          type: 'COUPON_REWARD',
-          couponReward: { scope: { namespace: 'bookings' }, fixedAmount: { amount: 200 } },
-        },
-        {
-          id: 'rwd-int-plan-800',
-          active: true,
-          type: 'COUPON_REWARD',
-          couponReward: { scope: { namespace: 'pricingPlans' }, fixedAmount: { amount: 800 } },
-        },
-      ],
-    };
-
-    // Happy path 1: Flight voucher via member POST /loyalty-coupons/v1/coupons/redeem-my-coupon
-    let memberRedeemAuth = '';
-    let memberRedeemBody: Record<string, unknown> | undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-c', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, tier: { name: 'Fleet Captain' }, points: { balance: 2500 } }],
-          });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({ loyaltyTransactions: [] });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/my-coupons') {
-          return jsonResponse({ loyaltyCoupons: [] });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
-          return jsonResponse(rewardsPayload);
-        }
-        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/redeem-my-coupon') {
-          memberRedeemAuth = (init?.headers as Record<string, string>)?.Authorization ?? '';
-          memberRedeemBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          return jsonResponse({
-            coupon: { id: 'cpn-200', status: 'ACTIVE', couponReference: { code: 'WIX-FLT200' } },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const ok = await postConvert(POST, { amountIls: 200, idempotencyKey: 'convert-req-001' }, bearer('tok-captain'));
+    // 1. Flight voucher via member redeem-my-coupon
+    const wixFlight = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, balance: 2500, tier: { name: 'Fleet Captain' } }),
+      loyaltyTransactions: [],
+      loyaltyMyCoupons: { loyaltyCoupons: [] },
+      loyaltyRewards: REWARDS_PAYLOAD,
+      loyaltyRedeemCoupon: { coupon: { id: 'cpn-200', status: 'ACTIVE', couponReference: { code: 'WIX-FLT200' } } },
+    });
+    const ok = await postJson(POST, '/api/loyalty/convert-coupon', { amountIls: 200, idempotencyKey: 'convert-req-001' }, bearer('tok-captain'));
     expect(ok.status).toBe(200);
     expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     expect(ok.body).toEqual({
@@ -446,89 +632,42 @@ describe('POST /api/loyalty/convert-coupon', () => {
       minOrderIls: 450,
       remainingBalanceIls: 700,
     });
-    expect(memberRedeemAuth).toBe('Bearer tok-captain');
-    expect(memberRedeemBody).toEqual({ rewardId: 'rwd-int-flight-200' });
+    const redeemCall = wixFlight.callsFor('/redeem-my-coupon')[0];
+    expect(redeemCall?.headers.authorization).toBe('Bearer tok-captain');
+    expect(redeemCall?.body).toEqual({ rewardId: 'rwd-int-flight-200' });
 
-    // Happy path 1b: Omitting amountIls resolves member rank from Crew Club snapshot (and degrades cleanly on snapshot error)
+    // 1b. Omitting amountIls resolves rank from Crew Club snapshot (and degrades cleanly on bookings error)
     let snapshotFailFirst = false;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-c', expires_in: 3600 });
-        if (url.includes('extended-bookings/query')) {
-          if (snapshotFailFirst) return jsonResponse({ message: 'err' }, 500);
-          return jsonResponse({ extendedBookings: [] });
-        }
-        if (url.includes('/pricing-plans/v2/orders')) return jsonResponse({ orders: [] });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, points: { balance: 1200 } }],
-          });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({ loyaltyTransactions: [] });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
-          return jsonResponse(rewardsPayload);
-        }
-        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/redeem-my-coupon') {
-          return jsonResponse({
-            coupon: {
-              id: 'cpn-50',
-              status: 'ACTIVE',
-              couponReference: { code: 'WIX-FLT50', specification: { moneyOffAmount: 50 } },
-            },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const rankResolved = await postConvert(POST, { scope: 'flight', idempotencyKey: 'rank-res-key-01' }, bearer('tok-captain'));
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, balance: 1200 }),
+      loyaltyTransactions: [],
+      extendedBookings: () => (snapshotFailFirst ? jsonResponse({ message: 'err' }, 500) : jsonResponse({ extendedBookings: [] })),
+      pricingPlanOrders: [],
+      loyaltyRewards: REWARDS_PAYLOAD,
+      loyaltyRedeemCoupon: {
+        coupon: { id: 'cpn-50', status: 'ACTIVE', couponReference: { code: 'WIX-FLT50', specification: { moneyOffAmount: 50 } } },
+      },
+    });
+    const rankResolved = await postJson(POST, '/api/loyalty/convert-coupon', { scope: 'flight', idempotencyKey: 'rank-res-key-01' }, bearer('tok-captain'));
     expect(rankResolved.status).toBe(200);
     expect(rankResolved.body).toMatchObject({ code: 'WIX-FLT50', amountIls: 50, pointsSpent: 600 });
 
     snapshotFailFirst = true;
-    const rankFallback = await postConvert(POST, { scope: 'flight', idempotencyKey: 'rank-res-key-02' }, bearer('tok-captain'));
+    const rankFallback = await postJson(POST, '/api/loyalty/convert-coupon', { scope: 'flight', idempotencyKey: 'rank-res-key-02' }, bearer('tok-captain'));
     expect(rankFallback.status).toBe(200);
     expect(rankFallback.body).toMatchObject({ code: 'WIX-FLT50', amountIls: 50, pointsSpent: 600 });
 
-    // Happy path 2: Plan voucher (scope: 'plan', ₪800) falls back to managed POST /loyalty-coupons/v1/coupons on member 403
-    let managedCreateBody: Record<string, unknown> | undefined;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-c', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-c', contactId: 'contact-captain-1', revision: 4, tier: { name: 'Fleet Captain' }, points: { balance: 6000 } }],
-          });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({ loyaltyTransactions: [] });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/my-coupons' || url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
-          return jsonResponse({ loyaltyCoupons: [] });
-        }
-        if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
-          return jsonResponse(rewardsPayload);
-        }
-        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/redeem-my-coupon') {
-          return jsonResponse({ error: 'forbidden' }, 403);
-        }
-        if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons') {
-          managedCreateBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          return jsonResponse({
-            coupon: { id: 'cpn-plan-800', status: 'ACTIVE', couponReference: { code: 'WIX-PLN800' } },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    const okPlan = await postConvert(
-      POST,
-      { scope: 'plan', amountIls: 800, idempotencyKey: 'convert-plan-001' },
-      bearer('tok-captain')
-    );
+    // 2. Plan voucher (₪800) falls back to managed POST /loyalty-coupons/v1/coupons on member 403
+    const wixPlan = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-c', contactId: 'contact-captain-1', revision: 4, balance: 6000, tier: { name: 'Fleet Captain' } }),
+      loyaltyTransactions: [],
+      loyaltyMyCoupons: { loyaltyCoupons: [] },
+      loyaltyCouponsQuery: [],
+      loyaltyRewards: REWARDS_PAYLOAD,
+      loyaltyRedeemCoupon: jsonResponse({ error: 'forbidden' }, 403),
+      loyaltyCouponsCreate: { coupon: { id: 'cpn-plan-800', status: 'ACTIVE', couponReference: { code: 'WIX-PLN800' } } },
+    });
+    const okPlan = await postJson(POST, '/api/loyalty/convert-coupon', { scope: 'plan', amountIls: 800, idempotencyKey: 'convert-plan-001' }, bearer('tok-captain'));
     expect(okPlan.status).toBe(200);
     expect(okPlan.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     expect(okPlan.body).toEqual({
@@ -540,155 +679,49 @@ describe('POST /api/loyalty/convert-coupon', () => {
       minOrderIls: 2500,
       remainingBalanceIls: 800,
     });
-    expect(managedCreateBody).toEqual({ rewardId: 'rwd-int-plan-800', loyaltyAccountId: 'acc-c' });
+    expect(wixPlan.bodiesFor(/\/loyalty-coupons\/v1\/coupons$/, 'POST')[0]).toEqual({ rewardId: 'rwd-int-plan-800', loyaltyAccountId: 'acc-c' });
 
-    // Insufficient balance -> 409 (both flight ₪200 and plan ₪800)
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-c', tier: { name: 'Fleet Captain' }, points: { balance: 150 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({ loyaltyTransactions: [] });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    expect((await postConvert(POST, { amountIls: 200, idempotencyKey: 'insuff-key-0001' }, bearer('tok-captain'))).status).toBe(409);
-    expect((await postConvert(POST, { scope: 'plan', amountIls: 800, idempotencyKey: 'insuff-key-0002' }, bearer('tok-captain'))).status).toBe(409);
+    // 3. Bug #3: duplicate cross-isolate ACTIVE coupon -> 409 duplicate-request
+    await resetRuntimeCaches();
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-1', revision: 2, balance: 2500, tier: { name: 'Fleet Captain' } }),
+      loyaltyTransactions: [],
+      loyaltyRewards: { rewards: [{ id: 'rwd-int-dup', active: true, type: 'COUPON_REWARD', couponReward: { scope: { namespace: 'bookings' } } }] },
+      loyaltyMyCoupons: {
+        loyaltyCoupons: [{ id: 'lc-dup', status: 'ACTIVE', rewardId: 'rwd-int-dup', createdDate: new Date(Date.now() - 5_000).toISOString(), couponReference: { code: 'WIX-DUP' } }],
+      },
+    });
+    const dupRes = await postJson<{ code?: string }>(POST, '/api/loyalty/convert-coupon', { amountIls: 200, idempotencyKey: 'retry-0001' }, bearer('tok-captain'));
+    expect(dupRes.status).toBe(409);
+    expect(dupRes.body.code).toBe('duplicate-request');
 
-    // Upstream failure -> 503 (Error and non-Error)
+    // 4. Insufficient balance -> 409 (flight & plan)
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-c', balance: 150, tier: { name: 'Fleet Captain' } }),
+      loyaltyTransactions: [],
+    });
+    expect((await postJson(POST, '/api/loyalty/convert-coupon', { amountIls: 200, idempotencyKey: 'insuff-key-0001' }, bearer('tok-captain'))).status).toBe(409);
+    expect((await postJson(POST, '/api/loyalty/convert-coupon', { scope: 'plan', amountIls: 800, idempotencyKey: 'insuff-key-0002' }, bearer('tok-captain'))).status).toBe(409);
+
+    // 5. Upstream 500 -> 503
+    await app.resetRateLimits();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'boom' }, 500)));
-    expect((await postConvert(POST, { amountIls: 200, idempotencyKey: 'upstream-key-01' }, bearer('tok-captain'))).status).toBe(503);
-
-    await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
-    vi.doMock('@/lib/wix/loyalty-coupon-convert', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('@/lib/wix/loyalty-coupon-convert')>()),
-      convertWixLoyaltyCreditsToCoupon: vi.fn().mockRejectedValueOnce('raw-convert-err'),
-    }));
-    const { POST: postConvertRawErr } = await import('@/app/api/loyalty/convert-coupon/route');
-    expect((await postConvert(postConvertRawErr, { amountIls: 200, idempotencyKey: 'upstream-key-02' }, bearer('tok-captain'))).status).toBe(503);
+    expect((await postJson(POST, '/api/loyalty/convert-coupon', { amountIls: 200, idempotencyKey: 'upstream-key-01' }, bearer('tok-captain'))).status).toBe(503);
   });
 });
 
+// ---------------------------------------------------------------------------
+// 4. POST /api/wix/loyalty/claim (Direct Redeem, Burn Path #3, Audit #2, Bug #5)
+// ---------------------------------------------------------------------------
+
 describe('POST /api/wix/loyalty/claim', () => {
-  const VALID_OFFPEAK_CLAIM = {
-    packageId: 'pkg-captain-60',
-    flightDate: '2026-11-15', // Sun
-    startTime: '11:00',
-    redeemIls: 200,
-    email: 'captain@pilots.test',
-    phone: '050-1234567',
-  };
-
-  const postClaim = async (
-    POST: (req: Request) => Promise<Response>,
-    body: unknown,
-    headers: Record<string, string> = {}
-  ) =>
-    readJson<Record<string, unknown>>(
-      await POST(
-        apiRequest('/api/wix/loyalty/claim', {
-          method: 'POST',
-          body,
-          headers: { origin: TEST_ORIGIN, ...headers },
-        })
-      )
-    );
-
-  it('enforces CSRF (403), auth (401/403/503), rate limit (429), and feature/provider flags (503)', async () => {
-    await loadApp({
+  it('validates schema/dates/times/packages/caps/foreign-email (400/409/503) and places atomic hold + signed HMAC claim (200)', async () => {
+    const app = await loadSharedApp({
       members: LOYALTY_MEMBERS,
-      env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' },
+      env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' },
     });
     const { POST } = await import('@/app/api/wix/loyalty/claim/route');
-
-    const csrf = await readJson<{ error: string }>(
-      await POST(
-        apiRequest('/api/wix/loyalty/claim', {
-          method: 'POST',
-          body: VALID_OFFPEAK_CLAIM,
-          headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' },
-        })
-      )
-    );
-    expect(csrf.status).toBe(403);
-    expect(csrf.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-    expect((await postClaim(POST, VALID_OFFPEAK_CLAIM)).status).toBe(401);
-    expect((await postClaim(POST, VALID_OFFPEAK_CLAIM, bearer('tok-unverified'))).status).toBe(403);
-
-    // Flag off -> 503
-    await loadApp({
-      members: LOYALTY_MEMBERS,
-      env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'false' },
-    });
-    const { POST: postFlagOff } = await import('@/app/api/wix/loyalty/claim/route');
-    expect((await postClaim(postFlagOff, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
-
-    // Pricing provider unconfigured -> 503
-    await loadApp({
-      members: LOYALTY_MEMBERS,
-      env: { WIX_LOYALTY_ENABLED: 'true', WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'false' },
-    });
-    const { POST: postNoProvider } = await import('@/app/api/wix/loyalty/claim/route');
-    expect((await postClaim(postNoProvider, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
-
-    // Auth provider errors -> 503
-    await loadApp({ env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
-    const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-    mockRequestAuth(
-      vi
-        .fn()
-        .mockRejectedValueOnce(new WixMemberAuthUnavailableError('auth down'))
-        .mockRejectedValueOnce(new Error('unexpected'))
-        .mockRejectedValueOnce('raw-claim-auth-err')
-    );
-    const claimAuthErrSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { POST: postAuthErr } = await import('@/app/api/wix/loyalty/claim/route');
-    const claimAuthUnavail = await postClaim(postAuthErr, VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
-    expect(claimAuthUnavail.status).toBe(503);
-    expect(claimAuthUnavail.body.error).toBe('Member authentication is temporarily unavailable.');
-    const claimAuthUnexpected = await postClaim(postAuthErr, VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
-    expect(claimAuthUnexpected.status).toBe(503);
-    expect(claimAuthUnexpected.body.error).toBe('Crew Club redemption is temporarily unavailable.');
-    expect((await postClaim(postAuthErr, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
-    expect(claimAuthErrSpy).toHaveBeenCalledTimes(2);
-
-    // Rate limit (10 per IP)
-    await loadApp({
-      members: LOYALTY_MEMBERS,
-      env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' },
-    });
-    const { POST: postRl } = await import('@/app/api/wix/loyalty/claim/route');
-    const rlHeaders = { ...bearer('tok-nocontact'), 'x-forwarded-for': '203.0.113.77' };
-    const noContactClaim = { ...VALID_OFFPEAK_CLAIM, email: 'nocontact@pilots.test' };
-    for (let i = 0; i < 10; i += 1) {
-      expect((await postClaim(postRl, noContactClaim, rlHeaders)).status).toBe(409);
-    }
-    const limited = await postClaim(postRl, noContactClaim, rlHeaders);
-    expect(limited.status).toBe(429);
-    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
-  });
-
-  it('rejects bad JSON/content-type, invalid package/date/time, ineligible pkg-promo-45, missing contactId, low balance, and over-cap requests', async () => {
-    await loadApp({
-      members: LOYALTY_MEMBERS,
-      env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-    });
-    const { POST } = await import('@/app/api/wix/loyalty/claim/route');
-
-    // Non-JSON -> 415
-    const badCt = await POST(
-      apiRequest('/api/wix/loyalty/claim', {
-        method: 'POST',
-        rawBody: '{}',
-        headers: { origin: TEST_ORIGIN, 'content-type': 'text/plain', ...bearer('tok-captain') },
-      })
-    );
-    expect(badCt.status).toBe(415);
 
     // Invalid schema / dates / times / ineligible packages -> 400
     for (const invalidBody of [
@@ -699,195 +732,960 @@ describe('POST /api/wix/loyalty/claim', () => {
       { ...VALID_OFFPEAK_CLAIM, packageId: 'pkg-unknown-999' },
       { ...VALID_OFFPEAK_CLAIM, packageId: 'pkg-promo-45' },
     ]) {
-      expect((await postClaim(POST, invalidBody, bearer('tok-captain'))).status).toBe(400);
+      expect((await postJson(POST, '/api/wix/loyalty/claim', invalidBody, bearer('tok-captain'))).status).toBe(400);
     }
 
-    // Missing contactId -> 409
-    expect(
-      (await postClaim(POST, { ...VALID_OFFPEAK_CLAIM, email: 'nocontact@pilots.test' }, bearer('tok-nocontact'))).status
-    ).toBe(409);
+    // Bug #5: upgradeId on PRO or FoF packages -> 400
+    await app.resetRateLimits();
+    for (const packageId of ['pkg-pro-60', 'pkg-fear-of-flying-90']) {
+      const res = await postJson(
+        POST,
+        '/api/wix/loyalty/claim',
+        { packageId, flightDate: '2026-11-15', startTime: '11:00', upgradeId: 'extra_jumpseat', selectedAddonIds: ['addon-extra-seat'], email: 'captain@pilots.test' },
+        bearer('tok-captain')
+      );
+      expect(res.status, packageId).toBe(400);
+    }
 
-    // Account read failure -> 503
+    // Audit #2: foreign email rejected with 400 before touching Wix
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const foreignRes = await postJson<{ error: string }>(
+      POST,
+      '/api/wix/loyalty/claim',
+      { ...VALID_OFFPEAK_CLAIM, email: 'victim-stranger@other.test', phone: '050-9999999' },
+      bearer('tok-captain')
+    );
+    expect(foreignRes.status).toBe(400);
+    expect(foreignRes.body.error).toBe('Sign in with the same email address used for this booking to redeem Flight Points.');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Missing contactId -> 409; account read network error -> 503
+    expect((await postJson(POST, '/api/wix/loyalty/claim', { ...VALID_OFFPEAK_CLAIM, email: 'nocontact@pilots.test' }, bearer('tok-nocontact'))).status).toBe(409);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('network')));
-    expect((await postClaim(POST, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
+    expect((await postJson(POST, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
 
-    // Insufficient balance (<25) -> 409
-    resetManagedWixAppAuthForTests();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-low', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 20 } }] });
-        }
-        return jsonResponse({ loyaltyTransactions: [] });
-      })
-    );
-    expect((await postClaim(POST, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(409);
-
-    // Exceeds 30% peak cap (Wed 19:00 on ₪690 = max ₪207; requesting ₪250 with 5,000 pts balance -> 409)
-    // Exceeds 50% off-peak cap (Sun 11:00 on ₪690 = max ₪300; requesting ₪350 with 5,000 pts balance -> 409)
-    const app = await loadApp({
-      members: LOYALTY_MEMBERS,
-      env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-    });
-    const { POST: postCap } = await import('@/app/api/wix/loyalty/claim/route');
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cap', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-cap', points: { balance: 5000 } }] });
-        }
-        return jsonResponse({ loyaltyTransactions: [] });
-      })
-    );
+    // Insufficient balance (<25) -> 409; over 30% peak cap & 50% off-peak cap -> 409
     await app.resetRateLimits();
-    expect(
-      (
-        await postClaim(
-          postCap,
-          { ...VALID_OFFPEAK_CLAIM, flightDate: '2026-11-18', startTime: '19:00', redeemIls: 250 },
-          bearer('tok-captain')
-        )
-      ).status
-    ).toBe(409);
-    expect(
-      (await postClaim(postCap, { ...VALID_OFFPEAK_CLAIM, redeemIls: 350 }, bearer('tok-captain'))).status
-    ).toBe(409);
+    await resetRuntimeCaches();
+    createWixMockRouter({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-low', balance: 20 }), loyaltyTransactions: [] });
+    expect((await postJson(POST, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(409);
+
+    createWixMockRouter({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-cap', balance: 5000 }), loyaltyTransactions: [] });
+    expect((await postJson(POST, '/api/wix/loyalty/claim', { ...VALID_OFFPEAK_CLAIM, flightDate: '2026-11-18', startTime: '19:00', redeemIls: 250 }, bearer('tok-captain'))).status).toBe(409);
+    expect((await postJson(POST, '/api/wix/loyalty/claim', { ...VALID_OFFPEAK_CLAIM, redeemIls: 350 }, bearer('tok-captain'))).status).toBe(409);
+
+    // Happy path: atomic hold (-2000 pts) + signed HMAC claim + Audit #2 1-key email binding (body phone ignored)
+    const wixOk = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-ok', contactId: 'contact-captain-1', revision: '9', balance: 4000 }),
+      loyaltyTransactions: [],
+      adjustPoints: { account: { id: 'acc-ok', revision: 10, points: { balance: 2000 } } },
+    });
+    const ok = await postJson(
+      POST,
+      '/api/wix/loyalty/claim',
+      { ...VALID_OFFPEAK_CLAIM, email: '  CAPTAIN@PILOTS.TEST ', phone: '050-9999999' },
+      bearer('tok-captain')
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(ok.body).toMatchObject({ applied: true, fieldId: CLAIM_FIELD_ID, discountIls: 200, creditsChargedIls: 2000, remainingBalanceIls: 2000 });
+    expect(wixOk.bodiesFor('/adjust-points')).toEqual([expect.objectContaining({ amount: -2000, revision: 9 })]);
+
+    const verified = await verifyPromotionClaim(String(ok.body.token), CLAIM_SECRET, new Date('2026-11-01T08:00:00+02:00'));
+    expect(verified).toMatchObject({ promoKind: 'loyalty', packageId: 'pkg-captain-60', flightDate: '2026-11-15', discountIls: 200, discountPercent: 0 });
+    expect(verified?.holdId).toBeTruthy();
+    expect(verified?.identityKeys).toHaveLength(1); // Audit #2: authenticated email only, unverified phone not bound
+
+    // Point hold fails -> 503
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-ok', revision: 9, balance: 4000 }),
+      loyaltyTransactions: [],
+      adjustPoints: jsonResponse({ error: 'hold fail' }, 500),
+    });
+    expect((await postJson(POST, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
   });
 
-  it('places atomic hold, mints signed HMAC claim (200), handles hold error (503), and rolls back if token minting fails (503)', async () => {
-    await loadApp({
+  it('Burn Path #3: offpeak_plus_30m, extra_jumpseat, and offpeak_module enforce eligibility, selectedAddonIds, and point deductions', async () => {
+    const app = await loadSharedApp({
       members: LOYALTY_MEMBERS,
-      env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
+      env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' },
     });
     const { POST } = await import('@/app/api/wix/loyalty/claim/route');
 
-    // Happy path: atomic hold (200 ILS * 10 = 2,000 pts) + signed HMAC claim + remainingBalanceIls
-    const adjustBodies: Array<Record<string, unknown>> = [];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ok', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({
-            loyaltyAccounts: [{ id: 'acc-ok', contactId: 'contact-captain-1', revision: '9', points: { balance: 4000 } }],
-          });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({ loyaltyTransactions: [] });
-        }
-        if (url.endsWith('/adjust-points')) {
-          adjustBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
-          return jsonResponse({ account: { id: 'acc-ok', revision: 10, points: { balance: 2000 } } });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    // 1. offpeak_plus_30m happy path (-900 pts, ₪160 discount), peak (400), wrong pkg (400), low balance (409)
+    const wixUpg = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-upg', contactId: 'contact-captain-1', revision: '5', balance: 1200 }),
+      loyaltyTransactions: [],
+      adjustPoints: (call) => {
+        const amount = (call.body as { amount: number }).amount;
+        return { account: { id: 'acc-upg', revision: 6, points: { balance: 1200 + amount } } };
+      },
+    });
+    const ok = await postJson(POST, '/api/wix/loyalty/claim', VALID_UPGRADE_CLAIM, bearer('tok-captain'));
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(ok.body).toMatchObject({ applied: true, fieldId: CLAIM_FIELD_ID, discountIls: 160, creditsChargedIls: 900, upgradeId: 'offpeak_plus_30m', remainingBalanceIls: 300 });
+    expect(wixUpg.bodiesFor<{ amount: number }>('/adjust-points').map((b) => b.amount)).toEqual([-900]);
+    const verified = await verifyPromotionClaim(String(ok.body.token), CLAIM_SECRET, new Date('2026-11-01T08:00:00+02:00'));
+    expect(verified).toMatchObject({ promoKind: 'loyalty', packageId: 'pkg-ultimate-90', flightDate: '2026-11-15', discountIls: 160, upgradeId: 'offpeak_plus_30m' });
 
-    const ok = await postClaim(POST, VALID_OFFPEAK_CLAIM, bearer('tok-captain'));
+    expect((await postJson(POST, '/api/wix/loyalty/claim', { ...VALID_UPGRADE_CLAIM, flightDate: '2026-11-18', startTime: '19:00' }, bearer('tok-captain'))).status).toBe(400);
+    expect((await postJson(POST, '/api/wix/loyalty/claim', { ...VALID_UPGRADE_CLAIM, packageId: 'pkg-captain-60' }, bearer('tok-captain'))).status).toBe(400);
+
+    createWixMockRouter({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-low', balance: 899 }), loyaltyTransactions: [] });
+    expect((await postJson(POST, '/api/wix/loyalty/claim', VALID_UPGRADE_CLAIM, bearer('tok-captain'))).status).toBe(409);
+
+    // 2. extra_jumpseat & offpeak_module selectedAddonIds enforcement
+    await app.resetRateLimits();
+    const wixAddons = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-addon', contactId: 'contact-captain-1', revision: '2', balance: 2000 }),
+      loyaltyTransactions: [],
+      adjustPoints: (call) => {
+        const amount = (call.body as { amount: number }).amount;
+        return { account: { id: 'acc-addon', revision: 3, points: { balance: 2000 + amount } } };
+      },
+    });
+    const basePeak = { packageId: 'pkg-captain-60', flightDate: '2026-11-18', startTime: '19:00', email: 'captain@pilots.test' };
+    const baseOffpeak = { packageId: 'pkg-captain-60', flightDate: '2026-11-15', startTime: '11:00', email: 'captain@pilots.test' };
+
+    for (const invalidAddonClaim of [
+      { ...basePeak, upgradeId: 'extra_jumpseat' },
+      { ...basePeak, upgradeId: 'extra_jumpseat', selectedAddonIds: ['addon-cold-dark'] },
+      { ...baseOffpeak, upgradeId: 'offpeak_module', selectedAddonIds: ['addon-extra-seat'] },
+      { ...basePeak, upgradeId: 'offpeak_module', selectedAddonIds: ['addon-cold-dark'] },
+    ]) {
+      const bad = await postJson(POST, '/api/wix/loyalty/claim', invalidAddonClaim, bearer('tok-captain'));
+      expect(bad.status).toBe(400);
+      expect(bad.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    }
+
+    const jsOk = await postJson(POST, '/api/wix/loyalty/claim', { ...basePeak, upgradeId: 'extra_jumpseat', selectedAddonIds: ['addon-extra-seat'] }, bearer('tok-captain'));
+    expect(jsOk.status).toBe(200);
+    expect(jsOk.body).toMatchObject({ applied: true, fieldId: CLAIM_FIELD_ID, discountIls: 90, creditsChargedIls: 450, upgradeId: 'extra_jumpseat', remainingBalanceIls: 1550 });
+
+    const modCold = await postJson(POST, '/api/wix/loyalty/claim', { ...baseOffpeak, upgradeId: 'offpeak_module', selectedAddonIds: ['addon-cold-dark'] }, bearer('tok-captain'));
+    expect(modCold.status).toBe(200);
+    expect(modCold.body).toMatchObject({ applied: true, fieldId: CLAIM_FIELD_ID, discountIls: 200, creditsChargedIls: 1100, upgradeId: 'offpeak_module', remainingBalanceIls: 900 });
+
+    await app.resetRateLimits();
+    const modIfr = await postJson(POST, '/api/wix/loyalty/claim', { ...baseOffpeak, upgradeId: 'offpeak_module', selectedAddonIds: ['addon-xwind-ifr'] }, bearer('tok-captain'));
+    expect(modIfr.status).toBe(200);
+    expect(modIfr.body).toMatchObject({ applied: true, discountIls: 200, creditsChargedIls: 1100, upgradeId: 'offpeak_module' });
+    expect(wixAddons.bodiesFor<{ amount: number }>('/adjust-points').map((b) => b.amount)).toEqual([-450, -1100, -1100]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 5. Webhooks (order-paid & order-reversed) + Hold Reconciliation
+// ---------------------------------------------------------------------------
+
+describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => {
+  it.each([
+    '/api/wix/loyalty/webhooks/order-paid',
+    '/api/wix/loyalty/webhooks/order-reversed',
+  ])('rejects oversized body (413) and invalid JWT (401) on POST %s', async (path) => {
+    await loadSharedApp({ env: webhookEnv() });
+    const POST = await loadRouteHandler(path, 'POST');
+    const oversized = await readJson(await POST(apiRequest(path, { method: 'POST', rawBody: 'x'.repeat(65 * 1024) })));
+    expect(oversized.status).toBe(413);
+    expect(oversized.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+    const badJwt = await readJson(await POST(apiRequest(path, { method: 'POST', rawBody: 'not.a.valid-jwt' })));
+    expect(badJwt.status).toBe(401);
+    expect(badJwt.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+  });
+
+  it('order-paid settles RS256 earn, settled-hold, discounted orders (200), ignores wrong eventType (Bug #4), and returns 503 on error', async () => {
+    await loadSharedApp({ env: webhookEnv() });
+    const { POST } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
+
+    createWixMockRouter({
+      loyaltyAccount: null,
+      loyaltyAccountCreate: { account: { id: 'acc-wh-1', contactId: 'contact-wh-1', revision: 1, points: { balance: 0 } } },
+      extendedBookings: [],
+      pricingPlanOrders: [],
+      earnPoints: { account: { id: 'acc-wh-1', revision: 2, points: { balance: 690 } } },
+    });
+
+    const earnJwt = await signOrderWebhook({
+      eventType: 'ORDER_PAID',
+      entity: { id: 'ord-wh-earn-1', buyerInfo: { contactId: 'contact-wh-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }] },
+    });
+    const earnRes = await readJson(await POST(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: earnJwt })));
+    expect(earnRes.status).toBe(200);
+    expect(earnRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(earnRes.body).toEqual({ action: 'earned', earnedIls: 690, newBalanceIls: 690, accountId: 'acc-wh-1' });
+
+    const holdToken = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-10',
+      discountIls: 150,
+      holdId: 'hold-wh-1',
+      identityKeys: ['e:pilot@example.com'],
+      secret: CLAIM_SECRET,
+      now: new Date(Date.now() - 3_600_000),
+      ttlSeconds: 60,
+    });
+    const holdJwt = await signOrderWebhook({
+      eventType: 'ORDER_PAID',
+      entity: {
+        id: 'ord-wh-hold-1',
+        buyerInfo: { contactId: 'contact-wh-1' },
+        lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID, options: { customFields: [{ id: CLAIM_FIELD_ID, value: holdToken }] } }, quantity: 1, price: 540 }],
+      },
+    });
+    const holdRes = await readJson(await POST(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: holdJwt })));
+    expect(holdRes.status).toBe(200);
+    expect(holdRes.body).toEqual({ action: 'settled-hold', earnedIls: 0, holdId: 'hold-wh-1', discountIls: 150 });
+
+    const discJwt = await signOrderWebhook({
+      eventType: 'ORDER_PAID',
+      entity: {
+        id: 'ord-wh-disc-1',
+        buyerInfo: { contactId: 'contact-wh-1' },
+        appliedDiscounts: [{ coupon: { code: 'SAVE15' } }],
+        lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 586 }],
+      },
+    });
+    const discRes = await readJson(await POST(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: discJwt })));
+    expect(discRes.status).toBe(200);
+    expect(discRes.body).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
+
+    // Bug #4: non-order_paid event ignored with 0 Wix calls
+    const noopFetch = vi.fn();
+    vi.stubGlobal('fetch', noopFetch);
+    const ignoredJwt = await signOrderWebhook({
+      eventType: 'ORDER_CANCELED',
+      entity: { id: 'ord-wrong-evt-1', buyerInfo: { contactId: 'contact-wh-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }] },
+    });
+    const ignoredRes = await readJson(await POST(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: ignoredJwt })));
+    expect(ignoredRes.status).toBe(200);
+    expect(ignoredRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(ignoredRes.body).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
+    expect(noopFetch).not.toHaveBeenCalled();
+
+    // Upstream 500 -> 503
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
+    const failed = await readJson(await POST(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: earnJwt })));
+    expect(failed.status).toBe(503);
+    expect(failed.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+  });
+
+  it('order-reversed restores hold + revokes earned (200), ignores wrong eventType (Bug #4), and returns 503 on error', async () => {
+    await loadSharedApp({ env: webhookEnv() });
+    const { POST } = await import('@/app/api/wix/loyalty/webhooks/order-reversed/route');
+
+    const loyaltyToken = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-10',
+      discountIls: 100,
+      holdId: 'hold-rev-int',
+      identityKeys: ['e:pilot@example.com'],
+      secret: CLAIM_SECRET,
+      now: new Date(Date.now() - 3_600_000),
+      ttlSeconds: 60,
+    });
+
+    let balance = 200;
+    let revision = 2;
+    createWixMockRouter({
+      loyaltyAccount: () => ({ loyaltyAccounts: [makeLoyaltyAccount({ id: 'acc-rev-int', contactId: 'contact-wh-1', revision, balance })] }),
+      loyaltyTransactions: [
+        { id: 'tx-e1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn (pkg-captain-60) [order:ord-rev-int-1]', createdDate: '2026-10-25T10:00:00Z' },
+      ],
+      adjustPoints: (call) => {
+        balance += (call.body as { amount: number }).amount;
+        revision += 1;
+        return { account: { id: 'acc-rev-int', revision, points: { balance } } };
+      },
+    });
+
+    const reverseJwt = await signOrderWebhook({
+      eventType: 'ORDER_REFUNDED',
+      entity: {
+        id: 'ord-rev-int-1',
+        buyerInfo: { contactId: 'contact-wh-1' },
+        lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID, options: { customFields: [{ id: CLAIM_FIELD_ID, value: loyaltyToken }] } }, quantity: 1, price: 590 }],
+      },
+    });
+    const ok = await readJson(await POST(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: reverseJwt })));
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(ok.body).toEqual({ action: 'reversed', restoredIls: 1000, revokedIls: 60, newBalanceIls: 1140 });
+
+    // Bug #4: non-reversal event ignored with 0 Wix calls
+    const noopFetch = vi.fn();
+    vi.stubGlobal('fetch', noopFetch);
+    const ignoredJwt = await signOrderWebhook({
+      eventType: 'ORDER_PAID',
+      entity: { id: 'ord-wrong-evt-2', buyerInfo: { contactId: 'contact-wh-1' } },
+    });
+    const revIgnored = await readJson(await POST(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: ignoredJwt })));
+    expect(revIgnored.status).toBe(200);
+    expect(revIgnored.body).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
+    expect(noopFetch).not.toHaveBeenCalled();
+
+    // Upstream 500 -> 503
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
+    const errRes = await readJson(await POST(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: reverseJwt })));
+    expect(errRes.status).toBe(503);
+    expect(errRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+  });
+
+  it('Audit #8 & #14: authenticates HMAC CLI webhooks when RS256 is disabled, rejects tampered/stale HMAC (401), and supports RS256-only config', async () => {
+    await loadSharedApp({
+      env: {
+        ...MANAGED_WIX_TEST_ENV,
+        WIX_LOYALTY_ENABLED: 'true',
+        WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'false',
+        WIX_LOYALTY_WEBHOOK_APP_ID: '',
+        WIX_LOYALTY_WEBHOOK_PUBLIC_KEY: '',
+        WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: '',
+        WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '',
+        WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET,
+        WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID,
+      },
+    });
+    const { POST: postPaid } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
+    const { POST: postReversed } = await import('@/app/api/wix/loyalty/webhooks/order-reversed/route');
+
+    const nowSec = Math.floor(Date.now() / 1_000);
+    let balance = 0;
+    let revision = 1;
+    const loyaltyToken = await issuePromotionClaim({
+      promoKind: 'loyalty',
+      packageId: 'pkg-captain-60',
+      serviceId: CAPTAIN_60_SERVICE_ID,
+      flightDate: '2026-11-10',
+      discountIls: 100,
+      holdId: 'hold-hmac-cli-1',
+      identityKeys: ['e:pilot@example.com'],
+      secret: CLAIM_SECRET,
+      now: new Date(Date.now() - 3_600_000),
+      ttlSeconds: 60,
+    });
+
+    createWixMockRouter({
+      loyaltyAccount: () => ({ loyaltyAccounts: [makeLoyaltyAccount({ id: 'acc-hmac', contactId: 'contact-hmac-1', revision, balance })] }),
+      loyaltyTransactions: () => ({
+        loyaltyTransactions:
+          balance > 0
+            ? [{ id: 'tx-hmac-e', transactionType: 'EARN', amount: 690, description: 'Crew Club flight earn (pkg-captain-60) [order:ord-hmac-1]', createdDate: '2026-11-01T08:00:00Z' }]
+            : [],
+      }),
+      extendedBookings: [],
+      pricingPlanOrders: [],
+      earnPoints: () => {
+        balance += 690;
+        revision += 1;
+        return { account: { id: 'acc-hmac', revision, points: { balance } } };
+      },
+      adjustPoints: (call) => {
+        balance += (call.body as { amount: number }).amount;
+        revision += 1;
+        return { account: { id: 'acc-hmac', revision, points: { balance } } };
+      },
+    });
+
+    const paidBody = JSON.stringify({
+      eventType: 'ORDER_PAID',
+      entity: { id: 'ord-hmac-1', paymentStatus: 'PAID', buyerInfo: { contactId: 'contact-hmac-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }] },
+    });
+    const paidHeaders = await signCliOrderWebhook(paidBody, CLAIM_SECRET, nowSec);
+    const paidRes = await readJson(await postPaid(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: paidBody, headers: paidHeaders })));
+    expect(paidRes.status).toBe(200);
+    expect(paidRes.body).toEqual({ action: 'earned', earnedIls: 690, newBalanceIls: 690, accountId: 'acc-hmac' });
+
+    const badPaid = await postPaid(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: paidBody, headers: { ...paidHeaders, 'x-simdream-webhook-signature': 'AAAAinvalidSig' } }));
+    expect(badPaid.status).toBe(401);
+
+    const reversedBody = JSON.stringify({
+      eventType: 'ORDER_CANCELED',
+      entity: {
+        id: 'ord-hmac-1',
+        status: 'CANCELED',
+        buyerInfo: { contactId: 'contact-hmac-1' },
+        lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID, options: { customFields: [{ id: CLAIM_FIELD_ID, value: loyaltyToken }] } }, quantity: 1, price: 590 }],
+      },
+    });
+    const revHeaders = await signCliOrderWebhook(reversedBody, CLAIM_SECRET, nowSec);
+    const revRes = await readJson(await postReversed(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: reversedBody, headers: revHeaders })));
+    expect(revRes.status).toBe(200);
+    expect(revRes.body).toEqual({ action: 'reversed', restoredIls: 1000, revokedIls: 690, newBalanceIls: 1000 });
+
+    const staleHeaders = await signCliOrderWebhook(reversedBody, CLAIM_SECRET, nowSec - 600);
+    expect((await postReversed(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: reversedBody, headers: staleHeaders }))).status).toBe(401);
+
+    // Partial events -> 200 ignored-event-type
+    const partialPaidBody = JSON.stringify({ eventType: 'ORDER_PAID', entity: { id: 'ord-p', paymentStatus: 'PARTIALLY_PAID', buyerInfo: { contactId: 'contact-hmac-1' } } });
+    expect((await readJson(await postPaid(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: partialPaidBody, headers: await signCliOrderWebhook(partialPaidBody, CLAIM_SECRET, nowSec) })))).body).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
+
+    const partialRefBody = JSON.stringify({ eventType: 'ORDER_REFUNDED', entity: { id: 'ord-pr', paymentStatus: 'PARTIALLY_REFUNDED', buyerInfo: { contactId: 'contact-hmac-1' } } });
+    expect((await readJson(await postReversed(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: partialRefBody, headers: await signCliOrderWebhook(partialRefBody, CLAIM_SECRET, nowSec) })))).body).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
+
+    // RS256-only config (no WIX_BIRTHDAY_CLAIM_SECRET) still works on both routes
+    await loadSharedApp({ env: webhookEnv({ WIX_BIRTHDAY_CLAIM_SECRET: '' }) });
+    const ignoredPaidJwt = await signOrderWebhook({ eventType: 'ORDER_CANCELED', entity: { id: 'ord-r1', status: 'CANCELED', buyerInfo: { contactId: 'contact-wh-1' } } });
+    const ignoredRevJwt = await signOrderWebhook({ eventType: 'ORDER_PAID', entity: { id: 'ord-r2', paymentStatus: 'PAID', buyerInfo: { contactId: 'contact-wh-1' } } });
+    expect((await readJson(await postPaid(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: ignoredPaidJwt })))).body).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
+    expect((await readJson(await postReversed(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: ignoredRevJwt })))).body).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
+  });
+
+  it('POST /api/wix/loyalty/reconcile-holds handles cron cross-origin (200/400/401), member own-contactId scoping, Finding #11 tx-503 fail-closed, and upstream 503', async () => {
+    await loadSharedApp({
+      members: LOYALTY_MEMBERS,
+      env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET },
+    });
+    const { POST } = await import('@/app/api/wix/loyalty/reconcile-holds/route');
+    const expiredAt = new Date(Date.now() - LOYALTY_HOLD_TTL_MS - 60_000).toISOString();
+
+    const wixCron = createWixMockRouter({
+      loyaltyAccount: (call) => {
+        const contactId = (call.body as { query: { filter: { contactId: { $eq: string } } } }).query.filter.contactId.$eq;
+        return { loyaltyAccounts: [makeLoyaltyAccount({ id: 'acc-cron', contactId, revision: 1, balance: 100 })] };
+      },
+      loyaltyTransactions: [
+        { id: 'tx-h', transactionType: 'ADJUST', amount: -125, description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-cron-1'), createdDate: expiredAt },
+      ],
+      loyaltyAccountById: { account: { id: 'acc-cron', revision: 1 } },
+      extendedBookings: [],
+      adjustPoints: { account: { id: 'acc-cron', revision: 2, points: { balance: 225 } } },
+    });
+
+    // Cron Bearer succeeds even cross-origin
+    const cronOk = await readJson(
+      await POST(apiRequest('/api/wix/loyalty/reconcile-holds', { method: 'POST', body: { contactId: 'contact-target-99' }, headers: { ...bearer(CRON_SECRET), ...CROSS_ORIGIN_HEADERS } }))
+    );
+    expect(cronOk.status).toBe(200);
+    expect(cronOk.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(cronOk.body).toEqual({ releasedCount: 1, releasedIls: 125, balanceIls: 225 });
+    expect(wixCron.bodiesFor<{ query: { filter: { contactId: { $eq: string } } } }>('/loyalty-accounts/v1/accounts/query').map((b) => b.query.filter.contactId.$eq)).toEqual(['contact-target-99']);
+
+    // Blank contactId -> 400; wrong cron secret -> 401
+    expect((await POST(apiRequest('/api/wix/loyalty/reconcile-holds', { method: 'POST', body: { contactId: '   ' }, headers: bearer(CRON_SECRET) }))).status).toBe(400);
+    expect((await postJson(POST, '/api/wix/loyalty/reconcile-holds', { contactId: 'contact-target-99' }, bearer('wrong-cron-secret-that-does-not-match-at-all'))).status).toBe(401);
+
+    // Verified member without contactId -> 200 zeroed
+    const noContact = await postJson(POST, '/api/wix/loyalty/reconcile-holds', undefined, bearer('tok-nocontact'));
+    expect(noContact.status).toBe(200);
+    expect(noContact.body).toEqual({ releasedCount: 0, releasedIls: 0, balanceIls: 0 });
+
+    // Verified member reconciles ONLY own contactId even if body supplies victim contactId
+    const wixSelf = createWixMockRouter({ loyaltyAccount: null });
+    const selfRes = await postJson(POST, '/api/wix/loyalty/reconcile-holds', { contactId: 'contact-victim-other' }, bearer('tok-captain'));
+    expect(selfRes.status).toBe(200);
+    expect(selfRes.body).toEqual({ releasedCount: 0, releasedIls: 0, balanceIls: 0 });
+    expect(wixSelf.bodiesFor<{ query: { filter: { contactId: { $eq: string } } } }>('/loyalty-accounts/v1/accounts/query').map((b) => b.query.filter.contactId.$eq)).toEqual(['contact-captain-1']);
+
+    // Upstream 500 -> 503
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'boom' }, 500)));
+    expect((await postJson(POST, '/api/wix/loyalty/reconcile-holds', undefined, bearer('tok-captain'))).status).toBe(503);
+
+    // Finding #11: transaction-read 503 fails closed with HTTP 503
+    await resetRuntimeCaches();
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-tx503', contactId: 'contact-captain-1', revision: 2, balance: 250 }),
+      loyaltyTransactions: jsonResponse({ error: 'transactions down' }, 503),
+    });
+    const txFail = await postJson(POST, '/api/wix/loyalty/reconcile-holds', undefined, bearer('tok-captain'));
+    expect(txFail.status).toBe(503);
+    expect(txFail.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 6. Wingman Referral Routes & Health Check
+// ---------------------------------------------------------------------------
+
+describe('Phase 2 Crew Club referral & health API routes', () => {
+  it('GET /api/loyalty/referral returns enabled status (200) and 503 on upstream failure', async () => {
+    const app = await loadSharedApp({
+      members: LOYALTY_MEMBERS,
+      env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
+    });
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-ref', contactId: 'contact-captain-1', balance: 120, earned: 180 }),
+      loyaltyTransactions: [
+        { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-ref-1]', createdDate: '2026-10-10T10:00:00Z' },
+        { id: 't2', transactionType: 'ADJUST', amount: 0, description: 'Wingman [wingman-gc:o1]', createdDate: '2026-10-12T10:00:00Z' },
+      ],
+      extendedBookings: [],
+      pricingPlanOrders: [],
+      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+      ordersSearch: { orders: [], metadata: { hasNext: false } },
+    });
+
+    const { GET } = await app.routes.loyaltyReferral();
+    const ok = await readJson<Record<string, unknown>>(await GET(apiRequest('/api/loyalty/referral', { headers: bearer('tok-captain') })));
     expect(ok.status).toBe(200);
     expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
     expect(ok.body).toMatchObject({
-      applied: true,
-      fieldId: CLAIM_FIELD_ID,
-      discountIls: 200,
-      creditsChargedIls: 2000,
-      remainingBalanceIls: 2000,
+      enabled: true,
+      unlocked: true,
+      annualRewardedCount: 1,
+      pendingCount: 0,
+      annualCap: 10,
+      friendDiscountIls: 50,
+      referrerGiftCardIls: 100,
+      minFlightMinutes: 60,
     });
-    expect(adjustBodies).toHaveLength(1);
-    expect(adjustBodies[0]).toMatchObject({ amount: -2000, revision: 9 });
+    expect(String(ok.body.referralCode)).toMatch(/^CREW-REF-/);
 
-    const verified = await verifyPromotionClaim(String(ok.body.token), CLAIM_SECRET, new Date('2026-11-01T08:00:00+02:00'));
-    expect(verified).toMatchObject({
-      promoKind: 'loyalty',
-      packageId: 'pkg-captain-60',
-      flightDate: '2026-11-15',
-      discountIls: 200,
-      discountPercent: 0,
-    });
-    expect(verified?.holdId).toBeTruthy();
-
-    // Point hold fails -> 503
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string) => {
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-ok', revision: 9, points: { balance: 4000 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({ loyaltyTransactions: [] });
-        }
-        if (url.endsWith('/adjust-points')) return jsonResponse({ error: 'hold fail' }, 500);
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
-    expect((await postClaim(POST, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
+    const fail = await readJson(await GET(apiRequest('/api/loyalty/referral', { headers: bearer('tok-captain') })));
+    expect(fail.status).toBe(503);
+    expect(fail.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+  });
 
-    // Token minting throws -> rolls back point hold with +redeemIls*10 and returns 503
+  it('POST /api/loyalty/referral/claim handles validation (400), anti-fraud (409), legacy & native 12-char codes (200), and upstream 503', async () => {
+    const referralCode = await issueWingmanReferralCode({ contactId: 'contact-referrer-int', memberId: 'member-referrer-int', secret: REFERRAL_SECRET });
+    const app = await loadSharedApp({
+      env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
+    });
+    const { POST } = await import('@/app/api/loyalty/referral/claim/route');
+
+    expect((await postJson(POST, '/api/loyalty/referral/claim', { referralCode: '', friendEmail: 'bad', friendPhone: '12' })).status).toBe(400);
+    const badCode = await postJson(POST, '/api/loyalty/referral/claim', { referralCode: 'CREW-REF-tampered.signature', friendEmail: 'friend@pilots.test', friendPhone: '052-111-2233' });
+    expect(badCode.status).toBe(400);
+    expect(badCode.body.code).toBe('invalid-code');
+
+    // Self-referral (Israeli phone variant) -> 409; Existing customer -> 409
+    createWixMockRouter({
+      contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } },
+      contactsQuery: [],
+      extendedBookings: [{ booking: { id: 'bk-1', status: 'CONFIRMED' } }],
+    });
+    const selfRef = await postJson(POST, '/api/loyalty/referral/claim', { referralCode, friendEmail: 'other@pilots.test', friendPhone: '050-123-4567' });
+    expect(selfRef.status).toBe(409);
+    expect(selfRef.body.code).toBe('self-referral');
+
+    const existing = await postJson(POST, '/api/loyalty/referral/claim', { referralCode, friendEmail: 'returning@pilots.test', friendPhone: '052-999-8877' });
+    expect(existing.status).toBe(409);
+    expect(existing.body.code).toBe('existing-customer');
+
+    // Valid first-time friend (legacy code) -> 200 WINGMAN- coupon
+    createWixMockRouter({
+      contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } },
+      contactsQuery: [],
+      extendedBookings: [],
+      giftCardsQuery: [],
+      couponsQuery: [],
+      couponsCreate: { id: 'cpn-wm-1' },
+    });
+    const ok = await postJson(POST, '/api/loyalty/referral/claim', { referralCode, friendEmail: 'fresh.friend@pilots.test', friendPhone: '052-999-8877' });
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(String(ok.body.code)).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
+    expect(ok.body.discountIls).toBe(50);
+    expect(ok.body.minOrderIls).toBe(690);
+
+    // Upstream error -> 503
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
+    expect((await postJson(POST, '/api/loyalty/referral/claim', { referralCode, friendEmail: 'fresh2@pilots.test', friendPhone: '052-999-8877' })).status).toBe(503);
+
+    // Native 12-char Wix Referral code (works without legacy HMAC secret) creates Contact & registers referred friend
+    await app.resetRateLimits();
+    await loadSharedApp({ env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: '', WIX_BIRTHDAY_CLAIM_SECRET: '' } });
+    const wixNative = createWixMockRouter({
+      referrals: (call) => {
+        if (call.pathname.endsWith('/code/zu9EAVVQPYDi')) {
+          return { referringCustomer: { id: 'rc-native-1', contactId: 'contact-native-ref', referralCode: 'zu9EAVVQPYDi' } };
+        }
+        return { referredFriend: { id: 'rf-1' } };
+      },
+      contactById: { contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } } },
+      contactsQuery: [],
+      contactCreate: { contact: { id: 'contact-new-friend-1' } },
+      extendedBookings: [],
+      giftCardsQuery: [],
+      couponsQuery: [],
+      couponsCreate: { id: 'cpn-wm-native' },
+      routes: [{ match: '/contacts/v4/labels', handle: { label: { key: 'custom.wingman-referred', displayName: 'Wingman Referred' } } }],
+    });
+    const nativeOk = await postJson(
+      POST,
+      '/api/loyalty/referral/claim',
+      { referralCode: 'zu9EAVVQPYDi', friendName: 'Noa Levi', friendEmail: 'native.friend@pilots.test', friendPhone: '052-777-8899' },
+      bearer('mem-friend-tok')
+    );
+    expect(nativeOk.status).toBe(200);
+    expect(String(nativeOk.body.code)).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
+    const createdContact = wixNative.bodiesFor<{ info?: { name?: { first?: string }; emails?: { items?: Array<{ email?: string }> } } }>(/\/contacts\/v4\/contacts$/, 'POST')[0];
+    expect(createdContact?.info?.name?.first).toBe('Noa');
+    expect(createdContact?.info?.emails?.items?.[0]?.email).toBe('native.friend@pilots.test');
+    const regCall = wixNative.callsFor('/referred-friends')[0];
+    expect((regCall?.body as { referralCode?: string })?.referralCode).toBe('zu9EAVVQPYDi');
+    expect(regCall?.headers.authorization).toBe('Bearer mem-friend-tok');
+  });
+
+  it('POST /api/wix/loyalty/referrals/settle settles eligible referrals (200) and returns 503 on upstream failure', async () => {
+    await loadSharedApp({
+      now: '2026-11-15T12:00:00.000Z',
+      env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET },
+    });
+    const { POST } = await import('@/app/api/wix/loyalty/referrals/settle/route');
+
+    createWixMockRouter({
+      giftCardsQuery: [],
+      couponsQuery: { coupons: [{ id: 'cpn-int-1', numberOfUsages: 1 }], totalResults: 1 },
+      ordersSearch: [
+        {
+          id: 'ord-settle-int-1',
+          status: 'APPROVED',
+          paymentStatus: 'PAID',
+          buyerInfo: { contactId: 'friend-int-1' },
+          coupon: { name: 'Wingman ref:ref-int-1' },
+          purchasedDate: '2026-11-13T10:00:00.000Z',
+          lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-13T11:00:00.000Z' } }],
+        },
+      ],
+      loyaltyAccount: null,
+      contactById: (call) => (call.pathname.endsWith('/ref-int-1') ? { contact: { primaryInfo: { email: 'ref@pilots.test' } } } : jsonResponse({}, 404)),
+      extendedBookings: [],
+      giftCardsCreate: { giftCard: { id: 'gc-int-1', code: 'GC-INT-0001' } },
+    });
+
+    const ok = await readJson(await POST(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: bearer(CRON_SECRET) })));
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(ok.body).toEqual({
+      inspectedCount: 1,
+      issuedCount: 1,
+      skippedCount: 0,
+      failedCount: 0,
+      issued: [{ orderId: 'ord-settle-int-1', referrerContactId: 'ref-int-1', giftCardId: 'gc-int-1', code: 'GC-INT-0001', amountIls: 100 }],
+      failed: [],
+    });
+
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
+    expect((await POST(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: bearer(CRON_SECRET) }))).status).toBe(503);
+  });
+
+  it('GET /api/wix/loyalty/health reports healthy (ok: true) and degraded (ok: false) across all 8 probes without leaking secrets or raw bodies', async () => {
+    const HEALTH_OAUTH = 'test-health-oauth-token-0000';
+    const app = await loadSharedApp({
+      env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET, SENDGRID_API_KEY: 'SG.test-key-for-unit-tests' },
+    });
+    const { GET } = await app.routes.wixLoyaltyHealth();
+
+    createWixMockRouter({
+      oauthToken: HEALTH_OAUTH,
+      loyaltyProgram: { loyaltyProgram: { status: 'ACTIVE', name: 'SimDream Crew Club', pointDefinition: { customName: 'Flight Credits' } } },
+      loyaltyAccount: null,
+      loyaltyRewards: { rewards: [] },
+      contactsQuery: [],
+      giftCardsQuery: [],
+      ordersSearch: [],
+      pricingPlanOrders: [],
+      extendedBookings: [],
+    });
+
+    const okRes = await readJson<Record<string, unknown>>(await GET(apiRequest('/api/wix/loyalty/health', { headers: bearer(CRON_SECRET) })));
+    expect(okRes.status).toBe(200);
+    expect(okRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(okRes.body).toMatchObject({
+      ok: true,
+      config: { loyaltyEnabled: true, cronSecretConfigured: true, sendgridConfigured: true, managedAppCredsPresent: true },
+      probes: {
+        loyaltyProgram: { ok: true, status: 200, programStatus: 'ACTIVE', programName: 'SimDream Crew Club' },
+        loyaltyAccounts: { ok: true, status: 200 },
+        loyaltyRewards: { ok: true, status: 200 },
+        contacts: { ok: true, status: 200 },
+        giftCards: { ok: true, status: 200 },
+        ecomOrders: { ok: true, status: 200 },
+        pricingPlans: { ok: true, status: 200 },
+        bookingsReader: { ok: true, status: 200 },
+      },
+    });
+    const okRaw = JSON.stringify(okRes.body);
+    for (const secret of [CRON_SECRET, HEALTH_OAUTH, CLAIM_SECRET, 'managed-client-secret', 'SG.test-key-for-unit-tests']) {
+      expect(okRaw).not.toContain(secret);
+    }
+
+    // Degraded probes -> 200 with ok: false and zero raw upstream bodies
+    await resetRuntimeCaches();
+    createWixMockRouter({
+      oauthToken: HEALTH_OAUTH,
+      loyaltyProgram: { loyaltyProgram: { status: 'ACTIVE' } },
+      loyaltyAccount: null,
+      loyaltyRewards: { rewards: [] },
+      contactsQuery: jsonResponse({ error: 'contacts-denied' }, 403),
+      giftCardsQuery: jsonResponse({ error: 'no-permission' }, 403),
+      ordersSearch: jsonResponse({ error: 'upstream-500' }, 500),
+      pricingPlanOrders: [],
+      extendedBookings: [],
+    });
+    const deg = await readJson<{ ok: boolean; probes: Record<string, { ok: boolean; status: number | null; detail?: string }> }>(
+      await GET(apiRequest('/api/wix/loyalty/health', { headers: bearer(CRON_SECRET) }))
+    );
+    expect(deg.status).toBe(200);
+    expect(deg.body.ok).toBe(false);
+    expect(deg.body.probes.contacts).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
+    expect(deg.body.probes.giftCards).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
+    expect(deg.body.probes.ecomOrders).toEqual({ ok: false, status: 500, detail: 'HTTP 500' });
+    expect(JSON.stringify(deg.body)).not.toMatch(/contacts-denied|no-permission|upstream-500/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 7. POST /api/loyalty/convert-gift-card & POST /api/loyalty/guest-benefits
+// ---------------------------------------------------------------------------
+
+describe('POST /api/loyalty/convert-gift-card & POST /api/loyalty/guest-benefits', () => {
+  it('convert-gift-card validates inputs (400/409), supports unlimited conversions (200), Audit #9 409 conflict, no-profile-email, and 503', async () => {
+    const app = await loadSharedApp({ members: LOYALTY_MEMBERS, env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    const { POST } = await import('@/app/api/loyalty/convert-gift-card/route');
+
+    for (const invalidBody of [
+      { amountIls: 200 },
+      { amountIls: 100, idempotencyKey: 'gc-invalid-100' },
+      { amountIls: 800, idempotencyKey: 'gc-invalid-800' },
+      { amountIls: 200, friendEmail: 'not-an-email', idempotencyKey: 'gc-invalid-mail' },
+      { amountIls: 200, idempotencyKey: 'short' },
+      { amountIls: 200, personalMessage: 'x'.repeat(301), idempotencyKey: 'gc-invalid-msg' },
+    ]) {
+      expect((await postJson(POST, '/api/loyalty/convert-gift-card', invalidBody, bearer('tok-captain'))).status).toBe(400);
+    }
+
+    const noContact = await postJson(POST, '/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: 'gc-nocontact-01' }, bearer('tok-nocontact'));
+    expect(noContact.status).toBe(409);
+    expect(noContact.body.code).toBe('insufficient-balance');
+
+    // Happy path + blank optional strings
+    await app.resetRateLimits();
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-gc', contactId: 'contact-captain-1', revision: 2, balance: 2500 }),
+      loyaltyTransactions: [],
+      adjustPoints: { account: { id: 'acc-gc', revision: 3, points: { balance: 300 } } },
+      giftCardsCreate: { giftCard: { id: 'gc-int-1', code: 'WIX-GC-2026' } },
+      giftCardSendEmail: { ok: true },
+    });
+    const ok = await postJson(
+      POST,
+      '/api/loyalty/convert-gift-card',
+      { amountIls: 200, friendName: 'Noa', friendEmail: 'noa@friend.test', personalMessage: 'Happy birthday!', idempotencyKey: 'retry-gc-int-01' },
+      bearer('tok-captain')
+    );
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(ok.body).toEqual({
+      giftCardId: 'gc-int-1',
+      code: 'WIX-GC-2026',
+      codeSuffix: '2026',
+      amountIls: 200,
+      pointsSpent: 2200,
+      emailSent: true,
+      remainingBalanceIls: 300,
+      nextEligibleAt: null,
+    });
+
+    const okBlank = await postJson(
+      POST,
+      '/api/loyalty/convert-gift-card',
+      { amountIls: 200, friendName: '  ', friendEmail: '', personalMessage: ' ', idempotencyKey: 'retry-gc-blank-01' },
+      bearer('tok-captain')
+    );
+    expect(okBlank.status).toBe(200);
+    expect(okBlank.body.emailSent).toBe(true);
+
+    // Unlimited back-to-back within 10 days -> 200
+    const tenDaysAgoIso = new Date(Date.now() - 10 * 86_400_000).toISOString();
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-gc', revision: 4, balance: 2500 }),
+      loyaltyTransactions: [{ id: 't-cd', transactionType: 'ADJUST', amount: -2200, description: 'Friend Gift Card ₪200 [gc-conv:aa11bb22cc33]', createdDate: tenDaysAgoIso }],
+      adjustPoints: { account: { id: 'acc-gc', revision: 5, points: { balance: 300 } } },
+      giftCardsCreate: { giftCard: { id: 'gc-int-2', code: 'WIX-GC-2027' } },
+    });
+    const secondCard = await postJson(POST, '/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: 'retry-gc-second-01' }, bearer('tok-captain'));
+    expect(secondCard.status).toBe(200);
+    expect(secondCard.body).toMatchObject({ giftCardId: 'gc-int-2', code: 'WIX-GC-2027', nextEligibleAt: null });
+
+    // Duplicate idempotencyKey -> 409 duplicate-request
+    const dupReqId = 'retry-gc-dup-99';
+    const dupDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(dupReqId));
+    const dupTag = `[gc-conv:${Array.from(new Uint8Array(dupDigest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('')}]`;
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-gc', balance: 2500 }),
+      loyaltyTransactions: [{ id: 't-dup', transactionType: 'ADJUST', amount: -2200, description: `Friend Gift Card ₪200 ${dupTag}`, createdDate: '2026-01-01T00:00:00Z' }],
+    });
+    const dupRes = await postJson(POST, '/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: dupReqId }, bearer('tok-captain'));
+    expect(dupRes.status).toBe(409);
+    expect(dupRes.body.code).toBe('duplicate-request');
+
+    // Insufficient balance (2199) -> 409; Audit #9 upstream revision 409 -> HTTP 409 (not 503)
+    createWixMockRouter({ loyaltyAccount: makeLoyaltyAccount({ id: 'acc-gc', balance: 2199 }), loyaltyTransactions: [] });
+    const lowBal = await postJson(POST, '/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: 'retry-gc-lowbal-01' }, bearer('tok-captain'));
+    expect(lowBal.status).toBe(409);
+    expect(lowBal.body.code).toBe('insufficient-balance');
+
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-gc-409', balance: 2500 }),
+      loyaltyTransactions: [],
+      loyaltyAccountById: { account: { id: 'acc-gc-409', revision: 7 } },
+      adjustPoints: jsonResponse({ error: 'revision conflict' }, 409),
+    });
+    const conflictRes = await postJson(POST, '/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: 'retry-gc-conflict-01' }, bearer('tok-captain'));
+    expect(conflictRes.status).toBe(409);
+    expect(conflictRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+    // Member without profile email: 400 when friendEmail omitted, 200 when provided
+    await loadSharedApp({
+      members: { 'tok-noemail': { id: 'mem-noemail', contactId: 'contact-noemail', email: '', emailVerified: true } },
+      env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' },
+    });
+    expect((await postJson(POST, '/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: 'retry-gc-noemail-01' }, bearer('tok-noemail'))).status).toBe(400);
+    createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-ne', revision: 1, balance: 2500 }),
+      loyaltyTransactions: [],
+      adjustPoints: { account: { id: 'acc-ne', revision: 2, points: { balance: 300 } } },
+      giftCardsCreate: { giftCard: { id: 'gc-ne-1', code: 'WIX-NE-1' } },
+      giftCardSendEmail: { ok: true },
+    });
+    expect((await postJson(POST, '/api/loyalty/convert-gift-card', { amountIls: 200, friendEmail: 'friend@ne.test', idempotencyKey: 'retry-gc-noemail-02' }, bearer('tok-noemail'))).status).toBe(200);
+
+    // Upstream 500 -> 503
+    await loadSharedApp({ members: LOYALTY_MEMBERS, env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
+    expect((await postJson(POST, '/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: 'retry-gc-503-01' }, bearer('tok-captain'))).status).toBe(503);
+  });
+
+  it('guest-benefits validates input (400) and returns zero-PII benefitKinds in <= 3 bounded Wix calls', async () => {
+    await loadSharedApp({ env: { ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    const { POST } = await import('@/app/api/loyalty/guest-benefits/route');
+
+    for (const badBody of [{}, { email: '', phone: '' }, { email: 'bad-email' }, { phone: '123' }]) {
+      expect((await postJson(POST, '/api/loyalty/guest-benefits', badBody)).status).toBe(400);
+    }
+
+    const wix = createWixMockRouter({
+      contactsQuery: [{ id: 'c-gb-int' }, { id: 'c-gb-extra' }],
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-gb-int', contactId: 'c-gb-int', balance: 850 }),
+      loyaltyCouponsQuery: [{ id: 'lc-gb-1', status: 'ACTIVE', couponReference: { code: 'PRIVATE-CODE' } }],
+    });
+    const ok = await postJson(POST, '/api/loyalty/guest-benefits', { email: 'pilot@example.com' });
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect(ok.body).toEqual({ hasBenefits: true, benefitKinds: ['points', 'vouchers'] });
+    expect(JSON.stringify(ok.body)).not.toMatch(/PRIVATE-CODE|850/);
+    const nonOauthUrls = wix.calls.map((c) => c.url).filter((u) => !u.endsWith('/oauth2/token'));
+    expect(nonOauthUrls).toHaveLength(3);
+    expect(nonOauthUrls.some((u) => u.includes('pricing-plans') || u.includes('extended-bookings'))).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 8. Isolated Custom-Mock Suites (reuseModules: false — ~12 vi.resetModules total)
+// ---------------------------------------------------------------------------
+
+describe('Isolated mock-injected auth outages, pre-auth throttles, claim rollbacks & non-Error catches', () => {
+  it.each([
+    { path: '/api/loyalty/account', method: 'GET' as const, body: undefined, unexpectedMsg: 'Crew Club account is temporarily unavailable.' },
+    { path: '/api/loyalty/convert-coupon', method: 'POST' as const, body: { amountIls: 200 }, unexpectedMsg: 'Crew Club voucher conversion is temporarily unavailable.' },
+    { path: '/api/wix/loyalty/claim', method: 'POST' as const, body: VALID_OFFPEAK_CLAIM, unexpectedMsg: 'Crew Club redemption is temporarily unavailable.' },
+    { path: '/api/wix/loyalty/reconcile-holds', method: 'POST' as const, body: undefined, unexpectedMsg: undefined },
+    { path: '/api/loyalty/referral', method: 'GET' as const, body: undefined, unexpectedMsg: undefined },
+    { path: '/api/loyalty/convert-gift-card', method: 'POST' as const, body: { amountIls: 200 }, unexpectedMsg: undefined },
+  ])('returns 503 on WixMemberAuthUnavailableError, Error, and raw string throws on $method $path', async ({ path, method, body, unexpectedMsg }) => {
+    await loadApp({ env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
+    mockRequestAuth(
+      vi
+        .fn()
+        .mockRejectedValueOnce(new WixMemberAuthUnavailableError('wix down'))
+        .mockRejectedValueOnce(new Error('unexpected auth failure'))
+        .mockRejectedValueOnce('raw-auth-err')
+    );
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const handler = await loadRouteHandler(path, method);
+    const headers = method === 'POST' ? { origin: TEST_ORIGIN, ...bearer('tok-captain') } : bearer('tok-captain');
+
+    const unavailable = await readJson<{ error: string }>(await handler(apiRequest(path, { method, ...(body ? { body } : {}), headers })));
+    expect(unavailable.status).toBe(503);
+    expect(unavailable.body.error).toBe('Member authentication is temporarily unavailable.');
+    expect(unavailable.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+
+    const unexpected = await readJson<{ error: string }>(await handler(apiRequest(path, { method, ...(body ? { body } : {}), headers })));
+    expect(unexpected.status).toBe(503);
+    expect(unexpected.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    if (unexpectedMsg) expect(unexpected.body.error).toBe(unexpectedMsg);
+
+    expect((await handler(apiRequest(path, { method, ...(body ? { body } : {}), headers }))).status).toBe(503);
+    expect(errSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ['/api/wix/loyalty/claim', '203.0.113.222'],
+    ['/api/loyalty/convert-coupon', '203.0.113.231'],
+    ['/api/loyalty/convert-gift-card', '203.0.113.232'],
+  ])('Bug #13 & Audit #9: POST %s throttles BEFORE calling requireAuthenticatedUser', async (path, ip) => {
+    await loadApp({ env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
+    const authMock = vi.fn().mockResolvedValue(null);
+    mockRequestAuth(authMock);
+    const POST = await loadRouteHandler(path, 'POST');
+    const headers = { origin: TEST_ORIGIN, 'x-forwarded-for': ip };
+    for (let i = 0; i < 10; i += 1) {
+      expect((await POST(apiRequest(path, { method: 'POST', body: {}, headers }))).status).toBe(401);
+    }
+    expect(authMock).toHaveBeenCalledTimes(10);
+    expect((await POST(apiRequest(path, { method: 'POST', body: {}, headers }))).status).toBe(429);
+    expect(authMock).toHaveBeenCalledTimes(10);
+  });
+
+  it('POST /api/wix/loyalty/claim rolls back holds (-2000/+2000 & -900/+900) on mint failure and handles rollback/raw-string throws', async () => {
     await loadApp({
       members: LOYALTY_MEMBERS,
-      env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
+      env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_TEST_ENV, WIX_LOYALTY_ENABLED: 'true' },
     });
     const mintErr = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.doMock('@/lib/wix/birthday-pricing-server', async (importOriginal) => {
-      const actual = await importOriginal<typeof import('@/lib/wix/birthday-pricing-server')>();
-      return {
-        ...actual,
-        issueWixLoyaltyPricingClaimToken: vi.fn().mockRejectedValue(new Error('hmac boom')),
-      };
-    });
-    const rollbackAdjusts: Array<Record<string, unknown>> = [];
+    vi.doMock('@/lib/wix/birthday-pricing-server', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/wix/birthday-pricing-server')>()),
+      issueWixLoyaltyPricingClaimToken: vi.fn().mockRejectedValue(new Error('hmac boom')),
+    }));
+
     let rollbackShouldFail = false;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rb', expires_in: 3600 });
-        if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-          return jsonResponse({ loyaltyAccounts: [{ id: 'acc-rb', revision: 4, points: { balance: 4000 } }] });
-        }
-        if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-          return jsonResponse({ loyaltyTransactions: [] });
-        }
-        if (url.endsWith('/adjust-points')) {
-          const payload = JSON.parse(String(init?.body)) as Record<string, unknown>;
-          rollbackAdjusts.push(payload);
-          if (payload.amount === 2000 && rollbackShouldFail) {
-            return jsonResponse({ error: 'rollback down' }, 500);
-          }
-          return jsonResponse({
-            account: {
-              id: 'acc-rb',
-              revision: payload.amount === -2000 ? 5 : 6,
-              points: { balance: payload.amount === -2000 ? 2000 : 4000 },
-            },
-          });
-        }
-        throw new Error(`Unexpected URL: ${url}`);
-      })
-    );
+    const wixRb = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-rb', revision: 4, balance: 4000 }),
+      loyaltyTransactions: [],
+      adjustPoints: (call) => {
+        const payload = call.body as { amount: number };
+        if (payload.amount > 0 && rollbackShouldFail) return jsonResponse({ error: 'rollback down' }, 500);
+        return { account: { id: 'acc-rb', revision: payload.amount < 0 ? 5 : 6, points: { balance: 4000 + payload.amount } } };
+      },
+    });
     const { POST: postMintFail } = await import('@/app/api/wix/loyalty/claim/route');
     const { phone: _omitPhone, ...noPhoneClaim } = VALID_OFFPEAK_CLAIM;
-    const failedMint = await postClaim(postMintFail, noPhoneClaim, bearer('tok-captain'));
-    expect(failedMint.status).toBe(503);
-    expect(rollbackAdjusts).toHaveLength(2);
-    expect(rollbackAdjusts[0]).toMatchObject({ amount: -2000, revision: 4 });
-    expect(rollbackAdjusts[1]).toMatchObject({ amount: 2000, revision: 5 });
-    expect(String(rollbackAdjusts[1]?.description)).toMatch(/^Crew Club hold rollback \(pkg-captain-60 2026-11-15\) \[hold-release:/);
 
-    // Also covers rollback catch branch when rollback itself fails and non-Error throws
+    expect((await postJson(postMintFail, '/api/wix/loyalty/claim', noPhoneClaim, bearer('tok-captain'))).status).toBe(503);
+    const adjusts = wixRb.bodiesFor<{ amount: number; revision: number; description: string }>('/adjust-points');
+    expect(adjusts).toHaveLength(2);
+    expect(adjusts[0]).toMatchObject({ amount: -2000, revision: 4 });
+    expect(adjusts[1]).toMatchObject({ amount: 2000, revision: 5 });
+    expect(adjusts[1]?.description).toMatch(/^Crew Club hold rollback \(pkg-captain-60 2026-11-15\) \[hold-release:/);
+
+    // Upgrade rollback (-900 -> +900)
+    expect((await postJson(postMintFail, '/api/wix/loyalty/claim', VALID_UPGRADE_CLAIM, bearer('tok-captain'))).status).toBe(503);
+    expect(wixRb.bodiesFor<{ amount: number }>('/adjust-points').slice(2).map((b) => b.amount)).toEqual([-900, 900]);
+
+    // Rollback failure catch branch
     rollbackShouldFail = true;
-    expect((await postClaim(postMintFail, noPhoneClaim, bearer('tok-captain'))).status).toBe(503);
+    expect((await postJson(postMintFail, '/api/wix/loyalty/claim', noPhoneClaim, bearer('tok-captain'))).status).toBe(503);
     expect(mintErr).toHaveBeenCalled();
 
     // Defensive non-Error throws in account read, hold, mint, and rollback
-    await loadApp({
-      members: LOYALTY_MEMBERS,
-      env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' },
-    });
+    await loadApp({ members: LOYALTY_MEMBERS, env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.doMock('@/lib/wix/loyalty', () => ({
       WixLoyaltyUpstreamError: class extends Error {
@@ -909,2873 +1707,69 @@ describe('POST /api/wix/loyalty/claim', () => {
       ...(await importOriginal<typeof import('@/lib/wix/birthday-pricing-server')>()),
       issueWixLoyaltyPricingClaimToken: vi.fn().mockRejectedValueOnce('raw-mint-err'),
     }));
-    const { POST: postRawErrs } = await import('@/app/api/wix/loyalty/claim/route');
-    expect((await postClaim(postRawErrs, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
-    expect((await postClaim(postRawErrs, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
-    expect((await postClaim(postRawErrs, VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
+    const { POST: postRaw } = await import('@/app/api/wix/loyalty/claim/route');
+    expect((await postJson(postRaw, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
+    expect((await postJson(postRaw, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
+    expect((await postJson(postRaw, '/api/wix/loyalty/claim', VALID_OFFPEAK_CLAIM, bearer('tok-captain'))).status).toBe(503);
   });
-});
 
-describe('GET /api/offers/capabilities', () => {
-  it('returns wixLoyaltyEnabled=true ONLY when availability adapter, pricing provider, and WIX_LOYALTY_ENABLED are all active', async () => {
-    // 1. Default (all off)
-    await loadApp();
-    let mod = await import('@/app/api/offers/capabilities/route');
-    let res = await readJson<{
-      birthdayDiscountEnforceable: boolean;
-      wixBirthdayPricingProviderEnabled: boolean;
-      wixLoyaltyEnabled: boolean;
-    }>(await mod.GET());
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({
-      birthdayDiscountEnforceable: false,
-      wixBirthdayPricingProviderEnabled: false,
-      wixLoyaltyEnabled: false,
-    });
-
-    // 2. Availability + pricing provider ON, loyalty flag OFF
+  it('handles defensive non-Error / unexpected service throws with 503 across all remaining Loyalty routes', async () => {
+    const referralCode = await issueWingmanReferralCode({ contactId: 'contact-referrer-int', memberId: 'member-referrer-int', secret: REFERRAL_SECRET });
     await loadApp({
-      env: {
-        ...PRICING_PROVIDER_ENV,
-        NEXT_PUBLIC_WIX_CLIENT_ID: 'visitor-client-id',
-        WIX_AVAILABILITY_ADAPTER_ENABLED: 'true',
-        WIX_LOYALTY_ENABLED: 'false',
-      },
+      members: LOYALTY_MEMBERS,
+      env: { ...webhookEnv(), WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET, WIX_LOYALTY_CRON_SECRET: CRON_SECRET },
     });
-    mod = await import('@/app/api/offers/capabilities/route');
-    res = await readJson(await mod.GET());
-    expect(res.body).toEqual({
-      birthdayDiscountEnforceable: true,
-      wixBirthdayPricingProviderEnabled: true,
-      wixLoyaltyEnabled: false,
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    vi.doMock('@/lib/wix/loyalty', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/wix/loyalty')>()),
+      resolveMemberCrewClubSnapshot: vi.fn().mockRejectedValueOnce('raw-account-err'),
+      getWixLoyaltyAccountByContactId: vi.fn().mockRejectedValueOnce('raw-reconcile-err'),
+    }));
+    vi.doMock('@/lib/wix/loyalty-coupon-convert', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/wix/loyalty-coupon-convert')>()),
+      convertWixLoyaltyCreditsToCoupon: vi.fn().mockRejectedValueOnce('raw-convert-err'),
+    }));
+    vi.doMock('@/lib/wix/loyalty-settlement', () => ({
+      settlePaidOrderLoyalty: vi.fn().mockRejectedValueOnce('raw-settle-err'),
+      reverseOrderLoyalty: vi.fn().mockRejectedValueOnce('raw-reverse-err'),
+    }));
+    vi.doMock('@/lib/wix/loyalty-referral', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/wix/loyalty-referral')>()),
+      getMemberWingmanReferralStatus: vi.fn().mockRejectedValueOnce('raw-ref-status-err'),
+      claimWingmanFriendCoupon: vi.fn().mockRejectedValueOnce(new Error('unexpected-claim-boom')).mockRejectedValueOnce('raw-claim-err'),
+      settleEligibleWingmanReferrals: vi.fn().mockRejectedValueOnce('raw-ref-settle-err'),
+    }));
+    vi.doMock('@/lib/wix/loyalty-health', () => ({
+      runWixLoyaltyHealthCheck: vi.fn().mockRejectedValueOnce(new Error('health crash')),
+    }));
+    vi.doMock('@/lib/wix/loyalty-gift-card-convert', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/wix/loyalty-gift-card-convert')>()),
+      convertWixLoyaltyCreditsToGiftCard: vi.fn().mockRejectedValueOnce('raw-gc-err'),
+    }));
+
+    const earnJwt = await signOrderWebhook({
+      eventType: 'ORDER_PAID',
+      entity: { id: 'ord-raw-1', buyerInfo: { contactId: 'contact-wh-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }] },
     });
-
-    // 3. Loyalty flag ON, but availability adapter OFF
-    await loadApp({
-      env: {
-        ...PRICING_PROVIDER_ENV,
-        NEXT_PUBLIC_WIX_CLIENT_ID: 'visitor-client-id',
-        WIX_AVAILABILITY_ADAPTER_ENABLED: 'false',
-        WIX_LOYALTY_ENABLED: 'true',
-      },
-    });
-    mod = await import('@/app/api/offers/capabilities/route');
-    res = await readJson(await mod.GET());
-    expect(res.body).toEqual({
-      birthdayDiscountEnforceable: false,
-      wixBirthdayPricingProviderEnabled: false,
-      wixLoyaltyEnabled: false,
-    });
-
-    // 4. All three ON -> wixLoyaltyEnabled: true
-    await loadApp({
-      env: {
-        ...PRICING_PROVIDER_ENV,
-        NEXT_PUBLIC_WIX_CLIENT_ID: 'visitor-client-id',
-        WIX_AVAILABILITY_ADAPTER_ENABLED: 'true',
-        WIX_LOYALTY_ENABLED: 'true',
-      },
-    });
-    mod = await import('@/app/api/offers/capabilities/route');
-    res = await readJson(await mod.GET());
-    expect(res.body).toEqual({
-      birthdayDiscountEnforceable: true,
-      wixBirthdayPricingProviderEnabled: true,
-      wixLoyaltyEnabled: true,
-    });
-  });
-});
-
-describe('Phase 1.5 Crew Club webhooks & hold reconciliation API routes', () => {
-  const WEBHOOK_APP_ID = '66666666-7777-4888-9999-aaaaaaaaaaaa';
-  const CRON_SECRET = 'crew-club-cron-secret-that-exceeds-thirty-two-bytes-length';
-  const CAPTAIN_60_SERVICE_ID = wixServiceIdFor('pkg-captain-60')!;
-
-  let webhookPrivateKey: CryptoKey;
-  let webhookPublicPem: string;
-
-  beforeAll(async () => {
-    const pair = await generateKeyPair('RS256');
-    webhookPrivateKey = pair.privateKey;
-    webhookPublicPem = await exportSPKI(pair.publicKey);
-  });
-
-  function webhookEnv(extra: Record<string, string> = {}): Record<string, string> {
-    return {
-      ...PRICING_PROVIDER_ENV,
-      ...MANAGED_WIX_ENV,
-      WIX_LOYALTY_ENABLED: 'true',
-      WIX_LOYALTY_WEBHOOK_APP_ID: WEBHOOK_APP_ID,
-      WIX_LOYALTY_WEBHOOK_PUBLIC_KEY: webhookPublicPem,
-      ...extra,
-    };
-  }
-
-  async function signOrderWebhook(data: Record<string, unknown>): Promise<string> {
-    const nowSec = Math.floor(Date.now() / 1_000);
-    return new SignJWT({ data })
-      .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
-      .setAudience(WEBHOOK_APP_ID)
-      .setIssuer('wix.com')
-      .setIssuedAt(nowSec - 5)
-      .setExpirationTime(nowSec + 300)
-      .sign(webhookPrivateKey);
-  }
-
-  describe('POST /api/wix/loyalty/webhooks/order-paid', () => {
-    it('returns 503 when disabled/unconfigured, 413 for oversized body, and 401 for invalid JWT', async () => {
-      // Disabled -> 503
-      await loadApp({ env: webhookEnv({ WIX_LOYALTY_ENABLED: 'false' }) });
-      const { POST: postDisabled } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
-      const disabled = await readJson<{ error: string }>(
-        await postDisabled(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: 'jwt' }))
-      );
-      expect(disabled.status).toBe(503);
-      expect(disabled.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Unconfigured webhook public key and CLI HMAC secret -> 503
-      await loadApp({
-        env: {
-          WIX_LOYALTY_ENABLED: 'true',
-          WIX_LOYALTY_WEBHOOK_APP_ID: '',
-          WIX_LOYALTY_WEBHOOK_PUBLIC_KEY: '',
-          WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: '',
-          WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '',
-          WIX_BIRTHDAY_CLAIM_SECRET: '',
-        },
-      });
-      const { POST: postUnconf } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
-      const unconf = await readJson<{ error: string }>(
-        await postUnconf(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: 'jwt' }))
-      );
-      expect(unconf.status).toBe(503);
-      expect(unconf.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Oversized body (> 64 KiB) -> 413
-      await loadApp({ env: webhookEnv() });
-      const { POST } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
-      const oversized = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/webhooks/order-paid', {
-            method: 'POST',
-            rawBody: 'x'.repeat(65 * 1024),
-          })
-        )
-      );
-      expect(oversized.status).toBe(413);
-      expect(oversized.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Invalid JWT -> 401
-      const badJwt = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/webhooks/order-paid', {
-            method: 'POST',
-            rawBody: 'not.a.valid-jwt',
-          })
-        )
-      );
-      expect(badJwt.status).toBe(401);
-      expect(badJwt.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    const revJwt = await signOrderWebhook({
+      eventType: 'ORDER_REFUNDED',
+      entity: { id: 'ord-raw-2', buyerInfo: { contactId: 'contact-wh-1' }, lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }] },
     });
 
-    it('settles valid RS256 earn, settled-hold, and discounted orders (200) and returns 503 on settlement failure', async () => {
-      await loadApp({ env: webhookEnv() });
-      const { POST } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
-
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-wh', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
-          if (url.endsWith('/loyalty-accounts/v1/accounts')) {
-            return jsonResponse({ account: { id: 'acc-wh-1', contactId: 'contact-wh-1', revision: 1, points: { balance: 0 } } });
-          }
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/acc-wh-1/earn-points')) {
-            return jsonResponse({ account: { id: 'acc-wh-1', revision: 2, points: { balance: 690 } } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      // 1. Valid RS256 full-price earn -> 200 (₪690 -> 690 pts)
-      const earnJwt = await signOrderWebhook({
-        eventType: 'ORDER_PAID',
-        entity: {
-          id: 'ord-wh-earn-1',
-          buyerInfo: { contactId: 'contact-wh-1' },
-          lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }],
-        },
-      });
-      const earnRes = await readJson<Record<string, unknown>>(
-        await POST(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: earnJwt }))
-      );
-      expect(earnRes.status).toBe(200);
-      expect(earnRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(earnRes.body).toEqual({
-        action: 'earned',
-        earnedIls: 690,
-        newBalanceIls: 690,
-        accountId: 'acc-wh-1',
-      });
-
-      // 2. Valid RS256 settled loyalty hold -> 200 settled-hold
-      const holdToken = await issuePromotionClaim({
-        promoKind: 'loyalty',
-        packageId: 'pkg-captain-60',
-        serviceId: CAPTAIN_60_SERVICE_ID,
-        flightDate: '2026-11-10',
-        discountIls: 150,
-        holdId: 'hold-wh-1',
-        identityKeys: ['e:pilot@example.com'],
-        secret: CLAIM_SECRET,
-        now: new Date(Date.now() - 3_600_000),
-        ttlSeconds: 60,
-      });
-      const holdJwt = await signOrderWebhook({
-        eventType: 'ORDER_PAID',
-        entity: {
-          id: 'ord-wh-hold-1',
-          buyerInfo: { contactId: 'contact-wh-1' },
-          lineItems: [
-            {
-              catalogReference: {
-                catalogItemId: CAPTAIN_60_SERVICE_ID,
-                options: { customFields: [{ id: CLAIM_FIELD_ID, value: holdToken }] },
-              },
-              quantity: 1,
-              price: 540,
-            },
-          ],
-        },
-      });
-      const holdRes = await readJson<Record<string, unknown>>(
-        await POST(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: holdJwt }))
-      );
-      expect(holdRes.status).toBe(200);
-      expect(holdRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(holdRes.body).toEqual({
-        action: 'settled-hold',
-        earnedIls: 0,
-        holdId: 'hold-wh-1',
-        discountIls: 150,
-      });
-
-      // 3. Valid RS256 discounted order -> 200 ineligible-discounted
-      const discJwt = await signOrderWebhook({
-        eventType: 'ORDER_PAID',
-        entity: {
-          id: 'ord-wh-disc-1',
-          buyerInfo: { contactId: 'contact-wh-1' },
-          appliedDiscounts: [{ coupon: { code: 'SAVE15' } }],
-          lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 586 }],
-        },
-      });
-      const discRes = await readJson<Record<string, unknown>>(
-        await POST(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: discJwt }))
-      );
-      expect(discRes.status).toBe(200);
-      expect(discRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(discRes.body).toEqual({ action: 'ineligible-discounted', earnedIls: 0 });
-
-      // 4. Upstream settlement throws -> 503 (Error and non-Error)
-      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
-      const failed = await readJson<{ error: string }>(
-        await POST(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: earnJwt }))
-      );
-      expect(failed.status).toBe(503);
-      expect(failed.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      await loadApp({ env: webhookEnv() });
-      vi.doMock('@/lib/wix/loyalty-settlement', () => ({
-        settlePaidOrderLoyalty: vi.fn().mockRejectedValueOnce('raw-settle-err'),
-      }));
-      const { POST: postRawErr } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
-      const rawFailed = await readJson<{ error: string }>(
-        await postRawErr(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: earnJwt }))
-      );
-      expect(rawFailed.status).toBe(503);
-      expect(errSpy).toHaveBeenCalledTimes(2);
-    });
-  });
-
-  describe('POST /api/wix/loyalty/webhooks/order-reversed', () => {
-    it('returns 503 when disabled, 413 oversized, 401 invalid JWT, 200 valid RS256 restore + revoke, and 503 on error', async () => {
-      // Disabled -> 503
-      await loadApp({ env: webhookEnv({ WIX_LOYALTY_ENABLED: 'false' }) });
-      const { POST: postDisabled } = await import('@/app/api/wix/loyalty/webhooks/order-reversed/route');
-      const disabled = await readJson<{ error: string }>(
-        await postDisabled(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: 'jwt' }))
-      );
-      expect(disabled.status).toBe(503);
-      expect(disabled.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      await loadApp({ env: webhookEnv() });
-      const { POST } = await import('@/app/api/wix/loyalty/webhooks/order-reversed/route');
-
-      // Oversized -> 413
-      const oversized = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/webhooks/order-reversed', {
-            method: 'POST',
-            rawBody: 'y'.repeat(65 * 1024),
-          })
-        )
-      );
-      expect(oversized.status).toBe(413);
-      expect(oversized.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Invalid JWT -> 401
-      const badJwt = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: 'bad.jwt.sig' })
-        )
-      );
-      expect(badJwt.status).toBe(401);
-      expect(badJwt.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Valid RS256 restore + revoke -> 200
-      const loyaltyToken = await issuePromotionClaim({
-        promoKind: 'loyalty',
-        packageId: 'pkg-captain-60',
-        serviceId: CAPTAIN_60_SERVICE_ID,
-        flightDate: '2026-11-10',
-        discountIls: 100,
-        holdId: 'hold-rev-int',
-        identityKeys: ['e:pilot@example.com'],
-        secret: CLAIM_SECRET,
-        now: new Date(Date.now() - 3_600_000),
-        ttlSeconds: 60,
-      });
-
-      let balance = 200;
-      let revision = 2;
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rev', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-rev-int', contactId: 'contact-wh-1', revision, points: { balance } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({
-              loyaltyTransactions: [
-                {
-                  id: 'tx-e1',
-                  transactionType: 'EARN',
-                  amount: 60,
-                  description: 'Crew Club flight earn (pkg-captain-60) [order:ord-rev-int-1]',
-                  createdDate: '2026-10-25T10:00:00Z',
-                },
-              ],
-            });
-          }
-          if (url.endsWith('/adjust-points')) {
-            const payload = JSON.parse(String(init?.body)) as { amount: number };
-            balance += payload.amount;
-            revision += 1;
-            return jsonResponse({ account: { id: 'acc-rev-int', revision, points: { balance } } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      const reverseJwt = await signOrderWebhook({
-        eventType: 'ORDER_REFUNDED',
-        entity: {
-          id: 'ord-rev-int-1',
-          buyerInfo: { contactId: 'contact-wh-1' },
-          lineItems: [
-            {
-              catalogReference: {
-                catalogItemId: CAPTAIN_60_SERVICE_ID,
-                options: { customFields: [{ id: CLAIM_FIELD_ID, value: loyaltyToken }] },
-              },
-              quantity: 1,
-              price: 590,
-            },
-          ],
-        },
-      });
-      const ok = await readJson<Record<string, unknown>>(
-        await POST(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: reverseJwt }))
-      );
-      expect(ok.status).toBe(200);
-      expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(ok.body).toEqual({
-        action: 'reversed',
-        restoredIls: 1000,
-        revokedIls: 60,
-        newBalanceIls: 1140,
-      });
-
-      // Upstream error -> 503 (Error and non-Error)
-      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
-      const errRes = await readJson<{ error: string }>(
-        await POST(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: reverseJwt }))
-      );
-      expect(errRes.status).toBe(503);
-      expect(errRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      await loadApp({ env: webhookEnv() });
-      vi.doMock('@/lib/wix/loyalty-settlement', () => ({
-        reverseOrderLoyalty: vi.fn().mockRejectedValueOnce('raw-reverse-err'),
-      }));
-      const { POST: postRawRevErr } = await import('@/app/api/wix/loyalty/webhooks/order-reversed/route');
-      expect(
-        (await postRawRevErr(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: reverseJwt }))).status
-      ).toBe(503);
-      expect(errSpy).toHaveBeenCalledTimes(2);
-    });
-
-    it('Audit #8 & #14: authenticates HMAC CLI webhooks on order-paid & order-reversed even when WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED=false and RS256 config is null', async () => {
-      const hmacOnlyEnv: Record<string, string> = {
-        ...MANAGED_WIX_ENV,
-        WIX_LOYALTY_ENABLED: 'true',
-        WIX_BIRTHDAY_PRICING_PROVIDER_ENABLED: 'false',
-        WIX_LOYALTY_WEBHOOK_APP_ID: '',
-        WIX_LOYALTY_WEBHOOK_PUBLIC_KEY: '',
-        WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID: '',
-        WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY: '',
-        WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET,
-        WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID,
-      };
-      await loadApp({ env: hmacOnlyEnv });
-      const { POST: postPaid } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
-      const { POST: postReversed } = await import('@/app/api/wix/loyalty/webhooks/order-reversed/route');
-
-      const nowSec = Math.floor(Date.now() / 1_000);
-      let balance = 0;
-      let revision = 1;
-      const loyaltyToken = await issuePromotionClaim({
-        promoKind: 'loyalty',
-        packageId: 'pkg-captain-60',
-        serviceId: CAPTAIN_60_SERVICE_ID,
-        flightDate: '2026-11-10',
-        discountIls: 100,
-        holdId: 'hold-hmac-cli-1',
-        identityKeys: ['e:pilot@example.com'],
-        secret: CLAIM_SECRET,
-        now: new Date(Date.now() - 3_600_000),
-        ttlSeconds: 60,
-      });
-
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-hmac', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-hmac', contactId: 'contact-hmac-1', revision, points: { balance } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({
-              loyaltyTransactions:
-                balance > 0
-                  ? [
-                      {
-                        id: 'tx-hmac-e',
-                        transactionType: 'EARN',
-                        amount: 690,
-                        description: 'Crew Club flight earn (pkg-captain-60) [order:ord-hmac-1]',
-                        createdDate: '2026-11-01T08:00:00Z',
-                      },
-                    ]
-                  : [],
-            });
-          }
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
-          if (url.endsWith('/earn-points')) {
-            balance += 690;
-            revision += 1;
-            return jsonResponse({ account: { id: 'acc-hmac', revision, points: { balance } } });
-          }
-          if (url.endsWith('/adjust-points')) {
-            const payload = JSON.parse(String(init?.body)) as { amount: number };
-            balance += payload.amount;
-            revision += 1;
-            return jsonResponse({ account: { id: 'acc-hmac', revision, points: { balance } } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      // 1. Valid HMAC order-paid -> 200 earned
-      const paidBody = JSON.stringify({
-        eventType: 'ORDER_PAID',
-        entity: {
-          id: 'ord-hmac-1',
-          paymentStatus: 'PAID',
-          buyerInfo: { contactId: 'contact-hmac-1' },
-          lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }],
-        },
-      });
-      const paidHeaders = await signCliOrderWebhook(paidBody, CLAIM_SECRET, nowSec);
-      const paidRes = await readJson<Record<string, unknown>>(
-        await postPaid(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: paidBody, headers: paidHeaders }))
-      );
-      expect(paidRes.status).toBe(200);
-      expect(paidRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(paidRes.body).toEqual({ action: 'earned', earnedIls: 690, newBalanceIls: 690, accountId: 'acc-hmac' });
-
-      // Tampered HMAC signature -> 401
-      const badPaidRes = await readJson<{ error: string }>(
-        await postPaid(
-          apiRequest('/api/wix/loyalty/webhooks/order-paid', {
-            method: 'POST',
-            rawBody: paidBody,
-            headers: { ...paidHeaders, 'x-simdream-webhook-signature': 'AAAAinvalidSig' },
-          })
-        )
-      );
-      expect(badPaidRes.status).toBe(401);
-
-      // 2. Valid HMAC order-reversed -> 200 reversed (restores hold + revokes earned)
-      const reversedBody = JSON.stringify({
-        eventType: 'ORDER_CANCELED',
-        entity: {
-          id: 'ord-hmac-1',
-          status: 'CANCELED',
-          buyerInfo: { contactId: 'contact-hmac-1' },
-          lineItems: [
-            {
-              catalogReference: {
-                catalogItemId: CAPTAIN_60_SERVICE_ID,
-                options: { customFields: [{ id: CLAIM_FIELD_ID, value: loyaltyToken }] },
-              },
-              quantity: 1,
-              price: 590,
-            },
-          ],
-        },
-      });
-      const reversedHeaders = await signCliOrderWebhook(reversedBody, CLAIM_SECRET, nowSec);
-      const reversedRes = await readJson<Record<string, unknown>>(
-        await postReversed(
-          apiRequest('/api/wix/loyalty/webhooks/order-reversed', {
-            method: 'POST',
-            rawBody: reversedBody,
-            headers: reversedHeaders,
-          })
-        )
-      );
-      expect(reversedRes.status).toBe(200);
-      expect(reversedRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(reversedRes.body).toEqual({ action: 'reversed', restoredIls: 1000, revokedIls: 690, newBalanceIls: 1000 });
-
-      // Stale HMAC timestamp (> 5m old) -> 401
-      const staleHeaders = await signCliOrderWebhook(reversedBody, CLAIM_SECRET, nowSec - 600);
-      const staleRes = await readJson<{ error: string }>(
-        await postReversed(
-          apiRequest('/api/wix/loyalty/webhooks/order-reversed', {
-            method: 'POST',
-            rawBody: reversedBody,
-            headers: staleHeaders,
-          })
-        )
-      );
-      expect(staleRes.status).toBe(401);
-
-      // Non-matching event types return 200 ignored-event-type (e.g. PARTIALLY_PAID on order-paid, PARTIALLY_REFUNDED on order-reversed)
-      const partialPaidBody = JSON.stringify({
-        eventType: 'ORDER_PAID',
-        entity: { id: 'ord-hmac-partial', paymentStatus: 'PARTIALLY_PAID', buyerInfo: { contactId: 'contact-hmac-1' } },
-      });
-      const partialPaidRes = await readJson<Record<string, unknown>>(
-        await postPaid(
-          apiRequest('/api/wix/loyalty/webhooks/order-paid', {
-            method: 'POST',
-            rawBody: partialPaidBody,
-            headers: await signCliOrderWebhook(partialPaidBody, CLAIM_SECRET, nowSec),
-          })
-        )
-      );
-      expect(partialPaidRes.status).toBe(200);
-      expect(partialPaidRes.body).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
-
-      const partialRefundBody = JSON.stringify({
-        eventType: 'ORDER_REFUNDED',
-        entity: { id: 'ord-hmac-pref', paymentStatus: 'PARTIALLY_REFUNDED', buyerInfo: { contactId: 'contact-hmac-1' } },
-      });
-      const partialRefundRes = await readJson<Record<string, unknown>>(
-        await postReversed(
-          apiRequest('/api/wix/loyalty/webhooks/order-reversed', {
-            method: 'POST',
-            rawBody: partialRefundBody,
-            headers: await signCliOrderWebhook(partialRefundBody, CLAIM_SECRET, nowSec),
-          })
-        )
-      );
-      expect(partialRefundRes.status).toBe(200);
-      expect(partialRefundRes.body).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
-
-      // RS256-only config (no WIX_BIRTHDAY_CLAIM_SECRET) still works on both routes
-      await loadApp({ env: webhookEnv({ WIX_BIRTHDAY_CLAIM_SECRET: '' }) });
-      const { POST: postPaidRs256Only } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
-      const { POST: postRevRs256Only } = await import('@/app/api/wix/loyalty/webhooks/order-reversed/route');
-      const ignoredPaidJwt = await signOrderWebhook({
-        eventType: 'ORDER_CANCELED',
-        entity: { id: 'ord-rs256-only-1', status: 'CANCELED', buyerInfo: { contactId: 'contact-wh-1' } },
-      });
-      const ignoredRevJwt = await signOrderWebhook({
-        eventType: 'ORDER_PAID',
-        entity: { id: 'ord-rs256-only-2', paymentStatus: 'PAID', buyerInfo: { contactId: 'contact-wh-1' } },
-      });
-      expect(
-        (await readJson<Record<string, unknown>>(await postPaidRs256Only(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: ignoredPaidJwt })))).body
-      ).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
-      expect(
-        (await readJson<Record<string, unknown>>(await postRevRs256Only(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: ignoredRevJwt })))).body
-      ).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
-    });
-  });
-
-  describe('POST /api/wix/loyalty/reconcile-holds', () => {
-    it('allows valid cron Bearer + contactId even cross-origin, validates cron body/flag, and rejects invalid cron secret', async () => {
-      await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET },
-      });
-      const { POST } = await import('@/app/api/wix/loyalty/reconcile-holds/route');
-
-      const expiredAt = new Date(Date.now() - LOYALTY_HOLD_TTL_MS - 60_000).toISOString();
-      const queriedContacts: string[] = [];
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cron', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            const parsed = JSON.parse(String(init?.body)) as { query: { filter: { contactId: { $eq: string } } } };
-            queriedContacts.push(parsed.query.filter.contactId.$eq);
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-cron', contactId: parsed.query.filter.contactId.$eq, revision: 1, points: { balance: 100 } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({
-              loyaltyTransactions: [
-                {
-                  id: 'tx-h',
-                  transactionType: 'ADJUST',
-                  amount: -125,
-                  description: formatLoyaltyHoldDescription('pkg-captain-60', '2026-11-20', 'hold-cron-1'),
-                  createdDate: expiredAt,
-                },
-              ],
-            });
-          }
-          if (url.endsWith('/loyalty-accounts/v1/accounts/acc-cron') && init?.method === 'GET') {
-            return jsonResponse({ account: { id: 'acc-cron', revision: 1 } });
-          }
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.endsWith('/adjust-points')) {
-            return jsonResponse({ account: { id: 'acc-cron', revision: 2, points: { balance: 225 } } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      // 1. Valid cron secret succeeds even with cross-origin headers
-      const cronOk = await readJson<Record<string, unknown>>(
-        await POST(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            body: { contactId: 'contact-target-99' },
-            headers: {
-              ...bearer(CRON_SECRET),
-              origin: 'https://scheduler.external',
-              'sec-fetch-site': 'cross-site',
-            },
-          })
-        )
-      );
-      expect(cronOk.status).toBe(200);
-      expect(cronOk.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(cronOk.body).toEqual({ releasedCount: 1, releasedIls: 125, balanceIls: 225 });
-      expect(queriedContacts).toEqual(['contact-target-99']);
-
-      // 2. Cron with bad content-type -> 415, missing contactId -> 400
-      const badCt = await POST(
-        apiRequest('/api/wix/loyalty/reconcile-holds', {
-          method: 'POST',
-          rawBody: '{}',
-          headers: { ...bearer(CRON_SECRET), 'content-type': 'text/plain' },
-        })
-      );
-      expect(badCt.status).toBe(415);
-      expect(badCt.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      const missingId = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            body: { contactId: '   ' },
-            headers: bearer(CRON_SECRET),
-          })
-        )
-      );
-      expect(missingId.status).toBe(400);
-      expect(missingId.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // 3. Invalid cron secret on same-origin -> 401
-      const wrongCron = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            body: { contactId: 'contact-target-99' },
-            headers: { ...bearer('wrong-cron-secret-that-does-not-match-at-all'), origin: TEST_ORIGIN },
-          })
-        )
-      );
-      expect(wrongCron.status).toBe(401);
-      expect(wrongCron.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // 4. Cron when flag is off -> 503
-      await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { WIX_LOYALTY_ENABLED: 'false', WIX_LOYALTY_CRON_SECRET: CRON_SECRET },
-      });
-      const { POST: postFlagOff } = await import('@/app/api/wix/loyalty/reconcile-holds/route');
-      const cronOff = await readJson<{ error: string }>(
-        await postFlagOff(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            body: { contactId: 'contact-target-99' },
-            headers: bearer(CRON_SECRET),
-          })
-        )
-      );
-      expect(cronOff.status).toBe(503);
-      expect(cronOff.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-    });
-
-    it('enforces CSRF (403), auth (401/403/503), flag off (503), own-contactId scoping, rate limit (429), and upstream errors (503)', async () => {
-      const app = await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET },
-      });
-      const { POST } = await import('@/app/api/wix/loyalty/reconcile-holds/route');
-
-      // Browser cross-origin -> 403
-      const csrf = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            body: {},
-            headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' },
-          })
-        )
-      );
-      expect(csrf.status).toBe(403);
-      expect(csrf.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Unauthenticated (no header + non-Bearer header) -> 401
-      const unauth = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/reconcile-holds', { method: 'POST', headers: { origin: TEST_ORIGIN } })
-        )
-      );
-      expect(unauth.status).toBe(401);
-      expect(
-        (
-          await POST(
-            apiRequest('/api/wix/loyalty/reconcile-holds', {
-              method: 'POST',
-              headers: { origin: TEST_ORIGIN, authorization: 'Basic abc' },
-            })
-          )
-        ).status
-      ).toBe(401);
-
-      // Unverified member -> 403
-      const unverified = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-unverified') },
-          })
-        )
-      );
-      expect(unverified.status).toBe(403);
-
-      // Verified member without contactId -> 200 zeroed
-      const noContact = await readJson<Record<string, unknown>>(
-        await POST(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-nocontact') },
-          })
-        )
-      );
-      expect(noContact.status).toBe(200);
-      expect(noContact.body).toEqual({ releasedCount: 0, releasedIls: 0, balanceIls: 0 });
-
-      // Verified member reconciles ONLY own contactId even if body supplies another contactId
-      const queriedContacts: string[] = [];
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-self', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            const parsed = JSON.parse(String(init?.body)) as { query: { filter: { contactId: { $eq: string } } } };
-            queriedContacts.push(parsed.query.filter.contactId.$eq);
-            return jsonResponse({ loyaltyAccounts: [] });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const selfRes = await readJson<Record<string, unknown>>(
-        await POST(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            body: { contactId: 'contact-victim-other' },
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
-          })
-        )
-      );
-      expect(selfRes.status).toBe(200);
-      expect(selfRes.body).toEqual({ releasedCount: 0, releasedIls: 0, balanceIls: 0 });
-      expect(queriedContacts).toEqual(['contact-captain-1']);
-
-      // Upstream error during reconcile -> 503
-      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'boom' }, 500)));
-      const upFail = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
-          })
-        )
-      );
-      expect(upFail.status).toBe(503);
-      expect(errSpy).toHaveBeenCalledTimes(1);
-
-      // Finding #11: transaction-read 503 must fail closed with HTTP 503 (never 200 { releasedCount: 0 })
-      resetManagedWixAppAuthForTests();
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-tx503', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-tx503', contactId: 'contact-captain-1', revision: 2, points: { balance: 250 } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({ error: 'transactions down' }, 503);
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const txFail = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
-          })
-        )
-      );
-      expect(txFail.status).toBe(503);
-      expect(txFail.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Rate limit (15 per IP -> 429 + Retry-After)
-      await app.resetRateLimits();
-      const rlHeaders = { origin: TEST_ORIGIN, ...bearer('tok-nocontact'), 'x-forwarded-for': '203.0.113.88' };
-      for (let i = 0; i < 15; i += 1) {
-        expect((await POST(apiRequest('/api/wix/loyalty/reconcile-holds', { method: 'POST', headers: rlHeaders }))).status).toBe(200);
-      }
-      const limited = await readJson<{ error: string }>(
-        await POST(apiRequest('/api/wix/loyalty/reconcile-holds', { method: 'POST', headers: rlHeaders }))
-      );
-      expect(limited.status).toBe(429);
-      expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
-      expect(limited.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Member flag off -> 503
-      await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'false' } });
-      const { POST: postOff } = await import('@/app/api/wix/loyalty/reconcile-holds/route');
-      const offRes = await readJson<{ error: string }>(
-        await postOff(
-          apiRequest('/api/wix/loyalty/reconcile-holds', {
-            method: 'POST',
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
-          })
-        )
-      );
-      expect(offRes.status).toBe(503);
-
-      // Auth provider errors -> 503 (WixMemberAuthUnavailableError, Error, and non-Error)
-      await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
-      const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-      mockRequestAuth(
-        vi
-          .fn()
-          .mockRejectedValueOnce(new WixMemberAuthUnavailableError('auth down'))
-          .mockRejectedValueOnce(new Error('unexpected auth error'))
-          .mockRejectedValueOnce('raw-auth-error')
-      );
-      const authSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      authSpy.mockClear();
-      const { POST: postAuthErr } = await import('@/app/api/wix/loyalty/reconcile-holds/route');
-      for (let i = 0; i < 3; i += 1) {
-        expect(
-          (
-            await readJson<{ error: string }>(
-              await postAuthErr(
-                apiRequest('/api/wix/loyalty/reconcile-holds', {
-                  method: 'POST',
-                  headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
-                })
-              )
-            )
-          ).status
-        ).toBe(503);
-      }
-      expect(authSpy).toHaveBeenCalledTimes(2);
-
-      // Non-Error throw in reconcile path -> 503
-      await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
-      vi.doMock('@/lib/wix/loyalty', () => ({
-        getWixLoyaltyAccountByContactId: vi.fn().mockRejectedValueOnce('raw-reconcile-err'),
-      }));
-      const { POST: postRawRecErr } = await import('@/app/api/wix/loyalty/reconcile-holds/route');
-      expect(
-        (
-          await postRawRecErr(
-            apiRequest('/api/wix/loyalty/reconcile-holds', {
-              method: 'POST',
-              headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
-            })
-          )
-        ).status
-      ).toBe(503);
-    });
-  });
-});
-
-describe('Phase 2 Crew Club referral & off-peak upgrade API routes', () => {
-  const REFERRAL_SECRET = 'crew-club-phase2-referral-secret-exceeding-32-bytes-len';
-  const CRON_SECRET = 'crew-club-phase2-cron-secret-that-exceeds-32-bytes-length';
-  const CAPTAIN_60_SERVICE_ID = wixServiceIdFor('pkg-captain-60')!;
-
-  describe('GET /api/loyalty/referral', () => {
-    it('returns 401 unauthenticated, 403 unverified, and 503 on auth outage with private no-store headers', async () => {
-      const app = await loadApp({ members: LOYALTY_MEMBERS });
-      const { GET } = await app.routes.loyaltyReferral();
-
-      const unauth = await readJson<{ error: string }>(await GET(apiRequest('/api/loyalty/referral')));
-      expect(unauth.status).toBe(401);
-      expect(unauth.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      const unverified = await readJson<{ error: string }>(
-        await GET(apiRequest('/api/loyalty/referral', { headers: bearer('tok-unverified') }))
-      );
-      expect(unverified.status).toBe(403);
-      expect(unverified.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      await loadApp();
-      const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-      mockRequestAuth(
-        vi
-          .fn()
-          .mockRejectedValueOnce(new WixMemberAuthUnavailableError('wix down'))
-          .mockRejectedValueOnce(new Error('unexpected auth failure'))
-          .mockRejectedValueOnce('raw-auth-err')
-      );
-      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      const { GET: getAuthErr } = await import('@/app/api/loyalty/referral/route');
-
-      const unavailable = await readJson<{ error: string }>(
-        await getAuthErr(apiRequest('/api/loyalty/referral', { headers: bearer('tok-captain') }))
-      );
-      expect(unavailable.status).toBe(503);
-      expect(unavailable.body.error).toBe('Member authentication is temporarily unavailable.');
-      expect(unavailable.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      const unexpected = await readJson<{ error: string }>(
-        await getAuthErr(apiRequest('/api/loyalty/referral', { headers: bearer('tok-captain') }))
-      );
-      expect(unexpected.status).toBe(503);
-      expect(unexpected.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      expect(
-        (await getAuthErr(apiRequest('/api/loyalty/referral', { headers: bearer('tok-captain') }))).status
-      ).toBe(503);
-      expect(errSpy).toHaveBeenCalledTimes(2);
-    });
-
-    it('returns { enabled: false }, { enabled: true, ...status }, 503 on upstream failure, and 429 on throttle', async () => {
-      // Flag off -> 200 { enabled: false }
-      const appOff = await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'false' } });
-      const { GET: getOff } = await appOff.routes.loyaltyReferral();
-      const disabled = await readJson<{ enabled: boolean }>(
-        await getOff(apiRequest('/api/loyalty/referral', { headers: bearer('tok-captain') }))
-      );
-      expect(disabled.status).toBe(200);
-      expect(disabled.body).toEqual({ enabled: false });
-      expect(disabled.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Flag on -> 200 { enabled: true, ...status }
-      const app = await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
-      });
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ref', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-ref', contactId: 'contact-captain-1', points: { balance: 120, earned: 180 } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({
-              loyaltyTransactions: [
-                { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-ref-1]', createdDate: '2026-10-10T10:00:00Z' },
-                { id: 't2', transactionType: 'ADJUST', amount: 0, description: 'Wingman [wingman-gc:o1]', createdDate: '2026-10-12T10:00:00Z' },
-              ],
-            });
-          }
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
-          if (url.endsWith('/gift-cards/v1/gift-cards/query')) {
-            return jsonResponse({ giftCards: [], pagingMetadata: { hasNext: false } });
-          }
-          if (url.endsWith('/ecom/v1/orders/search')) {
-            return jsonResponse({ orders: [], metadata: { hasNext: false } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const { GET } = await app.routes.loyaltyReferral();
-      const ok = await readJson<Record<string, unknown>>(
-        await GET(apiRequest('/api/loyalty/referral', { headers: bearer('tok-captain') }))
-      );
-      expect(ok.status).toBe(200);
-      expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(ok.body).toMatchObject({
-        enabled: true,
-        unlocked: true,
-        annualRewardedCount: 1,
-        pendingCount: 0,
-        annualCap: 10,
-        friendDiscountIls: 50,
-        referrerGiftCardIls: 100,
-        minFlightMinutes: 60,
-      });
-      expect(String(ok.body.referralCode)).toMatch(/^CREW-REF-/);
-
-      // Upstream error -> 503 (Error and non-Error)
-      const refErrSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
-      const fail = await readJson<{ error: string }>(
-        await GET(apiRequest('/api/loyalty/referral', { headers: bearer('tok-captain') }))
-      );
-      expect(fail.status).toBe(503);
-      expect(fail.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
-      vi.doMock('@/lib/wix/loyalty-referral', () => ({
-        getMemberWingmanReferralStatus: vi.fn().mockRejectedValueOnce('raw-ref-status-err'),
-      }));
-      const { GET: getRawErr } = await import('@/app/api/loyalty/referral/route');
-      expect((await getRawErr(apiRequest('/api/loyalty/referral', { headers: bearer('tok-captain') }))).status).toBe(503);
-      expect(refErrSpy).toHaveBeenCalledTimes(2);
-
-      // Rate limit (30 per IP) -> 429
-      const appRl = await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'false' } });
-      const { GET: getRl } = await appRl.routes.loyaltyReferral();
-      const rlHeaders = { ...bearer('tok-captain'), 'x-forwarded-for': '203.0.113.101' };
-      for (let i = 0; i < 30; i += 1) {
-        expect((await getRl(apiRequest('/api/loyalty/referral', { headers: rlHeaders }))).status).toBe(200);
-      }
-      const limited = await readJson<{ error: string }>(
-        await getRl(apiRequest('/api/loyalty/referral', { headers: rlHeaders }))
-      );
-      expect(limited.status).toBe(429);
-      expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
-      expect(limited.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-    });
-  });
-
-  describe('POST /api/loyalty/referral/claim', () => {
-    const postRefClaim = async (
-      POST: (req: Request) => Promise<Response>,
-      body: unknown,
-      headers: Record<string, string> = {}
-    ) =>
-      readJson<Record<string, unknown>>(
-        await POST(
-          apiRequest('/api/loyalty/referral/claim', {
-            method: 'POST',
-            body,
-            headers: { origin: TEST_ORIGIN, ...headers },
-          })
-        )
-      );
-
-    it('enforces CSRF (403), disabled/no-secret (503), validation (400/415), anti-fraud (409), happy path (200), upstream error (503), and throttle (429)', async () => {
-      const referralCode = await issueWingmanReferralCode({
-        contactId: 'contact-referrer-int',
-        memberId: 'member-referrer-int',
-        secret: REFERRAL_SECRET,
-      });
-
-      // Cross-origin -> 403
-      await loadApp({
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
-      });
-      const { POST } = await import('@/app/api/loyalty/referral/claim/route');
-      const csrf = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/loyalty/referral/claim', {
-            method: 'POST',
-            body: { referralCode, friendEmail: 'f@test.com', friendPhone: '052-111-2233' },
-            headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' },
-          })
-        )
-      );
-      expect(csrf.status).toBe(403);
-      expect(csrf.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Disabled -> 503; missing secret -> 503
-      await loadApp({ env: { WIX_LOYALTY_ENABLED: 'false', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET } });
-      const { POST: postOff } = await import('@/app/api/loyalty/referral/claim/route');
-      expect(
-        (await postRefClaim(postOff, { referralCode, friendEmail: 'f@test.com', friendPhone: '052-111-2233' })).status
-      ).toBe(503);
-
-      await loadApp({
-        env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: '', WIX_BIRTHDAY_CLAIM_SECRET: '' },
-      });
-      const { POST: postNoSecret } = await import('@/app/api/loyalty/referral/claim/route');
-      expect(
-        (await postRefClaim(postNoSecret, { referralCode, friendEmail: 'f@test.com', friendPhone: '052-111-2233' })).status
-      ).toBe(503);
-
-      // Enabled with secret
-      const app = await loadApp({
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
-      });
-      const { POST: postLive } = await import('@/app/api/loyalty/referral/claim/route');
-
-      // Non-JSON content-type -> 415
-      const nonJson = await postLive(
-        apiRequest('/api/loyalty/referral/claim', {
-          method: 'POST',
-          rawBody: '{}',
-          headers: { origin: TEST_ORIGIN, 'content-type': 'text/plain' },
-        })
-      );
-      expect(nonJson.status).toBe(415);
-      expect(nonJson.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Invalid body -> 400
-      const badBody = await postRefClaim(postLive, { referralCode: '', friendEmail: 'bad', friendPhone: '12' });
-      expect(badBody.status).toBe(400);
-      expect(badBody.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Invalid / tampered referral code -> 400
-      const badCode = await postRefClaim(postLive, {
-        referralCode: 'CREW-REF-tampered.signature',
-        friendEmail: 'friend@pilots.test',
-        friendPhone: '052-111-2233',
-      });
-      expect(badCode.status).toBe(400);
-      expect(badCode.body.code).toBe('invalid-code');
-
-      // Self-referral (matching Israeli phone variant) -> 409
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-cl', expires_in: 3600 });
-          if (url.endsWith('/contacts/v4/contacts/contact-referrer-int')) {
-            return jsonResponse({
-              contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } },
-            });
-          }
-          if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-          if (url.includes('/extended-bookings/query')) {
-            return jsonResponse({ extendedBookings: [{ booking: { id: 'bk-1', status: 'CONFIRMED' } }] });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const selfRef = await postRefClaim(postLive, {
-        referralCode,
-        friendEmail: 'other@pilots.test',
-        friendPhone: '050-123-4567',
-      });
-      expect(selfRef.status).toBe(409);
-      expect(selfRef.body.code).toBe('self-referral');
-
-      // Existing customer -> 409
-      const existing = await postRefClaim(postLive, {
-        referralCode,
-        friendEmail: 'returning@pilots.test',
-        friendPhone: '052-999-8877',
-      });
-      expect(existing.status).toBe(409);
-      expect(existing.body.code).toBe('existing-customer');
-
-      // Valid first-time friend -> 200 WINGMAN- coupon
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-ok', expires_in: 3600 });
-          if (url.endsWith('/contacts/v4/contacts/contact-referrer-int')) {
-            return jsonResponse({
-              contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } },
-            });
-          }
-          if (url.endsWith('/contacts/v4/contacts/query')) return jsonResponse({ contacts: [] });
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-          if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
-          if (url.endsWith('/stores/v2/coupons')) return jsonResponse({ id: 'cpn-wm-1' });
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const ok = await postRefClaim(postLive, {
-        referralCode,
-        friendEmail: 'fresh.friend@pilots.test',
-        friendPhone: '052-999-8877',
-      });
-      expect(ok.status).toBe(200);
-      expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(String(ok.body.code)).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
-      expect(ok.body.discountIls).toBe(50);
-      expect(ok.body.minOrderIls).toBe(690);
-
-      // Upstream error -> 503 (WingmanReferralError + unexpected Error + non-Error)
-      const claimErrSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
-      const upstreamFail = await postRefClaim(postLive, {
-        referralCode,
-        friendEmail: 'fresh2@pilots.test',
-        friendPhone: '052-999-8877',
-      });
-      expect(upstreamFail.status).toBe(503);
-
-      await loadApp({
-        env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
-      });
-      vi.doMock('@/lib/wix/loyalty-referral', async (importOriginal) => ({
-        ...(await importOriginal<typeof import('@/lib/wix/loyalty-referral')>()),
-        claimWingmanFriendCoupon: vi
-          .fn()
-          .mockRejectedValueOnce(new Error('unexpected-claim-boom'))
-          .mockRejectedValueOnce('raw-claim-err'),
-      }));
-      const { POST: postUnexpected } = await import('@/app/api/loyalty/referral/claim/route');
-      expect(
-        (await postRefClaim(postUnexpected, { referralCode, friendEmail: 'u1@pilots.test', friendPhone: '052-999-8877' }))
-          .status
-      ).toBe(503);
-      expect(
-        (await postRefClaim(postUnexpected, { referralCode, friendEmail: 'u2@pilots.test', friendPhone: '052-999-8877' }))
-          .status
-      ).toBe(503);
-      expect(claimErrSpy).toHaveBeenCalledTimes(3);
-
-      // Rate limit (10 per IP -> 429)
-      await app.resetRateLimits();
-      const rlHeaders = { 'x-forwarded-for': '203.0.113.102' };
-      for (let i = 0; i < 10; i += 1) {
-        expect(
-          (await postRefClaim(postLive, { referralCode: '', friendEmail: 'bad', friendPhone: '12' }, rlHeaders)).status
-        ).toBe(400);
-      }
-      const throttled = await postRefClaim(
-        postLive,
-        { referralCode: '', friendEmail: 'bad', friendPhone: '12' },
-        rlHeaders
-      );
-      expect(throttled.status).toBe(429);
-      expect(Number(throttled.headers.get('retry-after'))).toBeGreaterThan(0);
-      expect(throttled.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-    });
-  });
-
-  describe('POST /api/wix/loyalty/referrals/settle', () => {
-    it('enforces disabled/no-secret (503), cron auth (401), valid settlement (200), upstream error (503), and throttle (429)', async () => {
-      // Disabled -> 503
-      await loadApp({ env: { WIX_LOYALTY_ENABLED: 'false', WIX_LOYALTY_CRON_SECRET: CRON_SECRET } });
-      const { POST: postOff } = await import('@/app/api/wix/loyalty/referrals/settle/route');
-      const offRes = await readJson<{ error: string }>(
-        await postOff(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: bearer(CRON_SECRET) }))
-      );
-      expect(offRes.status).toBe(503);
-      expect(offRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Missing cron secret -> 503
-      await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: '' } });
-      const { POST: postNoSecret } = await import('@/app/api/wix/loyalty/referrals/settle/route');
-      expect(
-        (await postNoSecret(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: bearer(CRON_SECRET) }))).status
-      ).toBe(503);
-
-      // Enabled with cron secret
-      const app = await loadApp({
-        now: '2026-11-15T12:00:00.000Z',
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET },
-      });
-      const { POST } = await import('@/app/api/wix/loyalty/referrals/settle/route');
-
-      // Missing / non-Bearer / wrong cron Bearer -> 401
-      expect((await POST(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST' }))).status).toBe(401);
-      expect(
-        (
-          await POST(
-            apiRequest('/api/wix/loyalty/referrals/settle', {
-              method: 'POST',
-              headers: { authorization: 'Basic abc' },
-            })
-          )
-        ).status
-      ).toBe(401);
-      expect(
-        (
-          await POST(
-            apiRequest('/api/wix/loyalty/referrals/settle', {
-              method: 'POST',
-              headers: { authorization: 'Bearer    ' },
-            })
-          )
-        ).status
-      ).toBe(401);
-      const wrongAuth = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/wix/loyalty/referrals/settle', {
-            method: 'POST',
-            headers: bearer('wrong-cron-secret-that-is-also-at-least-32-bytes'),
-          })
-        )
-      );
-      expect(wrongAuth.status).toBe(401);
-      expect(wrongAuth.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Valid settlement -> 200
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-st', expires_in: 3600 });
-          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-          if (url.endsWith('/stores/v2/coupons/query')) {
-            return jsonResponse({ coupons: [{ id: 'cpn-int-1', numberOfUsages: 1 }], totalResults: 1 });
-          }
-          if (url.endsWith('/ecom/v1/orders/search')) {
-            return jsonResponse({
-              orders: [
-                {
-                  id: 'ord-settle-int-1',
-                  status: 'APPROVED',
-                  paymentStatus: 'PAID',
-                  buyerInfo: { contactId: 'friend-int-1' },
-                  coupon: { name: 'Wingman ref:ref-int-1' },
-                  purchasedDate: '2026-11-13T10:00:00.000Z',
-                  lineItems: [{ serviceId: CAPTAIN_60_SERVICE_ID, slot: { endDate: '2026-11-13T11:00:00.000Z' } }],
-                },
-              ],
-            });
-          }
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) return jsonResponse({ loyaltyAccounts: [] });
-          if (url.endsWith('/contacts/v4/contacts/ref-int-1')) {
-            return jsonResponse({ contact: { primaryInfo: { email: 'ref@pilots.test' } } });
-          }
-          if (url.endsWith('/contacts/v4/contacts/friend-int-1')) return jsonResponse({}, 404);
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.endsWith('/gift-cards/v1/gift-cards')) {
-            return jsonResponse({ giftCard: { id: 'gc-int-1', code: 'GC-INT-0001' } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      const ok = await readJson<Record<string, unknown>>(
-        await POST(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: bearer(CRON_SECRET) }))
-      );
-      expect(ok.status).toBe(200);
-      expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(ok.body).toEqual({
-        inspectedCount: 1,
-        issuedCount: 1,
-        skippedCount: 0,
-        failedCount: 0,
-        issued: [
-          {
-            orderId: 'ord-settle-int-1',
-            referrerContactId: 'ref-int-1',
-            giftCardId: 'gc-int-1',
-            code: 'GC-INT-0001',
-            amountIls: 100,
-          },
-        ],
-        failed: [],
-      });
-
-      // Upstream error -> 503 (Error and non-Error)
-      const settleErrSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
-      const errRes = await readJson<{ error: string }>(
-        await POST(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: bearer(CRON_SECRET) }))
-      );
-      expect(errRes.status).toBe(503);
-
-      await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: CRON_SECRET } });
-      vi.doMock('@/lib/wix/loyalty-referral', () => ({
-        settleEligibleWingmanReferrals: vi.fn().mockRejectedValueOnce('raw-settle-err'),
-      }));
-      const { POST: postRawSettleErr } = await import('@/app/api/wix/loyalty/referrals/settle/route');
-      expect(
-        (
-          await postRawSettleErr(
-            apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: bearer(CRON_SECRET) })
-          )
-        ).status
-      ).toBe(503);
-      expect(settleErrSpy).toHaveBeenCalledTimes(2);
-
-      // Rate limit (15 per IP -> 429)
-      await app.resetRateLimits();
-      const rlHeaders = { 'x-forwarded-for': '203.0.113.103' };
-      for (let i = 0; i < 15; i += 1) {
-        expect(
-          (await POST(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: rlHeaders }))).status
-        ).toBe(401);
-      }
-      const limited = await readJson<{ error: string }>(
-        await POST(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: rlHeaders }))
-      );
-      expect(limited.status).toBe(429);
-      expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
-      expect(limited.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-    });
-  });
-
-  describe('POST /api/wix/loyalty/claim with Burn Path #3 upgradeId', () => {
-    const VALID_UPGRADE_CLAIM = {
-      packageId: 'pkg-ultimate-90',
-      flightDate: '2026-11-15', // Sun off-peak
-      startTime: '11:00',
-      upgradeId: 'offpeak_plus_30m',
-      email: 'captain@pilots.test',
-      phone: '050-1234567',
-    };
-
-    const postUpgradeClaim = async (
-      POST: (req: Request) => Promise<Response>,
-      body: unknown,
-      headers: Record<string, string> = {}
-    ) =>
-      readJson<Record<string, unknown>>(
-        await POST(
-          apiRequest('/api/wix/loyalty/claim', {
-            method: 'POST',
-            body,
-            headers: { origin: TEST_ORIGIN, ...headers },
-          })
-        )
-      );
-
-    it('deducts -900 points and returns discountIls=160, creditsChargedIls=900, upgradeId on off-peak 90m; rejects peak/wrong-pkg (400), low balance (409), and rolls back -900 -> +900 on mint failure', async () => {
-      await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-      });
-      const { POST } = await import('@/app/api/wix/loyalty/claim/route');
-
-      // 1. Happy path: offpeak_plus_30m on off-peak Sun 11:00 pkg-ultimate-90
-      const adjustAmounts: number[] = [];
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-upg', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-upg', contactId: 'contact-captain-1', revision: '5', points: { balance: 1200 } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({ loyaltyTransactions: [] });
-          }
-          if (url.endsWith('/adjust-points')) {
-            const payload = JSON.parse(String(init?.body)) as { amount: number };
-            adjustAmounts.push(payload.amount);
-            return jsonResponse({ account: { id: 'acc-upg', revision: 6, points: { balance: 1200 + payload.amount } } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      const ok = await postUpgradeClaim(POST, VALID_UPGRADE_CLAIM, bearer('tok-captain'));
-      expect(ok.status).toBe(200);
-      expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(ok.body).toMatchObject({
-        applied: true,
-        fieldId: CLAIM_FIELD_ID,
-        discountIls: 160,
-        creditsChargedIls: 900,
-        upgradeId: 'offpeak_plus_30m',
-        remainingBalanceIls: 300,
-      });
-      expect(adjustAmounts).toEqual([-900]);
-
-      const verified = await verifyPromotionClaim(
-        String(ok.body.token),
-        CLAIM_SECRET,
-        new Date('2026-11-01T08:00:00+02:00')
-      );
-      expect(verified).toMatchObject({
-        promoKind: 'loyalty',
-        packageId: 'pkg-ultimate-90',
-        flightDate: '2026-11-15',
-        discountIls: 160,
-        upgradeId: 'offpeak_plus_30m',
-      });
-
-      // 2. Peak slot (Wed 19:00) -> 400
-      const peakRes = await postUpgradeClaim(
-        POST,
-        { ...VALID_UPGRADE_CLAIM, flightDate: '2026-11-18', startTime: '19:00' },
-        bearer('tok-captain')
-      );
-      expect(peakRes.status).toBe(400);
-
-      // 3. Wrong package (pkg-captain-60 for offpeak_plus_30m) -> 400
-      const wrongPkg = await postUpgradeClaim(
-        POST,
-        { ...VALID_UPGRADE_CLAIM, packageId: 'pkg-captain-60' },
-        bearer('tok-captain')
-      );
-      expect(wrongPkg.status).toBe(400);
-
-      // 4. Insufficient balance (< 900 points) -> 409
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-low', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-low', points: { balance: 899 } }] });
-          }
-          return jsonResponse({ loyaltyTransactions: [] });
-        })
-      );
-      const lowBal = await postUpgradeClaim(POST, VALID_UPGRADE_CLAIM, bearer('tok-captain'));
-      expect(lowBal.status).toBe(409);
-
-      // 5. Claim mint error rolls back -900 -> +900 and returns 503
-      await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-      });
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      vi.doMock('@/lib/wix/birthday-pricing-server', async (importOriginal) => ({
-        ...(await importOriginal<typeof import('@/lib/wix/birthday-pricing-server')>()),
-        issueWixLoyaltyPricingClaimToken: vi.fn().mockRejectedValueOnce(new Error('mint exploded')),
-      }));
-      const rollbackAmounts: number[] = [];
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-rb', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-rb', revision: 1, points: { balance: 1200 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({ loyaltyTransactions: [] });
-          }
-          if (url.endsWith('/adjust-points')) {
-            const payload = JSON.parse(String(init?.body)) as { amount: number };
-            rollbackAmounts.push(payload.amount);
-            return jsonResponse({
-              account: { id: 'acc-rb', revision: payload.amount < 0 ? 2 : 3, points: { balance: 1200 + payload.amount } },
-            });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const { POST: postMintFail } = await import('@/app/api/wix/loyalty/claim/route');
-      const rbRes = await postUpgradeClaim(postMintFail, VALID_UPGRADE_CLAIM, bearer('tok-captain'));
-      expect(rbRes.status).toBe(503);
-      expect(rollbackAmounts).toEqual([-900, 900]);
-    });
-
-    it('enforces selectedAddonIds for extra_jumpseat and offpeak_module (400 when missing, 200 when matching add-on is present)', async () => {
-      const app = await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-      });
-      const { POST } = await import('@/app/api/wix/loyalty/claim/route');
-
-      const adjustAmounts: number[] = [];
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-addon-upg', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-addon', contactId: 'contact-captain-1', revision: '2', points: { balance: 2000 } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({ loyaltyTransactions: [] });
-          }
-          if (url.endsWith('/adjust-points')) {
-            const payload = JSON.parse(String(init?.body)) as { amount: number };
-            adjustAmounts.push(payload.amount);
-            return jsonResponse({ account: { id: 'acc-addon', revision: 3, points: { balance: 2000 + payload.amount } } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      // extra_jumpseat without addon-extra-seat -> 400 (no point hold attempted)
-      const jsMissing = await postUpgradeClaim(
-        POST,
-        {
-          packageId: 'pkg-captain-60',
-          flightDate: '2026-11-18',
-          startTime: '19:00',
-          upgradeId: 'extra_jumpseat',
-          email: 'captain@pilots.test',
-        },
-        bearer('tok-captain')
-      );
-      expect(jsMissing.status).toBe(400);
-      expect(jsMissing.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      const jsWrongAddon = await postUpgradeClaim(
-        POST,
-        {
-          packageId: 'pkg-captain-60',
-          flightDate: '2026-11-18',
-          startTime: '19:00',
-          upgradeId: 'extra_jumpseat',
-          selectedAddonIds: ['addon-cold-dark'],
-          email: 'captain@pilots.test',
-        },
-        bearer('tok-captain')
-      );
-      expect(jsWrongAddon.status).toBe(400);
-
-      // extra_jumpseat WITH addon-extra-seat (allowed even on peak Wed 19:00) -> 200 (-450 pts, ₪90 discount)
-      const jsOk = await postUpgradeClaim(
-        POST,
-        {
-          packageId: 'pkg-captain-60',
-          flightDate: '2026-11-18',
-          startTime: '19:00',
-          upgradeId: 'extra_jumpseat',
-          selectedAddonIds: ['addon-extra-seat'],
-          email: 'captain@pilots.test',
-        },
-        bearer('tok-captain')
-      );
-      expect(jsOk.status).toBe(200);
-      expect(jsOk.body).toMatchObject({
-        applied: true,
-        fieldId: CLAIM_FIELD_ID,
-        discountIls: 90,
-        creditsChargedIls: 450,
-        upgradeId: 'extra_jumpseat',
-        remainingBalanceIls: 1550,
-      });
-
-      // offpeak_module without addon-cold-dark / addon-xwind-ifr -> 400
-      const modMissing = await postUpgradeClaim(
-        POST,
-        {
-          packageId: 'pkg-captain-60',
-          flightDate: '2026-11-15',
-          startTime: '11:00',
-          upgradeId: 'offpeak_module',
-          selectedAddonIds: ['addon-extra-seat'],
-          email: 'captain@pilots.test',
-        },
-        bearer('tok-captain')
-      );
-      expect(modMissing.status).toBe(400);
-
-      // offpeak_module on peak slot even WITH addon-cold-dark -> 400
-      const modPeak = await postUpgradeClaim(
-        POST,
-        {
-          packageId: 'pkg-captain-60',
-          flightDate: '2026-11-18',
-          startTime: '19:00',
-          upgradeId: 'offpeak_module',
-          selectedAddonIds: ['addon-cold-dark'],
-          email: 'captain@pilots.test',
-        },
-        bearer('tok-captain')
-      );
-      expect(modPeak.status).toBe(400);
-
-      // offpeak_module off-peak WITH addon-cold-dark -> 200 (-1,100 pts, ₪200 discount)
-      const modOkCold = await postUpgradeClaim(
-        POST,
-        {
-          packageId: 'pkg-captain-60',
-          flightDate: '2026-11-15',
-          startTime: '11:00',
-          upgradeId: 'offpeak_module',
-          selectedAddonIds: ['addon-cold-dark'],
-          email: 'captain@pilots.test',
-        },
-        bearer('tok-captain')
-      );
-      expect(modOkCold.status).toBe(200);
-      expect(modOkCold.body).toMatchObject({
-        applied: true,
-        fieldId: CLAIM_FIELD_ID,
-        discountIls: 200,
-        creditsChargedIls: 1100,
-        upgradeId: 'offpeak_module',
-        remainingBalanceIls: 900,
-      });
-
-      // offpeak_module off-peak WITH addon-xwind-ifr -> 200 (-1,100 pts, ₪200 discount)
-      await app.resetRateLimits();
-      const modOkIfr = await postUpgradeClaim(
-        POST,
-        {
-          packageId: 'pkg-captain-60',
-          flightDate: '2026-11-15',
-          startTime: '11:00',
-          upgradeId: 'offpeak_module',
-          selectedAddonIds: ['addon-xwind-ifr'],
-          email: 'captain@pilots.test',
-        },
-        bearer('tok-captain')
-      );
-      expect(modOkIfr.status).toBe(200);
-      expect(modOkIfr.body).toMatchObject({
-        applied: true,
-        discountIls: 200,
-        creditsChargedIls: 1100,
-        upgradeId: 'offpeak_module',
-      });
-      expect(adjustAmounts).toEqual([-450, -1100, -1100]);
-    });
-  });
-
-  describe('GET /api/wix/loyalty/health', () => {
-    const HEALTH_CRON_SECRET = 'test-cron-secret-0000000000000000';
-    const WRONG_CRON_SECRET = 'b'.repeat(32);
-    const HEALTH_OAUTH_TOKEN = 'test-health-oauth-token-0000';
-
-    it('fails closed with 503 when WIX_LOYALTY_CRON_SECRET is unset and returns 401 on missing/wrong Bearer', async () => {
-      await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: '' } });
-      const { GET: getNoSecret } = await import('@/app/api/wix/loyalty/health/route');
-      const unconfigured = await readJson<{ error: string }>(
-        await getNoSecret(apiRequest('/api/wix/loyalty/health', { headers: bearer(HEALTH_CRON_SECRET) }))
-      );
-      expect(unconfigured.status).toBe(503);
-      expect(unconfigured.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      await loadApp({ env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_CRON_SECRET: HEALTH_CRON_SECRET } });
-      const { GET } = await import('@/app/api/wix/loyalty/health/route');
-
-      for (const headers of [
-        {},
-        { authorization: 'Basic abc' },
-        { authorization: 'Bearer    ' },
-        bearer(WRONG_CRON_SECRET),
-      ]) {
-        const res = await readJson<{ error: string }>(await GET(apiRequest('/api/wix/loyalty/health', { headers })));
-        expect(res.status).toBe(401);
-        expect(res.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      }
-    });
-
-    it('returns 200 with ok: true when all 8 probes return 200, ok: false when any probe returns 403/500, zero secrets leaked, and 429 on throttle', async () => {
-      const app = await loadApp({
-        env: {
-          ...PRICING_PROVIDER_ENV,
-          ...MANAGED_WIX_ENV,
-          WIX_LOYALTY_ENABLED: 'true',
-          WIX_LOYALTY_CRON_SECRET: HEALTH_CRON_SECRET,
-          SENDGRID_API_KEY: 'SG.test-key-for-unit-tests',
-        },
-      });
-      const { GET } = await app.routes.wixLoyaltyHealth();
-
-      // 1. All 8 read-only probes return 200 -> HTTP 200, ok: true
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: HEALTH_OAUTH_TOKEN, expires_in: 3600 });
-          if (url === 'https://www.wixapis.com/loyalty-programs/v1/program') {
-            return jsonResponse({
-              loyaltyProgram: {
-                status: 'ACTIVE',
-                name: 'SimDream Crew Club',
-                pointDefinition: { customName: 'Flight Credits' },
-              },
-            });
-          }
-          if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
-          if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') return jsonResponse({ rewards: [] });
-          if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonResponse({ contacts: [] });
-          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-          if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
-          if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
-          if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
-            return jsonResponse({ extendedBookings: [] });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      const okRes = await readJson<Record<string, unknown>>(
-        await GET(apiRequest('/api/wix/loyalty/health', { headers: bearer(HEALTH_CRON_SECRET) }))
-      );
-      expect(okRes.status).toBe(200);
-      expect(okRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(okRes.body).toMatchObject({
-        ok: true,
-        config: {
-          loyaltyEnabled: true,
-          cronSecretConfigured: true,
-          sendgridConfigured: true,
-          managedAppCredsPresent: true,
-        },
-        probes: {
-          loyaltyProgram: { ok: true, status: 200, programStatus: 'ACTIVE', programName: 'SimDream Crew Club' },
-          loyaltyAccounts: { ok: true, status: 200 },
-          loyaltyRewards: { ok: true, status: 200 },
-          contacts: { ok: true, status: 200 },
-          giftCards: { ok: true, status: 200 },
-          ecomOrders: { ok: true, status: 200 },
-          pricingPlans: { ok: true, status: 200 },
-          bookingsReader: { ok: true, status: 200 },
-        },
-      });
-
-      const okRaw = JSON.stringify(okRes.body);
-      for (const secret of [
-        HEALTH_CRON_SECRET,
-        HEALTH_OAUTH_TOKEN,
-        CLAIM_SECRET,
-        'managed-client-secret',
-        'SG.test-key-for-unit-tests',
-      ]) {
-        expect(okRaw).not.toContain(secret);
-      }
-
-      // 2. Any probe returns 403 or 500 -> HTTP 200 with ok: false
-      resetManagedWixAppAuthForTests();
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: HEALTH_OAUTH_TOKEN, expires_in: 3600 });
-          if (url === 'https://www.wixapis.com/loyalty-programs/v1/program') {
-            return jsonResponse({ loyaltyProgram: { status: 'ACTIVE' } });
-          }
-          if (url === 'https://www.wixapis.com/loyalty-accounts/v1/accounts/query') return jsonResponse({ loyaltyAccounts: [] });
-          if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') return jsonResponse({ rewards: [] });
-          if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') return jsonResponse({ error: 'contacts-denied' }, 403);
-          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ error: 'no-permission' }, 403);
-          if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ error: 'upstream-500' }, 500);
-          if (url === 'https://www.wixapis.com/pricing-plans/v2/orders?limit=1') return jsonResponse({ orders: [] });
-          if (url === 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query') {
-            return jsonResponse({ extendedBookings: [] });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      const degradedRes = await readJson<{
-        ok: boolean;
-        probes: Record<string, { ok: boolean; status: number | null; detail?: string }>;
-      }>(await GET(apiRequest('/api/wix/loyalty/health', { headers: bearer(HEALTH_CRON_SECRET) })));
-      expect(degradedRes.status).toBe(200);
-      expect(degradedRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(degradedRes.body.ok).toBe(false);
-      expect(degradedRes.body.probes.contacts).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
-      expect(degradedRes.body.probes.giftCards).toEqual({ ok: false, status: 403, detail: 'HTTP 403' });
-      expect(degradedRes.body.probes.ecomOrders).toEqual({ ok: false, status: 500, detail: 'HTTP 500' });
-      expect(JSON.stringify(degradedRes.body)).not.toContain('contacts-denied');
-      expect(JSON.stringify(degradedRes.body)).not.toContain('no-permission');
-      expect(JSON.stringify(degradedRes.body)).not.toContain('upstream-500');
-
-      // 3. Unexpected throw from runWixLoyaltyHealthCheck -> 503
-      await loadApp({ env: { WIX_LOYALTY_CRON_SECRET: HEALTH_CRON_SECRET } });
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      vi.doMock('@/lib/wix/loyalty-health', () => ({
-        runWixLoyaltyHealthCheck: vi.fn().mockRejectedValueOnce(new Error('health crash')),
-      }));
-      const { GET: getCrash } = await import('@/app/api/wix/loyalty/health/route');
-      const crashed = await readJson<{ error: string }>(
-        await getCrash(apiRequest('/api/wix/loyalty/health', { headers: bearer(HEALTH_CRON_SECRET) }))
-      );
-      expect(crashed.status).toBe(503);
-      expect(crashed.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // 4. Rate limit (15 per IP -> 429)
-      await app.resetRateLimits();
-      const rlHeaders = { 'x-forwarded-for': '203.0.113.104' };
-      for (let i = 0; i < 15; i += 1) {
-        expect((await GET(apiRequest('/api/wix/loyalty/health', { headers: rlHeaders }))).status).toBe(401);
-      }
-      const limited = await readJson<{ error: string }>(
-        await GET(apiRequest('/api/wix/loyalty/health', { headers: rlHeaders }))
-      );
-      expect(limited.status).toBe(429);
-      expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
-      expect(limited.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-    });
-  });
-
-  describe('Ponytail audit regression tests (#3, #4, #5, #12, #13)', () => {
-    const AUDIT_WEBHOOK_APP_ID = '66666666-7777-4888-9999-aaaaaaaaaaaa';
-
-    it('Bug #4: order-paid ignores non-order_paid events and order-reversed ignores non-reversal events with 200', async () => {
-      const pair = await generateKeyPair('RS256');
-      const pem = await exportSPKI(pair.publicKey);
-      await loadApp({
-        env: {
-          ...PRICING_PROVIDER_ENV,
-          ...MANAGED_WIX_ENV,
-          WIX_LOYALTY_ENABLED: 'true',
-          WIX_LOYALTY_WEBHOOK_APP_ID: AUDIT_WEBHOOK_APP_ID,
-          WIX_LOYALTY_WEBHOOK_PUBLIC_KEY: pem,
-        },
-      });
-      const fetchMock = vi.fn();
-      vi.stubGlobal('fetch', fetchMock);
-
-      const signEvt = async (eventType: string) => {
-        const nowSec = Math.floor(Date.now() / 1_000);
-        return new SignJWT({
-          data: {
-            eventType,
-            entity: {
-              id: 'ord-wrong-evt-1',
-              buyerInfo: { contactId: 'contact-wh-1' },
-              lineItems: [{ catalogReference: { catalogItemId: CAPTAIN_60_SERVICE_ID }, quantity: 1, price: 690 }],
-            },
-          },
-        })
-          .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
-          .setAudience(AUDIT_WEBHOOK_APP_ID)
-          .setIssuer('wix.com')
-          .setIssuedAt(nowSec - 5)
-          .setExpirationTime(nowSec + 300)
-          .sign(pair.privateKey);
-      };
-
-      const { POST: postPaid } = await import('@/app/api/wix/loyalty/webhooks/order-paid/route');
-      const paidIgnored = await readJson<Record<string, unknown>>(
-        await postPaid(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: await signEvt('ORDER_CANCELED') }))
-      );
-      expect(paidIgnored.status).toBe(200);
-      expect(paidIgnored.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(paidIgnored.body).toEqual({ action: 'ignored-event-type', earnedIls: 0 });
-
-      const { POST: postReversed } = await import('@/app/api/wix/loyalty/webhooks/order-reversed/route');
-      const revIgnored = await readJson<Record<string, unknown>>(
-        await postReversed(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: await signEvt('ORDER_PAID') }))
-      );
-      expect(revIgnored.status).toBe(200);
-      expect(revIgnored.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(revIgnored.body).toEqual({ action: 'ignored-event-type', restoredIls: 0, revokedIls: 0 });
-      expect(fetchMock).not.toHaveBeenCalled();
-    });
-
-    it('Bug #3, #5 & #13: duplicate convert-coupon returns 409, PRO/FoF upgrade claim returns 400, and claim throttles BEFORE auth', async () => {
-      // 1. Duplicate convert-coupon idempotencyKey -> 409 { code: 'duplicate-request' } (cross-isolate recent ACTIVE coupon)
-      await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-      });
-      const retryId = 'retry-0001';
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-dup', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-1', revision: 2, tier: { name: 'Fleet Captain' }, points: { balance: 2500 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({ loyaltyTransactions: [] });
-          }
-          if (url === 'https://www.wixapis.com/loyalty-rewards/v1/rewards') {
-            return jsonResponse({
-              rewards: [{ id: 'rwd-int-dup', active: true, type: 'COUPON_REWARD', couponReward: { scope: { namespace: 'bookings' } } }],
-            });
-          }
-          if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/my-coupons') {
-            return jsonResponse({
-              loyaltyCoupons: [
-                { id: 'lc-dup', status: 'ACTIVE', rewardId: 'rwd-int-dup', createdDate: new Date(Date.now() - 5_000).toISOString(), couponReference: { code: 'WIX-DUP' } },
-              ],
-            });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const { POST: postConvert } = await import('@/app/api/loyalty/convert-coupon/route');
-      const dupRes = await readJson<{ code?: string }>(
-        await postConvert(
-          apiRequest('/api/loyalty/convert-coupon', {
-            method: 'POST',
-            body: { amountIls: 200, idempotencyKey: retryId },
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
-          })
-        )
-      );
-      expect(dupRes.status).toBe(409);
-      expect(dupRes.body.code).toBe('duplicate-request');
-
-      // 2. Bug #5: upgradeId on pkg-pro-60 or pkg-fear-of-flying-90 rejected with 400
-      await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-      });
-      const { POST: postClaim } = await import('@/app/api/wix/loyalty/claim/route');
-      for (const packageId of ['pkg-pro-60', 'pkg-fear-of-flying-90']) {
-        const res = await readJson(
-          await postClaim(
-            apiRequest('/api/wix/loyalty/claim', {
-              method: 'POST',
-              body: {
-                packageId,
-                flightDate: '2026-11-15',
-                startTime: '11:00',
-                upgradeId: 'extra_jumpseat',
-                selectedAddonIds: ['addon-extra-seat'],
-                email: 'captain@pilots.test',
-              },
-              headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
-            })
-          )
-        );
-        expect(res.status, packageId).toBe(400);
-      }
-
-      // 3. Bug #13: claim throttle runs BEFORE requireAuthenticatedUser (11th unauthenticated request hits 429 without calling auth)
-      await loadApp({ env: { ...PRICING_PROVIDER_ENV, WIX_LOYALTY_ENABLED: 'true' } });
-      const authMock = vi.fn().mockResolvedValue(null);
-      mockRequestAuth(authMock);
-      const { POST: postClaimThrottle } = await import('@/app/api/wix/loyalty/claim/route');
-      const floodHeaders = { origin: TEST_ORIGIN, 'x-forwarded-for': '203.0.113.222' };
-      for (let i = 0; i < 10; i += 1) {
-        expect(
-          (await postClaimThrottle(apiRequest('/api/wix/loyalty/claim', { method: 'POST', body: {}, headers: floodHeaders }))).status
-        ).toBe(401);
-      }
-      expect(authMock).toHaveBeenCalledTimes(10);
-      const throttled = await postClaimThrottle(
-        apiRequest('/api/wix/loyalty/claim', { method: 'POST', body: {}, headers: floodHeaders })
-      );
-      expect(throttled.status).toBe(429);
-      expect(authMock).toHaveBeenCalledTimes(10);
-    });
-
-    it('Bug #12: GET /api/loyalty/account?include=referral returns combined account + referral in a single snapshot lookup', async () => {
-      const app = await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
-      });
-      let accountQueries = 0;
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-comb', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            accountQueries += 1;
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-comb', contactId: 'contact-captain-1', points: { balance: 180, earned: 180 } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({
-              loyaltyTransactions: [
-                { id: 't1', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-comb-1]', createdDate: '2026-10-10T10:00:00Z' },
-              ],
-            });
-          }
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
-          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-          if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      const { GET } = await app.routes.loyaltyAccount();
-      const res = await readJson<Record<string, unknown>>(
-        await GET(apiRequest('/api/loyalty/account?include=referral', { headers: bearer('tok-captain') }))
-      );
-      expect(res.status).toBe(200);
-      expect(accountQueries).toBe(1);
-      expect(res.body).toMatchObject({
-        enabled: true,
-        accountId: 'acc-comb',
-        balanceIls: 180,
-        referral: {
-          unlocked: true,
-          annualRewardedCount: 0,
-          pendingCount: 0,
-        },
-      });
-      expect(String((res.body.referral as Record<string, unknown>).referralCode)).toMatch(/^CREW-REF-/);
-    });
-  });
-
-  describe('Option B Friend Gift Card, vouchers account include & native Wix Referral claim', () => {
-    const postGiftCard = async (
-      POST: (req: Request) => Promise<Response>,
-      body: unknown,
-      headers: Record<string, string> = {}
-    ) =>
-      readJson<Record<string, unknown>>(
-        await POST(
-          apiRequest('/api/loyalty/convert-gift-card', {
-            method: 'POST',
-            body,
-            headers: { origin: TEST_ORIGIN, ...headers },
-          })
-        )
-      );
-
-    it('POST /api/loyalty/convert-gift-card enforces CSRF (403), auth (401/403/503), rate limit (429), flag (503), and validation (415/400/409)', async () => {
-      await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
-      const { POST } = await import('@/app/api/loyalty/convert-gift-card/route');
-
-      const csrf = await readJson<{ error: string }>(
-        await POST(
-          apiRequest('/api/loyalty/convert-gift-card', {
-            method: 'POST',
-            body: { amountIls: 200 },
-            headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' },
-          })
-        )
-      );
-      expect(csrf.status).toBe(403);
-      expect(csrf.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      expect((await postGiftCard(POST, { amountIls: 200 })).status).toBe(401);
-      expect((await postGiftCard(POST, { amountIls: 200 }, bearer('tok-unverified'))).status).toBe(403);
-
-      // Auth outage variants -> 503
-      await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
-      const { WixMemberAuthUnavailableError } = await import('@/lib/wix/member-auth');
-      mockRequestAuth(
-        vi
-          .fn()
-          .mockRejectedValueOnce(new WixMemberAuthUnavailableError('auth down'))
-          .mockRejectedValueOnce(new Error('unexpected'))
-          .mockRejectedValueOnce('raw-err')
-      );
-      const authSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      const { POST: postAuthErr } = await import('@/app/api/loyalty/convert-gift-card/route');
-      expect((await postGiftCard(postAuthErr, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
-      expect((await postGiftCard(postAuthErr, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
-      expect((await postGiftCard(postAuthErr, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
-      expect(authSpy).toHaveBeenCalledTimes(2);
-
-      // Flag off -> 503
-      await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'false' } });
-      const { POST: postFlagOff } = await import('@/app/api/loyalty/convert-gift-card/route');
-      expect((await postGiftCard(postFlagOff, { amountIls: 200 }, bearer('tok-captain'))).status).toBe(503);
-
-      // Validation: 415 non-JSON, 400 malformed JSON, 400 invalid body, 409 missing contactId, 429 throttle
-      const app = await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
-      const { POST: postLive } = await import('@/app/api/loyalty/convert-gift-card/route');
-
-      const nonJson = await postLive(
-        apiRequest('/api/loyalty/convert-gift-card', {
-          method: 'POST',
-          rawBody: '{}',
-          headers: { origin: TEST_ORIGIN, 'content-type': 'text/plain', ...bearer('tok-captain') },
-        })
-      );
-      expect(nonJson.status).toBe(415);
-      expect(nonJson.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      const badJson = await postLive(
-        apiRequest('/api/loyalty/convert-gift-card', {
-          method: 'POST',
-          rawBody: '{bad',
-          headers: { origin: TEST_ORIGIN, 'content-type': 'application/json', ...bearer('tok-captain') },
-        })
-      );
-      expect(badJson.status).toBe(400);
-
-      for (const invalidBody of [
-        { amountIls: 200 },
-        { amountIls: 100, idempotencyKey: 'gc-invalid-100' },
-        { amountIls: 800, idempotencyKey: 'gc-invalid-800' },
-        { amountIls: 200, friendEmail: 'not-an-email', idempotencyKey: 'gc-invalid-mail' },
-        { amountIls: 200, idempotencyKey: 'short' },
-        { amountIls: 200, personalMessage: 'x'.repeat(301), idempotencyKey: 'gc-invalid-msg' },
-      ]) {
-        expect((await postGiftCard(postLive, invalidBody, bearer('tok-captain'))).status).toBe(400);
-      }
-
-      const noContact = await postGiftCard(postLive, { amountIls: 200, idempotencyKey: 'gc-nocontact-01' }, bearer('tok-nocontact'));
-      expect(noContact.status).toBe(409);
-      expect(noContact.body.code).toBe('insufficient-balance');
-
-      await app.resetRateLimits();
-      const rlHeaders = { ...bearer('tok-nocontact'), 'x-forwarded-for': '203.0.113.190' };
-      for (let i = 0; i < 10; i += 1) {
-        expect((await postGiftCard(postLive, { amountIls: 200, idempotencyKey: `gc-throttle-${i}` }, rlHeaders)).status).toBe(409);
-      }
-      const throttled = await postGiftCard(postLive, { amountIls: 200, idempotencyKey: 'gc-throttle-10' }, rlHeaders);
-      expect(throttled.status).toBe(429);
-      expect(Number(throttled.headers.get('retry-after'))).toBeGreaterThan(0);
-    });
-
-    it('POST /api/loyalty/convert-gift-card handles 200 unlimited conversions, 409 duplicate/insufficient-balance, and 503 upstream failure', async () => {
-      const app = await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-      });
-      const { POST } = await import('@/app/api/loyalty/convert-gift-card/route');
-
-      // 1. Happy path -> 200 with giftCardId, code, pointsSpent (2,200), emailSent, nextEligibleAt
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-gc-int', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-gc', contactId: 'contact-captain-1', revision: 2, points: { balance: 2500 } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({ loyaltyTransactions: [] });
-          }
-          if (url.endsWith('/adjust-points')) {
-            return jsonResponse({ account: { id: 'acc-gc', revision: 3, points: { balance: 300 } } });
-          }
-          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-            return jsonResponse({ giftCard: { id: 'gc-int-1', code: 'WIX-GC-2026' } });
-          }
-          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards/gc-int-1/send-email') {
-            return jsonResponse({ ok: true });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      const ok = await postGiftCard(
-        POST,
-        {
-          amountIls: 200,
-          friendName: 'Noa',
-          friendEmail: 'noa@friend.test',
-          personalMessage: 'Happy birthday!',
-          idempotencyKey: 'retry-gc-int-01',
-        },
-        bearer('tok-captain')
-      );
-      expect(ok.status).toBe(200);
-      expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(ok.body).toEqual({
-        giftCardId: 'gc-int-1',
-        code: 'WIX-GC-2026',
-        codeSuffix: '2026',
-        amountIls: 200,
-        pointsSpent: 2200,
-        emailSent: true,
-        remainingBalanceIls: 300,
-        nextEligibleAt: null,
-      });
-
-      // Blank optional strings preprocess to undefined and deliver the real code to the member's own verified email
-      const okBlankOpt = await postGiftCard(
-        POST,
-        { amountIls: 200, friendName: '  ', friendEmail: '', personalMessage: ' ', idempotencyKey: 'retry-gc-blank-01' },
-        bearer('tok-captain')
-      );
-      expect(okBlankOpt.status).toBe(200);
-      expect(okBlankOpt.body.emailSent).toBe(true);
-
-      // 2. Back-to-back conversion succeeds even within 30 days (unlimited Friend Gift Cards!)
-      const tenDaysAgoIso = new Date(Date.now() - 10 * 86_400_000).toISOString();
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', revision: 4, points: { balance: 2500 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({
-              loyaltyTransactions: [
-                { id: 't-cd', transactionType: 'ADJUST', amount: -2200, description: 'Friend Gift Card ₪200 [gc-conv:aa11bb22cc33]', createdDate: tenDaysAgoIso },
-              ],
-            });
-          }
-          if (url.endsWith('/adjust-points')) {
-            return jsonResponse({ account: { id: 'acc-gc', revision: 5, points: { balance: 300 } } });
-          }
-          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-            return jsonResponse({ giftCard: { id: 'gc-int-2', code: 'WIX-GC-2027' } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const secondCardRes = await postGiftCard(POST, { amountIls: 200, idempotencyKey: 'retry-gc-second-01' }, bearer('tok-captain'));
-      expect(secondCardRes.status).toBe(200);
-      expect(secondCardRes.body).toMatchObject({
-        giftCardId: 'gc-int-2',
-        code: 'WIX-GC-2027',
-        nextEligibleAt: null,
-      });
-
-      // 3. 409 duplicate-request
-      const dupReqId = 'retry-gc-dup-99';
-      const dupDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(dupReqId));
-      const dupTag = `[gc-conv:${Array.from(new Uint8Array(dupDigest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('')}]`;
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', points: { balance: 2500 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({
-              loyaltyTransactions: [
-                { id: 't-dup', transactionType: 'ADJUST', amount: -2200, description: `Friend Gift Card ₪200 ${dupTag}`, createdDate: '2026-01-01T00:00:00Z' },
-              ],
-            });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const dupRes = await postGiftCard(POST, { amountIls: 200, idempotencyKey: dupReqId }, bearer('tok-captain'));
-      expect(dupRes.status).toBe(409);
-      expect(dupRes.body.code).toBe('duplicate-request');
-
-      // 4. 409 insufficient-balance (< 2,200 pts)
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc', points: { balance: 2199 } }] });
-          }
-          return jsonResponse({ loyaltyTransactions: [] });
-        })
-      );
-      const lowBalRes = await postGiftCard(POST, { amountIls: 200, idempotencyKey: 'retry-gc-lowbal-01' }, bearer('tok-captain'));
-      expect(lowBalRes.status).toBe(409);
-      expect(lowBalRes.body.code).toBe('insufficient-balance');
-
-      // 4b. Audit #9: WixLoyaltyUpstreamError(409) maps to HTTP 409 with private, no-store (not 503!)
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gc-409', points: { balance: 2500 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({ loyaltyTransactions: [] });
-          }
-          if (url.endsWith('/loyalty-accounts/v1/accounts/acc-gc-409') && init?.method === 'GET') {
-            return jsonResponse({ account: { id: 'acc-gc-409', revision: 7 } });
-          }
-          if (url.endsWith('/adjust-points')) {
-            return jsonResponse({ error: 'revision conflict' }, 409);
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const conflictRes = await postGiftCard(POST, { amountIls: 200, idempotencyKey: 'retry-gc-conflict-01' }, bearer('tok-captain'));
-      expect(conflictRes.status).toBe(409);
-      expect(conflictRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Member without profile email/fullName: 400 when friendEmail omitted, 200 when friendEmail provided
-      await loadApp({
-        members: {
-          'tok-noemail': { id: 'mem-noemail', contactId: 'contact-noemail', email: '', emailVerified: true },
-        },
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-      });
-      const { POST: postNoEmail } = await import('@/app/api/loyalty/convert-gift-card/route');
-      expect((await postGiftCard(postNoEmail, { amountIls: 200, idempotencyKey: 'retry-gc-noemail-01' }, bearer('tok-noemail'))).status).toBe(400);
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-gc-ne', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-ne', revision: 1, points: { balance: 2500 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
-          if (url.endsWith('/adjust-points')) return jsonResponse({ account: { id: 'acc-ne', revision: 2, points: { balance: 300 } } });
-          if (url === 'https://www.wixapis.com/gift-cards/v1/gift-cards') {
-            return jsonResponse({ giftCard: { id: 'gc-ne-1', code: 'WIX-NE-1' } });
-          }
-          if (url.endsWith('/send-email')) return jsonResponse({ ok: true });
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      expect((await postGiftCard(postNoEmail, { amountIls: 200, friendEmail: 'friend@ne.test', idempotencyKey: 'retry-gc-noemail-02' }, bearer('tok-noemail'))).status).toBe(200);
-
-      // 5. 503 upstream failure (Error and non-Error)
-      await app.resetRateLimits();
-      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(jsonResponse({ error: 'down' }, 500)));
-      expect((await postGiftCard(POST, { amountIls: 200, idempotencyKey: 'retry-gc-503-01' }, bearer('tok-captain'))).status).toBe(503);
-
-      await loadApp({ members: LOYALTY_MEMBERS, env: { WIX_LOYALTY_ENABLED: 'true' } });
-      vi.doMock('@/lib/wix/loyalty-gift-card-convert', async (importOriginal) => ({
-        ...(await importOriginal<typeof import('@/lib/wix/loyalty-gift-card-convert')>()),
-        convertWixLoyaltyCreditsToGiftCard: vi.fn().mockRejectedValueOnce('raw-gc-err'),
-      }));
-      const { POST: postRawErr } = await import('@/app/api/loyalty/convert-gift-card/route');
-      expect((await postGiftCard(postRawErr, { amountIls: 200, idempotencyKey: 'retry-gc-503-02' }, bearer('tok-captain'))).status).toBe(503);
-      expect(errSpy).toHaveBeenCalledTimes(2);
-    });
-
-    it('GET /api/loyalty/account?include=referral,vouchers returns vouchers, giftCards, nextGiftCardEligibleAt, and native referralCode', async () => {
-      const app = await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: REFERRAL_SECRET },
-      });
-      const fiveDaysAgoIso = new Date(Date.now() - 5 * 86_400_000).toISOString();
-
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-acc-v', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-v', contactId: 'contact-captain-1', points: { balance: 300, earned: 500 } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({
-              loyaltyTransactions: [
-                { id: 't-earn', transactionType: 'EARN', amount: 60, description: 'Crew Club flight earn [order:ord-v-1]', createdDate: '2026-10-10T10:00:00Z' },
-                { id: 't-gc', transactionType: 'ADJUST', amount: -200, description: 'Friend Gift Card ₪200 [gc-conv:123456abcdef]', createdDate: fiveDaysAgoIso },
-              ],
-            });
-          }
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
-          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-          if (url.endsWith('/ecom/v1/orders/search')) return jsonResponse({ orders: [] });
-          if (url === 'https://www.wixapis.com/referral-customers/v1/referring-customers') {
-            return jsonResponse({
-              referringCustomer: { id: 'rc-int-1', contactId: 'contact-captain-1', referralCode: 'zu9EAVVQPYDi' },
-            });
-          }
-          if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/my-coupons') {
-            return jsonResponse({
-              loyaltyCoupons: [
-                {
-                  id: 'lc-1',
-                  status: 'ACTIVE',
-                  rewardName: 'Flight Voucher ₪200',
-                  createdDate: '2026-10-25T10:00:00Z',
-                  couponReference: {
-                    code: 'WIX-VCH-1',
-                    specification: { moneyOffAmount: 200, scope: { namespace: 'bookings' } },
-                  },
-                },
-              ],
-            });
-          }
-          if (url.startsWith('https://www.wixapis.com/gift-cards/v1/gift-cards?email=')) {
-            return jsonResponse({
-              giftCards: [
-                {
-                  id: 'gc-acc-1',
-                  codeSuffix: '4455',
-                  initialValue: { amount: '200' },
-                  balance: { amount: '200' },
-                  createdDate: fiveDaysAgoIso,
-                  notificationInfo: {
-                    recipient: { email: 'friend@test.io', name: 'Dana' },
-                    sender: { email: 'captain@pilots.test', name: 'Captain Dana' },
-                  },
-                },
-              ],
-            });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      const { GET } = await app.routes.loyaltyAccount();
-      const res = await readJson<Record<string, unknown>>(
-        await GET(apiRequest('/api/loyalty/account?include=referral,vouchers', { headers: bearer('tok-captain') }))
-      );
-      expect(res.status).toBe(200);
-      expect(res.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(res.body).toMatchObject({
-        enabled: true,
-        accountId: 'acc-v',
-        referral: {
-          unlocked: true,
-          referralCode: 'zu9EAVVQPYDi',
-        },
-        vouchers: [
-          {
-            id: 'lc-1',
-            code: 'WIX-VCH-1',
-            amountIls: 200,
-            scope: 'flight',
-            status: 'ACTIVE',
-          },
-        ],
-        giftCards: [
-          {
-            id: 'gc-acc-1',
-            codeSuffix: '4455',
-            initialValueIls: 200,
-            balanceIls: 200,
-            recipientEmail: 'friend@test.io',
-            recipientName: 'Dana',
-            disabled: false,
-          },
-        ],
-        nextGiftCardEligibleAt: null,
-      });
-
-      // Graceful degradation when coupon/gift-card/referral list endpoints fail (200 with empty arrays)
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-acc-deg', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({
-              loyaltyAccounts: [{ id: 'acc-v', contactId: 'contact-captain-1', points: { balance: 300, earned: 500 } }],
-            });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) {
-            return jsonResponse({ loyaltyTransactions: [] });
-          }
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.includes('/pricing-plans/v2/orders?')) return jsonResponse({ orders: [] });
-          return jsonResponse({ error: 'sub-service down' }, 500);
-        })
-      );
-      const degraded = await readJson<Record<string, unknown>>(
-        await GET(apiRequest('/api/loyalty/account?include=referral,vouchers', { headers: bearer('tok-captain') }))
-      );
-      expect(degraded.status).toBe(200);
-      expect(degraded.body.vouchers).toEqual([]);
-      expect(degraded.body.giftCards).toEqual([]);
-      expect(degraded.body.nextGiftCardEligibleAt).toBeNull();
-    });
-
-    it('POST /api/loyalty/referral/claim accepts a native 12-char Wix Referral code resolved via lookupWixReferringCustomerByCode', async () => {
-      // Notice WIX_LOYALTY_REFERRAL_SECRET is intentionally unset — native 12-char codes do not require legacy HMAC secret
-      await loadApp({
-        env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true', WIX_LOYALTY_REFERRAL_SECRET: '', WIX_BIRTHDAY_CLAIM_SECRET: '' },
-      });
-      const { POST } = await import('@/app/api/loyalty/referral/claim/route');
-
-      let referredFriendRegistered = false;
-      let createdFriendContact = false;
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string, init?: RequestInit) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'app-native-ref', expires_in: 3600 });
-          if (url === 'https://www.wixapis.com/referral-customers/v1/referring-customers/code/zu9EAVVQPYDi') {
-            return jsonResponse({
-              referringCustomer: { id: 'rc-native-1', contactId: 'contact-native-ref', referralCode: 'zu9EAVVQPYDi' },
-            });
-          }
-          if (url.endsWith('/contacts/v4/contacts/contact-native-ref')) {
-            return jsonResponse({
-              contact: { primaryInfo: { email: 'referrer@pilots.test', phone: '+972501234567' } },
-            });
-          }
-          if (url.includes('/extended-bookings/query')) return jsonResponse({ extendedBookings: [] });
-          if (url.endsWith('/gift-cards/v1/gift-cards/query')) return jsonResponse({ giftCards: [] });
-          if (url.endsWith('/stores/v2/coupons/query')) return jsonResponse({ coupons: [] });
-          if (url.endsWith('/stores/v2/coupons')) return jsonResponse({ id: 'cpn-wm-native' });
-          if (url === 'https://www.wixapis.com/contacts/v4/labels') {
-            return jsonResponse({ label: { key: 'custom.wingman-referred', displayName: 'Wingman Referred' } });
-          }
-          if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') {
-            return jsonResponse({ contacts: [] });
-          }
-          if (url === 'https://www.wixapis.com/contacts/v4/contacts') {
-            const body = JSON.parse(String(init?.body)) as { info?: { name?: { first?: string }; emails?: { items?: Array<{ email?: string }> } } };
-            expect(body.info?.name?.first).toBe('Noa');
-            expect(body.info?.emails?.items?.[0]?.email).toBe('native.friend@pilots.test');
-            createdFriendContact = true;
-            return jsonResponse({ contact: { id: 'contact-new-friend-1' } });
-          }
-          if (url === 'https://www.wixapis.com/referral_friends/v1/referred-friends') {
-            const body = JSON.parse(String(init?.body)) as { referralCode?: string };
-            expect(body.referralCode).toBe('zu9EAVVQPYDi');
-            expect((init?.headers as Record<string, string>)?.Authorization).toBe('Bearer mem-friend-tok');
-            referredFriendRegistered = true;
-            return jsonResponse({ referredFriend: { id: 'rf-1' } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-
-      const ok = await readJson<Record<string, unknown>>(
-        await POST(
-          apiRequest('/api/loyalty/referral/claim', {
-            method: 'POST',
-            body: {
-              referralCode: 'zu9EAVVQPYDi',
-              friendName: 'Noa Levi',
-              friendEmail: 'native.friend@pilots.test',
-              friendPhone: '052-777-8899',
-            },
-            headers: { origin: TEST_ORIGIN, ...bearer('mem-friend-tok') },
-          })
-        )
-      );
-      expect(ok.status).toBe(200);
-      expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(String(ok.body.code)).toMatch(/^WINGMAN-[0-9A-F]{8}$/);
-      expect(ok.body.discountIls).toBe(50);
-      expect(ok.body.minOrderIls).toBe(690);
-      expect(referredFriendRegistered).toBe(true);
-      expect(createdFriendContact).toBe(true);
-    });
-  });
-
-  describe('Round 14 Ponytail audit (#2, #9, #16) & POST /api/loyalty/guest-benefits', () => {
-    it('Audit #2 & #16: rejects foreign email on /api/wix/loyalty/claim (400), binds only authenticated.email, and uses "Flight Points" in errors', async () => {
-      await loadApp({
-        members: LOYALTY_MEMBERS,
-        env: { ...PRICING_PROVIDER_ENV, ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' },
-      });
-      const { POST: postClaim } = await import('@/app/api/wix/loyalty/claim/route');
-      const { POST: postConvert } = await import('@/app/api/loyalty/convert-coupon/route');
-
-      // Audit #16: unverified member messages say "Flight Points", never "Flight Credits"
-      const unverifiedClaim = await readJson<{ error: string }>(
-        await postClaim(
-          apiRequest('/api/wix/loyalty/claim', {
-            method: 'POST',
-            body: {},
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-unverified') },
-          })
-        )
-      );
-      expect(unverifiedClaim.status).toBe(403);
-      expect(unverifiedClaim.body.error).toContain('Flight Points');
-      expect(unverifiedClaim.body.error).not.toContain('Flight Credits');
-
-      const unverifiedConvert = await readJson<{ error: string }>(
-        await postConvert(
-          apiRequest('/api/loyalty/convert-coupon', {
-            method: 'POST',
-            body: {},
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-unverified') },
-          })
-        )
-      );
-      expect(unverifiedConvert.status).toBe(403);
-      expect(unverifiedConvert.body.error).toContain('Flight Points');
-      expect(unverifiedConvert.body.error).not.toContain('Flight Credits');
-
-      // Audit #2: foreign email in body is rejected with HTTP 400 before touching Wix!
-      const fetchMock = vi.fn();
-      vi.stubGlobal('fetch', fetchMock);
-      const foreignRes = await readJson<{ error: string }>(
-        await postClaim(
-          apiRequest('/api/wix/loyalty/claim', {
-            method: 'POST',
-            body: {
-              packageId: 'pkg-captain-60',
-              flightDate: '2026-11-15',
-              startTime: '11:00',
-              redeemIls: 200,
-              email: 'victim-stranger@other.test',
-              phone: '050-9999999',
-            },
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
-          })
-        )
-      );
-      expect(foreignRes.status).toBe(400);
-      expect(foreignRes.body.error).toBe('Sign in with the same email address used for this booking to redeem Flight Points.');
-      expect(fetchMock).not.toHaveBeenCalled();
-
-      // Audit #2: valid claim binds ONLY authenticated.email (body phone is NOT bound to identityKeys)
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-bind', expires_in: 3600 });
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-bind', contactId: 'contact-captain-1', revision: '2', points: { balance: 4000 } }] });
-          }
-          if (url.endsWith('/loyalty-transactions/v1/loyalty-transactions/query')) return jsonResponse({ loyaltyTransactions: [] });
-          if (url.endsWith('/adjust-points')) {
-            return jsonResponse({ account: { id: 'acc-bind', revision: 3, points: { balance: 2000 } } });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const okClaim = await readJson<{ token?: string }>(
-        await postClaim(
-          apiRequest('/api/wix/loyalty/claim', {
-            method: 'POST',
-            body: {
-              packageId: 'pkg-captain-60',
-              flightDate: '2026-11-15',
-              startTime: '11:00',
-              redeemIls: 200,
-              email: '  CAPTAIN@PILOTS.TEST ',
-              phone: '050-9999999',
-            },
-            headers: { origin: TEST_ORIGIN, ...bearer('tok-captain') },
-          })
-        )
-      );
-      expect(okClaim.status).toBe(200);
-      const verified = await verifyPromotionClaim(String(okClaim.body.token), CLAIM_SECRET, new Date('2026-11-01T08:00:00+02:00'));
-      // Only 1 identity key (authenticated email) — unverified phone was NOT added!
-      expect(verified?.identityKeys).toHaveLength(1);
-    });
-
-    it('Audit #9: convert-coupon and convert-gift-card throttle BEFORE calling requireAuthenticatedUser', async () => {
-      for (const [routePath, ip, importRoute] of [
-        ['/api/loyalty/convert-coupon', '203.0.113.231', () => import('@/app/api/loyalty/convert-coupon/route')] as const,
-        ['/api/loyalty/convert-gift-card', '203.0.113.232', () => import('@/app/api/loyalty/convert-gift-card/route')] as const,
-      ]) {
-        await loadApp({ env: { WIX_LOYALTY_ENABLED: 'true' } });
-        const authMock = vi.fn().mockResolvedValue(null);
-        mockRequestAuth(authMock);
-        const { POST } = await importRoute();
-        const headers = { origin: TEST_ORIGIN, 'x-forwarded-for': ip };
-        for (let i = 0; i < 10; i += 1) {
-          expect((await POST(apiRequest(routePath, { method: 'POST', body: {}, headers }))).status).toBe(401);
-        }
-        expect(authMock).toHaveBeenCalledTimes(10);
-        const throttled = await POST(apiRequest(routePath, { method: 'POST', body: {}, headers }));
-        expect(throttled.status).toBe(429);
-        expect(authMock).toHaveBeenCalledTimes(10);
-      }
-    });
-
-    it('POST /api/loyalty/guest-benefits enforces CSRF (403), throttle (429 after 12), flag-off (200 empty), validation (400/415), and returns zero-PII benefitKinds', async () => {
-      // Flag off -> 200 empty
-      await loadApp({ env: { WIX_LOYALTY_ENABLED: 'false' } });
-      const { POST: postOff } = await import('@/app/api/loyalty/guest-benefits/route');
-      const offRes = await readJson<Record<string, unknown>>(
-        await postOff(
-          apiRequest('/api/loyalty/guest-benefits', {
-            method: 'POST',
-            body: { email: 'pilot@example.com' },
-            headers: { origin: TEST_ORIGIN },
-          })
-        )
-      );
-      expect(offRes.status).toBe(200);
-      expect(offRes.body).toEqual({ hasBenefits: false, benefitKinds: [] });
-      expect(offRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Flag on
-      const app = await loadApp({ env: { ...MANAGED_WIX_ENV, WIX_LOYALTY_ENABLED: 'true' } });
-      const { POST } = await import('@/app/api/loyalty/guest-benefits/route');
-
-      // Cross-origin -> 403
-      const csrf = await readJson(
-        await POST(
-          apiRequest('/api/loyalty/guest-benefits', {
-            method: 'POST',
-            body: { email: 'pilot@example.com' },
-            headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' },
-          })
-        )
-      );
-      expect(csrf.status).toBe(403);
-      expect(csrf.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-
-      // Non-JSON -> 415
-      const nonJson = await POST(
-        apiRequest('/api/loyalty/guest-benefits', {
-          method: 'POST',
-          rawBody: '{}',
-          headers: { origin: TEST_ORIGIN, 'content-type': 'text/plain' },
-        })
-      );
-      expect(nonJson.status).toBe(415);
-
-      // Validation errors -> 400
-      for (const badBody of [{}, { email: '', phone: '' }, { email: 'bad-email' }, { phone: '123' }]) {
-        expect(
-          (
-            await POST(
-              apiRequest('/api/loyalty/guest-benefits', {
-                method: 'POST',
-                body: badBody,
-                headers: { origin: TEST_ORIGIN },
-              })
-            )
-          ).status
-        ).toBe(400);
-      }
-
-      // Happy path -> 200 { hasBenefits: true, benefitKinds: ['points', 'vouchers'] } in <= 3 bounded Wix API calls (zero Pricing Plans / Bookings calls!)
-      const guestBenefitUrls: string[] = [];
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (url: string) => {
-          guestBenefitUrls.push(url);
-          if (url.endsWith('/oauth2/token')) return jsonResponse({ access_token: 'tok-gb-int', expires_in: 3600 });
-          if (url === 'https://www.wixapis.com/contacts/v4/contacts/query') {
-            return jsonResponse({ contacts: [{ id: 'c-gb-int' }, { id: 'c-gb-extra' }] });
-          }
-          if (url.endsWith('/loyalty-accounts/v1/accounts/query')) {
-            return jsonResponse({ loyaltyAccounts: [{ id: 'acc-gb-int', contactId: 'c-gb-int', points: { balance: 850 } }] });
-          }
-          if (url === 'https://www.wixapis.com/loyalty-coupons/v1/coupons/query') {
-            return jsonResponse({
-              loyaltyCoupons: [{ id: 'lc-gb-1', status: 'ACTIVE', couponReference: { code: 'PRIVATE-CODE' } }],
-            });
-          }
-          throw new Error(`Unexpected URL: ${url}`);
-        })
-      );
-      const ok = await readJson<Record<string, unknown>>(
-        await POST(
-          apiRequest('/api/loyalty/guest-benefits', {
-            method: 'POST',
-            body: { email: 'pilot@example.com' },
-            headers: { origin: TEST_ORIGIN },
-          })
-        )
-      );
-      expect(ok.status).toBe(200);
-      expect(ok.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-      expect(ok.body).toEqual({ hasBenefits: true, benefitKinds: ['points', 'vouchers'] });
-      expect(JSON.stringify(ok.body)).not.toContain('PRIVATE-CODE');
-      expect(JSON.stringify(ok.body)).not.toContain('850');
-      expect(guestBenefitUrls.filter((u) => !u.endsWith('/oauth2/token'))).toHaveLength(3);
-      expect(guestBenefitUrls.some((u) => u.includes('pricing-plans') || u.includes('extended-bookings'))).toBe(false);
-
-      // Rate limit: 12 per IP -> 13th returns 429
-      await app.resetRateLimits();
-      const rlHeaders = { origin: TEST_ORIGIN, 'x-forwarded-for': '203.0.113.240' };
-      for (let i = 0; i < 12; i += 1) {
-        expect(
-          (await POST(apiRequest('/api/loyalty/guest-benefits', { method: 'POST', body: {}, headers: rlHeaders }))).status
-        ).toBe(400);
-      }
-      const limited = await readJson<{ error: string }>(
-        await POST(apiRequest('/api/loyalty/guest-benefits', { method: 'POST', body: {}, headers: rlHeaders }))
-      );
-      expect(limited.status).toBe(429);
-      expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
-      expect(limited.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
-    });
+    expect((await (await loadRouteHandler('/api/loyalty/account', 'GET'))(apiRequest('/api/loyalty/account', { headers: bearer('tok-captain') }))).status).toBe(503);
+    expect((await postJson(await loadRouteHandler('/api/loyalty/convert-coupon', 'POST'), '/api/loyalty/convert-coupon', { amountIls: 200, idempotencyKey: 'raw-conv-01' }, bearer('tok-captain'))).status).toBe(503);
+    expect((await (await loadRouteHandler('/api/wix/loyalty/webhooks/order-paid', 'POST'))(apiRequest('/api/wix/loyalty/webhooks/order-paid', { method: 'POST', rawBody: earnJwt }))).status).toBe(503);
+    expect((await (await loadRouteHandler('/api/wix/loyalty/webhooks/order-reversed', 'POST'))(apiRequest('/api/wix/loyalty/webhooks/order-reversed', { method: 'POST', rawBody: revJwt }))).status).toBe(503);
+    expect((await postJson(await loadRouteHandler('/api/wix/loyalty/reconcile-holds', 'POST'), '/api/wix/loyalty/reconcile-holds', undefined, bearer('tok-captain'))).status).toBe(503);
+    expect((await (await loadRouteHandler('/api/loyalty/referral', 'GET'))(apiRequest('/api/loyalty/referral', { headers: bearer('tok-captain') }))).status).toBe(503);
+    const postRefClaim = await loadRouteHandler('/api/loyalty/referral/claim', 'POST');
+    expect((await postJson(postRefClaim, '/api/loyalty/referral/claim', { referralCode, friendEmail: 'u1@pilots.test', friendPhone: '052-999-8877' })).status).toBe(503);
+    expect((await postJson(postRefClaim, '/api/loyalty/referral/claim', { referralCode, friendEmail: 'u2@pilots.test', friendPhone: '052-999-8877' })).status).toBe(503);
+    expect((await (await loadRouteHandler('/api/wix/loyalty/referrals/settle', 'POST'))(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: bearer(CRON_SECRET) }))).status).toBe(503);
+    const healthRes = await (await loadRouteHandler('/api/wix/loyalty/health', 'GET'))(apiRequest('/api/wix/loyalty/health', { headers: bearer(CRON_SECRET) }));
+    expect(healthRes.status).toBe(503);
+    expect(healthRes.headers.get('cache-control')).toBe(PRIVATE_NO_STORE);
+    expect((await postJson(await loadRouteHandler('/api/loyalty/convert-gift-card', 'POST'), '/api/loyalty/convert-gift-card', { amountIls: 200, idempotencyKey: 'raw-gc-01' }, bearer('tok-captain'))).status).toBe(503);
   });
 });
