@@ -23,9 +23,8 @@ const idempotencyKeySchema = z
   .string()
   .trim()
   .min(8)
-  .max(64)
-  .regex(/^[A-Za-z0-9:_-]+$/)
-  .optional();
+  .max(128)
+  .regex(/^[A-Za-z0-9:_-]+$/);
 
 const flightAmountSchema = z.number().int().refine(
   (value) => (PROMOCODE_CONVERSION_TIERS as readonly number[]).includes(value),
@@ -119,7 +118,7 @@ export async function POST(request: Request) {
       contactId: authenticated.contactId,
       scope: parsed.data.scope ?? 'flight',
       ...(parsed.data.amountIls !== undefined ? { amountIls: parsed.data.amountIls } : {}),
-      ...(parsed.data.idempotencyKey ? { idempotencyKey: parsed.data.idempotencyKey } : {}),
+      idempotencyKey: parsed.data.idempotencyKey,
       ...(memberAccessToken ? { memberAccessToken } : {}),
       ...(authenticated.email ? { customerEmail: authenticated.email } : {}),
       ...(authenticated.fullName ? { customerName: authenticated.fullName } : {}),

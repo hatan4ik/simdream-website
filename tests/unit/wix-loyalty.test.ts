@@ -1845,6 +1845,16 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         idempotencyKey: 'test-key-66666666',
       })
     ).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
+
+    // Audit #4: Cross-isolate recent ACTIVE coupon guard runs unconditionally even when idempotencyKey is omitted
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({
+        memberId: 'mem-fo-pts',
+        contactId: 'c-fo-pts',
+        scope: 'flight',
+        amountIls: 100,
+      })
+    ).rejects.toBeInstanceOf(WixLoyaltyDuplicateConversionError);
   });
 });
 
