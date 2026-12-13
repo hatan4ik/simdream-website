@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.72.2](https://github.com/hatan4ik/simdream-website/compare/v1.72.1...v1.72.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **ui,i18n:** fix RTL Crew Club Bidi, blog theme CSS/digits, and hero-spotlight JSON namespace ([#640](https://github.com/hatan4ik/simdream-website/issues/640)) ([7b1302c](https://github.com/hatan4ik/simdream-website/commit/7b1302c279b461fce073dae6889650863a0d3588))
+
 ## [1.72.1](https://github.com/hatan4ik/simdream-website/compare/v1.72.0...v1.72.1) (2026-12-13)
 
 
