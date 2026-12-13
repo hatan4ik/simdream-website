@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.68.4](https://github.com/hatan4ik/simdream-website/compare/v1.68.3...v1.68.4) (2026-12-13)
+
+
+### Bug Fixes
+
+* **frontend:** harden SSR blog/experiences, RTL bidi, route intent, and subscription-passes i18n ([#622](https://github.com/hatan4ik/simdream-website/issues/622)) ([cce6ea7](https://github.com/hatan4ik/simdream-website/commit/cce6ea77ddf2187945797c45cf3b0db961907c01))
+
 ## [1.68.3](https://github.com/hatan4ik/simdream-website/compare/v1.68.2...v1.68.3) (2026-12-12)
 
 
