@@ -1,6 +1,16 @@
+import { createHash } from 'node:crypto';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { PrivacyHeader, PrivacySections } from '@/components/legal/privacy/PrivacySections';
+import { RulesHeader, RulesHighlights, RulesNotice, RulesSections, RulesToc } from '@/components/legal/rules/RulesSections';
+import { LegalContactBox } from '@/components/legal/shared/LegalPagePrimitives';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { LEGAL_PATHS, RULES_EXTRA_SECTION_IDS, RULES_SECTIONS } from '@/lib/legal/anchors';
+import { CONSENT_COPY } from '@/lib/legal/consent-copy';
+import { loadPrivacyHe, loadRulesCoreHe, loadRulesExtraHe, memoLoad } from '@/lib/legal/loaders';
+import { loadPrivacyIntl, loadRulesCoreIntl, loadRulesExtraIntl } from '@/lib/legal/loaders-intl';
+import { PRIVACY_PAGE_COPY, RULES_PAGE_COPY } from '@/lib/legal/page-copy';
 import {
   FREE_RESCHEDULE_NOTICE_HOURS,
   REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION,
@@ -9,6 +19,8 @@ import {
   SUBSCRIPTION_REFUND_USED_SESSION_RATE_ILS,
 } from '@/lib/legal/policy-constants';
 import { RULES_HEADINGS } from '@/lib/legal/rules-headings';
+import type { LegalIntlLanguage, LegalLanguage } from '@/lib/legal/types';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import {
   ARABIC,
   FORBIDDEN_SCRIPTS,
@@ -20,6 +32,10 @@ import {
   allClauses,
   stringLeaves,
 } from './_support/legal-fixtures';
+
+// ---------------------------------------------------------------------------
+// Legal content: clauses 1-16, anchors, privacy policy, script purity
+// ---------------------------------------------------------------------------
 
 /** The clause numbers of the owner's original rules (https://www.simdream.co.il/rules). */
 const ORIGINAL_CLAUSE_NUMBERS = [
@@ -235,8 +251,8 @@ describe('headings and anchors', () => {
       ...RULES_EXTRA.he.sections.map((section) => section.id),
     ]);
     expect([...rendered].sort()).toEqual(RULES_SECTIONS.map((section) => section.id).sort());
-    for (const path of [LEGAL_PATHS.refunds, LEGAL_PATHS.mediaRelease, LEGAL_PATHS.consent, LEGAL_PATHS.loyalty]) {
-      expect(rendered.has(path.split('#')[1])).toBe(true);
+    for (const anchorPath of [LEGAL_PATHS.refunds, LEGAL_PATHS.mediaRelease, LEGAL_PATHS.consent, LEGAL_PATHS.loyalty]) {
+      expect(rendered.has(anchorPath.split('#')[1])).toBe(true);
     }
   });
 });
@@ -294,8 +310,8 @@ describe('no cross-script contamination in any legal text (AGENTS.md section 5)'
   ];
 
   it.each(documents)('%s uses only its own script', (_name, body, language) => {
-    const violations = stringLeaves(body).flatMap(([path, text]) =>
-      FORBIDDEN_SCRIPTS[language].filter(({ pattern }) => pattern.test(text)).map(({ name }) => `${path}: ${name}`)
+    const violations = stringLeaves(body).flatMap(([leafPath, text]) =>
+      FORBIDDEN_SCRIPTS[language].filter(({ pattern }) => pattern.test(text)).map(({ name }) => `${leafPath}: ${name}`)
     );
     expect(violations).toEqual([]);
   });
@@ -306,5 +322,239 @@ describe('no cross-script contamination in any legal text (AGENTS.md section 5)'
     expect(stringLeaves(RULES_CORE.ru).some(([, text]) => /[А-Яа-яЁё]/.test(text))).toBe(true);
     expect(stringLeaves(PRIVACY.ar).some(([, text]) => ARABIC.test(text))).toBe(true);
     expect(stringLeaves(RULES_EXTRA.ar).some(([, text]) => ARABIC.test(text))).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Legal SSR rendering
+// ---------------------------------------------------------------------------
+
+const rulesHtml = (language: LegalLanguage) =>
+  renderToStaticMarkup(
+    React.createElement(RulesSections, { language, core: RULES_CORE[language], coreLanguage: language, extra: RULES_EXTRA[language] })
+  );
+const privacyHtml = (language: LegalLanguage) =>
+  renderToStaticMarkup(React.createElement(PrivacySections, { language, body: PRIVACY[language], tocLabel: PRIVACY_PAGE_COPY[language].tocLabel }));
+const textOf = (html: string) => html.replace(/<[^>]+>/g, ' ');
+
+describe('rules page rendering', () => {
+  it.each(LANGUAGES)('renders all seventeen sections with their anchors in %s', (language) => {
+    const html = rulesHtml(language);
+    for (const { id } of RULES_SECTIONS) expect(html).toContain(`id="${id}"`);
+    // Clause deep links: new clauses and the original ones that were dropped before.
+    for (const clauseId of [
+      'clause-3-2', 'clause-4-6', 'clause-6-4', 'clause-7-8', 'clause-9-3',
+      'clause-13-1', 'clause-14-1', 'clause-15-2', 'clause-16-1', 'clause-16-5',
+    ]) {
+      expect(html).toContain(`id="${clauseId}"`);
+    }
+  });
+
+  it.each(LANGUAGES)('renders the new clauses 13 to 16 in the page language %s and the refund and Crew Club links', (language) => {
+    const html = rulesHtml(language);
+    expect(html).toContain('href="/refund"');
+    expect(html).toContain(RULES_EXTRA[language].sections[0].clauses[0].action!.label);
+    expect(html).toContain('href="/crew-club"');
+    expect(html).toContain(RULES_EXTRA[language].sections[3].clauses[0].action!.label);
+    expect(html).toContain('data-button-variant="outline"');
+    // Clause 14.1 text is present in the page language.
+    const grant = RULES_EXTRA[language].sections[1].clauses[0].text;
+    expect(html).toContain(grant.slice(0, 40).replace(/&/g, '&amp;'));
+  });
+
+  it('renders clauses 1 to 12 (#definitions onward) in the page language for all seven languages without English fallback', () => {
+    for (const language of LANGUAGES) {
+      const html = rulesHtml(language);
+      expect(html, language).not.toContain('lang="en" dir="ltr"');
+      const defTerm = RULES_CORE[language].sections[0].clauses[0].term!;
+      expect(html, language).toContain(defTerm);
+      if (language !== 'he') expect(html, language).toContain('Simulation Systems (Israel) Sim Dream LTD');
+    }
+  });
+
+  it.each(LANGUAGES)('keeps %s pages free of foreign-script letters in the rendered text', (language) => {
+    const text = textOf(rulesHtml(language) + renderToStaticMarkup(React.createElement(RulesToc, { language, label: 'x' })));
+    for (const { pattern, name } of FORBIDDEN_SCRIPTS[language]) {
+      expect({ language, name, found: pattern.test(text) }).toEqual({ language, name, found: false });
+    }
+  });
+
+  it('renders the table of contents with an anchor link for every section, titled in the page language', () => {
+    for (const language of LANGUAGES) {
+      const html = renderToStaticMarkup(React.createElement(RulesToc, { language, label: RULES_PAGE_COPY[language].tocLabel }));
+      for (const { id } of RULES_SECTIONS) expect(html).toContain(`href="#${id}"`);
+      expect(html).toContain(`aria-label="${RULES_PAGE_COPY[language].tocLabel}"`);
+    }
+    const hebrewToc = renderToStaticMarkup(React.createElement(RulesToc, { language: 'he', label: 'x' }));
+    expect(hebrewToc).toMatch(HEBREW);
+    const arabicToc = renderToStaticMarkup(React.createElement(RulesToc, { language: 'ar', label: 'x' }));
+    expect(arabicToc).toMatch(ARABIC);
+    expect(arabicToc).not.toMatch(HEBREW);
+  });
+
+  it('puts clause numbers in left-to-right spans so RTL pages keep them readable', () => {
+    expect(rulesHtml('ar')).toContain('<span dir="ltr" class="inline-block font-mono font-semibold text-sky-400">14.1</span>');
+  });
+
+  it.each(LANGUAGES)('shows the document version in the %s header', (language) => {
+    const html = renderToStaticMarkup(React.createElement(RulesHeader, { copy: RULES_PAGE_COPY[language] }));
+    expect(html).toContain(`data-legal-version="${LEGAL_DOCUMENT_VERSION}"`);
+    expect(html).toContain(RULES_PAGE_COPY[language].title.replace(/&/g, '&amp;'));
+    expect(html).toContain(RULES_PAGE_COPY[language].versionLabel);
+  });
+
+  it.each(LANGUAGES)('keeps the %s header in the script of its language (the Hebrew company name only on the Hebrew page)', (language) => {
+    const text = textOf(renderToStaticMarkup(React.createElement(RulesHeader, { copy: RULES_PAGE_COPY[language] })));
+    for (const { pattern, name } of FORBIDDEN_SCRIPTS[language]) {
+      expect({ language, name, found: pattern.test(text) }).toEqual({ language, name, found: false });
+    }
+    expect(HEBREW.test(text)).toBe(language === 'he');
+    expect(text).toContain('516651031');
+  });
+
+  it('keeps the English page title that the navigation tests expect', () => {
+    expect(RULES_PAGE_COPY.en.title).toMatch(/^Facility Rules, Terms & Conditions/);
+    expect(PRIVACY_PAGE_COPY.en.title).toMatch(/^Privacy & Cookie Policy/);
+  });
+
+  it('shows the translation notice for all five translated non-Hebrew/non-English languages', () => {
+    expect(RULES_PAGE_COPY.he.translationNotice).toBeNull();
+    expect(RULES_PAGE_COPY.en.translationNotice).toBeNull();
+    for (const language of ['ru', 'fr', 'ar', 'es', 'de'] as const) {
+      const notice = RULES_PAGE_COPY[language].translationNotice;
+      expect(notice, language).toBeTruthy();
+      expect(renderToStaticMarkup(React.createElement(RulesNotice, { text: notice! }))).toContain('role="note"');
+    }
+  });
+
+  it.each(LANGUAGES)('renders the highlight cards and the contact box in %s', (language) => {
+    const cards = renderToStaticMarkup(React.createElement(RulesHighlights, { copy: RULES_PAGE_COPY[language] }));
+    expect(cards).toContain(RULES_PAGE_COPY[language].ageTitle);
+    const contact = renderToStaticMarkup(
+      React.createElement(LegalContactBox, { question: 'q', crossLinkHref: '/privacy-policy', crossLinkLabel: RULES_PAGE_COPY[language].privacyLink })
+    );
+    expect(contact).toContain('href="/privacy-policy"');
+    expect(contact).toContain('desk@simdream.co.il');
+  });
+});
+
+describe('privacy policy rendering', () => {
+  it.each(LANGUAGES)('renders every section, its anchor and the table of contents in %s', (language) => {
+    const html = privacyHtml(language);
+    for (const section of PRIVACY[language].sections) {
+      expect(html).toContain(`id="${section.id}"`);
+      expect(html).toContain(`href="#${section.id}"`);
+      // The number sits in its own left-to-right span, so an RTL page never reorders "13." around the title.
+      expect(html).toContain(`<span dir="ltr" class="shrink-0">${section.number}.</span><span>${section.title.replace(/&/g, '&amp;')}</span>`);
+    }
+  });
+
+  it.each(LANGUAGES)('renders the additions (checkout data, photos, cookies, version) in %s', (language) => {
+    const html = privacyHtml(language);
+    for (const id of ['checkout-data', 'photos-and-video', 'cookies', 'version']) expect(html).toContain(`id="${id}"`);
+    expect(html).toContain('desk@simdream.co.il');
+  });
+
+  it.each(LANGUAGES)('renders %s without foreign-script letters', (language) => {
+    const text = textOf(privacyHtml(language));
+    for (const { pattern, name } of FORBIDDEN_SCRIPTS[language]) {
+      expect({ language, name, found: pattern.test(text) }).toEqual({ language, name, found: false });
+    }
+  });
+
+  it.each(LANGUAGES)('shows the document version in the %s header, in the script of its language', (language) => {
+    const html = renderToStaticMarkup(React.createElement(PrivacyHeader, { copy: PRIVACY_PAGE_COPY[language] }));
+    expect(html).toContain(`data-legal-version="${LEGAL_DOCUMENT_VERSION}"`);
+    for (const { pattern, name } of FORBIDDEN_SCRIPTS[language]) {
+      expect({ language, name, found: pattern.test(textOf(html)) }).toEqual({ language, name, found: false });
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Legal dynamic loaders
+// ---------------------------------------------------------------------------
+
+const INTL: readonly LegalIntlLanguage[] = ['en', 'ru', 'fr', 'ar', 'es', 'de'];
+
+describe('Hebrew loaders (server-reachable)', () => {
+  it('resolve to the Hebrew bodies', async () => {
+    expect(await loadRulesCoreHe()).toBe(RULES_CORE.he);
+    expect(await loadRulesExtraHe()).toBe(RULES_EXTRA.he);
+    expect(await loadPrivacyHe()).toBe(PRIVACY.he);
+  });
+
+  it('share one promise per document, so React use() reads a stable thenable', () => {
+    expect(loadRulesCoreHe()).toBe(loadRulesCoreHe());
+    expect(loadRulesExtraHe()).toBe(loadRulesExtraHe());
+    expect(loadPrivacyHe()).toBe(loadPrivacyHe());
+  });
+});
+
+describe('client-only loaders (English, Russian, French, Arabic, Spanish, German)', () => {
+  it.each(INTL)('resolve rules clauses 1 to 12 and appendix in %s', async (language) => {
+    expect(await loadRulesCoreIntl(language)).toBe(RULES_CORE[language]);
+    expect(loadRulesCoreIntl(language)).toBe(loadRulesCoreIntl(language));
+  });
+
+  it.each(INTL)('resolve the rules extras and the privacy policy in %s', async (language) => {
+    expect(await loadRulesExtraIntl(language)).toBe(RULES_EXTRA[language]);
+    expect(await loadPrivacyIntl(language)).toBe(PRIVACY[language]);
+    expect(loadRulesExtraIntl(language)).toBe(loadRulesExtraIntl(language));
+    expect(loadPrivacyIntl(language)).toBe(loadPrivacyIntl(language));
+  });
+});
+
+describe('memoLoad', () => {
+  it('forgets a failed load so the next call retries', async () => {
+    let attempts = 0;
+    const loader = () => {
+      attempts += 1;
+      return attempts === 1 ? Promise.reject(new Error('offline')) : Promise.resolve({ default: 'ok' });
+    };
+    await expect(memoLoad('test:retry', loader)).rejects.toThrow('offline');
+    await expect(memoLoad('test:retry', loader)).resolves.toBe('ok');
+    expect(attempts).toBe(2);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Legal versions & wording digests
+// ---------------------------------------------------------------------------
+
+const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
+
+/**
+ * Wording guards. The legal text is versioned (the version is stored with every order's consent
+ * record), so changing the wording without a new version would make the record lie. When one of
+ * these digests fails: bump the matching constant in lib/legal/versions.ts, then paste the new digest.
+ */
+const LEGAL_DOCUMENT_DIGEST = '0ca1a87f35c9a803';
+const CONSENT_DIGEST = '0ee4e3baab0cce66';
+
+describe('legal versions', () => {
+  it('pins the current version constants', () => {
+    expect(LEGAL_DOCUMENT_VERSION).toBe('2026-12-13');
+    expect(CONSENT_VERSION).toBe('2026-12-13.1');
+  });
+
+  it('uses a calendar date for the document version and date.revision for the consent version', () => {
+    expect(LEGAL_DOCUMENT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(Number.isNaN(Date.parse(LEGAL_DOCUMENT_VERSION))).toBe(false);
+    expect(CONSENT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
+    expect(CONSENT_VERSION.startsWith(LEGAL_DOCUMENT_VERSION)).toBe(true);
+  });
+
+  it('fails when the rules or privacy wording changes without a new LEGAL_DOCUMENT_VERSION', () => {
+    const current = digest({ core: RULES_CORE, extra: RULES_EXTRA, privacy: PRIVACY, headings: RULES_HEADINGS });
+    expect({ version: LEGAL_DOCUMENT_VERSION, digest: current }).toEqual({ version: '2026-12-13', digest: LEGAL_DOCUMENT_DIGEST });
+  });
+
+  it('fails when the checkout consent wording changes without a new CONSENT_VERSION', () => {
+    const mediaRelease = Object.fromEntries(
+      Object.entries(RULES_EXTRA).map(([language, body]) => [language, body.sections.filter((section) => section.id !== 'refunds')])
+    );
+    const current = digest({ copy: CONSENT_COPY, mediaRelease });
+    expect({ version: CONSENT_VERSION, digest: current }).toEqual({ version: '2026-12-13.1', digest: CONSENT_DIGEST });
   });
 });
