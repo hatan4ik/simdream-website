@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.72.0](https://github.com/hatan4ik/simdream-website/compare/v1.71.0...v1.72.0) (2026-12-13)
+
+
+### Features
+
+* **booking:** clean up mobile booking UX and unify checkout consent ([#636](https://github.com/hatan4ik/simdream-website/issues/636)) ([7a21eb5](https://github.com/hatan4ik/simdream-website/commit/7a21eb5c88aee6129e8734cc18a67ca00a6963c2))
+
 ## [1.71.0](https://github.com/hatan4ik/simdream-website/compare/v1.70.0...v1.71.0) (2026-12-13)
 
 
