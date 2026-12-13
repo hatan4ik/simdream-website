@@ -8,7 +8,7 @@ Seven languages: `he` (the master, default), `en`, `ru`, `fr`, `es`, `ar`, `de` 
 
 | URL | What it is |
 | :--- | :--- |
-| `/blog`, `/en/blog`, `/ru/blog`, ... | The index. `app/(public)/blog/page.tsx` SSRs localized articles directly via `resolveRequestLanguage()` + `listWixBlogPosts({ language: initialLanguage })`, and `BlogIndexView.tsx` skips the redundant mount fetch when `lang === initialLanguage` (PR `#622`), only fetching `GET /api/blog?language=<code>` on client language switches or mismatched initial posts. `generateMetadata()` emits localized title, description, self-referencing canonical, `hreflang` alternates, and `og:locale` per request locale (PR `#490`). The visible URL locale wins over the saved language (#187, #188). |
+| `/blog`, `/en/blog`, `/ru/blog`, ... | The index. `app/(public)/blog/page.tsx` SSRs localized articles directly via `resolveRequestLanguage()` + `listWixBlogPosts({ language: initialLanguage })` projected through `toBlogIndexPost()` (PR `#632`), paired with `<BlogCardIconSprite />` and `.sd-bc*` semantic rules so `/en/blog` (`220 KB`) and `/blog` (`245 KB`) stay comfortably under the `260 KB` Staging SSR payload budget. `BlogIndexView.tsx` skips the redundant mount fetch when `lang === initialLanguage` (PR `#622`), only fetching `GET /api/blog?language=<code>` on client language switches or mismatched initial posts. `generateMetadata()` emits localized title, description, self-referencing canonical, `hreflang` alternates, and `og:locale` per request locale (PR `#490`). The visible URL locale wins over the saved language (#187, #188). |
 | `/post/<shortSlug>` | The Hebrew article. `<shortSlug>` is ASCII, from `SHORT_SLUG_BY_TID` (`lib/data/blog-short-slugs.ts`). |
 | `/post/<lang>/<shortSlug>` | The translation. Legacy long slugs answer a 301 to the short URL (#183). |
 
@@ -34,6 +34,7 @@ Code: `lib/wix/blog.ts` (the Wix reads and the local fallback), `lib/wix/blog-sc
 | #488, #491 (`v1.46.2`) | Cursor pagination in `listWixBlogPosts()` (`MAX_BLOG_PAGES = 10`, up to 500 posts / 20 s deadline) and Cloudflare `ASSETS` static-JSON fallback via `lib/data/static-json-loader.ts` (with warning logs) |
 | #490 | Localized `generateMetadata()` across all 16 `SeoPageKey` routes (`/blog` + 15 other routes including `/crew-club`; `lib/seo/locales/*`, `lib/seo/request-locale.ts`) and localized `BreadcrumbList` URLs (`lib/seo/blog-structured-data.ts`) |
 | #622 | Direct SSR of localized `/<lang>/blog` articles via `resolveRequestLanguage()` + `listWixBlogPosts({ language: initialLanguage })`, skipping redundant mount fetch in `BlogIndexView.tsx` when `lang === initialLanguage` (`tests/unit/blog-ssr.test.ts`), plus locale-prefixed `/:lang/blog/:slug` 301s and the 9th i18n JSON namespace (`subscription-passes`) |
+| #632 | `BlogIndexPost` / `toBlogIndexPost()` SSR & `GET /api/blog` projection (stripping `contentNodes`, `siblingSlugs`, `translationId`, SEO fields), `<BlogCardIconSprite />` shared SVG sprite, and `.sd-bc*` semantic CSS rules — trimming `/en/blog` SSR from `319 KB` → `220 KB` and keeping `/blog` (`245 KB`) comfortably under the `260 KB` Staging SSR payload budget (`tests/unit/blog-ssr.test.ts`) |
 
 ## Wix queries (verified on the live API, 2026-11-24)
 
@@ -77,7 +78,7 @@ The state machine keeps a "correction requested, not landed yet" state. Without 
 | Language-sync decisions, simulated render by render | `tests/unit/blog-language-sync.test.ts` |
 | The loop, in three browsers | `tests/e2e/language-theme.spec.ts` (`blog article language sync`) |
 | Path locale extraction, hero localization | `tests/unit/blog-language-routing.test.ts` |
-| `/<lang>/blog` SSR localized article render & mount-fetch dedup | `tests/unit/blog-ssr.test.ts` |
+| `/<lang>/blog` SSR localized article render, mount-fetch dedup, and `toBlogIndexPost` payload-budget stripping (`< 25 KB` serialized `initialPosts`, `< 70 KB` 39-card HTML) | `tests/unit/blog-ssr.test.ts` |
 | hreflang, `x-default`, noindex fallback, 301s | `tests/unit/blog-seo.test.ts` |
 | A translated article: English title, `en-US` JSON-LD, self canonical, hreflang for 7 languages plus `x-default`; an untranslated one is noindex with the Hebrew canonical | `tests/unit/blog-translated-article.test.ts` |
 | The URL language beats the saved one (`selectPreferredLanguage`: path, then routed, then saved, then server language) | `tests/unit/language-preference.test.ts` |
