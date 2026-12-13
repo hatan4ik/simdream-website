@@ -25,14 +25,14 @@ export function BookingViewSwitcher({ mode, onChange }: BookingViewSwitcherProps
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 w-full sm:w-auto sm:inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800 shrink-0 gap-1 sm:gap-0">
+      <div className="hidden sm:inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800 shrink-0">
         <button
           type="button"
           data-booking-view="storefront"
           data-testid="booking-mode-express"
           aria-pressed={mode === 'storefront'}
           onClick={() => onChange('storefront')}
-          className={`hidden sm:flex min-h-[40px] px-3 sm:px-3.5 py-2 rounded-lg text-xs font-medium transition-colors items-center justify-center gap-1.5 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
+          className={`flex min-h-[40px] px-3 sm:px-3.5 py-2 rounded-lg text-xs font-medium transition-colors items-center justify-center gap-1.5 touch-manipulation cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
             mode === 'storefront'
               ? 'bg-sky-500 text-slate-950 font-semibold'
               : 'text-slate-400 hover:text-white'

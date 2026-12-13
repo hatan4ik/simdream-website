@@ -51,7 +51,6 @@ const validBookingArb = fc.record(
     pilotBirthDate: isoDateArb,
     consent: fc.record({
       rulesRefundsAndPrivacy: fc.constant(true as const),
-      mediaReleaseAndWaiver: fc.constant(true as const),
       language: fc.constantFrom(...CHECKOUT_CONSENT_LANGUAGES),
     }),
   },
@@ -299,7 +298,7 @@ describe('booking checkout: consent and pilot birth date', () => {
     expect([...CHECKOUT_CONSENT_LANGUAGES].sort()).toEqual(LANGUAGES.map((language) => language.code).sort());
   });
 
-  it('requires both confirmations to be literally true and the birth date to be a calendar date', () => {
+  it('requires the confirmation to be literally true and the birth date to be a calendar date', () => {
     expect(failedFields(checkoutRequestSchema, bookingCheckoutBody())).toEqual([]);
     expect(failedFields(checkoutRequestSchema, bookingCheckoutBody({ consent: undefined }))).toEqual(['consent']);
     expect(failedFields(checkoutRequestSchema, bookingCheckoutBody({ pilotBirthDate: undefined }))).toEqual(['pilotBirthDate']);
@@ -309,11 +308,11 @@ describe('booking checkout: consent and pilot birth date', () => {
   it('drops versions, times and discounts a client adds to the consent or the body', () => {
     const parsed = bookingCheckoutSchema.parse(
       bookingCheckoutBody({
-        consent: { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'fr', acceptedAt: '1999-01-01T00:00:00Z', consentVersion: 'x' },
+        consent: { rulesRefundsAndPrivacy: true, language: 'fr', acceptedAt: '1999-01-01T00:00:00Z', consentVersion: 'x' },
         birthdayDiscountIls: 500,
       })
     );
-    expect(parsed.consent).toEqual({ rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'fr' });
+    expect(parsed.consent).toEqual({ rulesRefundsAndPrivacy: true, language: 'fr' });
     expect('birthdayDiscountIls' in parsed).toBe(false);
   });
 });

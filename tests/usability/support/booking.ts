@@ -167,16 +167,18 @@ export function checkoutButton(page: Page): Locator {
 }
 
 /**
- * Completes the mandatory birth date and both confirmations with the keyboard alone: Tab to the date
- * control and type its segments (month, day, year in the en-US locale of the suites), then Tab to each
- * confirmation and press Space.
+ * Completes the mandatory birth date and checkout confirmation with the keyboard alone: Tab to the date
+ * control and type its segments (month, day, year in the en-US locale of the suites), then Tab to the
+ * confirmation checkbox and press Space.
  */
 export async function completeExtrasByKeyboard(page: Page): Promise<void> {
   await tabTo(page, page.getByTestId('booking-pilot-dob'));
   const [year, month, day] = noDiscountBirthDate().split('-');
   await page.keyboard.type(`${month}${day}${year}`);
   const boxes = page.locator('[data-consent-agreement] input[type="checkbox"]').filter({ visible: true });
-  for (let index = 0; index < 2; index += 1) {
+  const count = await boxes.count();
+  expect(count, 'visible checkout consent checkbox count').toBe(1);
+  for (let index = 0; index < count; index += 1) {
     const box = boxes.nth(index);
     await tabTo(page, box);
     await page.keyboard.press('Space');

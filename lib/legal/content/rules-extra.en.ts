@@ -96,12 +96,12 @@ const RULES_EXTRA_EN: LegalBody = {
       clauses: [
         {
           number: '15.1',
-          text: 'At checkout on the website the customer is asked to tick two separate consents: (a) acceptance of the rules, including the rule that a refund is requested through the form described in clause 13, and of the privacy policy; (b) agreement to filming and to the use of the Materials and the waiver of claims under clause 14.',
+          text: 'At checkout on the website the customer is asked to tick one confirmation accepting the rules (including the rule that a refund is requested through the form described in clause 13), the privacy policy, and the agreement to filming, use of the Materials and waiver of claims under clause 14.',
           added: true,
         },
         {
           number: '15.2',
-          text: 'When the consents are ticked, a record is kept with the order: the version of the rules and privacy policy that were shown (the version date appears at the top of the page), the version of the consent wording, the time the boxes were ticked and which consents were given.',
+          text: 'When the confirmation is ticked, a record is kept with the order: the version of the rules and privacy policy that were shown (the version date appears at the top of the page), the version of the consent wording, the time the box was ticked and confirmation of acceptance.',
           added: true,
           needsLegalReview: true,
         },

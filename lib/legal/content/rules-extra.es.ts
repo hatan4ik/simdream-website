@@ -95,12 +95,12 @@ const RULES_EXTRA_ES: LegalBody = {
       clauses: [
         {
           number: '15.1',
-          text: 'Al pagar en el sitio, el cliente debe marcar dos consentimientos distintos: (a) la aceptación de las Normas, incluida la regla de que el reembolso se solicita mediante el formulario descrito en la cláusula 13, y de la Política de privacidad; (b) la autorización para grabar y utilizar los Materiales y la renuncia a reclamaciones previstas en la cláusula 14.',
+          text: 'Al pagar en el sitio, el cliente debe marcar una única confirmación que abarca la aceptación de las Normas (incluida la regla de que el reembolso se solicita mediante el formulario descrito en la cláusula 13), la Política de privacidad y la autorización para grabar y utilizar los Materiales y la renuncia a reclamaciones previstas en la cláusula 14.',
           added: true,
         },
         {
           number: '15.2',
-          text: 'Al marcar los consentimientos se guarda, junto con la reserva, un registro con: la versión de las Normas y de la Política de privacidad mostradas (la fecha de la versión figura en la parte superior de la página), la versión del texto de consentimiento, el momento en que se marcaron las casillas y los consentimientos otorgados.',
+          text: 'Al marcar la confirmación se guarda, junto con la reserva, un registro con: la versión de las Normas y de la Política de privacidad mostradas (la fecha de la versión figura en la parte superior de la página), la versión del texto de consentimiento, el momento en que se marcó la casilla y la confirmación de aceptación.',
           added: true,
           needsLegalReview: true,
         },

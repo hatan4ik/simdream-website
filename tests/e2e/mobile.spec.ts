@@ -82,12 +82,33 @@ test.describe('mobile affordances', () => {
     await expect(wizard.departureHeading(farDay)).toBeVisible();
   });
 
-  test('keeps Express Shop out of the phone booking flow', async ({ page, booking }) => {
+  test('keeps Express Shop and the desktop mode switcher out of the phone booking flow', async ({ page, booking }) => {
     await booking.goto();
-    await expect(page.getByTestId('booking-mode-guided')).toBeVisible();
-    await expect(booking.wizard.progressStep('DATE & SLOT')).toBeVisible();
+    await expect(page.getByTestId('booking-mode-guided')).toBeHidden();
     await expect(page.getByTestId('booking-mode-express')).toBeHidden();
+    await expect(booking.wizard.progressStep('DATE & SLOT')).toBeVisible();
     await expect(page.locator('#storefront-buy-box')).toHaveCount(0);
+    // Every package card exposes a non-nested (i) info button and the selected card exposes its inline "What's included" pill.
+    const selectedInfo = page.locator('[data-package-info="pkg-captain-60"]');
+    const otherInfo = page.locator('[data-package-info="pkg-ultimate-90"]');
+    const selectedCta = page.locator('[data-package-included-cta="pkg-captain-60"]');
+    await expect(selectedInfo).toBeVisible();
+    await expect(otherInfo).toBeVisible();
+    await expect(selectedCta).toBeVisible();
+
+    // Tapping (i) on an unselected card opens the inclusions dialog directly for that package without selecting it first.
+    await otherInfo.tap();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('90');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    // Tapping the selected card's inline "What's included" pill opens the inclusions dialog for the selected package.
+    await selectedCta.tap();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('60');
+    await page.keyboard.press('Escape');
   });
 
   test('keeps the social, language and WhatsApp controls reachable while the page scrolls', async ({ page, chrome }) => {
@@ -135,7 +156,8 @@ test.describe('mobile affordances', () => {
     expect(homeWidth).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
 
     await booking.goto();
-    await expect(page.getByRole('button', { name: 'Пошаговый мастер (3 шага)' })).toBeVisible();
+    await expect(page.getByTestId('booking-mode-guided')).toBeHidden();
+    await expect(page.locator('[data-package-id="pkg-captain-60"]')).toBeVisible();
     const width = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth));
     expect(width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
   });
@@ -241,8 +263,7 @@ test.describe('real phone layout', () => {
     booking,
   }) => {
     await booking.goto();
-    // Keyboard activation: pointer hit-testing is unreliable while the page overflows.
-    await page.getByTestId('booking-mode-guided').press('Enter');
+    await expect(page.getByTestId('booking-mode-guided')).toBeHidden();
     const bar = booking.wizard.actionBar();
     await expect(bar).toBeVisible();
 

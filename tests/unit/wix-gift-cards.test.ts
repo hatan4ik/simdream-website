@@ -445,7 +445,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
           experienceLevel: 'beginner',
           addons: [],
           pilotBirthDate: '1990-05-15',
-          consent: { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language: 'en' },
+          consent: { rulesRefundsAndPrivacy: true, language: 'en' },
         }),
       })
     );

@@ -176,24 +176,22 @@ describe('birthdayStatusKind', () => {
 });
 
 describe('consent state', () => {
-  it('names the first missing confirmation in page order and never lets one imply the other', () => {
-    expect(firstMissingConsent({ rules: false, media: false })).toBe('rules');
-    expect(firstMissingConsent({ rules: false, media: true })).toBe('rules');
-    expect(firstMissingConsent({ rules: true, media: false })).toBe('media');
-    expect(firstMissingConsent({ rules: true, media: true })).toBeNull();
+  it('requires the unified checkout confirmation', () => {
+    expect(firstMissingConsent({ rules: false })).toBe('rules');
+    expect(firstMissingConsent({ rules: true })).toBeNull();
   });
 });
 
 describe('buildWixConsentNote (the Wix cart note)', () => {
   const at = '2026-11-11T10:00:00.000Z';
 
-  it('carries the stamp, both confirmations, the versions, the language and the browser time', () => {
+  it('carries the stamp, the unified confirmation, the versions, the language and the browser time', () => {
     const note = buildWixConsentNote({ language: 'he', confirmedAtIso: at, birthday: null });
     expect(note).toContain(CONSENT_VERSION);
     expect(note).toContain(LEGAL_DOCUMENT_VERSION);
     expect(note).toContain('page language he');
     expect(note).toContain(at);
-    expect(note).toContain('media release and waiver of claims = accepted');
+    expect(note).toContain('clause 14 media release & waiver = accepted');
     expect(note).not.toContain('birthday');
   });
 

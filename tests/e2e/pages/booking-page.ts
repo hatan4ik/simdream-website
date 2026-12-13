@@ -43,7 +43,9 @@ export class BookingPage {
   }
 
   async openWizard(): Promise<WizardView> {
-    await this.page.getByTestId('booking-mode-guided').click();
+    if ((this.page.viewportSize()?.width ?? 0) >= 640) {
+      await this.page.getByTestId('booking-mode-guided').click();
+    }
     await expect(this.wizard.progressStep('DATE & SLOT')).toBeVisible();
     return this.wizard;
   }

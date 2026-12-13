@@ -24,7 +24,6 @@ export { DateSlotStep } from './DateSlotStep';
 export { GuestCrewClubPrompt } from './GuestCrewClubPrompt';
 export { GuestLoyaltyBenefitsBanner } from './GuestLoyaltyBenefitsBanner';
 export { LoyaltyDiscountLine, LoyaltyRedeemToggle } from './LoyaltyRedeemToggle';
-export { MediaReleaseDisclosure } from './MediaReleaseDisclosure';
 export { OrderSummary } from './OrderSummary';
 export { PilotManifestForm } from './PilotManifestForm';
 export { PilotManifestStep } from './PilotManifestStep';

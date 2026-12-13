@@ -87,7 +87,6 @@ describe('non-Hebrew copy stays out of the server graph', () => {
     expect(names).toContain('lib/legal/loaders-intl.ts');
     expect(names).toContain('components/legal/rules/RulesBodyIntl.tsx');
     expect(names).toContain('components/legal/privacy/PrivacyBodyIntl.tsx');
-    expect(names).toContain('components/booking/MediaReleaseLoaderIntl.tsx');
   });
 
   it.each(clientOnlyFiles.map((file) => [relative(file), file] as const))(

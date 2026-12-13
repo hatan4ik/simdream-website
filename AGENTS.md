@@ -50,7 +50,7 @@ Read [`docs/STATE.md`](docs/STATE.md) and [`docs/adr/README.md`](docs/adr/README
 ### Routing, Booking & Legal Contracts
 - **Adaptive `/book` flows:** PRO (`training`) and Fear of Flying (`fear_of_flying`) run a noise-free 2-step flow (`addons = []`). Recreational runs 3 steps (or 2-step 90m/₪850 World Trio fast-track from `/experiences`), capped at `MAX_MISSION_ADDONS = 2` (Extra Seat excluded) with promotional tier bump-ups and Option A grid switching. Never hide 0-slot packages from the DOM; render open slots only with actionable recovery (`Check Next Day`, duration switches); enforce the 1-year booking horizon.
 - **Unlisted `/refund`:** Keep `/refund` out of Navbar, Footer, sitemap, `llms.txt`, structured data, and `robots.txt` (`noindex, nofollow`).
-- **Legal clauses & consent:** Never renumber `/rules` clauses 1–12 (append 13+ only). Load legal bodies dynamically from `lib/legal/content/*` (non-Hebrew client-only). Any legal/consent wording change must bump `LEGAL_DOCUMENT_VERSION` / `CONSENT_VERSION` in `lib/legal/versions.ts`. Keep two separate unchecked checkout checkboxes.
+- **Legal clauses & consent:** Never renumber `/rules` clauses 1–12 (append 13+ only). Load legal bodies dynamically from `lib/legal/content/*` (non-Hebrew client-only). Any legal/consent wording change must bump `LEGAL_DOCUMENT_VERSION` / `CONSENT_VERSION` in `lib/legal/versions.ts`. Keep one unchecked checkout confirmation checkbox (linking rules, refund-by-form, privacy policy, and clause 14 media release).
 - **Registry-backed SEO:** Never hand-type prices, hours, or ratings in metadata, JSON-LD, or `public/llms.txt` — derive from registries; emit `FaqPageJsonLd` only beside a visible FAQ.
 
 ---

@@ -90,9 +90,9 @@ export async function findOpenSlot(_app: TestApp, date: string, durationMinutes:
   return open;
 }
 
-/** Both checkout confirmations given, in the page language the booker read them in. */
+/** Checkout confirmation given, in the page language the booker read it in. */
 export function validConsentBody(language = 'en') {
-  return { rulesRefundsAndPrivacy: true, mediaReleaseAndWaiver: true, language };
+  return { rulesRefundsAndPrivacy: true, language };
 }
 
 /**

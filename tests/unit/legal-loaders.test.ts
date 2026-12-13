@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  loadMediaReleaseSectionHe,
   loadPrivacyHe,
   loadRulesCoreHe,
   loadRulesExtraHe,
-  mediaReleaseSectionOf,
   memoLoad,
 } from '@/lib/legal/loaders';
 import {
-  loadMediaReleaseSectionIntl,
   loadPrivacyIntl,
   loadRulesCoreIntl,
   loadRulesExtraIntl,
@@ -30,12 +27,6 @@ describe('Hebrew loaders (server-reachable)', () => {
     expect(loadRulesExtraHe()).toBe(loadRulesExtraHe());
     expect(loadPrivacyHe()).toBe(loadPrivacyHe());
   });
-
-  it('return clause 14 from the Hebrew extras', async () => {
-    const section = await loadMediaReleaseSectionHe();
-    expect(section.id).toBe('media-release');
-    expect(section).toBe(RULES_EXTRA.he.sections.find((candidate) => candidate.id === 'media-release'));
-  });
 });
 
 describe('client-only loaders (English, Russian, French, Arabic, Spanish, German)', () => {
@@ -50,12 +41,6 @@ describe('client-only loaders (English, Russian, French, Arabic, Spanish, German
     expect(loadRulesExtraIntl(language)).toBe(loadRulesExtraIntl(language));
     expect(loadPrivacyIntl(language)).toBe(loadPrivacyIntl(language));
   });
-
-  it.each(INTL)('return clause 14 in %s', async (language) => {
-    const section = await loadMediaReleaseSectionIntl(language);
-    expect(section.id).toBe('media-release');
-    expect(section).toBe(RULES_EXTRA[language].sections.find((candidate) => candidate.id === 'media-release'));
-  });
 });
 
 describe('memoLoad', () => {
@@ -68,11 +53,5 @@ describe('memoLoad', () => {
     await expect(memoLoad('test:retry', loader)).rejects.toThrow('offline');
     await expect(memoLoad('test:retry', loader)).resolves.toBe('ok');
     expect(attempts).toBe(2);
-  });
-});
-
-describe('mediaReleaseSectionOf', () => {
-  it('names the language when the clause is missing', () => {
-    expect(() => mediaReleaseSectionOf({ sections: [] }, 'fr')).toThrow('Media release clause missing for language fr');
   });
 });

@@ -286,7 +286,7 @@ test.describe('no keyboard traps', () => {
 test.describe('Mission Blueprint dialog', () => {
   async function openWizardBlueprintByKeyboard(page: Page) {
     await openWizardStep(page, 1);
-    const trigger = page.getByRole('button', { name: BLUEPRINT_TRIGGER, exact: true });
+    const trigger = page.getByRole('button', { name: BLUEPRINT_TRIGGER, exact: true }).first();
     await tabTo(page, trigger);
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: /Captain's Command Flight/ });
@@ -340,7 +340,7 @@ test.describe('Mission Blueprint dialog', () => {
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
 
-    await expect(page.getByRole('button', { name: BLUEPRINT_TRIGGER, exact: true })).toBeFocused(FOCUS_SETTLE);
+    await expect(page.getByRole('button', { name: BLUEPRINT_TRIGGER, exact: true }).first()).toBeFocused(FOCUS_SETTLE);
   });
 
   test('closes on Escape in the storefront', async ({ page }) => {

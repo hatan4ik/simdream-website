@@ -9,7 +9,7 @@ import type { BookingExtras } from './hooks';
 export interface BookingExtraSlots {
   /** The mandatory birthday field, for the pilot form column. */
   extraFields: ReactNode;
-  /** The two mandatory confirmations, directly above the submit button. */
+  /** The mandatory checkout confirmation, directly above the submit button. */
   agreements: ReactNode;
   /** The birthday discount row of the order summary. */
   extraDiscountLines: ReactNode;

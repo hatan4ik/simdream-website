@@ -29,11 +29,11 @@ export function sameMonthBirthDate(flightDate: string): string {
 
 export interface CompleteExtrasOptions {
   birthDate?: string;
-  /** Tick both confirmations (default true). */
+  /** Tick the checkout confirmation (default true). */
   consent?: boolean;
 }
 
-/** Fills the birth date and ticks both confirmations of the visible checkout. */
+/** Fills the birth date and ticks the checkout confirmation. */
 export async function completeBookingExtras(page: Page, options: CompleteExtrasOptions = {}): Promise<void> {
   await page.getByTestId('booking-pilot-dob').fill(options.birthDate ?? noDiscountBirthDate());
   if (options.consent === false) return;

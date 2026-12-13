@@ -94,12 +94,12 @@ const RULES_EXTRA_DE: LegalBody = {
       clauses: [
         {
           number: '15.1',
-          text: 'Beim Checkout auf der Website wird der Kunde gebeten, zwei getrennte Einwilligungen anzukreuzen: (a) Annahme der Regeln, einschließlich der Regel, dass eine Erstattung über das in Ziffer 13 beschriebene Formular beantragt wird, sowie der Datenschutzerklärung; (b) Zustimmung zu Filmaufnahmen, zur Nutzung der Materialien und zum Anspruchsverzicht gemäß Ziffer 14.',
+          text: 'Beim Checkout auf der Website wird der Kunde gebeten, eine Bestätigung anzukreuzen, die die Annahme der Regeln (einschließlich der Regel, dass eine Erstattung über das in Ziffer 13 beschriebene Formular beantragt wird), der Datenschutzerklärung sowie die Zustimmung zu Filmaufnahmen, zur Nutzung der Materialien und zum Anspruchsverzicht gemäß Ziffer 14 umfasst.',
           added: true,
         },
         {
           number: '15.2',
-          text: 'Wenn die Einwilligungen angekreuzt werden, wird bei der Bestellung ein Nachweis gespeichert: die angezeigte Version der Regeln und der Datenschutzerklärung (das Versionsdatum steht oben auf der Seite), die Version des Einwilligungstextes, der Zeitpunkt des Ankreuzens und welche Einwilligungen erteilt wurden.',
+          text: 'Wenn die Bestätigung angekreuzt wird, wird bei der Bestellung ein Nachweis gespeichert: die angezeigte Version der Regeln und der Datenschutzerklärung (das Versionsdatum steht oben auf der Seite), die Version des Einwilligungstextes, der Zeitpunkt des Ankreuzens und die Bestätigung der Annahme.',
           added: true,
           needsLegalReview: true,
         },
