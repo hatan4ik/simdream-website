@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.72.4](https://github.com/hatan4ik/simdream-website/compare/v1.72.3...v1.72.4) (2026-12-13)
+
+
+### Bug Fixes
+
+* harden loyalty add-on claims, guest rank history, /gifts consent, and gift-card idempotency ([#647](https://github.com/hatan4ik/simdream-website/issues/647)) ([e9dc387](https://github.com/hatan4ik/simdream-website/commit/e9dc387e7836acd1773897570180c407e60a02d1))
+
 ## [1.72.3](https://github.com/hatan4ik/simdream-website/compare/v1.72.2...v1.72.3) (2026-12-13)
 
 
