@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.72.3](https://github.com/hatan4ik/simdream-website/compare/v1.72.2...v1.72.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* add /gifts checkout consent, harden /api/checkout, and polish /book responsive UX ([#643](https://github.com/hatan4ik/simdream-website/issues/643)) ([5cbf8b7](https://github.com/hatan4ik/simdream-website/commit/5cbf8b7ca060310273cf2c9d50c8a770c78bb64b))
+
 ## [1.72.2](https://github.com/hatan4ik/simdream-website/compare/v1.72.1...v1.72.2) (2026-12-13)
 
 
