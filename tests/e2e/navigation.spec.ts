@@ -169,17 +169,18 @@ test.describe('primary navigation', () => {
 });
 
 test.describe('legacy routes', () => {
-  for (const { alias, destination } of LEGACY_ALIASES) {
-    test(`permanently redirects ${alias} to ${destination}`, async ({ page, request }) => {
+  test('permanently redirects all legacy aliases with HTTP 301/308', async ({ request }) => {
+    for (const { alias, destination } of LEGACY_ALIASES) {
       const response = await request.get(alias, { maxRedirects: 0 });
+      expect([301, 308], `${alias} permanent redirect status`).toContain(response.status());
+      expect(new URL(response.headers()['location'] ?? '', 'http://app.invalid').pathname, alias).toBe(destination);
+    }
+  });
 
-      expect([301, 308], 'permanent redirect status').toContain(response.status());
-      expect(new URL(response.headers()['location'] ?? '', 'http://app.invalid').pathname).toBe(destination);
-
-      await page.goto(alias);
-      await expect(page).toHaveURL(destination);
-    });
-  }
+  test('follows a legacy redirect in the browser (/vouchers -> /gifts)', async ({ page }) => {
+    await page.goto('/vouchers');
+    await expect(page).toHaveURL('/gifts');
+  });
 
   test('never serializes a fabricated booking date into the initial document', async ({ request }) => {
     const response = await request.get('/book');

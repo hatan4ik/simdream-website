@@ -1,8 +1,19 @@
+import { devices, type Page } from '@playwright/test';
 import { expect, expectThemeApplied, preferLanguage, preferTheme } from '../support/e2e';
+import { showPaidBoardingPass } from '../usability/support/boarding-pass';
 import { test } from '../usability/support/fixtures';
 import { afterNextPaint, expectLanguageRendered, gotoSettled, isolateFromThirdParties } from '../usability/support/page';
 import { expectAxeBaseline } from './support/axe-baseline';
-import { publicScanKey, PUBLIC_SCAN_LANGUAGES } from './support/scan-keys';
+import {
+  MOBILE_SCAN_ROUTES,
+  PUBLIC_SCAN_LANGUAGES,
+  SCAN_THEMES,
+  SECONDARY_SCAN_STATES,
+  mobileScanKey,
+  publicScanKey,
+  secondaryScanKey,
+  type SecondaryScanState,
+} from './support/scan-keys';
 
 // Reduced motion keeps decorative animation still, so every scan sees the same page.
 test.use({ reducedMotion: 'reduce', video: 'off' });
@@ -50,6 +61,58 @@ for (const { language, routes } of PUBLIC_SCAN_LANGUAGES) {
           await switchTheme('studio');
           await expectAxeBaseline(page, testInfo, publicScanKey(route, 'studio', language));
         }
+      });
+    }
+  });
+}
+
+// Browser type is fixed per project, so only the Pixel 7 viewport and input traits are applied.
+const { defaultBrowserType: _browserType, ...pixel7 } = devices['Pixel 7'];
+
+test.describe('mobile viewport (Pixel 7)', () => {
+  test.use(pixel7);
+
+  for (const route of MOBILE_SCAN_ROUTES) {
+    test(`${route} has no new serious or critical WCAG A/AA violations`, async ({ page, baseURL }, testInfo) => {
+      await isolateFromThirdParties(page, baseURL);
+      await gotoSettled(page, route);
+      await expect(page.locator('main').first()).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+      expect(page.viewportSize()?.width).toBe(412);
+
+      await expectAxeBaseline(page, testInfo, mobileScanKey(route));
+    });
+  }
+});
+
+const OPEN_SECONDARY_STATE: Record<SecondaryScanState, (page: Page) => Promise<void>> = {
+  'boarding pass (paid)': async (page) => {
+    await showPaidBoardingPass(page);
+  },
+  'member dashboard (anonymous)': async (page) => {
+    await gotoSettled(page, '/dashboard');
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in to your Flight Deck' })).toBeVisible();
+  },
+  'not found page': async (page) => {
+    const response = await page.goto('/definitely-missing');
+    expect(response?.status()).toBe(404);
+    await expect(page.locator('[data-not-found] h1')).toBeVisible();
+  },
+};
+
+for (const theme of SCAN_THEMES) {
+  test.describe(`secondary pages in the ${theme} theme`, () => {
+    test.beforeEach(async ({ page, baseURL }) => {
+      await isolateFromThirdParties(page, baseURL);
+      await preferTheme(page, theme);
+    });
+
+    for (const state of SECONDARY_SCAN_STATES) {
+      test(`the ${state} has no new serious or critical WCAG A/AA violations`, async ({ page }, testInfo) => {
+        await OPEN_SECONDARY_STATE[state](page);
+        await expectThemeApplied(page, theme);
+
+        await expectAxeBaseline(page, testInfo, secondaryScanKey(state, theme));
       });
     }
   });

@@ -1,6 +1,5 @@
 import {
   BIRTHDAY_DISCOUNT_PERCENT,
-  BIRTHDAY_LOOKBACK_DAYS,
   applyBirthdayDiscount,
   getBirthdayEligiblePackages,
 } from '@/lib/discounts/birthday';
@@ -76,6 +75,8 @@ test.describe('Offers & Benefits page', () => {
     await expect(page.locator('[data-offer-card="vouchers"] a')).toHaveAttribute('href', '/gifts');
   });
 
+  // Pure calendar edge math (grace windows, year rollover, Feb 29, DST) is exhaustively
+  // property-tested in tests/unit/birthday/evaluate.test.ts; browser specs verify real UI wiring.
   test.describe('birthday calculator', () => {
     test.beforeEach(async ({ page }) => {
       await preferLanguage(page, 'en');
@@ -88,12 +89,15 @@ test.describe('Offers & Benefits page', () => {
       await page.locator('[data-birthday-input="flight"]').fill(flight);
     };
 
-    test('defaults the flight date to today and waits for the birth date', async ({ page }) => {
+    test('prices eligible flights through the engine without sending or storing birth dates', async ({ page }) => {
       await expect(page.locator('[data-birthday-input="flight"]')).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
       await expect(page.locator('[data-birthday-result]')).toContainText(OFFERS_COPY.en.calcPrompt);
-    });
 
-    test('prices every eligible flight through the engine when the birthday is in the flight month', async ({ page }) => {
+      const nonGetRequests: string[] = [];
+      page.on('request', (request) => {
+        if (request.method() !== 'GET') nonGetRequests.push(`${request.method()} ${request.url()}`);
+      });
+
       await check(page, '1990-11-15', '2026-11-20');
 
       const verdict = page.locator('[data-birthday-verdict="eligible"]');
@@ -110,38 +114,19 @@ test.describe('Offers & Benefits page', () => {
         await expect(row).toContainText(ils(price.totalIls));
       }
       await expect(page.locator('[data-birthday-result]')).toContainText('1 November 2026');
+      expect(nonGetRequests).toEqual([]);
+      const stored = await page.evaluate(() => JSON.stringify({ ...window.localStorage, ...window.sessionStorage }));
+      expect(stored).not.toContain('1990');
     });
 
-    test('includes exactly the last day of the backward grace and excludes the next day', async ({ page }) => {
-      await check(page, '1990-10-28', '2026-11-11');
-      await expect(page.locator('[data-birthday-verdict="eligible"]')).toContainText(`${BIRTHDAY_LOOKBACK_DAYS}-day grace`);
-
+    test('renders ineligible and invalid date verdicts without pricing', async ({ page }) => {
       await check(page, '1990-10-28', '2026-11-12');
       await expect(page.locator('[data-birthday-verdict="not-eligible"]')).toContainText('Not for this date');
       await expect(page.locator('[data-birthday-verdict="not-eligible"]')).toContainText('11 November 2026');
-    });
 
-    test('carries a December birthday into January across the new year', async ({ page }) => {
-      await check(page, '1990-12-28', '2027-01-03');
-      await expect(page.locator('[data-birthday-verdict="eligible"]')).toBeVisible();
-    });
-
-    test('explains an unusable date instead of guessing', async ({ page }) => {
       await check(page, '2024-01-01', '2026-11-20');
       await expect(page.locator('[data-birthday-verdict="invalid"]')).toContainText('at least 10 years old');
       await expect(page.locator('[data-birthday-prices]')).toHaveCount(0);
-    });
-
-    test('sends and stores nothing', async ({ page }) => {
-      const requests: string[] = [];
-      page.on('request', (request) => {
-        if (request.method() !== 'GET') requests.push(`${request.method()} ${request.url()}`);
-      });
-      await check(page, '1990-11-15', '2026-11-20');
-      await expect(page.locator('[data-birthday-verdict="eligible"]')).toBeVisible();
-      expect(requests).toEqual([]);
-      const stored = await page.evaluate(() => JSON.stringify({ ...window.localStorage, ...window.sessionStorage }));
-      expect(stored).not.toContain('1990');
     });
   });
 
