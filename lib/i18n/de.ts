@@ -398,8 +398,6 @@ export const germanTranslations = {
     discountApplied: 'Rabatt angewendet',
     resetVoucher: 'Zurücksetzen',
     storefrontTitle: 'Boeing 737 MAX-8 Flugdisposition & Shop',
-    storefrontSubtitle:
-      'Stellen Sie Ihren Basisflug, Ihr Zeitfenster und weltweite 3-Flughafen-Pakete in einer einzigen Ansicht zusammen.',
     storefrontView: 'Express-Shop-Ansicht (1 Seite)',
     wizardView: 'Geführter Assistent (3 Schritte)',
     bookingAs: 'Sie buchen als',

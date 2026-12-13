@@ -9,7 +9,7 @@ import { PackageSelectorStrip } from '@/components/scheduler/PackageSelectorStri
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
 import { LanguageProvider } from '@/lib/i18n/language-context';
-import { translations, type Language } from '@/lib/i18n/translations';
+import type { Language } from '@/lib/i18n/translations';
 import { CONSENT_COPY, CONSENT_LINKS, splitConsentLabel } from '@/lib/legal';
 import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 
@@ -33,8 +33,6 @@ describe('BookingViewSwitcher mobile visibility', () => {
     expect(html).toContain('data-testid="booking-mode-guided"');
     expect(html).toContain('data-booking-view="storefront"');
     expect(html).toContain('data-booking-view="wizard"');
-    // Stale mobile subtitle advertising Express Shop must not render.
-    expect(html).not.toContain(translations.en.booking.storefrontSubtitle);
   });
 });
 

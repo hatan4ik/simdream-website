@@ -262,11 +262,20 @@ export async function createWixGiftCardCheckout(
       },
       UPSTREAM_READ_TIMEOUT_MS
     );
-    if (!patchResponse.ok) {
-      console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', patchResponse.status);
-    }
+    const patchOk = patchResponse.ok;
+    const patchStatus = patchResponse.status;
     await cancelResponseBody(patchResponse);
+    if (!patchOk) {
+      if (consentNote) {
+        throw new CheckoutError('Unable to record checkout confirmation. Please try again.', 503);
+      }
+      console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', patchStatus);
+    }
   } catch (err) {
+    if (err instanceof CheckoutError) throw err;
+    if (consentNote) {
+      throw new CheckoutError('Unable to record checkout confirmation. Please try again.', 503);
+    }
     console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', err instanceof Error ? err.name : 'unknown');
   }
 

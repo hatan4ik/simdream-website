@@ -35,7 +35,7 @@ export function VoucherLivePreview({
 
   return (
     /* Live preview: beside the form on desktop (right column, sticky), between step 1 and step 2 on phones. */
-    <div data-voucher-preview className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-5 lg:self-start lg:sticky lg:top-24">
+    <div data-voucher-preview className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-6 lg:self-start lg:sticky lg:top-24">
       <div className="text-xs font-mono uppercase tracking-wide text-slate-400 mb-3 flex items-center gap-2">
         <Award className="w-4 h-4 text-amber-400" aria-hidden="true" />
         <span>
