@@ -18,6 +18,7 @@ import {
 import { getHeroSpotlightCopy } from '@/components/home/home-hero-spotlight-copy';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
+import { FACILITY_INFO } from '@/lib/config/facility-info';
 import {
   BIRTHDAY_60M_DISCOUNT_PERCENT,
   BIRTHDAY_DISCOUNT_PERCENT,
@@ -39,6 +40,7 @@ import {
   HOME_HERO_MEDIA,
   isApprovedMediaUrl,
 } from '@/lib/media/cockpit-media';
+import { LAST_KNOWN_GOOGLE_RATING } from '@/lib/reviews/use-google-reviews';
 import { formatWholeIls } from '@/lib/utils';
 
 const ALL_LANGUAGES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
@@ -53,6 +55,14 @@ const GRAND_PKG = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-grand-120')!;
 const GIFT_MIN_ILS = formatWholeIls(Math.min(...GIFT_CARD_DESIGNS.map((d) => d.amountIls)));
 const GIFT_MAX_ILS = formatWholeIls(Math.max(...GIFT_CARD_DESIGNS.map((d) => d.amountIls)));
 
+const REVIEW_COUNT_LOCALES: Record<Language, string> = {
+  en: 'en', he: 'he-IL', ru: 'ru', fr: 'fr', ar: 'ar-u-nu-latn', es: 'es', de: 'de-DE',
+};
+
+function formatExpectedCount(language: Language, count: number): string {
+  return new Intl.NumberFormat(REVIEW_COUNT_LOCALES[language]).format(count);
+}
+
 function renderInLanguage(language: Language, element: React.ReactElement): string {
   return renderToStaticMarkup(
     React.createElement(LanguageProvider, { initialLanguage: language, children: element })
@@ -65,24 +75,48 @@ afterEach(() => {
 
 describe('HomeHeroSpotlight 7-locale registry-derived copy & brand rules', () => {
   it.each(ALL_LANGUAGES)(
-    'renders all 5 slides in conversion order with registry-derived numbers in %s',
+    'renders all 6 slides in conversion order with registry-derived numbers in %s',
     (language) => {
       const copy = getHeroSpotlightCopy(language);
-      expect(copy.slides).toHaveLength(5);
+      const expectedRating = LAST_KNOWN_GOOGLE_RATING.overallRating.toFixed(1);
+      const expectedCount = formatExpectedCount(language, LAST_KNOWN_GOOGLE_RATING.totalReviewsCount);
+
+      expect(copy.slides).toHaveLength(6);
+      expect(copy.slides.map((s) => s.id)).toEqual([
+        'offers-birthday-salute',
+        'google-reviews',
+        'daytime-special-45',
+        'crew-club-loyalty',
+        'pro-airline-screening',
+        'gifts-vouchers',
+      ]);
       expect(copy.slides.map((s) => s.href)).toEqual([
         '/offers',
+        FACILITY_INFO.googleReviewsDirectUrl,
         `/book?package=${DAYTIME_PKG.slug}`,
         '/crew-club',
         '/pro',
         '/gifts',
       ]);
 
-      const [offers, daytime, crewClub, pro, gifts] = copy.slides;
+      const [offers, reviews, daytime, crewClub, pro, gifts] = copy.slides;
       const offersText = `${offers.tag} ${offers.headline} ${offers.subline}`;
+      expect(offers.external).toBe(false);
       expect(offersText).toContain(`${BIRTHDAY_60M_DISCOUNT_PERCENT}%–${BIRTHDAY_DISCOUNT_PERCENT}%`);
       expect(offersText).toContain('BRAVO15');
       expect(offersText).toContain(String(ULTIMATE_PKG.durationMinutes));
       expect(offersText).toContain(formatWholeIls(ULTIMATE_PKG.priceIls));
+
+      const reviewsText = `${reviews.tag} ${reviews.headline} ${reviews.subline} ${reviews.cta}`;
+      expect(reviews.external).toBe(true);
+      expect(reviews.accent).toBe('amber');
+      expect(reviews.imageSrc).toBe('/media/cockpit/captain-mentorship.webp');
+      expect(reviews.width).toBe(1200);
+      expect(reviews.height).toBe(900);
+      expect(reviewsText).toContain(`${expectedRating} ★`);
+      expect(reviewsText).toContain(expectedCount);
+      expect(reviewsText).toContain('SimDream');
+      expect(reviewsText).toMatch(/Google/i);
 
       const daytimeText = `${daytime.tag} ${daytime.headline} ${daytime.subline}`;
       expect(daytimeText).toContain(String(DAYTIME_PKG.durationMinutes));
@@ -121,10 +155,35 @@ describe('HomeHeroSpotlight 7-locale registry-derived copy & brand rules', () =>
       expect(JSON.stringify(copy.slides)).not.toMatch(UNEXPANDED_TOKEN_RE);
       expect(copy.controls.goToSlide).toContain('{index}');
       expect(copy.controls.goToSlide).toContain('{total}');
+      expect(copy.controls.opensNewTab.length).toBeGreaterThan(3);
 
       if (language !== 'he') expect(HEBREW_RE.test(allText)).toBe(false);
       if (language !== 'ar') expect(ARABIC_RE.test(allText)).toBe(false);
       if (language === 'ar') expect(ARABIC_INDIC_DIGITS_RE.test(allText)).toBe(false);
+    }
+  );
+
+  it.each(ALL_LANGUAGES)(
+    'dynamically interpolates live rating, formatted count, and directReviewsUrl in %s',
+    (language) => {
+      const liveSnapshot = {
+        overallRating: 4.9,
+        totalReviewsCount: 1234,
+        directReviewsUrl: 'https://maps.google.example/simdream-reviews',
+      };
+      const copy = getHeroSpotlightCopy(language, liveSnapshot);
+      const reviewsSlide = copy.slides[1];
+      const expectedFormattedCount = formatExpectedCount(language, liveSnapshot.totalReviewsCount);
+
+      expect(reviewsSlide.id).toBe('google-reviews');
+      expect(reviewsSlide.href).toBe(liveSnapshot.directReviewsUrl);
+      expect(reviewsSlide.tag).toContain('4.9 ★');
+      expect(reviewsSlide.headline).toContain('4.9 ★');
+      expect(reviewsSlide.headline).toContain(expectedFormattedCount);
+      if (language === 'ar') {
+        expect(ARABIC_INDIC_DIGITS_RE.test(reviewsSlide.headline)).toBe(false);
+        expect(reviewsSlide.headline).toContain('1,234');
+      }
     }
   );
 
@@ -169,11 +228,11 @@ describe('HomeHeroSpotlight 7-locale registry-derived copy & brand rules', () =>
 });
 
 describe('HomeHeroSpotlight 4500ms rotation controller & accessibility triggers', () => {
-  it('auto-rotates every 4500ms through slides 0 -> 1 -> 2 -> 3 -> 4 -> 0', () => {
+  it('auto-rotates every 4500ms through slides 0 -> 1 -> 2 -> 3 -> 4 -> 5 -> 0', () => {
     vi.useFakeTimers();
     expect(SPOTLIGHT_INTERVAL_MS).toBe(4500);
 
-    const controller = createSpotlightController({ slideCount: 5 });
+    const controller = createSpotlightController({ slideCount: 6 });
     controller.start();
     expect(controller.getSnapshot().activeIndex).toBe(0);
 
@@ -183,24 +242,17 @@ describe('HomeHeroSpotlight 4500ms rotation controller & accessibility triggers'
     vi.advanceTimersByTime(1);
     expect(controller.getSnapshot().activeIndex).toBe(1);
 
-    vi.advanceTimersByTime(4500);
-    expect(controller.getSnapshot().activeIndex).toBe(2);
-
-    vi.advanceTimersByTime(4500);
-    expect(controller.getSnapshot().activeIndex).toBe(3);
-
-    vi.advanceTimersByTime(4500);
-    expect(controller.getSnapshot().activeIndex).toBe(4);
-
-    vi.advanceTimersByTime(4500);
-    expect(controller.getSnapshot().activeIndex).toBe(0);
+    for (const expectedIndex of [2, 3, 4, 5, 0]) {
+      vi.advanceTimersByTime(4500);
+      expect(controller.getSnapshot().activeIndex).toBe(expectedIndex);
+    }
 
     controller.stop();
   });
 
   it('pauses on hover, focus, and Pause button toggle, and resumes cleanly', () => {
     vi.useFakeTimers();
-    const controller = createSpotlightController({ slideCount: 5 });
+    const controller = createSpotlightController({ slideCount: 6 });
     controller.start();
 
     controller.setHovered(true);
@@ -239,11 +291,11 @@ describe('HomeHeroSpotlight 4500ms rotation controller & accessibility triggers'
 
   it('stays static on slide 0 under prefers-reduced-motion: reduce while allowing manual navigation', () => {
     vi.useFakeTimers();
-    const controller = createSpotlightController({ slideCount: 5, reducedMotion: true });
+    const controller = createSpotlightController({ slideCount: 6, reducedMotion: true });
     controller.start();
 
     expect(controller.getSnapshot().isAutoRotating).toBe(false);
-    vi.advanceTimersByTime(22500);
+    vi.advanceTimersByTime(27000);
     expect(controller.getSnapshot().activeIndex).toBe(0);
 
     controller.next();
@@ -251,7 +303,7 @@ describe('HomeHeroSpotlight 4500ms rotation controller & accessibility triggers'
     controller.prev();
     expect(controller.getSnapshot().activeIndex).toBe(0);
     controller.prev();
-    expect(controller.getSnapshot().activeIndex).toBe(4);
+    expect(controller.getSnapshot().activeIndex).toBe(5);
     controller.goTo(2);
     expect(controller.getSnapshot().activeIndex).toBe(2);
 
@@ -263,21 +315,21 @@ describe('HomeHeroSpotlight 4500ms rotation controller & accessibility triggers'
 
   it('resets the 4500ms timer on manual Prev/Next/dot navigation', () => {
     vi.useFakeTimers();
-    const controller = createSpotlightController({ slideCount: 5 });
+    const controller = createSpotlightController({ slideCount: 6 });
     controller.start();
 
     vi.advanceTimersByTime(3000);
-    controller.goTo(3);
-    expect(controller.getSnapshot().activeIndex).toBe(3);
+    controller.goTo(4);
+    expect(controller.getSnapshot().activeIndex).toBe(4);
     expect(controller.getSnapshot().lastChangeManual).toBe(true);
 
     // Only 3000ms after manual switch: must NOT advance yet (timer was reset to full 4500ms)
     vi.advanceTimersByTime(3000);
-    expect(controller.getSnapshot().activeIndex).toBe(3);
+    expect(controller.getSnapshot().activeIndex).toBe(4);
 
     // Remaining 1500ms completes the fresh 4500ms window
     vi.advanceTimersByTime(1500);
-    expect(controller.getSnapshot().activeIndex).toBe(4);
+    expect(controller.getSnapshot().activeIndex).toBe(5);
     expect(controller.getSnapshot().lastChangeManual).toBe(false);
 
     controller.stop();
@@ -286,7 +338,7 @@ describe('HomeHeroSpotlight 4500ms rotation controller & accessibility triggers'
 
 describe('HomeHeroSpotlight & HomeHero SSR markup', () => {
   it.each(ALL_LANGUAGES)(
-    'renders accessible carousel region, eager hero slide 1, lazy slides 2-5, and Bidi isolation in %s',
+    'renders accessible 6-slide carousel, eager slide 1, lazy slides 2-6, and touch-safe dots in %s',
     (language) => {
       const html = renderInLanguage(language, React.createElement(HomeHeroSpotlight));
       const copy = getHeroSpotlightCopy(language);
@@ -297,13 +349,38 @@ describe('HomeHeroSpotlight & HomeHero SSR markup', () => {
       expect(html).toContain('aria-roledescription="carousel"');
       expect(html).toContain(`aria-label="${copy.controls.carouselLabel}"`);
       expect(html).toContain('aria-live="off"');
-      expect(html).toContain('01 / 05');
-      expect(html).toContain('loading="eager"');
-      expect(html).toContain('loading="lazy"');
+      expect(html).toContain('01 / 06');
+      expect(html.match(/loading="eager"/g)).toHaveLength(1);
+      expect(html.match(/loading="lazy"/g)).toHaveLength(5);
       expect(html).toContain('<bdi dir="ltr">BRAVO15</bdi>');
       expect(html).toContain('<bdi dir="ltr">10%–15%</bdi>');
       expect(html).toContain('aria-current="true"');
-      expect(html.match(/min-h-\[44px\] min-w-\[28px\]/g)).toHaveLength(5);
+      expect(html.match(/min-h-\[44px\] min-w-\[26px\]/g)).toHaveLength(6);
+    }
+  );
+
+  it.each(ALL_LANGUAGES)(
+    'renders Slide 2 (google-reviews) with external Google link, amber stars, and Bidi isolation in %s',
+    (language) => {
+      const html = renderInLanguage(
+        language,
+        React.createElement(HomeHeroSpotlight, { initialIndex: 1 })
+      );
+      const copy = getHeroSpotlightCopy(language);
+      const expectedRating = LAST_KNOWN_GOOGLE_RATING.overallRating.toFixed(1);
+      const expectedCount = formatExpectedCount(language, LAST_KNOWN_GOOGLE_RATING.totalReviewsCount);
+
+      expect(html).toContain('data-active-slide="google-reviews"');
+      expect(html).toContain('02 / 06');
+      expect(html).toContain('data-spotlight-google-stars="true"');
+      expect(html).toContain(`href="${FACILITY_INFO.googleReviewsDirectUrl}"`);
+      expect(html).toContain('target="_blank"');
+      expect(html).toContain('rel="noopener noreferrer"');
+      expect(html).toContain(copy.controls.opensNewTab);
+      expect(html).toContain(`<bdi dir="ltr">${expectedRating} ★</bdi>`);
+      expect(html).toContain(`<bdi dir="ltr">${expectedCount}</bdi>`);
+      expect(html).toContain('<bdi dir="ltr">SimDream</bdi>');
+      expect(html).toContain('<bdi dir="ltr">Google</bdi>');
     }
   );
 

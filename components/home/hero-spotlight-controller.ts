@@ -28,6 +28,7 @@ interface SpotlightController {
 
 interface SpotlightControllerOptions {
   slideCount: number;
+  initialIndex?: number;
   intervalMs?: number;
   reducedMotion?: boolean;
 }
@@ -49,11 +50,12 @@ function computeAutoRotating(
  */
 export function createSpotlightController(options: SpotlightControllerOptions): SpotlightController {
   const slideCount = Math.max(1, options.slideCount);
+  const initialIndex = (((options.initialIndex ?? 0) % slideCount) + slideCount) % slideCount;
   const intervalMs = options.intervalMs ?? SPOTLIGHT_INTERVAL_MS;
   const initialReduced = Boolean(options.reducedMotion);
 
   let state: SpotlightState = {
-    activeIndex: 0,
+    activeIndex: initialIndex,
     isUserPaused: false,
     isHovered: false,
     isFocusWithin: false,
