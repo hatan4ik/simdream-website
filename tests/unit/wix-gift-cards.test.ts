@@ -13,8 +13,10 @@ import {
 } from '@/lib/wix/gift-cards';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import * as clientModule from '@/lib/wix/client';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
+import { validConsentBody } from '../support/app';
 
 describe('Wix Gift Cards catalog & checkout integration', () => {
   const originalClientId = process.env.NEXT_PUBLIC_WIX_CLIENT_ID;
@@ -230,10 +232,46 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       .mockResolvedValueOnce({
         checkoutUrl: 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com/checkout?checkoutId=cart-route-300',
       });
+    const fetchWithAuthMock = vi.fn().mockResolvedValue({ ok: true });
     vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
-      fetchWithAuth: vi.fn().mockResolvedValue({ ok: true }),
+      fetchWithAuth: fetchWithAuthMock,
     } as unknown as ReturnType<typeof clientModule.createWixClient>);
 
+    const response = await checkoutPost(
+      new Request('http://localhost:3000/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'voucher',
+          amountIls: 300,
+          giftCardDesignId: 'aurora',
+          recipientName: 'Aviad Stern',
+          recipientEmail: 'aviad@example.com',
+          senderName: 'Danielle Cohen',
+          senderEmail: 'danielle@example.com',
+          senderPhone: '+972541234567',
+          personalMessage: 'Clear skies!',
+          consent: validConsentBody('he'),
+        }),
+      })
+    );
+
+    expect(response.status).toBe(201);
+    await expect(response.json()).resolves.toMatchObject({
+      kind: 'wix',
+      cartId: 'cart-route-300',
+      variantId: WIX_GIFT_CARD_VARIANT_IDS[300],
+      amountIls: 300,
+    });
+    const patchBody = JSON.parse(String((fetchWithAuthMock.mock.calls[0]?.[1] as { body: string }).body));
+    expect(patchBody.cart.note).toMatch(/^Sim Dream checkout confirmation:/);
+    expect(patchBody.cart.note).toContain(`consent version ${CONSENT_VERSION}`);
+    expect(patchBody.cart.note).toContain(`legal documents ${LEGAL_DOCUMENT_VERSION}`);
+    expect(patchBody.cart.note).toContain('page language he');
+  });
+
+  it('rejects POST /api/checkout voucher requests missing consent with 400 before calling Wix', async () => {
+    const wixPostSpy = vi.spyOn(clientModule, 'wixPost');
     const response = await checkoutPost(
       new Request('http://localhost:3000/api/checkout', {
         method: 'POST',
@@ -252,13 +290,12 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
       })
     );
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({
-      kind: 'wix',
-      cartId: 'cart-route-300',
-      variantId: WIX_GIFT_CARD_VARIANT_IDS[300],
-      amountIls: 300,
+      error: 'Invalid request.',
+      fields: { consent: expect.any(String) },
     });
+    expect(wixPostSpy).not.toHaveBeenCalled();
   });
 
   it('rejects an invalid senderPhone with a 400 CheckoutError before calling Wix', async () => {
@@ -418,6 +455,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
           senderEmail: 'danielle@example.com',
           senderPhone: '+972541234567',
           personalMessage: 'Clear skies!',
+          consent: validConsentBody(),
         }),
       });
 
@@ -429,27 +467,15 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
     expect(throttled.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('rejects kind: booking with 409 and forwards CheckoutError statuses on POST /api/checkout', async () => {
-    const bookingRes = await checkoutPost(
+  it('rejects kind: booking with 409 directly (without schema 400) and forwards CheckoutError statuses on POST /api/checkout', async () => {
+    const minimalBookingRes = await checkoutPost(
       new Request('http://localhost:3000/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          kind: 'booking',
-          packageId: 'pkg-captains-60',
-          bookingDate: '2026-12-20',
-          startTime: '11:00',
-          pilotName: 'Aviad Stern',
-          pilotEmail: 'aviad@example.com',
-          pilotPhone: '+972541234567',
-          experienceLevel: 'beginner',
-          addons: [],
-          pilotBirthDate: '1990-05-15',
-          consent: { rulesRefundsAndPrivacy: true, language: 'en' },
-        }),
+        body: JSON.stringify({ kind: 'booking' }),
       })
     );
-    expect(bookingRes.status).toBe(409);
+    expect(minimalBookingRes.status).toBe(409);
 
     const badPkgRes = await checkoutPost(
       new Request('http://localhost:3000/api/checkout', {
@@ -465,6 +491,7 @@ describe('Wix Gift Cards catalog & checkout integration', () => {
           senderEmail: 'danielle@example.com',
           senderPhone: '+972541234567',
           personalMessage: '',
+          consent: validConsentBody(),
         }),
       })
     );

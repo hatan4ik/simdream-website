@@ -29,6 +29,19 @@ function BookContent() {
   const [addonsStepOpened, setAddonsStepOpened] = useState(false);
   const [hasCouponApplied, setHasCouponApplied] = useState(false);
 
+  // Express Shop is desktop-only (>= 640px): reset to guided wizard whenever the viewport narrows.
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mediaQuery = window.matchMedia('(max-width: 639px)');
+    const syncMobileWizard = (matches: boolean) => {
+      if (matches) setBookingViewMode('wizard');
+    };
+    syncMobileWizard(mediaQuery.matches);
+    const onChange = (event: MediaQueryListEvent) => syncMobileWizard(event.matches);
+    mediaQuery.addEventListener('change', onChange);
+    return () => mediaQuery.removeEventListener('change', onChange);
+  }, []);
+
   const intent = useBookingUrlIntent(searchParams);
   const selection = useBookingSelection({ searchParams, intent, localizedPackages, localizedAddons });
   const { activePackage, isNoiseFreeBooking, isWixSubscriptionRedemption, selectedAddons } = selection;

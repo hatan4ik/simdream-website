@@ -27,7 +27,6 @@ export function ConsentBlock({ consent }: ConsentBlockProps) {
       <p className="text-xs leading-relaxed text-slate-300">{copy.intro}</p>
 
       <ConsentAgreement
-        kind="rules"
         id={consent.id}
         checked={consent.checked}
         onChange={consent.setRules}

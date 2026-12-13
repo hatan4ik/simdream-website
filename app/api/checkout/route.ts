@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { CheckoutError } from '@/lib/booking/checkout-error';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
-import { checkoutRequestSchema, validationError } from '@/lib/validation';
+import { validationError, voucherCheckoutSchema } from '@/lib/validation';
 import { createWixGiftCardCheckout, isWixConfigured } from '@/lib/wix';
 import {
   throttleWixCheckoutStart,
@@ -26,16 +26,21 @@ export async function POST(request: Request) {
   const read = await readJsonBody(request, { maxBytes: CHECKOUT_MAX_BODY_BYTES, requireJsonContentType: true });
   if (!read.ok) return read.response;
 
-  const parsed = checkoutRequestSchema.safeParse(read.body);
-  if (!parsed.success) {
-    return NextResponse.json(validationError(parsed.error), { status: 400 });
-  }
-
-  if (parsed.data.kind === 'booking') {
+  if (
+    read.body !== null &&
+    typeof read.body === 'object' &&
+    !Array.isArray(read.body) &&
+    (read.body as Record<string, unknown>).kind === 'booking'
+  ) {
     return NextResponse.json(
       { error: 'Online booking is required for this live calendar. Complete this reservation through checkout.' },
       { status: 409 }
     );
+  }
+
+  const parsed = voucherCheckoutSchema.safeParse(read.body);
+  if (!parsed.success) {
+    return NextResponse.json(validationError(parsed.error), { status: 400 });
   }
 
   if (!isWixConfigured()) {

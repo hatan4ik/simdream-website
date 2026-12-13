@@ -183,7 +183,7 @@ async function order(browser, item) {
     await page.locator('input[name="pilotEmail"]:visible').first().fill(CONTACT.email);
     await page.locator('input[name="pilotPhone"]:visible').first().fill(CONTACT.phone);
     await page.locator('input[name="pilotBirthDate"]:visible').first().fill(item.birth || '2000-06-19');
-    for (const c of ['rules','media']) await page.locator(`input[id$="-consent-${c}"]:visible`).first().check();
+    await page.locator('input[id$="-consent-rules"]:visible').first().check();
     step = 'preview';
     await sleep(2500);
     res.preview = await priceFacts(page);

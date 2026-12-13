@@ -24,6 +24,8 @@ interface WixCustomerPrefill extends WixContactName {
   phone: string;
   /** Optional ISO YYYY-MM-DD birth date forwarded to Wix Checkout's custom birthday field only. */
   birthDate?: string;
+  /** Optional Cart V2 `note` (at most 1000 characters), e.g. the checkout consent stamp. */
+  note?: string;
 }
 
 interface WixShippingContactPrefill extends WixContactName {
@@ -103,6 +105,7 @@ export async function patchWixCartCustomerInfo(
       },
       billingAddress: WIX_DEFAULT_ADDRESS,
     },
+    ...(customerInfo.note ? { note: customerInfo.note } : {}),
   };
 
   const patchCart = (cartPayload: Record<string, unknown>) =>

@@ -343,6 +343,7 @@ async function main() {
       await inputs.nth(2).fill('Nat Nat');
       await inputs.nth(3).fill('nat-ml+voucher@gmail.com');
       await inputs.nth(4).fill('0547773074');
+      await page.locator('input[id$="-consent-rules"]:visible').first().check();
       await submitAndWait(page);
     });
   }

@@ -7,7 +7,6 @@ import {
   buildWixConsentNote,
   evaluateBirthdayField,
   findBookingBlocker,
-  firstMissingConsent,
   resolveBirthdayDiscountBaseIls,
   resolveBirthdayPathMode,
   type BirthdayFieldInputs,
@@ -172,13 +171,6 @@ describe('birthdayStatusKind', () => {
     expect(birthdayStatusKind(evaluateBirthdayField(field({ value: '' })))).toBe('none');
     expect(birthdayStatusKind(evaluateBirthdayField(field({ value: '2020-01-01' })))).toBe('none');
     expect(birthdayStatusKind(evaluateBirthdayField(field({ mode: 'subscription' })))).toBe('none');
-  });
-});
-
-describe('consent state', () => {
-  it('requires the unified checkout confirmation', () => {
-    expect(firstMissingConsent({ rules: false })).toBe('rules');
-    expect(firstMissingConsent({ rules: true })).toBeNull();
   });
 });
 

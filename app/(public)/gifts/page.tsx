@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
+import { ConsentBlock } from '@/components/booking/ConsentBlock';
 import { VoucherSenderFields } from '@/components/vouchers/VoucherSenderFields';
 import { VoucherBalanceCheckDrawer } from '@/components/vouchers/VoucherBalanceCheckDrawer';
 import { VoucherFormatSwitcher } from '@/components/vouchers/VoucherFormatSwitcher';
@@ -57,6 +58,7 @@ export default function GiftVouchersPage() {
     handleSelectCertificateTier,
     handleSelectCardPreset,
     handleSelectGiftCardDesign,
+    consent,
     handlePurchase,
   } = useVoucherCheckout();
 
@@ -302,6 +304,10 @@ export default function GiftVouchersPage() {
                   className="w-full max-sm:min-h-11 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-base sm:text-sm focus:outline-none focus:border-sky-500"
                 />
               </div>
+            </div>
+
+            <div className="lg:col-span-7 lg:mt-8 rounded-2xl bg-slate-900/70 border border-slate-800 p-6 sm:p-8">
+              <ConsentBlock consent={consent} />
             </div>
 
             {checkoutError && (

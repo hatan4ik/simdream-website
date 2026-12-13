@@ -486,6 +486,7 @@ async function main() {
         await page.getByPlaceholder('e.g. Danielle Cohen').fill('Nat Nat');
         await page.getByPlaceholder('danielle@example.com').fill('nat-v1296+gc@gmail.com');
         await page.getByPlaceholder('+972-54-123-4567').fill('0547773074');
+        await page.locator('input[id$="-consent-rules"]:visible').first().check();
         await proceedAndWait(page);
       },
     }
@@ -504,6 +505,7 @@ async function main() {
         await inputs.nth(2).fill('Nat Nat');
         await inputs.nth(3).fill('nat-v1296+gche@gmail.com');
         await inputs.nth(4).fill('0547773074');
+        await page.locator('input[id$="-consent-rules"]:visible').first().check();
         await proceedAndWait(page, { hebrew: true });
       },
     }

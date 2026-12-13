@@ -8,7 +8,6 @@ import { getConsentCopy } from '@/lib/legal';
 import {
   STEP_DATE_SLOT,
   STEP_PILOT,
-  firstMissingConsent,
   normalizeStep,
 } from '@/lib/booking/client';
 import { calculateMissionManifest } from '@/lib/scheduler/mission-calculator';
@@ -132,18 +131,19 @@ export function useBookingConsent() {
 
   /** Returns the localized error message if confirmation is missing, or null when accepted. */
   const validate = (moveFocus: boolean): string | null => {
-    const missing = firstMissingConsent({ rules: checked });
-    if (!missing) return null;
+    if (checked) return null;
     setShowError(true);
     if (moveFocus) document.getElementById(id)?.focus();
     return copy.rules.error;
   };
 
+  const setRules = useCallback((nextChecked: boolean) => setChecked(nextChecked), []);
+
   return {
     id,
     checked,
     error,
-    setRules: setChecked,
+    setRules,
     validate,
   };
 }

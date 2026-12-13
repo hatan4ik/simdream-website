@@ -141,7 +141,7 @@ export function PackageSelectorStrip({
                 aria-pressed={isSelected}
                 onClick={() => onSelectPackage(pkg)}
                 className={`flex-1 min-h-[84px] w-full p-3 text-start flex flex-col justify-between gap-2 cursor-pointer touch-manipulation rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                  isSelected ? 'pb-2' : ''
+                  isSelected ? 'pb-2 sm:pb-3' : ''
                 }`}
               >
                 <div className="space-y-1 w-full pe-11">
@@ -198,7 +198,7 @@ export function PackageSelectorStrip({
               </button>
 
               {isSelected && (
-                <div className="px-3 pb-3 pt-1">
+                <div className="px-3 pb-3 pt-1 sm:hidden">
                   <button
                     type="button"
                     data-package-included-cta={pkg.id}

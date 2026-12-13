@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { CheckoutError } from '@/lib/booking/checkout-error';
+import { buildWixConsentNote } from '@/lib/booking/client/wix-consent-note';
+import type { VoucherCheckoutConsent } from '@/lib/validation';
 import {
   GIFT_CERTIFICATE_PACKAGE_IDS,
   giftCertificateAmount,
@@ -135,6 +137,7 @@ export interface WixGiftCardCheckoutInput {
   personalMessage?: string;
   packageId?: string;
   giftCardDesignId?: GiftCardDesignId;
+  consent?: VoucherCheckoutConsent;
 }
 
 export interface WixGiftCardCheckoutResult {
@@ -238,6 +241,13 @@ export async function createWixGiftCardCheckout(
   }
 
   const sender = splitWixContactName(input.senderName) ?? { firstName: 'SimDream', lastName: 'Guest' };
+  const consentNote = input.consent
+    ? buildWixConsentNote({
+        language: input.consent.language,
+        confirmedAtIso: input.consent.acceptedAt,
+        birthday: null,
+      })
+    : undefined;
   try {
     const patchResponse = await patchWixCartCustomerInfo(
       (req, init) => client.fetchWithAuth(req, init),
@@ -248,6 +258,7 @@ export async function createWixGiftCardCheckout(
         email: input.senderEmail.trim(),
         phone: senderPhone,
         birthDate: input.senderBirthDate,
+        note: consentNote,
       },
       UPSTREAM_READ_TIMEOUT_MS
     );

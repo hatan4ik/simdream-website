@@ -108,9 +108,9 @@ export function PackageInclusionsDialog({
                     ? copy.world60
                     : copy.worldBasic}
                   {packageHasWorldTrio(pkg) && (
-                    <div className="mt-1">
+                    <span className="mt-1 block">
                       <WorldTrioTrigger openGuideInNewTab />
-                    </div>
+                    </span>
                   )}
                 </span>
               </li>

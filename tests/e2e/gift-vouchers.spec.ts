@@ -1,3 +1,4 @@
+import { CONSENT_COPY, CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal';
 import { PAYMENTS_UNAVAILABLE } from './pages/booking-page';
 import { validityOf, type VoucherOrder } from './pages/forms';
 import { ilsPattern } from './pages/format';
@@ -66,7 +67,19 @@ test.describe('gift vouchers', () => {
     await vouchers.submit().click();
     const response = await checkoutResponse;
     expect(response.status()).toBe(503);
-    expect(response.request().postDataJSON()).toMatchObject({ kind: 'voucher', amountIls: 690, packageId: 'pkg-captain-60', ...ORDER });
+    expect(response.request().postDataJSON()).toMatchObject({
+      kind: 'voucher',
+      amountIls: 690,
+      packageId: 'pkg-captain-60',
+      ...ORDER,
+      consent: {
+        rulesAccepted: true,
+        legalVersion: LEGAL_DOCUMENT_VERSION,
+        consentVersion: CONSENT_VERSION,
+        language: 'en',
+        acceptedAt: expect.any(String),
+      },
+    });
 
     await expect(page.getByRole('alert').filter({ hasText: PAYMENTS_UNAVAILABLE })).toBeVisible();
     await expect(vouchers.submit()).toBeEnabled();
@@ -74,6 +87,22 @@ test.describe('gift vouchers', () => {
     await expect(vouchers.recipientEmail()).toHaveValue(ORDER.recipientEmail);
     await expect(vouchers.senderName()).toHaveValue(ORDER.senderName);
     await expect(vouchers.senderEmail()).toHaveValue(ORDER.senderEmail);
+  });
+
+  test('requires explicit unchecked checkout consent before submitting /gifts checkout', async ({ page, vouchers }) => {
+    const checkoutRequests = recordRequests(page, '/api/checkout');
+    await vouchers.goto();
+    await expect(vouchers.consentCheckbox()).not.toBeChecked();
+
+    await vouchers.fill(ORDER, { acceptConsent: false });
+    await vouchers.submit().click();
+
+    await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.rules.error })).toBeVisible();
+    await expect(vouchers.consentCheckbox()).toBeFocused();
+    expect(checkoutRequests).toHaveLength(0);
+
+    await vouchers.consentCheckbox().check();
+    await expect(page.getByRole('alert').filter({ hasText: CONSENT_COPY.en.rules.error })).toHaveCount(0);
   });
 
   test('accepts an order without the optional recipient email (E2E-2)', async ({ page, vouchers }) => {

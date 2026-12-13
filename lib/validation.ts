@@ -12,7 +12,6 @@ export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.')
   .refine(isCalendarDate, 'Use a real calendar date (YYYY-MM-DD).');
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:mm.');
 // Shekel amounts with agora (0.01) precision; finer amounts would leave unspendable dust.
 const money = z.number().finite().nonnegative().max(100_000).multipleOf(0.01, 'Use at most two decimal places.');
 const safeText = (max: number) => z.string().trim().min(1).max(max);
@@ -22,40 +21,25 @@ const giftCardDesignIds = GIFT_CARD_DESIGNS.map((design) => design.id) as unknow
   ...GiftCardDesignId[],
 ];
 
-/** The six page languages a consent can be given in (`tests/unit/validation.test.ts` pins this to `LANGUAGES`). */
+/** The seven page languages a consent can be given in (`tests/unit/validation.test.ts` pins this to `LANGUAGES`). */
 export const CHECKOUT_CONSENT_LANGUAGES = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'] as const satisfies readonly SupportedLanguage[];
 
 /**
- * The single mandatory confirmation of the checkout (rules clause 15: rules, refund-by-form rule,
- * privacy policy and clause 14 media release & waiver). The browser sends only the boolean and the
- * page language it displayed; the server stamps the time and legal versions itself, so any version
- * or timestamp a client adds is ignored.
+ * The single mandatory confirmation of `/gifts` checkout (rules clause 15: rules, refund-by-form
+ * rule, privacy policy and clause 14 media release & waiver).
  */
-const consentSchema = z.object({
-  rulesRefundsAndPrivacy: z.literal(
+export const voucherConsentSchema = z.object({
+  rulesAccepted: z.literal(
     true,
     'Accept the rules, the refund rule, the privacy policy and the media release to continue.'
   ),
+  legalVersion: z.string().trim().min(1).max(32),
+  consentVersion: z.string().trim().min(1).max(32),
   language: z.enum(CHECKOUT_CONSENT_LANGUAGES),
+  acceptedAt: z.iso.datetime({ offset: true }),
 });
 
-export const bookingCheckoutSchema = z.object({
-  kind: z.literal('booking'),
-  packageId: z.string().trim().min(1).max(80),
-  bookingDate: isoDate,
-  startTime: time,
-  pilotName: safeText(120),
-  pilotEmail: z.string().trim().email().max(254),
-  pilotPhone: phone,
-  experienceLevel: z.enum(['beginner', 'enthusiast', 'student_pilot', 'atpl']).default('beginner'),
-  addons: z.array(z.string().trim().min(1).max(80)).max(16).default([]),
-  requestedRouteId: z.string().trim().regex(/^route-[a-z0-9-]{1,80}$/).optional(),
-  voucherCode: z.string().trim().toUpperCase().max(64).optional(),
-  notes: z.string().trim().max(2_000).optional(),
-  /** The Pilot in Command's date of birth (mandatory). Validated against the flight date and the age bounds by the service; only month and day are ever stored. */
-  pilotBirthDate: isoDate,
-  consent: consentSchema,
-});
+export type VoucherCheckoutConsent = z.infer<typeof voucherConsentSchema>;
 
 export const voucherCheckoutSchema = z.object({
   kind: z.literal('voucher'),
@@ -75,16 +59,12 @@ export const voucherCheckoutSchema = z.object({
   packageTitle: z.string().trim().max(160).optional(),
   // A card design is a closed registry value, never customer-controlled markup or a media URL.
   giftCardDesignId: z.enum(giftCardDesignIds).optional(),
+  consent: voucherConsentSchema,
 }).refine((command) => Boolean(command.packageId) || GIFT_CARD_AMOUNTS_ILS.has(command.amountIls), {
   // A named certificate takes its price from the catalogue; a Gift Card must be one of the preset balances.
   path: ['amountIls'],
   message: 'Choose one of the Gift Card balances.',
 });
-
-export const checkoutRequestSchema = z.discriminatedUnion('kind', [
-  bookingCheckoutSchema,
-  voucherCheckoutSchema,
-]);
 
 export const workshopInquirySchema = z.object({
   companyName: safeText(160),
