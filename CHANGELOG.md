@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.69.0](https://github.com/hatan4ik/simdream-website/compare/v1.68.4...v1.69.0) (2026-12-13)
+
+
+### Features
+
+* **home:** add 5-slide 4.5s Flight Deck Spotlight Carousel in HomeHero ([#627](https://github.com/hatan4ik/simdream-website/issues/627)) ([9c34190](https://github.com/hatan4ik/simdream-website/commit/9c34190fcf03d7bbfd453e42eac342f152c2e7e1))
+
 ## [1.68.4](https://github.com/hatan4ik/simdream-website/compare/v1.68.3...v1.68.4) (2026-12-13)
 
 
