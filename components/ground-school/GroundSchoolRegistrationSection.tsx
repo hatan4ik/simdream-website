@@ -36,7 +36,7 @@ export function GroundSchoolRegistrationSection({ copy, language }: GroundSchool
         </ul>
       </section>
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-2">
         <GroundSchoolCheckoutCard copy={copy} language={language} />
         <GroundSchoolInquiryCard copy={copy} />
       </div>

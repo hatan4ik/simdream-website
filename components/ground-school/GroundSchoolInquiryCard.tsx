@@ -95,7 +95,7 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
   };
 
   return (
-    <Card id="enrollment" borderAccent="sky" className="scroll-mt-28 flex flex-col gap-6 p-6 sm:p-8">
+    <Card id="enrollment" borderAccent="sky" className="scroll-mt-28 flex min-w-0 flex-col gap-6 p-5 sm:p-8">
       <div className="space-y-3">
         <Badge variant="sky">{copy.requestBadge}</Badge>
         <h2 id="ground-school-request" className="text-pretty text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -117,9 +117,9 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
           <p className="mt-3 max-w-md leading-7 text-slate-300">{copy.formSuccessDescription}</p>
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-4" aria-describedby={`${fieldId}-privacy`}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-name`}>
+        <form onSubmit={submit} className="min-w-0 space-y-4" aria-describedby={`${fieldId}-privacy`}>
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-name`}>
               {copy.formName}
               <input
                 id={`${fieldId}-name`}
@@ -129,10 +129,10 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
                 autoComplete="name"
                 required
                 maxLength={120}
-                className="min-h-12 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
+                className="min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
               />
             </label>
-            <label className="grid gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-email`}>
+            <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-email`}>
               {copy.formEmail}
               <input
                 id={`${fieldId}-email`}
@@ -144,12 +144,12 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
                 required
                 maxLength={254}
                 dir="ltr"
-                className="min-h-12 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
+                className="min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
               />
             </label>
           </div>
 
-          <label className="grid gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-phone`}>
+          <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-phone`}>
             {copy.formPhone}
             <input
               id={`${fieldId}-phone`}
@@ -163,19 +163,19 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
               maxLength={32}
               dir="ltr"
               placeholder="+972-50-000-0000"
-              className="min-h-12 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors placeholder:text-slate-500 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
+              className="min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors placeholder:text-slate-500 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
             />
           </label>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-pathway`}>
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-pathway`}>
               {copy.formPathway}
               <select
                 id={`${fieldId}-pathway`}
                 name="pathway"
                 value={form.pathway}
                 onChange={(event) => update('pathway', event.target.value as GroundSchoolPathway)}
-                className="min-h-12 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
+                className="min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
               >
                 {(Object.keys(copy.pathwayOptions) as GroundSchoolPathway[]).map((pathway) => (
                   <option key={pathway} value={pathway}>
@@ -184,14 +184,14 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
                 ))}
               </select>
             </label>
-            <label className="grid gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-modality`}>
+            <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-modality`}>
               {copy.formModality}
               <select
                 id={`${fieldId}-modality`}
                 name="modality"
                 value={form.modality}
                 onChange={(event) => update('modality', event.target.value as GroundSchoolModality)}
-                className="min-h-12 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
+                className="min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
               >
                 {(Object.keys(copy.modalityOptions) as GroundSchoolModality[]).map((modality) => (
                   <option key={modality} value={modality}>
@@ -202,7 +202,7 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
             </label>
           </div>
 
-          <label className="grid gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-focus`}>
+          <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-focus`}>
             {copy.formFocus}
             <textarea
               id={`${fieldId}-focus`}
@@ -212,7 +212,7 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
               maxLength={2_000}
               rows={4}
               placeholder={copy.formFocusPlaceholder}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-white outline-none transition-colors placeholder:text-slate-500 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
+              className="w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-white outline-none transition-colors placeholder:text-slate-500 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
             />
           </label>
 
