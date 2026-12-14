@@ -478,6 +478,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     const envWix = createWixMockRouter({
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-plan', contactId: 'c-plan', tier: { name: 'Fleet Captain' }, balance: 5500 }),
       loyaltyTransactions: [],
+      loyaltyCouponsQuery: [],
       loyaltyRewards: MOCK_WIX_REWARDS,
       loyaltyCouponsCreate: { coupon: { couponReference: { code: 'WIX-ENV800' } } },
     });
@@ -494,6 +495,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     createWixMockRouter({
       loyaltyAccount: () => ({ loyaltyAccounts: [makeLoyaltyAccount({ id: 'acc-tiers', contactId: 'c-tiers', revision: '3', tier: { name: activeTierName }, balance: 6000 })] }),
       loyaltyTransactions: [],
+      loyaltyCouponsQuery: [],
       loyaltyRewards: MOCK_WIX_REWARDS,
       loyaltyCouponsCreate: { coupon: { id: 'lcpn-tier', status: 'ACTIVE', couponReference: { code: 'WIX-TIER1' } } },
     });
@@ -548,6 +550,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
       oauthToken: () => ({ access_token: `app-401-${++tokenCalls}`, expires_in: 3600 }),
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-401', revision: 1, tier: { name: 'Fleet Captain' }, balance: 2000 }),
       loyaltyTransactions: [],
+      loyaltyCouponsQuery: [],
       loyaltyRewards: () => (++rewardsCalls === 1 ? jsonResponse({ error: 'expired' }, 401) : MOCK_WIX_REWARDS),
       loyaltyCouponsCreate: () => (++couponCalls === 1 ? jsonResponse({ error: 'expired' }, 401) : { coupon: { id: 'c-ok', couponReference: { code: 'WIX-RETRY1' } } }),
     });
@@ -562,7 +565,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     const fcAccount = makeLoyaltyAccount({ id: 'acc-fc', tier: { name: 'Fleet Captain' }, balance: 2000 });
 
     createWixMockRouter({
-      loyaltyAccount: fcAccount, loyaltyTransactions: [], loyaltyRewards: MOCK_WIX_REWARDS,
+      loyaltyAccount: fcAccount, loyaltyTransactions: [], loyaltyCouponsQuery: [], loyaltyRewards: MOCK_WIX_REWARDS,
       loyaltyCouponsCreate: jsonResponse({ message: 'Not enough points balance to redeem reward' }, 409),
     });
     await expect(convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-insuff', contactId: 'c-insuff', amountIls: 200 }))
@@ -576,7 +579,7 @@ describe('lib/wix/loyalty-coupon-convert', () => {
     for (const [mode, expectedStatus] of [['http-500', 500], ['malformed-json', 502], ['missing-code', 502], ['member-throw', 502]] as const) {
       resetLoyaltyTestCaches();
       createWixMockRouter({
-        loyaltyAccount: fcAccount, loyaltyTransactions: [], loyaltyRewards: MOCK_WIX_REWARDS,
+        loyaltyAccount: fcAccount, loyaltyTransactions: [], loyaltyMyCoupons: { loyaltyCoupons: [] }, loyaltyCouponsQuery: [], loyaltyRewards: MOCK_WIX_REWARDS,
         loyaltyRedeemCoupon: () => { throw new Error('member network failure'); },
         loyaltyCouponsCreate: () =>
           mode === 'http-500' ? jsonResponse({ error: 'coupons down' }, 500)
@@ -587,6 +590,22 @@ describe('lib/wix/loyalty-coupon-convert', () => {
         convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-f', contactId: 'c-f', amountIls: 200, ...(mode === 'member-throw' ? { memberAccessToken: 'mem-net-err' } : {}) })
       ).rejects.toMatchObject({ name: 'WixLoyaltyConversionError', status: expectedStatus });
     }
+
+    // Transient /my-coupons + /coupons/query failure fails closed with 503 without minting
+    resetLoyaltyTestCaches();
+    const failClosedWix = createWixMockRouter({
+      loyaltyAccount: fcAccount,
+      loyaltyTransactions: [],
+      loyaltyRewards: MOCK_WIX_REWARDS,
+      loyaltyMyCoupons: jsonResponse({ error: 'upstream 503' }, 503),
+      loyaltyCouponsQuery: jsonResponse({ error: 'upstream 503' }, 503),
+      loyaltyCouponsCreate: () => { throw new Error('must not mint when duplicate check fails'); },
+    });
+    await expect(
+      convertWixLoyaltyCreditsToCoupon({ memberId: 'mem-503', contactId: 'c-503', amountIls: 200, memberAccessToken: 'mem-tok-503' })
+    ).rejects.toMatchObject({ name: 'WixLoyaltyConversionError', status: 503 });
+    expect(failClosedWix.callsFor(/\/loyalty-coupons\/v1\/coupons$/, 'POST')).toHaveLength(0);
+    expect(failClosedWix.callsFor('/redeem-my-coupon', 'POST')).toHaveLength(0);
 
     // Missing managed credentials between account lookup and rewards lookup -> 503
     resetLoyaltyTestCaches();
@@ -880,6 +899,14 @@ describe('Fixed-shekel Crew Club loyalty claims, pricing provider, legacy birthd
     for (const payload of forbiddenPayloads) {
       await expect(verifyPromotionClaim(await signRawClaimPayload(payload, SECRET), SECRET, NOW)).resolves.toBeNull();
     }
+
+    // Verify-before-parse HMAC: malformed JSON with bad signature fails at HMAC before JSON.parse is ever invoked
+    const parseSpy = vi.spyOn(JSON, 'parse');
+    const malformedPayload = Buffer.from('{{{not-valid-json', 'utf8').toString('base64url');
+    const badSignature = Buffer.from('0'.repeat(32), 'utf8').toString('base64url');
+    await expect(verifyPromotionClaim(`${malformedPayload}.${badSignature}`, SECRET, NOW)).resolves.toBeNull();
+    expect(parseSpy).not.toHaveBeenCalled();
+    parseSpy.mockRestore();
   });
 
   it('prices fixed-shekel loyalty claims across eligible packages with 30% peak, 50% off-peak, and ₪300 hard caps', async () => {

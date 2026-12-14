@@ -43,6 +43,7 @@ export function UserMenu({ menu }: { menu: NavbarUserMenu }) {
           id={menu.menuId}
           role="menu"
           aria-label={user ? memberName : t.nav.pilotLogin}
+          onKeyDown={menu.onMenuKeyDown}
           className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-60 rounded-xl border border-slate-800 bg-slate-900 shadow-2xl py-2 z-50 text-xs"
         >
           <div className="px-3 py-2 border-b border-slate-800">
@@ -51,7 +52,7 @@ export function UserMenu({ menu }: { menu: NavbarUserMenu }) {
             {user?.email && user.email !== memberName && <p className="mt-0.5 truncate text-slate-400" dir="ltr">{user.email}</p>}
             {user && (
               <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 font-mono text-[10px]">
-                PILOT IN COMMAND
+                {t.member.dashboard.pilotInCommandBadge}
               </span>
             )}
           </div>
@@ -62,7 +63,7 @@ export function UserMenu({ menu }: { menu: NavbarUserMenu }) {
             onClick={() => menu.close()}
             className="flex items-center gap-2 px-3 py-2 text-slate-300 hover:text-white hover:bg-slate-800 focus:outline-none focus-visible:bg-slate-800"
           >
-            <Award className="w-4 h-4 text-sky-400" />
+            <Award className="w-4 h-4 text-sky-400" aria-hidden="true" />
             <span>{user ? t.nav.logbook : t.nav.pilotLogin}</span>
           </Link>
 

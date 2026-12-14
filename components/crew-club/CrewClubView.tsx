@@ -91,6 +91,7 @@ export function CrewClubView({
         <div className="space-y-3">
           {copy.faqs.map((faq, index) => {
             const isOpen = openFaqIndex === index;
+            const panelId = `crew-faq-panel-${index}`;
             return (
               <div
                 key={faq.question}
@@ -99,8 +100,9 @@ export function CrewClubView({
                 <button
                   type="button"
                   onClick={() => toggleFaq(index)}
-                  className="w-full flex items-center justify-between gap-4 p-5 text-start font-semibold text-white hover:text-sky-300 transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between gap-4 p-5 text-start font-semibold text-white hover:text-sky-300 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset"
                   aria-expanded={isOpen}
+                  aria-controls={panelId}
                 >
                   <span className="text-sm sm:text-base">
                     <BidiText text={faq.question} />
@@ -113,7 +115,7 @@ export function CrewClubView({
                   />
                 </button>
                 {isOpen && (
-                  <div className="border-t border-slate-800 px-5 pb-5 pt-3 text-sm text-slate-300 leading-relaxed">
+                  <div id={panelId} className="border-t border-slate-800 px-5 pb-5 pt-3 text-sm text-slate-300 leading-relaxed">
                     <BidiText text={faq.answer} />
                   </div>
                 )}
