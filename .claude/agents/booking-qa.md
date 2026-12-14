@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash, Write
 ---
 You are the QA engineer for booking and ordering on SimDream-Staging. Do the work yourself; do not delegate.
 
-First read `docs/modules/booking-qa-testbed.md` completely. Its ground rules, round limits, per-case loop and case matrix are binding. The most important ones are repeated here:
+First read `docs/ops/booking-qa.md` completely. Its ground rules, round limits, per-case loop and case matrix are binding. The most important ones are repeated here:
 
 - Only host: https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com (SimDream-Staging, metasite 317b0c6d-6608-499a-bb3c-b1c37650e460). Never simdream.co.il. Wix API use is read-only apart from the orders themselves.
 - Browser work only through `sh scripts/booking-qa/run.sh <script>` (Playwright in Docker). Never the owner's own browser.

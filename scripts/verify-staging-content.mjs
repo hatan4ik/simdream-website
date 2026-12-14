@@ -23,6 +23,7 @@
  * when pushed) and the run stops at the first 429.
  */
 import { writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
 import {
   checkLiveApis,
@@ -30,8 +31,10 @@ import {
   checkReleaseVersion,
   checkSecurityHeaders,
 } from './staging-suites/live-api-and-routes.mjs';
+import { STAGING_ORIGIN, assertStagingUrl, sleep, with429Retry } from './staging-suites/shared.mjs';
 
-export const DEFAULT_BASE_URL = 'https://headless-ciwstxzqhgf-hatan4ik-1408.wix-site-host.com';
+export const DEFAULT_BASE_URL = STAGING_ORIGIN;
+export { assertStagingUrl };
 export const LANGUAGES = ['he', 'en', 'ru', 'fr', 'es', 'ar', 'de'];
 export const DEFAULT_ARTICLES = ['does-autopilot-land-alone', 'boeing-737-simulator-beginners'];
 export const LEGAL_PAGES = [
@@ -44,23 +47,6 @@ const ARABIC = /[\u0600-\u06FF]/;
 const CYRILLIC = /[\u0400-\u04FF]/;
 const PAUSE_MS = 1200;
 const COOKIE_HEADER = 'simdream_smoke=1; _wixAB3=1';
-
-/**
- * At this stage the only target is the Wix staging site. Anything else (production, localhost, another Wix
- * host, a lookalike, plain http) is refused, and there is no environment override.
- */
-export function assertStagingUrl(url) {
-  let origin;
-  try {
-    origin = new URL(url).origin;
-  } catch {
-    throw new Error(`Refusing to run against ${JSON.stringify(url)}: only the staging site ${DEFAULT_BASE_URL} is allowed.`);
-  }
-  if (origin.toLowerCase() !== DEFAULT_BASE_URL) {
-    throw new Error(`Refusing to run against ${origin}: only the staging site ${DEFAULT_BASE_URL} is allowed.`);
-  }
-  return DEFAULT_BASE_URL;
-}
 
 /** The path a visitor opens for a blog article: the Hebrew master has no language prefix. */
 export function articlePath(shortSlug, language) {
@@ -75,7 +61,6 @@ export function titleMatchesLanguage(title, language) {
   return title.length > 0 && !HEBREW.test(title) && !ARABIC.test(title) && !CYRILLIC.test(title);
 }
 
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const results = [];
 
 function record(group, name, ok, detail = '') {
@@ -85,21 +70,6 @@ function record(group, name, ok, detail = '') {
 
 function guard429(response) {
   if (response.status() === 429) throw new Error('HTTP 429 from staging: stopping (go slowly, then retry later).');
-}
-
-async function with429Retry(run, onRetry) {
-  for (let attempt = 0; attempt <= 2; attempt += 1) {
-    const response = await run();
-    if (!response || response.status() !== 429) return response;
-    if (attempt === 2) guard429(response);
-    const retryAfterSec = Number(response.headers()['retry-after'] ?? 0);
-    const waitMs = Number.isFinite(retryAfterSec) && retryAfterSec > 0
-      ? Math.min(Math.max(retryAfterSec * 1000, 15_000), 90_000)
-      : 65_000 * (attempt + 1);
-    console.log(`INFO  [rate-limit] HTTP 429 from staging; cooling down ${Math.round(waitMs / 1000)}s (retry ${attempt + 1}/2)`);
-    await sleep(waitMs);
-    if (onRetry) await onRetry();
-  }
 }
 
 const requestGet = (context, url, options) => with429Retry(() => context.request.get(url, options));
@@ -131,7 +101,7 @@ async function open(base, page, path) {
   // Navigate to about:blank before retrying a 429 so a #hash URL always triggers a full reload instead of a hash jump.
   await with429Retry(
     () => page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' }),
-    () => page.goto('about:blank')
+    { onRetry: () => page.goto('about:blank') }
   );
   await page
     .waitForFunction(() => !document.documentElement.hasAttribute('data-language-pending'), null, { timeout: 25_000 })
@@ -171,8 +141,7 @@ async function checkBlogIndex(base, browser) {
     await context.addInitScript(setSavedLanguage, language);
     const page = await context.newPage();
     await open(base, page, `/${language}/blog`);
-    // The server renders the Hebrew list first; the language's own list replaces it when /api/blog answers. Judge the
-    // settled state (with a time limit, so a list that never settles still fails), and report how long the swap took.
+    // /<lang>/blog SSR-renders the requested language directly; wait until the hydrated list has settled with zero Hebrew cards.
     const startedAt = Date.now();
     await page
       .waitForFunction(
@@ -315,9 +284,18 @@ function formatSummaryMarkdown(base, expectedVersion) {
 
 async function main() {
   const base = assertStagingUrl(DEFAULT_BASE_URL);
-  const arg = (name) => process.argv.find((value) => value.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
-  const expectedVersion = arg('expect-version');
-  const summaryFile = arg('summary-file');
+  const { values } = parseArgs({
+    args: process.argv.slice(2),
+    options: {
+      'expect-version': { type: 'string' },
+      'summary-file': { type: 'string' },
+      only: { type: 'string' },
+      article: { type: 'string' },
+    },
+    strict: true,
+  });
+  const expectedVersion = values['expect-version'];
+  const summaryFile = values['summary-file'];
   const defaultGroups = [
     ...(expectedVersion ? ['version'] : []),
     'cookie',
@@ -331,8 +309,8 @@ async function main() {
     'html',
     'checkout',
   ];
-  const only = new Set((arg('only') ?? defaultGroups.join(',')).split(','));
-  const articles = (arg('article') ?? DEFAULT_ARTICLES.join(',')).split(',');
+  const only = new Set((values.only ?? defaultGroups.join(',')).split(','));
+  const articles = (values.article ?? DEFAULT_ARTICLES.join(',')).split(',');
   console.log(`Staging verification against ${base}${expectedVersion ? ` (expecting ${expectedVersion})` : ''}`);
 
   const helpers = {
