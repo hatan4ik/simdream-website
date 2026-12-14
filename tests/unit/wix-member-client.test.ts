@@ -262,13 +262,23 @@ describe('Wix member browser session', () => {
       .mockResolvedValueOnce(new Response('boom', { status: 500 }));
     const transport = { fetchWithAuth };
 
-    await expect(getWixCurrentMember(transport)).resolves.toEqual({ member: { id: 'm-1' } });
-    expect(fetchWithAuth).toHaveBeenNthCalledWith(1, WIX_MEMBER_MY_URL, { method: 'GET' });
+    const timeoutSpy = vi.spyOn(AbortSignal, 'timeout');
 
-    await expect(listWixMemberOrders(transport, 50)).resolves.toEqual({
+    await expect(getWixCurrentMember(transport)).resolves.toEqual({ member: { id: 'm-1' } });
+    expect(fetchWithAuth).toHaveBeenNthCalledWith(1, WIX_MEMBER_MY_URL, {
+      method: 'GET',
+      signal: expect.any(AbortSignal),
+    });
+    expect(timeoutSpy).toHaveBeenLastCalledWith(10_000);
+
+    await expect(listWixMemberOrders(transport, 50, 7_500)).resolves.toEqual({
       orders: [{ id: 'o-1', status: 'ACTIVE', planId: 'p-1' }],
     });
-    expect(fetchWithAuth).toHaveBeenNthCalledWith(2, `${WIX_MEMBER_ORDERS_URL}?limit=50`, { method: 'GET' });
+    expect(fetchWithAuth).toHaveBeenNthCalledWith(2, `${WIX_MEMBER_ORDERS_URL}?limit=50`, {
+      method: 'GET',
+      signal: expect.any(AbortSignal),
+    });
+    expect(timeoutSpy).toHaveBeenLastCalledWith(7_500);
 
     await expect(
       createWixRedirectSession(transport, { paidPlansCheckout: { planId: 'p-1' } })
@@ -277,7 +287,9 @@ describe('Wix member browser session', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ paidPlansCheckout: { planId: 'p-1' } }),
+      signal: expect.any(AbortSignal),
     });
+    expect(timeoutSpy).toHaveBeenLastCalledWith(15_000);
 
     await expect(getWixCurrentMember(transport)).rejects.toMatchObject({
       name: 'WixRestHttpError',

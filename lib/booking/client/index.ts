@@ -4,7 +4,6 @@
  * are in `components/booking/hooks`.
  */
 export { fillTemplate as formatBookingTemplate } from '@/lib/utils';
-export { buildSlotsApiUrl } from './slots-api';
 export {
   DEFAULT_PACKAGE_SLUG,
   isWixSubscriptionRequested,
@@ -27,6 +26,7 @@ export {
 } from './wix-checkout-draft';
 export { resolveCheckoutMode } from './checkout-mode';
 export {
+  buildSlotsApiUrl,
   computeRequiredMissionMinutes,
   extractSlotList,
   filterMissionCompatibleSlots,

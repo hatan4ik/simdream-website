@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POST as checkoutPost } from '@/app/api/checkout/route';
-import { CheckoutError } from '@/lib/booking/checkout-error';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
 import * as clientModule from '@/lib/wix/client';
 import {
+  CheckoutError,
   createWixGiftCardCheckout,
   listWixGiftCardProducts,
   reconcileGiftCardProduct,

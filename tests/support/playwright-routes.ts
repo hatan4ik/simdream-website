@@ -1,6 +1,6 @@
 import type { Page, Request, Route } from '@playwright/test';
 import type { FlightSlot } from '../../types';
-import { evaluateDailyEfficiency, generateKantorovichSlots } from '../../lib/scheduler/kantorovich-engine';
+import { generateKantorovichSlots } from '../../lib/scheduler/kantorovich-engine';
 
 const DURATIONS = [30, 45, 60, 90, 120] as const;
 
@@ -27,7 +27,6 @@ export function slotsPayload(requestUrl: string, transform: (slots: FlightSlot[]
   );
   return {
     slots: transform(generateKantorovichSlots(date, duration, [])),
-    efficiency: evaluateDailyEfficiency(date, []),
     durationAvailability,
   };
 }

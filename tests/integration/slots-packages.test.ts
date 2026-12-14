@@ -85,22 +85,14 @@ describe('GET /api/slots', () => {
     expect(expectContract(errorBody, response.body).error).toBe(SLOTS_PARAMETER_ERROR);
   });
 
-  it('adds the public capacity report and duration availability when includeEfficiency=true', async () => {
+  it('adds duration availability and authority flag when includeEfficiency=true', async () => {
     const app = await loadApp();
 
     const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}&duration=60&includeEfficiency=true`);
 
     expect(response.status).toBe(200);
     const body = expectContract(slotsWithEfficiency, response.body);
-    expect(body.efficiency).toMatchObject({
-      date: EMPTY_DAY.sunday,
-      dayOfWeek: 0,
-      operatingWindow: '09:00 – 24:00',
-      totalFundMinutes: 900,
-      bookedMinutes: 0,
-      freeValidMinutes: 900,
-      isZeroWasteCompliant: true,
-    });
+    expect(body.wixBookingsAuthoritative).toBe(false);
     expect(body.slots).toEqual(await getSlots(app, EMPTY_DAY.sunday, 60));
   });
 

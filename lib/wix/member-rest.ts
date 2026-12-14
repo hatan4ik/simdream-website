@@ -81,9 +81,18 @@ export interface WixRedirectSessionResponse {
   };
 }
 
+const MEMBER_READ_TIMEOUT_MS = 10_000;
+const REDIRECT_SESSION_TIMEOUT_MS = 15_000;
+
 /** Reads the authenticated member's FULL profile (`GET /members/v1/members/my?fieldSet=FULL`). */
-export async function getWixCurrentMember(client: WixAuthTransport): Promise<WixMemberRecordResponse> {
-  const response = await client.fetchWithAuth(WIX_MEMBER_MY_URL, { method: 'GET' });
+export async function getWixCurrentMember(
+  client: WixAuthTransport,
+  timeoutMs = MEMBER_READ_TIMEOUT_MS
+): Promise<WixMemberRecordResponse> {
+  const response = await client.fetchWithAuth(WIX_MEMBER_MY_URL, {
+    method: 'GET',
+    signal: AbortSignal.timeout(timeoutMs),
+  });
   if (!response.ok) {
     const body = await response.text().catch(() => '');
     throw new WixRestHttpError(response.status, WIX_MEMBER_MY_URL, body);
@@ -94,10 +103,14 @@ export async function getWixCurrentMember(client: WixAuthTransport): Promise<Wix
 /** Lists up to `limit` pricing-plan orders for the currently authenticated member. */
 export async function listWixMemberOrders(
   client: WixAuthTransport,
-  limit = 50
+  limit = 50,
+  timeoutMs = MEMBER_READ_TIMEOUT_MS
 ): Promise<WixMemberPlanOrdersResponse> {
   const url = `${WIX_MEMBER_ORDERS_URL}?limit=${encodeURIComponent(String(limit))}`;
-  const response = await client.fetchWithAuth(url, { method: 'GET' });
+  const response = await client.fetchWithAuth(url, {
+    method: 'GET',
+    signal: AbortSignal.timeout(timeoutMs),
+  });
   if (!response.ok) {
     const body = await response.text().catch(() => '');
     throw new WixRestHttpError(response.status, url, body);
@@ -108,12 +121,14 @@ export async function listWixMemberOrders(
 /** Creates a Wix-hosted redirect session over REST (`POST /_api/redirects-api/v1/redirect-session`). */
 export async function createWixRedirectSession(
   client: WixAuthTransport,
-  request: WixRedirectSessionRequest
+  request: WixRedirectSessionRequest,
+  timeoutMs = REDIRECT_SESSION_TIMEOUT_MS
 ): Promise<WixRedirectSessionResponse> {
   const response = await client.fetchWithAuth(WIX_REDIRECT_SESSION_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) {
     const body = await response.text().catch(() => '');

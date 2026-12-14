@@ -360,8 +360,33 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
     expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
     await expect(getViolations({ request: { validationInfo: { giftCard: { code: 'GC-999' }, lineItems: [lineItem] } } })).resolves.toEqual({ violations: [] });
 
-    // Fail-closed when queryExtendedBookings throws a transient error (429/5xx/timeout) on a coupon + booking cart
+    // Plain Captain 60m booking returned with no claim -> allowed; omitted booking ID in HTTP 200 -> fail-closed
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mocks.queryExtendedBookings.mockResolvedValueOnce({
+      extendedBookings: [{ booking: { _id: 'booking-42', bookedEntity: { slot: { serviceId: CAPTAIN_60_ID } }, additionalFields: [] } }],
+    });
+    await expect(
+      getViolations({ request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: [lineItem] } } })
+    ).resolves.toEqual({ violations: [] });
+
+    const secondLineItem = { _id: 'li-2', catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: 'booking-missing' } };
+    mocks.queryExtendedBookings.mockResolvedValueOnce({
+      extendedBookings: [{ booking: { _id: 'booking-42', bookedEntity: { slot: { serviceId: CAPTAIN_60_ID } }, additionalFields: [] } }],
+    });
+    const omittedRes = await getViolations({
+      request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: [lineItem, secondLineItem] } },
+    });
+    expect(omittedRes.violations).toHaveLength(2);
+    expect(omittedRes.violations[0]).toMatchObject({
+      severity: 'ERROR',
+      target: { other: { name: 'OTHER_DEFAULT' } },
+    });
+    expect(omittedRes.violations[1]).toMatchObject({
+      severity: 'ERROR',
+      target: { lineItem: { name: 'LINE_ITEM_DEFAULT', _id: 'li-2' } },
+    });
+
+    // Fail-closed when queryExtendedBookings throws a transient error (429/5xx/timeout) on a coupon + booking cart
     mocks.queryExtendedBookings.mockRejectedValueOnce(new Error('Wix Bookings 503'));
     const failClosed = await getViolations({ request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: [lineItem] } } });
     expect(failClosed.violations).toHaveLength(1);

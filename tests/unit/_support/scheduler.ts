@@ -1,9 +1,11 @@
 import fc from 'fast-check';
 import type { Booking, BookingStatus } from '@/types';
 import {
+  canTileIntervalZeroWaste,
   generateKantorovichSlots,
   getDayOperatingConfig,
   getReservedMinutesForFlight,
+  is45MinutePromoDay,
   timeToMinutes,
 } from '@/lib/scheduler/kantorovich-engine';
 
@@ -128,4 +130,28 @@ export function nextHardStop(bookings: readonly Booking[], date: string, start: 
     .map((interval) => interval.start)
     .filter((bookingStart) => bookingStart >= start)
     .reduce((earliest, bookingStart) => Math.min(earliest, bookingStart), getDayOperatingConfig(date).closeMinutes);
+}
+
+/** Minimal zero-waste oracle counting Kantorovich orphan gap minutes across a day's live bookings. */
+export function countOrphanGapMinutes(dateString: string, bookings: readonly Booking[]): number {
+  const config = getDayOperatingConfig(dateString);
+  const isPromoDay = is45MinutePromoDay(dateString);
+  const intervals = liveIntervals(bookings, dateString).sort((a, b) => a.start - b.start);
+  let cursor = config.openMinutes;
+  let orphanGapMinutes = 0;
+
+  for (const item of intervals) {
+    if (item.start > cursor) {
+      const gap = item.start - cursor;
+      const isPrime = config.isSaturday || cursor > 18 * 60;
+      if (!canTileIntervalZeroWaste(gap, isPrime, isPromoDay, cursor)) orphanGapMinutes += gap;
+    }
+    cursor = Math.max(cursor, item.end);
+  }
+  if (cursor < config.closeMinutes) {
+    const gap = config.closeMinutes - cursor;
+    const isPrime = config.isSaturday || cursor > 18 * 60;
+    if (!canTileIntervalZeroWaste(gap, isPrime, isPromoDay, cursor)) orphanGapMinutes += gap;
+  }
+  return orphanGapMinutes;
 }

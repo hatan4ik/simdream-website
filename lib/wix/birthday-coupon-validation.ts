@@ -3,6 +3,7 @@ import { verifyPromotionClaimForSettlement } from './birthday-pricing-claim';
 import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
 import { WIX_BOOKINGS_APP_ID } from './cart-v2-shared';
 import { wixServiceIdFor } from './catalog';
+import { emptyToUndefined as nonEmptyString, isRecord } from './schemas';
 
 /**
  * Server-side Wix eCommerce Validations Service Plugin (`getValidationViolations`)
@@ -28,22 +29,14 @@ interface WixEcomValidationResponse {
   violations: WixEcomValidationViolation[];
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0;
-}
-
 function hasCouponObject(value: unknown): boolean {
-  if (isNonEmptyString(value)) return true;
+  if (nonEmptyString(value)) return true;
   if (!isRecord(value)) return false;
-  return (
-    isNonEmptyString(value.code) ||
-    isNonEmptyString(value.id) ||
-    isNonEmptyString(value._id) ||
-    isNonEmptyString(value.name)
+  return Boolean(
+    nonEmptyString(value.code) ||
+      nonEmptyString(value.id) ||
+      nonEmptyString(value._id) ||
+      nonEmptyString(value.name)
   );
 }
 
@@ -69,10 +62,6 @@ function containerHasCoupon(container: Record<string, unknown>): boolean {
     }
   }
   return false;
-}
-
-function nonEmptyString(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined;
 }
 
 /** Extracts a non-empty custom/additional field token by field ID from an array or keyed map. */
@@ -189,15 +178,18 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
   if (bookingIds.length === 0 || !hasWixBookingsReaderCredentials()) return { violations: [] };
 
   try {
+    const foundBookingIds = new Set<string>();
+    const promo45ServiceId = wixServiceIdFor('pkg-promo-45');
     for (let i = 0; i < bookingIds.length; i += 100) {
       const { extendedBookings } = await queryWixExtendedBookings(
         { 'booking.id': { $in: bookingIds.slice(i, i + 100) } },
         100,
         1
       );
-      const promo45ServiceId = wixServiceIdFor('pkg-promo-45');
       for (const raw of extendedBookings) {
         if (!isRecord(raw) || !isRecord(raw.booking)) continue;
+        const returnedId = nonEmptyString(raw.booking.id) ?? nonEmptyString(raw.booking._id);
+        if (returnedId) foundBookingIds.add(returnedId);
         const slotServiceId =
           isRecord(raw.booking.bookedEntity) && isRecord(raw.booking.bookedEntity.slot)
             ? nonEmptyString(raw.booking.bookedEntity.slot.serviceId)
@@ -214,6 +206,10 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
           return blockingViolationResponse();
         }
       }
+    }
+    if (bookingIds.some((id) => !foundBookingIds.has(id))) {
+      console.warn('[wix:ecom-validations] Booking claim lookup omitted requested booking ID(s).');
+      return blockingViolationResponse();
     }
   } catch (error) {
     console.warn('[wix:ecom-validations] Booking claim lookup failed:', error instanceof Error ? error.name : 'unknown');

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
-import { CheckoutError } from '@/lib/booking/checkout-error';
 import { buildWixConsentNote } from '@/lib/booking/client/wix-consent-note';
 import type { VoucherCheckoutConsent } from '@/lib/validation';
 import {
@@ -35,6 +34,14 @@ export {
   WIX_GIFT_CARD_VARIANT_IDS,
   wixGiftCardVariantIdFor,
 };
+
+/** Validation or business-rule error mapped to an HTTP client error status in `/api/checkout`. */
+export class CheckoutError extends Error {
+  constructor(message: string, public readonly status = 400) {
+    super(message);
+    this.name = 'CheckoutError';
+  }
+}
 
 const WIX_GIFT_CARD_PRODUCTS_QUERY_URL = 'https://www.wixapis.com/gift-cards/v1/gift-card-products/query';
 
@@ -163,27 +170,17 @@ export async function resolveWixGiftCardVariant(options: {
   const productId = liveProduct?.id || WIX_GIFT_CARD_PRODUCT_ID;
 
   // 1. Check live product preset variants for an exact amount match
-  if (liveProduct && liveProduct.presetVariants.length > 0) {
-    const liveMatch = liveProduct.presetVariants.find(
-      (variant) => Number(variant.price.amount) === options.amountIls
-    );
-    if (liveMatch) {
-      return { productId, variantId: liveMatch.id };
-    }
-  }
+  const liveMatch = liveProduct?.presetVariants.find((variant) => Number(variant.price.amount) === options.amountIls);
+  if (liveMatch) return { productId, variantId: liveMatch.id };
 
   // 2. Check static catalog map for the exact amount
   const staticVariantId = wixGiftCardVariantIdFor(options.amountIls);
-  if (staticVariantId) {
-    return { productId, variantId: staticVariantId };
-  }
+  if (staticVariantId) return { productId, variantId: staticVariantId };
 
   // 3. If a signature design matches the requested amount, use its wixVariantId
   if (options.giftCardDesignId) {
     const design = getGiftCardDesign(options.giftCardDesignId);
-    if (design.amountIls === options.amountIls) {
-      return { productId, variantId: design.wixVariantId };
-    }
+    if (design.amountIls === options.amountIls) return { productId, variantId: design.wixVariantId };
   }
 
   // 4. Otherwise it is a custom amount (uses Wix's customVariant)
@@ -287,23 +284,13 @@ export async function createWixGiftCardCheckout(
   const checkoutUrl = checkoutResponse.checkoutUrl;
   let hasSecureCheckoutUrl = false;
   if (checkoutUrl) {
-    try {
-      hasSecureCheckoutUrl = isHttpsCheckoutUrl(checkoutUrl);
-    } catch {
-      hasSecureCheckoutUrl = false;
-    }
+    try { hasSecureCheckoutUrl = isHttpsCheckoutUrl(checkoutUrl); } catch { hasSecureCheckoutUrl = false; }
   }
   if (!checkoutUrl || !hasSecureCheckoutUrl) {
     throw new Error('Wix did not return a secure checkout URL for the gift card.');
   }
 
-  return {
-    kind: 'wix',
-    url: checkoutUrl,
-    cartId,
-    variantId,
-    amountIls: resolvedAmountIls,
-  };
+  return { kind: 'wix', url: checkoutUrl, cartId, variantId, amountIls: resolvedAmountIls };
 }
 
 export interface GiftCardVariantMismatch {
@@ -362,38 +349,16 @@ export function reconcileGiftCardProduct(
     const matched = byId ?? byAmount;
 
     if (!matched) {
-      mismatches.push({
-        designId: spec.label,
-        amountIls: spec.amountIls,
-        field: 'variant_missing',
-        expected: spec.expectedVariantId ?? `preset:${spec.amountIls}`,
-        actual: 'missing',
-      });
+      mismatches.push({ designId: spec.label, amountIls: spec.amountIls, field: 'variant_missing', expected: spec.expectedVariantId ?? `preset:${spec.amountIls}`, actual: 'missing' });
       continue;
     }
-
     if (spec.expectedVariantId && matched.id !== spec.expectedVariantId) {
-      mismatches.push({
-        designId: spec.label,
-        amountIls: spec.amountIls,
-        field: 'variant_id',
-        expected: spec.expectedVariantId,
-        actual: matched.id,
-      });
+      mismatches.push({ designId: spec.label, amountIls: spec.amountIls, field: 'variant_id', expected: spec.expectedVariantId, actual: matched.id });
     }
-
     if (Number(matched.price.amount) !== spec.amountIls) {
-      mismatches.push({
-        designId: spec.label,
-        amountIls: spec.amountIls,
-        field: 'price',
-        expected: String(spec.amountIls),
-        actual: matched.price.amount,
-      });
+      mismatches.push({ designId: spec.label, amountIls: spec.amountIls, field: 'price', expected: String(spec.amountIls), actual: matched.price.amount });
     }
   }
 
   return mismatches;
 }
-
-
