@@ -28,7 +28,7 @@ export function BirthdaySection({ copy, language, enforceable, example }: Birthd
 
   return (
     <section id="birthday" aria-labelledby="birthday-title" className="scroll-mt-28 space-y-8" data-offers-birthday>
-      <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-6 sm:p-10 sd-panel-lift">
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-10 sd-panel-lift">
         <div className="grid gap-6 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-10">
           <p
             aria-hidden="true"

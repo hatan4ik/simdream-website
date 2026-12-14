@@ -182,7 +182,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
                 />
 
                 {/* Captain's note */}
-                <figure className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 space-y-2">
+                <figure className="border-s-2 border-orange-500/50 ps-3 py-0.5 space-y-1.5">
                   <figcaption className="flex items-center gap-2 text-xs font-semibold text-orange-500">
                     <Quote className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{copy.pilotNoteLabel}</span>

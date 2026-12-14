@@ -137,7 +137,7 @@ export function WorldTrioPillarsExplainer({
         </p>
       </div>
 
-      <div className={`rounded-xl border border-emerald-500/30 bg-emerald-950/10 ${cardPad}`}>
+      <div className={`rounded-xl border border-emerald-500/30 bg-emerald-950/20 ${cardPad}`}>
         <div className="flex items-center gap-2">
           <span
             className={`flex ${badgeClass} items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold shrink-0`}

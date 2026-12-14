@@ -226,7 +226,7 @@ export function HomeHeroSpotlight({
               </span>
               <span
                 dir="ltr"
-                className="shrink-0 font-mono text-xs font-semibold tabular-nums tracking-wider text-slate-400"
+                className="hidden sm:inline shrink-0 font-mono text-xs font-semibold tabular-nums tracking-wider text-slate-400"
               >
                 {slideCounter}
               </span>
@@ -240,36 +240,45 @@ export function HomeHeroSpotlight({
             </p>
           </div>
 
-          {/* Action CTA & compact accessible carousel controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-1">
-            {activeSlide.external ? (
-              <a
-                href={activeSlide.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={CTA_LINK_CLASS}
-              >
-                <span>
-                  <BidiText text={activeSlide.cta} />
-                </span>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="sr-only"> ({copy.controls.opensNewTab})</span>
-              </a>
-            ) : (
-              <Link
-                href={activeSlide.preLocalized ? activeSlide.href : localHref(activeSlide.href)}
-                className={CTA_LINK_CLASS}
-              >
-                <span>
-                  <BidiText text={activeSlide.cta} />
-                </span>
-                <NextArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              </Link>
-            )}
+          {/* Action CTA (top row) & non-wrapping accessible carousel controls (bottom row) */}
+          <div className="flex flex-col gap-1 border-t border-slate-800/70 pt-1">
+            <div className="flex items-center">
+              {activeSlide.external ? (
+                <a
+                  href={activeSlide.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={CTA_LINK_CLASS}
+                >
+                  <span>
+                    <BidiText text={activeSlide.cta} />
+                  </span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="sr-only"> ({copy.controls.opensNewTab})</span>
+                </a>
+              ) : (
+                <Link
+                  href={activeSlide.preLocalized ? activeSlide.href : localHref(activeSlide.href)}
+                  className={CTA_LINK_CLASS}
+                >
+                  <span>
+                    <BidiText text={activeSlide.cta} />
+                  </span>
+                  <NextArrowIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
 
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <span
+                dir="ltr"
+                className="sm:hidden shrink-0 font-mono text-xs font-semibold tabular-nums tracking-wider text-slate-400"
+              >
+                {slideCounter}
+              </span>
+
               {/* 8 slide indicator pills with WCAG 2.2 AA (>=24px) 28x44 accessible hit wrappers */}
-              <div className="flex flex-wrap items-center">
+              <div className="hidden sm:flex flex-wrap items-center">
                 {slides.map((slide, index) => {
                   const isActive = index === state.activeIndex;
                   const label = fillTemplate(copy.controls.goToSlide, {
@@ -298,7 +307,7 @@ export function HomeHeroSpotlight({
                 })}
               </div>
 
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center gap-0.5 shrink-0">
                 {/* Pause / Play toggle */}
                 <button
                   type="button"

@@ -65,14 +65,14 @@ export function HomeHowItWorks() {
             aria-hidden="true"
           />
 
-          {/* Steps Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 relative">
+          {/* Steps Grid — borderless stepped editorial rail (breaks card fatigue between RouteGate & WhyUs) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-10 relative">
             {steps.map((step) => {
               const Icon = step.icon;
               return (
                 <div
                   key={step.num}
-                  className="flex flex-col items-center md:items-start text-center md:text-start space-y-4 relative group"
+                  className="flex flex-col items-center md:items-start text-center md:text-start space-y-5 relative group"
                 >
                   {/* Calm Waypoint Node */}
                   <div className="flex items-center gap-3.5 relative z-10">
@@ -96,9 +96,9 @@ export function HomeHowItWorks() {
                     </div>
                   </div>
 
-                  {/* Waypoint Content Card with quiet metadata strip */}
-                  <div className="w-full flex-1 bg-slate-900/50 border border-slate-800/80 rounded-2xl p-6 space-y-3 sd-card-lift group-hover:border-slate-700/80">
-                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800/80 text-xs font-mono text-slate-400">
+                  {/* Stepped Editorial Content Rail with crisp top divider */}
+                  <div className="w-full flex-1 pt-4 border-t-2 border-slate-800 group-hover:border-sky-500/50 transition-colors space-y-3">
+                    <div className="flex items-center justify-between gap-3 text-xs font-mono text-slate-400">
                       <div className="inline-flex items-center gap-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-sky-400 group-hover:bg-orange-400 transition-colors shrink-0" aria-hidden="true" />
                         <span data-step-waypoint className="font-bold text-slate-300">

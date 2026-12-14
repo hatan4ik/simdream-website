@@ -51,7 +51,7 @@ export function UserMenu({ menu }: { menu: NavbarUserMenu }) {
             <p data-member-name className="font-semibold text-white truncate">{user ? memberName : t.nav.pilotLogin}</p>
             {user?.email && user.email !== memberName && <p className="mt-0.5 truncate text-slate-400" dir="ltr">{user.email}</p>}
             {user && (
-              <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 font-mono text-[10px]">
+              <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 font-mono text-xs">
                 {t.member.dashboard.pilotInCommandBadge}
               </span>
             )}

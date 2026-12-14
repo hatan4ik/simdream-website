@@ -60,12 +60,10 @@ export function HomeFeaturedPackages() {
                     : 'border-slate-800/80 bg-slate-900/50 hover:border-slate-700/80'
                 }`}
               >
-                <div className="space-y-5 p-2">
+                <div className="space-y-5">
                   {/* The badge has its own row, so it cannot sit on the duration line or the title in any
-                      language. The row reserves the height a wrapped badge needs, so a card whose badge
-                      wraps (or has none) keeps its duration line level with its neighbours: two lines
-                      in the two-column grid from `md`, three in the four-column row from `xl`. */}
-                  <div data-package-badge className="flex justify-end items-start min-h-7 md:min-h-[2.375rem] xl:min-h-[3.375rem]">
+                      language. Removing redundant inner card padding gives badges room to stay compact. */}
+                  <div data-package-badge className="flex justify-end items-start min-h-7 md:min-h-[2.375rem] xl:min-h-7">
                     {pkg.badge && <Badge variant={isFlagship ? 'orange' : 'slate'}>{pkg.badge}</Badge>}
                   </div>
                   <div className="space-y-1.5">
@@ -113,7 +111,7 @@ export function HomeFeaturedPackages() {
                   )}
                 </div>
 
-                <div className="pt-6 p-2">
+                <div className="pt-6">
                   <Link
                     href={localHref(`/book?package=${pkg.slug}`)}
                     className={buttonClassName(isFlagship ? 'primary' : 'outline', 'md', 'w-full')}

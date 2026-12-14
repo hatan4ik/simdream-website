@@ -13,7 +13,7 @@ import type { Page } from '@playwright/test';
  * file once E2E-15 and E2E-16 are fixed (the override is then a no-op).
  */
 const QUARANTINE_CSS = `
-  nav .h-20 { flex-wrap: wrap; height: auto; row-gap: 0.5rem; padding-block: 0.5rem; }
+  nav [data-site-navbar-row] { flex-wrap: wrap; height: auto; row-gap: 0.5rem; padding-block: 0.5rem; }
   .flex-1.flex.flex-col > .max-w-7xl.mx-auto { width: 100%; }
 `;
 

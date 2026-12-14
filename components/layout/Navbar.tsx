@@ -66,7 +66,7 @@ export function Navbar() {
       {/* Same 80rem column as the utility bar and the page content, so on a wide Mac screen the logo,
           menu and actions sit together in the middle instead of at the far screen edges. */}
       <div data-site-navbar-inner className="max-w-7xl mx-auto px-3 min-[380px]:px-4 sm:px-6 lg:px-8">
-        <div data-site-navbar-row className="flex items-center justify-between gap-2 sm:gap-3 h-20">
+        <div data-site-navbar-row className="flex items-center justify-between gap-2 sm:gap-3 h-16">
           {/* The header shows the brand image alone, with no tagline beneath it in any language
               (AGENTS.md §1). The link's accessible name comes from the logo's alt text. */}
           {/* The logo is the one element that yields when the row is too tight (a 360px phone with a
