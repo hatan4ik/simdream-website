@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.72.6](https://github.com/hatan4ik/simdream-website/compare/v1.72.5...v1.72.6) (2026-12-14)
+
+
+### Bug Fixes
+
+* harden loyalty/coupon fail-closed guards, HMAC order, and WCAG/RTL/i18n defects ([#654](https://github.com/hatan4ik/simdream-website/issues/654)) ([5e8878b](https://github.com/hatan4ik/simdream-website/commit/5e8878bcb49a85e6f741aff244cc942f9cb31953))
+
 ## [1.72.5](https://github.com/hatan4ik/simdream-website/compare/v1.72.4...v1.72.5) (2026-12-13)
 
 
