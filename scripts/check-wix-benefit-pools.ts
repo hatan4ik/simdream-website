@@ -9,7 +9,7 @@
  *   npx tsx scripts/check-wix-benefit-pools.ts
  *   npm run wix:check-benefit-pools
  *
- * @see docs/DECISIONS.md "Wix benefit pools"
+ * @see docs/adr/README.md "Wix benefit pools"
  */
 import { loadWixLocalEnv } from './wix-env';
 import { auditPlanBenefitPools, type PlanBenefitItem } from '../lib/wix/plan-benefit-pools';
@@ -83,7 +83,7 @@ async function main() {
       for (const v of report.violations) {
         console.error(`  VIOLATION: Plan "${v.planName}" (${v.planId}) has ${v.duplicateCount} pools: ${v.poolDefinitionIds.join(', ')}`);
       }
-      console.error('See docs/DECISIONS.md ("Wix benefit pools") for remediation instructions.');
+      console.error('See docs/adr/README.md ("Wix benefit pools") for remediation instructions.');
       process.exit(1);
     }
 

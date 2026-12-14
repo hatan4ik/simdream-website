@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { parseArgs } from 'node:util';
 import { SERVER_SANDBOX_ENV } from '../tests/support/test-env';
 
 /**
@@ -9,15 +10,35 @@ import { SERVER_SANDBOX_ENV } from '../tests/support/test-env';
  *
  * The command receives BASE_URL and PW_PORT. The exit code is the command's.
  */
-const argv = process.argv.slice(2);
-const separator = argv.indexOf('--');
-if (separator < 0 || separator === argv.length - 1) {
-  console.error('Usage: tsx scripts/with-server.ts [--port N] -- <command> [...args]');
+const USAGE = 'Usage: tsx scripts/with-server.ts [--port N] -- <command> [...args]';
+let parsed: ReturnType<typeof parseArgs>;
+try {
+  parsed = parseArgs({
+    args: process.argv.slice(2),
+    options: { port: { type: 'string', default: '3304' } },
+    allowPositionals: true,
+    strict: true,
+    tokens: true,
+  });
+} catch {
+  console.error(USAGE);
   process.exit(2);
 }
-const portFlag = argv.indexOf('--port');
-const port = portFlag >= 0 && portFlag < separator ? Number(argv[portFlag + 1]) : 3304;
-const [command, ...args] = argv.slice(separator + 1);
+const tokens = parsed.tokens ?? [];
+const terminatorIndex = tokens.findIndex((token) => token.kind === 'option-terminator');
+const commandArgs =
+  terminatorIndex >= 0
+    ? tokens
+        .slice(terminatorIndex + 1)
+        .filter((token): token is Extract<typeof token, { kind: 'positional' }> => token.kind === 'positional')
+        .map((token) => token.value)
+    : [];
+if (commandArgs.length === 0) {
+  console.error(USAGE);
+  process.exit(2);
+}
+const port = Number(parsed.values.port);
+const [command, ...args] = commandArgs;
 const baseUrl = `http://127.0.0.1:${port}`;
 
 const server = spawn('npx', ['next', 'start', '-p', String(port), '-H', '127.0.0.1'], {

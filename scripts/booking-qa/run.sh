@@ -8,7 +8,7 @@ HERE=$(cd "$(dirname "$0")" && pwd -P)
 REPO=$(cd "$HERE/../.." && pwd -P)
 OUT=${QA_OUT:-$HOME/simdream-qa-$(date +%Y-%m-%d)}
 SECRETS=${QA_SECRETS:-$HOME/simdream-qa-secrets}
-[ -f "$SECRETS/contact.json" ] || { echo "missing $SECRETS/contact.json (see docs/modules/booking-qa-testbed.md)" >&2; exit 2; }
+[ -f "$SECRETS/contact.json" ] || { echo "missing $SECRETS/contact.json (see docs/ops/booking-qa.md)" >&2; exit 2; }
 SECRETS=$(cd "$SECRETS" && pwd -P)
 case "$SECRETS" in "$REPO"|"$REPO"/*) echo "QA_SECRETS must be outside the repo" >&2; exit 2;; esac
 mkdir -p "$OUT"
