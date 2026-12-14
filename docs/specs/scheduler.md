@@ -6,7 +6,7 @@
 
 The scheduling system protects a single simulator's operating hours, prevents overlapping reservations, and rejects candidate starts that create unusable time fragments. It has three core runtime responsibilities:
 
-1. `lib/scheduler/kantorovich-engine.ts`, paired with `lib/scheduler/kantorovich-pricing.ts` and `lib/scheduler/kantorovich-efficiency.ts` (re-exported from `kantorovich-engine.ts`), defines the deterministic reservation-capacity rules, gap-tiling engine, and operating-window invariants (used in local/offline sandbox mode and as the shared capacity model).
+1. `lib/scheduler/kantorovich-engine.ts`, paired with `lib/scheduler/kantorovich-pricing.ts`, defines the deterministic reservation-capacity rules, gap-tiling engine, and operating-window invariants (used in local/offline sandbox mode and as the shared capacity model; the `countOrphanGapMinutes` test oracle lives in `tests/unit/_support/scheduler.ts`).
 2. `lib/scheduler/mission-calculator.ts` is the canonical calculation for an order's flight duration, add-on duration, end time, and price.
 3. `lib/wix/capacity-preserving-availability.ts` enforces live Wix Bookings availability against real `CONFIRMED` and `PENDING` intervals (`{ 'booking.status': { $ne: 'CREATED' } }`) and steps bookable departures cleanly inside free Wix windows.
 

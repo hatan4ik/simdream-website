@@ -44,9 +44,9 @@ Back-office staff operations (bookings CRUD, vouchers/gift cards, Pricing Plans,
 - **Layout**: [`app/dashboard/layout.tsx`](../../app/dashboard/layout.tsx)
   - Client component (`'use client'`) inside the shared site shell (`Navbar` + `Footer` carry the official logo, language switcher, theme switcher, and Cockpit tone switcher).
   - Renders the sticky (`lg:sticky lg:top-24`) left Pilot Sidebar with pilot display name, LTR-isolated truncated email, active-flyer status badge (proportional font, never `font-mono` in RTL), localized navigation links (`useLocalizedInternalHref()` for `/dashboard`, `/book`, `/gifts`, inside `<nav aria-label=... data-dashboard-nav="">` excluded from global header-glass rules), and `Sign Out` button.
-- **Page & Client View**: [`app/dashboard/page.tsx`](../../app/dashboard/page.tsx) (async Server Component that loads `getServerNamespaceCopy('dashboard-vouchers', initialLanguage)`) renders [`components/dashboard/DashboardView.tsx`](../../components/dashboard/DashboardView.tsx) (`'use client'`).
+- **Page & Client View**: [`app/dashboard/page.tsx`](../../app/dashboard/page.tsx) renders [`components/dashboard/DashboardView.tsx`](../../components/dashboard/DashboardView.tsx) (`'use client'`; `dashboard-vouchers` copy hydrates client-side via `useNamespaceCopy('dashboard-vouchers')` after PR `#673` removed it from `server-namespace.ts` to keep non-Hebrew member copy out of the Worker bundle).
   - `DashboardView.tsx` consumes `useAuth()`, `useLanguage()`, and `useLocalizedInternalHref()`.
-  - Uses `lib/wix/member-auth-headers.ts` (`getWixMemberAuthHeaders`), `lib/wix/member-client-config.ts` (`hasStoredWixMemberSession`, `isWixBrowserClientConfigured`), and dynamically imports `lib/wix/member-client.ts` (`clearWixMemberSession`, `notifyWixMemberSessionChanged`) only on `401` cleanup so anonymous visitors on other routes do not pay the Wix SDK bundle cost.
+  - Uses `lib/wix/member-client-config.ts` (`getWixMemberAuthHeaders`, `hasStoredWixMemberSession`, `isWixBrowserClientConfigured`) and dynamically imports `lib/wix/member-client.ts` (`clearWixMemberSession`, `notifyWixMemberSessionChanged`) only on `401` cleanup so anonymous visitors on other routes do not pay the Wix SDK bundle cost.
   - Unauthenticated state renders an inline sign-in prompt card linking to `/login` (and a loading card while auth resolves).
   - Date filtering uses Israeli calendar time (`israelToday()` from `lib/scheduler/israel-clock.ts`, timezone `Asia/Jerusalem`).
   - Pilot-first vertical hierarchy:
@@ -179,7 +179,7 @@ npm run test:quick
 npx vitest run tests/unit/crew-club-ui-contracts.test.ts
 
 # 2. Member area E2E, i18n & responsive usability checks
-npx playwright test tests/e2e/member-area.spec.ts --project=chromium
+npx playwright test tests/e2e/navigation.spec.ts --project=chromium
 npx playwright test tests/usability/i18n.spec.ts tests/usability/responsive.spec.ts --project=usability
 
 # 3. Accessibility audit (0 axe color-contrast violations baseline across all themes/tones)
