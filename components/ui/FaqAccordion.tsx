@@ -86,7 +86,7 @@ export function FaqAccordion({
                 aria-hidden="true"
               />
             </summary>
-            <div className="border-t border-slate-800/80 px-5 pb-5 pt-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <div className="border-t border-slate-800/80 px-5 pb-5 pt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
               {renderText(faq.answer)}
             </div>
           </details>

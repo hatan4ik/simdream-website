@@ -58,7 +58,7 @@ export function ExperiencesSubscriptionsSection({
     <section className="space-y-8 pt-4">
       <div className="text-center max-w-3xl mx-auto space-y-3">
         <Badge variant="sky">{subscriptionCopy.badge}</Badge>
-        <h2 className="text-2xl sm:text-4xl font-bold text-white">
+        <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">
           {subscriptionCopy.title}
         </h2>
         <p className="text-slate-300 text-sm sm:text-base leading-relaxed">

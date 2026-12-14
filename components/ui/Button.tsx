@@ -17,7 +17,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
  * in all three themes and on every viewport; themes only change colour (app/globals.css).
  */
 const baseStyles =
-  'inline-flex items-center justify-center text-center rounded-[980px] border font-normal tracking-[-0.022em] leading-[1.17648] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed select-none touch-manipulation cursor-pointer';
+  'inline-flex items-center justify-center text-center rounded-[980px] border font-normal tracking-[-0.022em] rtl:tracking-normal leading-[1.17648] transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed select-none touch-manipulation cursor-pointer';
 
 const variants: Record<ButtonVariant, string> = {
   // "Learn more": the exact sky-400 cerulean at the edges of the home-page
@@ -37,8 +37,8 @@ const variants: Record<ButtonVariant, string> = {
 // 11px/22px padding from the 1069px breakpoint. Minimum heights keep the 44px tap target.
 const sizes: Record<ButtonSize, string> = {
   sm: 'text-sm min-h-9 px-3.5 py-1.5 gap-1.5',
-  md: 'text-[17px] min-h-11 px-4 py-2 gap-2',
-  lg: 'text-[17px] lg:text-[21px] lg:tracking-[0.011em] min-h-12 px-[22px] py-[11px] gap-2',
+  md: 'text-[1.0625rem] min-h-11 px-4 py-2 gap-2',
+  lg: 'text-[1.0625rem] lg:text-[1.25rem] lg:tracking-[0.011em] lg:rtl:tracking-normal min-h-12 px-[22px] py-[11px] gap-2',
 };
 
 /**

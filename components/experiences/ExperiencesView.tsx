@@ -71,7 +71,7 @@ export function ExperiencesView({
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-5">
         <Badge variant="sky">{t.experiences.badge}</Badge>
-        <h1 className="text-4xl sm:text-6xl font-bold text-white tracking-tight">
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-[1.15]">
           {t.experiences.title}
         </h1>
         <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
@@ -233,7 +233,7 @@ export function ExperiencesView({
           <h3 className="text-xl sm:text-2xl font-bold text-white">
             {t.experiences.proBridgeTitle}
           </h3>
-          <p className="text-slate-300 text-xs sm:text-sm max-w-xl leading-relaxed">
+          <p className="text-slate-300 text-sm max-w-xl leading-relaxed">
             {t.experiences.proBridgeDesc}
           </p>
         </div>
@@ -255,7 +255,7 @@ export function ExperiencesView({
           <h3 className="text-xl sm:text-2xl font-bold text-white">
             {t.experiences.b2bTitle}
           </h3>
-          <p className="text-slate-300 text-xs sm:text-sm max-w-xl">
+          <p className="text-slate-300 text-sm max-w-xl leading-relaxed">
             {t.experiences.b2bDesc}
           </p>
         </div>
@@ -277,7 +277,7 @@ export function ExperiencesView({
             <Gift className="w-4 h-4" />
             <span>{t.experiences.giftTeaserBadge}</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">{t.experiences.giftTeaserTitle}</h2>
+          <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">{t.experiences.giftTeaserTitle}</h2>
           <p className="text-slate-300 text-sm max-w-xl">
             {t.experiences.giftTeaserDesc}
           </p>

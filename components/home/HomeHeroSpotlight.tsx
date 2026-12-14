@@ -205,7 +205,7 @@ export function HomeHeroSpotlight({
           <div aria-live={livePoliteness} aria-atomic="true" className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${TAG_ACCENT_CLASSES[activeSlide.accent]}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TAG_ACCENT_CLASSES[activeSlide.accent]}`}
               >
                 {activeSlide.id === 'google-reviews' && (
                   <span
@@ -226,7 +226,7 @@ export function HomeHeroSpotlight({
               </span>
               <span
                 dir="ltr"
-                className="shrink-0 font-mono text-[11px] font-semibold tabular-nums tracking-wider text-slate-400"
+                className="shrink-0 font-mono text-xs font-semibold tabular-nums tracking-wider text-slate-400"
               >
                 {slideCounter}
               </span>
@@ -235,7 +235,7 @@ export function HomeHeroSpotlight({
             <p className="text-sm sm:text-base font-bold text-white leading-snug">
               <BidiText text={activeSlide.headline} />
             </p>
-            <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+            <p className="text-sm text-slate-300 leading-relaxed">
               <BidiText text={activeSlide.subline} />
             </p>
           </div>

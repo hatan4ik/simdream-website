@@ -39,7 +39,7 @@ export function BirthdaySection({ copy, language, enforceable, example }: Birthd
           </p>
           <div className="space-y-3">
             <p className="text-xs font-medium text-orange-400">{copy.birthdayEyebrow}</p>
-            <h2 id="birthday-title" className="text-2xl sm:text-4xl font-bold text-white leading-tight">
+            <h2 id="birthday-title" className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">
               {fillTemplate(copy.birthdayTitle, values)}
             </h2>
             <p className="text-base sm:text-lg leading-relaxed text-slate-300">

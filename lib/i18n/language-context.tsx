@@ -232,7 +232,7 @@ export function LanguageProvider({
         languageResolved: preferenceResolved,
       }}
     >
-      <div dir={dir} className={isRTL ? 'font-hebrew' : ''}>
+      <div dir={dir}>
         {children}
       </div>
     </LanguageContext.Provider>

@@ -34,7 +34,7 @@ export function CrewClubBanner({ language }: CrewClubBannerProps) {
               <BidiText text={copy.badge} />
             </span>
           </div>
-          <h2 id="offers-crew-club-title" className="text-xl sm:text-2xl font-bold text-white leading-snug">
+          <h2 id="offers-crew-club-title" className="text-2xl sm:text-3xl font-bold text-white leading-[1.2]">
             <BidiText text={copy.offersTitle} />
           </h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">

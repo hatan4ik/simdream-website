@@ -27,7 +27,7 @@ export function HomeFeaturedPackages() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
             <Badge variant="sky">{t.experiences.badge}</Badge>
-            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white mt-2">
+            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white leading-[1.2] mt-2">
               {t.experiences.title}
             </h2>
             <p className="text-slate-400 text-base max-w-xl mt-2">
@@ -76,7 +76,7 @@ export function HomeFeaturedPackages() {
                         {pkg.durationMinutes} {t.experiences.minutesTime}
                       </span>
                     </div>
-                    <h3 className="text-2xl xl:text-xl font-bold text-white tracking-tight">{pkg.title}</h3>
+                    <h3 className="text-xl font-bold text-white tracking-tight leading-snug">{pkg.title}</h3>
                   </div>
 
                   <p className="text-slate-400 text-sm leading-relaxed">{pkg.shortDesc}</p>

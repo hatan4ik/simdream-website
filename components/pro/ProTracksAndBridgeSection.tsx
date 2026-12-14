@@ -75,7 +75,7 @@ export function ProTracksAndBridgeSection({
       <section id="pro-tracks" className="space-y-8 scroll-mt-24" data-pro-tracks>
         <div className="max-w-3xl space-y-3">
           <Badge variant="amber">{copy.proTracksBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-bold text-white">{copy.proTracksTitle}</h2>
+          <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">{copy.proTracksTitle}</h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">{copy.proTracksDesc}</p>
         </div>
 
@@ -121,7 +121,7 @@ export function ProTracksAndBridgeSection({
                 </div>
               </div>
 
-              <ul className="space-y-2.5 text-xs sm:text-sm text-slate-200">
+              <ul className="space-y-2.5 text-sm text-slate-200">
                 {localizedCopy.curriculum.map((item, i) => (
                   <li key={i} className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />

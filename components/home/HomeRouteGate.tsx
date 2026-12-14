@@ -158,7 +158,7 @@ export function HomeRouteGate() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-2xl sm:text-3xl xl:text-4xl font-bold text-white group-hover:text-sky-300 transition-colors tracking-tight">
+              <h3 className="text-xl sm:text-2xl font-bold text-white group-hover:text-sky-300 transition-colors tracking-tight leading-snug">
                 {item.title}
               </h3>
               <p className="text-slate-300 text-sm sm:text-base xl:text-lg leading-relaxed max-w-xl">
@@ -173,7 +173,7 @@ export function HomeRouteGate() {
             {item.readouts && (
               <div
                 data-route-telemetry
-                className="mt-auto grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 lg:gap-x-6 lg:gap-y-4 p-3.5 lg:p-5 rounded-xl bg-slate-950/70 border border-slate-800/90 font-mono text-xs lg:text-[13px]"
+                className="mt-auto grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2.5 lg:gap-x-6 lg:gap-y-4 p-3.5 lg:p-5 rounded-xl bg-slate-950/70 border border-slate-800/90 font-mono text-xs lg:text-sm"
               >
                 {item.readouts.map((readout, index) => (
                   <div key={index} data-readout className="space-y-0.5">
@@ -251,7 +251,7 @@ export function HomeRouteGate() {
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <Badge variant="sky">{rg.badge}</Badge>
-          <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-white">
+          <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-white leading-[1.2]">
             {rg.title}
           </h2>
           <p className="text-slate-400 text-base sm:text-lg leading-relaxed">

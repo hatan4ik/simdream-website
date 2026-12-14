@@ -237,7 +237,7 @@ export function CockpitMediaFrame({
           {caption && <span className="text-slate-300 font-medium">{caption}</span>}
           <span
             dir="ltr"
-            className="font-mono tabular-nums font-semibold tracking-wider text-sky-400 text-[11px]"
+            className="font-mono tabular-nums font-semibold tracking-wider text-sky-400 text-xs"
           >
             {media.scenarioTag}
           </span>

@@ -311,11 +311,17 @@ main blockquote {
 }
 
 /* RTL letter-spacing protection: keep Hebrew/Arabic intact while preserving LTR telemetry tracking. */
-:dir(rtl) :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest, .sd-bc-tag):not([dir="ltr"]):not([dir="ltr"] *) {
+:dir(rtl) :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest, .sd-bc-tag, [data-ui-control="button"]):not([dir="ltr"]):not([dir="ltr"] *) {
   letter-spacing: normal;
 }
 
-/* Comfortable Arabic line-height so dots and vowel marks never clip. */
+/* Comfortable Hebrew heading & Arabic line-height/optical sizing so descenders, dots, and vowel marks never clip. */
+html[lang="he"] :is(h1, h2) {
+  line-height: 1.2;
+}
+html[lang="ar"] {
+  font-size: 17px;
+}
 html[lang="ar"] body {
   line-height: 1.65;
 }
@@ -918,14 +924,23 @@ html[data-look="studio"] :is(.tracking-widest, .tracking-wider, .tracking-wide) 
   letter-spacing: -0.005em;
 }
 html[data-look="studio"] .font-mono:not(:is(span, p, time, code, a)[dir="ltr"]):not(:is(span, p, time, code, a)[dir="ltr"] *):not(div[dir="ltr"]:not(body > div)):not(div[dir="ltr"]:not(body > div) *) {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Noto Sans Hebrew', 'Noto Sans Arabic', sans-serif;
 }
 /* RTL protection inside Clean Studio: negative tracking breaks connected Arabic letters. */
 html[data-look="studio"][dir="rtl"] body,
 html[data-look="studio"][dir="rtl"] :is(h1, h2, h3, [data-navbar-menu-trigger]),
-html[data-look="studio"][dir="rtl"] :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest, .sd-bc-tag):not([dir="ltr"]):not([dir="ltr"] *),
+html[data-look="studio"][dir="rtl"] :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest, .sd-bc-tag, [data-ui-control="button"]):not([dir="ltr"]):not([dir="ltr"] *),
 html[data-look="studio"] :dir(rtl):is(body, h1, h2, h3, [data-navbar-menu-trigger]) {
   letter-spacing: normal;
+}
+html[data-look="studio"][lang="ar"] body {
+  line-height: 1.7;
+}
+html[data-look="studio"][lang="ar"] :is(h1, h2, h3) {
+  line-height: 1.35;
+}
+html[data-look="studio"][lang="he"] :is(h1, h2) {
+  line-height: 1.2;
 }
 
 /* Borderless #f5f5f7 cards, white sky-950/40 panels, no cockpit grid or text-shadow. */
