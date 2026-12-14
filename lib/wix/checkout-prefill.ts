@@ -1,3 +1,4 @@
+import { isCalendarDate } from '@/lib/utils';
 import { cancelResponseBody } from '@/lib/http/timeouts';
 import { wixCartUrl, type WixFetchWithAuth } from './cart-v2-shared';
 
@@ -33,14 +34,8 @@ interface WixShippingContactPrefill extends WixContactName {
 }
 
 function validIsoBirthDate(value: string | undefined): string | null {
-  if (!value) return null;
-  const trimmed = value.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null;
-  const [year, month, day] = trimmed.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const isCalendarDate =
-    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-  return isCalendarDate ? trimmed : null;
+  const trimmed = value?.trim();
+  return trimmed && isCalendarDate(trimmed) ? trimmed : null;
 }
 
 /** Matches `zod`'s `email()` rule and Wix Bookings' email format requirement (`user@domain.tld`, <= 254 chars). */

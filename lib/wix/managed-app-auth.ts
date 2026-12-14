@@ -20,12 +20,15 @@ interface ManagedWixAppCredentials {
   instanceId: string;
 }
 
-export class WixManagedAppAuthError extends Error {
+/** Shared base class for Wix upstream HTTP/auth/parse errors (`this.name` preserves subclass identity). */
+export class WixUpstreamError extends Error {
   constructor(message: string, readonly status?: number) {
     super(message);
-    this.name = 'WixManagedAppAuthError';
+    this.name = new.target.name;
   }
 }
+
+export class WixManagedAppAuthError extends WixUpstreamError {}
 
 let cachedAppToken: { cacheKey: string; accessToken: string; expiresAtMs: number } | null = null;
 let authEpoch = 0;
@@ -120,6 +123,8 @@ interface FetchManagedWixApiOptions {
   timeoutMs?: number;
   /** Optional extra headers merged with Authorization / Content-Type. */
   headers?: Record<string, string>;
+  /** Optional API-key + site-ID auth override (bypasses OAuth2 token minting and 401 refresh retry). */
+  apiKey?: { key: string; siteId: string };
   /** Custom error factory for missing credentials, auth failure, timeout (504), or transport failure (502). */
   onError?: (status: number, message: string) => Error;
   /** Invoked with `true` immediately before dispatching the upstream request, and `false` before a 401 token-refresh retry. */
@@ -127,8 +132,8 @@ interface FetchManagedWixApiOptions {
 }
 
 /**
- * Shared Wix Managed App API transport: resolves OAuth2 credentials, injects token,
- * applies read timeouts, translates timeouts into 504, and retries once on HTTP 401.
+ * Shared Wix Managed App API transport: resolves OAuth2 credentials (or optional API key),
+ * injects auth headers, applies read timeouts, translates timeouts into 504, and retries once on HTTP 401.
  */
 export async function fetchManagedWixApi(
   url: string,
@@ -137,17 +142,24 @@ export async function fetchManagedWixApi(
 ): Promise<Response> {
   const makeError =
     options.onError ?? ((status: number, message: string) => new WixManagedAppAuthError(message, status));
-  const creds = getManagedWixAppCredentials();
-  if (!creds) throw makeError(503, 'Wix managed app credentials are required.');
 
-  let token: string;
-  try {
-    token = await getManagedWixAppToken(creds, forceRefresh);
-  } catch (error) {
-    throw makeError(
-      error instanceof WixManagedAppAuthError && error.status ? error.status : 503,
-      'Wix authentication failed.'
-    );
+  let authHeaders: Record<string, string>;
+  let canRetry401 = false;
+  if (options.apiKey) {
+    authHeaders = { Authorization: options.apiKey.key, 'wix-site-id': options.apiKey.siteId };
+  } else {
+    const creds = getManagedWixAppCredentials();
+    if (!creds) throw makeError(503, 'Wix managed app credentials are required.');
+    try {
+      const token = await getManagedWixAppToken(creds, forceRefresh);
+      authHeaders = { Authorization: token };
+      canRetry401 = !forceRefresh;
+    } catch (error) {
+      throw makeError(
+        error instanceof WixManagedAppAuthError && error.status ? error.status : 503,
+        'Wix authentication failed.'
+      );
+    }
   }
 
   const effectiveTimeoutMs = options.timeoutMs ?? (options.readOnly ? UPSTREAM_READ_TIMEOUT_MS : undefined);
@@ -156,7 +168,7 @@ export async function fetchManagedWixApi(
   try {
     response = await fetchWixRest(url, {
       method: options.method,
-      headers: { Authorization: token, ...(options.headers ?? {}) },
+      headers: { ...authHeaders, ...(options.headers ?? {}) },
       body: options.body,
       timeoutMs: effectiveTimeoutMs,
     });
@@ -165,11 +177,58 @@ export async function fetchManagedWixApi(
     throw makeError(timedOut ? 504 : 502, timedOut ? 'Wix upstream read timed out.' : 'Wix upstream request failed.');
   }
 
-  if (response.status === 401 && !forceRefresh) {
+  if (response.status === 401 && canRetry401) {
     await cancelResponseBody(response);
     invalidateManagedWixAppToken();
     options.onDispatchStateChange?.(false);
     return fetchManagedWixApi(url, options, true);
   }
   return response;
+}
+
+type ManagedWixParser<T> = { parse(data: unknown): T } | ((data: unknown) => T);
+
+interface FetchManagedWixJsonBaseOptions<T> extends FetchManagedWixApiOptions {
+  /** Human-readable operation label for HTTP/parse error messages. */
+  operation: string;
+  /** Zod schema or custom parser function for the JSON response body. */
+  parse: ManagedWixParser<T>;
+  /** When true, rethrows raw JSON/schema errors instead of wrapping them in a 502 upstream error. */
+  rethrowParseErrors?: boolean;
+}
+
+/**
+ * Fetches a Managed Wix REST endpoint, cancels unconsumed error bodies, throws typed errors on
+ * non-2xx responses (or returns `null` on HTTP 404 when `allowNotFound: true`), and parses JSON.
+ */
+export async function fetchManagedWixJson<T>(
+  url: string,
+  options: FetchManagedWixJsonBaseOptions<T> & { allowNotFound: true }
+): Promise<T | null>;
+export async function fetchManagedWixJson<T>(
+  url: string,
+  options: FetchManagedWixJsonBaseOptions<T> & { allowNotFound?: false }
+): Promise<T>;
+export async function fetchManagedWixJson<T>(
+  url: string,
+  options: FetchManagedWixJsonBaseOptions<T> & { allowNotFound?: boolean }
+): Promise<T | null> {
+  const makeError =
+    options.onError ?? ((status: number, message: string) => new WixManagedAppAuthError(message, status));
+  const response = await fetchManagedWixApi(url, options);
+  if (options.allowNotFound && response.status === 404) {
+    await cancelResponseBody(response);
+    return null;
+  }
+  if (!response.ok) {
+    await cancelResponseBody(response);
+    throw makeError(response.status, `${options.operation} returned HTTP ${response.status}.`);
+  }
+  try {
+    const raw: unknown = await response.json();
+    return typeof options.parse === 'function' ? options.parse(raw) : options.parse.parse(raw);
+  } catch (error) {
+    if (options.rethrowParseErrors || error instanceof WixUpstreamError) throw error;
+    throw makeError(502, `${options.operation} returned a malformed payload.`);
+  }
 }

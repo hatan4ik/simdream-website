@@ -1,8 +1,9 @@
 import 'server-only';
 
 import type { FlightSlot } from '@/types';
+import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { hasDeparted, israelDateMinutes } from '@/lib/scheduler/israel-clock';
+import { hasDeparted, isPrimeTimeSlot, israelDateMinutes } from '@/lib/scheduler/israel-clock';
 import {
   getDayOperatingConfig,
   is45MinutePromoDay,
@@ -99,8 +100,7 @@ function wixCapacityFlightSlot(
 ): FlightSlot {
   const pkg = packageForId(packageId);
   if (!pkg) throw new Error(`No SimDream package maps to Wix booking package ${packageId}.`);
-  const isSaturday = new Date(`${date}T12:00:00Z`).getUTCDay() === 6;
-  const isPrimeTime = isSaturday || candidate.startMinutes >= 18 * 60;
+  const isPrimeTime = isPrimeTimeSlot(date, candidate.startMinutes);
   const blockPeriod: FlightSlot['blockPeriod'] =
     candidate.startMinutes < 15 * 60 ? 'morning' : candidate.startMinutes < 18 * 60 ? 'afternoon' : 'evening';
   const available = !hasDeparted(date, candidate.startTime);
@@ -163,13 +163,14 @@ const SELLABLE_ONLINE_DURATIONS = new Set([30, 45, 60, 90, 120]);
 const CAPACITY_CACHE_TTL_MS = 20_000;
 const CAPACITY_CACHE_MAX_ENTRIES = 128;
 
-interface CacheEntry<T> {
-  expiresAtMs: number;
-  value: T;
-}
-
-const confirmedBookingsCache = new Map<string, CacheEntry<WixConfirmedBookingInterval[]>>();
-const serviceTimeSlotsCache = new Map<string, CacheEntry<WixTimeSlot[]>>();
+const confirmedBookingsCache = createTtlCache<string, WixConfirmedBookingInterval[]>({
+  maxEntries: CAPACITY_CACHE_MAX_ENTRIES,
+  ttlMs: CAPACITY_CACHE_TTL_MS,
+});
+const serviceTimeSlotsCache = createTtlCache<string, WixTimeSlot[]>({
+  maxEntries: CAPACITY_CACHE_MAX_ENTRIES,
+  ttlMs: CAPACITY_CACHE_TTL_MS,
+});
 
 /** Test seam: clears the short-TTL Wix availability caches. */
 export function resetWixAvailabilityCacheForTests(): void {
@@ -177,35 +178,11 @@ export function resetWixAvailabilityCacheForTests(): void {
   serviceTimeSlotsCache.clear();
 }
 
-function pruneCache<T>(cache: Map<string, CacheEntry<T>>, nowMs: number): void {
-  for (const [key, entry] of cache) {
-    if (entry.expiresAtMs <= nowMs) cache.delete(key);
-  }
-  while (cache.size >= CAPACITY_CACHE_MAX_ENTRIES) {
-    const oldestKey = cache.keys().next().value;
-    if (oldestKey === undefined) break;
-    cache.delete(oldestKey);
-  }
-}
-
-/**
- * Plain-value TTL cache only (never shares in-flight `fetch()` Promises across requests,
- * which throws cross-request I/O errors in Cloudflare Workers `workerd`).
- */
-async function readCached<T>(
-  cache: Map<string, CacheEntry<T>>,
+const readCached = <T>(
+  cache: ReturnType<typeof createTtlCache<string, T>>,
   key: string,
   loader: () => Promise<T>
-): Promise<T> {
-  const nowMs = Date.now();
-  const cached = cache.get(key);
-  if (cached && cached.expiresAtMs > nowMs) return cached.value;
-  const value = await loader();
-  const finishedMs = Date.now();
-  pruneCache(cache, finishedMs);
-  cache.set(key, { expiresAtMs: finishedMs + CAPACITY_CACHE_TTL_MS, value });
-  return value;
-}
+): Promise<T> => cache.getOrLoad(key, loader);
 
 function representativePackagesFor(
   date: string,

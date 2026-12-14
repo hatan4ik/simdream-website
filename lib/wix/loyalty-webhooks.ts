@@ -1,13 +1,20 @@
 import 'server-only';
 
-import { jwtVerify, type JWTPayload } from 'jose';
+import { NextResponse } from 'next/server';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
+import { readTextBody } from '@/lib/http/read-json-body';
 import { extractLineItemClaimToken } from './birthday-coupon-validation';
 import { copyToArrayBuffer, decodeBase64Url } from './birthday-pricing-claim';
-import { importCachedWixSpkiKey } from './birthday-pricing-provider-auth';
+import { verifyWixRs256Jwt } from './birthday-pricing-provider-auth';
 import { packageIdForWixService } from './catalog';
-import type { WixLoyaltyWebhookConfig } from './loyalty-config';
-
-const CLOCK_SKEW_SECONDS = 30;
+import {
+  getWixLoyaltyClaimFieldId,
+  getWixLoyaltyCliWebhookSecret,
+  getWixLoyaltyWebhookConfig,
+  isWixLoyaltyFlagEnabled,
+  type WixLoyaltyWebhookConfig,
+} from './loyalty-config';
+import { emptyToUndefined, parseNonNegativeIls } from './schemas';
 
 type WixOrderWebhookEventType = 'order_paid' | 'order_canceled' | 'order_refunded' | 'unknown';
 
@@ -42,7 +49,7 @@ export interface WixOrderWebhookEvent {
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const nonEmpty = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+const nonEmpty = emptyToUndefined;
 
 function parseRecord(value: unknown): Record<string, unknown> | null {
   if (isRecord(value)) return value;
@@ -55,18 +62,13 @@ function parseRecord(value: unknown): Record<string, unknown> | null {
   }
 }
 
-function parseAmount(value: unknown): number {
-  const raw = isRecord(value) ? value.amount : value;
-  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-  return Number.isFinite(num) && num > 0 ? Math.round(num) : 0;
-}
+const parseAmount = (value: unknown): number => {
+  const n = parseNonNegativeIls(value);
+  return n !== undefined && n > 0 ? n : 0;
+};
 
-function parseNonNegativeAmountOrNull(value: unknown, multiplier = 1): number | null {
-  if (value === undefined || value === null) return null;
-  const raw = isRecord(value) ? value.amount : value;
-  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-  return Number.isFinite(num) && num >= 0 ? Math.round(num * multiplier) : null;
-}
+const parseNonNegativeAmountOrNull = (value: unknown, multiplier = 1): number | null =>
+  parseNonNegativeIls(value, multiplier) ?? null;
 
 function extractOrderTotalIls(order: Record<string, unknown>): number | null {
   if (isRecord(order.priceSummary)) {
@@ -80,18 +82,6 @@ function extractOrderTotalIls(order: Record<string, unknown>): number | null {
     if (fromTotals !== null) return fromTotals;
   }
   return null;
-}
-
-function isCurrentJwt(payload: JWTPayload, now: Date): boolean {
-  const nowSec = Math.floor(now.getTime() / 1_000);
-  return (
-    typeof payload.iat === 'number' &&
-    Number.isFinite(payload.iat) &&
-    payload.iat <= nowSec + CLOCK_SKEW_SECONDS &&
-    typeof payload.exp === 'number' &&
-    Number.isFinite(payload.exp) &&
-    payload.exp > nowSec - CLOCK_SKEW_SECONDS
-  );
 }
 
 const NON_PAID_HINT_RE = /unpaid|not[_ -]?paid|partially[_ -]?paid|partial[_ -]?pay/i;
@@ -213,23 +203,10 @@ function normalizeWixOrderPayload(
       ? order.billingInfo.contactDetails
       : undefined;
 
-  const contactId =
-    nonEmpty(orderBuyer?.contactId) ??
-    nonEmpty(innerBuyer?.contactId) ??
-    nonEmpty(order.contactId) ??
-    null;
-  const memberId =
-    nonEmpty(orderBuyer?.memberId) ??
-    nonEmpty(innerBuyer?.memberId) ??
-    nonEmpty(order.memberId);
-  const customerEmail =
-    nonEmpty(orderBuyer?.email) ??
-    nonEmpty(innerBuyer?.email) ??
-    nonEmpty(billingContact?.email);
-  const customerPhone =
-    nonEmpty(billingContact?.phone) ??
-    nonEmpty(orderBuyer?.phone) ??
-    nonEmpty(innerBuyer?.phone);
+  const contactId = nonEmpty(orderBuyer?.contactId) ?? nonEmpty(innerBuyer?.contactId) ?? nonEmpty(order.contactId) ?? null;
+  const memberId = nonEmpty(orderBuyer?.memberId) ?? nonEmpty(innerBuyer?.memberId) ?? nonEmpty(order.memberId);
+  const customerEmail = nonEmpty(orderBuyer?.email) ?? nonEmpty(innerBuyer?.email) ?? nonEmpty(billingContact?.email);
+  const customerPhone = nonEmpty(billingContact?.phone) ?? nonEmpty(orderBuyer?.phone) ?? nonEmpty(innerBuyer?.phone);
   const firstName = nonEmpty(billingContact?.firstName) ?? nonEmpty(orderBuyer?.firstName);
   const lastName = nonEmpty(billingContact?.lastName) ?? nonEmpty(orderBuyer?.lastName);
   const customerName = [firstName, lastName].filter(Boolean).join(' ') || undefined;
@@ -261,19 +238,11 @@ function normalizeWixOrderPayload(
   }
 
   return {
-    eventType,
-    orderId,
-    ...(orderNumber ? { orderNumber } : {}),
-    contactId,
-    ...(memberId ? { memberId } : {}),
-    ...(customerEmail ? { customerEmail } : {}),
-    ...(customerPhone ? { customerPhone } : {}),
-    ...(customerName ? { customerName } : {}),
-    ...(orderTotalIls !== null ? { orderTotalIls } : {}),
-    appliedCouponCodes,
-    ...(appliedCoupons.length > 0 ? { appliedCoupons } : {}),
-    hasAnyDiscount,
-    lineItems,
+    eventType, orderId, ...(orderNumber ? { orderNumber } : {}), contactId,
+    ...(memberId ? { memberId } : {}), ...(customerEmail ? { customerEmail } : {}),
+    ...(customerPhone ? { customerPhone } : {}), ...(customerName ? { customerName } : {}),
+    ...(orderTotalIls !== null ? { orderTotalIls } : {}), appliedCouponCodes,
+    ...(appliedCoupons.length > 0 ? { appliedCoupons } : {}), hasAnyDiscount, lineItems,
   };
 }
 
@@ -284,26 +253,11 @@ export async function verifyWixLoyaltyWebhookEvent(
   claimFieldId?: string,
   now: Date = new Date()
 ): Promise<WixOrderWebhookEvent | null> {
-  const trimmed = compactJwt.trim();
-  if (!trimmed) return null;
-
-  try {
-    const publicKey = await importCachedWixSpkiKey(config.publicKey);
-    const { payload } = await jwtVerify(trimmed, publicKey, {
-      algorithms: ['RS256'],
-      audience: config.appId,
-      issuer: 'wix.com',
-      currentDate: now,
-      clockTolerance: CLOCK_SKEW_SECONDS,
-    });
-    if (!isCurrentJwt(payload, now)) return null;
-
-    const outer = parseRecord(payload.data);
-    if (!outer) return null;
-    return normalizeWixOrderPayload(outer, payload.eventType, claimFieldId);
-  } catch {
-    return null;
-  }
+  const payload = await verifyWixRs256Jwt(compactJwt, { publicKey: config.publicKey, appId: config.appId }, now);
+  if (!payload) return null;
+  const outer = parseRecord(payload.data);
+  if (!outer) return null;
+  return normalizeWixOrderPayload(outer, payload.eventType, claimFieldId);
 }
 
 /**
@@ -374,4 +328,59 @@ export async function verifyWixLoyaltyWebhookRequest(input: {
   }
   if (!input.webhookConfig) return null;
   return verifyWixLoyaltyWebhookEvent(input.rawBody, input.webhookConfig, input.claimFieldId, input.now);
+}
+
+const WEBHOOK_MAX_BODY_BYTES = 64 * 1024;
+
+interface LoyaltyOrderWebhookRouteConfig {
+  expectedEventTypes: readonly WixOrderWebhookEventType[];
+  ignoredBody: Record<string, unknown>;
+  disabledError: string;
+  unavailableError: string;
+  failureLogLabel: string;
+  handle: (event: WixOrderWebhookEvent, opts: { claimSecret?: string; claimFieldId?: string }) => Promise<unknown>;
+}
+
+/** Shared POST handler for Wix Loyalty `order-paid` and `order-reversed` webhook routes. */
+export async function handleLoyaltyOrderWebhook(
+  request: Request,
+  config: LoyaltyOrderWebhookRouteConfig
+): Promise<NextResponse> {
+  const read = await readTextBody(request, { maxBytes: WEBHOOK_MAX_BODY_BYTES });
+  if (!read.ok) {
+    read.response.headers.set('Cache-Control', 'private, no-store');
+    return read.response;
+  }
+
+  const webhookConfig = getWixLoyaltyWebhookConfig();
+  const claimSecret = getWixLoyaltyCliWebhookSecret() ?? undefined;
+  const claimFieldId = getWixLoyaltyClaimFieldId();
+  if (!isWixLoyaltyFlagEnabled() || (!webhookConfig && !claimSecret)) {
+    return NextResponse.json({ error: config.disabledError }, { status: 503, headers: PRIVATE_NO_STORE });
+  }
+
+  const event = await verifyWixLoyaltyWebhookRequest({
+    rawBody: read.text,
+    headers: request.headers,
+    webhookConfig,
+    claimSecret,
+    claimFieldId,
+  });
+  if (!event) {
+    return NextResponse.json(
+      { error: 'Invalid Wix loyalty webhook signature or payload.' },
+      { status: 401, headers: PRIVATE_NO_STORE }
+    );
+  }
+  if (!config.expectedEventTypes.includes(event.eventType)) {
+    return NextResponse.json(config.ignoredBody, { status: 200, headers: PRIVATE_NO_STORE });
+  }
+
+  try {
+    const result = await config.handle(event, { claimSecret, claimFieldId });
+    return NextResponse.json(result, { status: 200, headers: PRIVATE_NO_STORE });
+  } catch (error) {
+    console.error(config.failureLogLabel, error instanceof Error ? error.name : 'unknown');
+    return NextResponse.json({ error: config.unavailableError }, { status: 503, headers: PRIVATE_NO_STORE });
+  }
 }

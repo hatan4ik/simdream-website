@@ -70,7 +70,7 @@ export function ConsentBanner({
     >
       {/* The notice (one button, two links): from `lg` its text and controls share one row, so the banner
           is about half as tall and leaves the page's first actions free on a short laptop screen
-          (tests/usability/consent-hero-clearance.spec.ts). The choice banner has a title and three
+          (tests/usability/cookie-consent.spec.ts). The choice banner has a title and three
           buttons, which would squeeze the text to a narrow column in one row, so it stays stacked. */}
       <div
         className={`pointer-events-auto mx-auto max-w-4xl rounded-2xl border border-slate-700 bg-slate-900 p-3.5 text-start shadow-2xl sm:p-5 ${

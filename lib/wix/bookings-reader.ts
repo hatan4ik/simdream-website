@@ -2,20 +2,22 @@ import 'server-only';
 
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import { israelOffsetMs } from '@/lib/scheduler/israel-clock';
+import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { israelLocalToInstant } from '@/lib/scheduler/israel-clock';
 import { addDaysToYmd } from '@/lib/utils';
 import { isoDate } from '@/lib/validation';
 import { wixServiceIdFor } from './catalog';
 import { getWixSiteId } from './config';
-import { fetchWixRest, isWixTimeoutError } from './http';
 import {
+  fetchManagedWixJson,
   getManagedWixAppCredentials,
   getManagedWixAppToken,
-  invalidateManagedWixAppToken,
   resetManagedWixAppAuthForTests,
   WixManagedAppAuthError,
+  WixUpstreamError,
 } from './managed-app-auth';
+import { paginateWixCursor } from './pagination';
+import { cursorMetaSchema } from './schemas';
 
 const QUERY_EXTENDED_BOOKINGS_URL = 'https://www.wixapis.com/_api/bookings-reader/v2/extended-bookings/query';
 const PAGE_LIMIT = 100;
@@ -51,13 +53,7 @@ const bookingReaderResponseSchema = z
           .loose()
       )
       .default([]),
-    pagingMetadata: z
-      .object({
-        hasNext: z.boolean().optional(),
-        cursors: z.object({ next: z.string().optional() }).loose().optional(),
-      })
-      .loose()
-      .optional(),
+    pagingMetadata: cursorMetaSchema.optional(),
   })
   .loose();
 
@@ -70,12 +66,9 @@ export interface WixConfirmedBookingInterval {
   endDate: string;
 }
 
-export class WixBookingsReaderError extends Error {
-  constructor(message: string, readonly status?: number) {
-    super(message);
-    this.name = 'WixBookingsReaderError';
-  }
-}
+export class WixBookingsReaderError extends WixUpstreamError {}
+
+const onReaderError = (status: number, message: string) => new WixBookingsReaderError(message, status);
 
 /** Test seam: clears the cached Wix managed-app OAuth token. */
 export function resetWixBookingsReaderAuthForTests(): void {
@@ -87,6 +80,34 @@ export function hasWixBookingsReaderCredentials(): boolean {
   return Boolean((process.env.WIX_BOOKINGS_READ_API_KEY?.trim() && getWixSiteId()) || getManagedWixAppCredentials());
 }
 
+function resolveApiKeyOverride(): { key: string; siteId: string } | undefined {
+  const key = process.env.WIX_BOOKINGS_READ_API_KEY?.trim();
+  if (key) {
+    const siteId = getWixSiteId();
+    if (!siteId) throw new WixBookingsReaderError('WIX_SITE_ID is required for Wix-authoritative capacity reads.');
+    return { key, siteId };
+  }
+  if (!getManagedWixAppCredentials()) {
+    throw new WixBookingsReaderError(
+      'WIX_BOOKINGS_READ_API_KEY (or Wix managed app credentials WIX_CLIENT_ID/WIX_CLIENT_SECRET/WIX_CLIENT_INSTANCE_ID) is required for Wix-authoritative capacity reads.'
+    );
+  }
+  return undefined;
+}
+
+/** Warms the server-side Bookings Reader auth token once before fanning out concurrent queries. */
+export async function warmBookingsReaderAuth(): Promise<void> {
+  if (resolveApiKeyOverride()) return;
+  const creds = getManagedWixAppCredentials();
+  if (!creds) return;
+  try {
+    await getManagedWixAppToken(creds);
+  } catch (error) {
+    if (error instanceof WixManagedAppAuthError) throw new WixBookingsReaderError(error.message, error.status);
+    throw error;
+  }
+}
+
 async function paginateBookingsReader<T>(
   filter: Record<string, unknown>,
   limit: number,
@@ -94,49 +115,30 @@ async function paginateBookingsReader<T>(
   parsePage: (json: unknown) => { items: T[]; hasNext: boolean; nextCursor?: string },
   options: { allowTruncated?: boolean; withEcomOrder?: boolean } = {}
 ): Promise<T[]> {
-  const allowTruncated = options.allowTruncated === true;
+  const apiKey = resolveApiKeyOverride();
   const withEcomOrder = options.withEcomOrder === true;
-  const results: T[] = [];
-  let cursor: string | undefined;
-  const startedAt = Date.now();
-
-  for (let page = 0; page < maxPages; page += 1) {
-    if (Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) {
-      throw new WixBookingsReaderError(
-        `Wix Bookings Reader took longer than ${AVAILABILITY_TOTAL_TIMEOUT_MS} ms across its pages.`,
-        504
-      );
-    }
-    const body = {
-      query: cursor
-        ? { cursorPaging: { limit, cursor } }
-        : { filter, cursorPaging: { limit } },
-      ...(withEcomOrder ? { withEcomOrder: true } : {}),
-    };
-    const response = await postBookingsReaderPage(body);
-    if (!response.ok) {
-      await cancelResponseBody(response);
-      throw new WixBookingsReaderError(`Wix Bookings Reader returned HTTP ${response.status}.`, response.status);
-    }
-    let parsedPage: { items: T[]; hasNext: boolean; nextCursor?: string };
-    try {
-      const json: unknown = await response.json();
-      parsedPage = parsePage(json);
-    } catch (err) {
-      if (err instanceof WixBookingsReaderError) throw err;
-      throw new WixBookingsReaderError('Wix Bookings Reader returned a malformed JSON payload.', 502);
-    }
-    const { items, hasNext, nextCursor } = parsedPage;
-    results.push(...items);
-    if (!hasNext || (allowTruncated && page === maxPages - 1)) return results;
-    if (!nextCursor) {
-      throw new WixBookingsReaderError('Wix Bookings Reader reported another page without a cursor.', 502);
-    }
-    cursor = nextCursor;
-  }
-
-  if (allowTruncated) return results;
-  throw new WixBookingsReaderError(`Wix Bookings Reader exceeded the safe ${maxPages}-page read limit.`, 502);
+  const { items } = await paginateWixCursor<T>({
+    maxPages,
+    timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
+    strict: options.allowTruncated !== true,
+    operation: 'Wix Bookings Reader',
+    onError: onReaderError,
+    fetchPage: ({ cursor }) =>
+      fetchManagedWixJson(QUERY_EXTENDED_BOOKINGS_URL, {
+        method: 'POST',
+        body: {
+          query: cursor ? { cursorPaging: { limit, cursor } } : { filter, cursorPaging: { limit } },
+          ...(withEcomOrder ? { withEcomOrder: true } : {}),
+        },
+        readOnly: true,
+        timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
+        ...(apiKey ? { apiKey } : {}),
+        onError: onReaderError,
+        operation: 'Wix Bookings Reader',
+        parse: parsePage,
+      }),
+  });
+  return items;
 }
 
 /**
@@ -169,58 +171,7 @@ export async function queryWixExtendedBookings(
   return { extendedBookings };
 }
 
-async function resolveBookingsReaderAuth(forceRefresh = false): Promise<{
-  headers: Record<string, string>;
-  canRetryOn401: boolean;
-}> {
-  const apiKey = process.env.WIX_BOOKINGS_READ_API_KEY?.trim();
-  if (apiKey) {
-    const siteId = getWixSiteId();
-    if (!siteId) throw new WixBookingsReaderError('WIX_SITE_ID is required for Wix-authoritative capacity reads.');
-    return {
-      headers: {
-        Authorization: apiKey,
-        'wix-site-id': siteId,
-        'Content-Type': 'application/json',
-      },
-      canRetryOn401: false,
-    };
-  }
-  const appCreds = getManagedWixAppCredentials();
-  if (appCreds) {
-    let accessToken: string;
-    try {
-      accessToken = await getManagedWixAppToken(appCreds, forceRefresh);
-    } catch (error) {
-      if (error instanceof WixManagedAppAuthError) {
-        throw new WixBookingsReaderError(error.message, error.status);
-      }
-      throw error;
-    }
-    return {
-      headers: {
-        Authorization: accessToken,
-        'Content-Type': 'application/json',
-      },
-      canRetryOn401: !forceRefresh,
-    };
-  }
-  throw new WixBookingsReaderError(
-    'WIX_BOOKINGS_READ_API_KEY (or Wix managed app credentials WIX_CLIENT_ID/WIX_CLIENT_SECRET/WIX_CLIENT_INSTANCE_ID) is required for Wix-authoritative capacity reads.'
-  );
-}
-
-/** Warms the server-side Bookings Reader auth token once before fanning out concurrent queries. */
-export async function warmBookingsReaderAuth(): Promise<void> {
-  await resolveBookingsReaderAuth();
-}
-
-function israelMidnightUtc(date: string): string {
-  const [year, month, day] = date.split('-').map(Number);
-  const wallClockUtc = Date.UTC(year, month - 1, day);
-  const firstGuess = wallClockUtc - israelOffsetMs(wallClockUtc);
-  return new Date(wallClockUtc - israelOffsetMs(firstGuess)).toISOString();
-}
+const israelMidnightUtc = (date: string): string => israelLocalToInstant(date).toISOString();
 
 function dayStartFilter(date: string, includePreviousDay = false) {
   const startDate = includePreviousDay ? addDaysToYmd(date, -1) : date;
@@ -265,30 +216,6 @@ function capacityProjection(response: z.infer<typeof bookingReaderResponseSchema
   return intervals;
 }
 
-async function postBookingsReaderPage(body: unknown, forceRefresh = false): Promise<Response> {
-  const { headers, canRetryOn401 } = await resolveBookingsReaderAuth(forceRefresh);
-  let response: Response;
-  try {
-    response = await fetchWixRest(QUERY_EXTENDED_BOOKINGS_URL, {
-      method: 'POST',
-      headers,
-      body,
-      timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
-    });
-  } catch (error) {
-    if (isWixTimeoutError(error)) {
-      throw new WixBookingsReaderError('Wix Bookings Reader did not respond before its read deadline.', 504);
-    }
-    throw error;
-  }
-  if (response.status === 401 && canRetryOn401) {
-    await cancelResponseBody(response);
-    invalidateManagedWixAppToken();
-    return postBookingsReaderPage(body, true);
-  }
-  return response;
-}
-
 export interface ListConfirmedWixBookingIntervalsOptions {
   /** Also include bookings starting on the prior Israel date in one range query (for midnight spillovers). */
   includePreviousDay?: boolean;
@@ -305,8 +232,7 @@ export async function listConfirmedWixBookingIntervals(
   options: ListConfirmedWixBookingIntervalsOptions = {}
 ): Promise<WixConfirmedBookingInterval[]> {
   isoDate.parse(date);
-  // Fail closed before issuing any paging loop when no valid server credentials exist.
-  await resolveBookingsReaderAuth();
+  await warmBookingsReaderAuth();
 
   return paginateBookingsReader<WixConfirmedBookingInterval>(
     dayStartFilter(date, options.includePreviousDay === true),

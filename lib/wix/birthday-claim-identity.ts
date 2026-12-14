@@ -1,6 +1,8 @@
 import 'server-only';
 
+import { base64url } from 'jose';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
+import { phoneDigitVariants } from './loyalty-referral-wix';
 
 /**
  * Binds a Wix pricing claim to the pilot's contact, so a claim works only for the booking of the
@@ -39,19 +41,10 @@ function contactCandidates(contactDetails: WixPricingContactDetails): string[] {
     candidates.add(email);
     candidates.add(`email:${email}`);
   }
-  const digits = phoneDigits(contactDetails.phone);
-  if (digits) {
-    candidates.add(digits);
-    candidates.add(`phone:${digits}`);
-    // An Israeli number (9-digit landline or 10-digit mobile) matches in its international (972…) and local (0…) form.
-    if (digits.startsWith('972') && digits.length >= 11) {
-      const local = `0${digits.slice(3)}`;
-      candidates.add(local);
-      candidates.add(`phone:${local}`);
-    } else if (digits.startsWith('0') && (digits.length === 9 || digits.length === 10)) {
-      const intl = `972${digits.slice(1)}`;
-      candidates.add(intl);
-      candidates.add(`phone:${intl}`);
+  if (typeof contactDetails.phone === 'string') {
+    for (const variant of phoneDigitVariants(contactDetails.phone)) {
+      candidates.add(variant);
+      candidates.add(`phone:${variant}`);
     }
   }
   return [...candidates];
@@ -62,12 +55,8 @@ async function hmacSha256Digests(secret: string, value: string): Promise<{ hex: 
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(value)));
   let hex = '';
-  let binary = '';
-  for (const byte of signature) {
-    hex += byte.toString(16).padStart(2, '0');
-    binary += String.fromCharCode(byte);
-  }
-  return { hex, base64url: btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '') };
+  for (const byte of signature) hex += byte.toString(16).padStart(2, '0');
+  return { hex, base64url: base64url.encode(signature) };
 }
 
 /** The identity keys a newly issued claim embeds for this contact. */

@@ -15,13 +15,10 @@ import { isoDate } from '@/lib/validation';
 import {
   getWixCapacityPreservingSlots,
   getWixCapacityPreservingSlotsWithSummary,
-  isWixAvailabilityAdapterEnabled,
-} from '@/lib/wix';
+} from '@/lib/wix/availability-adapter';
+import { isWixAvailabilityAdapterEnabled } from '@/lib/wix/config';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
-import {
-  throttleWixCheckoutStart,
-  wixCheckoutThrottledResponse,
-} from '@/lib/wix/checkout-start-throttle';
+import { throttleRequest } from '@/lib/security/throttle';
 import { wixAvailabilityAddOnIds } from '@/lib/wix/native-addons';
 import type { FlightSlot } from '@/types';
 
@@ -149,10 +146,10 @@ export async function GET(request: Request) {
       if (rawDuration !== null && addonIds.length === 0 && duration !== selectedPkg.durationMinutes) {
         return NextResponse.json({ error: 'Duration must match the selected package.' }, { status: 400 });
       }
-      const decision = await throttleWixCheckoutStart(request, 'wix-slots-read-ip');
-      if (!decision.allowed) {
-        return wixCheckoutThrottledResponse(decision, 'Too many availability requests. Please wait and try again.');
-      }
+      const limited = await throttleRequest(request, 'wix-slots-read-ip', {
+        tooManyMessage: 'Too many availability requests. Please wait and try again.',
+      });
+      if (limited) return limited;
       return await getWixAdaptedResponse(
         date,
         selectedPkg.id,

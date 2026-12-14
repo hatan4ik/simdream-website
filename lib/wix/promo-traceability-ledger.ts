@@ -1,8 +1,9 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { cancelResponseBody } from '@/lib/http/timeouts';
-import { fetchManagedWixApi, getManagedWixAppAuthEpoch, getManagedWixAppCredentials } from './managed-app-auth';
+import { fetchManagedWixApi, fetchManagedWixJson, getManagedWixAppAuthEpoch, getManagedWixAppCredentials } from './managed-app-auth';
 import { PROMO_CONTACT_FIELD_NAMES, PROMO_LEDGER_COLLECTION_ID } from './promo-traceability-schema';
 
 export { PROMO_CONTACT_FIELD_NAMES, PROMO_LEDGER_COLLECTION_ID };
@@ -57,10 +58,14 @@ const dataItemsQueryResponseSchema = z
   })
   .loose();
 
-let cachedExtendedFieldKeys: { epoch: number; expiresAtMs: number; keysByDisplayName: Record<string, string> } | null = null;
+const extendedFieldKeysCache = createTtlCache<string, Record<string, string>>({
+  maxEntries: 1,
+  ttlMs: EXTENDED_FIELDS_CACHE_TTL_MS,
+  epoch: getManagedWixAppAuthEpoch,
+});
 
 /** Test seam: clears the per-isolate Contacts V4 extended-field key cache. */
-export function resetPromoTraceabilityCachesForTests(): void { cachedExtendedFieldKeys = null; }
+export function resetPromoTraceabilityCachesForTests(): void { extendedFieldKeysCache.clear(); }
 
 /** Masks any raw or already-masked Gift Card code to canonical `****-XXXX` (or `****`). */
 export function maskGiftCardCode(rawCode?: string, suffix?: string): string {
@@ -93,29 +98,23 @@ function toWixDateValue(value: unknown): { $date: string } | undefined {
   return undefined;
 }
 
-async function resolveContactExtendedFieldKeys(): Promise<Record<string, string>> {
-  const epoch = getManagedWixAppAuthEpoch();
-  if (cachedExtendedFieldKeys && cachedExtendedFieldKeys.epoch === epoch && Date.now() < cachedExtendedFieldKeys.expiresAtMs) {
-    return cachedExtendedFieldKeys.keysByDisplayName;
-  }
-  const res = await fetchManagedWixApi(WIX_EXTENDED_FIELDS_QUERY_URL, {
-    method: 'POST', body: { query: { paging: { limit: 100 } } }, readOnly: true,
+function resolveContactExtendedFieldKeys(): Promise<Record<string, string>> {
+  return extendedFieldKeysCache.getOrLoad('default', async () => {
+    const parsed = await fetchManagedWixJson(WIX_EXTENDED_FIELDS_QUERY_URL, {
+      method: 'POST',
+      body: { query: { paging: { limit: 100 } } },
+      readOnly: true,
+      operation: 'Wix Contacts extended-fields query',
+      parse: extendedFieldsQueryResponseSchema,
+    });
+    const keysByDisplayName: Record<string, string> = {};
+    for (const field of parsed.fields ?? parsed.extendedFields ?? []) {
+      const key = field.key?.trim();
+      const displayName = field.displayName?.trim();
+      if (key && displayName) keysByDisplayName[displayName] = key;
+    }
+    return keysByDisplayName;
   });
-  if (!res.ok) {
-    await cancelResponseBody(res);
-    throw new Error(`Wix Contacts extended-fields query returned HTTP ${res.status}.`);
-  }
-  const parsed = extendedFieldsQueryResponseSchema.parse(await res.json());
-  const keysByDisplayName: Record<string, string> = {};
-  for (const field of parsed.fields ?? parsed.extendedFields ?? []) {
-    const key = field.key?.trim();
-    const displayName = field.displayName?.trim();
-    if (key && displayName) keysByDisplayName[displayName] = key;
-  }
-  if (getManagedWixAppAuthEpoch() === epoch) {
-    cachedExtendedFieldKeys = { epoch, expiresAtMs: Date.now() + EXTENDED_FIELDS_CACHE_TTL_MS, keysByDisplayName };
-  }
-  return keysByDisplayName;
 }
 
 /**

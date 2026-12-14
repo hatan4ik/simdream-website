@@ -1,17 +1,18 @@
 'use client';
 
-import { ISRAEL_TIME_ZONE, israelOffsetMs } from '@/lib/scheduler/israel-clock';
-import { wixBirthdayPricingAdditionalFields, type WixBirthdayPricingClaimField } from './booking-additional-fields';
-import { createWixCartForBooking } from './booking-cart-create';
+import { ISRAEL_TIME_ZONE, israelLocalToInstant } from '@/lib/scheduler/israel-clock';
 import {
   calculateWixCart,
+  createWixCartForBooking,
   priceAfterCoupon,
   priceFromCalculation,
+  wixBirthdayPricingAdditionalFields,
   WixBookingCheckoutClientError,
   wixPost,
+  type WixBirthdayPricingClaimField,
   type WixBrowserClient,
   type WixCartPrice,
-} from './booking-cart-price';
+} from './cart-v2-client';
 import {
   isHttpsCheckoutUrl,
   readWixResponseError,
@@ -134,7 +135,6 @@ function dateTimeParts(localDateTime: string): { year: number; month: number; da
 }
 
 function timeZoneOffsetAt(timestamp: number, timeZone: string): number {
-  if (timeZone === ISRAEL_TIME_ZONE) return israelOffsetMs(timestamp);
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
@@ -146,6 +146,10 @@ function timeZoneOffsetAt(timestamp: number, timeZone: string): number {
 /** Converts Wix's local appointment time to an absolute ISO timestamp with DST-safe offsets. */
 export function wixLocalDateTimeToIso(localDateTime: string, timeZone: string): string {
   const value = dateTimeParts(localDateTime);
+  if (timeZone === ISRAEL_TIME_ZONE) {
+    const [datePart, timePart] = localDateTime.split('T');
+    return israelLocalToInstant(datePart!, timePart!).toISOString();
+  }
   const requestedWallClock = Date.UTC(value.year, value.month - 1, value.day, value.hour, value.minute, value.second);
   let timestamp = requestedWallClock;
   // A second pass handles a DST transition between the UTC guess and the actual local instant.

@@ -1,8 +1,8 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { cancelResponseBody } from '@/lib/http/timeouts';
-import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
+import { fetchManagedWixJson, getManagedWixAppCredentials, WixUpstreamError } from './managed-app-auth';
+import { numericLike, parseMoneyNumber } from './schemas';
 import type { VerifiedVoucherOrCodeResult } from './verify-voucher-or-code';
 
 const GIFT_CARDS_SEARCH_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards/search';
@@ -20,8 +20,8 @@ const giftCardSearchResponseSchema = z
             status: z.string().optional(),
             disabledDate: z.string().nullable().optional(),
             expirationDate: z.string().nullable().optional(),
-            balance: z.object({ amount: z.union([z.string(), z.number()]).optional() }).loose().optional(),
-            initialValue: z.object({ amount: z.union([z.string(), z.number()]).optional() }).loose().optional(),
+            balance: z.object({ amount: numericLike.optional() }).loose().optional(),
+            initialValue: z.object({ amount: numericLike.optional() }).loose().optional(),
           })
           .loose()
       )
@@ -33,10 +33,10 @@ const couponSpecSchema = z
   .object({
     code: z.string().optional(),
     active: z.boolean().nullable().optional(),
-    percentOffRate: z.union([z.number(), z.string()]).nullable().optional(),
-    moneyOffAmount: z.union([z.number(), z.string()]).nullable().optional(),
-    startTime: z.union([z.number(), z.string()]).nullable().optional(),
-    expirationTime: z.union([z.number(), z.string()]).nullable().optional(),
+    percentOffRate: numericLike.nullable().optional(),
+    moneyOffAmount: numericLike.nullable().optional(),
+    startTime: numericLike.nullable().optional(),
+    expirationTime: numericLike.nullable().optional(),
     usageLimit: z.number().nullable().optional(),
   })
   .loose();
@@ -51,7 +51,7 @@ const couponsQueryResponseSchema = z
             active: z.boolean().nullable().optional(),
             expired: z.boolean().nullable().optional(),
             numberOfUsages: z.number().nullable().optional(),
-            expirationTime: z.union([z.number(), z.string()]).nullable().optional(),
+            expirationTime: numericLike.nullable().optional(),
             specification: couponSpecSchema.optional(),
           })
           .loose()
@@ -61,20 +61,13 @@ const couponsQueryResponseSchema = z
   })
   .loose();
 
-export class WixVoucherVerifyUnavailableError extends Error {
-  constructor(message: string, readonly status?: number) {
-    super(message);
-    this.name = 'WixVoucherVerifyUnavailableError';
-  }
-}
+export class WixVoucherVerifyUnavailableError extends WixUpstreamError {}
+
+const onVoucherVerifyError = (status: number, message: string) => new WixVoucherVerifyUnavailableError(message, status);
 
 function parseNonNegativeAmount(value: unknown): number | null {
-  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null;
-  if (typeof value === 'string' && value.trim()) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-  }
-  return null;
+  const num = parseMoneyNumber(value);
+  return num !== undefined && num >= 0 ? num : null;
 }
 
 function parseTimestampMs(value: number | string | null | undefined): number | null {
@@ -102,27 +95,16 @@ function maskedGiftCardCode(rawCode: string, wixCode?: string, codeSuffix?: stri
   return `****${suffix}`;
 }
 
-function postReadOnlyWixJson(url: string, body: unknown): Promise<Response> {
-  return fetchManagedWixApi(url, {
-    method: 'POST',
-    body,
-    readOnly: true,
-    onError: (status, message) => new WixVoucherVerifyUnavailableError(message, status),
-  });
-}
-
 async function lookupWixGiftCard(normalizedCode: string, nowMs: number): Promise<VerifiedVoucherOrCodeResult | null> {
-  const response = await postReadOnlyWixJson(GIFT_CARDS_SEARCH_URL, {
-    search: {
-      filter: { code: { $eq: normalizedCode } },
-      paging: { limit: 5 },
-    },
+  const parsed = await fetchManagedWixJson(GIFT_CARDS_SEARCH_URL, {
+    method: 'POST',
+    body: { search: { filter: { code: { $eq: normalizedCode } }, paging: { limit: 5 } } },
+    readOnly: true,
+    onError: onVoucherVerifyError,
+    operation: 'Wix Gift Cards search',
+    parse: giftCardSearchResponseSchema,
+    rethrowParseErrors: true,
   });
-  if (!response.ok) {
-    await cancelResponseBody(response);
-    throw new WixVoucherVerifyUnavailableError(`Wix Gift Cards search returned HTTP ${response.status}.`, response.status);
-  }
-  const parsed = giftCardSearchResponseSchema.parse(await response.json());
   for (const card of parsed.giftCards) {
     if (card.disabledDate?.trim()) continue;
     if (card.status && card.status.toUpperCase() !== 'ACTIVE') continue;
@@ -151,17 +133,20 @@ async function lookupWixCoupon(
   const codeVariants = Array.from(
     new Set([rawTrimmed, normalizedCode, rawTrimmed.toUpperCase(), rawTrimmed.toLowerCase()].filter(Boolean))
   );
-  const response = await postReadOnlyWixJson(COUPONS_QUERY_URL, {
-    query: {
-      filter: JSON.stringify({ 'specification.code': { $hasSome: codeVariants } }),
-      paging: { limit: COUPON_QUERY_LIMIT },
+  const parsed = await fetchManagedWixJson(COUPONS_QUERY_URL, {
+    method: 'POST',
+    body: {
+      query: {
+        filter: JSON.stringify({ 'specification.code': { $hasSome: codeVariants } }),
+        paging: { limit: COUPON_QUERY_LIMIT },
+      },
     },
+    readOnly: true,
+    onError: onVoucherVerifyError,
+    operation: 'Wix Coupons query',
+    parse: couponsQueryResponseSchema,
+    rethrowParseErrors: true,
   });
-  if (!response.ok) {
-    await cancelResponseBody(response);
-    throw new WixVoucherVerifyUnavailableError(`Wix Coupons query returned HTTP ${response.status}.`, response.status);
-  }
-  const parsed = couponsQueryResponseSchema.parse(await response.json());
   for (const coupon of parsed.coupons) {
     const spec = coupon.specification;
     const rawCouponCode = (spec?.code ?? coupon.code ?? '').trim();

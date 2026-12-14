@@ -1,6 +1,6 @@
 /**
  * Stable anchors of the legal pages. Other modules (checkout consent, the refund form, the footer)
- * link here instead of retyping paths, and `tests/unit/legal-content.test.ts` checks that every
+ * link here instead of retyping paths, and `tests/unit/legal.test.ts` checks that every
  * anchor names a section that really renders.
  */
 

@@ -1,35 +1,25 @@
-import { REFUND_POLICY } from './refund-policy';
-import { subtractBusinessDays } from './business-days';
 import {
   calendarDaysBetween,
-  isCalendarDate,
-  israelDateOf,
   israelLocalToInstant,
   israelTimeOf,
-  shiftCalendarDate,
-} from './israel-time';
-import { computeSubscriptionRefund } from './subscription-refund';
-import type {
-  RefundBlocker,
-  RefundCoverage,
-  RefundEligibilityInput,
-  RefundEvaluation,
-  RefundFacts,
-  RefundOutcome,
-  RefundPriority,
-  RefundReason,
-  RefundStaffFlag,
-} from './refund-types';
+  israelToday,
+} from '@/lib/scheduler/israel-clock';
+import { addDaysToYmd, isCalendarDate } from '@/lib/utils';
+import {
+  computeSubscriptionRefund,
+  REFUND_POLICY,
+  subtractBusinessDays,
+  type RefundBlocker,
+  type RefundCoverage,
+  type RefundEligibilityInput,
+  type RefundEvaluation,
+  type RefundFacts,
+  type RefundOutcome,
+  type RefundPriority,
+  type RefundReason,
+  type RefundStaffFlag,
+} from './policy';
 
-/**
- * The refund rules as a pure function. It tells the customer the LIKELY outcome and tells staff
- * how urgent the request is. It never approves, pays or changes anything: every request still
- * goes to a person (`needsStaffConfirmation` is always true).
- *
- * Time: all dates are Israel wall-clock dates. A "business day" is Sunday to Thursday with no
- * holiday calendar (REFUND_POLICY.businessWeek). The 14-day and 2-business-day limits are counted
- * by calendar date, the 24-hour limit by exact hours.
- */
 const HOUR_MS = 3_600_000;
 const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 const WALL_CLOCK = /^(\d{4}-\d{2}-\d{2})[T ]([01]\d|2[0-3]):([0-5]\d)(?::\d{2})?$/;
@@ -43,7 +33,7 @@ interface Session {
 }
 
 function fromInstant(instant: Date, assumed: boolean): Session {
-  return { instant, date: israelDateOf(instant), time: israelTimeOf(instant), assumed };
+  return { instant, date: israelToday(instant), time: israelTimeOf(instant), assumed };
 }
 
 function resolveSession(value: RefundEligibilityInput['sessionDateTime']): Session | null {
@@ -68,12 +58,12 @@ function resolveSession(value: RefundEligibilityInput['sessionDateTime']): Sessi
 
 function resolveOrderDate(value: RefundEligibilityInput['orderDate']): string | null {
   if (value === null || value === undefined) return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : israelDateOf(value);
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : israelToday(value);
   const text = value.trim();
   if (DATE_ONLY.test(text)) return isCalendarDate(text) ? text : null;
   if (!ISO_WITH_OFFSET.test(text)) return null;
   const parsed = new Date(text);
-  return Number.isNaN(parsed.getTime()) ? null : israelDateOf(parsed);
+  return Number.isNaN(parsed.getTime()) ? null : israelToday(parsed);
 }
 
 const earlier = (a: string | null, b: string | null): string | null => (a && b ? (a < b ? a : b) : (a ?? b));
@@ -97,7 +87,6 @@ function priorityFor(outcome: RefundOutcome, reason: RefundReason, facts: Refund
   return 'normal';
 }
 
-/** The timing rules (4.1 to 4.4) for a flight session that has not started. */
 function judgeUpcomingFlight(facts: RefundFacts): Verdict {
   const { freeReschedule, rescheduleFee, fullRefund, noRefund } = REFUND_POLICY;
   const hours = facts.hoursUntilSession as number;
@@ -148,12 +137,7 @@ function judge(input: RefundEligibilityInput, facts: RefundFacts): Verdict {
   const { noRefund, endedEarly, subscription, centreFault, fullRefund, freeReschedule } = REFUND_POLICY;
 
   if (reason === 'centre_fault') {
-    return {
-      outcome: 'centre_fault_review',
-      clauses: [...centreFault.clauses],
-      coverage: 'explicit',
-      amounts: { refundPercent: fullRefund.percent },
-    };
+    return { outcome: 'centre_fault_review', clauses: [...centreFault.clauses], coverage: 'explicit', amounts: { refundPercent: fullRefund.percent } };
   }
   if (reason === 'duplicate_payment') {
     return { outcome: 'manual_review', clauses: [], coverage: 'none', flags: ['duplicate_charge'] };
@@ -173,23 +157,12 @@ function judge(input: RefundEligibilityInput, facts: RefundFacts): Verdict {
   }
 
   if (facts.sessionDate === null) {
-    return {
-      outcome: 'manual_review',
-      clauses: [freeReschedule.clause, fullRefund.clause],
-      coverage: 'partial',
-      flags: ['session_date_missing'],
-    };
+    return { outcome: 'manual_review', clauses: [freeReschedule.clause, fullRefund.clause], coverage: 'partial', flags: ['session_date_missing'] };
   }
   if (facts.sessionStarted) {
     return reason === 'other'
       ? { outcome: 'manual_review', clauses: [noRefund.clause, endedEarly.clause], coverage: 'partial', flags: ['session_passed'] }
-      : {
-          outcome: 'no_refund_window',
-          clauses: [noRefund.clause],
-          coverage: 'explicit',
-          blockers: ['session_day_or_later'],
-          flags: ['session_passed'],
-        };
+      : { outcome: 'no_refund_window', clauses: [noRefund.clause], coverage: 'explicit', blockers: ['session_day_or_later'], flags: ['session_passed'] };
   }
   return judgeUpcomingFlight(facts);
 }
@@ -201,7 +174,7 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
     throw new RangeError('requestedAt must be a valid Date.');
   }
   const { fullRefund, freeReschedule } = REFUND_POLICY;
-  const requestedOn = israelDateOf(requestedAt);
+  const requestedOn = israelToday(requestedAt);
   const session = resolveSession(input.sessionDateTime);
   const orderDate = resolveOrderDate(input.orderDate);
 
@@ -209,7 +182,7 @@ export function evaluateRefundEligibility(input: RefundEligibilityInput): Refund
   const orderWithinRefundWindow = daysSinceOrder === null ? null : daysSinceOrder <= fullRefund.maxDaysSinceOrder;
   const hoursUntil = session ? (session.instant.getTime() - requestedAt.getTime()) / HOUR_MS : null;
   const lastBusinessDayToCancel = session ? subtractBusinessDays(session.date, fullRefund.minBusinessDaysBeforeSession) : null;
-  const orderLimit = orderDate ? shiftCalendarDate(orderDate, fullRefund.maxDaysSinceOrder) : null;
+  const orderLimit = orderDate ? addDaysToYmd(orderDate, fullRefund.maxDaysSinceOrder) : null;
   const sessionStarted = hoursUntil !== null && hoursUntil <= 0;
 
   const facts: RefundFacts = {

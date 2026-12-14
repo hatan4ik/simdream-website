@@ -3,7 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { fetchWixRest } from './http';
-import { fetchManagedWixApi, formatBearerHeader } from './managed-app-auth';
+import { fetchManagedWixJson, formatBearerHeader, WixUpstreamError } from './managed-app-auth';
 
 const WIX_REFERRING_CUSTOMERS_URL = 'https://www.wixapis.com/referral-customers/v1/referring-customers';
 const WIX_REFERRED_FRIENDS_URL = 'https://www.wixapis.com/referral_friends/v1/referred-friends';
@@ -15,12 +15,7 @@ interface WixReferringCustomer {
   referralCode: string;
 }
 
-export class WixReferralProgramError extends Error {
-  constructor(message: string, readonly status?: number) {
-    super(message);
-    this.name = 'WixReferralProgramError';
-  }
-}
+export class WixReferralProgramError extends WixUpstreamError {}
 
 const onReferralProgramError = (status: number, message: string) => new WixReferralProgramError(message, status);
 
@@ -54,19 +49,6 @@ function parseReferringCustomer(raw: unknown): WixReferringCustomer | null {
   return id && contactId && referralCode ? { id, contactId, referralCode } : null;
 }
 
-async function callManagedReferralProgramApi(
-  method: 'GET' | 'POST',
-  url: string,
-  body?: unknown,
-  readOnly = method === 'GET'
-): Promise<Response | null> {
-  try {
-    return await fetchManagedWixApi(url, { method, body, readOnly });
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Returns or creates a Wix Referral Program V1 referring customer for `contactId`.
  * Returns `null` on missing credentials or non-critical upstream errors so callers can fall back cleanly.
@@ -74,14 +56,14 @@ async function callManagedReferralProgramApi(
 export async function getOrCreateWixReferringCustomer(contactId: string): Promise<WixReferringCustomer | null> {
   const trimmed = contactId.trim();
   if (!trimmed) return null;
-  const response = await callManagedReferralProgramApi('POST', WIX_REFERRING_CUSTOMERS_URL, { contactId: trimmed }, false);
-  if (!response) return null;
-  if (!response.ok) {
-    await cancelResponseBody(response);
-    return null;
-  }
   try {
-    return parseReferringCustomer(await response.json());
+    return await fetchManagedWixJson(WIX_REFERRING_CUSTOMERS_URL, {
+      method: 'POST',
+      body: { contactId: trimmed },
+      readOnly: false,
+      operation: 'Wix Referral Program registration',
+      parse: parseReferringCustomer,
+    });
   } catch {
     return null;
   }
@@ -95,23 +77,14 @@ export async function getOrCreateWixReferringCustomer(contactId: string): Promis
 export async function lookupWixReferringCustomerByCode(referralCode: string): Promise<WixReferringCustomer | null> {
   const trimmed = referralCode.trim();
   if (!WIX_NATIVE_REFERRAL_CODE_RE.test(trimmed)) return null;
-  const response = await fetchManagedWixApi(
-    `${WIX_REFERRING_CUSTOMERS_URL}/code/${encodeURIComponent(trimmed)}`,
-    { method: 'GET', readOnly: true, onError: onReferralProgramError }
-  );
-  if (response.status === 404) {
-    await cancelResponseBody(response);
-    return null;
-  }
-  if (!response.ok) {
-    await cancelResponseBody(response);
-    throw new WixReferralProgramError(`Wix Referral Program lookup returned HTTP ${response.status}.`, response.status);
-  }
-  try {
-    return parseReferringCustomer(await response.json());
-  } catch {
-    throw new WixReferralProgramError('Wix Referral Program lookup returned a malformed payload.', 502);
-  }
+  return fetchManagedWixJson(`${WIX_REFERRING_CUSTOMERS_URL}/code/${encodeURIComponent(trimmed)}`, {
+    method: 'GET',
+    readOnly: true,
+    allowNotFound: true,
+    onError: onReferralProgramError,
+    operation: 'Wix Referral Program lookup',
+    parse: parseReferringCustomer,
+  });
 }
 
 /**

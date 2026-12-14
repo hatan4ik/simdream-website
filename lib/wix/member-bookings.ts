@@ -3,7 +3,7 @@ import 'server-only';
 import { normalizeMemberEmail, type VerifiedMemberIdentity } from '@/lib/auth/member-ownership';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import { ISRAEL_TIME_ZONE, israelWallClock } from '@/lib/scheduler/israel-clock';
+import { ISRAEL_TIME_ZONE, israelTimeOf, israelToday, israelWallClock } from '@/lib/scheduler/israel-clock';
 import type { Booking } from '@/types';
 import { hasWixBookingsReaderCredentials, queryWixExtendedBookings, warmBookingsReaderAuth } from './bookings-reader';
 import { wixServiceIdFor } from './catalog';
@@ -68,12 +68,7 @@ function isoDatePartsInIsrael(value: unknown): { date: string; time: string; tim
   const parsed = new Date(value);
   const timestamp = parsed.getTime();
   if (Number.isNaN(timestamp)) return null;
-  const c = israelWallClock(parsed);
-  return {
-    date: `${String(c.year).padStart(4, '0')}-${pad2(c.month)}-${pad2(c.day)}`,
-    time: `${pad2(c.hour)}:${pad2(c.minute)}`,
-    timestamp,
-  };
+  return { date: israelToday(parsed), time: israelTimeOf(parsed), timestamp };
 }
 
 function packageByServiceId(): Map<string, { id: string; title: string }> {

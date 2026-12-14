@@ -171,14 +171,12 @@ describe('calculateBirthdayDiscountIls', () => {
 });
 
 describe('applyBirthdayDiscount', () => {
-  it('returns the discount, the total and the agorot Stripe needs', () => {
+  it('returns whole-shekel discount and payable total', () => {
     expect(applyBirthdayDiscount(690)).toEqual({
       percent: 15,
       subtotalIls: 690,
       discountIls: 104,
       totalIls: 586,
-      discountAgorot: 10_400,
-      totalAgorot: 58_600,
     });
   });
 
@@ -186,12 +184,11 @@ describe('applyBirthdayDiscount', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 5_000_000 }), fc.integer({ min: 0, max: 100 }), (subtotal, percent) => {
         const price = applyBirthdayDiscount(subtotal, percent);
-        for (const value of [price.discountIls, price.totalIls, price.discountAgorot, price.totalAgorot]) {
+        for (const value of [price.discountIls, price.totalIls]) {
           expect(Number.isInteger(value)).toBe(true);
           expect(value).toBeGreaterThanOrEqual(0);
         }
         expect(price.discountIls + price.totalIls).toBe(subtotal);
-        expect(price.discountAgorot + price.totalAgorot).toBe(subtotal * 100);
       })
     );
   });
@@ -340,13 +337,11 @@ describe('resolveBookingBirthday: arithmetic', () => {
     expect(result).toMatchObject({ ok: true, applied: true, discountIls, totalIls, percent });
   });
 
-  it('reports the Stripe amounts in agorot, exactly 100 times the shekels', () => {
+  it('keeps whole-shekel discount and total aligned with subtotal', () => {
     const result = resolveBookingBirthday(baseBookingBirthday());
     if (!result.ok) throw new Error('expected a valid result');
-    expect(result.discountAgorot).toBe(result.discountIls * 100);
-    expect(result.totalAgorot).toBe(result.totalIls * 100);
-    expect(result.totalAgorot + result.discountAgorot).toBe(result.subtotalIls * 100);
-    expect(Number.isInteger(result.totalAgorot)).toBe(true);
+    expect(result.totalIls + result.discountIls).toBe(result.subtotalIls);
+    expect(Number.isInteger(result.totalIls)).toBe(true);
   });
 
   it('applies the percentage to the whole subtotal, add-ons included', () => {

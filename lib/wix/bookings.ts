@@ -1,9 +1,12 @@
 import { z } from 'zod';
+import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { WIX_TIME_ZONE } from './config';
 import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { WixApiError, wixPost } from './client';
 import { wixServiceIdFor } from './catalog';
+import { paginateWixCursor } from './pagination';
+import { cursorMetaSchema } from './schemas';
 
 // Endpoints confirmed against the Wix REST reference:
 // https://dev.wix.com/docs/api-reference/business-solutions/bookings/services/services-v2/query-services
@@ -160,35 +163,27 @@ const listTimeSlotsResponse = z
   .object({
     timeSlots: z.array(wixTimeSlotSchema).default([]),
     timeZone: z.string().optional(),
-    cursorPagingMetadata: z
-      .object({
-        hasNext: z.boolean().optional(),
-        cursors: z.object({ next: z.string().optional() }).loose().optional(),
-      })
-      .loose()
-      .optional(),
+    cursorPagingMetadata: cursorMetaSchema.optional(),
   })
   .loose();
 
-const WIX_SERVICES_CACHE_TTL_MS = 5 * 60 * 1_000;
-let cachedWixServices: { expiresAtMs: number; services: WixService[] } | null = null;
+const wixServicesCache = createTtlCache<string, WixService[]>({ maxEntries: 1, ttlMs: 5 * 60 * 1_000 });
 
 /** Test seam: clears the per-isolate Wix services cache. */
 export function resetWixServicesCacheForTests(): void {
-  cachedWixServices = null;
+  wixServicesCache.clear();
 }
 
 /** Every Bookings service on the headless site (one page; plain-value 5-minute TTL cache per isolate). */
 export async function listWixServices(): Promise<WixService[]> {
-  if (cachedWixServices && Date.now() < cachedWixServices.expiresAtMs) {
-    return cachedWixServices.services;
-  }
-  const data = await wixPost(QUERY_SERVICES_URL, { query: { paging: { limit: 100 } } }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
-  const services = queryServicesResponse.parse(data).services;
-  if (services.length > 0) {
-    cachedWixServices = { expiresAtMs: Date.now() + WIX_SERVICES_CACHE_TTL_MS, services };
-  }
-  return services;
+  return wixServicesCache.getOrLoad(
+    'default',
+    async () => {
+      const data = await wixPost(QUERY_SERVICES_URL, { query: { paging: { limit: 100 } } }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
+      return queryServicesResponse.parse(data).services;
+    },
+    { shouldCache: (services) => services.length > 0 }
+  );
 }
 
 export interface AvailabilityWindow {
@@ -210,43 +205,39 @@ export async function listWixAvailability(window: AvailabilityWindow): Promise<{
   timeSlots: WixTimeSlot[];
   timeZone: string;
 }> {
-  const timeSlots: WixTimeSlot[] = [];
   let timeZone = WIX_TIME_ZONE;
-  let cursor: string | undefined;
-
-  // The documented endpoint can return more than one cursor page. A shadow
-  // comparison must be complete; silently comparing only the first page could
-  // make a non-matching availability calendar look healthy.
-  const startedAt = Date.now();
-  for (let page = 0; page < 20; page += 1) {
-    if (Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) {
-      throw new WixApiError(504, LIST_TIME_SLOTS_URL, `Wix availability took longer than ${AVAILABILITY_TOTAL_TIMEOUT_MS} ms across its pages.`);
-    }
-    const data = await wixPost(LIST_TIME_SLOTS_URL, {
-      serviceId: window.serviceId,
-      fromLocalDate: window.fromLocalDate,
-      toLocalDate: window.toLocalDate,
-      timeZone: WIX_TIME_ZONE,
-      bookable: true,
-      ...(window.includeResourceTypeIds?.length
-        ? { includeResourceTypeIds: window.includeResourceTypeIds }
-        : {}),
-      // Wix advises passing only `addOnIds` and omitting `durationInMinutes`: it adds the durations itself.
-      ...(window.addOnIds?.length ? { customerChoices: { addOnIds: window.addOnIds } } : {}),
-      cursorPaging: { limit: 1000, ...(cursor ? { cursor } : {}) },
-    }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
-    const parsed = listTimeSlotsResponse.parse(data);
-    timeSlots.push(...parsed.timeSlots);
-    timeZone = parsed.timeZone ?? timeZone;
-
-    if (!parsed.cursorPagingMetadata?.hasNext) return { timeSlots, timeZone };
-    cursor = parsed.cursorPagingMetadata.cursors?.next;
-    if (!cursor) {
-      throw new WixApiError(502, LIST_TIME_SLOTS_URL, 'Wix reported another availability page without a cursor.');
-    }
-  }
-
-  throw new WixApiError(502, LIST_TIME_SLOTS_URL, 'Wix availability pagination exceeded the safe 20-page limit.');
+  const { items: timeSlots } = await paginateWixCursor<WixTimeSlot>({
+    maxPages: 20,
+    timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
+    strict: true,
+    operation: 'Wix availability',
+    onError: (status, message) => new WixApiError(status, LIST_TIME_SLOTS_URL, message),
+    fetchPage: async ({ cursor }) => {
+      const data = await wixPost(
+        LIST_TIME_SLOTS_URL,
+        {
+          serviceId: window.serviceId,
+          fromLocalDate: window.fromLocalDate,
+          toLocalDate: window.toLocalDate,
+          timeZone: WIX_TIME_ZONE,
+          bookable: true,
+          ...(window.includeResourceTypeIds?.length ? { includeResourceTypeIds: window.includeResourceTypeIds } : {}),
+          // Wix advises passing only `addOnIds` and omitting `durationInMinutes`: it adds the durations itself.
+          ...(window.addOnIds?.length ? { customerChoices: { addOnIds: window.addOnIds } } : {}),
+          cursorPaging: { limit: 1000, ...(cursor ? { cursor } : {}) },
+        },
+        { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
+      );
+      const parsed = listTimeSlotsResponse.parse(data);
+      timeZone = parsed.timeZone ?? timeZone;
+      return {
+        items: parsed.timeSlots,
+        hasNext: Boolean(parsed.cursorPagingMetadata?.hasNext),
+        nextCursor: parsed.cursorPagingMetadata?.cursors?.next,
+      };
+    },
+  });
+  return { timeSlots, timeZone };
 }
 
 export interface CatalogMismatch {

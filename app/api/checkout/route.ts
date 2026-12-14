@@ -3,11 +3,9 @@ import { CheckoutError } from '@/lib/booking/checkout-error';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { validationError, voucherCheckoutSchema } from '@/lib/validation';
-import { createWixGiftCardCheckout, isWixConfigured } from '@/lib/wix';
-import {
-  throttleWixCheckoutStart,
-  wixCheckoutThrottledResponse,
-} from '@/lib/wix/checkout-start-throttle';
+import { isWixConfigured } from '@/lib/wix/config';
+import { createWixGiftCardCheckout } from '@/lib/wix/gift-cards';
+import { throttleRequest } from '@/lib/security/throttle';
 
 export const runtime = 'nodejs';
 
@@ -50,8 +48,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const decision = await throttleWixCheckoutStart(request, 'wix-gift-card-checkout-ip');
-  if (!decision.allowed) return wixCheckoutThrottledResponse(decision);
+  const limited = await throttleRequest(request, 'wix-gift-card-checkout-ip');
+  if (limited) return limited;
 
   try {
     const result = await createWixGiftCardCheckout(parsed.data);

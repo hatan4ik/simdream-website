@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server';
-import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
+import { throttleRequest } from '@/lib/security/throttle';
 import { getWixLoyaltyCronSecret } from '@/lib/wix/loyalty-config';
-import { isAuthorizedLoyaltyCronRequest } from '@/lib/wix/loyalty-cron-auth';
+import { isAuthorizedLoyaltyCronRequest } from '@/lib/auth/request-auth';
 import { runWixLoyaltyHealthCheck } from '@/lib/wix/loyalty-health';
 
 export const dynamic = 'force-dynamic';
-
-const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 /**
  * Cron-authenticated read-only diagnostic endpoint probing all live Wix Crew Club
@@ -14,19 +13,11 @@ const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
  * once authenticated so monitoring dashboards can inspect the full probe matrix.
  */
 export async function GET(request: Request) {
-  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-health-ip');
-  if (!throttle.allowed) {
-    return NextResponse.json(
-      { error: 'Too many Crew Club health check requests. Please wait and try again.' },
-      {
-        status: 429,
-        headers: {
-          'Retry-After': String(throttle.retryAfterSeconds),
-          ...PRIVATE_NO_STORE,
-        },
-      }
-    );
-  }
+  const limited = await throttleRequest(request, 'wix-loyalty-health-ip', {
+    tooManyMessage: 'Too many Crew Club health check requests. Please wait and try again.',
+    headers: PRIVATE_NO_STORE,
+  });
+  if (limited) return limited;
 
   const cronSecret = getWixLoyaltyCronSecret();
   if (!cronSecret) {

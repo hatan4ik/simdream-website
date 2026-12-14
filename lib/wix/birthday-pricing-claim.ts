@@ -1,3 +1,4 @@
+import { base64url } from 'jose';
 import { z } from 'zod';
 import { getBirthdayDiscountPercent } from '@/lib/discounts/birthday';
 import { REDEEM_MIN_ILS, type OffPeakUpgradeId } from '@/lib/loyalty/loyalty-rules';
@@ -153,17 +154,13 @@ function requireSecret(secret: string): Uint8Array {
 }
 
 export function encodeBase64Url(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+  return base64url.encode(bytes);
 }
 
 export function decodeBase64Url(value: string): Uint8Array | null {
   if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
   try {
-    const padded = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - (value.length % 4)) % 4);
-    const binary = atob(padded);
-    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    return base64url.decode(value);
   } catch {
     return null;
   }
