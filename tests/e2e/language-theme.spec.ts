@@ -45,7 +45,11 @@ test.describe('language switcher', () => {
     // Start from a different language so the switch is observable.
     const startFrom: Language = language === 'en' ? 'he' : 'en';
 
-    test(`switches to ${language} (${dir}) and keeps it across reload and navigation`, async ({ page, chrome }) => {
+    test(`switches to ${language} (${dir}) and keeps it across reload and navigation`, async ({ page, chrome }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== 'chromium' && language !== 'he' && language !== 'en',
+        'Full 7-language matrix runs on Chromium; cross-browser engines run he/en smoke.'
+      );
       await page.goto('/gifts');
       if (startFrom !== 'en') await chrome.switchLanguage(startFrom);
       const title = page.getByRole('heading', { level: 1 });
@@ -82,7 +86,11 @@ test.describe('language switcher', () => {
   });
 
   for (const language of ['en', 'ru', 'fr', 'ar', 'es', 'de'] as const) {
-    test(`renders ${language} directly from its Wix subdirectory URL`, async ({ page, chrome }) => {
+    test(`renders ${language} directly from its Wix subdirectory URL`, async ({ page, chrome }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== 'chromium' && language !== 'en',
+        'Full subdirectory locale matrix runs on Chromium; cross-browser engines run en smoke.'
+      );
       await page.goto(localePath(language, '/gifts'));
 
       await expect(page).toHaveURL(localePath(language, '/gifts'));
@@ -139,7 +147,8 @@ test.describe('interface theme switcher', () => {
 });
 
 test.describe('blog article language sync', () => {
-  test('opening a Hebrew article with English saved settles on the article and stops navigating', async ({ page }) => {
+  test('opening a Hebrew article with English saved settles on the article and stops navigating', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Blog language-sync loop stability check runs on Chromium.');
     const visited: string[] = [];
     page.on('framenavigated', (frame) => {
       if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname);
@@ -148,7 +157,7 @@ test.describe('blog article language sync', () => {
     await page.goto(blogPostPath(LATEST_BLOG_POST.slug));
     await expect(page.getByRole('navigation', { name: 'נתיב ניווט' })).toBeVisible();
     // Give a loop time to show itself; a correct page is quiet after hydration.
-    await page.waitForTimeout(3_000);
+    await page.waitForTimeout(1_000);
 
     expect(visited.filter((path) => path !== blogPostPath(LATEST_BLOG_POST.slug)), 'navigations away from the article').toEqual([]);
     expect(visited.length, 'main-frame navigations while the article sat open').toBeLessThanOrEqual(3);

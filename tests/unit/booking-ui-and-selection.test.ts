@@ -14,15 +14,7 @@ import {
 } from '@/lib/wix/checkout-prefill';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 
-const hookHarness = vi.hoisted(() => ({
-  active: false,
-  stateIndex: 0,
-  refIndex: 0,
-  states: new Map<number, unknown>(),
-  refs: new Map<number, { current: unknown }>(),
-  effects: [] as Array<{ cb: () => void | (() => void); deps?: readonly unknown[] }>,
-  prevDeps: [] as Array<readonly unknown[] | undefined>,
-}));
+import { getReactHookHarness } from './_support/react-hook-harness';
 
 const languageOverride = vi.hoisted(() => ({
   forceEnglish: false,
@@ -33,41 +25,8 @@ const connection = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('next/server', () => ({ connection }));
 
 vi.mock('react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react')>();
-  const wrap = {
-    ...actual,
-    useState: (initial?: unknown) => {
-      if (!hookHarness.active) return actual.useState(initial as never);
-      const idx = hookHarness.stateIndex++;
-      if (!hookHarness.states.has(idx)) {
-        hookHarness.states.set(idx, typeof initial === 'function' ? (initial as () => unknown)() : initial);
-      }
-      const setState = (next: unknown) => {
-        const prev = hookHarness.states.get(idx);
-        hookHarness.states.set(idx, typeof next === 'function' ? (next as (p: unknown) => unknown)(prev) : next);
-      };
-      return [hookHarness.states.get(idx), setState];
-    },
-    useRef: (initial?: unknown) => {
-      if (!hookHarness.active) return actual.useRef(initial);
-      const idx = hookHarness.refIndex++;
-      if (!hookHarness.refs.has(idx)) hookHarness.refs.set(idx, { current: initial });
-      return hookHarness.refs.get(idx)!;
-    },
-    useMemo: (factory: () => unknown, deps: React.DependencyList) => {
-      if (!hookHarness.active) return actual.useMemo(factory, deps);
-      return factory();
-    },
-    useCallback: <T extends (...args: never[]) => unknown>(fn: T, deps: React.DependencyList) => {
-      if (!hookHarness.active) return actual.useCallback(fn, deps);
-      return fn;
-    },
-    useEffect: (cb: () => void | (() => void), deps?: readonly unknown[]) => {
-      if (!hookHarness.active) return actual.useEffect(cb, deps);
-      hookHarness.effects.push({ cb, deps });
-    },
-  };
-  return { ...wrap, default: wrap };
+  const { wrapReactWithHookHarness } = await import('./_support/react-hook-harness');
+  return wrapReactWithHookHarness(await importOriginal<typeof import('react')>());
 });
 
 vi.mock('@/lib/i18n/use-booking-scheduler-copy', async (importOriginal) => {
@@ -121,21 +80,7 @@ const BASE_INTENT: BookingUrlIntent = {
   wixSubscriptionRequested: false,
 };
 
-function flushChangedEffects() {
-  for (let i = 0; i < hookHarness.effects.length; i += 1) {
-    const effect = hookHarness.effects[i]!;
-    const prev = hookHarness.prevDeps[i];
-    const changed =
-      !prev ||
-      !effect.deps ||
-      prev.length !== effect.deps.length ||
-      effect.deps.some((dep, idx) => !Object.is(dep, prev[idx]));
-    if (changed) {
-      hookHarness.prevDeps[i] = effect.deps ? [...effect.deps] : undefined;
-      effect.cb();
-    }
-  }
-}
+const hookHarness = getReactHookHarness();
 
 describe('useBookingSelection ?package= sync on language switch', () => {
   beforeEach(() => {
@@ -143,27 +88,19 @@ describe('useBookingSelection ?package= sync on language switch', () => {
   });
 
   afterEach(() => {
-    hookHarness.active = false;
-    hookHarness.stateIndex = 0;
-    hookHarness.refIndex = 0;
-    hookHarness.states.clear();
-    hookHarness.refs.clear();
-    hookHarness.effects = [];
-    hookHarness.prevDeps = [];
+    hookHarness.reset();
   });
 
   it('preserves a user-selected duration when searchParams identity changes with the same ?package= slug', () => {
     const run = (packageParam: string, packages = SIMULATOR_PACKAGES) => {
-      hookHarness.stateIndex = 0;
-      hookHarness.refIndex = 0;
-      hookHarness.effects = [];
+      hookHarness.beginRender();
       const result = useBookingSelection({
         searchParams: new URLSearchParams({ package: packageParam }),
         intent: BASE_INTENT,
         localizedPackages: packages,
         localizedAddons: FLIGHT_ADDONS,
       });
-      flushChangedEffects();
+      hookHarness.flushChangedEffects();
       return result;
     };
 

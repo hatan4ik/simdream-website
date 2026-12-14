@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Language } from '@/lib/i18n/translations';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
 import { expect } from '../fixtures';
-import { israelDate } from './format';
+import { israelDate } from '../../support/booking-harness';
 import type { ScheduleApi } from './schedule-api';
 
 /** Same ribbon window as `ScheduleApi.findOpenSlot`: not tomorrow (preselected), nothing past the week strip. */

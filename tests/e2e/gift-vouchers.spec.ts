@@ -1,7 +1,7 @@
 import { CONSENT_COPY, CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal';
 import { PAYMENTS_UNAVAILABLE } from './pages/booking-page';
 import { validityOf, type VoucherOrder } from './pages/forms';
-import { ilsPattern } from './pages/format';
+import { ilsPattern } from '../support/booking-harness';
 import { expect, recordRequests, test } from './fixtures';
 
 const ORDER: VoucherOrder = {
@@ -13,7 +13,8 @@ const ORDER: VoucherOrder = {
 };
 
 test.describe('gift vouchers', () => {
-  test('starts with empty names, labels the preview as a sample, and will not submit sample names', async ({ page, vouchers }) => {
+  test('starts with empty sample preview, updates live on personalisation, and blocks missing/invalid fields before checkout', async ({ page, vouchers }) => {
+    const checkoutRequests = recordRequests(page, '/api/checkout');
     await vouchers.goto();
     await expect(vouchers.recipientName()).toHaveValue('');
     await expect(vouchers.senderName()).toHaveValue('');
@@ -21,39 +22,22 @@ test.describe('gift vouchers', () => {
     await expect(sample).toBeVisible();
     await expect(sample).toContainText(/sample/i);
 
-    // Browser validation blocks the empty required fields before any request is made.
-    const checkoutRequests = recordRequests(page, '/api/checkout');
+    // Browser validation blocks empty required fields and invalid sender email before any request is made.
     await vouchers.submit().click();
-    expect(await vouchers.recipientName().evaluate((element) => (element as HTMLInputElement).validity.valueMissing)).toBe(true);
-    expect(checkoutRequests).toHaveLength(0);
-
-    await vouchers.recipientName().fill(ORDER.recipientName);
-    await vouchers.senderName().fill(ORDER.senderName);
-    await expect(page.locator('[data-voucher-preview-sample]')).toHaveCount(0);
-  });
-
-  test('updates the live boarding-pass preview as the buyer personalises the voucher', async ({ page, vouchers }) => {
-    await vouchers.goto();
-
-    await vouchers.tier(/90-Min Captains’ Challenge/).click();
-    await vouchers.recipientName().fill(ORDER.recipientName);
-    await vouchers.senderName().fill(ORDER.senderName);
-
-    await expect(vouchers.submit()).toHaveText(ilsPattern(850));
-    await expect(page.getByText(ORDER.recipientName, { exact: true })).toBeVisible();
-    await expect(page.getByText(ORDER.senderName, { exact: true })).toBeVisible();
-  });
-
-  test('blocks checkout until the sender email is present and valid', async ({ page, vouchers }) => {
-    const checkoutRequests = recordRequests(page, '/api/checkout');
-    await vouchers.goto();
-
-    await vouchers.submit().click();
+    expect(await validityOf(vouchers.recipientName())).toMatchObject({ valueMissing: true, valid: false });
     expect(await validityOf(vouchers.senderEmail())).toMatchObject({ valueMissing: true, valid: false });
 
     await vouchers.senderEmail().fill('danielle-at-example');
     await vouchers.submit().click();
     expect(await validityOf(vouchers.senderEmail())).toMatchObject({ typeMismatch: true, valid: false });
+
+    await vouchers.tier(/90-Min Captains’ Challenge/).click();
+    await vouchers.recipientName().fill(ORDER.recipientName);
+    await vouchers.senderName().fill(ORDER.senderName);
+    await expect(page.locator('[data-voucher-preview-sample]')).toHaveCount(0);
+    await expect(vouchers.submit()).toHaveText(ilsPattern(850));
+    await expect(page.getByText(ORDER.recipientName, { exact: true })).toBeVisible();
+    await expect(page.getByText(ORDER.senderName, { exact: true })).toBeVisible();
 
     await page.evaluate(() => fetch('/api/packages').then((response) => response.status));
     expect(checkoutRequests).toHaveLength(0);
@@ -152,10 +136,14 @@ test.describe('gift vouchers', () => {
     await expect(page.locator('[data-gift-card-design-preview="sunset"]')).toBeVisible();
   });
 
-  test('uses the selected Apple-style card colour in the preview and secure checkout request', async ({ page, vouchers }) => {
+  test('uses the selected Apple-style card colour & preset balance (no custom amount) in the preview and checkout request', async ({ page, vouchers }) => {
     await vouchers.goto();
     await vouchers.fill(ORDER);
     await vouchers.formatCard().click();
+
+    // No typed-amount control exists in either format.
+    await expect(page.locator('#voucher-custom-amount')).toHaveCount(0);
+    await expect(page.locator('input[type="number"]')).toHaveCount(0);
 
     const colour = page.getByRole('radio', { name: 'Choose card colour: Aurora' });
     await colour.click();
@@ -163,16 +151,18 @@ test.describe('gift vouchers', () => {
     const preview = page.locator('[data-gift-card-design-preview="aurora"]');
     await expect(preview).toBeVisible();
     await expect(preview).toHaveAttribute('src', /aurora\.webp/);
+    await expect(vouchers.submit()).toHaveText(ilsPattern(300));
 
     const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
     await vouchers.submit().click();
-    const response = await checkoutResponse;
-    expect(response.request().postDataJSON()).toMatchObject({
+    const body = (await checkoutResponse).request().postDataJSON();
+    expect(body).toMatchObject({
       kind: 'voucher',
       giftCardDesignId: 'aurora',
       amountIls: 300,
       ...ORDER,
     });
+    expect(body).not.toHaveProperty('packageId');
   });
 
   test('links every card colour to one balance: the colour, the credit and the quick-select chip move together', async ({ page, vouchers }) => {
@@ -233,24 +223,5 @@ test.describe('gift vouchers', () => {
     await expect(certificateDetails).toBeVisible();
     await expect(vouchers.tier(/90-Min Captains’ Challenge/)).toBeVisible();
     await expect(page.getByRole('heading', { level: 2, name: 'Personalize Your Gift Card' })).toHaveCount(0);
-  });
-
-  test('offers no custom amount: the chosen preset balance is what the server receives', async ({ page, vouchers }) => {
-    await vouchers.goto();
-    await vouchers.fill(ORDER);
-    await vouchers.formatCard().click();
-
-    // No typed-amount control exists in either format.
-    await expect(page.locator('#voucher-custom-amount')).toHaveCount(0);
-    await expect(page.locator('input[type="number"]')).toHaveCount(0);
-
-    const presets = page.locator('[data-gift-card-presets]');
-    await presets.getByRole('button', { name: ilsPattern(300) }).click();
-    await expect(vouchers.submit()).toHaveText(ilsPattern(300));
-    const checkoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/checkout'));
-    await vouchers.submit().click();
-    const body = (await checkoutResponse).request().postDataJSON();
-    expect(body).toMatchObject({ kind: 'voucher', amountIls: 300, giftCardDesignId: 'aurora', ...ORDER });
-    expect(body).not.toHaveProperty('packageId');
   });
 });

@@ -12,7 +12,11 @@ import {
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { ABOUT_COPY } from '@/components/about/about-copy';
 import { FEAR_COPY } from '@/components/fear-of-flying/fear-copy';
+import { HOME_READOUTS_COPY } from '@/components/home/home-readouts-copy';
+import { HOME_READOUTS_NAMESPACE_COPY_HE } from '@/components/home/home-readouts-he';
 import { PRO_COPY } from '@/components/pro/pro-copy';
+import { buildLlmsTxt } from '@/lib/seo/llms-txt';
+import { SEO_COPY_DE } from '@/lib/seo/locales/de';
 import { PAGE_SEO_DEFINITIONS } from '@/lib/seo/seo-config';
 import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
 import { STOREFRONT_ADDON_COPY, STOREFRONT_CALENDAR_COPY } from '@/components/scheduler/storefront-copy';
@@ -477,17 +481,45 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
     expect(getPackageIdentity('pkg-unknown', 'xx' as Language)).toEqual({ name: 'pkg-unknown', hook: '' });
   });
 
-  it('enforces owner hardware, deliverable, clinical, Stripe, jumpseat, age 10+, LLBG, and SEO invariants across all 7 locales', () => {
+  it('enforces owner hardware, deliverable, clinical, Stripe, jumpseat, age 10+, LLBG, fact-lock, Spanish completeness, and SEO invariants across all 7 locales', () => {
     const WORKBOOK_RE = /workbook|audio|חוברת|אודיו|рабоч.*тетрад|аудио|cahier|كراس|cuaderno|arbeitsbuch/i;
     const CONTROLS_RE = /control[- ]loading|משוב עומס|загрузк.*усили|retour d['’]effort|محاكاة الأحمال|carga dinámica|Steuerkraft/i;
+    const STALE_JUMPSEAT_RESTRICTION = /\(60.*90|60\s*(?:&|ו-|и|و|y|m)\s*90/i;
+    const FLIGHT_CONTROLS_RE = /flight controls|^הגאים$|органы управления|commandes de vol|أدوات التحكم|mandos de vuelo|^steuerung$/i;
+    const ALLOWED_ES_EN_IDENTICAL = new Set([
+      'contact.addressLine1',
+      'contact.addressLine2',
+      'workshops.companyPlaceholder',
+      'member.dashboard.durationMinutes',
+    ]);
     expect(SIMULATOR_PACKAGES.every((p) => p.guestSeats >= 2)).toBe(true);
+
+    const untranslatedEs: string[] = [];
+    for (const section of ['footer', 'bookingSuccess', 'workshops', 'contact', 'member'] as const) {
+      const enLeaves = new Map(stringLeaves(translations.en[section], section));
+      for (const [key, esValue] of stringLeaves(translations.es[section], section)) {
+        if (!ALLOWED_ES_EN_IDENTICAL.has(key) && enLeaves.get(key) === esValue) {
+          untranslatedEs.push(`${key}: ${JSON.stringify(esValue)}`);
+        }
+      }
+    }
+    expect(untranslatedEs).toEqual([]);
+    expect(translations.es.packages['pkg-discovery-30'].badge).not.toContain('Discovery');
+    expect(translations.es.footer.rulesPoint1).toContain('Reg. N.º 516651031');
+    expect(translations.es.footer.rulesPoint1).not.toContain('ח.פ.');
 
     for (const lang of CODES) {
       const t = translations[lang];
       expect(t.booking.secureNotice, `${lang}.secureNotice`).not.toMatch(/\bstripe\b/i);
+      expect(t.vouchers.observersIncluded, `${lang}.vouchers.observersIncluded`).not.toMatch(STALE_JUMPSEAT_RESTRICTION);
       expect(t.workshops.mod1Points.join(' '), `${lang}.mod1Points`).not.toMatch(/certificate|תעוד|сертификат|certificat|شهادة|certificado|zertifikat/i);
       expect(t.packages['pkg-fear-of-flying-90'].features.join(' '), `${lang}.fof`).not.toMatch(WORKBOOK_RE);
       expect(FEAR_COPY[lang].steps.map((s) => s.desc).join(' '), `FEAR_COPY.${lang}`).not.toMatch(WORKBOOK_RE);
+      expect(FEAR_COPY[lang].minutes, `FEAR_COPY.${lang}.minutes`).toContain('{count}');
+      expect(FEAR_COPY[lang].minutes, `FEAR_COPY.${lang}.minutes`).toContain('45');
+      expect(ABOUT_COPY[lang].locDesc, `ABOUT_COPY.${lang}.locDesc`).toContain('9');
+      expect(ABOUT_COPY[lang].locDesc, `ABOUT_COPY.${lang}.locDesc`).not.toMatch(/(?:^|[\s\-ו])8\b/);
+      expect(HOME_READOUTS_COPY[lang].experiences[1].label, `HOME_READOUTS_COPY.${lang}`).not.toMatch(FLIGHT_CONTROLS_RE);
       expect(BOOKING_BLUEPRINT_COPY[lang].handsOnDesc(60), `blueprint.${lang}`).not.toMatch(/control[- ]loading|הגאים ממונעים|моторизованн.*управлен/i);
       expect(ABOUT_COPY[lang].specsControlsDesc, `about.${lang}`).not.toMatch(CONTROLS_RE);
       expect(PRO_COPY[lang].techSpecsControlsDesc, `pro.${lang}`).not.toMatch(CONTROLS_RE);
@@ -498,13 +530,19 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       expect(t.bookingSuccess.manifestBadge, `${lang}.manifestBadge`).not.toContain('LLBG');
     }
 
+    expect(HOME_READOUTS_NAMESPACE_COPY_HE.readouts.experiences[1]).toEqual(HOME_READOUTS_COPY.he.experiences[1]);
+    expect(buildLlmsTxt()).not.toContain('ח.פ.');
+    expect(JSON.stringify(SEO_COPY_DE)).not.toContain('\u00AD');
     expect(ABOUT_COPY.ru.audienceProfiles.map((p) => p.desc).join(' ')).not.toMatch(/терапевтич/i);
     expect(ABOUT_COPY.ar.audienceProfiles.map((p) => p.desc).join(' ')).not.toContain('علاجية');
     expect(translations.he.contact.subtitle).not.toContain('טיפול');
     expect(PAGE_SEO_DEFINITIONS.experiences.description).not.toMatch(/therapy/i);
     for (const [k, def] of Object.entries(PAGE_SEO_DEFINITIONS)) expect(def.title, `SEO ${k}`).not.toMatch(HEBREW);
     expect(PAGE_SEO_DEFINITIONS.rules.description).not.toMatch(HEBREW);
-    expect(SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-fear-of-flying-90')?.features.join(' ')).not.toMatch(/workbook|relaxation audio/i);
+    const fofPkg = SIMULATOR_PACKAGES.find((p) => p.id === 'pkg-fear-of-flying-90');
+    expect(fofPkg?.description).not.toContain('45–60');
+    expect(fofPkg?.description).toContain('45 minutes');
+    expect(fofPkg?.features.join(' ')).not.toMatch(/workbook|relaxation audio/i);
   });
 
   it('never exposes the internal Wix platform name in customer-facing copy outside /privacy-policy', () => {

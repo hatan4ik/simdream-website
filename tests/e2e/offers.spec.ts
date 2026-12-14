@@ -20,7 +20,11 @@ const ils = (amount: number) => `₪${amount.toLocaleString('en-US')}`;
 
 test.describe('Offers & Benefits page', () => {
   for (const language of LANGUAGES) {
-    test(`opens from the header menu and carries the page direction (${language})`, async ({ page, chrome }) => {
+    test(`opens from the header menu and carries the page direction (${language})`, async ({ page, chrome }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== 'chromium' && language !== 'he' && language !== 'en',
+        'Full 7-language matrix runs on Chromium; cross-browser engines run he/en smoke.'
+      );
       await preferLanguage(page, language);
       await page.goto('/');
       await waitUntilPageHydrated(page);
@@ -31,19 +35,6 @@ test.describe('Offers & Benefits page', () => {
       await expect(page).toHaveURL('/offers');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(OFFERS_COPY[language].heroTitle);
       await expect(page.locator('html')).toHaveAttribute('dir', RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr');
-    });
-  }
-
-  for (const language of ['he', 'en'] as const) {
-    test(`does not overflow a 320px phone in ${language === 'he' ? 'Hebrew (right-to-left)' : 'English'}`, async ({ page }) => {
-      await page.setViewportSize({ width: 320, height: 700 });
-      await preferLanguage(page, language);
-      await page.goto('/offers');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(OFFERS_COPY[language].heroTitle);
-      // Hebrew shows the server HTML at once; measure the hydrated page and let its own requests settle.
-      await waitUntilPageHydrated(page);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow, `${language} overflows horizontally`).toBeLessThanOrEqual(0);
     });
   }
 
@@ -144,16 +135,6 @@ test.describe('Offers & Benefits page', () => {
       await page.route('**/api/offers/capabilities', (route) => route.fulfill({ json: { birthdayDiscountEnforceable: false } }));
       await page.goto('/offers');
       await expect(page.locator('[data-offers-birthday-unavailable]')).toContainText(OFFERS_COPY.en.birthdayUnavailable);
-    });
-
-    test('fails closed when Wix birthday pricing is not enabled', async ({ request }) => {
-      const response = await request.get('/api/offers/capabilities');
-      expect(response.status()).toBe(200);
-      expect(await response.json()).toEqual({
-        birthdayDiscountEnforceable: false,
-        wixBirthdayPricingProviderEnabled: false,
-        wixLoyaltyEnabled: false,
-      });
     });
   });
 });

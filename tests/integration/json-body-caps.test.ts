@@ -78,7 +78,7 @@ function request(route: CappedRoute, rawBody: string, headers: Record<string, st
 
 describe.each(CAPPED_ROUTES)('$label body cap ($maxBytes bytes)', (route) => {
   it('refuses a body one byte over the cap with 413, whether sent or only declared', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const handler = await route.handler(app);
 
     const sent = await readJson(await handler(request(route, paddedJson(route.maxBytes + 1))));
@@ -92,7 +92,7 @@ describe.each(CAPPED_ROUTES)('$label body cap ($maxBytes bytes)', (route) => {
   });
 
   it('passes a body of exactly the cap on to the route’s own validation', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const handler = await route.handler(app);
     const atCap = paddedJson(route.maxBytes);
     expect(new TextEncoder().encode(atCap).byteLength).toBe(route.maxBytes);

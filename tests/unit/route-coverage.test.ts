@@ -1,12 +1,17 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import sitemap from '@/app/sitemap';
+import { NOT_FOUND_COPY, NotFoundView, notFoundCopyFor } from '@/components/not-found';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import { BLOG_SEO_LANGS } from '@/lib/data/blog-seo';
+import { LanguageProvider } from '@/lib/i18n/language-context';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
+import { translations, type Language } from '@/lib/i18n/translations';
 import { PUBLIC_SITE_ROUTES, blogPostPath, siteUrl } from '@/lib/seo/site-routes';
 import { REPO_ROOT } from './_support/source';
 
@@ -156,5 +161,59 @@ describe('public route coverage: sitemap vs app/(public)', () => {
       expect.arrayContaining(['/login', '/dashboard', '/wix/members/callback'])
     );
     for (const route of privateRoutes) expect(sitemapPaths, route).not.toContain(route);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Localized 404 NotFoundView contract (merged from not-found-page.test.ts)
+// ---------------------------------------------------------------------------
+
+const HEBREW_RE = /[\u0590-\u05FF]/;
+const ARABIC_RE = /[\u0600-\u06FF]/;
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+const textOf = (html: string, tag: string): string[] =>
+  [...html.matchAll(new RegExp(`<${tag}[^>]*>([^<]*)</${tag}>`, 'g'))].map((m) => m[1]);
+const hrefOfLink = (html: string, label: string): string | undefined =>
+  new RegExp(`<a[^>]*href="([^"]*)"[^>]*>${escapeHtml(label)}</a>`).exec(html)?.[1];
+
+describe('the not-found page copy & markup', () => {
+  it.each(LANGUAGE_CODES)('renders localized, script-pure 404 copy, heading, links, and button contract in %s', (language) => {
+    const copy = notFoundCopyFor(language);
+    expect(copy.title.trim()).not.toBe('');
+    expect(copy.intro.trim()).not.toBe('');
+    expect(copy.home.trim()).not.toBe('');
+    if (language !== 'en') {
+      expect(copy.title).not.toBe(NOT_FOUND_COPY.en.title);
+      expect(copy.intro).not.toBe(NOT_FOUND_COPY.en.intro);
+      expect(copy.home).not.toBe(NOT_FOUND_COPY.en.home);
+    }
+
+    const joined = Object.values(copy).join(' ');
+    if (language !== 'he') expect(joined).not.toMatch(HEBREW_RE);
+    if (language !== 'ar') expect(joined).not.toMatch(ARABIC_RE);
+    if (language === 'he') expect(joined).toMatch(HEBREW_RE);
+    if (language === 'ar') expect(joined).toMatch(ARABIC_RE);
+
+    const html = renderToStaticMarkup(
+      React.createElement(LanguageProvider, { initialLanguage: language, children: React.createElement(NotFoundView) })
+    );
+    expect(textOf(html, 'h1')).toEqual([escapeHtml(copy.title)]);
+    expect(html).toContain(escapeHtml(copy.intro));
+    expect(html).toMatch(/<p[^>]*dir="ltr"[^>]*>404<\/p>/);
+    expect(html).toMatch(/<p[^>]*aria-hidden="true"[^>]*>404<\/p>/);
+    expect(html).toMatch(/<section[^>]*data-not-found[^>]*>/);
+
+    const prefix = language === 'he' ? '' : `/${language}`;
+    expect(hrefOfLink(html, translations[language].nav.bookFlight)).toBe(`${prefix}/book`);
+    expect(hrefOfLink(html, copy.home)).toBe(prefix || '/');
+    expect(hrefOfLink(html, translations[language].nav.contact)).toBe(`${prefix}/contact`);
+
+    const buttons = [...html.matchAll(/<a[^>]*data-ui-control="button"[^>]*data-button-variant="(\w+)"/g)].map((m) => m[1]);
+    expect(buttons).toEqual(['primary', 'outline', 'ghost']);
+  });
+
+  it('falls back to English for an unknown language', () => {
+    expect(notFoundCopyFor('xx' as Language)).toBe(NOT_FOUND_COPY.en);
   });
 });

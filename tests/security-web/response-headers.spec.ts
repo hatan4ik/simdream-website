@@ -45,22 +45,13 @@ test.describe('baseline security headers', () => {
       expect(headers['permissions-policy']).toEqual(expect.stringContaining('microphone=()'));
       expect(headers['permissions-policy']).toEqual(expect.stringContaining('geolocation=()'));
       expect(headers['access-control-allow-origin']).toBeUndefined();
+      expect(headers['x-powered-by']).toBeUndefined();
     });
   }
 });
 
 test.describe('technology disclosure and transport hardening', () => {
-  test('omits X-Powered-By on every page and API response', async ({ request }) => {
-    const disclosing: string[] = [];
-    for (const target of [...PAGE_TARGETS, ...API_TARGETS]) {
-      const response = await fetchTarget(request, target);
-      if (response.headers()['x-powered-by'] !== undefined) disclosing.push(target.label);
-    }
-
-    expect(disclosing).toEqual([]);
-  });
-
-  test('sends a Content-Security-Policy that restricts scripts and framing on HTML pages', async ({ request }) => {
+  test('sends a strict nonce-based Content-Security-Policy on HTML pages without unsafe-inline', async ({ request }) => {
     const response = await request.get('/book');
     const csp = response.headers()['content-security-policy'] ?? '';
 
@@ -72,12 +63,8 @@ test.describe('technology disclosure and transport hardening', () => {
     // token exchange and Cart V2 requests must not be blocked by the site's
     // otherwise strict connection policy.
     expect(csp).toMatch(/connect-src[^;]*https:\/\/www\.wixapis\.com/);
-  });
 
-  test('forbids inline scripts in the Content-Security-Policy', async ({ request }) => {
-    const response = await request.get('/book');
-    const scriptSrc = /script-src([^;]*)/.exec(response.headers()['content-security-policy'] ?? '')?.[1] ?? '';
-
+    const scriptSrc = /script-src([^;]*)/.exec(csp)?.[1] ?? '';
     expect(scriptSrc).not.toBe('');
     expect(scriptSrc).not.toContain("'unsafe-inline'");
     expect(scriptSrc).toMatch(/'nonce-[^']+'/);

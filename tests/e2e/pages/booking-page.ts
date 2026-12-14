@@ -35,7 +35,7 @@ export class BookingPage {
     this.storefront = new StorefrontView(page);
   }
 
-  async goto(query = ''): Promise<void> {
+  async goto(query = '', options: { view?: 'wizard' | 'storefront' } = {}): Promise<void> {
     await this.page.goto(`/book${query}`);
     await waitUntilInteractive(this.page.getByTestId('booking-mode-guided'));
     await expect(this.page.locator('[data-slots-state]').filter({ visible: true }).first()).toHaveAttribute(
@@ -43,14 +43,17 @@ export class BookingPage {
       /^(ready|failed)$/,
       { timeout: 30_000 }
     );
-    if ((this.page.viewportSize()?.width ?? 0) >= 640) {
+    if ((options.view ?? 'storefront') === 'storefront' && (this.page.viewportSize()?.width ?? 0) >= 640) {
       await openStorefrontView(this.page);
     }
   }
 
   async openWizard(): Promise<WizardView> {
     if ((this.page.viewportSize()?.width ?? 0) >= 640) {
-      await this.page.getByTestId('booking-mode-guided').click();
+      const guided = this.page.getByTestId('booking-mode-guided');
+      if ((await guided.getAttribute('aria-pressed')) !== 'true') {
+        await guided.click();
+      }
     }
     await expect(this.wizard.progressStep('DATE & SLOT')).toBeVisible();
     return this.wizard;
@@ -58,7 +61,7 @@ export class BookingPage {
 
   /** Navigates to `/book`, opens the Guided Wizard, optionally selects date/duration/slot, and advances to `step`. */
   async openWizardAtStep(step: 1 | 2 | 3, opts: OpenWizardOptions = {}): Promise<WizardView> {
-    if (!opts.skipGoto) await this.goto(opts.query ?? '');
+    if (!opts.skipGoto) await this.goto(opts.query ?? '', { view: 'wizard' });
     const wizard = await this.openWizard();
     if (opts.date) await this.selectDate(opts.date);
     if (opts.duration !== undefined) await wizard.chooseDuration(opts.duration);

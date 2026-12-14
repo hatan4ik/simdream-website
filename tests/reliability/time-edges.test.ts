@@ -31,7 +31,7 @@ describe.each(SERVER_TIME_ZONES)('with the server clock in %s', (timeZone) => {
   });
 
   it.each(OPENING_HOURS_CASES)('opens $date ($day) at $firstDeparture', async ({ date, firstDeparture, now }) => {
-    const app = await loadApp({ now });
+    const app = await loadApp({ now, reuseModules: true });
 
     const response = await getSlots(app, date, 60);
 
@@ -41,7 +41,7 @@ describe.each(SERVER_TIME_ZONES)('with the server clock in %s', (timeZone) => {
   });
 
   it.each(DST_WEEKS)('offers the same wall-clock departures on the $change day as one week earlier', async ({ transition, weekEarlier }) => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const grid = (slots: FlightSlot[]) =>
       slots.map(({ startTime, endTime, reservedEndTime, available }) => ({ startTime, endTime, reservedEndTime, available }));
 
@@ -60,13 +60,13 @@ describe('departures earlier today', () => {
   const EVENING = '2026-11-01T20:00:00+02:00';
 
   it('stops offering departures once their start time has passed (REL-8)', async () => {
-    const morning = await loadApp({ now: '2026-11-01T08:00:00+02:00' });
+    const morning = await loadApp({ now: '2026-11-01T08:00:00+02:00', reuseModules: true });
     const offeredInTheMorning = (await getSlots(morning, '2026-11-01', 30)).body.filter(
       (slot) => slot.available && slot.startTime < '20:00'
     );
     expect(offeredInTheMorning.length).toBeGreaterThan(0);
 
-    const evening = await loadApp({ now: EVENING });
+    const evening = await loadApp({ now: EVENING, reuseModules: true });
     const offeredInTheEvening = (await getSlots(evening, '2026-11-01', 30)).body.filter(
       (slot) => slot.available && slot.startTime < '20:00'
     );
@@ -79,7 +79,7 @@ describe('impossible calendar dates', () => {
   const IMPOSSIBLE_DATES = ['2027-02-29', '2027-02-30', '2027-04-31', '2027-13-01', '2027-00-10', '2027-11-00'];
 
   it.each(IMPOSSIBLE_DATES)('rejects a departure query for %s (REL-9)', async (date) => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await getSlots(app, date, 60);
 

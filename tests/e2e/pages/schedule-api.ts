@@ -1,7 +1,7 @@
 import type { APIRequestContext } from '@playwright/test';
 import type { FlightSlot } from '@/types';
 import { expect } from '../../support/e2e';
-import { israelDate, weekdayOf } from './format';
+import { israelDate, weekdayOf } from '../../support/booking-harness';
 
 export type DurationAvailability = Record<string, { availableCount: number; minPriceIls: number }>;
 

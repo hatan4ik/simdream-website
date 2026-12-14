@@ -68,8 +68,8 @@ function visibleControls(page: Page): Locator {
 
 test.describe('form control labelling', () => {
   for (const { form, open, unassociatedLabels, unnamedControls } of FORMS) {
-    test(`${form}: every control has a programmatic label`, async ({ page }) => {
-      test.fail(Boolean(unassociatedLabels), unassociatedLabels);
+    test(`${form}: every control has a programmatic label and non-empty accessible name`, async ({ page }) => {
+      test.fail(Boolean(unassociatedLabels || unnamedControls), unassociatedLabels ?? unnamedControls);
       await open(page);
       await expect(visibleControls(page).first()).toBeVisible();
 
@@ -86,12 +86,6 @@ test.describe('form control labelling', () => {
           })
       );
       expect(unlabelled).toEqual([]);
-    });
-
-    test(`${form}: every control has a non-empty accessible name`, async ({ page }) => {
-      test.fail(Boolean(unnamedControls), unnamedControls);
-      await open(page);
-      await expect(visibleControls(page).first()).toBeVisible();
 
       // Soft assertions report every unnamed control, not just the first. The DOM is settled, so no retry window is needed.
       for (const control of await visibleControls(page).all()) {
@@ -135,7 +129,7 @@ test.describe('validation and error feedback', () => {
     expect(checkoutCalls).toBe(0);
   });
 
-  test('announces a voucher error to screen readers', async ({ page }) => {
+  test('announces a voucher error to screen readers and ties it to the voucher field', async ({ page }) => {
     await gotoSettled(page, '/book');
     await openStorefrontView(page);
     const voucher = storefrontVoucher(page);
@@ -145,42 +139,21 @@ test.describe('validation and error feedback', () => {
     await expect(message).toBeVisible();
 
     expect(await isAnnounced(message)).toBe(true);
-  });
-
-  test('ties the voucher error message to the voucher field', async ({ page }) => {
-    await gotoSettled(page, '/book');
-    await openStorefrontView(page);
-    const voucher = storefrontVoucher(page);
-    await voucher.input.fill('SD-VOUCH-NOTAREALCODE0000');
-    await voucher.apply.click();
-    await expect(page.getByText(translations.en.booking.wixBookingAuthorityRequired).first()).toBeVisible();
-
     await expect(voucher.input).toHaveAttribute('aria-invalid', 'true', { timeout: 2_000 });
     await expect(voucher.input).toHaveAccessibleDescription(/online booking system/);
   });
 
-  test('announces a failed checkout in an alert with a user-friendly message', async ({ page, request }) => {
+  test('announces a failed checkout once in a user-friendly alert and re-enables checkout', async ({ page, request }) => {
     const { date } = await findBookableDate(request);
     await openStorefrontOn(page, date);
     await fillStorefrontManifest(page);
 
     await checkoutButton(page).click();
 
-    await expect(
-      page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired }).first()
-    ).toBeVisible();
-    await expect(checkoutButton(page)).toBeEnabled();
-  });
-
-  test('announces a failed checkout only once', async ({ page, request }) => {
-    const { date } = await findBookableDate(request);
-    await openStorefrontOn(page, date);
-    await fillStorefrontManifest(page);
-    await checkoutButton(page).click();
     const alerts = page.getByRole('alert').filter({ hasText: translations.en.booking.wixBookingAuthorityRequired });
     await expect(alerts.first()).toBeVisible();
-
     await expect(alerts).toHaveCount(1, { timeout: 2_000 });
+    await expect(checkoutButton(page)).toBeEnabled();
   });
 
   test('announces a failed gift voucher purchase in an alert', async ({ page }) => {

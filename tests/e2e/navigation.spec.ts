@@ -2,7 +2,7 @@ import { ABOUT_COPY } from '@/components/about/about-copy';
 import { NOT_FOUND_COPY } from '@/components/not-found/not-found-copy';
 import { translations } from '@/lib/i18n/translations';
 import { expect, test } from './fixtures';
-import { activate, follow, waitUntilPageHydrated } from './pages/hydration';
+import { activate, follow, waitUntilInteractive, waitUntilPageHydrated } from './pages/hydration';
 
 const PRIMARY_NAV = [
   { link: 'Flight Experiences', path: '/experiences', heading: 'Popular Simulator Packages' },
@@ -170,7 +170,8 @@ test.describe('primary navigation', () => {
 });
 
 test.describe('legacy routes', () => {
-  test('permanently redirects all legacy aliases with HTTP 301/308', async ({ request }) => {
+  test('permanently redirects all legacy aliases with HTTP 301/308', async ({ request }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Engine-agnostic HTTP 301/308 sweep runs on Chromium.');
     for (const { alias, destination } of LEGACY_ALIASES) {
       const response = await request.get(alias, { maxRedirects: 0 });
       expect([301, 308], `${alias} permanent redirect status`).toContain(response.status());
@@ -183,7 +184,8 @@ test.describe('legacy routes', () => {
     await expect(page).toHaveURL('/gifts');
   });
 
-  test('never serializes a fabricated booking date into the initial document', async ({ request }) => {
+  test('never serializes a fabricated booking date into the initial document', async ({ request }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Engine-agnostic HTTP SSR check runs on Chromium.');
     const response = await request.get('/book');
     expect(response.status()).toBe(200);
     expect(await response.text()).not.toContain('2099');
@@ -218,28 +220,22 @@ test('publishes the official social profiles on the customer story page', async 
 });
 
 test.describe('unknown routes', () => {
-  test('render a 404 page that explains the problem and keeps the site navigation', async ({ page, chrome }) => {
-    const response = await page.goto('/flight-plan-that-does-not-exist');
+  test('render a localized English 404 page with proper title, site navigation, and internal ways back', async ({ page, chrome }) => {
+    const response = await page.goto('/en/flight-plan-that-does-not-exist');
 
     expect(response?.status()).toBe(404);
+    await expect(page).toHaveTitle(`${NOT_FOUND_COPY.en.title} | Sim Dream`);
     await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND_COPY.en.title })).toBeVisible();
     await expect(page.getByText(NOT_FOUND_COPY.en.intro)).toBeVisible();
     await expect(chrome.bookCta()).toBeVisible();
 
-    await follow(chrome.homeLink(), '/');
-    await expect(page).toHaveURL('/');
-  });
-
-  test('offer a way back inside the page itself: book, home and contact', async ({ page }) => {
-    await page.goto('/flight-plan-that-does-not-exist');
     const notFound = page.locator('[data-not-found]');
-
-    // This visitor prefers English, so the way back is the English URL space (Hebrew owns the root).
     await expect(notFound.getByRole('link', { name: 'Book a Flight' })).toHaveAttribute('href', '/en/book');
     await expect(notFound.getByRole('link', { name: NOT_FOUND_COPY.en.home })).toHaveAttribute('href', '/en');
     await expect(notFound.getByRole('link', { name: 'Location & Contact' })).toHaveAttribute('href', '/en/contact');
 
     await follow(notFound.getByRole('link', { name: 'Book a Flight' }), '/en/book');
+    await follow(chrome.homeLink(), '/en');
   });
 
   test('answer in the language of the URL and keep its prefix on every way back', async ({ page }) => {
@@ -255,16 +251,51 @@ test.describe('unknown routes', () => {
     await expect(notFound.getByRole('link', { name: translations.ru.nav.bookFlight })).toHaveAttribute('href', '/ru/book');
     await expect(notFound.getByRole('link', { name: translations.ru.nav.contact })).toHaveAttribute('href', '/ru/contact');
   });
+});
 
-  test('title the tab after the problem, not the home page', async ({ page }) => {
-    await page.goto('/en/flight-plan-that-does-not-exist');
-    await expect(page).toHaveTitle(`${NOT_FOUND_COPY.en.title} | Sim Dream`);
+test.describe('member area for an anonymous visitor', () => {
+  test('dashboard asks the visitor to sign in instead of showing member data', async ({ page }) => {
+    const response = await page.goto('/dashboard');
+    expect(response?.status()).toBe(200);
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in to your Flight Deck' })).toBeVisible();
+    await expect(page.getByText('Sign in to view your missions')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Welcome back/ })).toHaveCount(0);
+    await expect(page.getByText(/SD-737-/)).toHaveCount(0);
+
+    await follow(page.getByRole('link', { name: 'Sign in or create a member profile' }), '/login');
+    await expect(page).toHaveURL('/login');
+  });
+
+  test('login page offers the single Wix Member sign-in and guest checkout', async ({ page }) => {
+    await page.goto('/login');
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Member Flight Deck Login' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in to Flight Deck' })).toBeVisible();
+    for (const provider of ['Google', 'Facebook', 'Apple']) {
+      await expect(page.getByRole('button', { name: `Continue with ${provider}` })).toHaveCount(0);
+    }
+    await expect(page.getByText('Local demo access')).toHaveCount(0);
+
+    await follow(page.getByRole('link', { name: 'Continue as a guest' }), '/book');
+    await expect(page).toHaveURL('/book');
+  });
+
+  test('explains that Wix member sign-in is unavailable instead of failing silently', async ({ page }) => {
+    await page.goto('/login');
+    await waitUntilInteractive(page.getByRole('button', { name: 'Sign in to Flight Deck' }));
+
+    await page.getByRole('button', { name: 'Sign in to Flight Deck' }).click();
+
+    await expect(page.getByRole('alert').filter({ hasText: 'We could not complete that request. Please try again.' })).toBeVisible();
+    await expect(page).toHaveURL('/login');
+    await expect(page.getByRole('button', { name: 'Sign in to Flight Deck' })).toBeEnabled();
   });
 });
 
 test.describe('header flyout lookup with a slow pointer and one lost hover', () => {
-  test('still finds the destination in the third flyout', async ({ page, chrome, isMobile }) => {
-    test.skip(isMobile, 'Phone projects use the touch drawer, not the desktop flyouts.');
+  test('still finds the destination in the third flyout', async ({ page, chrome, isMobile }, testInfo) => {
+    test.skip(isMobile || testInfo.project.name !== 'chromium', 'Synthetic CPU-burn flyout retry check runs on Chromium desktop.');
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.addInitScript(() => {

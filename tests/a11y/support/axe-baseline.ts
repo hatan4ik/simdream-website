@@ -1,9 +1,31 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page, TestInfo } from '@playwright/test';
-import { expect } from '../../support/e2e';
-import { freezeCssMotion } from '../../usability/support/page';
-import { OBSERVED_DIR, observedFileName, readBaseline, type A11yBaseline, type ObservedScan } from './baseline-store';
+import { expect, expectThemeApplied, type UiTheme } from '../../support/e2e';
+import { afterNextPaint, freezeCssMotion } from '../../usability/support/page';
+
+const BASELINE_PATH = fileURLToPath(new URL('../a11y-baseline.json', import.meta.url));
+const OBSERVED_DIR = fileURLToPath(new URL('../.baseline-observed/', import.meta.url));
+
+interface A11yBaseline {
+  description: string;
+  scans: Record<string, string[]>;
+}
+
+interface ObservedScan {
+  scanKey: string;
+  rules: string[];
+}
+
+function readBaseline(): A11yBaseline {
+  return JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as A11yBaseline;
+}
+
+/** File-system-safe name for a scan key, used only in baseline-update mode. */
+function observedFileName(scanKey: string): string {
+  return `${scanKey.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '')}.json`;
+}
 
 /** WCAG 2.0, 2.1 and 2.2 success criteria at levels A and AA. */
 export const WCAG_A_AA_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
@@ -74,4 +96,34 @@ export async function expectAxeBaseline(page: Page, testInfo: TestInfo, scanKey:
     { newViolations, staleBaselineEntries },
     `axe ratchet for "${scanKey}": fix new violations; delete stale entries from tests/a11y/a11y-baseline.json`
   ).toEqual({ newViolations: [], staleBaselineEntries: [] });
+}
+
+/**
+ * Scans the currently rendered page state across themes in-place (`cockpit -> brand -> studio`)
+ * by cycling the compact header theme switcher so every theme baseline is checked without
+ * reloading or re-navigating the page. Caller must open the page with `preferTheme(page, 'cockpit')`.
+ */
+export async function scanThemesInPlace(
+  page: Page,
+  testInfo: TestInfo,
+  scanKeyFor: (theme: UiTheme) => string,
+  includeStudio = true
+): Promise<void> {
+  await expectThemeApplied(page, 'cockpit');
+  await expectAxeBaseline(page, testInfo, scanKeyFor('cockpit'));
+
+  const cycleTo = async (target: 'brand' | 'studio') => {
+    await page.locator('[data-ui-theme-switcher="compact"]').filter({ visible: true }).first().click();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await expectThemeApplied(page, target);
+    await afterNextPaint(page);
+  };
+
+  await cycleTo('brand');
+  await expectAxeBaseline(page, testInfo, scanKeyFor('brand'));
+
+  if (includeStudio) {
+    await cycleTo('studio');
+    await expectAxeBaseline(page, testInfo, scanKeyFor('studio'));
+  }
 }

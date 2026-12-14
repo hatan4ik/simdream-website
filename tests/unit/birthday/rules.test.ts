@@ -30,95 +30,55 @@ import {
 // Civil date arithmetic
 // ---------------------------------------------------------------------------
 
-describe('parseIsoDate', () => {
-  it.each(['2026-11-11', '2000-02-29', '1999-12-31', '1000-01-01'])('accepts %s', (value) => {
+describe('civil-date helpers', () => {
+  it.each(['2026-11-11', '2000-02-29', '1999-12-31', '1000-01-01'])('parseIsoDate accepts %s', (value) => {
     expect(parseIsoDate(value)).not.toBeNull();
   });
 
   it.each([
-    '',
-    ' 2026-11-11',
-    '2026-11-11 ',
-    '2026-1-1',
-    '26-11-11',
-    '2026/11/11',
-    '2026-11-11T00:00:00Z',
-    '2026-13-01',
-    '2026-00-10',
-    '2026-11-00',
-    '2026-11-31',
-    '2026-02-29', // not a leap year
-    '1900-02-29', // century, not a leap year
-    '0999-12-31',
-    '2026-11-1٢', // Arabic-Indic digit
-    'tomorrow',
-  ])('rejects %j', (value) => {
+    '', ' 2026-11-11', '2026-11-11 ', '2026-1-1', '26-11-11', '2026/11/11', '2026-11-11T00:00:00Z',
+    '2026-13-01', '2026-00-10', '2026-11-00', '2026-11-31', '2026-02-29', '1900-02-29',
+    '0999-12-31', '2026-11-1٢', 'tomorrow',
+  ])('parseIsoDate rejects %j', (value) => {
     expect(parseIsoDate(value)).toBeNull();
   });
 
-  it('rejects non-strings', () => {
+  it('rejects non-strings, round-trips formatIsoDate, and follows Gregorian leap-year rules', () => {
     for (const value of [null, undefined, 20261111, {}, [], new Date()]) expect(parseIsoDate(value)).toBeNull();
-  });
-
-  it('round-trips through formatIsoDate', () => {
     expect(formatIsoDate(parseIsoDate('2026-03-07')!)).toBe('2026-03-07');
-  });
-});
-
-describe('leap years and month lengths', () => {
-  it('follows the Gregorian rule', () => {
     expect([1900, 2000, 2024, 2026, 2100].map(isLeapYear)).toEqual([false, true, true, false, false]);
-    expect(daysInMonth(2024, 2)).toBe(29);
-    expect(daysInMonth(2026, 2)).toBe(28);
-    expect([1, 3, 5, 7, 8, 10, 12].every((month) => daysInMonth(2026, month) === 31)).toBe(true);
-    expect([4, 6, 9, 11].every((month) => daysInMonth(2026, month) === 30)).toBe(true);
+    expect([daysInMonth(2024, 2), daysInMonth(2026, 2)]).toEqual([29, 28]);
+    expect([1, 3, 5, 7, 8, 10, 12].every((m) => daysInMonth(2026, m) === 31)).toBe(true);
+    expect([4, 6, 9, 11].every((m) => daysInMonth(2026, m) === 30)).toBe(true);
   });
-});
 
-describe('day numbers', () => {
-  it('anchors 1970-01-01 at zero', () => {
+  it('anchors 1970-01-01 at 0, agrees with UTC 1900-2100, crosses boundaries, and inverts addDays', () => {
     expect(toDayNumber({ year: 1970, month: 1, day: 1 })).toBe(0);
     expect(toDayNumber({ year: 1969, month: 12, day: 31 })).toBe(-1);
-  });
 
-  it('agrees with UTC midnight arithmetic on every day from 1900 to 2100', () => {
-    const start = Date.UTC(1900, 0, 1);
-    const end = Date.UTC(2100, 11, 31);
     let checked = 0;
-    for (let ms = start; ms <= end; ms += 86_400_000) {
+    for (let ms = Date.UTC(1900, 0, 1); ms <= Date.UTC(2100, 11, 31); ms += 86_400_000) {
       const utc = new Date(ms);
-      const year = utc.getUTCFullYear();
-      const month = utc.getUTCMonth() + 1;
-      const day = utc.getUTCDate();
-      const expectedDayNumber = ms / 86_400_000;
-      const dayNumber = toDayNumber({ year, month, day });
-      if (dayNumber !== expectedDayNumber) {
-        throw new Error(`toDayNumber mismatch for ${year}-${month}-${day}: expected ${expectedDayNumber}, got ${dayNumber}`);
-      }
-      const roundTripped = fromDayNumber(dayNumber);
-      if (roundTripped.year !== year || roundTripped.month !== month || roundTripped.day !== day) {
-        throw new Error(
-          `fromDayNumber mismatch for ${dayNumber}: expected ${year}-${month}-${day}, got ${roundTripped.year}-${roundTripped.month}-${roundTripped.day}`
-        );
-      }
+      const y = utc.getUTCFullYear(), m = utc.getUTCMonth() + 1, d = utc.getUTCDate();
+      const expected = ms / 86_400_000;
+      const num = toDayNumber({ year: y, month: m, day: d });
+      if (num !== expected) throw new Error(`toDayNumber mismatch for ${y}-${m}-${d}`);
+      const rt = fromDayNumber(num);
+      if (rt.year !== y || rt.month !== m || rt.day !== d) throw new Error(`fromDayNumber mismatch for ${num}`);
       checked += 1;
     }
     expect(checked).toBe(73_414);
-  });
 
-  it('adds days across month, year and leap boundaries', () => {
-    expect(formatIsoDate(addDays(parseIsoDate('2026-12-31')!, 1))).toBe('2027-01-01');
-    expect(formatIsoDate(addDays(parseIsoDate('2027-01-01')!, -1))).toBe('2026-12-31');
-    expect(formatIsoDate(addDays(parseIsoDate('2028-02-28')!, 1))).toBe('2028-02-29');
-    expect(formatIsoDate(addDays(parseIsoDate('2027-02-28')!, 1))).toBe('2027-03-01');
-    expect(formatIsoDate(addDays(parseIsoDate('2026-10-28')!, 14))).toBe('2026-11-11');
-  });
+    for (const [iso, delta, expected] of [
+      ['2026-12-31', 1, '2027-01-01'], ['2027-01-01', -1, '2026-12-31'],
+      ['2028-02-28', 1, '2028-02-29'], ['2027-02-28', 1, '2027-03-01'], ['2026-10-28', 14, '2026-11-11'],
+    ] as const) {
+      expect(formatIsoDate(addDays(parseIsoDate(iso)!, delta))).toBe(expected);
+    }
 
-  it('is its own inverse for any offset', () => {
     fc.assert(
       fc.property(fc.integer({ min: -60_000, max: 60_000 }), fc.integer({ min: -4000, max: 4000 }), (base, offset) => {
-        const date = fromDayNumber(base);
-        expect(toDayNumber(addDays(addDays(date, offset), -offset))).toBe(base);
+        expect(toDayNumber(addDays(addDays(fromDayNumber(base), offset), -offset))).toBe(base);
       })
     );
   });
@@ -128,149 +88,84 @@ describe('day numbers', () => {
 // Money arithmetic
 // ---------------------------------------------------------------------------
 
-describe('calculateBirthdayDiscountIls', () => {
-  it('rounds half up to a whole shekel', () => {
-    // 15%: x.5 shekel results round up, anything below .5 rounds down.
-    expect(calculateBirthdayDiscountIls(450)).toBe(68); // 67.5
-    expect(calculateBirthdayDiscountIls(690)).toBe(104); // 103.5
-    expect(calculateBirthdayDiscountIls(850)).toBe(128); // 127.5
-    expect(calculateBirthdayDiscountIls(10)).toBe(2); // 1.5
-    expect(calculateBirthdayDiscountIls(30)).toBe(5); // 4.5
-    expect(calculateBirthdayDiscountIls(3)).toBe(0); // 0.45
-    expect(calculateBirthdayDiscountIls(4)).toBe(1); // 0.6
-    expect(calculateBirthdayDiscountIls(100)).toBe(15);
+describe('birthday money arithmetic', () => {
+  it.each<[number, number | undefined, number]>([
+    [450, undefined, 68], [690, undefined, 104], [850, undefined, 128], [10, undefined, 2],
+    [30, undefined, 5], [3, undefined, 0], [4, undefined, 1], [100, undefined, 15],
+    [0, undefined, 0], [1, undefined, 0], [1_000_000, undefined, 150_000],
+    [200, 0, 0], [200, 100, 200], [5, 10, 1],
+  ])('calculateBirthdayDiscountIls(%i, %j) -> %i', (subtotal, percent, expected) => {
+    expect(calculateBirthdayDiscountIls(subtotal, percent)).toBe(expected);
   });
 
-  it('handles zero, one and a large subtotal', () => {
-    expect(calculateBirthdayDiscountIls(0)).toBe(0);
-    expect(calculateBirthdayDiscountIls(1)).toBe(0);
-    expect(calculateBirthdayDiscountIls(1_000_000)).toBe(150_000);
-  });
-
-  it('supports other percentages for tests and future campaigns', () => {
-    expect(calculateBirthdayDiscountIls(200, 0)).toBe(0);
-    expect(calculateBirthdayDiscountIls(200, 100)).toBe(200);
-    expect(calculateBirthdayDiscountIls(5, 10)).toBe(1); // 0.5 rounds up
-  });
-
-  it('refuses amounts that are not whole non-negative shekels', () => {
+  it('rejects invalid subtotals/percentages and matches Math.round across 0..20000', () => {
     for (const bad of [-1, 0.5, 450.5, Number.NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER + 1]) {
       expect(() => calculateBirthdayDiscountIls(bad), String(bad)).toThrow(RangeError);
     }
-  });
-
-  it('refuses a percentage outside 0 to 100 or not whole', () => {
-    for (const bad of [-1, 101, 12.5, Number.NaN]) expect(() => calculateBirthdayDiscountIls(100, bad), String(bad)).toThrow(RangeError);
-  });
-
-  it('matches Math.round(subtotal * percent / 100) for every subtotal to 20000 shekels', () => {
+    for (const bad of [-1, 101, 12.5, Number.NaN]) {
+      expect(() => calculateBirthdayDiscountIls(100, bad), String(bad)).toThrow(RangeError);
+    }
     for (let subtotal = 0; subtotal <= 20_000; subtotal += 1) {
-      expect(calculateBirthdayDiscountIls(subtotal), String(subtotal)).toBe(Math.round((subtotal * 15) / 100));
+      expect(calculateBirthdayDiscountIls(subtotal)).toBe(Math.round((subtotal * 15) / 100));
     }
   });
-});
 
-describe('applyBirthdayDiscount', () => {
-  it('returns whole-shekel discount and payable total', () => {
-    expect(applyBirthdayDiscount(690)).toEqual({
-      percent: 15,
-      subtotalIls: 690,
-      discountIls: 104,
-      totalIls: 586,
-    });
-  });
+  it('applyBirthdayDiscount stays whole-shekel, balances subtotal, prices registry packages, and rejects bad subtotals', () => {
+    expect(applyBirthdayDiscount(690)).toEqual({ percent: 15, subtotalIls: 690, discountIls: 104, totalIls: 586 });
+    expect(() => applyBirthdayDiscount(-5)).toThrow(RangeError);
+    expect(() => applyBirthdayDiscount(1.25)).toThrow(RangeError);
 
-  it('never goes negative or fractional, whatever the subtotal', () => {
-    fc.assert(
-      fc.property(fc.integer({ min: 0, max: 5_000_000 }), fc.integer({ min: 0, max: 100 }), (subtotal, percent) => {
-        const price = applyBirthdayDiscount(subtotal, percent);
-        for (const value of [price.discountIls, price.totalIls]) {
-          expect(Number.isInteger(value)).toBe(true);
-          expect(value).toBeGreaterThanOrEqual(0);
-        }
-        expect(price.discountIls + price.totalIls).toBe(subtotal);
-      })
-    );
-  });
-
-  it('prices every registry package into a cheaper whole-shekel total', () => {
     for (const pkg of SIMULATOR_PACKAGES) {
       const price = applyBirthdayDiscount(pkg.priceIls);
       expect(price.totalIls, pkg.id).toBeLessThan(pkg.priceIls);
       expect(price.totalIls, pkg.id).toBeGreaterThan(0);
     }
-  });
 
-  it('refuses a bad subtotal instead of producing a bad price', () => {
-    expect(() => applyBirthdayDiscount(-5)).toThrow(RangeError);
-    expect(() => applyBirthdayDiscount(1.25)).toThrow(RangeError);
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 5_000_000 }), fc.integer({ min: 0, max: 100 }), (subtotal, percent) => {
+        const price = applyBirthdayDiscount(subtotal, percent);
+        expect(Number.isInteger(price.discountIls) && price.discountIls >= 0).toBe(true);
+        expect(Number.isInteger(price.totalIls) && price.totalIls >= 0).toBe(true);
+        expect(price.discountIls + price.totalIls).toBe(subtotal);
+      })
+    );
   });
 });
 
 // ---------------------------------------------------------------------------
-// Package eligibility & path capability
+// Package eligibility, path capability & data minimisation
 // ---------------------------------------------------------------------------
 
-describe('package eligibility reads the registry, not retyped ids', () => {
-  it('pins the one registry flag that marks the Discounted Promotion', () => {
+describe('package eligibility, path capability, and toBirthdayMonthDay', () => {
+  it('derives eligibility from registry flags/categories, rejects stacking/unknowns, and lists 3 eligible packages', () => {
     const promotional = SIMULATOR_PACKAGES.filter((pkg) => pkg.daytimeOnly);
     expect(promotional).toHaveLength(1);
     expect(promotional[0].durationMinutes).toBe(45);
-  });
+    expect(isBirthdayDiscountApplicablePackage(promotional[0].id)).toBe(false);
 
-  it('decides every registry package from its flags and category', () => {
     for (const pkg of SIMULATOR_PACKAGES) {
       const verdict = getBirthdayPackageEligibility(pkg.id);
-      if (pkg.daytimeOnly) {
-        expect(verdict, pkg.id).toEqual({ applicable: false, reason: 'discounted_promotion' });
-      } else if (!BIRTHDAY_ELIGIBLE_CATEGORIES.includes(pkg.category)) {
-        expect(verdict, pkg.id).toEqual({ applicable: false, reason: 'category_excluded' });
-      } else if (pkg.durationMinutes < 60) {
-        expect(verdict, pkg.id).toEqual({ applicable: false, reason: 'duration_too_short' });
-      } else {
-        expect(verdict, pkg.id).toEqual({ applicable: true, reason: 'ok' });
+      if (pkg.daytimeOnly) expect(verdict, pkg.id).toEqual({ applicable: false, reason: 'discounted_promotion' });
+      else if (!BIRTHDAY_ELIGIBLE_CATEGORIES.includes(pkg.category)) expect(verdict, pkg.id).toEqual({ applicable: false, reason: 'category_excluded' });
+      else if (pkg.durationMinutes < 60) expect(verdict, pkg.id).toEqual({ applicable: false, reason: 'duration_too_short' });
+      else expect(verdict, pkg.id).toEqual({ applicable: true, reason: 'ok' });
+
+      if (!pkg.daytimeOnly) {
+        expect(isBirthdayDiscountApplicablePackage(pkg.id), pkg.id).toBe(pkg.category === 'recreational' && pkg.durationMinutes >= 60);
       }
     }
-  });
 
-  it('never applies to the Discounted Promotion (no stacking of promotions)', () => {
-    const promo = SIMULATOR_PACKAGES.find((pkg) => pkg.daytimeOnly)!;
-    expect(isBirthdayDiscountApplicablePackage(promo.id)).toBe(false);
-  });
-
-  it('applies to the consumer flights of at least 60m and not to discovery, professional training, fear of flying or corporate', () => {
-    for (const pkg of SIMULATOR_PACKAGES.filter((candidate) => !candidate.daytimeOnly)) {
-      expect(isBirthdayDiscountApplicablePackage(pkg.id), pkg.id).toBe(
-        pkg.category === 'recreational' && pkg.durationMinutes >= 60
-      );
-    }
-  });
-
-  it('never applies to a subscription redemption or a gift voucher purchase, whatever the package', () => {
-    const consumer = SIMULATOR_PACKAGES.find(
-      (pkg) => pkg.category === 'recreational' && !pkg.daytimeOnly && pkg.durationMinutes >= 60
-    )!;
-    expect(getBirthdayPackageEligibility(consumer.id, { isSubscriptionRedemption: true })).toEqual({
-      applicable: false,
-      reason: 'subscription_redemption',
-    });
-    expect(getBirthdayPackageEligibility(consumer.id, { isGiftVoucherPurchase: true })).toEqual({
-      applicable: false,
-      reason: 'gift_voucher_purchase',
-    });
+    const consumer = SIMULATOR_PACKAGES.find((p) => p.category === 'recreational' && !p.daytimeOnly && p.durationMinutes >= 60)!;
+    expect(getBirthdayPackageEligibility(consumer.id, { isSubscriptionRedemption: true })).toEqual({ applicable: false, reason: 'subscription_redemption' });
+    expect(getBirthdayPackageEligibility(consumer.id, { isGiftVoucherPurchase: true })).toEqual({ applicable: false, reason: 'gift_voucher_purchase' });
     expect(isBirthdayDiscountApplicablePackage(consumer.id, { isSubscriptionRedemption: false, isGiftVoucherPurchase: false })).toBe(true);
-  });
-
-  it('refuses an unknown package id', () => {
     expect(getBirthdayPackageEligibility('pkg-does-not-exist')).toEqual({ applicable: false, reason: 'unknown_package' });
     expect(getBirthdayPackageEligibility('')).toEqual({ applicable: false, reason: 'unknown_package' });
-  });
 
-  it('lists the eligible packages with registry prices only', () => {
     const eligible = getBirthdayEligiblePackages();
     expect(eligible).toHaveLength(3);
     for (const entry of eligible) {
-      const pkg = SIMULATOR_PACKAGES.find((candidate) => candidate.id === entry.id)!;
+      const pkg = SIMULATOR_PACKAGES.find((c) => c.id === entry.id)!;
       expect(entry.priceIls).toBe(pkg.priceIls);
       expect(entry.durationMinutes).toBe(pkg.durationMinutes);
       expect(entry.durationMinutes).toBeGreaterThanOrEqual(60);
@@ -278,32 +173,17 @@ describe('package eligibility reads the registry, not retyped ids', () => {
       expect([10, 15]).toContain(entry.discountPercent);
     }
   });
-});
 
-describe('isBirthdayDiscountEnforceableOnActivePath', () => {
-  it('is true on the local Stripe path by default', () => {
+  it('enforces path capability flags and minimizes birth dates to month/day', () => {
+    expect(WIX_PATH_CAN_ENFORCE_BIRTHDAY_DISCOUNT).toBe(false);
     expect(isBirthdayDiscountEnforceableOnActivePath()).toBe(true);
     expect(isBirthdayDiscountEnforceableOnActivePath({ wixAuthoritative: false })).toBe(true);
-  });
-
-  it('is false on the Wix-authoritative path until an enforceable mechanism is proven', () => {
-    expect(WIX_PATH_CAN_ENFORCE_BIRTHDAY_DISCOUNT).toBe(false);
     expect(isBirthdayDiscountEnforceableOnActivePath({ wixAuthoritative: true })).toBe(false);
-  });
-
-  it('follows the injected flag so the day Wix can enforce it is a one-line change', () => {
     expect(isBirthdayDiscountEnforceableOnActivePath({ wixAuthoritative: true, wixPathCanEnforce: true })).toBe(true);
     expect(isBirthdayDiscountEnforceableOnActivePath({ wixAuthoritative: false, wixPathCanEnforce: false })).toBe(true);
-  });
-});
 
-describe('toBirthdayMonthDay (data minimisation)', () => {
-  it('keeps only the month and the day', () => {
     expect(toBirthdayMonthDay('1990-11-25')).toEqual({ month: 11, day: 25 });
     expect(toBirthdayMonthDay('2000-02-29')).toEqual({ month: 2, day: 29 });
-  });
-
-  it('returns nothing for an unusable date and never leaks the year', () => {
     expect(toBirthdayMonthDay('1990-02-30')).toBeNull();
     expect(toBirthdayMonthDay('')).toBeNull();
     expect(JSON.stringify(toBirthdayMonthDay('1987-06-05'))).not.toContain('1987');
@@ -314,219 +194,88 @@ describe('toBirthdayMonthDay (data minimisation)', () => {
 // Booking-level birthday discount resolution
 // ---------------------------------------------------------------------------
 
-/** Booking-level decision: validate, decide eligibility, price. The server and the browser preview share it. */
 const TODAY = '2026-11-01';
 const baseBookingBirthday = (overrides: Partial<BookingBirthdayInput> = {}): BookingBirthdayInput => ({
-  birthDate: '1990-11-25',
-  flightDate: '2026-11-13',
-  packageId: 'pkg-captain-60',
-  subtotalIls: 690,
-  today: TODAY,
-  ...overrides,
+  birthDate: '1990-11-25', flightDate: '2026-11-13', packageId: 'pkg-captain-60', subtotalIls: 690, today: TODAY, ...overrides,
 });
 const findPackage = (id: string) => SIMULATOR_PACKAGES.find((item) => item.id === id)!;
 
-describe('resolveBookingBirthday: arithmetic', () => {
+describe('resolveBookingBirthday', () => {
   it.each([
-    ['pkg-captain-60', 690, 69, 621, 10], // 10%: 690 * 0.10 = 69
-    ['pkg-ultimate-90', 850, 128, 722, 15], // 15%: 850 * 0.15 = 127.5 rounds to 128
-    ['pkg-grand-120', 1200, 180, 1020, 15], // 15%: 1200 * 0.15 = 180
-  ])('%s: subtotal %i takes %i off, leaving %i (%i%%)', (packageId, subtotalIls, discountIls, totalIls, percent) => {
+    ['pkg-captain-60', 690, 69, 621, 10],
+    ['pkg-ultimate-90', 850, 128, 722, 15],
+    ['pkg-grand-120', 1200, 180, 1020, 15],
+  ])('tier arithmetic %s: subtotal %i -> -%i = %i (%i%%)', (packageId, subtotalIls, discountIls, totalIls, percent) => {
     expect(findPackage(packageId).priceIls).toBe(subtotalIls);
     const result = resolveBookingBirthday(baseBookingBirthday({ packageId, subtotalIls }));
     expect(result).toMatchObject({ ok: true, applied: true, discountIls, totalIls, percent });
-  });
-
-  it('keeps whole-shekel discount and total aligned with subtotal', () => {
-    const result = resolveBookingBirthday(baseBookingBirthday());
-    if (!result.ok) throw new Error('expected a valid result');
-    expect(result.totalIls + result.discountIls).toBe(result.subtotalIls);
-    expect(Number.isInteger(result.totalIls)).toBe(true);
-  });
-
-  it('applies the percentage to the whole subtotal, add-ons included', () => {
-    const addon = FLIGHT_ADDONS.find((item) => item.priceIls === 250)!;
-    const subtotalIls = findPackage('pkg-captain-60').priceIls + addon.priceIls; // 940
-    expect(resolveBookingBirthday(baseBookingBirthday({ subtotalIls }))).toMatchObject({ discountIls: 94, totalIls: 846 });
-  });
-
-  it('prices the subtotal it is given, not just the base package price', () => {
-    const subtotalIls = findPackage('pkg-ultimate-90').priceIls + 90; // 940 (90m + Extra Seat)
-    expect(resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-ultimate-90', subtotalIls }))).toMatchObject({
-      discountIls: 141,
-      totalIls: 799,
-    });
-  });
-
-  it('honors an explicit custom policy.percent while keeping default 10% (60m) / 15% (90m, 120m) tiers when omitted', () => {
-    const customPolicy = { ...DEFAULT_BIRTHDAY_POLICY, percent: 20 };
-    expect(
-      resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-captain-60', subtotalIls: 690, policy: customPolicy }))
-    ).toMatchObject({
-      ok: true,
-      applied: true,
-      percent: 20,
-      discountIls: 138,
-      totalIls: 552,
-    });
-    expect(
-      resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-ultimate-90', subtotalIls: 850, policy: customPolicy }))
-    ).toMatchObject({
-      ok: true,
-      applied: true,
-      percent: 20,
-      discountIls: 170,
-      totalIls: 680,
-    });
-    expect(resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-captain-60', subtotalIls: 690 }))).toMatchObject({
-      ok: true,
-      applied: true,
-      percent: 10,
-      discountIls: 69,
-      totalIls: 621,
-    });
-    expect(resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-grand-120', subtotalIls: 1200 }))).toMatchObject({
-      ok: true,
-      applied: true,
-      percent: 15,
-      discountIls: 180,
-      totalIls: 1020,
-    });
-  });
-});
-
-describe('resolveBookingBirthday: which flights carry the offer', () => {
-  it('never discounts the Discounted Promotion (no stacking, Terms 8.1), though the date qualifies', () => {
-    const result = resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-promo-45', subtotalIls: 490 }));
-    expect(result).toMatchObject({
-      ok: true,
-      applied: false,
-      reason: 'same_month',
-      blockedBy: 'discounted_promotion',
-      discountIls: 0,
-      totalIls: 490,
-    });
-  });
-
-  it('does not discount discovery flights (under 60 minutes), though the date qualifies', () => {
-    const result = resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-discovery-30', subtotalIls: 450 }));
-    expect(result).toMatchObject({
-      ok: true,
-      applied: false,
-      reason: 'same_month',
-      blockedBy: 'duration_too_short',
-      discountIls: 0,
-      totalIls: 450,
-    });
-  });
-
-  it.each(['pkg-pro-60', 'pkg-pro-90', 'pkg-assessment-prep-120', 'pkg-fear-of-flying-90'])(
-    'does not discount %s (PRO training and fear of flying are outside the offer)',
-    (packageId) => {
-      const subtotalIls = findPackage(packageId).priceIls;
-      expect(resolveBookingBirthday(baseBookingBirthday({ packageId, subtotalIls }))).toMatchObject({
-        ok: true,
-        applied: false,
-        blockedBy: 'category_excluded',
-        discountIls: 0,
-        totalIls: subtotalIls,
-      });
+    if (result.ok) {
+      expect(result.totalIls + result.discountIls).toBe(result.subtotalIls);
+      expect(Number.isInteger(result.totalIls)).toBe(true);
     }
-  );
+  });
 
-  it('does not discount a subscription redemption', () => {
-    expect(resolveBookingBirthday(baseBookingBirthday({ isSubscriptionRedemption: true }))).toMatchObject({
-      applied: false,
-      blockedBy: 'subscription_redemption',
-      discountIls: 0,
+  it('applies to subtotals with add-ons and honors explicit custom policy.percent', () => {
+    const addon = FLIGHT_ADDONS.find((item) => item.priceIls === 250)!;
+    expect(resolveBookingBirthday(baseBookingBirthday({ subtotalIls: findPackage('pkg-captain-60').priceIls + addon.priceIls }))).toMatchObject({
+      discountIls: 94, totalIls: 846,
+    });
+    expect(resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-ultimate-90', subtotalIls: findPackage('pkg-ultimate-90').priceIls + 90 }))).toMatchObject({
+      discountIls: 141, totalIls: 799,
+    });
+
+    const customPolicy = { ...DEFAULT_BIRTHDAY_POLICY, percent: 20 };
+    expect(resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-captain-60', subtotalIls: 690, policy: customPolicy }))).toMatchObject({
+      ok: true, applied: true, percent: 20, discountIls: 138, totalIls: 552,
+    });
+    expect(resolveBookingBirthday(baseBookingBirthday({ packageId: 'pkg-ultimate-90', subtotalIls: 850, policy: customPolicy }))).toMatchObject({
+      ok: true, applied: true, percent: 20, discountIls: 170, totalIls: 680,
     });
   });
 
-  it('does not discount on the Wix-hosted checkout, which cannot enforce it', () => {
-    expect(resolveBookingBirthday(baseBookingBirthday({ wixAuthoritative: true }))).toMatchObject({
-      applied: false,
-      blockedBy: 'checkout_path',
-      discountIls: 0,
-      totalIls: 690,
-    });
+  it.each([
+    ['pkg-promo-45', { packageId: 'pkg-promo-45', subtotalIls: 490 }, 'discounted_promotion', 'same_month'],
+    ['pkg-discovery-30', { packageId: 'pkg-discovery-30', subtotalIls: 450 }, 'duration_too_short', 'same_month'],
+    ['pkg-pro-60', { packageId: 'pkg-pro-60', subtotalIls: findPackage('pkg-pro-60').priceIls }, 'category_excluded', undefined],
+    ['pkg-pro-90', { packageId: 'pkg-pro-90', subtotalIls: findPackage('pkg-pro-90').priceIls }, 'category_excluded', undefined],
+    ['pkg-assessment-prep-120', { packageId: 'pkg-assessment-prep-120', subtotalIls: findPackage('pkg-assessment-prep-120').priceIls }, 'category_excluded', undefined],
+    ['pkg-fear-of-flying-90', { packageId: 'pkg-fear-of-flying-90', subtotalIls: findPackage('pkg-fear-of-flying-90').priceIls }, 'category_excluded', undefined],
+    ['subscription redemption', { isSubscriptionRedemption: true }, 'subscription_redemption', undefined],
+    ['wix authoritative checkout', { wixAuthoritative: true }, 'checkout_path', undefined],
+  ])('blocks offer for %s (%s)', (_label, overrides, blockedBy, reason) => {
+    const result = resolveBookingBirthday(baseBookingBirthday(overrides));
+    expect(result).toMatchObject({ ok: true, applied: false, blockedBy, discountIls: 0, ...(reason ? { reason } : {}) });
   });
 
-  it('records no block for a date that simply does not qualify', () => {
-    const result = resolveBookingBirthday(baseBookingBirthday({ birthDate: '1990-06-15' }));
-    expect(result).toMatchObject({ ok: true, applied: false, reason: 'none', discountIls: 0 });
-    expect(result.ok && result.blockedBy).toBeUndefined();
-  });
-});
-
-describe('resolveBookingBirthday: the flight date decides, not the booking date', () => {
-  it('earns nothing for a flight a year ahead even though the booking is made in the birthday month', () => {
-    // Booked on 2026-11-01 (the pilot's birthday month) for a flight on 2027-09-14.
-    expect(resolveBookingBirthday(baseBookingBirthday({ flightDate: '2027-09-14' }))).toMatchObject({
-      applied: false,
-      reason: 'none',
-    });
-  });
-
-  it('honours a flight in the birthday month booked months earlier', () => {
-    expect(resolveBookingBirthday(baseBookingBirthday({ flightDate: '2027-11-02', today: '2026-11-11' }))).toMatchObject({
-      applied: true,
-    });
-  });
-
-  it('is the same for the first and the last day of the birthday month', () => {
-    expect(resolveBookingBirthday(baseBookingBirthday({ flightDate: '2026-11-01' }))).toMatchObject({
-      applied: true,
-      reason: 'same_month',
-    });
-    expect(resolveBookingBirthday(baseBookingBirthday({ flightDate: '2026-11-30' }))).toMatchObject({
-      applied: true,
-      reason: 'same_month',
-    });
-  });
-});
-
-describe('resolveBookingBirthday: month boundary and the 14-day grace', () => {
-  it('honours a birthday up to 14 days back across the month boundary, and not the 15th day', () => {
+  it.each([
+    ['non-qualifying date has no block', { birthDate: '1990-06-15' }, { ok: true, applied: false, reason: 'none', discountIls: 0 }, true],
+    ['flight next year booked in birthday month', { flightDate: '2027-09-14' }, { applied: false, reason: 'none' }, false],
+    ['flight in birthday month booked earlier', { flightDate: '2027-11-02', today: '2026-11-11' }, { applied: true }, false],
+    ['first day of birthday month', { flightDate: '2026-11-01' }, { applied: true, reason: 'same_month' }, false],
+    ['last day of birthday month', { flightDate: '2026-11-30' }, { applied: true, reason: 'same_month' }, false],
+    ['14-day grace exact boundary', { birthDate: '1990-10-28', flightDate: '2026-11-11' }, { applied: true, reason: 'grace_before' }, false],
+    ['15th day past grace', { birthDate: '1990-10-28', flightDate: '2026-11-12' }, { applied: false, reason: 'none' }, false],
+    ['grace across New Year', { birthDate: '1990-12-28', flightDate: '2027-01-03', today: '2026-11-11' }, { applied: true, reason: 'grace_before' }, false],
+    ['no forward lookahead', { birthDate: '1990-12-01', flightDate: '2026-11-30' }, { applied: false }, false],
+  ])('date & grace rule: %s', (_label, overrides, expected, expectNoBlock) => {
     expect(BIRTHDAY_LOOKBACK_DAYS).toBe(14);
-    const birthDate = '1990-10-28';
-    expect(resolveBookingBirthday(baseBookingBirthday({ birthDate, flightDate: '2026-11-11' }))).toMatchObject({
-      applied: true,
-      reason: 'grace_before',
-    });
-    expect(resolveBookingBirthday(baseBookingBirthday({ birthDate, flightDate: '2026-11-12' }))).toMatchObject({
-      applied: false,
-      reason: 'none',
-    });
+    const result = resolveBookingBirthday(baseBookingBirthday(overrides));
+    expect(result).toMatchObject(expected);
+    if (expectNoBlock) expect(result.ok && result.blockedBy).toBeUndefined();
   });
 
-  it('works across New Year (a late December birthday, an early January flight)', () => {
-    const input = baseBookingBirthday({ birthDate: '1990-12-28', flightDate: '2027-01-03', today: '2026-11-11' });
-    expect(resolveBookingBirthday(input)).toMatchObject({ applied: true, reason: 'grace_before' });
-  });
-
-  it('does not look forward by default: a birthday on 1 December earns nothing on 30 November', () => {
-    expect(resolveBookingBirthday(baseBookingBirthday({ birthDate: '1990-12-01', flightDate: '2026-11-30' }))).toMatchObject({
-      applied: false,
-    });
-  });
-});
-
-describe('resolveBookingBirthday: validity', () => {
   it.each([
     ['2027-01-01', 'birth_date_in_future'],
     ['2020-01-01', 'pilot_too_young'],
     ['1890-01-01', 'pilot_too_old'],
     ['1990-02-30', 'invalid_birth_date'],
     ['nonsense', 'invalid_birth_date'],
-  ])('refuses %s with %s, in every flow', (birthDate, error) => {
+  ])('refuses invalid birthDate %s with %s in every flow', (birthDate, error) => {
     expect(resolveBookingBirthday(baseBookingBirthday({ birthDate }))).toEqual({ ok: false, error });
-    expect(resolveBookingBirthday(baseBookingBirthday({ birthDate, packageId: 'pkg-pro-90', subtotalIls: 1285 }))).toEqual({
-      ok: false,
-      error,
-    });
+    expect(resolveBookingBirthday(baseBookingBirthday({ birthDate, packageId: 'pkg-pro-90', subtotalIls: 1285 }))).toEqual({ ok: false, error });
   });
 
-  it('keeps only the month and the day of the birth date', () => {
+  it('minimizes birthDate to month/day in resolved output', () => {
     const result = resolveBookingBirthday(baseBookingBirthday({ birthDate: '1990-11-25' }));
     expect(result.ok && result.birthday).toEqual({ month: 11, day: 25 });
     expect(JSON.stringify(result)).not.toContain('1990');
