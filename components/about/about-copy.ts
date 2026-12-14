@@ -46,7 +46,7 @@ export interface AboutCopy {
 export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
   en: {
     heroBadge: 'ABOUT SIM DREAM ISRAEL • TEL AVIV 1:1 FLIGHT SIMULATOR CENTER',
-    heroTitle: 'Where Aviation Dreams Take Flight in the Heart of Tel Aviv',
+    heroTitle: 'Step Into a 1:1 Boeing 737 MAX Cockpit in the Heart of Tel Aviv',
     heroSubtitle:
       'Founded in central Tel Aviv (Gershon Shatz 36), Sim Dream Israel opens the cockpit door of a full-scale 1:1 Boeing 737 MAX flight simulator to first-time flyers, families, aviation lovers, and corporate teams under 1-on-1 commercial pilot guidance.',
     ratingLabel: '1:1 Boeing 737 MAX Flight Simulator Session',
@@ -87,7 +87,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     audienceProfiles: [
       {
         title: 'First-Time Flyers, Families & Youth (Age 10+)',
-        desc: 'Zero prior flying experience needed. Your instructor adapts every moment to your pace. Ideal for ages 10+ (ages 10–15 accompanied by an adult), birthdays, Bar/Bat Mitzvahs, and unforgettable gifts.',
+        desc: 'Zero prior flying experience needed. Your instructor adapts every moment to your pace. Ideal for ages 10+ (ages 10–15 accompanied by an adult), birthdays, Bar/Bat Mitzvahs, and milestone gifts.',
       },
       {
         title: 'Aviation Enthusiasts & Student Pilots',
@@ -113,7 +113,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     locTitle: 'Central Tel Aviv Location',
     locVal: 'Gershon Shatz St 36, Tel Aviv-Yafo',
     locDesc:
-      '4-minute walk from Yehudit Light Rail Station (Red Line) & 8-minute walk from HaShalom Train Station.',
+      '4-minute walk from Yehudit Light Rail Station (Red Line) & 9-minute walk from HaShalom Train Station.',
     socialTitle: 'Follow the Next Flight',
     socialSubtitle:
       'See cockpit moments, customer landings, behind-the-scenes updates, and new flight missions on our official channels.',
@@ -126,13 +126,13 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsControlsDesc:
       'Dual mechanically linked control columns and rudder pedals, motorized autothrottle levers, mode control panel, dual flight management computers, and digital flight displays.',
     specsNoticeTitle: 'Global Scenery & Facility Notice',
-    specsNoticeDesc: `Over 24,000 global airports with real-time weather synthesis. Operated by ${FACILITY_INFO.legalNameEn} (C.N. ${FACILITY_INFO.companyRegistrationNumber}) strictly as an experiential and entertainment facility.`,
+    specsNoticeDesc: `Over 24,000 global airports with real-time weather synthesis. Operated by ${FACILITY_INFO.legalNameEn} (Reg. No. ${FACILITY_INFO.companyRegistrationNumber}) strictly as an experiential and entertainment facility.`,
   },
   he: {
     heroBadge: 'אודות סים דרים ישראל • מרכז סימולטור טיסה 1:1 בתל אביב',
-    heroTitle: 'הגשמת חלום הטיסה בלב תל אביב – אתם במושב הקברניט',
+    heroTitle: 'תופסים את ההגאים של בואינג 737 MAX בלב תל אביב',
     heroSubtitle:
-      'מרכז Sim Dream (מערכות הדמיה סימולטורים ישראל סיםדרים בע״מ, גרשון ש"ץ 36 תל אביב) הוקם כדי לפתוח את דלת סימולטור הטיסה 1:1 של מטוס הנוסעים הפופולרי בעולם – בואינג 737 MAX – לקהל הרחב, למשפחות, לחובבי תעופה ולצוותי הנהלה, בליווי אישי של טייסים ומדריכים מנוסים.',
+      'מרכז Sim Dream (גרשון ש״ץ 36, תל אביב) הוקם כדי לפתוח את דלת סימולטור הטיסה 1:1 של מטוס הנוסעים הפופולרי בעולם – בואינג 737 MAX – לקהל הרחב, למשפחות, לחובבי תעופה ולצוותי הנהלה, בליווי אישי של טייסים ומדריכים מנוסים.',
     ratingLabel: 'חוויית סימולטור טיסה בואינג 737 MAX בקנה מידה 1:1',
     minAgePillar: 'גיל מינימלי: 10+ (ללא צורך בניסיון קודם)',
     locationPillar: 'גרשון ש"ץ 36, תל אביב (4 דק׳ מהרכבת הקלה יהודית)',
@@ -162,7 +162,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
       {
         step: '04',
         title: 'אורחים בתא הטייס ותחקיר סיום (Jumpseat & Debrief)',
-        desc: 'עד 2 מלווים (משפחה או חברים) יושבים איתכם בתוך הקוקפיט ללא תוספת תשלום, מצלמים רגעים בלתי נשכחים ומסיימים עם תחקיר מקצועי.',
+        desc: 'עד 2 מלווים (משפחה או חברים) יושבים איתכם בתוך הקוקפיט ללא תוספת תשלום, מצלמים תמונות וסרטונים מהנחיתה ומסיימים עם תחקיר מקצועי.',
         badge: 'עד 2 מלווים חינם',
       },
     ],
@@ -194,7 +194,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     ageDesc: 'משתתפים בגילאי 10–15 בליווי מבוגר (18+). הזמנה באתר מגיל 18 ומעלה.',
     locTitle: 'מיקום ונגישות תחבורתית',
     locVal: 'גרשון ש"ץ 36, תל אביב-יפו',
-    locDesc: '4 דקות הליכה מתחנת הרכבת הקלה יהודית (הקו האדום) ו-8 דקות מתחנת רכבת השלום.',
+    locDesc: '4 דקות הליכה מתחנת הרכבת הקלה יהודית (הקו האדום) ו-9 דקות מתחנת רכבת השלום.',
     socialTitle: 'הטיסה הבאה מתחילה כאן',
     socialSubtitle: 'עקבו אחרי רגעים מהקוקפיט, נחיתות של אורחים, עדכונים מאחורי הקלעים ומשימות טיסה חדשות בערוצים הרשמיים שלנו.',
     specsSummary: 'מפרט טכני כללי של תא הטייס (באותיות קטנות לחובבי תעופה)',
@@ -209,7 +209,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
   },
   ru: {
     heroBadge: 'О ЦЕНТРЕ SIM DREAM • АВИАТРЕНАЖЁР 1:1 В ТЕЛЬ-АВИВЕ',
-    heroTitle: 'Мечта о небе становится реальностью в центре Тель-Авива',
+    heroTitle: 'В кресле командира Boeing 737 MAX в центре Тель-Авива',
     heroSubtitle:
       'Sim Dream Israel (ул. Гершон Шац 36, Тель-Авив) открывает двери тренажёра самого массового лайнера в истории — Boeing 737 MAX в масштабе 1:1 — для каждого: семей, подростков, авиалюбителей и корпоративных команд с личным наставничеством опытных пилотов.',
     ratingLabel: 'Полёт на авиатренажёре Boeing 737 MAX в масштабе 1:1',
@@ -273,7 +273,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     ageDesc: 'Пилоты 10–15 лет — в сопровождении взрослого (18+). Оплата и бронирование — с 18 лет.',
     locTitle: 'Удобная локация в Тель-Авиве',
     locVal: 'ул. Гершон Шац 36, Тель-Авив-Яффо',
-    locDesc: '4 минуты пешком от станции красной линии трамвая Йегудит и 8 минут от ЖД-станции Ха-Шалом.',
+    locDesc: '4 минуты пешком от станции красной линии трамвая Йегудит и 9 минут от ЖД-станции Ха-Шалом.',
     socialTitle: 'Следите за следующим полётом',
     socialSubtitle: 'Смотрите моменты из кабины, посадки гостей, новости из-за кулис и новые полётные миссии в наших официальных каналах.',
     specsSummary: 'Технические характеристики симулятора (краткая справка)',
@@ -284,11 +284,11 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsControlsDesc:
       'Связанные штурвалы и педали, моторизованный автомат тяги, панель автопилота MCP, два компьютера FMS/CDU и дисплеи Glass Cockpit.',
     specsNoticeTitle: 'Аэропорты и регламент',
-    specsNoticeDesc: `Свыше 24 000 аэропортов и реальная погода. SimDream Simulators (Israel) Ltd. действует как развлекательно-тренажёрный центр.`,
+    specsNoticeDesc: `Свыше 24 000 аэропортов и реальная погода. Оператор: ${FACILITY_INFO.legalNameEn} (Рег. № ${FACILITY_INFO.companyRegistrationNumber}), работает как развлекательно-тренажёрный центр.`,
   },
   fr: {
     heroBadge: 'À PROPOS DE SIM DREAM ISRAËL • CENTRE DE SIMULATEUR DE VOL 1:1 TEL AVIV',
-    heroTitle: 'Là où les rêves d’aviation prennent leur envol à Tel Aviv',
+    heroTitle: 'Prenez les commandes d’un Boeing 737 MAX au cœur de Tel-Aviv',
     heroSubtitle:
       'Installé au cœur de Tel Aviv (36 rue Gershon Shatz), Sim Dream Israël ouvre les portes de son simulateur de vol à l’échelle 1:1 du plus célèbre avion de ligne au monde — le Boeing 737 MAX — au grand public, aux familles, aux passionnés et aux entreprises, accompagné par des pilotes professionnels.',
     ratingLabel: 'Session en simulateur de vol Boeing 737 MAX à l’échelle 1:1',
@@ -355,7 +355,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     locTitle: 'Emplacement Central Tel Aviv',
     locVal: '36 rue Gershon Shatz, Tel Aviv-Yafo',
     locDesc:
-      'À 4 minutes à pied du tramway Yehudit (ligne rouge) et 8 minutes de la gare HaShalom.',
+      'À 4 minutes à pied du tramway Yehudit (ligne rouge) et 9 minutes de la gare HaShalom.',
     socialTitle: 'Suivez le prochain vol',
     socialSubtitle:
       'Découvrez des moments dans le cockpit, les atterrissages de nos clients, les coulisses et les nouvelles missions sur nos canaux officiels.',
@@ -367,11 +367,11 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsControlsDesc:
       'Colonnes de commandes et palonniers couplés mécaniquement, manettes motorisées, MCP, deux ordinateurs de vol FMS et instruments digitaux.',
     specsNoticeTitle: 'Base mondiale & Mention légale',
-    specsNoticeDesc: `Plus de 24 000 aéroports avec météo temps réel. Exploité par ${FACILITY_INFO.legalNameEn} à titre de loisir et d’entraînement.`,
+    specsNoticeDesc: `Plus de 24 000 aéroports avec météo temps réel. Exploité par ${FACILITY_INFO.legalNameEn} (N° d’enregistrement ${FACILITY_INFO.companyRegistrationNumber}) à titre de loisir et d’entraînement.`,
   },
   ar: {
     heroBadge: 'عن مركز سيم دريم إسرائيل • مركز محاكي الطيران 1:1 في تل أبيب',
-    heroTitle: 'حيث تتحقق أحلام الطيران في قلب تل أبيب — أنت القبطان',
+    heroTitle: 'تولَّ قيادة قمرة Boeing 737 MAX في قلب تل أبيب',
     heroSubtitle:
       'تأسس مركز Sim Dream في شارع غيرشون شاتس 36 بتل أبيب ليفتح أبواب محاكي الطيران بمقياس 1:1 لأشهر طائرة ركاب في العالم — بوينغ 737 MAX — أمام الجميع: العائلات، والشباب، وعشاق الطيران وفرق الشركات برفقة طيارين ومدربين محترفين.',
     ratingLabel: 'جلسة في محاكي طيران بوينغ 737 MAX بمقياس 1:1',
@@ -435,7 +435,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     ageDesc: 'المشاركون بين 10 و15 عاماً برفقة شخص بالغ (18+). الحجز عبر الموقع من عمر 18 وما فوق.',
     locTitle: 'موقع استراتيجي في تل أبيب',
     locVal: 'شارع غيرشون شاتس 36، تل أبيب-يافا',
-    locDesc: '4 دقائق سيراً على الأقدام من محطة القطار الخفيف يهوديت و8 دقائق من محطة قطار ههشالوم.',
+    locDesc: '4 دقائق سيراً على الأقدام من محطة القطار الخفيف يهوديت و9 دقائق من محطة قطار هشالوم.',
     socialTitle: 'تابعوا الرحلة القادمة',
     socialSubtitle: 'شاهدوا لحظات من قمرة القيادة وهبوط الضيوف والتحديثات من وراء الكواليس ومهام الطيران الجديدة عبر قنواتنا الرسمية.',
     specsSummary: 'المواصفات الفنية لجهاز المحاكاة (ملاحظة فنية)',
@@ -446,11 +446,11 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsControlsDesc:
       'مقاود تحكم ودواسات توجيه مقترنة ميكانيكياً، أذرع دفع آلية، لوحة تحكم بالطيار الآلي MCP، جهازا FMS/CDU، وشاشات عرض رقمية.',
     specsNoticeTitle: 'قاعدة المطارات والإشعار التنظيمي',
-    specsNoticeDesc: `أكثر من 24,000 مطار حول العالم مع محاكاة الطقس الحية. يُدار المركز كمنشأة ترفيهية وتدريبية متطورة.`,
+    specsNoticeDesc: `أكثر من 24,000 مطار حول العالم مع محاكاة الطقس الحية. يُدار بواسطة ${FACILITY_INFO.legalNameEn} (رقم التسجيل ${FACILITY_INFO.companyRegistrationNumber}) كمنشأة ترفيهية وتدريبية متطورة.`,
   },
   es: {
     heroBadge: 'SOBRE SIM DREAM ISRAEL • CENTRO DE SIMULADOR DE VUELO 1:1 EN TEL AVIV',
-    heroTitle: 'Donde los sueños de aviación despegan en el corazón de Tel Aviv',
+    heroTitle: 'Al mando de un Boeing 737 MAX en el corazón de Tel Aviv',
     heroSubtitle:
       'Fundado en el centro de Tel Aviv (Gershon Shatz 36), Sim Dream Israel abre las puertas del simulador de vuelo a escala 1:1 del avión comercial más emblemático del mundo —el Boeing 737 MAX— a principiantes, familias, apasionados de la aviación y equipos directivos con acompañamiento individual 1 a 1 de pilotos comerciales.',
     ratingLabel: 'Sesión en simulador de vuelo Boeing 737 MAX a escala 1:1',
@@ -476,7 +476,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
       {
         step: '03',
         title: 'Aproximaciones míticas y retos meteorológicos',
-        desc: 'Vuela aproximaciones inolvidables a Ben Gurión (TLV), Maho Beach en San Martín, los Alpes en Innsbruck, Madeira, JFK o Hong Kong Kai Tak, con cielo despejado, atardecer o vientos cruzados exigentes.',
+        desc: 'Vuela aproximaciones icónicas a Ben Gurión (TLV), Maho Beach en San Martín, los Alpes en Innsbruck, Madeira, JFK o Hong Kong Kai Tak, con cielo despejado, atardecer o vientos cruzados exigentes.',
         badge: 'Más de 24.000 aeropuertos',
       },
       {
@@ -517,7 +517,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     locTitle: 'Ubicación céntrica en Tel Aviv',
     locVal: 'Gershon Shatz St 36, Tel Aviv-Yafo',
     locDesc:
-      'A 4 minutos a pie de la estación Yehudit del tren ligero (Línea Roja) y a 8 minutos a pie de la estación de tren HaShalom.',
+      'A 4 minutos a pie de la estación Yehudit del tren ligero (Línea Roja) y a 9 minutos a pie de la estación de tren HaShalom.',
     socialTitle: 'Sigue el próximo vuelo',
     socialSubtitle:
       'Descubre momentos en cabina, aterrizajes de clientes, novedades entre bastidores y nuevas misiones en nuestros canales oficiales.',
@@ -530,11 +530,11 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     specsControlsDesc:
       'Dobles columnas de control y pedales de timón enlazados mecánicamente, palancas de empuje motorizadas, panel de control de modo (MCP), dobles computadoras de gestión de vuelo y pantallas digitales.',
     specsNoticeTitle: 'Escenarios globales y aviso del centro',
-    specsNoticeDesc: `Más de 24.000 aeropuertos mundiales con síntesis meteorológica en tiempo real. Operado por ${FACILITY_INFO.legalNameEn} (C.N. ${FACILITY_INFO.companyRegistrationNumber}) estrictamente como centro experiencial y de entretenimiento.`,
+    specsNoticeDesc: `Más de 24.000 aeropuertos mundiales con síntesis meteorológica en tiempo real. Operado por ${FACILITY_INFO.legalNameEn} (Reg. N.º ${FACILITY_INFO.companyRegistrationNumber}) estrictamente como centro experiencial y de entretenimiento.`,
   },
   de: {
     heroBadge: 'ÜBER SIM DREAM ISRAEL • 1:1-FLUGSIMULATOR-ZENTRUM TEL AVIV',
-    heroTitle: 'Wo Luftfahrtträume im Herzen von Tel Aviv abheben',
+    heroTitle: 'Am Steuer einer 1:1 Boeing 737 MAX im Herzen von Tel Aviv',
     heroSubtitle:
       'Gegründet im Zentrum von Tel Aviv (Gershon Shatz 36), öffnet Sim Dream Israel die Cockpittür seines 1:1-Flugsimulators des weltweit bekanntesten Verkehrsflugzeugs – der Boeing 737 MAX – für Erstflieger, Familien, Luftfahrtfans und Führungsteams unter persönlicher 1-zu-1-Begleitung durch Verkehrspiloten.',
     ratingLabel: '1:1-Flugsimulator-Session in der Boeing 737 MAX',
@@ -575,7 +575,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     audienceProfiles: [
       {
         title: 'Erstflieger, Familien & Jugendliche (ab 10 Jahren)',
-        desc: 'Keine Vorkenntnisse nötig. Ihr Instruktor passt jeden Moment an Ihr Tempo an. Ideal ab 10 Jahren (10–15 Jahre in Begleitung eines Erwachsenen), für Geburtstage, Bar/Bat Mizwa und unvergessliche Geschenke.',
+        desc: 'Keine Vorkenntnisse nötig. Ihr Instruktor passt jeden Moment an Ihr Tempo an. Ideal ab 10 Jahren (10–15 Jahre in Begleitung eines Erwachsenen), für Geburtstage, Bar/Bat Mizwa und besondere Geschenke.',
       },
       {
         title: 'Luftfahrtfans & Flugschüler',
@@ -601,7 +601,7 @@ export const ABOUT_COPY: LocalizedRecord<AboutCopy> = {
     locTitle: 'Zentrale Lage in Tel Aviv',
     locVal: 'Gershon Shatz St 36, Tel Aviv-Yafo',
     locDesc:
-      '4 Gehminuten von der Stadtbahn-Station Yehudit (Rote Linie) & 8 Gehminuten vom Bahnhof HaShalom.',
+      '4 Gehminuten von der Stadtbahn-Station Yehudit (Rote Linie) & 9 Gehminuten vom Bahnhof HaShalom.',
     socialTitle: 'Begleiten Sie den nächsten Flug',
     socialSubtitle:
       'Entdecken Sie Cockpit-Momente, Kundenlandungen, Blicke hinter die Kulissen und neue Flugmissionen auf unseren offiziellen Kanälen.',

@@ -98,13 +98,13 @@ export const SIMULATOR_PACKAGES: SimulatorPackage[] = [
     priceUsd: 235,
     kantorovichVar: 'x4',
     yieldPerMinIls: 8.1,
-    shortDesc: 'Includes Takeoff & Landing Exercise + 2 World Trio Themes (up to 6 airports), Cold & Dark or V1 Engine-Out emergencies, and 1 or 2 pilots sharing the controls.',
-    description: 'The ultimate 90-minute aviation adventure — ideal for one pilot seeking a deep multi-route mission OR two participants taking turns in the Captain\'s seat! Includes a full Takeoff & Landing exercise, up to 2 World Trio Airport Themes (4–6 dramatic landings worldwide), plus your choice of Cold & Dark startup or airline emergency scenarios (Engine-Out at V1, Windshear, ILS in fog).',
+    shortDesc: 'Includes a Takeoff & Landing exercise, 2 World Trio themes (up to 6 airports), Cold & Dark or V1 Engine-Out emergencies, and 1 or 2 pilots sharing the controls.',
+    description: 'Our extended 90-minute airliner mission — ideal for one pilot seeking a deep multi-route session OR two participants taking turns in the Captain\'s seat. Includes a full Takeoff & Landing exercise, up to 2 World Trio Airport Themes (4–6 dramatic landings worldwide), plus your choice of Cold & Dark startup or airline emergency scenarios (Engine-Out at V1, Windshear, ILS in fog).',
     featured: false,
-    badge: 'Best for 1–2 Pilots • +2 Trios',
+    badge: 'Best for 1–2 Pilots • 2 Trios Included',
     features: [
       '90 Minutes cockpit flight time (1 Pilot Deep-Dive OR 2 Pilots Sharing Controls)',
-      'Includes Takeoff & Landing Exercise + Up to 2 World Airport Trio Themes (4–6 landings)',
+      'Includes Takeoff & Landing Exercise and up to 2 World Airport Trio Themes (4–6 landings)',
       'Choice of Cold & Dark Cockpit Startup OR V1 Engine-Out emergency scenarios',
       'Severe weather, windshear & instrument approach training',
       'Up to 2 guests in jumpseats (can alternate flying at the controls)',
@@ -129,7 +129,7 @@ export const SIMULATOR_PACKAGES: SimulatorPackage[] = [
     badge: 'Grand 120m • 15% OFF Value',
     features: [
       '120 Minutes (Full 2 Hours) hands-on Pilot-in-Command cockpit flight time',
-      'Includes Takeoff & Landing + up to 2 World Airport Trios or Cockpit Modules',
+      'Includes Takeoff & Landing with up to 2 World Airport Trios or Cockpit Modules',
       'Cold & Dark startup, live METAR crosswinds, IFR approaches & emergencies',
       'Ideal for 1 dedicated captain OR 2 participants sharing the controls',
       'Up to 2 observers in cockpit jumpseats included FREE',
@@ -229,7 +229,7 @@ export const SIMULATOR_PACKAGES: SimulatorPackage[] = [
     kantorovichVar: 'x1',
     yieldPerMinIls: 9.2,
     shortDesc: 'A gentle, empowering 60-minute session with an experienced captain to understand every cabin sound, weather shift, and bump in turbulence.',
-    description: 'Overcome anxiety through knowledge and direct control. Includes a 15-minute pre-flight conversation and 45–60 minutes in the cockpit where an airline captain explains every noise, chime, and mechanical sensation on commercial flights, weather radar, and triple-redundant safety systems.',
+    description: 'Overcome anxiety through knowledge and direct control. A 60-minute private session combining a 15-minute pre-flight conversation and 45 minutes in the cockpit where an airline captain explains every noise, chime, and mechanical sensation on commercial flights, weather radar, and triple-redundant safety systems.',
     featured: false,
     badge: 'Life Changing',
     features: [
@@ -307,7 +307,7 @@ export const FLIGHT_ADDONS: FlightAddon[] = [
   {
     id: 'addon-med-islands',
     name: 'Mediterranean Islands & Riviera Trio — Corfu (LGKR), Skiathos (LGSK) & Nice (LFMN)',
-    description: 'Route & Sights: Sun-drenched coastal approaches! Skim over the monastery causeway onto Corfu’s water-bordered runway (LGKR), experience the famous plane-spotters beach threshold at Skiathos "European St. Maarten" (LGSK), and hand-fly the sweeping Riviera Visual curved turn past Monaco into Nice Côte d’Azur (LFMN).',
+    description: 'Route & Sights: Sun-drenched coastal approaches. Skim over the monastery causeway onto Corfu’s water-bordered runway (LGKR), experience the famous plane-spotters beach threshold at Skiathos "European St. Maarten" (LGSK), and hand-fly the sweeping Riviera Visual curved turn past Monaco into Nice Côte d’Azur (LFMN).',
     priceIls: 450,
     durationMinutes: 40,
     icon: 'Globe',
@@ -315,7 +315,7 @@ export const FLIGHT_ADDONS: FlightAddon[] = [
   {
     id: 'addon-us-megacities',
     name: 'American Megacities Skyline Trio — New York (KLGA), Washington (KDCA) & San Francisco (KSFO)',
-    description: 'Route & Sights: Iconic US visual procedures! Bank past Manhattan, the Empire State Building & Statue of Liberty on LaGuardia’s Expressway Visual (KLGA Rwy 31), wind down the Potomac River past the Pentagon & Washington Monument (KDCA River Visual Rwy 19), and descend past the Golden Gate Bridge into San Francisco Bay (KSFO).',
+    description: 'Route & Sights: Iconic US visual procedures. Bank past Manhattan, the Empire State Building & Statue of Liberty on LaGuardia’s Expressway Visual (KLGA Rwy 31), wind down the Potomac River past the Pentagon & Washington Monument (KDCA River Visual Rwy 19), and descend past the Golden Gate Bridge into San Francisco Bay (KSFO).',
     priceIls: 450,
     durationMinutes: 40,
     icon: 'Globe',
@@ -331,7 +331,7 @@ export const FLIGHT_ADDONS: FlightAddon[] = [
   {
     id: 'addon-alpine-mountains',
     name: 'Alpine & Fjord Mountain Masters Trio — Queenstown (NZQN), Geneva (LSGG) & Salzburg (LOWS)',
-    description: 'Route & Sights: Dramatic snow-capped 3D mountain navigation! Carve a curved RNP-AR path through New Zealand’s Remarkables peaks and Lake Wakatipu into Queenstown (NZQN), descend past Mont Blanc over Lake Geneva (LSGG), and execute a visual circling approach beneath the Untersberg cliffs at Salzburg (LOWS).',
+    description: 'Route & Sights: Dramatic snow-capped 3D mountain navigation. Carve a curved RNP-AR path through New Zealand’s Remarkables peaks and Lake Wakatipu into Queenstown (NZQN), descend past Mont Blanc over Lake Geneva (LSGG), and execute a visual circling approach beneath the Untersberg cliffs at Salzburg (LOWS).',
     priceIls: 450,
     durationMinutes: 40,
     icon: 'Compass',
@@ -339,7 +339,7 @@ export const FLIGHT_ADDONS: FlightAddon[] = [
   {
     id: 'addon-tropical-ocean',
     name: 'Tropical Caribbean & Ocean Runways Trio — St. Maarten (TNCM), Rio (SBRJ) & Maldives (VRMM)',
-    description: 'Route & Sights: Turquoise reefs and ultra-short water strips! Skim 40 feet over Maho Beach sunbathers at St. Maarten (TNCM Rwy 10), bank past Christ the Redeemer & Sugarloaf Mountain onto Rio Santos Dumont’s 4,341-ft bay runway (SBRJ), and land on a coral atoll strip in the Indian Ocean at Malé, Maldives (VRMM).',
+    description: 'Route & Sights: Turquoise reefs and ultra-short water strips. Skim 40 feet over Maho Beach sunbathers at St. Maarten (TNCM Rwy 10), bank past Christ the Redeemer & Sugarloaf Mountain onto Rio Santos Dumont’s 4,341-ft bay runway (SBRJ), and land on a coral atoll strip in the Indian Ocean at Malé, Maldives (VRMM).',
     priceIls: 450,
     durationMinutes: 40,
     icon: 'Globe',

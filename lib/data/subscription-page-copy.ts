@@ -358,7 +358,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       },
       {
         feature: 'מחיר לטיסה',
-        single: 'תעריף רגיל',
+        single: 'מחיר רגיל',
         sub5: 'חיסכון של 20% (עד 860 ₪)',
         sub10: 'חיסכון של 30% (עד 2,550 ₪)',
       },
@@ -519,7 +519,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       },
       {
         feature: 'Цена за полёт',
-        single: 'Базовый тариф',
+        single: 'Обычная цена',
         sub5: 'Выгода 20% (до 860 ₪)',
         sub10: 'Выгода 30% (до 2550 ₪)',
       },
@@ -680,7 +680,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       },
       {
         feature: 'Prix par vol',
-        single: 'Tarif standard',
+        single: 'Prix standard',
         sub5: 'Économie de 20% (jusqu’à 860 ₪)',
         sub10: 'Économie de 30% (jusqu’à 2 550 ₪)',
       },
@@ -1001,7 +1001,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       },
       {
         feature: 'Precio por vuelo',
-        single: 'Tarifa estándar',
+        single: 'Precio estándar',
         sub5: 'Ahorra 20% (hasta ₪860)',
         sub10: 'Ahorra 30% (hasta ₪2,550)',
       },
@@ -1162,7 +1162,7 @@ export const SUBSCRIPTION_PAGE_COPY: LocalizedRecord<SubscriptionPageCopy> = {
       },
       {
         feature: 'Preis pro Flug',
-        single: 'Standardtarif',
+        single: 'Regulärer Preis',
         sub5: '20 % sparen (bis zu ₪860)',
         sub10: '30 % sparen (bis zu ₪2.550)',
       },

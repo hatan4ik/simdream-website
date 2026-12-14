@@ -41,9 +41,9 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'Rutas de vuelo Boeing 737 MAX (5 y 10 sesiones) | Sim Dream Tel Aviv',
+    title: 'Programas de vuelo Boeing 737 MAX (5 y 10 sesiones) | Sim Dream Tel Aviv',
     description:
-      'Desarrolla confianza y dominio de cabina en 5 o 10 sesiones con un capitán de aerolínea en Tel Aviv. Pago único, reserva a tu ritmo y ahorro del 20–30% frente a vuelos individuales.',
+      'Desarrolla confianza y dominio de cabina en 5 o 10 sesiones con un comandante de aerolínea en Tel Aviv. Pago único, reserva a tu ritmo y ahorro del 20–30% frente a vuelos individuales.',
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'bonos simulador de vuelo Tel Aviv',
@@ -53,7 +53,7 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
   offers: {
     title: 'Ofertas y ventajas | Descuento de cumpleaños, vuelo de día y tarjetas regalo | Sim Dream',
     description:
-      `Ofertas claras en Sim Dream Tel Aviv: hasta ${F.birthdayMaxPercent}% de descuento en tu mes de cumpleaños, vuelo de día de ${F.promo45Min} min por ${F.promo45Price}, ahorro en Rutas de vuelo, certificados y tarjetas regalo.`,
+      `Ofertas claras en Sim Dream Tel Aviv: hasta ${F.birthdayMaxPercent}% de descuento en tu mes de cumpleaños, vuelo de día de ${F.promo45Min} min por ${F.promo45Price}, ahorro en Programas de vuelo, certificados y tarjetas regalo.`,
     keywords: [
       ...COMMON_ES_KEYWORDS,
       'descuento cumpleaños simulador de vuelo',

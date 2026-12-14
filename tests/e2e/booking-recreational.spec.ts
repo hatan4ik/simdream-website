@@ -386,7 +386,7 @@ test.describe('booking first paint & SSR hydration', () => {
 });
 
 test.describe('booking success page', () => {
-  const CONFIRMED_TITLE = 'Your Flight Is Confirmed!';
+  const CONFIRMED_TITLE = 'Your Flight Is Confirmed';
   const CONFIRMED_BADGE = 'FLIGHT CLEARANCE GRANTED';
 
   test('renders confirmation details with an optional reference and cleanly without one', async ({ page }) => {

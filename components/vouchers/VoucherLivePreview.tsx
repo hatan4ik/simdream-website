@@ -61,9 +61,13 @@ export function VoucherLivePreview({
                 </div>
               </div>
             </div>
-            <div className="text-end" dir="ltr">
-              <div className="text-[10px] font-mono text-slate-400 font-semibold">BOARDING PASS</div>
-              <div className="text-xs font-mono font-bold text-sky-400">SD-VOUCH-PREVIEW</div>
+            <div className="text-end">
+              <div className="text-[10px] font-mono text-slate-400 font-semibold">
+                {t.vouchers.boardingPassLabel}
+              </div>
+              <div className="text-xs font-mono font-bold text-sky-400">
+                <bdi dir="ltr">SD-VOUCH-PREVIEW</bdi>
+              </div>
             </div>
           </div>
 
@@ -122,9 +126,9 @@ export function VoucherLivePreview({
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
-                <div className="text-xs font-mono text-slate-400">SEAT</div>
-                <div className="text-xs font-bold text-sky-400 mt-0.5" dir="ltr">
-                  1A (CAPTAIN)
+                <div className="text-xs font-mono text-slate-400">{t.vouchers.seatLabel}</div>
+                <div className="text-xs font-bold text-sky-400 mt-0.5">
+                  {t.vouchers.seatValue}
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
@@ -181,9 +185,11 @@ export function VoucherLivePreview({
                   {formatCurrency(activeAmount)}
                 </div>
               </div>
-              <div className="text-end" dir="ltr">
-                <div className="text-[10px] font-mono text-sky-400">MULTI-USE CREDIT</div>
-                <div className="text-xs font-mono font-bold text-slate-300 mt-1">SD-VOUCH-CARD</div>
+              <div className="text-end">
+                <div className="text-[10px] font-mono text-sky-400">{t.vouchers.multiUseCredit}</div>
+                <div className="text-xs font-mono font-bold text-slate-300 mt-1">
+                  <bdi dir="ltr">SD-VOUCH-CARD</bdi>
+                </div>
               </div>
             </div>
 

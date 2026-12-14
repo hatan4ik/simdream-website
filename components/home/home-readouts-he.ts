@@ -14,7 +14,7 @@ export const HOME_READOUTS_NAMESPACE_COPY_HE: HomeReadoutsNamespaceCopy = {
   readouts: {
     experiences: [
       { label: 'המטוס', value: 'B737 MAX · LEAP-1B', valueIsCode: true },
-      { label: 'הגאים', value: '1:1, ממונעים' },
+      { label: 'מצערות', value: '1:1, ממונעות' },
       { label: 'שדות תעופה', value: '24,000+', valueIsCode: true },
       { label: 'ליווי', value: 'טייס חברת תעופה, 1-על-1' },
     ],

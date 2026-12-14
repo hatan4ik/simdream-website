@@ -6,7 +6,7 @@
 
 ## Quick Facts & Local Business Profile
 - **Brand Name**: Sim Dream Israel (סימדרים ישראל); shown as "SimDream Flight Center" on the website
-- **Legal Entity**: Simulation Systems (Israel) Sim Dream LTD (ח.פ. 516651031)
+- **Legal Entity**: Simulation Systems (Israel) Sim Dream LTD (Reg. No. 516651031)
 - **Address**: Gershon Shatz St 36, Tel Aviv-Yafo, 6701772, Israel (`גרשון ש"ץ 36, תל אביב-יפו, 6701772`)
 - **Neighborhood**: Montefiore Quarter (Near Yehudit Light Rail & HaShalom Train)
 - **GPS Coordinates**: `32.0687375, 34.79071`
@@ -56,7 +56,7 @@ Prices and durations below are the live registry values the booking engine charg
 - **Discovery Flight — 30-Minute Boeing 737 Experience** (30 min): ₪450. A guided 30-minute Boeing 737 mission with takeoff, hands-on flight and landing. Customize your mission with Cold & Dark (+30m), Classical EU Airports (+40m), Crosswind/IFR (+30m), or Extreme Approaches (+25m) in Step 2.
 - **Daytime Special Flight (45m)** (45 min): ₪490. Sun–Tue daytime rate (10:00–18:00): a 45-minute flight with two landings and custom weather.
 - **Captain's Command Flight (60m)** (60 min): ₪690. Includes a full Takeoff & Landing exercise, 1 World Airport Trio theme (3 iconic landings of your choice), custom weather, and up to 2 free cockpit guests.
-- **Captains' Challenge & Multi-Trio Odyssey (90m)** (90 min): ₪850. Includes Takeoff & Landing Exercise + 2 World Trio Themes (up to 6 airports), Cold & Dark or V1 Engine-Out emergencies, and 1 or 2 pilots sharing the controls.
+- **Captains' Challenge & Multi-Trio Odyssey (90m)** (90 min): ₪850. Includes a Takeoff & Landing exercise, 2 World Trio themes (up to 6 airports), Cold & Dark or V1 Engine-Out emergencies, and 1 or 2 pilots sharing the controls.
 - **Grand Captain's Odyssey (120m)** (120 min): ₪1,200. Full 2-hour Boeing 737 command mission with up to 2 World Airport Trios or cockpit procedure modules, live weather & up to 2 free cockpit guests.
 
 ### Fear of Flying

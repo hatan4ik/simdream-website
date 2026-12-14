@@ -50,7 +50,7 @@ export function DispatchInquiryForm() {
               autoComplete="name"
               value={formData.name}
               onChange={(e) => updateFormData('name', e.target.value)}
-              placeholder="e.g. Ronen Katz"
+              placeholder={t.contact.formNamePlaceholder}
               className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
             />
           </div>
@@ -75,7 +75,7 @@ export function DispatchInquiryForm() {
                 spellCheck={false}
                 value={formData.email}
                 onChange={(e) => updateFormData('email', e.target.value)}
-                placeholder="ronen@example.com"
+                placeholder={t.contact.formEmailPlaceholder}
                 className="w-full rounded-lg bg-slate-950 border border-slate-800 p-2.5 text-base text-white focus:outline-none focus:border-sky-500"
               />
             </div>

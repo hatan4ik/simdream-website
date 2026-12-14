@@ -73,7 +73,7 @@ const build = (words: Words): HomeReadoutsCopy => ({
 export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
   en: build({
     aircraft: 'Aircraft',
-    controls: 'Flight controls',
+    controls: 'Autothrottles',
     controlsValue: '1:1, motorized',
     airports: 'Airports',
     coaching: 'Coaching',
@@ -90,8 +90,8 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
   }),
   he: build({
     aircraft: 'המטוס',
-    controls: 'הגאים',
-    controlsValue: '1:1, ממונעים',
+    controls: 'מצערות',
+    controlsValue: '1:1, ממונעות',
     airports: 'שדות תעופה',
     coaching: 'ליווי',
     coachingValue: 'טייס חברת תעופה, 1-על-1',
@@ -107,8 +107,8 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
   }),
   ru: build({
     aircraft: 'Самолёт',
-    controls: 'Органы управления',
-    controlsValue: '1:1, моторизованные',
+    controls: 'Автомат тяги',
+    controlsValue: '1:1, моторизованный',
     airports: 'Аэропорты',
     coaching: 'Инструктор',
     coachingValue: 'Пилот авиакомпании, один на один',
@@ -124,7 +124,7 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
   }),
   fr: build({
     aircraft: 'Avion',
-    controls: 'Commandes de vol',
+    controls: 'Manettes de gaz',
     controlsValue: '1:1, motorisées',
     airports: 'Aéroports',
     coaching: 'Coaching',
@@ -141,7 +141,7 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
   }),
   ar: build({
     aircraft: 'الطائرة',
-    controls: 'أدوات التحكم',
+    controls: 'أذرع الدفع',
     controlsValue: '1:1، آلية',
     airports: 'المطارات',
     coaching: 'المرافقة',
@@ -158,8 +158,8 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
   }),
   es: build({
     aircraft: 'Avión',
-    controls: 'Mandos de vuelo',
-    controlsValue: '1:1, motorizados',
+    controls: 'Palancas de empuje',
+    controlsValue: '1:1, motorizadas',
     airports: 'Aeropuertos',
     coaching: 'Instrucción',
     coachingValue: 'Piloto de aerolínea, individual',
@@ -175,7 +175,7 @@ export const HOME_READOUTS_COPY: Record<SupportedLanguage, HomeReadoutsCopy> = {
   }),
   de: build({
     aircraft: 'Flugzeug',
-    controls: 'Steuerung',
+    controls: 'Schubhebel',
     controlsValue: '1:1, motorisiert',
     airports: 'Flughäfen',
     coaching: 'Coaching',

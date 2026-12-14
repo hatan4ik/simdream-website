@@ -110,7 +110,7 @@ export const EXPERIENCE_ROUTES_SECTION_TEMPLATES: Readonly<Record<Language, Expe
     "includedPillarTitle": "Включено в 60 мин полёт (₪0 доплаты)",
     "includedPillarDescTemplate": "Выберите любой из {count} мировых маршрутов без доплаты в рамках 60-минутного полёта. Командир подтвердит финальный план перед визитом.",
     "extendedPillarTitleTemplate": "Расширенное трио {minutes} мин (+{upgradeDelta} · {total} итого)",
-    "extendedPillarDescTemplate": "Повышает 60-минутный полёт до полного {minutes}-минутного сеанса с 3 аэропортами подряд — экономия {savings} от тарифа {anchor}."
+    "extendedPillarDescTemplate": "Повышает 60-минутный полёт до полного {minutes}-минутного сеанса с 3 аэропортами подряд — экономия {savings} от цены {anchor}."
   },
   fr: {
     "badge": "VOLS D’EXPÉRIENCE • CHOIX DU COMMANDANT",
@@ -164,7 +164,7 @@ export const EXPERIENCE_ROUTES_SECTION_TEMPLATES: Readonly<Record<Language, Expe
     "includedPillarTitle": "Inclus dans le vol 60 min (0 ₪ extra)",
     "includedPillarDescTemplate": "Choisissez parmi nos {count} itinéraires mondiaux sans supplément dans votre vol de 60 min. Votre commandant confirme le plan final avant la visite.",
     "extendedPillarTitleTemplate": "Trio prolongé {minutes} min (+{upgradeDelta} · {total} total)",
-    "extendedPillarDescTemplate": "Surclasse votre vol de 60 min en session complète de {minutes} min avec 3 aéroports préchargés — économisez {savings} sur le tarif {anchor}."
+    "extendedPillarDescTemplate": "Surclasse votre vol de 60 min en session complète de {minutes} min avec 3 aéroports préchargés — économisez {savings} sur le prix {anchor}."
   },
   ar: {
     "badge": "رحلات التجربة • من سجل القبطان",
@@ -272,7 +272,7 @@ export const EXPERIENCE_ROUTES_SECTION_TEMPLATES: Readonly<Record<Language, Expe
     "includedPillarTitle": "Incluida en el vuelo de 60 min (₪0 extra)",
     "includedPillarDescTemplate": "Elige cualquiera de nuestras {count} rutas seleccionadas en todo el mundo para volarla dentro de tu sesión Mando de Comandante de 60 minutos sin coste adicional. Tu comandante confirma el plan final antes de tu visita.",
     "extendedPillarTitleTemplate": "Trío Mundial Extendido de {minutes} min (+{upgradeDelta} · {total} en total)",
-    "extendedPillarDescTemplate": "Amplía tu vuelo de 60 minutos a un Desafío de Comandantes completo de {minutes} minutos con los 3 aeropuertos precargados — ahorrando {savings} respecto a la tarifa combinada de {anchor}."
+    "extendedPillarDescTemplate": "Amplía tu vuelo de 60 minutos a un Desafío de Comandantes completo de {minutes} minutos con los 3 aeropuertos precargados — ahorrando {savings} respecto al precio combinado de {anchor}."
   },
   de: {
     "badge": "ERLEBNISFLÜGE • AUS DEM LOGBUCH DES KAPITÄNS",

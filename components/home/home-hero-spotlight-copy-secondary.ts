@@ -25,7 +25,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Maîtrise totale · {worldTrioCount} World Trios',
       headline: 'Votre piste, votre vent de travers, vos mains sur le manche',
       subline:
-        'Pilotez {worldTrioCount} itinéraires World Trio parmi 24,000+ aéroports — posez-vous là où seuls quelques commandants sont qualifiés. Premier Trio inclus en {captainMinutes} min.',
+        'Pilotez {worldTrioCount} itinéraires World Trio parmi 24 000+ aéroports — posez-vous là où seuls quelques commandants sont qualifiés. Premier Trio inclus en {captainMinutes} min.',
       cta: 'Choisir votre itinéraire',
     },
     'daytime-special-45': {
@@ -57,7 +57,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       cta: 'Lire le récit',
     },
     'gifts-vouchers': {
-      tag: 'Cadeau infaillible · Sans expiration',
+      tag: 'Cadeau infaillible · Valable 12 mois',
       headline: 'Le cadeau impossible à rater — offrez les commandes d’un Boeing 737 MAX',
       subline:
         'Certificats de vol ou cartes cadeaux digitales ({giftMin}–{giftMax}) livrés à l’instant, avec {guestSeats} sièges observateurs offerts pour les voir poser l’avion.',
@@ -115,7 +115,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       cta: 'اقرأ القصة الكاملة',
     },
     'gifts-vouchers': {
-      tag: 'هدية لا تُخطئ · بلا انتهاء صلاحية',
+      tag: 'هدية لا تُخطئ · صالحة 12 شهراً',
       headline: 'الهدية التي لا تخيّب — ضعهم في قيادة Boeing 737 MAX حقيقية',
       subline:
         'شهادة طيران أو بطاقة هدية رقمية ({giftMin}–{giftMax}) بتسليم فوري، ومع {guestSeats} مقاعد مراقب مجانية لتشاهدهم وهم يهبطون.',
@@ -173,7 +173,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       cta: 'Leer desde cabina',
     },
     'gifts-vouchers': {
-      tag: 'Regalo infalible · Sin caducidad',
+      tag: 'Regalo infalible · Válido 12 meses',
       headline: 'El regalo con el que no puedes fallar — ponlos al mando de un Boeing 737 MAX',
       subline:
         'Certificados de vuelo o tarjetas digitales ({giftMin}–{giftMax}) al instante, con {guestSeats} asientos de observador gratis para verlos aterrizar.',
@@ -199,7 +199,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       tag: 'Volle Kontrolle · {worldTrioCount} World Trios',
       headline: 'Ihre Piste, Ihr Seitenwind, Ihre Hände am Steuerhorn',
       subline:
-        'Fliegen Sie {worldTrioCount} World Trio Routen aus 24,000+ Flughäfen — landen Sie dort, wo nur wenige Kapitäne zugelassen sind. Erstes Trio ab {captainMinutes} Min. inklusive.',
+        'Fliegen Sie {worldTrioCount} World Trio Routen aus 24.000+ Flughäfen — landen Sie dort, wo nur wenige Kapitäne zugelassen sind. Erstes Trio ab {captainMinutes} Min. inklusive.',
       cta: 'Route wählen',
     },
     'daytime-special-45': {
@@ -231,7 +231,7 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
       cta: 'Beitrag lesen',
     },
     'gifts-vouchers': {
-      tag: 'Treffsicheres Geschenk · Ohne Verfall',
+      tag: 'Treffsicheres Geschenk · 12 Monate gültig',
       headline: 'Das Geschenk, mit dem Sie nicht danebenliegen — am Steuer einer Boeing 737 MAX',
       subline:
         'Sofort gelieferte Flug-Geschenkzertifikate oder digitale Geschenkkarten ({giftMin}–{giftMax}) — inklusive {guestSeats} Gratis-Jumpseats, um live zuzusehen.',

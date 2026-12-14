@@ -1,3 +1,4 @@
+import { ABOUT_COPY } from '@/components/about/about-copy';
 import { NOT_FOUND_COPY } from '@/components/not-found/not-found-copy';
 import { translations } from '@/lib/i18n/translations';
 import { expect, test } from './fixtures';
@@ -6,13 +7,13 @@ import { activate, follow, waitUntilPageHydrated } from './pages/hydration';
 const PRIMARY_NAV = [
   { link: 'Flight Experiences', path: '/experiences', heading: 'Popular Simulator Packages' },
   { link: 'Professional Training', path: '/pro', heading: /^Professional Training — Airline Assessment/ },
-  { link: 'Corporate CRM (B2B)', path: '/workshops', heading: 'Crew Resource Management in the Cockpit' },
+  { link: 'Corporate CRM', path: '/workshops', heading: 'Crew Resource Management in the Cockpit' },
   { link: 'Gifts & Gift Cards', path: '/gifts', heading: 'Give the Ultimate Flight Experience' },
   { link: 'Location & Contact', path: '/contact', heading: 'Visit Us in Tel Aviv' },
 ] as const;
 
 const FOOTER_NAV = [
-  { link: 'About Us', path: '/about', heading: /Where Aviation Dreams Take Flight/ },
+  { link: 'About Us', path: '/about', heading: ABOUT_COPY.en.heroTitle },
   { link: 'Facility Rules & Terms', path: '/rules', heading: /^Facility Rules, Terms & Conditions/ },
   { link: 'Privacy & Cookie Policy', path: '/privacy-policy', heading: /^Privacy & Cookie Policy/ },
 ] as const;
@@ -194,7 +195,7 @@ test('opens the customer story from the About & How It Works call to action', as
   await follow(page.getByRole('link', { name: 'About & How It Works' }), '/about');
 
   await expect(page).toHaveURL('/about');
-  await expect(page.getByRole('heading', { level: 1, name: /Where Aviation Dreams Take Flight/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: ABOUT_COPY.en.heroTitle })).toBeVisible();
 });
 
 test('publishes the official social profiles on the customer story page', async ({ page }) => {

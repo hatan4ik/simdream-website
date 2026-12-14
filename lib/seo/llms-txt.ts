@@ -106,7 +106,7 @@ export function buildLlmsTxt(): string {
     '',
     '## Quick Facts & Local Business Profile',
     `- **Brand Name**: Sim Dream Israel (סימדרים ישראל); shown as "${FACILITY_INFO.brandName}" on the website`,
-    `- **Legal Entity**: ${FACILITY_INFO.legalNameEn} (ח.פ. ${FACILITY_INFO.companyRegistrationNumber})`,
+    `- **Legal Entity**: ${FACILITY_INFO.legalNameEn} (Reg. No. ${FACILITY_INFO.companyRegistrationNumber})`,
     `- **Address**: ${address.streetEn}, ${address.cityEn} (\`${address.streetHe}, ${address.cityHe}\`)`,
     `- **Neighborhood**: ${address.neighborhoodEn}`,
     `- **GPS Coordinates**: \`${FACILITY_INFO.coordinates.lat}, ${FACILITY_INFO.coordinates.lng}\``,
