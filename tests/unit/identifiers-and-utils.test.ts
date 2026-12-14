@@ -1,4 +1,7 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { BidiText } from '@/components/ui/BidiText';
 import {
   cn,
   extractErrorMessage,
@@ -54,5 +57,22 @@ describe('formatCurrency', () => {
 describe('cn', () => {
   it('drops falsy classes and lets the later Tailwind utility win', () => {
     expect(cn('px-2 text-sm', false, undefined, 'px-4')).toBe('text-sm px-4');
+  });
+});
+
+describe('BidiText', () => {
+  it('isolates footer operating hours and live status time ranges in <bdi dir="ltr">', () => {
+    const hoursHtml = renderToStaticMarkup(React.createElement(BidiText, { text: 'א׳–ש׳: 09:00–24:00' }));
+    expect(hoursHtml).toContain('<bdi dir="ltr">09:00–24:00</bdi>');
+
+    const statusHtml = renderToStaticMarkup(
+      React.createElement(BidiText, { text: 'פתוח כעת • היום 09:00 – 24:00' })
+    );
+    expect(statusHtml).toContain('<bdi dir="ltr">09:00 – 24:00</bdi>');
+
+    const closedArHtml = renderToStaticMarkup(
+      React.createElement(BidiText, { text: 'مغلق حالياً • الحجز الإلكتروني متاح 24/7' })
+    );
+    expect(closedArHtml).toContain('<bdi dir="ltr">24/7</bdi>');
   });
 });

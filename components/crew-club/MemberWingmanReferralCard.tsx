@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import {
   WINGMAN_ANNUAL_CAP,
   WINGMAN_FRIEND_PROMO_ILS,
@@ -15,7 +15,7 @@ import {
   WINGMAN_REFERRER_GIFTCARD_ILS,
 } from '@/lib/loyalty/loyalty-rules';
 import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
-import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
+import { getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import { WingmanInviteComposer } from './WingmanInviteComposer';
 
@@ -84,7 +84,12 @@ export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchers
   const { user } = useAuth();
   const localHref = useLocalizedInternalHref();
   const copy = useNamespaceCopyForLanguage('crew-club-phase2', language, 'he', CREW_CLUB_PHASE2_COPY_HE).referralDashboard;
-  const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
+  const vCopy = useNamespaceCopyForLanguage(
+    'dashboard-vouchers',
+    language,
+    vouchersCopy ? undefined : 'he',
+    vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
+  );
 
   const [status, setStatus] = useState<ReferralStatusResponse | null>(() =>
     prefetchedStatus ? normalizeReferralFields(prefetchedStatus as unknown as Record<string, unknown>) : null

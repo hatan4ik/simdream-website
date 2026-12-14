@@ -8,7 +8,7 @@ import { buttonClassName } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { CrewClubCopy } from '@/lib/loyalty/crew-club-copy';
-import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import { POINTS_GUIDE_COPY_HE, type PointsGuideCopy } from '@/lib/loyalty/points-guide-he';
 import { BidiText } from '@/components/ui/BidiText';
 
 const chipClass =
@@ -17,7 +17,12 @@ const chipClass =
 export function CrewClubHero({ copy, guideCopy }: { copy: CrewClubCopy; guideCopy?: PointsGuideCopy }) {
   const localHref = useLocalizedInternalHref();
   const { language } = useLanguage();
-  const guide = useNamespaceCopyForLanguage('points-guide', language, undefined, guideCopy);
+  const guide = useNamespaceCopyForLanguage(
+    'points-guide',
+    language,
+    guideCopy ? undefined : 'he',
+    guideCopy ?? POINTS_GUIDE_COPY_HE
+  );
   const checkoutHighlight = guide.highlights.find((item) => item.id === 'checkout');
 
   return (

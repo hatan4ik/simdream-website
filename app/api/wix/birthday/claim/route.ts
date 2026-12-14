@@ -2,12 +2,15 @@ import { NextResponse } from 'next/server';
 // First among the birthday modules, so this route shares the other birthday routes' server chunk
 // instead of adding a second copy to the Wix worker (tests/unit/worker-bundle-rules.test.ts).
 // Import sorters and "organize imports" must not move it below the other birthday imports.
-import { getWixBirthdayPricingProviderConfig, issueWixBirthdayPricingClaim } from '@/lib/wix/birthday-pricing-server';
+import {
+  getWixBirthdayPricingProviderConfig,
+  issueWixBirthdayPricingClaim,
+  parseWixBirthdayClaimRequest,
+} from '@/lib/wix/birthday-pricing-server';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { throttleRequest } from '@/lib/security/throttle';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
-import { parseWixBirthdayClaimRequest } from '@/lib/wix/birthday-claim-request';
 
 // Configuration is server-only and can change independently of a code build.
 export const dynamic = 'force-dynamic';

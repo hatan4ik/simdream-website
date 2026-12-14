@@ -2,6 +2,7 @@ import { STOREFRONT_ADDON_COPY, STOREFRONT_CALENDAR_COPY } from '@/components/sc
 import { STOREFRONT_EXPRESS_COPY } from '@/components/scheduler/storefront-express-copy';
 import { CHECKOUT_EXTRAS_COPY } from '@/lib/booking/client/extras-copy';
 import { getUpgradePromoCopy } from '@/lib/booking/client/upgrade-promo-copy';
+import { BIRTHDAY_CHECKOUT_COPY } from '@/lib/discounts/birthday/copy';
 import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
 import type { BookingSchedulerNamespaceCopy, PluralTemplates } from '@/lib/i18n/booking-scheduler-meta';
 import { LANGUAGES, type Language } from '@/lib/i18n/languages';
@@ -204,6 +205,7 @@ function buildBookingSchedulerNamespaceFor(language: Language): BookingScheduler
     extras: CHECKOUT_EXTRAS_COPY[language],
     wixSubscription: WIX_SUBSCRIPTION_BOOKING_COPY[language],
     guestBenefits: GUEST_BENEFITS_COPY[language],
+    birthday: BIRTHDAY_CHECKOUT_COPY[language],
   };
 }
 

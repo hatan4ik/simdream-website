@@ -11,6 +11,7 @@ import type { HomeReadoutsNamespaceCopy } from '@/components/home/home-readouts-
 import { PRO_COPY, type ProCopy } from '@/components/pro/pro-copy';
 import { EXPERIENCES_NAMESPACE_COPY } from '@/lib/data/experience-routes-namespace';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
+import { GROUND_SCHOOL_COPY, type GroundSchoolCopy } from '@/lib/data/ground-school';
 import { SUBSCRIPTION_PAGE_COPY, type SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES_NAMESPACE_COPY } from '@/lib/data/subscription-passes-namespace';
 import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
@@ -59,6 +60,7 @@ export interface NamespaceCopyMap {
   'blog-cta': BlogCtaNamespaceCopy;
   contact: ContactCopy;
   'home-readouts': HomeReadoutsNamespaceCopy;
+  'ground-school': GroundSchoolCopy;
 }
 
 export type CopyNamespace = keyof NamespaceCopyMap;
@@ -104,6 +106,7 @@ const NAMESPACE_REGISTRY: {
   'blog-cta': BLOG_CTA_NAMESPACE_COPY,
   contact: CONTACT_COPY,
   'home-readouts': HOME_READOUTS_NAMESPACE_COPY,
+  'ground-school': GROUND_SCHOOL_COPY,
 };
 
 export const COPY_NAMESPACES = Object.keys(NAMESPACE_REGISTRY) as readonly CopyNamespace[];

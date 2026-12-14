@@ -133,6 +133,10 @@ export const CONSUMER_SUBSCRIPTION_PASSES_META: readonly SubscriptionPassMeta[] 
 export const PRO_SUBSCRIPTION_PASSES_META: readonly SubscriptionPassMeta[] =
   SUBSCRIPTION_PASSES_META.filter((pass) => pass.audience === 'pro');
 
+export function findSubscriptionPassMeta(id: string | null | undefined): SubscriptionPassMeta | undefined {
+  return SUBSCRIPTION_PASSES_META.find((pass) => pass.id === id);
+}
+
 /** Where a purchase returns to after the Wix-hosted checkout: the route that sells the track. */
 export function subscriptionPassMetaReturnPath(pass: Pick<SubscriptionPassMeta, 'id' | 'audience'>): string {
   return pass.audience === 'pro' ? `/pro#pro-tracks` : `/subscriptions#${pass.id}`;

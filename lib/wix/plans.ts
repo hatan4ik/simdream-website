@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import {
-  findSubscriptionPass,
-  subscriptionPassReturnPath,
+  findSubscriptionPassMeta,
+  subscriptionPassMetaReturnPath,
   type SubscriptionPassId,
-} from '@/lib/data/subscription-passes';
+  type SubscriptionPassMeta,
+} from '@/lib/data/subscription-passes-meta';
 import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { isHttpsCheckoutUrl } from './cart-v2-shared';
 import { createWixClient, wixPost } from './client';
@@ -94,10 +95,7 @@ export async function listWixPlans(): Promise<WixPlan[]> {
  * 2. Lane-aware session×minutes match (never crosses consumer 5×60 with PRO 5×60)
  */
 export function matchLiveWixPlan(
-  pass: Pick<
-    NonNullable<ReturnType<typeof findSubscriptionPass>>,
-    'priceIls' | 'sessions' | 'sessionMinutes' | 'audience'
-  >,
+  pass: Pick<SubscriptionPassMeta, 'priceIls' | 'sessions' | 'sessionMinutes' | 'audience'>,
   plans: readonly WixPlan[],
   expectedPlanId?: string | null
 ): WixPlan | undefined {
@@ -138,7 +136,7 @@ export async function resolveWixPlanId(passId: SubscriptionPassId): Promise<stri
   const staticId = wixPlanIdFor(passId);
   if (staticId) return staticId;
 
-  const pass = findSubscriptionPass(passId);
+  const pass = findSubscriptionPassMeta(passId);
   if (!pass) return null;
 
   const matched = matchLiveWixPlan(pass, await listWixPlans());
@@ -160,9 +158,9 @@ export async function createPlanCheckoutUrl(options: PlanCheckoutOptions): Promi
   const client = createWixClient();
   const language = options.language ?? PRIMARY_WIX_LANGUAGE;
   const thankYouUrl = `${options.baseUrl}${localizeInternalHref('/subscriptions/thank-you', language)}`;
-  const pass = findSubscriptionPass(options.passId);
+  const pass = findSubscriptionPassMeta(options.passId);
   const postFlowUrl = pass
-    ? `${options.baseUrl}${localizeInternalHref(subscriptionPassReturnPath(pass), language)}`
+    ? `${options.baseUrl}${localizeInternalHref(subscriptionPassMetaReturnPath(pass), language)}`
     : `${options.baseUrl}${localizeInternalHref('/subscriptions', language)}`;
 
   const session = await wixPost<WixRedirectSessionResponse>(

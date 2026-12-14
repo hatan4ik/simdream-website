@@ -17,8 +17,8 @@ import {
   type ConsentCategory,
   type OptionalConsentCategory,
 } from '@/lib/consent';
-import type { Language } from '@/lib/i18n/languages';
-import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { useLanguage } from '@/lib/i18n/language-context';
+import { useOptionalNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
 import { ConsentCategoryRow } from './ConsentCategoryRow';
 import type { ConsentCopy } from './consent-copy';
@@ -30,16 +30,24 @@ import type { ConsentCopy } from './consent-copy';
  */
 export function ConsentDialog({
   inUse: inUseOverride,
-  initialLanguage,
-  initialCopy,
 }: {
   /** Test seam; defaults to the categories the site uses. */
   inUse?: readonly ConsentCategory[];
-  initialLanguage?: Language;
-  initialCopy?: ConsentCopy;
+}) {
+  const { language } = useLanguage();
+  const copy = useOptionalNamespaceCopy('consent', language);
+  if (!copy) return null;
+  return <ConsentDialogContent copy={copy} inUseOverride={inUseOverride} />;
+}
+
+function ConsentDialogContent({
+  copy,
+  inUseOverride,
+}: {
+  copy: ConsentCopy;
+  inUseOverride?: readonly ConsentCategory[];
 }) {
   const localHref = useLocalizedInternalHref();
-  const copy = useNamespaceCopy('consent', initialLanguage, initialCopy);
   const mode = consentMode(inUseOverride);
   const inUse = optionalCategoriesInUse(inUseOverride);
   const { dialogRef, requestClose, lightDismiss } = useNativeModal(closeConsentSettings);

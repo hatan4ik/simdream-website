@@ -1,10 +1,10 @@
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { GIFT_CARD_DESIGNS } from '@/lib/catalog/gift-card-designs';
 import {
-  CONSUMER_SUBSCRIPTION_PASSES,
-  PRO_SUBSCRIPTION_PASSES,
-  getSubscriptionPassFinancials,
-} from '@/lib/data/subscription-passes';
+  CONSUMER_SUBSCRIPTION_PASSES_META,
+  PRO_SUBSCRIPTION_PASSES_META,
+  getSubscriptionPassMetaFinancials,
+} from '@/lib/data/subscription-passes-meta';
 import { applyBirthdayDiscount, getBirthdayEligiblePackages, type BirthdayPrice } from '@/lib/discounts/birthday';
 
 /**
@@ -43,12 +43,12 @@ export function getDaytimePromotion(): DaytimePromotion {
 
 /** Largest saving of the consumer flight tracks against single flights, in whole percent. */
 export function getConsumerTrackSavingPercent(): number {
-  return Math.max(...CONSUMER_SUBSCRIPTION_PASSES.map((pass) => getSubscriptionPassFinancials(pass).savingsPercent));
+  return Math.max(...CONSUMER_SUBSCRIPTION_PASSES_META.map((pass) => getSubscriptionPassMetaFinancials(pass).savingsPercent));
 }
 
 /** Smallest and largest saving of the professional tracks, in whole percent. */
 export function getProTrackSavingRange(): { minPercent: number; maxPercent: number } {
-  const percents = PRO_SUBSCRIPTION_PASSES.map((pass) => getSubscriptionPassFinancials(pass).savingsPercent);
+  const percents = PRO_SUBSCRIPTION_PASSES_META.map((pass) => getSubscriptionPassMetaFinancials(pass).savingsPercent);
   return { minPercent: Math.min(...percents), maxPercent: Math.max(...percents) };
 }
 

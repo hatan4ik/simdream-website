@@ -23,12 +23,16 @@ const pricing = vi.hoisted(() => ({
   enforceable: vi.fn(),
 }));
 
-vi.mock('@/lib/wix/birthday-pricing-server', () => ({
-  getWixBirthdayPricingProviderConfig: pricing.getConfig,
-  issueWixBirthdayPricingClaim: pricing.issueClaim,
-  calculateWixBirthdayBookingPrice: pricing.calculate,
-  isWixBirthdayPricingProviderEnabled: pricing.providerEnabled,
-}));
+vi.mock('@/lib/wix/birthday-pricing-server', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/wix/birthday-pricing-server')>();
+  return {
+    ...actual,
+    getWixBirthdayPricingProviderConfig: pricing.getConfig,
+    issueWixBirthdayPricingClaim: pricing.issueClaim,
+    calculateWixBirthdayBookingPrice: pricing.calculate,
+    isWixBirthdayPricingProviderEnabled: pricing.providerEnabled,
+  };
+});
 vi.mock('@/lib/wix/birthday-pricing-provider-auth', () => ({
   verifiedWixBirthdayPricingBooking: pricing.verifyBooking,
 }));
@@ -49,7 +53,7 @@ import {
   WixBirthdayClaimContactError,
 } from '@/lib/booking/client/wix-birthday-claim';
 import { WIX_EMAIL_PATTERN } from '@/lib/wix/checkout-prefill';
-import { parseWixBirthdayClaimRequest } from '@/lib/wix/birthday-claim-request';
+import { parseWixBirthdayClaimRequest } from '@/lib/wix/birthday-pricing-server';
 import { RateLimitUnavailableError } from '@/lib/security/rate-limit';
 import { createFixedWindowLimiter } from '@/lib/security/fixed-window-limiter';
 

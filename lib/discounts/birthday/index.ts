@@ -3,7 +3,6 @@
  */
 export * from './constants';
 export * from './booking-discount';
-export * from './copy';
 export * from './eligibility';
 export * from './evaluate';
 export * from './money';

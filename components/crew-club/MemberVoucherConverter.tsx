@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import {
   FRIEND_GIFTCARD_CONVERSION_POINTS,
   REDEEM_MIN_POINTS,
@@ -17,7 +17,7 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy/types';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
-import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
+import { getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import {
   acquirePendingIdempotencyKey, buildGiftCardConvertPayload, buildVoucherConverterOptions,
@@ -66,7 +66,12 @@ export function MemberVoucherConverter({
   onUnauthorized,
 }: MemberVoucherConverterProps) {
   const localHref = useLocalizedInternalHref();
-  const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
+  const vCopy = useNamespaceCopyForLanguage(
+    'dashboard-vouchers',
+    language,
+    vouchersCopy ? undefined : 'he',
+    vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
+  );
   const shortLabels = getConverterShortLabels(language);
   const [convertingKey, setConvertingKey] = useState<string | null>(null);
   const [convertError, setConvertError] = useState<string | null>(null);

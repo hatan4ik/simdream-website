@@ -48,6 +48,12 @@ export async function fetchNamespaceCopy<K extends CopyNamespace>(
   const cached = readCachedNamespaceCopy(namespace, language);
   if (cached !== undefined) return cached;
 
+  if (testNamespaceFallbackResolver) {
+    const resolved = testNamespaceFallbackResolver(namespace, language);
+    writeCachedNamespaceCopy(namespace, language, resolved);
+    return resolved;
+  }
+
   const key = `${namespace}:${language}`;
   const pending = inflightNamespaces.get(key);
   if (pending) return pending as Promise<NamespaceCopyMap[K] | null>;
