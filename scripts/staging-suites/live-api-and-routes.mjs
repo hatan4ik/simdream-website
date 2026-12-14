@@ -6,6 +6,8 @@
  * to stay under Wix staging's HTTP 429 rate limit.
  */
 
+import { addDaysYmd, israelTodayYmd } from './shared.mjs';
+
 export const BLOG_SSR_MAX_BYTES = 260_000;
 
 export const CORE_LIVE_ROUTES = [
@@ -17,16 +19,6 @@ export const CORE_LIVE_ROUTES = [
   '/fear-of-flying',
   '/workshops',
 ];
-
-function israelDateOffsetYmd(daysAhead) {
-  const target = new Date(Date.now() + daysAhead * 86_400_000);
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Jerusalem',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(target);
-}
 
 /**
  * Polls `GET /` until staging emits `x-simdream-release: <expectedVersion>`, proving the
@@ -104,9 +96,10 @@ export async function checkLiveApis(base, context, helpers) {
   let openDate = null;
   let openSlotCount = 0;
   let wixAuth = false;
+  const today = israelTodayYmd();
   for (const offset of [2, 3, 4, 5]) {
     await helpers.sleep(helpers.pauseMs);
-    const candidateDate = israelDateOffsetYmd(offset);
+    const candidateDate = addDaysYmd(today, offset);
     const res = await helpers.requestGet(
       context,
       `${base}/api/slots?date=${candidateDate}&packageId=pkg-captain-60&includeEfficiency=true`
@@ -129,7 +122,7 @@ export async function checkLiveApis(base, context, helpers) {
   );
 
   // 3. /api/slots with 40m native add-on (#12) & 0m quantity add-on (#14)
-  const addonDate = openDate ?? israelDateOffsetYmd(3);
+  const addonDate = openDate ?? addDaysYmd(today, 3);
   for (const addonId of ['addon-classical-eu', 'addon-extra-seat']) {
     await helpers.sleep(helpers.pauseMs);
     const res = await helpers.requestGet(

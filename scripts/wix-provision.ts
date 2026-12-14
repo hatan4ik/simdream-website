@@ -2,7 +2,7 @@
  * Protected Wix Headless Disaster-Recovery & Provisioning CLI.
  *
  * Defaults strictly to READ-ONLY `--dry-run` mode: queries the live Wix site
- * with the anonymous visitor token, compares all 9 Bookings services, the
+ * with the anonymous visitor token, compares all 10 Bookings services, the
  * shared simulator resource pool, the 6 Pricing Plans (4 consumer + 2 PRO), and the 7 Gift Card
  * design variants against `WIX_BACKEND_BLUEPRINT`, and prints the diff.
  *
@@ -19,6 +19,7 @@
  *   npm run wix:provision
  *   npm run wix:provision -- --dry-run
  */
+import { parseArgs } from 'node:util';
 import { loadWixLocalEnv } from './wix-env';
 
 const PLAN_ENV_KEYS = [
@@ -66,25 +67,35 @@ function parseCliArgs(argv: readonly string[]): {
   resourceTypeId: string | null;
   json: boolean;
 } {
-  let apply = false;
-  let promoSchemaOnly = false;
-  let confirmSiteId: string | null = null;
-  let resourceTypeId: string | null = null;
-  let json = false;
+  const { values, tokens } = parseArgs({
+    args: [...argv],
+    options: {
+      apply: { type: 'boolean', default: false },
+      'dry-run': { type: 'boolean', default: false },
+      'promo-schema-only': { type: 'boolean', default: false },
+      json: { type: 'boolean', default: false },
+      'confirm-site-id': { type: 'string' },
+      'resource-type-id': { type: 'string' },
+    },
+    strict: true,
+    tokens: true,
+  });
 
-  for (const arg of argv) {
-    if (arg === '--apply') apply = true;
-    else if (arg === '--dry-run') apply = false;
-    else if (arg === '--promo-schema-only') promoSchemaOnly = true;
-    else if (arg === '--json') json = true;
-    else if (arg.startsWith('--confirm-site-id=')) {
-      confirmSiteId = arg.slice('--confirm-site-id='.length).trim() || null;
-    } else if (arg.startsWith('--resource-type-id=')) {
-      resourceTypeId = arg.slice('--resource-type-id='.length).trim() || null;
+  let apply = false;
+  for (const token of tokens) {
+    if (token.kind === 'option') {
+      if (token.name === 'apply') apply = true;
+      else if (token.name === 'dry-run') apply = false;
     }
   }
 
-  return { apply, promoSchemaOnly, confirmSiteId, resourceTypeId, json };
+  return {
+    apply,
+    promoSchemaOnly: values['promo-schema-only'],
+    confirmSiteId: values['confirm-site-id']?.trim() || null,
+    resourceTypeId: values['resource-type-id']?.trim() || null,
+    json: values.json,
+  };
 }
 
 async function wixAdminPost(

@@ -8,30 +8,15 @@
  *   npm run test:staging:docker -- --suite=loyalty
  */
 import { chromium } from 'playwright';
-import { resolveStagingBaseUrl } from './shared.mjs';
+import { resolveStagingBaseUrl, sleep, with429Retry as sharedWith429Retry } from './shared.mjs';
 
 const PAUSE_MS = 700;
 const EVIL_ORIGIN = 'https://evil.example';
 const SECRET_LEAK_RE =
   /BEGIN\s+(?:RSA\s+)?PRIVATE\s+KEY|WIX_LOYALTY_CRON_SECRET|WIX_LOYALTY_REFERRAL_SECRET|WIX_BIRTHDAY_CLAIM_SECRET|claimSecret|cronSecret|referralSecret|privateKey/i;
 
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-
-async function with429Retry(run, onRetry) {
-  for (let attempt = 0; attempt <= 2; attempt += 1) {
-    const response = await run();
-    if (!response || response.status() !== 429) return response;
-    if (attempt === 2) throw new Error('HTTP 429 from staging: stopping loyalty QA suite.');
-    const retryAfterSec = Number(response.headers()['retry-after'] ?? 0);
-    const waitMs =
-      Number.isFinite(retryAfterSec) && retryAfterSec > 0
-        ? Math.min(Math.max(retryAfterSec * 1000, 15_000), 90_000)
-        : 65_000 * (attempt + 1);
-    console.log(`INFO  [rate-limit] HTTP 429 from staging; cooling down ${Math.round(waitMs / 1000)}s (retry ${attempt + 1}/2)`);
-    await sleep(waitMs);
-    if (onRetry) await onRetry();
-  }
-}
+const with429Retry = (run, onRetry) =>
+  sharedWith429Retry(run, { onRetry, stopMessage: 'HTTP 429 from staging: stopping loyalty QA suite.' });
 
 async function checkApiSecurityMatrix(base, apiRequest, logResult) {
   await sleep(PAUSE_MS);

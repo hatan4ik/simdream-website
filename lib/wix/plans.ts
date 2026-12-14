@@ -9,6 +9,7 @@ import { isHttpsCheckoutUrl } from './cart-v2-shared';
 import { createWixClient, wixPost } from './client';
 import { getWixClientId, isWixConfigured } from './config';
 import { WIX_PLAN_IDS, wixPlanIdFor } from './catalog';
+import { WIX_REDIRECT_SESSION_URL, type WixRedirectSessionResponse } from './member-rest';
 import { PRIMARY_WIX_LANGUAGE, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { Language } from '@/lib/i18n/translations';
 
@@ -165,20 +166,24 @@ export async function createPlanCheckoutUrl(options: PlanCheckoutOptions): Promi
     ? `${options.baseUrl}${localizeInternalHref(subscriptionPassReturnPath(pass), language)}`
     : `${options.baseUrl}${localizeInternalHref('/subscriptions', language)}`;
 
-  const session = await client.redirects.createRedirectSession({
-    paidPlansCheckout: {
-      planId: options.planId,
+  const session = await wixPost<WixRedirectSessionResponse>(
+    WIX_REDIRECT_SESSION_URL,
+    {
+      paidPlansCheckout: {
+        planId: options.planId,
+      },
+      callbacks: {
+        postFlowUrl,
+        thankYouPageUrl: thankYouUrl,
+      },
+      preferences: {
+        // Wix documents `lang` on redirect sessions as the supported way to
+        // localize its managed checkout pages.
+        additionalQueryParameters: { lang: language },
+      },
     },
-    callbacks: {
-      postFlowUrl,
-      thankYouPageUrl: thankYouUrl,
-    },
-    preferences: {
-      // Wix documents `lang` on redirect sessions as the supported way to
-      // localize its managed checkout pages.
-      additionalQueryParameters: { lang: language },
-    },
-  });
+    { client }
+  );
 
   const fullUrl = session?.redirectSession?.fullUrl;
   let secureUrl = false;

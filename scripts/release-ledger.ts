@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { parseArgs } from 'node:util';
 
 const DEFAULT_REPOSITORY = 'hatan4ik/simdream-website';
 
@@ -114,20 +115,22 @@ ${releaseSections}
 `;
 }
 
-function requiredOption(args: string[], name: string): string {
-  const index = args.indexOf(name);
-  const value = index >= 0 ? args[index + 1] : undefined;
-  if (!value || value.startsWith('--')) throw new Error(`Missing ${name}.`);
-  return value;
-}
-
 function assertValidOutput(value: string): void {
   if (value !== 'RELEASES.md') throw new Error('The generated ledger must be written to RELEASES.md.');
 }
 
 export async function runReleaseLedger(args: string[]): Promise<void> {
-  const check = args.includes('--check');
-  const output = args.includes('--output') ? requiredOption(args, '--output') : 'RELEASES.md';
+  const { values } = parseArgs({
+    args,
+    options: {
+      check: { type: 'boolean', default: false },
+      output: { type: 'string', default: 'RELEASES.md' },
+    },
+    strict: true,
+  });
+  const check = values.check;
+  const output = values.output;
+  if (!output || output.startsWith('--')) throw new Error('Missing --output.');
   assertValidOutput(output);
 
   const generated = renderReleaseLedger(parseChangelog(await readFile('CHANGELOG.md', 'utf8')));

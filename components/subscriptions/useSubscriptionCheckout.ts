@@ -48,6 +48,9 @@ export function useSubscriptionCheckout() {
     setPendingPassId(passId);
     let clearRejected: ((err: unknown) => boolean) | null = null;
     let notifySessionChanged: (() => void) | null = null;
+    let createRedirectSession:
+      | (typeof import('@/lib/wix/member-client'))['createWixRedirectSession']
+      | null = null;
     try {
       let wixClient: Awaited<ReturnType<typeof import('@/lib/wix/member-client')['getWixMemberClient']>> | null = null;
       let isMember = false;
@@ -56,6 +59,7 @@ export function useSubscriptionCheckout() {
           const memberModule = await import('@/lib/wix/member-client');
           clearRejected = memberModule.clearIfWixSessionRejected;
           notifySessionChanged = memberModule.notifyWixMemberSessionChanged;
+          createRedirectSession = memberModule.createWixRedirectSession;
           wixClient = memberModule.getWixMemberClient();
           isMember = wixClient.auth.loggedIn();
         } catch {
@@ -76,9 +80,9 @@ export function useSubscriptionCheckout() {
         checkoutUrl?: string;
       };
 
-      if (isMember && wixClient && data.wixMemberCheckout && data.wixPlanId) {
+      if (isMember && wixClient && createRedirectSession && data.wixMemberCheckout && data.wixPlanId) {
         try {
-          const redirectSession = await wixClient.redirects.createRedirectSession({
+          const redirectSession = await createRedirectSession(wixClient, {
             paidPlansCheckout: { planId: data.wixPlanId },
             callbacks: {
               postFlowUrl: `${window.location.origin}${localizeInternalHref(subscriptionPassMetaReturnPath(pass), language)}`,

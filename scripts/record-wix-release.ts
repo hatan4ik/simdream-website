@@ -1,14 +1,13 @@
 import { writeFile } from 'node:fs/promises';
+import { parseArgs } from 'node:util';
 import { upsertWixPublicationEvidence, type WixPublicationEvidence } from './release-ledger';
 
 const TAG_PATTERN = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const SHA_PATTERN = /^[a-f0-9]{40}$/;
 const REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 
-function option(args: string[], name: string): string {
-  const index = args.indexOf(name);
-  const value = index >= 0 ? args[index + 1] : undefined;
-  if (!value || value.startsWith('--')) throw new Error(`Missing ${name}.`);
+function requireOption(value: string | undefined, name: string): string {
+  if (!value || value.startsWith('--')) throw new Error(`Missing --${name}.`);
   return value;
 }
 
@@ -57,11 +56,22 @@ async function githubRequest(url: string, token: string, init?: RequestInit): Pr
 }
 
 export async function recordWixRelease(args: string[]): Promise<void> {
-  const tag = option(args, '--tag');
-  const commit = option(args, '--commit');
-  const publishedAt = assertIsoTimestamp(option(args, '--published-at'));
-  const siteUrl = assertHttpsWixUrl(option(args, '--site-url'));
-  const output = option(args, '--output');
+  const { values } = parseArgs({
+    args,
+    options: {
+      tag: { type: 'string' },
+      commit: { type: 'string' },
+      'published-at': { type: 'string' },
+      'site-url': { type: 'string' },
+      output: { type: 'string' },
+    },
+    strict: true,
+  });
+  const tag = requireOption(values.tag, 'tag');
+  const commit = requireOption(values.commit, 'commit');
+  const publishedAt = assertIsoTimestamp(requireOption(values['published-at'], 'published-at'));
+  const siteUrl = assertHttpsWixUrl(requireOption(values['site-url'], 'site-url'));
+  const output = requireOption(values.output, 'output');
   const repository = process.env.GITHUB_REPOSITORY;
   const token = process.env.GH_TOKEN;
   const runId = process.env.GITHUB_RUN_ID;

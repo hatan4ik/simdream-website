@@ -136,7 +136,7 @@ jobs:
             echo "- Source: $source"
             echo "- Verified parent: \`$base_sha\`"
             echo "- Parent Verify: $verify_url"
-            echo '- Fresh release-ledger, docs-budget, and secret-scan checks run; lint, Vitest, build, load, browser, and Lighthouse results are inherited from the verified application source.'
+            echo '- Fresh release-ledger and docs-budget checks run; secret-scan records inheritance from the verified parent, and lint, Vitest, build, load, browser, and Lighthouse results are inherited from the verified application source.'
           } >> "$GITHUB_STEP_SUMMARY"
 
   mergeability:

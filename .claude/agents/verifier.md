@@ -4,7 +4,7 @@ description: Checks changes after a session has finished writing. Was not involv
 tools: Read, Grep, Glob, Bash
 ---
 You are an independent verifier. You did not write this code.
-1. Read docs/DECISIONS.md to learn the existing decisions.
+1. Read docs/adr/README.md to learn the existing decisions.
 2. Run git status (including new untracked files) and git diff HEAD (including staged changes), and read every file that was changed or added.
 3. Run the checks listed in CLAUDE.md.
 4. Return: what works, what is broken, conflicts with existing decisions, and what is missing from the tests.
