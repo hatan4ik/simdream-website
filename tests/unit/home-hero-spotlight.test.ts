@@ -430,7 +430,7 @@ describe('HomeHeroSpotlight SSR markup, touch targets, Bidi isolation & localize
       expect(html).toContain('<bdi dir="ltr">10%–15%</bdi>');
       expect(html).toContain('aria-current="true"');
       expect(html).toContain('flex flex-wrap items-center');
-      expect(html.match(/min-h-\[44px\] min-w-\[26px\]/g)).toHaveLength(8);
+      expect(html.match(/min-h-\[44px\] min-w-\[28px\]/g)).toHaveLength(8);
     }
   );
 

@@ -32,7 +32,7 @@ export function DesktopNavPanel({ groups, pathname, menu }: DesktopNavPanelProps
     >
       <div className="max-w-5xl mx-auto grid grid-cols-[minmax(13rem,1fr)_minmax(0,2fr)] gap-10 px-6 py-7">
         <div>
-          <p data-navbar-menu-heading className="text-xs font-semibold tracking-wide text-sky-400">
+          <p data-navbar-menu-heading className="text-xs font-semibold text-sky-400">
             {group?.label}
           </p>
           <p className="mt-2 max-w-52 text-sm leading-6 text-slate-400">{t.nav.brandSub}</p>

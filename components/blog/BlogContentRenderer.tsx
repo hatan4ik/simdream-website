@@ -14,7 +14,7 @@ export function BlogContentRenderer({ nodes }: BlogContentRendererProps) {
             return (
               <h2
                 key={`h2-${index}`}
-                className="text-xl sm:text-2xl font-extrabold text-white mt-10 mb-4 pt-4 border-t border-slate-800/80 flex items-center gap-2"
+                className="text-xl sm:text-2xl font-bold text-white mt-10 mb-4 pt-4 border-t border-slate-800/80 flex items-center gap-2"
               >
                 <span className="w-1.5 h-6 rounded-full bg-sky-500 shrink-0 inline-block" />
                 <span>{node.text}</span>

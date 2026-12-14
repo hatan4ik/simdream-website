@@ -69,7 +69,7 @@ export function ArrivalRoutePlanner() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3.5">
           <div className="flex items-center gap-2">
             <Compass aria-hidden="true" className="w-5 h-5 text-sky-400" />
-            <span className="text-sm font-bold text-white font-mono uppercase">
+            <span className="text-sm font-bold text-white font-mono">
               {c.calcTitle}
             </span>
           </div>
@@ -77,7 +77,7 @@ export function ArrivalRoutePlanner() {
 
         {/* Quick Starting Point Pills */}
         <div className="space-y-2">
-          <span className="block text-xs uppercase text-slate-400 font-semibold">
+          <span className="block text-xs text-slate-400 font-semibold">
             {c.choosePreset}
           </span>
           <div className="flex flex-wrap gap-1.5">

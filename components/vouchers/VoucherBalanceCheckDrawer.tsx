@@ -61,7 +61,7 @@ export function VoucherBalanceCheckDrawer() {
                 <Search className="w-5 h-5" />
               </span>
               <span className="block">
-                <span className="text-[11px] font-mono uppercase tracking-wide text-orange-400 font-semibold block">
+                <span className="text-xs font-mono text-orange-400 font-semibold block">
                   {t.vouchers.balanceCheckBadge}
                 </span>
                 <span className="text-base sm:text-lg font-bold text-white block">{t.vouchers.balanceCheckTitle}</span>
@@ -130,7 +130,7 @@ export function VoucherBalanceCheckDrawer() {
                       <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <bdi dir="ltr">{verifiedVoucher.code}</bdi>
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-[10px] uppercase tracking-wide text-emerald-200">
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-xs text-emerald-200">
                       {t.vouchers.balanceStatusActive}
                     </span>
                   </div>

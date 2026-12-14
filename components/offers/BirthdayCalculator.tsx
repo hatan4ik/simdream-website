@@ -90,7 +90,7 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <label htmlFor={`${ids}-birth`} className="block text-xs font-semibold uppercase tracking-wide text-slate-300">
+          <label htmlFor={`${ids}-birth`} className="block text-xs font-semibold text-slate-300">
             {copy.birthLabel}
           </label>
           <input
@@ -107,7 +107,7 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
           />
         </div>
         <div className="space-y-2">
-          <label htmlFor={`${ids}-flight`} className="block text-xs font-semibold uppercase tracking-wide text-slate-300">
+          <label htmlFor={`${ids}-flight`} className="block text-xs font-semibold text-slate-300">
             {copy.flightLabel}
           </label>
           <input
@@ -143,7 +143,7 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
               <p className="text-sm text-slate-300">{fillTemplate(copy.resultWindow, windowText)}</p>
             )}
             <div className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-300">{copy.tableCaption}</p>
+              <p className="text-xs font-semibold text-slate-300">{copy.tableCaption}</p>
               <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/40" data-birthday-prices>
                 {rows.map((row) => (
                   <li key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3">

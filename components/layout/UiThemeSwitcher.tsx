@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Moon, Sun, Sparkles } from 'lucide-react';
+import { Layers, Moon, Sun } from 'lucide-react';
 import { useUiTheme, type UiTheme } from '@/lib/theme/ui-theme-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 
@@ -29,7 +29,7 @@ export function UiThemeSwitcher({ variant = 'compact' }: { variant?: 'compact' |
   };
   const themeName = names[theme];
   const switchLabel = t.uiTheme?.switchLabel || 'Switch UI Interface';
-  const Icon = isStudioTheme ? Sparkles : isBrandTheme ? Sun : Moon;
+  const Icon = isStudioTheme ? Layers : isBrandTheme ? Sun : Moon;
 
   if (variant === 'full') {
     // The visible theme name and caption form the accessible name (WCAG 2.5.3 label in name).
@@ -50,7 +50,7 @@ export function UiThemeSwitcher({ variant = 'compact' }: { variant?: 'compact' |
           >
             <Icon className={`w-4 h-4 ${isBrandTheme ? 'text-white' : 'text-sky-400'}`} />
           </div>
-          <div className="text-left rtl:text-right">
+          <div className="text-start">
             <div className="font-bold text-slate-200">{themeName}</div>
             <div className="text-[10px] text-slate-400">{switchLabel}</div>
           </div>

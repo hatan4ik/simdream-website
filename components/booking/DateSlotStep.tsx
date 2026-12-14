@@ -65,7 +65,7 @@ export function DateSlotStep({
   return (
     <div className="space-y-8 max-w-5xl mx-auto">
       <div className="text-center space-y-2">
-        <h1 className="text-3xl font-black text-white">{t.booking.step2Title}</h1>
+        <h1 className="text-3xl font-bold text-white">{t.booking.step2Title}</h1>
         <p className="text-slate-400 text-sm">
           {t.booking.step2Subtitle}
         </p>
@@ -105,10 +105,10 @@ export function DateSlotStep({
                   : ''}{' '}
                 • {formatCalendarDate(selectedDate, language)}
               </span>
-              <span className="text-xs sm:text-sm font-mono font-black text-sky-400" dir="ltr">
+              <span className="text-xs sm:text-sm font-mono font-semibold text-sky-400" dir="ltr">
                 {selectedSlot.startTime}–{effectiveEndTime || selectedSlot.endTime}
               </span>
-              <span className="text-xs sm:text-sm font-mono font-black text-emerald-400">
+              <span className="text-xs sm:text-sm font-mono font-bold text-emerald-400">
                 ({formatCurrency(subtotal)})
               </span>
             </div>

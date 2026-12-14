@@ -40,7 +40,7 @@ export function VoucherFormatSwitcher({
           }`}
         >
           <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-400 border border-amber-500/30">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30">
               <Award className="w-3.5 h-3.5" />
               {t.vouchers.certOptionBadge}
             </span>
@@ -90,7 +90,7 @@ export function VoucherFormatSwitcher({
           }`}
         >
           <div className="flex items-center justify-between gap-2 mb-3">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold uppercase tracking-wide bg-sky-500/15 text-sky-400 border border-sky-500/30">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-sky-500/15 text-sky-400 border border-sky-500/30">
               <CreditCard className="w-3.5 h-3.5" />
               {t.vouchers.cardOptionBadge}
             </span>

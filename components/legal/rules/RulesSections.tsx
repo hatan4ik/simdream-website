@@ -69,7 +69,7 @@ export function RulesHighlights({ copy }: { copy: RulesPageCopy }) {
   return (
     <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <Card borderAccent="amber" className="p-4 space-y-1.5">
-        <div className="flex items-center gap-2 text-amber-400 font-mono text-xs font-bold uppercase">
+        <div className="flex items-center gap-2 text-amber-400 font-mono text-xs font-bold">
           <UserCheck className="w-4 h-4" aria-hidden="true" />
           <span>{copy.ageBadge}</span>
         </div>
@@ -78,7 +78,7 @@ export function RulesHighlights({ copy }: { copy: RulesPageCopy }) {
       </Card>
 
       <Card borderAccent="sky" className="p-4 space-y-1.5">
-        <div className="flex items-center gap-2 text-sky-400 font-mono text-xs font-bold uppercase">
+        <div className="flex items-center gap-2 text-sky-400 font-mono text-xs font-bold">
           <Clock className="w-4 h-4" aria-hidden="true" />
           <span>{copy.arrivalBadge}</span>
         </div>
@@ -87,7 +87,7 @@ export function RulesHighlights({ copy }: { copy: RulesPageCopy }) {
       </Card>
 
       <Card borderAccent="emerald" className="p-4 space-y-1.5">
-        <div className="flex items-center gap-2 text-emerald-400 font-mono text-xs font-bold uppercase">
+        <div className="flex items-center gap-2 text-emerald-400 font-mono text-xs font-bold">
           <ShieldCheck className="w-4 h-4" aria-hidden="true" />
           <span>{copy.natureBadge}</span>
         </div>

@@ -126,7 +126,7 @@ export function BlogCard({ post, featured = false, useIconSprite = false }: Blog
           <div>
             <div className="flex items-center gap-3 mb-4">
               <span
-                className={`px-3 py-1 rounded-full text-xs font-mono font-semibold uppercase tracking-wide border ${categoryMeta.badgeColor}`}
+                className={`px-3 py-1 rounded-full text-xs font-mono font-semibold border ${categoryMeta.badgeColor}`}
               >
                 {categoryLabel}
               </span>

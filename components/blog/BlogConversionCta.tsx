@@ -68,7 +68,7 @@ export function BlogConversionCta({ target, language = 'he' }: BlogConversionCta
     >
       <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="max-w-xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold uppercase tracking-wide bg-slate-900/80 border border-slate-700/60 mb-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-slate-900/80 border border-slate-700/60 mb-3">
             <Icon className="w-3.5 h-3.5 shrink-0" />
             <span>{copy.badge}</span>
           </div>

@@ -57,7 +57,7 @@ export default function ContactPage() {
             <UserCheck aria-hidden="true" className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-mono uppercase text-amber-400 font-bold">
+            <div className="text-xs font-mono text-amber-400 font-bold">
               {c.minAgeLabel}
             </div>
             <div className="text-sm sm:text-base font-bold text-white">
@@ -71,7 +71,7 @@ export default function ContactPage() {
             <ShieldCheck aria-hidden="true" className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-mono uppercase text-sky-400 font-bold">
+            <div className="text-xs font-mono text-sky-400 font-bold">
               {c.reservationPolicyLabel}
             </div>
             <div className="text-sm font-bold text-white">
@@ -85,7 +85,7 @@ export default function ContactPage() {
             <Compass aria-hidden="true" className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-mono uppercase text-emerald-400 font-bold">
+            <div className="text-xs font-mono text-emerald-400 font-bold">
               {c.cockpitJumpseatsLabel}
             </div>
             <div className="text-sm font-bold text-white">
@@ -144,7 +144,7 @@ export default function ContactPage() {
               </div>
               {liveStatus && (
                 <span
-                  className={`inline-flex items-center gap-1.5 text-xs uppercase px-2.5 py-0.5 rounded-full font-bold border ${
+                  className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded-full font-bold border ${
                     liveStatus.isOpen
                       ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                       : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
@@ -152,7 +152,7 @@ export default function ContactPage() {
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      liveStatus.isOpen ? 'bg-emerald-400 motion-safe:animate-pulse' : 'bg-amber-400'
+                      liveStatus.isOpen ? 'bg-emerald-400' : 'bg-amber-400'
                     }`}
                   />
                   <span>{liveStatus.isOpen ? c.openNow : c.closedNow}</span>
@@ -195,7 +195,7 @@ export default function ContactPage() {
               <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
                 <Phone aria-hidden="true" className="w-5 h-5" />
               </div>
-              <span className="text-xs font-mono uppercase px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold">
+              <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold">
                 DIRECT DISPATCH
               </span>
             </div>

@@ -152,7 +152,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
           <header className="mb-10 space-y-5">
             <div className="flex flex-wrap items-center gap-3">
               <span
-                className={`px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider border ${categoryMeta.badgeColor}`}
+                className={`px-3 py-1 rounded-full text-xs font-mono font-bold border ${categoryMeta.badgeColor}`}
               >
                 {categoryLabel || categoryMeta.labelHe}
               </span>
@@ -169,7 +169,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-tight">
               {post.title}
             </h1>
 
@@ -217,7 +217,7 @@ export function BlogPostPageView({ post, corpus }: BlogPostPageViewProps) {
 
           {relatedPosts.length > 0 && (
             <aside aria-label={relatedTitle} className="mt-16 pt-12 border-t border-slate-800">
-              <h2 className="text-2xl font-extrabold text-white mb-8">{relatedTitle}</h2>
+              <h2 className="text-2xl font-bold text-white mb-8">{relatedTitle}</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {relatedPosts.map((related) => (
                   <BlogCard key={related.id} post={related} />

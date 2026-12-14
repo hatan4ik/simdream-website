@@ -50,7 +50,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-md space-y-6 border-slate-800 bg-slate-900/90 p-8 shadow-2xl backdrop-blur-md">
         <div className="space-y-2 text-center">
           <BrandMark className="mx-auto h-14 w-14" />
-          <h1 className="text-2xl font-black text-white">{copy.signInTitle}</h1>
+          <h1 className="text-2xl font-bold text-white">{copy.signInTitle}</h1>
           <p className="text-xs text-slate-400">{copy.signInSubtitle}</p>
         </div>
 

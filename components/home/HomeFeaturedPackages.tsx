@@ -70,7 +70,7 @@ export function HomeFeaturedPackages() {
                   </div>
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span data-package-eyebrow className={`text-xs font-mono font-semibold tracking-wider rtl:tracking-normal ${
+                      <span data-package-eyebrow className={`text-xs font-mono font-semibold ${
                         isFlagship ? 'text-orange-400' : 'text-sky-400'
                       }`}>
                         {pkg.durationMinutes} {t.experiences.minutesTime}
