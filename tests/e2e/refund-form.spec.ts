@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { FACILITY_INFO } from '../../lib/config/facility-info';
 import { HE } from '../../lib/refund/copy/he';
 import { measureHorizontalOverflow } from '../usability/support/geometry';
+import { israelDate } from '../support/booking-harness';
 import { preferLanguage } from '../support/e2e';
 import { expect, recordRequests, test } from './fixtures';
 import { waitUntilInteractive } from './pages/hydration';
@@ -13,10 +14,6 @@ import { waitUntilInteractive } from './pages/hydration';
  */
 const REFERENCE = /^RF-[A-HJ-NP-Z2-9]{6}$/;
 const SEED_VOUCHER = { code: 'SD-VOUCH-DF7QK3MN8R2V6X9LPA', buyer: 'michal@example.com' };
-
-function israelDate(offsetDays: number): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date(Date.now() + offsetDays * 86_400_000));
-}
 
 async function openForm(page: Page): Promise<void> {
   await page.goto('/refund');

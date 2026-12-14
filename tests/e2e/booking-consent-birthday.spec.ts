@@ -5,6 +5,7 @@ import { BIRTHDAY_CHECKOUT_COPY } from '@/lib/discounts/birthday';
 import { CHECKOUT_EXTRAS_COPY } from '@/lib/booking/client/extras-copy';
 import { CONSENT_COPY } from '@/lib/legal';
 import { completeBookingExtras, noDiscountBirthDate, sameMonthBirthDate } from '../support/booking-extras';
+import { mockWixAuthoritativeSlots } from '../support/playwright-routes';
 import { expect, recordRequests, test } from './fixtures';
 import type { BookingPage } from './pages/booking-page';
 import { ilsPattern } from './pages/format';
@@ -34,15 +35,11 @@ async function openPilotStep(
 ): Promise<PilotStep> {
   const { query = '?package=captains-command-60', duration = 60, noiseFree = false, weekdays } = options;
   const { date, slot } = await schedule.findOpenSlot({ duration, weekdays });
-  await booking.goto(query);
   if (view === 'wizard') {
-    const wizard = await booking.openWizard();
-    await booking.selectDate(date);
-    await wizard.slot(slot.startTime).click();
-    if (!noiseFree) await wizard.continueToAddons().click();
-    await wizard.continueToPilot().click();
+    await booking.openWizardAtStep(3, { query, date, slotTime: slot.startTime, noiseFree });
     await expect(booking.page.getByRole('heading', { level: 1, name: 'Pilot in Command Details' })).toBeVisible();
   } else {
+    await booking.goto(query);
     await booking.selectDate(date);
     await booking.storefront.slot(slot.startTime).click();
     await expect(booking.page.locator('#storefront-buy-box')).toBeVisible();
@@ -169,14 +166,7 @@ for (const view of ['wizard', 'storefront'] as const) {
     });
 
     test('promises no price reduction while Wix Bookings is the checkout authority', async ({ page, booking, schedule }) => {
-      await page.route(
-        (url) => url.pathname === '/api/slots',
-        async (route) => {
-          const response = await route.fetch();
-          const payload = (await response.json()) as Record<string, unknown>;
-          await route.fulfill({ response, json: { ...payload, wixBookingsAuthoritative: true } });
-        }
-      );
+      await mockWixAuthoritativeSlots(page);
       const { date } = await openPilotStep(booking, schedule, view);
       await expect(birthDate(page)).toBeVisible();
       await expect(page.locator('[data-birthday-field]')).toHaveAttribute('data-birthday-mode', 'wix');
