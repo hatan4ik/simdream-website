@@ -278,9 +278,7 @@ describe('useSubscriptionCheckout auth retry discipline', () => {
     const notifySpy = vi.spyOn(memberClient, 'notifyWixMemberSessionChanged').mockImplementation(() => {});
     vi.spyOn(memberClient, 'getWixMemberClient').mockReturnValue({
       auth: { loggedIn: () => true, setTokens: vi.fn() },
-      redirects: {
-        createRedirectSession: vi.fn().mockRejectedValueOnce({ details: { httpStatus: 500 } }),
-      },
+      fetchWithAuth: vi.fn().mockResolvedValueOnce(new Response('server error', { status: 500 })),
     } as never);
     const fetchMock = vi.fn().mockResolvedValueOnce(
       new Response(JSON.stringify({ wixMemberCheckout: true, wixPlanId: 'plan-1' }), { status: 200 })
@@ -310,9 +308,7 @@ describe('useSubscriptionCheckout auth retry discipline', () => {
     const notifySpy = vi.spyOn(memberClient, 'notifyWixMemberSessionChanged').mockImplementation(() => {});
     vi.spyOn(memberClient, 'getWixMemberClient').mockReturnValue({
       auth: { loggedIn: () => true, setTokens: vi.fn() },
-      redirects: {
-        createRedirectSession: vi.fn().mockRejectedValueOnce({ details: { httpStatus: 401 } }),
-      },
+      fetchWithAuth: vi.fn().mockResolvedValueOnce(new Response('unauthorized', { status: 401 })),
     } as never);
     const fetchMock = vi
       .fn()

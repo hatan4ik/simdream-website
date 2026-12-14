@@ -50,9 +50,13 @@ async function retryWithSignInIfAuthRejected(
 
 export async function startWixSubscriptionCheckout(input: WixSubscriptionCheckoutInput): Promise<void> {
   const { copy } = input;
-  const { getWixMemberClient, clearIfWixSessionRejected, notifyWixMemberSessionChanged } = await import(
-    '@/lib/wix/member-client'
-  );
+  const {
+    getWixMemberClient,
+    clearIfWixSessionRejected,
+    notifyWixMemberSessionChanged,
+    listWixMemberOrders,
+    createWixRedirectSession,
+  } = await import('@/lib/wix/member-client');
   const wixClient = getWixMemberClient();
   if (!wixClient.auth.loggedIn()) {
     await input.signIn(window.location.href);
@@ -61,7 +65,7 @@ export async function startWixSubscriptionCheckout(input: WixSubscriptionCheckou
 
   let memberOrders;
   try {
-    memberOrders = await wixClient.orders.memberListOrders({ limit: 50 });
+    memberOrders = await listWixMemberOrders(wixClient, 50);
   } catch (err) {
     if (await retryWithSignInIfAuthRejected(err, input.signIn, clearIfWixSessionRejected, notifyWixMemberSessionChanged)) {
       return;
@@ -98,7 +102,7 @@ export async function startWixSubscriptionCheckout(input: WixSubscriptionCheckou
 
   let redirectSession;
   try {
-    redirectSession = await wixClient.redirects.createRedirectSession({
+    redirectSession = await createWixRedirectSession(wixClient, {
       bookingsCheckout: {
         slotAvailability,
         timezone: checkout.timeZone || 'Asia/Jerusalem',

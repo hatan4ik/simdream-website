@@ -1,9 +1,6 @@
 'use client';
 
 import { createClient, OAuthStrategy, type TokenStorage, type Tokens } from '@wix/sdk';
-import { redirects } from '@wix/redirects';
-import { members } from '@wix/members';
-import { orders } from '@wix/pricing-plans';
 import {
   getWixBrowserClientId,
   isWixBrowserClientConfigured,
@@ -13,6 +10,11 @@ import {
 } from './member-client-config';
 
 export { isWixBrowserClientConfigured, WIX_MEMBER_OAUTH_DATA_KEY, WIX_MEMBER_SESSION_CHANGED_EVENT };
+export {
+  createWixRedirectSession,
+  getWixCurrentMember,
+  listWixMemberOrders,
+} from './member-rest';
 
 const MEMBER_TOKENS_KEY = WIX_MEMBER_TOKENS_KEY;
 const MEMBER_OAUTH_DATA_KEY = WIX_MEMBER_OAUTH_DATA_KEY;
@@ -68,7 +70,6 @@ function createWixMemberClient() {
     throw new Error('Wix member access is not configured for this environment.');
   }
   return createClient({
-    modules: { redirects, members, orders },
     auth: OAuthStrategy({ clientId, tokenStorage: sessionTokenStorage }),
   });
 }

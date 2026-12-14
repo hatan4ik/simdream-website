@@ -240,4 +240,53 @@ describe('Wix member browser session', () => {
     expect(testCfg.getWixBrowserClientId()).toBe('00000000-0000-4000-8000-000000000000');
     expect(testCfg.isWixBrowserClientConfigured()).toBe(true);
   });
+
+  it('member-rest helpers call documented Wix REST endpoints and surface WixRestHttpError with httpStatus', async () => {
+    const {
+      createWixRedirectSession,
+      getWixCurrentMember,
+      listWixMemberOrders,
+      WIX_MEMBER_MY_URL,
+      WIX_MEMBER_ORDERS_URL,
+      WIX_REDIRECT_SESSION_URL,
+      WixRestHttpError,
+    } = await import('@/lib/wix/member-rest');
+
+    const fetchWithAuth = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ member: { id: 'm-1' } }))
+      .mockResolvedValueOnce(Response.json({ orders: [{ id: 'o-1', status: 'ACTIVE', planId: 'p-1' }] }))
+      .mockResolvedValueOnce(Response.json({ redirectSession: { fullUrl: 'https://checkout.wix.com/s' } }))
+      .mockResolvedValueOnce(new Response('denied', { status: 401 }))
+      .mockResolvedValueOnce(new Response('forbidden', { status: 403 }))
+      .mockResolvedValueOnce(new Response('boom', { status: 500 }));
+    const transport = { fetchWithAuth };
+
+    await expect(getWixCurrentMember(transport)).resolves.toEqual({ member: { id: 'm-1' } });
+    expect(fetchWithAuth).toHaveBeenNthCalledWith(1, WIX_MEMBER_MY_URL, { method: 'GET' });
+
+    await expect(listWixMemberOrders(transport, 50)).resolves.toEqual({
+      orders: [{ id: 'o-1', status: 'ACTIVE', planId: 'p-1' }],
+    });
+    expect(fetchWithAuth).toHaveBeenNthCalledWith(2, `${WIX_MEMBER_ORDERS_URL}?limit=50`, { method: 'GET' });
+
+    await expect(
+      createWixRedirectSession(transport, { paidPlansCheckout: { planId: 'p-1' } })
+    ).resolves.toEqual({ redirectSession: { fullUrl: 'https://checkout.wix.com/s' } });
+    expect(fetchWithAuth).toHaveBeenNthCalledWith(3, WIX_REDIRECT_SESSION_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paidPlansCheckout: { planId: 'p-1' } }),
+    });
+
+    await expect(getWixCurrentMember(transport)).rejects.toMatchObject({
+      name: 'WixRestHttpError',
+      status: 401,
+      details: { httpStatus: 401 },
+    });
+    await expect(listWixMemberOrders(transport)).rejects.toBeInstanceOf(WixRestHttpError);
+    await expect(
+      createWixRedirectSession(transport, { paidPlansCheckout: { planId: 'p-1' } })
+    ).rejects.toMatchObject({ status: 500, details: { httpStatus: 500 } });
+  });
 });

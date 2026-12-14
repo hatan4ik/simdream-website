@@ -258,19 +258,23 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
     ).toBe(false);
 
     const memberClientSource = parseSource(path.join(REPO_ROOT, 'lib/wix/member-client.ts'));
-    const importedPricingPlansNames = memberClientSource.statements.flatMap((statement) => {
+    const memberClientWixImports = memberClientSource.statements.flatMap((statement) => {
       if (
         !ts.isImportDeclaration(statement) ||
         !ts.isStringLiteral(statement.moduleSpecifier) ||
-        statement.moduleSpecifier.text !== '@wix/pricing-plans' ||
-        !statement.importClause?.namedBindings ||
-        !ts.isNamedImports(statement.importClause.namedBindings)
+        !statement.moduleSpecifier.text.startsWith('@wix/')
       ) {
         return [];
       }
-      return statement.importClause.namedBindings.elements.map((el) => (el.propertyName ?? el.name).text);
+      return [statement.moduleSpecifier.text];
     });
-    expect(importedPricingPlansNames).not.toContain('plansV3');
+    expect(memberClientWixImports).toEqual(['@wix/sdk']);
+
+    const serverClientFile = path.join(REPO_ROOT, 'lib/wix/client.ts');
+    expect(importsValueFrom(serverClientFile, (specifier) => specifier.startsWith('@wix/'))).toBe(false);
+
+    const birthdayConfigFile = path.join(REPO_ROOT, 'lib/wix/birthday-pricing-config.ts');
+    expect(importsValueFrom(birthdayConfigFile, (specifier) => specifier === 'zod')).toBe(false);
 
     for (const file of [
       'components/offers/MoreOffersSection.tsx',

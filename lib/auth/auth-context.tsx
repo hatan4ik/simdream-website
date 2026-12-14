@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(null);
         return null;
       }
-      const result = await client.members.getCurrentMember({ fieldsets: ['FULL'] });
+      const result = await wix.getWixCurrentMember(client);
       if (!isCurrent()) return null;
       const profile = userProfileFromWixMember(result.member);
       if (!profile) {
