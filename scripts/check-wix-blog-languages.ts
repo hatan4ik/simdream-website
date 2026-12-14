@@ -4,7 +4,7 @@
  * Proves against the LIVE Wix Blog API that every translation group in
  * lib/data/blog-slug-map.json has exactly one post per language of BLOG_SEO_LANGS,
  * found by the same filter `resolveBlogPost` uses (slug and language). Mocks cannot see
- * a rejected operator; this check can (the `$hasSome` incident, docs/DECISIONS.md).
+ * a rejected operator; this check can (the `$hasSome` incident, docs/adr/README.md).
  *
  * Requests: one OAuth token, one `slug $in` batch per language, and one exact-body
  * (`slug $eq`) request per language for the first group, spaced 600 ms apart (under 2 per
@@ -13,7 +13,7 @@
  *   npm run wix:check-blog-languages
  *
  * Exit 0 when every group and language is present, 1 on any finding or HTTP error.
- * @see docs/modules/blog-language.md
+ * @see docs/ops/blog-language.md
  */
 import slugMap from '../lib/data/blog-slug-map.json';
 import wixManagedProject from '../wix.config.json';

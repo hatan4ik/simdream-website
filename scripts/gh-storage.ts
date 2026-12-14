@@ -1,5 +1,5 @@
 /**
- * GitHub Actions storage of the private repository: inventory and cleanup of artifacts and caches.
+ * GitHub Actions storage for this repository: inventory and cleanup of artifacts and caches.
  *
  *   npm run gh:storage -- inventory [--repo owner/name | --all-repos]
  *   npm run gh:storage -- clean artifacts [--repo owner/name] [--older-than 1d] [--debug-older-than 48h] [--apply]
