@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.73.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.73.1) — 2026-12-14
+
+#### Bug Fixes
+
+- **i18n:** complete Spanish translations, fix 7-locale fact-locks, and polish prestige copy (#668) (2194f5a)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.73.1).
+
 ### [v1.73.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.73.0) — 2026-12-14
 
 #### Features
