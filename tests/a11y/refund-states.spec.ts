@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
-import { expect, expectThemeApplied, preferLanguage, preferTheme } from '../support/e2e';
+import { expect, preferLanguage, preferTheme } from '../support/e2e';
 import { test } from '../usability/support/fixtures';
 import { gotoSettled, isolateFromThirdParties } from '../usability/support/page';
-import { expectAxeBaseline } from './support/axe-baseline';
-import { REFUND_SCAN_STATES, refundScanKey, SCAN_THEMES, type RefundScanState } from './support/scan-keys';
+import { scanThemesInPlace } from './support/axe-baseline';
+import { REFUND_SCAN_STATES, refundScanKey, type RefundScanState } from './support/scan-keys';
 
 // The unlisted /refund page is not in PUBLIC_ROUTES (it is not a public route), so its states are
 // scanned here: every step of the form, the inline errors, the confirmation and the "nothing was
@@ -86,20 +86,16 @@ const OPEN_STATE: Record<RefundScanState, (page: Page) => Promise<void>> = {
   },
 };
 
-for (const theme of SCAN_THEMES) {
-  test.describe(`refund form states in the ${theme} theme`, () => {
-    test.beforeEach(async ({ page, baseURL }) => {
-      await isolateFromThirdParties(page, baseURL);
-      await preferTheme(page, theme);
-    });
-
-    for (const state of REFUND_SCAN_STATES) {
-      test(`the ${state} has no new serious or critical WCAG A/AA violations`, async ({ page }, testInfo) => {
-        await OPEN_STATE[state](page);
-        await expectThemeApplied(page, theme);
-
-        await expectAxeBaseline(page, testInfo, refundScanKey(state, theme));
-      });
-    }
+test.describe('refund form states (cockpit, brand, studio)', () => {
+  test.beforeEach(async ({ page, baseURL }) => {
+    await isolateFromThirdParties(page, baseURL);
+    await preferTheme(page, 'cockpit');
   });
-}
+
+  for (const state of REFUND_SCAN_STATES) {
+    test(`the ${state} has no new serious or critical WCAG A/AA violations across all themes`, async ({ page }, testInfo) => {
+      await OPEN_STATE[state](page);
+      await scanThemesInPlace(page, testInfo, (theme) => refundScanKey(state, theme));
+    });
+  }
+});

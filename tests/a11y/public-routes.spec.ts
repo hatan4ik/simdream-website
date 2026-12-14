@@ -1,13 +1,12 @@
 import { devices, type Page } from '@playwright/test';
-import { expect, expectThemeApplied, preferLanguage, preferTheme } from '../support/e2e';
+import { expect, preferLanguage, preferTheme } from '../support/e2e';
 import { showPaidBoardingPass } from '../usability/support/boarding-pass';
 import { test } from '../usability/support/fixtures';
-import { afterNextPaint, expectLanguageRendered, gotoSettled, isolateFromThirdParties } from '../usability/support/page';
-import { expectAxeBaseline } from './support/axe-baseline';
+import { expectLanguageRendered, gotoSettled, isolateFromThirdParties } from '../usability/support/page';
+import { expectAxeBaseline, scanThemesInPlace } from './support/axe-baseline';
 import {
   MOBILE_SCAN_ROUTES,
   PUBLIC_SCAN_LANGUAGES,
-  SCAN_THEMES,
   SECONDARY_SCAN_STATES,
   mobileScanKey,
   publicScanKey,
@@ -44,23 +43,7 @@ for (const { language, routes } of PUBLIC_SCAN_LANGUAGES) {
 
         // Guard the scan key: the scan must really run in the theme and language it is filed under.
         await expectLanguageRendered(page, language);
-        await expectThemeApplied(page, 'cockpit');
-        await expectAxeBaseline(page, testInfo, publicScanKey(route, 'cockpit', language));
-
-        const switchTheme = async (target: 'brand' | 'studio') => {
-          await page.locator('[data-ui-theme-switcher="compact"]').filter({ visible: true }).first().click();
-          await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-          await expectThemeApplied(page, target);
-          await afterNextPaint(page);
-        };
-
-        await switchTheme('brand');
-        await expectAxeBaseline(page, testInfo, publicScanKey(route, 'brand', language));
-
-        if (includeStudio) {
-          await switchTheme('studio');
-          await expectAxeBaseline(page, testInfo, publicScanKey(route, 'studio', language));
-        }
+        await scanThemesInPlace(page, testInfo, (theme) => publicScanKey(route, theme, language), includeStudio);
       });
     }
   });
@@ -100,20 +83,16 @@ const OPEN_SECONDARY_STATE: Record<SecondaryScanState, (page: Page) => Promise<v
   },
 };
 
-for (const theme of SCAN_THEMES) {
-  test.describe(`secondary pages in the ${theme} theme`, () => {
-    test.beforeEach(async ({ page, baseURL }) => {
-      await isolateFromThirdParties(page, baseURL);
-      await preferTheme(page, theme);
-    });
-
-    for (const state of SECONDARY_SCAN_STATES) {
-      test(`the ${state} has no new serious or critical WCAG A/AA violations`, async ({ page }, testInfo) => {
-        await OPEN_SECONDARY_STATE[state](page);
-        await expectThemeApplied(page, theme);
-
-        await expectAxeBaseline(page, testInfo, secondaryScanKey(state, theme));
-      });
-    }
+test.describe('secondary pages (cockpit, brand, studio)', () => {
+  test.beforeEach(async ({ page, baseURL }) => {
+    await isolateFromThirdParties(page, baseURL);
+    await preferTheme(page, 'cockpit');
   });
-}
+
+  for (const state of SECONDARY_SCAN_STATES) {
+    test(`the ${state} has no new serious or critical WCAG A/AA violations across all themes`, async ({ page }, testInfo) => {
+      await OPEN_SECONDARY_STATE[state](page);
+      await scanThemesInPlace(page, testInfo, (theme) => secondaryScanKey(state, theme));
+    });
+  }
+});

@@ -37,121 +37,75 @@ import {
   type WixCheckoutDraftState,
 } from '@/lib/booking/client';
 
-const slot = (overrides: Partial<FlightSlot> & { id: string }): FlightSlot => ({
-  date: '2026-11-09',
-  startTime: '10:00',
-  endTime: '11:00',
-  available: true,
-  maxAvailableMinutes: 120,
-  ...overrides,
-}) as FlightSlot;
+const slot = (overrides: Partial<FlightSlot> & { id: string }): FlightSlot =>
+  ({ date: '2026-11-09', startTime: '10:00', endTime: '11:00', available: true, maxAvailableMinutes: 120, ...overrides }) as FlightSlot;
 
 const addon = (id: string, durationMinutes: number): FlightAddon =>
   ({ id, name: id, description: '', priceIls: 10, durationMinutes, icon: 'Zap' }) as FlightAddon;
 
-describe('booking URL intent', () => {
-  it('resolves the documented PRO deep-link names and leaves other slugs alone', () => {
-    expect(resolvePackageSlug('airline-interview-prep-60-pro')).toBe('airline-prep-60-pro');
-    expect(resolvePackageSlug('airline-interview-prep-90-pro')).toBe('airline-prep-90-pro');
-    expect(resolvePackageSlug('airline-interview-prep-120-pro')).toBe('airline-assessment-prep');
-    expect(resolvePackageSlug('captains-command-60')).toBe('captains-command-60');
+describe('booking URL intent & wizard steps', () => {
+  it.each([
+    ['airline-interview-prep-60-pro', 'airline-prep-60-pro'],
+    ['airline-interview-prep-90-pro', 'airline-prep-90-pro'],
+    ['airline-interview-prep-120-pro', 'airline-assessment-prep'],
+    ['captains-command-60', 'captains-command-60'],
+  ])('resolvePackageSlug(%s) -> %s', (input, expected) => {
+    expect(resolvePackageSlug(input)).toBe(expected);
   });
 
-  it('reads the package slug from the query, defaulting to the 60-minute Captain package', () => {
+  it('parses query package, add-ons, subscription flag, and templates', () => {
     expect(requestedPackageSlug(new URLSearchParams(''))).toBe(DEFAULT_PACKAGE_SLUG);
     expect(requestedPackageSlug(new URLSearchParams('package='))).toBe(DEFAULT_PACKAGE_SLUG);
     expect(requestedPackageSlug(new URLSearchParams('package=airline-interview-prep-90-pro'))).toBe('airline-prep-90-pro');
-  });
 
-  it('trims, de-duplicates and drops empty add-on ids', () => {
     expect(parseRequestedAddonIds(null)).toEqual([]);
     expect(parseRequestedAddonIds('')).toEqual([]);
     expect(parseRequestedAddonIds(' a, b ,,a,c ')).toEqual(['a', 'b', 'c']);
-  });
-
-  it('adds the selected route add-on once', () => {
     expect(mergeRequestedAddonIds('a,b', 'b')).toEqual(['a', 'b']);
     expect(mergeRequestedAddonIds(null, 'route-addon')).toEqual(['route-addon']);
     expect(mergeRequestedAddonIds('a', undefined)).toEqual(['a']);
-  });
 
-  it('recognises only subscription=wix as a Wix subscription redemption', () => {
     expect(isWixSubscriptionRequested(new URLSearchParams('subscription=wix'))).toBe(true);
     expect(isWixSubscriptionRequested(new URLSearchParams('subscription=stripe'))).toBe(false);
     expect(isWixSubscriptionRequested(new URLSearchParams(''))).toBe(false);
-  });
 
-  it('fills template placeholders and keeps unknown ones visible', () => {
     expect(formatBookingTemplate('{base} + {addons} min', { base: 60, addons: 20 })).toBe('60 + 20 min');
     expect(formatBookingTemplate('{base} {missing}', { base: 60 })).toBe('60 {missing}');
   });
-});
 
-describe('wizard steps', () => {
-  it('shows two steps in a noise-free flow and three otherwise', () => {
-    expect(stepsFor(true).map((s) => [s.step, s.labelKey])).toEqual([
-      [STEP_DATE_SLOT, 'step2'],
-      [STEP_PILOT, 'step4'],
+  it('routes wizard steps for noise-free (2-step) and standard (3-step) flows', () => {
+    expect(stepsFor(true).map((s) => [s.step, s.labelKey])).toEqual([[STEP_DATE_SLOT, 'step2'], [STEP_PILOT, 'step4']]);
+    expect(stepsFor(false).map((s) => [s.step, s.labelKey])).toEqual([[STEP_DATE_SLOT, 'step2'], [STEP_ADDONS, 'step3'], [STEP_PILOT, 'step4']]);
+    expect([stepAfterSlot(true), stepAfterSlot(false), stepBeforePilot(true), stepBeforePilot(false)]).toEqual([
+      STEP_PILOT, STEP_ADDONS, STEP_DATE_SLOT, STEP_ADDONS,
     ]);
-    expect(stepsFor(false).map((s) => [s.step, s.labelKey])).toEqual([
-      [STEP_DATE_SLOT, 'step2'],
-      [STEP_ADDONS, 'step3'],
-      [STEP_PILOT, 'step4'],
+    expect([normalizeStep(STEP_ADDONS, true), normalizeStep(STEP_ADDONS, false), normalizeStep(STEP_DATE_SLOT, true)]).toEqual([
+      STEP_PILOT, STEP_ADDONS, STEP_DATE_SLOT,
     ]);
-  });
-
-  it('routes around the add-ons step in a noise-free flow', () => {
-    expect(stepAfterSlot(true)).toBe(STEP_PILOT);
-    expect(stepAfterSlot(false)).toBe(STEP_ADDONS);
-    expect(stepBeforePilot(true)).toBe(STEP_DATE_SLOT);
-    expect(stepBeforePilot(false)).toBe(STEP_ADDONS);
-    expect(normalizeStep(STEP_ADDONS, true)).toBe(STEP_PILOT);
-    expect(normalizeStep(STEP_ADDONS, false)).toBe(STEP_ADDONS);
-    expect(normalizeStep(STEP_DATE_SLOT, true)).toBe(STEP_DATE_SLOT);
   });
 });
 
-describe('departure selection', () => {
-  it('requests slots by the selected package as well as its active duration grid', () => {
-    expect(
-      buildSlotsApiUrl({
-        date: '2026-12-27',
-        packageId: 'pkg-fear-of-flying-90',
-        duration: 60,
-        includeEfficiency: true,
-      })
-    ).toBe('/api/slots?date=2026-12-27&packageId=pkg-fear-of-flying-90&duration=60&includeEfficiency=true');
-  });
-
-  it('carries selected add-ons so Wix can calculate the actual mission duration', () => {
-    expect(
-      buildSlotsApiUrl({
-        date: '2026-12-27',
-        packageId: 'pkg-captain-60',
-        duration: 90,
-        addonIds: ['addon-cold-dark', 'addon-extra-seat'],
-        includeEfficiency: true,
-      })
-    ).toBe(
-      '/api/slots?date=2026-12-27&packageId=pkg-captain-60&duration=90&addonIds=addon-cold-dark%2Caddon-extra-seat&includeEfficiency=true'
+describe('departure selection & add-on toggling', () => {
+  it('builds slots API URLs with package, duration, and optional add-ons', () => {
+    expect(buildSlotsApiUrl({ date: '2026-12-27', packageId: 'pkg-fear-of-flying-90', duration: 60, includeEfficiency: true })).toBe(
+      '/api/slots?date=2026-12-27&packageId=pkg-fear-of-flying-90&duration=60&includeEfficiency=true'
     );
+    expect(
+      buildSlotsApiUrl({ date: '2026-12-27', packageId: 'pkg-captain-60', duration: 90, addonIds: ['addon-cold-dark', 'addon-extra-seat'], includeEfficiency: true })
+    ).toBe('/api/slots?date=2026-12-27&packageId=pkg-captain-60&duration=90&addonIds=addon-cold-dark%2Caddon-extra-seat&includeEfficiency=true');
   });
 
-  it('reads both slot payload shapes', () => {
+  it('extracts slot payloads, computes required minutes, and filters compatible slots', () => {
     const a = slot({ id: 'a' });
     expect(extractSlotList([a])).toEqual([a]);
     expect(extractSlotList({ slots: [a] })).toEqual([a]);
     expect(extractSlotList({})).toEqual([]);
     expect(extractSlotList(null)).toEqual([]);
-  });
 
-  it('adds the minutes of every known selected add-on to the base flight', () => {
     const catalog = [addon('x', 20), addon('y', 0)];
     expect(computeRequiredMissionMinutes(60, [], catalog)).toBe(60);
     expect(computeRequiredMissionMinutes(60, ['x', 'y', 'unknown'], catalog)).toBe(80);
-  });
 
-  it('keeps only open departures that can hold the whole mission', () => {
     const slots = [
       slot({ id: 'short', maxAvailableMinutes: 60 }),
       slot({ id: 'long', maxAvailableMinutes: 100 }),
@@ -162,289 +116,115 @@ describe('departure selection', () => {
     expect(filterMissionCompatibleSlots(slots, 0).map((s) => s.id)).toEqual(['short', 'long', 'unbounded']);
   });
 
-  it('prefers the smart pairing, then the first compatible departure', () => {
-    const slots = [
-      slot({ id: 'first' }),
-      slot({ id: 'pair', smartRecommendation: 'optimal_150_pair' }),
-    ];
+  it('selects optimal/previous/nearest departures across loads and grid switches', () => {
+    const smartSlots = [slot({ id: 'first' }), slot({ id: 'pair', smartRecommendation: 'optimal_150_pair' })];
     const base = { selectedDate: '2026-11-09', previous: null, requiredMissionMinutes: 60 };
-    expect(selectDepartureAfterLoad(slots, base)?.id).toBe('pair');
-    expect(selectDepartureAfterLoad(slots.slice(0, 1), base)?.id).toBe('first');
+    expect(selectDepartureAfterLoad(smartSlots, base)?.id).toBe('pair');
+    expect(selectDepartureAfterLoad(smartSlots.slice(0, 1), base)?.id).toBe('first');
     expect(selectDepartureAfterLoad([], base)).toBeNull();
-  });
 
-  it('keeps the visitor\'s departure while it is still compatible on the same date', () => {
     const refreshed = slot({ id: 'mine', maxAvailableMinutes: 150 });
-    const slots = [slot({ id: 'other' }), refreshed];
-    const previous = slot({ id: 'mine', maxAvailableMinutes: 90 });
-    const kept = selectDepartureAfterLoad(slots, { selectedDate: '2026-11-09', previous, requiredMissionMinutes: 60 });
-    expect(kept).toBe(refreshed);
-  });
+    expect(selectDepartureAfterLoad([slot({ id: 'other' }), refreshed], { selectedDate: '2026-11-09', previous: slot({ id: 'mine', maxAvailableMinutes: 90 }), requiredMissionMinutes: 60 })).toBe(refreshed);
 
-  it('drops the previous departure on another date or once it no longer fits', () => {
-    const slots = [slot({ id: 'a', maxAvailableMinutes: 120 }), slot({ id: 'mine', maxAvailableMinutes: 60 })];
-    const previous = slot({ id: 'mine' });
-    expect(selectDepartureAfterLoad(slots, { selectedDate: '2026-11-10', previous, requiredMissionMinutes: 30 })?.id).toBe('a');
-    expect(selectDepartureAfterLoad(slots, { selectedDate: '2026-11-09', previous, requiredMissionMinutes: 90 })?.id).toBe('a');
-  });
+    const shortMine = [slot({ id: 'a', maxAvailableMinutes: 120 }), slot({ id: 'mine', maxAvailableMinutes: 60 })];
+    expect(selectDepartureAfterLoad(shortMine, { selectedDate: '2026-11-10', previous: slot({ id: 'mine' }), requiredMissionMinutes: 30 })?.id).toBe('a');
+    expect(selectDepartureAfterLoad(shortMine, { selectedDate: '2026-11-09', previous: slot({ id: 'mine' }), requiredMissionMinutes: 90 })?.id).toBe('a');
 
-  it('switches the schedule duration to the upgraded tier for recreational promo upgrades only', () => {
-    expect(resolveScheduleDurationMinutes(60, 60, 'recreational')).toBe(60);
-    expect(resolveScheduleDurationMinutes(60, 90, 'recreational')).toBe(90);
-    expect(resolveScheduleDurationMinutes(60, 120, 'recreational')).toBe(120);
-    expect(resolveScheduleDurationMinutes(30, 60, 'recreational')).toBe(60);
-    expect(resolveScheduleDurationMinutes(45, 90, 'recreational')).toBe(90);
-    expect(resolveScheduleDurationMinutes(60, 90, 'training')).toBe(60);
-  });
-
-  it('matches exact startTime across grid switches and snaps to nearest compatible start when off-grid', () => {
     const grid90 = [
       slot({ id: '90-0900', startTime: '09:00', maxAvailableMinutes: 180 }),
       slot({ id: '90-1045', startTime: '10:45', maxAvailableMinutes: 180 }),
       slot({ id: '90-1230', startTime: '12:30', maxAvailableMinutes: 180 }),
     ];
-    // Exact wall-clock match (09:00 is on both 60m and 90m grids) keeps 09:00 even though slot.id changed.
-    expect(
-      selectDepartureAfterLoad(grid90, {
-        selectedDate: '2026-11-09',
-        previous: slot({ id: '60-0900', startTime: '09:00' }),
-        requiredMissionMinutes: 90,
-        preferNearestOnSameDate: true,
-      })?.id
-    ).toBe('90-0900');
-    // 10:15 (60m grid) snaps to nearest 90m start 10:45 (+30m vs -75m to 09:00).
-    expect(
-      selectDepartureAfterLoad(grid90, {
-        selectedDate: '2026-11-09',
-        previous: slot({ id: '60-1015', startTime: '10:15' }),
-        requiredMissionMinutes: 90,
-        preferNearestOnSameDate: true,
-      })?.startTime
-    ).toBe('10:45');
-    // Equidistant tie breaks later, and empty compatible list returns null.
+    expect(selectDepartureAfterLoad(grid90, { selectedDate: '2026-11-09', previous: slot({ id: '60-0900', startTime: '09:00' }), requiredMissionMinutes: 90, preferNearestOnSameDate: true })?.id).toBe('90-0900');
+    expect(selectDepartureAfterLoad(grid90, { selectedDate: '2026-11-09', previous: slot({ id: '60-1015', startTime: '10:15' }), requiredMissionMinutes: 90, preferNearestOnSameDate: true })?.startTime).toBe('10:45');
     expect(findNearestCompatibleSlot([], '10:00')).toBeNull();
-    expect(
-      findNearestCompatibleSlot(
-        [
-          slot({ id: 'early', startTime: '09:00' }),
-          slot({ id: 'late', startTime: '11:00' }),
-        ],
-        '10:00'
-      )?.id
-    ).toBe('late');
-    // Explicit preferredStartTime matches exact first, then nearest when off-grid.
-    expect(
-      selectDepartureAfterLoad(grid90, {
-        selectedDate: '2026-11-09',
-        previous: slot({ id: '90-1045', startTime: '10:45' }),
-        requiredMissionMinutes: 90,
-        preferredStartTime: '12:30',
-      })?.id
-    ).toBe('90-1230');
-    expect(
-      selectDepartureAfterLoad(grid90, {
-        selectedDate: '2026-11-09',
-        previous: slot({ id: '90-1045', startTime: '10:45' }),
-        requiredMissionMinutes: 90,
-        preferredStartTime: '10:15',
-      })?.id
-    ).toBe('90-1045');
+    expect(findNearestCompatibleSlot([slot({ id: 'early', startTime: '09:00' }), slot({ id: 'late', startTime: '11:00' })], '10:00')?.id).toBe('late');
+    expect(selectDepartureAfterLoad(grid90, { selectedDate: '2026-11-09', previous: slot({ id: '90-1045', startTime: '10:45' }), requiredMissionMinutes: 90, preferredStartTime: '12:30' })?.id).toBe('90-1230');
+    expect(selectDepartureAfterLoad(grid90, { selectedDate: '2026-11-09', previous: slot({ id: '90-1045', startTime: '10:45' }), requiredMissionMinutes: 90, preferredStartTime: '10:15' })?.id).toBe('90-1045');
   });
 
-  it('uses day-level durationAvailability for recreational upgrades when supplied', () => {
-    const addons = [addon('cold-dark', 30)];
-    // Even if current 60m slot is near closing (maxSlotMinutes=60), upgrade is allowed when 90m slots exist on that day.
-    expect(
-      resolveAddonToggle({
-        addonId: 'cold-dark',
-        selectedAddonIds: [],
-        addons,
-        packageCategory: 'recreational',
-        baseDurationMinutes: 60,
-        totalDurationMinutes: 60,
-        maxSlotMinutes: 60,
-        durationAvailability: { 60: { availableCount: 3 }, 90: { availableCount: 2 } },
-      })
-    ).toEqual({ kind: 'set', ids: ['cold-dark'] });
-    // If no 90m slots exist on that day, upgrade is refused.
-    expect(
-      resolveAddonToggle({
-        addonId: 'cold-dark',
-        selectedAddonIds: [],
-        addons,
-        packageCategory: 'recreational',
-        baseDurationMinutes: 60,
-        totalDurationMinutes: 60,
-        maxSlotMinutes: 180,
-        durationAvailability: { 60: { availableCount: 1 }, 90: { availableCount: 0 } },
-      })
-    ).toEqual({ kind: 'no-fit' });
+  it.each<[number, number, 'recreational' | 'training', number]>([
+    [60, 60, 'recreational', 60],
+    [60, 90, 'recreational', 90],
+    [60, 120, 'recreational', 120],
+    [30, 60, 'recreational', 60],
+    [45, 90, 'recreational', 90],
+    [60, 90, 'training', 60],
+  ])('resolveScheduleDurationMinutes(%i, %i, %s) -> %i', (base, target, category, expected) => {
+    expect(resolveScheduleDurationMinutes(base, target, category)).toBe(expected);
   });
 
-  it('reports the availability request phase', () => {
-    expect(resolveSlotsState({ loadingSlots: false, slotsLoadFailed: false, slotsRequested: false })).toBe('idle');
-    expect(resolveSlotsState({ loadingSlots: true, slotsLoadFailed: false, slotsRequested: true })).toBe('loading');
-    expect(resolveSlotsState({ loadingSlots: false, slotsLoadFailed: true, slotsRequested: true })).toBe('failed');
-    expect(resolveSlotsState({ loadingSlots: false, slotsLoadFailed: false, slotsRequested: true })).toBe('ready');
-    // Loading wins over a stale failure, exactly as the retry flow expects.
-    expect(resolveSlotsState({ loadingSlots: true, slotsLoadFailed: true, slotsRequested: true })).toBe('loading');
+  it.each([
+    [{ loadingSlots: false, slotsLoadFailed: false, slotsRequested: false }, 'idle'],
+    [{ loadingSlots: true, slotsLoadFailed: false, slotsRequested: true }, 'loading'],
+    [{ loadingSlots: false, slotsLoadFailed: true, slotsRequested: true }, 'failed'],
+    [{ loadingSlots: false, slotsLoadFailed: false, slotsRequested: true }, 'ready'],
+    [{ loadingSlots: true, slotsLoadFailed: true, slotsRequested: true }, 'loading'],
+  ] as const)('resolveSlotsState(%j) -> %s', (input, expected) => {
+    expect(resolveSlotsState(input)).toBe(expected);
+  });
+
+  it('toggles add-ons, enforces slot & day-level durationAvailability, and allows zero-minute/unknown add-ons', () => {
+    const addons = [addon('trio', 40), addon('plain', 0)];
+    const base = { selectedAddonIds: [] as string[], addons, totalDurationMinutes: 60, maxSlotMinutes: 120 };
+    expect(resolveAddonToggle({ ...base, addonId: 'trio' })).toEqual({ kind: 'set', ids: ['trio'] });
+    expect(resolveAddonToggle({ ...base, addonId: 'trio', selectedAddonIds: ['plain', 'trio'] })).toEqual({ kind: 'set', ids: ['plain'] });
+    expect(resolveAddonToggle({ ...base, addonId: 'trio', totalDurationMinutes: 100 })).toEqual({ kind: 'no-fit' });
+    expect(resolveAddonToggle({ ...base, addonId: 'plain', totalDurationMinutes: 120 }).kind).toBe('set');
+    expect(resolveAddonToggle({ ...base, addonId: 'ghost' })).toEqual({ kind: 'set', ids: ['ghost'] });
+
+    const upgrade = { addonId: 'cold-dark', selectedAddonIds: [], addons: [addon('cold-dark', 30)], packageCategory: 'recreational' as const, baseDurationMinutes: 60, totalDurationMinutes: 60 };
+    expect(resolveAddonToggle({ ...upgrade, maxSlotMinutes: 60, durationAvailability: { 60: { availableCount: 3 }, 90: { availableCount: 2 } } })).toEqual({ kind: 'set', ids: ['cold-dark'] });
+    expect(resolveAddonToggle({ ...upgrade, maxSlotMinutes: 180, durationAvailability: { 60: { availableCount: 1 }, 90: { availableCount: 0 } } })).toEqual({ kind: 'no-fit' });
   });
 });
 
-describe('add-on toggling', () => {
-  const addons = [addon('trio', 40), addon('plain', 0)];
-  const inputs = {
-    selectedAddonIds: [] as string[],
-    addons,
-    totalDurationMinutes: 60,
-    maxSlotMinutes: 120,
-  };
+describe('checkout mode, draft keying, mission notes & blockers', () => {
+  const modeBase = { isWixSubscriptionRedemption: false, wixBookingsAuthoritative: true, wixBookingFrontendActive: true };
 
-  it('adds an add-on that fits and removes a selected one', () => {
-    expect(resolveAddonToggle({ ...inputs, addonId: 'trio' })).toEqual({ kind: 'set', ids: ['trio'] });
-    expect(resolveAddonToggle({ ...inputs, addonId: 'trio', selectedAddonIds: ['plain', 'trio'] })).toEqual({
-      kind: 'set',
-      ids: ['plain'],
-    });
+  it.each([
+    [modeBase, { canUseWixNativeCheckout: true, requiresUnsupportedLocalCheckout: false }],
+    [{ ...modeBase, effectivePackageWixMapped: true }, { canUseWixNativeCheckout: true, requiresUnsupportedLocalCheckout: false }],
+    [{ ...modeBase, wixBookingFrontendActive: false }, { canUseWixNativeCheckout: false, requiresUnsupportedLocalCheckout: true }],
+    [{ ...modeBase, effectivePackageWixMapped: false }, { canUseWixNativeCheckout: false, requiresUnsupportedLocalCheckout: true }],
+    [{ ...modeBase, wixBookingsAuthoritative: false }, { canUseWixNativeCheckout: false, requiresUnsupportedLocalCheckout: false }],
+    [{ ...modeBase, isWixSubscriptionRedemption: true }, { canUseWixNativeCheckout: false, requiresUnsupportedLocalCheckout: false }],
+  ])('resolveCheckoutMode(%j) -> %j', (input, expected) => {
+    expect(resolveCheckoutMode(input)).toEqual(expected);
   });
 
-  it('refuses an add-on that overflows the departure window', () => {
-    expect(resolveAddonToggle({ ...inputs, addonId: 'trio', totalDurationMinutes: 100 })).toEqual({ kind: 'no-fit' });
-    // A zero-minute add-on always fits; an unknown id is added like the original did.
-    expect(resolveAddonToggle({ ...inputs, addonId: 'plain', totalDurationMinutes: 120 }).kind).toBe('set');
-    expect(resolveAddonToggle({ ...inputs, addonId: 'ghost' })).toEqual({ kind: 'set', ids: ['ghost'] });
-  });
-});
+  it('keys Wix drafts across pilot/slot/birthday/addon/route/loyalty inputs and presents active draft totals', () => {
+    const inputs = {
+      packageId: 'pkg-captain-60', selectedDate: '2026-11-09', slotId: 'slot-1',
+      pilotName: ' Ada ', pilotEmail: 'ada@example.com ', pilotPhone: '+972501234567',
+      notes: ' ', birthdayValue: '1990-11-25',
+    };
+    const key = buildWixCheckoutDraftKey(inputs);
+    const draft: WixCheckoutDraftState = { inputKey: key, cartId: 'cart', totalIls: 500 };
 
-describe('checkout mode', () => {
-  const base = {
-    isWixSubscriptionRedemption: false,
-    wixBookingsAuthoritative: true,
-    wixBookingFrontendActive: true,
-  };
-
-  it('uses the Wix native checkout on a live Wix calendar when the frontend client and mapping are active', () => {
-    expect(resolveCheckoutMode(base)).toEqual({ canUseWixNativeCheckout: true, requiresUnsupportedLocalCheckout: false });
-    expect(resolveCheckoutMode({ ...base, effectivePackageWixMapped: true })).toEqual({
-      canUseWixNativeCheckout: true,
-      requiresUnsupportedLocalCheckout: false,
-    });
-  });
-
-  it('blocks local checkout when Wix is authoritative and the Wix frontend client is inactive or target unmapped', () => {
-    expect(resolveCheckoutMode({ ...base, wixBookingFrontendActive: false })).toEqual({
-      canUseWixNativeCheckout: false,
-      requiresUnsupportedLocalCheckout: true,
-    });
-    expect(resolveCheckoutMode({ ...base, effectivePackageWixMapped: false })).toEqual({
-      canUseWixNativeCheckout: false,
-      requiresUnsupportedLocalCheckout: true,
-    });
-  });
-
-  it('leaves the local checkout alone when Wix is not authoritative', () => {
-    expect(resolveCheckoutMode({ ...base, wixBookingsAuthoritative: false })).toEqual({
-      canUseWixNativeCheckout: false,
-      requiresUnsupportedLocalCheckout: false,
-    });
-  });
-
-  it('never treats a Wix subscription redemption as native or unsupported checkout', () => {
-    expect(resolveCheckoutMode({ ...base, isWixSubscriptionRedemption: true })).toEqual({
-      canUseWixNativeCheckout: false,
-      requiresUnsupportedLocalCheckout: false,
-    });
-  });
-});
-
-describe('Wix checkout draft', () => {
-  const inputs = {
-    packageId: 'pkg-captain-60',
-    selectedDate: '2026-11-09',
-    slotId: 'slot-1',
-    pilotName: ' Ada ',
-    pilotEmail: 'ada@example.com ',
-    pilotPhone: '+972501234567',
-    notes: ' ',
-    birthdayValue: '1990-11-25',
-  };
-  const draft: WixCheckoutDraftState = { inputKey: buildWixCheckoutDraftKey(inputs), cartId: 'cart', totalIls: 500 };
-
-  it('keys a draft by the trimmed flight, departure and pilot data', () => {
-    expect(buildWixCheckoutDraftKey(inputs)).toBe(buildWixCheckoutDraftKey({ ...inputs, pilotName: 'Ada', notes: '' }));
-    expect(buildWixCheckoutDraftKey(inputs)).not.toBe(buildWixCheckoutDraftKey({ ...inputs, slotId: 'slot-2' }));
-    expect(buildWixCheckoutDraftKey(inputs)).not.toBe(buildWixCheckoutDraftKey({ ...inputs, pilotPhone: '+972500000000' }));
-    expect(buildWixCheckoutDraftKey(inputs)).not.toBe(buildWixCheckoutDraftKey({ ...inputs, birthdayValue: '1990-11-26' }));
-    expect(buildWixCheckoutDraftKey(inputs)).not.toBe(buildWixCheckoutDraftKey({ ...inputs, addonIds: ['addon-cold-dark'] }));
-    expect(buildWixCheckoutDraftKey({ ...inputs, addonIds: ['a', 'b'] })).toBe(
-      buildWixCheckoutDraftKey({ ...inputs, addonIds: ['b', 'a'] })
-    );
-    expect(buildWixCheckoutDraftKey(inputs)).not.toBe(
-      buildWixCheckoutDraftKey({ ...inputs, requestedRouteId: 'route-alpine' })
-    );
+    expect(key).toBe(buildWixCheckoutDraftKey({ ...inputs, pilotName: 'Ada', notes: '' }));
+    expect(buildWixCheckoutDraftKey({ ...inputs, addonIds: ['a', 'b'] })).toBe(buildWixCheckoutDraftKey({ ...inputs, addonIds: ['b', 'a'] }));
+    for (const diff of [
+      { slotId: 'slot-2' }, { pilotPhone: '+972500000000' }, { birthdayValue: '1990-11-26' },
+      { addonIds: ['addon-cold-dark'] }, { requestedRouteId: 'route-alpine' }, { loyaltyRedeemIls: 100 },
+    ]) {
+      expect(buildWixCheckoutDraftKey({ ...inputs, ...diff })).not.toBe(key);
+    }
     expect(buildWixCheckoutDraftKey({ ...inputs, slotId: undefined })).toContain('\u001f\u001f');
-  });
 
-  it('produces distinct draft keys when loyaltyUpgradeId changes even with identical loyaltyRedeemIls', () => {
-    const baseZero = buildWixCheckoutDraftKey({ ...inputs, loyaltyRedeemIls: 0 });
-    const jumpseatZero = buildWixCheckoutDraftKey({
-      ...inputs,
-      loyaltyRedeemIls: 0,
-      loyaltyUpgradeId: 'extra_jumpseat',
-    });
-    const moduleZero = buildWixCheckoutDraftKey({
-      ...inputs,
-      loyaltyRedeemIls: 0,
-      loyaltyUpgradeId: 'offpeak_module',
-    });
-    const plus30Zero = buildWixCheckoutDraftKey({
-      ...inputs,
-      loyaltyRedeemIls: 0,
-      loyaltyUpgradeId: 'offpeak_plus_30m',
-    });
-
-    expect(new Set([baseZero, jumpseatZero, moduleZero, plus30Zero]).size).toBe(4);
-    expect(
-      buildWixCheckoutDraftKey({ ...inputs, loyaltyRedeemIls: 100, loyaltyUpgradeId: 'extra_jumpseat' })
-    ).not.toBe(
+    const upgradeKeys = [undefined, 'extra_jumpseat', 'offpeak_module', 'offpeak_plus_30m'].map((loyaltyUpgradeId) =>
+      buildWixCheckoutDraftKey({ ...inputs, loyaltyRedeemIls: 0, loyaltyUpgradeId })
+    );
+    expect(new Set(upgradeKeys).size).toBe(4);
+    expect(upgradeKeys[0]).toBe(key);
+    expect(buildWixCheckoutDraftKey({ ...inputs, loyaltyRedeemIls: 100, loyaltyUpgradeId: 'extra_jumpseat' })).not.toBe(
       buildWixCheckoutDraftKey({ ...inputs, loyaltyRedeemIls: 100, loyaltyUpgradeId: 'offpeak_module' })
     );
-    expect(buildWixCheckoutDraftKey({ ...inputs, loyaltyRedeemIls: 100 })).not.toBe(baseZero);
-    expect(buildWixCheckoutDraftKey(inputs)).toBe(baseZero);
-  });
 
-  it('formats mission notes and cart notes with selected add-ons and requested route', () => {
-    const route = { id: 'route-test', airports: [{ icao: 'LLBG' }, { icao: 'LOWI' }, { icao: 'LSZH' }] };
-    expect(buildWixMissionNotes('  Window seat ', ['addon-cold-dark'], route)).toBe(
-      'Window seat | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-cold-dark'
-    );
-    expect(
-      buildWixMissionNotes(
-        '',
-        ['addon-cold-dark'],
-        { id: 'route-bare' },
-        [{ id: 'addon-cold-dark', name: 'Cold & Dark' }],
-        90
-      )
-    ).toBe('Requested route: route-bare | Promo Upgrade (90m) Add-ons: Cold & Dark');
-    expect(appendWixMissionSummaryToNote('Consent ok', ['addon-extra-seat'], route)).toBe(
-      'Consent ok | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-extra-seat'
-    );
-    expect(
-      appendWixMissionSummaryToNote('Consent ok', ['addon-extra-seat'], route, undefined, undefined, '  Surprise birthday cake  ')
-    ).toBe(
-      'Consent ok | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-extra-seat | Pilot note: Surprise birthday cake'
-    );
-    expect(appendWixMissionSummaryToNote(null, [], undefined)).toBeNull();
-  });
-
-  it('treats a draft as active only while its inputs are unchanged', () => {
-    expect(pickActiveWixCheckoutDraft(draft, draft.inputKey)).toBe(draft);
+    expect(pickActiveWixCheckoutDraft(draft, key)).toBe(draft);
     expect(pickActiveWixCheckoutDraft(draft, buildWixCheckoutDraftKey({ ...inputs, notes: 'x' }))).toBeNull();
-    expect(pickActiveWixCheckoutDraft(null, draft.inputKey)).toBeNull();
-  });
+    expect(pickActiveWixCheckoutDraft(null, key)).toBeNull();
 
-  it('presents the Wix cart total over the local manifest total only while a draft is active', () => {
     const manifest = { totalIls: 700, subtotalIls: 700 } as MissionManifestCalculation;
     expect(presentManifestWithDraft(manifest, null)).toEqual({ displayManifest: manifest, displayTotalAmount: 700 });
     const shown = presentManifestWithDraft(manifest, draft);
@@ -452,60 +232,47 @@ describe('Wix checkout draft', () => {
     expect(shown.displayManifest).toEqual({ ...manifest, totalIls: 500 });
     expect(manifest.totalIls).toBe(700);
   });
-});
 
-describe('submit blockers and request body', () => {
+  it('formats mission notes and cart notes with selected add-ons and requested route', () => {
+    const route = { id: 'route-test', airports: [{ icao: 'LLBG' }, { icao: 'LOWI' }, { icao: 'LSZH' }] };
+    expect(buildWixMissionNotes('  Window seat ', ['addon-cold-dark'], route)).toBe(
+      'Window seat | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-cold-dark'
+    );
+    expect(buildWixMissionNotes('', ['addon-cold-dark'], { id: 'route-bare' }, [{ id: 'addon-cold-dark', name: 'Cold & Dark' }], 90)).toBe(
+      'Requested route: route-bare | Promo Upgrade (90m) Add-ons: Cold & Dark'
+    );
+    expect(appendWixMissionSummaryToNote('Consent ok', ['addon-extra-seat'], route)).toBe(
+      'Consent ok | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-extra-seat'
+    );
+    expect(appendWixMissionSummaryToNote('Consent ok', ['addon-extra-seat'], route, undefined, undefined, '  Surprise birthday cake  ')).toBe(
+      'Consent ok | Requested route: route-test (LLBG-LOWI-LSZH) | Add-ons: addon-extra-seat | Pilot note: Surprise birthday cake'
+    );
+    expect(appendWixMissionSummaryToNote(null, [], undefined)).toBeNull();
+  });
+
   const ready = {
-    hasAvailableSlot: true,
-    isWixSubscriptionRedemption: false,
-    pilotName: 'Ada',
-    pilotEmail: 'ada@example.com',
-    pilotPhone: '+972501234567',
-    requiresUnsupportedLocalCheckout: false,
+    hasAvailableSlot: true, isWixSubscriptionRedemption: false, pilotName: 'Ada',
+    pilotEmail: 'ada@example.com', pilotPhone: '+972501234567', requiresUnsupportedLocalCheckout: false,
   };
 
-  it('lets a complete booking through', () => {
-    expect(findBookingBlocker(ready)).toBeNull();
+  it.each<[string, Partial<Parameters<typeof findBookingBlocker>[0]>, ReturnType<typeof findBookingBlocker>]>([
+    ['complete booking', {}, null],
+    ['missing slot wins over missing pilot', { hasAvailableSlot: false, pilotName: '' }, { kind: 'select-slot' }],
+    ['missing pilot email', { pilotEmail: '' }, { kind: 'fill-fields' }],
+    ['unsupported local checkout', { requiresUnsupportedLocalCheckout: true }, { kind: 'wix-authority-required' }],
+    ['missing pilot wins over unsupported checkout', { pilotName: '', requiresUnsupportedLocalCheckout: true }, { kind: 'fill-fields' }],
+    ['subscription redemption skips pilot fields', { isWixSubscriptionRedemption: true, pilotName: '', pilotEmail: '', pilotPhone: '' }, null],
+    ['extra validation message', { extraValidation: () => 'Consent is required' }, { kind: 'extra', message: 'Consent is required' }],
+    ['extra validation null', { extraValidation: () => null }, null],
+    ['pilot fields win over extra validation', { pilotName: '', extraValidation: () => 'Consent is required' }, { kind: 'fill-fields' }],
+  ])('findBookingBlocker: %s', (_label, overrides, expected) => {
+    expect(findBookingBlocker({ ...ready, ...overrides })).toEqual(expected);
   });
 
-  it('reports the first blocker in the order the visitor must fix it', () => {
-    expect(findBookingBlocker({ ...ready, hasAvailableSlot: false, pilotName: '' })).toEqual({ kind: 'select-slot' });
-    expect(findBookingBlocker({ ...ready, pilotEmail: '' })).toEqual({ kind: 'fill-fields' });
-    expect(findBookingBlocker({ ...ready, requiresUnsupportedLocalCheckout: true })).toEqual({
-      kind: 'wix-authority-required',
-    });
-    expect(findBookingBlocker({ ...ready, pilotName: '', requiresUnsupportedLocalCheckout: true })).toEqual({
-      kind: 'fill-fields',
-    });
-  });
-
-  it('does not require pilot fields for a Wix subscription redemption', () => {
-    expect(findBookingBlocker({ ...ready, isWixSubscriptionRedemption: true, pilotName: '', pilotEmail: '', pilotPhone: '' })).toBeNull();
-  });
-
-  it('lets a feature module block the booking with its own message, after the pilot fields', () => {
-    expect(findBookingBlocker({ ...ready, extraValidation: () => 'Consent is required' })).toEqual({
-      kind: 'extra',
-      message: 'Consent is required',
-    });
-    expect(findBookingBlocker({ ...ready, extraValidation: () => null })).toBeNull();
-    expect(findBookingBlocker({ ...ready, pilotName: '', extraValidation: () => 'Consent is required' })).toEqual({
-      kind: 'fill-fields',
-    });
-  });
-
-  it('returns localized checkout extras copy and falls back to English for unknown codes', () => {
+  it('returns localized checkout extras copy with English fallback and surfaces 409 as WixDraftPrepareError', async () => {
     expect(getCheckoutExtrasCopy('he').opensInNewTab).toBeTruthy();
     expect(getCheckoutExtrasCopy('zz')).toEqual(getCheckoutExtrasCopy('en'));
-  });
-});
 
-describe('Wix draft prepare typed errors', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('surfaces server 409 departure errors as WixDraftPrepareError', async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: false,
       status: 409,
@@ -514,32 +281,24 @@ describe('Wix draft prepare typed errors', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const err = await prepareWixCheckoutDraft({
-      inputKey: 'k1',
-      packageId: 'pkg-ultimate-90',
-      bookingDate: '2026-12-22',
-      startTime: '12:30',
-      pilotName: 'Ada',
-      pilotEmail: 'ada@example.com',
-      pilotPhone: '+972501234567',
-      notes: '',
+      inputKey: 'k1', packageId: 'pkg-ultimate-90', bookingDate: '2026-12-22', startTime: '12:30',
+      pilotName: 'Ada', pilotEmail: 'ada@example.com', pilotPhone: '+972501234567', notes: '',
       paymentStartFailed: 'Fallback error',
     }).catch((caught: unknown) => caught);
 
     expect(err).toBeInstanceOf(WixDraftPrepareError);
     expect((err as WixDraftPrepareError).status).toBe(409);
-    expect((err as WixDraftPrepareError).message).toBe(
-      'That departure is no longer available. Please choose another time.'
-    );
+    expect((err as WixDraftPrepareError).message).toBe('That departure is no longer available. Please choose another time.');
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/wix/bookings/checkout',
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({
-          packageId: 'pkg-ultimate-90',
-          bookingDate: '2026-12-22',
-          startTime: '12:30',
-        }),
+        body: JSON.stringify({ packageId: 'pkg-ultimate-90', bookingDate: '2026-12-22', startTime: '12:30' }),
       })
     );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 });

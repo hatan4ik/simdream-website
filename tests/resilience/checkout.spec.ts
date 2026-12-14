@@ -15,7 +15,6 @@ import {
 // The browser-test server runs production rules without live Stripe keys, so
 // every checkout answers 503 with PAYMENTS_DISABLED_MESSAGE. These tests assert
 // the customer-facing handling of that and of network failures.
-// Known-defect tests call test.slow(): they wait out an assertion timeout and must fail, not time out.
 
 // Screencast recording and its finalisation in context teardown made passing tests
 // exceed the 45 s budget on a contended host; failure screenshots are kept.
@@ -65,7 +64,10 @@ test.describe('/book checkout', () => {
     await expect(page.getByTestId('booking-pilot-email')).toHaveValue('resilience.pilot@example.test');
   });
 
-  test('keeps the form filled and checkout available when the connection drops', async ({ page, baseURL }) => {
+  test('keeps the form filled, keeps checkout available, and explains a dropped connection in plain language (REL-13)', async ({
+    page,
+    baseURL,
+  }) => {
     await openReadyBookingForm(page, baseURL);
     const errorAlert = page.getByRole('alert').filter({ hasText: /\S/ });
     // Any error message after the click must be new, not a pre-existing alert.
@@ -74,21 +76,12 @@ test.describe('/book checkout', () => {
 
     await checkoutButton(page).click();
 
-    await expect(errorAlert.first()).toBeVisible();
-    await expect(checkoutButton(page)).toBeEnabled();
-    await expect(page.getByTestId('booking-pilot-name')).toHaveValue('Resilience Pilot');
-  });
-
-  test('explains a dropped connection in plain language (REL-13)', async ({ page, baseURL }) => {
-    test.slow();
-    await openReadyBookingForm(page, baseURL);
-    await page.context().setOffline(true);
-
-    await checkoutButton(page).click();
-
-    const alert = page.getByRole('alert').filter({ hasText: /\S/ }).first();
+    const alert = errorAlert.first();
+    await expect(alert).toBeVisible();
     await expect(alert).toHaveText(OFFLINE_HINT);
     await expect(alert).not.toHaveText(RAW_NETWORK_ERROR);
+    await expect(checkoutButton(page)).toBeEnabled();
+    await expect(page.getByTestId('booking-pilot-name')).toHaveValue('Resilience Pilot');
   });
 });
 
@@ -120,7 +113,10 @@ test.describe('/gifts purchase', () => {
     expect(checkoutRequests()).toBe(1);
   });
 
-  test('keeps the form filled and purchase available when the connection drops', async ({ page, baseURL }) => {
+  test('keeps the form filled, keeps purchase available, and explains a dropped connection in plain language (REL-13)', async ({
+    page,
+    baseURL,
+  }) => {
     await openVoucherForm(page, baseURL);
     const errorAlert = page.getByRole('alert').filter({ hasText: /\S/ });
     await expect(errorAlert).toHaveCount(0);
@@ -129,19 +125,9 @@ test.describe('/gifts purchase', () => {
     await voucherPurchaseButton(page).click();
 
     await expect(errorAlert).toBeVisible();
+    await expect(errorAlert).toHaveText(OFFLINE_HINT);
+    await expect(errorAlert).not.toHaveText(RAW_NETWORK_ERROR);
     await expect(voucherPurchaseButton(page)).toBeEnabled();
     await expect(page.getByTestId('gift-recipient-email')).toHaveValue('recipient.resilience@example.test');
-  });
-
-  test('explains a dropped connection in plain language (REL-13)', async ({ page, baseURL }) => {
-    test.slow();
-    await openVoucherForm(page, baseURL);
-    await page.context().setOffline(true);
-
-    await voucherPurchaseButton(page).click();
-
-    const alert = page.getByRole('alert').filter({ hasText: /\S/ });
-    await expect(alert).toHaveText(OFFLINE_HINT);
-    await expect(alert).not.toHaveText(RAW_NETWORK_ERROR);
   });
 });

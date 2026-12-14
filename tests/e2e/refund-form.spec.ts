@@ -50,7 +50,8 @@ async function declare(page: Page) {
 }
 
 test.describe('refund request form', () => {
-  test('is unlisted: noindex, no link from the site, not in the sitemap, robots.txt or llms.txt', async ({ page, request }) => {
+  test('is unlisted: noindex, no link from the site, not in the sitemap, robots.txt or llms.txt', async ({ page, request }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Unlisted route & HTTP sitemap/robots/llms sweep runs on Chromium.');
     await openForm(page);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /nofollow/);

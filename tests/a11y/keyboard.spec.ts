@@ -142,21 +142,6 @@ test.describe('keyboard-only booking journey', () => {
   }
 });
 
-test.describe('bypass blocks', () => {
-  for (const route of ['/', '/book']) {
-    test(`offers a skip-to-content link as the first Tab stop on ${route}`, async ({ page }) => {
-      await gotoSettled(page, route);
-      await page.keyboard.press('Tab');
-
-      const firstStop = page.locator(':focus');
-      await expect(firstStop).toHaveAccessibleName(/skip to (main )?content/i, FOCUS_SETTLE);
-      const href = (await firstStop.getAttribute('href')) ?? '';
-      expect(href).toMatch(/^#[\w-]+$/);
-      await expect(page.locator(href)).toHaveCount(1);
-    });
-  }
-});
-
 /** Reads the focused element's own and parent's styles while focused and after blur. */
 async function probeFocusIndicator(page: Page): Promise<{ label: string; indicated: boolean } | null> {
   return page.evaluate(() => {
@@ -199,7 +184,7 @@ test.describe('visible focus', () => {
 
   for (const theme of THEMES) {
     for (const route of ROUTES) {
-      test(`shows a focus indicator on every Tab stop of ${route} (${theme})`, async ({ page }) => {
+      test(`offers a skip-to-content bypass link and shows a focus indicator on every Tab stop of ${route} (${theme})`, async ({ page }) => {
         await preferTheme(page, theme);
         await gotoSettled(page, route);
         await freezeCssMotion(page);
@@ -208,6 +193,13 @@ test.describe('visible focus', () => {
         let stops = 0;
         for (let press = 0; press < TAB_STOPS; press += 1) {
           await page.keyboard.press('Tab');
+          if (press === 0 && theme === 'brand') {
+            const firstStop = page.locator(':focus');
+            await expect(firstStop).toHaveAccessibleName(/skip to (main )?content/i, FOCUS_SETTLE);
+            const href = (await firstStop.getAttribute('href')) ?? '';
+            expect(href).toMatch(/^#[\w-]+$/);
+            await expect(page.locator(href)).toHaveCount(1);
+          }
           const probe = await probeFocusIndicator(page);
           if (!probe) break;
           stops += 1;
@@ -284,74 +276,51 @@ test.describe('no keyboard traps', () => {
 });
 
 test.describe('Mission Blueprint dialog', () => {
-  async function openWizardBlueprintByKeyboard(page: Page) {
-    await openWizardStep(page, 1);
-    const trigger = page.getByRole('button', { name: BLUEPRINT_TRIGGER, exact: true }).first();
-    await tabTo(page, trigger);
-    await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: /Captain's Command Flight/ });
-    await expect(dialog).toBeVisible();
-    return dialog;
-  }
-
-  test('opens from the storefront package cards with the keyboard', async ({ page }) => {
+  test('opens with keyboard and closes on Escape from the storefront package cards', async ({ page }) => {
     await gotoSettled(page, '/book');
     await tabTo(page, page.getByRole('button', { name: BLUEPRINT_TRIGGER, exact: true }).first());
     await page.keyboard.press('Enter');
 
-    await expect(page.getByRole('dialog')).toBeVisible(FOCUS_SETTLE);
-  });
-
-  test('moves focus into the dialog when it opens', async ({ page }) => {
-    const dialog = await openWizardBlueprintByKeyboard(page);
-
-    await expect(dialog.locator(':focus')).toHaveCount(1, FOCUS_SETTLE);
-  });
-
-  test('never lets Tab focus reach the page behind the open dialog', async ({ page }) => {
-    const dialog = await openWizardBlueprintByKeyboard(page);
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible(FOCUS_SETTLE);
     await dialog.getByRole('button', { name: 'Close package inclusions' }).focus();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden(FOCUS_SETTLE);
+  });
 
-    // A native modal makes the page inert. Past its last control Tab hands focus to the browser's own
-    // UI (the document then reports <body>) and comes back to the first, so <body> is allowed; any
-    // other element outside the dialog would be a control of the page behind it.
+  test('manages focus, prevents Tab escape behind dialog, closes on Escape, and restores trigger focus in the guided wizard', async ({ page }) => {
+    await openWizardStep(page, 1);
+    const trigger = page.getByRole('button', { name: BLUEPRINT_TRIGGER, exact: true }).first();
+    await tabTo(page, trigger);
+    await page.keyboard.press('Enter');
+
+    const dialog = page.getByRole('dialog', { name: /Captain's Command Flight/ });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator(':focus')).toHaveCount(1, FOCUS_SETTLE);
+
+    // Tabbing past the last control never reaches controls behind the modal.
+    await dialog.getByRole('button', { name: 'Close package inclusions' }).focus();
     const escaped: string[] = [];
     for (let press = 0; press < 6; press += 1) {
       await page.keyboard.press('Tab');
       const behind = await dialog.evaluate(
-        (element) => document.activeElement !== document.body && !element.contains(document.activeElement),
+        (element) => document.activeElement !== document.body && !element.contains(document.activeElement)
       );
       if (behind) escaped.push(await describeActiveElement(page));
     }
     expect(escaped).toEqual([]);
-  });
 
-  test('closes on Escape in the guided wizard', async ({ page }) => {
-    const dialog = await openWizardBlueprintByKeyboard(page);
-    await dialog.getByRole('button', { name: 'Close package inclusions' }).focus();
-    await page.keyboard.press('Escape');
-
-    await expect(dialog).toBeHidden(FOCUS_SETTLE);
-  });
-
-  test('returns focus to the trigger when the dialog closes', async ({ page }) => {
-    const dialog = await openWizardBlueprintByKeyboard(page);
+    // Closing via the close button returns focus to the trigger.
     await dialog.getByRole('button', { name: 'Close package inclusions' }).focus();
     await page.keyboard.press('Enter');
-    await expect(dialog).toBeHidden();
+    await expect(dialog).toBeHidden(FOCUS_SETTLE);
+    await expect(trigger).toBeFocused(FOCUS_SETTLE);
 
-    await expect(page.getByRole('button', { name: BLUEPRINT_TRIGGER, exact: true }).first()).toBeFocused(FOCUS_SETTLE);
-  });
-
-  test('closes on Escape in the storefront', async ({ page }) => {
-    await gotoSettled(page, '/book');
-    // Opened with the mouse: the keyboard path is broken (UX-3).
-    await page.getByRole('button', { name: BLUEPRINT_TRIGGER, exact: true }).first().click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
+    // Reopening from the restored trigger focus and closing via Escape works cleanly too.
+    await trigger.press('Enter');
+    await expect(dialog).toBeVisible(FOCUS_SETTLE);
     await dialog.getByRole('button', { name: 'Close package inclusions' }).focus();
     await page.keyboard.press('Escape');
-
     await expect(dialog).toBeHidden(FOCUS_SETTLE);
   });
 });

@@ -90,7 +90,11 @@ test.describe('PRO tracks live on /pro only', () => {
 
 test.describe('dedicated flight subscription portal', () => {
   for (const language of LANGUAGES) {
-    test(`renders its subscription language in ${language}`, async ({ page }) => {
+    test(`renders its subscription language in ${language}`, async ({ page }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== 'chromium' && language !== 'he' && language !== 'en',
+        'Full 7-language matrix runs on Chromium; cross-browser engines run he/en smoke.'
+      );
       await preferLanguage(page, language);
       await page.goto('/subscriptions');
 

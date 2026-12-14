@@ -1,6 +1,6 @@
 import { translations } from '@/lib/i18n/translations';
 import { completeBookingExtras } from '../support/booking-extras';
-import { addMinutes, israelDate } from './pages/format';
+import { addMinutes, israelDate } from '../support/booking-harness';
 import { expect, test } from './fixtures';
 import { follow } from './pages/hydration';
 import {
@@ -40,11 +40,12 @@ test.describe('mobile affordances', () => {
     await expect(vouchersLink).toBeHidden();
   });
 
-  test('keeps the navigation sheet reachable and dismissible on a narrow phone', async ({ page, chrome }) => {
+  test('keeps the navigation sheet reachable, named (E2E-9), and dismissible on a narrow phone', async ({ page, chrome }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');
 
     const toggle = chrome.menuToggle();
+    await expect(chrome.navbar.getByRole('button', { name: /menu/i })).toBeVisible();
     await expect(toggle).toBeVisible();
     await expect(toggle).toBeInViewport();
     await toggle.tap();
@@ -57,12 +58,6 @@ test.describe('mobile affordances', () => {
     await page.keyboard.press('Escape');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(drawer).toBeHidden();
-  });
-
-  test('gives the menu toggle an accessible name (E2E-9)', async ({ page, chrome }) => {
-    await page.goto('/');
-
-    await expect(chrome.navbar.getByRole('button', { name: /menu/i })).toBeVisible();
   });
 
   test('keeps Ground School reachable through the touch menu', async ({ page, chrome }) => {
@@ -226,22 +221,17 @@ test.describe('real phone layout', () => {
     test.skip(!isMobile, 'Phone widths only.');
   });
 
-  test('fits the header within the screen so the menu button is visible (E2E-15)', async ({
+  test('fits the header on the phone screen (E2E-15) and home/booking within 320px with 44px controls (UX-31)', async ({
     page,
     chrome,
   }) => {
+    const reviewsFirst = page.waitForResponse((response) => response.url().includes('/api/reviews'));
     await page.goto('/');
     await expect(chrome.homeLink()).toBeVisible();
-
-    const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(pageWidth).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+    await reviewsFirst;
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
     await expect(chrome.menuToggle()).toBeInViewport();
-  });
 
-  test('fits the home and booking pages within a 320px screen with 44px controls (UX-31)', async ({
-    page,
-    chrome,
-  }) => {
     // iPhone SE width. The /book buy box once overflowed it by 3px (a fieldset's min-content floor).
     await page.setViewportSize({ width: 320, height: 568 });
     for (const route of ['/', '/book']) {

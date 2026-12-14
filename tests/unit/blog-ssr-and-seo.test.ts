@@ -23,49 +23,18 @@ import {
 import { blogPostPath } from '@/lib/seo/site-routes';
 import * as wixClient from '@/lib/wix/client';
 import * as wixConfig from '@/lib/wix/config';
+import { getReactHookHarness } from './_support/react-hook-harness';
 import { REPO_ROOT } from './_support/source';
 
 const mockState = vi.hoisted(() => ({
   routedLocale: null as string | null,
   languageOverride: null as { language: Language; languageResolved: boolean } | null,
   listWixBlogPosts: vi.fn<(options?: { language?: string }) => Promise<readonly BlogPost[]>>(),
-  harness: {
-    active: false,
-    stateIndex: 0,
-    refIndex: 0,
-    states: new Map<number, unknown>(),
-    refs: new Map<number, { current: unknown }>(),
-    effects: [] as Array<{ cb: () => void | (() => void); deps?: readonly unknown[] }>,
-    prevDeps: [] as Array<readonly unknown[] | undefined>,
-  },
 }));
 
 vi.mock('react', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react')>();
-  const h = mockState.harness;
-  const wrap = {
-    ...actual,
-    useState: (initial?: unknown) => {
-      if (!h.active) return actual.useState(initial);
-      const idx = h.stateIndex++;
-      if (!h.states.has(idx)) h.states.set(idx, typeof initial === 'function' ? (initial as () => unknown)() : initial);
-      return [
-        h.states.get(idx),
-        (next: unknown) => h.states.set(idx, typeof next === 'function' ? (next as (p: unknown) => unknown)(h.states.get(idx)) : next),
-      ];
-    },
-    useRef: (initial?: unknown) => {
-      if (!h.active) return actual.useRef(initial);
-      const idx = h.refIndex++;
-      if (!h.refs.has(idx)) h.refs.set(idx, { current: initial });
-      return h.refs.get(idx)!;
-    },
-    useMemo: (factory: () => unknown, deps?: readonly unknown[]) =>
-      h.active ? factory() : actual.useMemo(factory, deps as React.DependencyList),
-    useEffect: (cb: () => void | (() => void), deps?: readonly unknown[]) =>
-      h.active ? void h.effects.push({ cb, deps }) : actual.useEffect(cb, deps),
-  };
-  return { ...wrap, default: wrap };
+  const { wrapReactWithHookHarness } = await import('./_support/react-hook-harness');
+  return wrapReactWithHookHarness(await importOriginal<typeof import('react')>());
 });
 
 vi.mock('next/headers', () => ({
@@ -465,24 +434,11 @@ const FRENCH_POSTS: readonly BlogPost[] = [
   }),
 ];
 
-function flushChangedEffects() {
-  const h = mockState.harness;
-  for (let i = 0; i < h.effects.length; i += 1) {
-    const effect = h.effects[i]!;
-    const prev = h.prevDeps[i];
-    const changed = !prev || !effect.deps || prev.length !== effect.deps.length || effect.deps.some((d, idx) => !Object.is(d, prev[idx]));
-    if (changed) {
-      h.prevDeps[i] = effect.deps ? [...effect.deps] : undefined;
-      effect.cb();
-    }
-  }
-}
+const hookHarness = getReactHookHarness();
 
 describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
   afterEach(() => {
-    Object.assign(mockState.harness, { active: false, stateIndex: 0, refIndex: 0, effects: [], prevDeps: [] });
-    mockState.harness.states.clear();
-    mockState.harness.refs.clear();
+    hookHarness.reset();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     mockState.routedLocale = null;
@@ -507,15 +463,13 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
   it('skips mount fetch when SSR matched initialLanguage, fetches on language switch or degraded Hebrew fallback', () => {
     const fetchMock = vi.fn(async (_url: string) => ({ ok: true, json: async () => ({ posts: FRENCH_POSTS }) }));
     vi.stubGlobal('fetch', fetchMock);
-    mockState.harness.active = true;
+    hookHarness.active = true;
 
     const renderView = (lang: Language, initialPosts: readonly BlogPost[] = ENGLISH_POSTS) => {
-      mockState.harness.stateIndex = 0;
-      mockState.harness.refIndex = 0;
-      mockState.harness.effects = [];
+      hookHarness.beginRender();
       mockState.languageOverride = { language: lang, languageResolved: true };
       BlogIndexView({ initialPosts, initialLanguage: 'en' });
-      flushChangedEffects();
+      hookHarness.flushChangedEffects();
     };
 
     renderView('en');
@@ -526,9 +480,8 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/blog?language=fr');
 
     // Reset harness and verify degraded Hebrew fallback triggers mount fetch for 'en'
-    mockState.harness.states.clear();
-    mockState.harness.refs.clear();
-    mockState.harness.prevDeps = [];
+    hookHarness.reset();
+    hookHarness.active = true;
     fetchMock.mockClear();
     renderView('en', ENGLISH_POSTS.map((p) => ({ ...p, language: 'he' })));
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -616,9 +569,9 @@ describe('/<lang>/blog Server Component SSR and mount-fetch skip', () => {
     expect(arHtml).toContain('12');
     expect(arHtml).not.toMatch(/[\u0660-\u0669]/);
 
-    mockState.harness.active = true;
+    hookHarness.active = true;
     mockState.languageOverride = { language: 'en', languageResolved: true };
-    mockState.harness.states.set(2, '   ');
+    hookHarness.states.set(2, '   ');
     const viewHtml = renderToStaticMarkup(BlogIndexView({ initialPosts: ENGLISH_POSTS, initialLanguage: 'en' }));
     expect(viewHtml).toContain('Featured Cockpit Dispatch');
     expect(viewHtml.match(/href="\/post\/en\/737-crosswind"/g)?.length).toBeGreaterThanOrEqual(1);

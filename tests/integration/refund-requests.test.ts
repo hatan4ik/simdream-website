@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
-import { MAIL_ENV } from '../reliability/helpers';
 import { loadApp } from '../support/app';
 import { apiRequest, readJson } from '../support/http';
+
+const MAIL_ENV: Record<string, string> = { SENDGRID_API_KEY: 'SG.qa-reliability-transport-key' };
 
 const REFERENCE = /^RF-[A-HJ-NP-Z2-9]{6}$/;
 const PRODUCTION = { NODE_ENV: 'production', ALLOW_IN_MEMORY_STORE: '', NEXT_PUBLIC_APP_URL: 'https://qa.simdream.test' };
@@ -74,7 +75,7 @@ afterEach(() => {
 
 describe('POST /api/refund-requests', () => {
   it('returns a readable reference and likely outcome, never issuing a refund', async () => {
-    await loadApp();
+    await loadApp({ reuseModules: true });
     const api = await routes();
 
     const response = await api.post(submission());
@@ -90,7 +91,7 @@ describe('POST /api/refund-requests', () => {
   });
 
   it('returns the same reference for a retry with the same clientRequestId', async () => {
-    await loadApp();
+    await loadApp({ reuseModules: true });
     const api = await routes();
     const body = submission();
 
@@ -102,7 +103,7 @@ describe('POST /api/refund-requests', () => {
   });
 
   it('flags a session inside 48 hours as urgent', async () => {
-    await loadApp();
+    await loadApp({ reuseModules: true });
     const api = await routes();
 
     const response = await api.post(submission({ sessionDate: '2026-11-02', sessionTime: '10:00' }));
@@ -141,7 +142,7 @@ describe('POST /api/refund-requests', () => {
       { name: 'a message over 1,000 characters', overrides: { message: 'x'.repeat(1_001) }, field: 'message' },
       { name: 'an order reference with markup', overrides: { orderReference: '<script>' }, field: 'orderReference' },
     ])('answers 400 for $name', async ({ overrides, field }) => {
-      await loadApp();
+      await loadApp({ reuseModules: true });
       const api = await routes();
 
       const response = await api.post(submission(overrides));
@@ -151,7 +152,7 @@ describe('POST /api/refund-requests', () => {
     });
 
     it('answers 403 to a cross-origin browser request', async () => {
-      await loadApp();
+      await loadApp({ reuseModules: true });
       const api = await routes();
       expect((await api.post(submission(), { origin: 'https://evil.example' })).status).toBe(403);
       expect((await api.post(submission(), { 'sec-fetch-site': 'cross-site' })).status).toBe(403);
@@ -159,7 +160,7 @@ describe('POST /api/refund-requests', () => {
     });
 
     it('answers 415 without a JSON content type, 413 for a huge body and 400 for broken JSON', async () => {
-      await loadApp();
+      await loadApp({ reuseModules: true });
       const submit = await import('@/app/api/refund-requests/route');
       const send = async (init: { rawBody: string; headers?: Record<string, string> }) =>
         (await submit.POST(apiRequest('/api/refund-requests', { ...init, method: 'POST' }))).status;
@@ -171,7 +172,7 @@ describe('POST /api/refund-requests', () => {
   });
 
   it('throttles a fifth request in an hour from the same email with 429 and Retry-After', async () => {
-    await loadApp();
+    await loadApp({ reuseModules: true });
     const api = await routes();
     for (let index = 0; index < 4; index += 1) expect((await api.post(submission())).status).toBe(201);
 

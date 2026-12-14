@@ -3,7 +3,7 @@ import { CONSENT_COPY } from '../../components/consent/consent-copy';
 import { CONSENT_LINK_LABEL } from '../../components/consent/link-label';
 import { CONSENT_STORAGE_KEY } from '../../lib/consent/config';
 import { NO_SEEDED_CONSENT } from '../support/consent';
-import { LANGUAGES, preferLanguage, RTL_LANGUAGES } from '../support/e2e';
+import { preferLanguage, RTL_LANGUAGES } from '../support/e2e';
 import { expect, test } from './support/fixtures';
 import { afterNextPaint, focusIsInDialogOrBrowserUi, gotoSettled, isolateFromThirdParties } from './support/page';
 
@@ -40,7 +40,11 @@ async function mode(page: Page): Promise<'notice' | 'choice'> {
 const footerSettingsLink = (page: Page): Locator => page.locator('footer [data-consent-settings-link]');
 
 test.describe('first visit', () => {
-  test('shows a named, non-blocking banner and records nothing before the visitor decides', async ({ page, baseURL }) => {
+  test('shows a non-blocking notice, opens settings without deciding, and persists "Got it" across reload without cookies', async ({
+    page,
+    baseURL,
+    context,
+  }) => {
     await openHome(page, baseURL);
     const region = page.getByRole('region', { name: CONSENT_COPY.en.bannerLabel });
     await expect(region).toBeVisible();
@@ -49,16 +53,18 @@ test.describe('first visit', () => {
     await expect(page.locator('[data-consent-dialog]')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /privacy policy/i }).first()).toBeVisible();
     expect(await banner(page).evaluate((element) => getComputedStyle(element).position)).toBe('fixed');
-  });
 
-  test('is an informational notice while nothing optional is in use: "Got it" persists across a reload', async ({
-    page,
-    baseURL,
-    context,
-  }) => {
-    await openHome(page, baseURL);
-    test.skip((await mode(page)) !== 'notice', 'build is in choice mode');
+    // Opening and closing the settings dialog leaves the banner and records nothing.
+    const currentMode = await mode(page);
+    const open = currentMode === 'choice' ? CONSENT_COPY.en.customize : CONSENT_LINK_LABEL.en;
+    await banner(page).getByRole('button', { name: open }).click();
+    await expect(page.getByRole('dialog', { name: CONSENT_COPY.en.dialogTitle })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(banner(page)).toBeVisible();
+    expect(await storedRecord(page)).toBeNull();
 
+    if (currentMode !== 'notice') return;
     await expect(banner(page).getByRole('button', { name: CONSENT_COPY.en.gotIt })).toBeVisible();
     await expect(banner(page).getByRole('button', { name: CONSENT_COPY.en.acceptAll })).toHaveCount(0);
     await expect(banner(page).locator('[role="switch"]')).toHaveCount(0);
@@ -75,17 +81,6 @@ test.describe('first visit', () => {
     await expect(banner(page)).toHaveCount(0);
     // The consent record is storage, not a cookie: the site still sets none.
     expect(await context.cookies()).toEqual([]);
-  });
-
-  test('the banner can open the settings dialog and closing it leaves the banner (nothing was decided)', async ({ page, baseURL }) => {
-    await openHome(page, baseURL);
-    const open = (await mode(page)) === 'choice' ? CONSENT_COPY.en.customize : CONSENT_LINK_LABEL.en;
-    await banner(page).getByRole('button', { name: open }).click();
-    await expect(page.getByRole('dialog', { name: CONSENT_COPY.en.dialogTitle })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog(page)).toHaveCount(0);
-    await expect(banner(page)).toBeVisible();
-    expect(await storedRecord(page)).toBeNull();
   });
 });
 
@@ -192,7 +187,8 @@ test.describe('layout', () => {
 });
 
 test.describe('languages', () => {
-  for (const language of LANGUAGES) {
+  // Representative RTL (he, ar) + LTR (en, de) UI verification; all 7 consent dictionaries are unit-audited.
+  for (const language of ['he', 'en', 'ar', 'de'] as const) {
     test(`renders the banner and dialog in ${language} with the right direction`, async ({ page, baseURL }) => {
       await isolateFromThirdParties(page, baseURL);
       await preferLanguage(page, language);

@@ -16,8 +16,6 @@ import {
   slotsPayload,
 } from './helpers';
 
-// Known-defect tests call test.slow(): they wait out an assertion timeout and must fail, not time out.
-
 // Screencast recording and its finalisation in context teardown made passing tests
 // exceed the 45 s budget on a contended host; failure screenshots are kept.
 test.use({ video: 'off' });
@@ -54,7 +52,10 @@ async function selectedCalendarDate(page: Parameters<typeof openBookingPage>[0])
 
 test.describe('/book when the slots API fails', () => {
   for (const mode of FAILURE_MODES) {
-    test(`keeps the page usable and offers another date (${mode.name})`, async ({ page, baseURL }) => {
+    test(`keeps the page usable, offers another date, and explains departures could not be loaded (${mode.name}) (REL-10)`, async ({
+      page,
+      baseURL,
+    }) => {
       let failuresServed = 0;
       await openBookingPage(page, baseURL, async (route) => {
         await mode.fail(route);
@@ -63,22 +64,13 @@ test.describe('/book when the slots API fails', () => {
       await expect.poll(() => failuresServed).toBeGreaterThan(0);
       await settleFrames(page);
 
+      await expect(page.getByText(/could(n['’]t| not) load|unable to load|temporarily unavailable/i)).toBeVisible();
+      await expect(page.getByRole('heading', { name: SOLD_OUT_HEADING })).toBeHidden();
       await expect(page.getByTestId('booking-next-day')).toBeEnabled();
       // A calendar week can end on the initially selected next operating day;
       // the next-week arrow is the durable route to another available date.
       await expect(page.locator('[data-calendar-next-week]')).toBeEnabled();
       await expect(checkoutButton(page)).toBeEnabled();
-    });
-
-    test(`says departures could not be loaded instead of reporting a sold-out day (${mode.name}) (REL-10)`, async ({
-      page,
-      baseURL,
-    }) => {
-      test.slow();
-      await openBookingPage(page, baseURL, mode.fail);
-
-      await expect(page.getByText(/could(n['’]t| not) load|unable to load|temporarily unavailable/i)).toBeVisible();
-      await expect(page.getByRole('heading', { name: SOLD_OUT_HEADING })).toBeHidden();
     });
   }
 
@@ -138,7 +130,6 @@ test.describe('/book when the slots API fails', () => {
   });
 
   test('offers a retry that reloads departures for the same date (REL-10)', async ({ page, baseURL }) => {
-    test.slow();
     let healthy = false;
     const requested: string[] = [];
     await openBookingPage(page, baseURL, (route) => {
@@ -176,7 +167,6 @@ test.describe('/book "Check Next Day" on a sold-out day', () => {
     test.use({ timezoneId: 'America/New_York' });
 
     test('moves the calendar to the following day (REL-15)', async ({ page, baseURL }) => {
-      test.slow();
       const requested: string[] = [];
       await openBookingPage(page, baseURL, (route) => {
         requested.push(requestedDate(route.request()));
@@ -192,7 +182,10 @@ test.describe('/book "Check Next Day" on a sold-out day', () => {
 });
 
 test.describe('/book when the slots API is slow', () => {
-  test('shows loading placeholders, not a sold-out message, until departures arrive', async ({ page, baseURL }) => {
+  test('shows loading placeholders, exposes loading state to AT (REL-12), and hides sold-out until departures arrive', async ({
+    page,
+    baseURL,
+  }) => {
     const release = gate();
     await openBookingPage(page, baseURL, async (route) => {
       await release.promise;
@@ -201,6 +194,7 @@ test.describe('/book when the slots API is slow', () => {
     const departures = page.locator('section').filter({ has: page.getByRole('heading', { name: /Select Departure Date/ }) });
 
     await expect(departures.locator('.animate-pulse').first()).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /loading/i }).or(page.locator('[aria-busy="true"]')).first()).toBeVisible();
     await expect(page.getByRole('heading', { name: SOLD_OUT_HEADING })).toBeHidden();
     release.open();
 
@@ -208,20 +202,7 @@ test.describe('/book when the slots API is slow', () => {
     await expect(departures.locator('.animate-pulse')).toHaveCount(0);
   });
 
-  test('exposes the loading state to assistive technology (REL-12)', async ({ page, baseURL }) => {
-    test.slow();
-    const release = gate();
-    await openBookingPage(page, baseURL, async (route) => {
-      await release.promise;
-      await fulfillOpenSlots(route);
-    });
-
-    // Either signal satisfies assistive technology; the page may expose both at once.
-    await expect(page.getByRole('status').filter({ hasText: /loading/i }).or(page.locator('[aria-busy="true"]')).first()).toBeVisible();
-  });
-
   test('ignores a late response for a previously selected date (REL-11)', async ({ page, baseURL }) => {
-    test.slow();
     const holdSaturday = gate();
     const urlByDate = new Map<string, string>();
     let heldSaturdayDate: string | null = null;
@@ -365,7 +346,6 @@ test.describe('/book default week calendar', () => {
   });
 
   test('keeps upcoming dates unique across the October DST change (REL-14)', async ({ page, baseURL }) => {
-    test.slow();
     const beforeFallBack = new Date('2026-10-20T12:00:00+03:00');
     await page.clock.setFixedTime(beforeFallBack);
     await openBookingPage(page, baseURL);
@@ -403,14 +383,11 @@ test.describe('/book week calendar navigation', () => {
     await expect(page.locator(`[data-calendar-date="${selectedDate}"][aria-pressed="true"]`)).toBeVisible();
   };
 
-  test('moves the storefront week forward and back', async ({ page, baseURL }) => {
+  test('moves both the storefront and guided calendar weeks forward and back', async ({ page, baseURL }) => {
     await openBookingPage(page, baseURL, fulfillOpenSlots);
     await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await exerciseWeekPaging(page);
-  });
 
-  test('moves the guided calendar week forward and back', async ({ page, baseURL }) => {
-    await openBookingPage(page, baseURL, fulfillOpenSlots);
     await page.getByTestId('booking-mode-guided').click();
     await expect(page.getByRole('button', { name: 'Week', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await exerciseWeekPaging(page);

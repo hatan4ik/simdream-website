@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as apiCatchAll from '@/app/api/[...slug]/route';
@@ -294,5 +294,183 @@ describe('JSON-LD injection sink guard', () => {
   it('finds no component or route that passes JSON.stringify straight to dangerouslySetInnerHTML', () => {
     const sinks = sourceFiles('components', 'app').flatMap((file) => stringifySinks(file));
     expect(sinks, 'use serializeJsonLd() from lib/seo/structured-data for JSON-LD scripts').toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Shared route wrappers: withPrivateJsonPost & handlePublicInquiry
+// ---------------------------------------------------------------------------
+
+describe('lib/http/api-route wrappers', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('enforces withPrivateJsonPost guard order and forces private, no-store on 403/413/415/400/429', async () => {
+    const { z } = await import('zod');
+    const { withPrivateJsonPost } = await import('@/lib/http/api-route');
+    const { resetInMemoryRateLimitsForTests } = await import('@/lib/security/rate-limit');
+    resetInMemoryRateLimitsForTests();
+
+    const schema = z.object({ code: z.string().min(1) });
+    const post = (headers: Record<string, string>, body = '{"code":"OK"}') =>
+      new Request('https://simdream.co.il/api/test', { method: 'POST', headers, body });
+
+    // 1. rejectCrossOrigin runs first -> 403 + private, no-store (never calls checkReady/handler)
+    const readySpy = vi.fn(() => null);
+    const handlerSpy = vi.fn(async ({ json }: { json: (b: unknown, s?: number) => NextResponse }) => json({ ok: true }));
+    const res403 = await withPrivateJsonPost(
+      post({ Origin: 'https://evil.example', 'Content-Type': 'text/plain' }),
+      { scope: 'birthday-claim-ip', tooManyMessage: 'Slow down', schema, invalidBodyMessage: 'Bad body', checkReady: readySpy },
+      handlerSpy
+    );
+    expect(res403.status).toBe(403);
+    expect(res403.headers.get('cache-control')).toBe('private, no-store');
+    expect(readySpy).not.toHaveBeenCalled();
+
+    // 2. requireVerifiedMember runs before checkReady (missing Bearer -> 401, checkReady skipped)
+    const res401 = await withPrivateJsonPost(
+      post({ Origin: 'https://simdream.co.il', 'Content-Type': 'text/plain', 'x-forwarded-for': '198.51.100.11' }),
+      {
+        scope: 'birthday-claim-ip',
+        tooManyMessage: 'Slow down',
+        schema,
+        invalidBodyMessage: 'Bad body',
+        auth: { logContext: 'test', unavailableError: 'down', unverifiedError: 'unauth' },
+        checkReady: readySpy,
+      },
+      handlerSpy
+    );
+    expect(res401.status).toBe(401);
+    expect(res401.headers.get('cache-control')).toBe('private, no-store');
+    expect(readySpy).not.toHaveBeenCalled();
+
+    // 3. checkReady runs before readJsonBody (non-JSON still hits checkReady 503)
+    const res503 = await withPrivateJsonPost(
+      post({ Origin: 'https://simdream.co.il', 'Content-Type': 'text/plain', 'x-forwarded-for': '198.51.100.12' }),
+      {
+        scope: 'birthday-claim-ip',
+        tooManyMessage: 'Slow down',
+        schema,
+        invalidBodyMessage: 'Bad body',
+        checkReady: () => NextResponse.json({ error: 'Not ready' }, { status: 503, headers: { 'Cache-Control': 'private, no-store' } }),
+      },
+      handlerSpy
+    );
+    expect(res503.status).toBe(503);
+
+    // 4. readJsonBody 415 (Content-Type) & 413 (maxBytes), then schema.safeParse 400 — all forced private, no-store
+    const res415 = await withPrivateJsonPost(
+      post({ Origin: 'https://simdream.co.il', 'Content-Type': 'text/plain', 'x-forwarded-for': '198.51.100.13' }),
+      { scope: 'birthday-claim-ip', tooManyMessage: 'Slow down', schema, invalidBodyMessage: 'Bad body' },
+      handlerSpy
+    );
+    expect(res415.status).toBe(415);
+    expect(res415.headers.get('cache-control')).toBe('private, no-store');
+
+    const res413 = await withPrivateJsonPost(
+      post({ Origin: 'https://simdream.co.il', 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.14' }, JSON.stringify({ code: 'x'.repeat(200) })),
+      { scope: 'birthday-claim-ip', tooManyMessage: 'Slow down', maxBytes: 64, schema, invalidBodyMessage: 'Bad body' },
+      handlerSpy
+    );
+    expect(res413.status).toBe(413);
+    expect(res413.headers.get('cache-control')).toBe('private, no-store');
+
+    const res400 = await withPrivateJsonPost(
+      post({ Origin: 'https://simdream.co.il', 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.15' }, JSON.stringify({ code: '' })),
+      { scope: 'birthday-claim-ip', tooManyMessage: 'Slow down', schema, invalidBodyMessage: 'Bad body' },
+      handlerSpy
+    );
+    expect(res400.status).toBe(400);
+    expect(res400.headers.get('cache-control')).toBe('private, no-store');
+    expect(await res400.json()).toEqual({ error: 'Bad body' });
+
+    // 5. throttleRequest runs before requireVerifiedMember (exhaust contact-inquiry-ip=5, 6th hits 429 before auth)
+    for (let i = 0; i < 5; i++) {
+      const ok = await withPrivateJsonPost(
+        post({ Origin: 'https://simdream.co.il', 'Content-Type': 'application/json', 'x-forwarded-for': '198.51.100.20' }),
+        { scope: 'contact-inquiry-ip', tooManyMessage: 'Throttled', schema, invalidBodyMessage: 'Bad body' },
+        handlerSpy
+      );
+      expect(ok.status).toBe(200);
+    }
+    const res429 = await withPrivateJsonPost(
+      post({ Origin: 'https://simdream.co.il', 'Content-Type': 'text/plain', 'x-forwarded-for': '198.51.100.20' }),
+      {
+        scope: 'contact-inquiry-ip',
+        tooManyMessage: 'Throttled',
+        schema,
+        invalidBodyMessage: 'Bad body',
+        auth: { logContext: 'test', unavailableError: 'down', unverifiedError: 'unauth' },
+        checkReady: readySpy,
+      },
+      handlerSpy
+    );
+    expect(res429.status).toBe(429);
+    expect(res429.headers.get('cache-control')).toBe('private, no-store');
+    expect(readySpy).not.toHaveBeenCalled();
+  });
+
+  it('handlePublicInquiry short-circuits honeypot before throttle and maps both { success: false } and thrown errors to 503', async () => {
+    const { z } = await import('zod');
+    const { handlePublicInquiry } = await import('@/lib/http/api-route');
+    const { resetInMemoryRateLimitsForTests } = await import('@/lib/security/rate-limit');
+    resetInMemoryRateLimitsForTests();
+
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const deliver = vi.fn(async () => ({ success: true }));
+    const config = {
+      maxBytes: 4096,
+      schema: z.object({ email: z.string().email() }),
+      scope: 'contact-inquiry-ip' as const,
+      tooManyMessage: 'Too many',
+      unavailableMessage: 'Down',
+      rateLimitErrorLog: 'rl-err',
+      deliveryErrorMessage: 'Could not deliver',
+      deliveryErrorLog: 'deliver-err',
+      honeypotWarnLog: 'honeypot-hit',
+      acceptResponse: () => NextResponse.json({ ok: true }, { status: 200, headers: { 'Cache-Control': 'no-store' } }),
+      deliver,
+    };
+
+    const req = (body: Record<string, unknown>, ip = '198.51.100.30') =>
+      new Request('https://simdream.co.il/api/contact', {
+        method: 'POST',
+        headers: { Origin: 'https://simdream.co.il', 'Content-Type': 'application/json', 'x-forwarded-for': ip },
+        body: JSON.stringify(body),
+      });
+
+    const { HONEYPOT_FIELD } = await import('@/lib/security/honeypot');
+
+    // Honeypot short-circuits before validation & throttle (6 spam hits never burn the 5/hr budget)
+    for (let i = 0; i < 6; i++) {
+      const res = await handlePublicInquiry(req({ email: 'not-even-valid', [HONEYPOT_FIELD]: 'spam-bot' }), config);
+      expect(res.status).toBe(200);
+    }
+    expect(deliver).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalledWith('honeypot-hit');
+
+    // A genuine inquiry from the same IP still passes throttle and reaches deliver()
+    const okRes = await handlePublicInquiry(req({ email: 'pilot@example.com' }), config);
+    expect(okRes.status).toBe(200);
+    expect(deliver).toHaveBeenCalledTimes(1);
+
+    // Non-throwing { success: false } -> 503 with fixed message & no-store
+    deliver.mockResolvedValueOnce({ success: false });
+    const falseRes = await handlePublicInquiry(req({ email: 'pilot@example.com' }, '198.51.100.31'), config);
+    expect(falseRes.status).toBe(503);
+    expect(falseRes.headers.get('cache-control')).toBe('no-store');
+    expect(await falseRes.json()).toEqual({ error: 'Could not deliver' });
+
+    // Thrown error -> 503 with fixed message (never leaks thrown message)
+    deliver.mockRejectedValueOnce(new Error('SECRET_PII_ECHO pilot@example.com'));
+    const throwRes = await handlePublicInquiry(req({ email: 'pilot@example.com' }, '198.51.100.32'), config);
+    expect(throwRes.status).toBe(503);
+    expect(throwRes.headers.get('cache-control')).toBe('no-store');
+    expect(await throwRes.json()).toEqual({ error: 'Could not deliver' });
+    expect(errSpy).toHaveBeenCalledTimes(2);
   });
 });

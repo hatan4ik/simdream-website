@@ -45,6 +45,25 @@ function directionOf(language: Language): 'rtl' | 'ltr' {
   return RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';
 }
 
+async function assertVisibleTextAndScriptPurity(page: import('@playwright/test').Page, language: Language, route: string) {
+  await expectLanguageRendered(page, language);
+  const text = await page.locator('body').innerText();
+
+  const artifacts = BROKEN_TEXT_PATTERNS.flatMap(({ problem, pattern }) =>
+    [...text.matchAll(pattern)].map((match) => `${problem}: "${match[0]}"`)
+  );
+  expect(text.length).toBeGreaterThan(200);
+  expect(artifacts).toEqual([]);
+
+  const guard = CROSS_SCRIPT_GUARD[language];
+  if (guard) {
+    let filtered = text;
+    for (const mark of guard.allowed) filtered = filtered.split(mark).join(' ');
+    const contaminated = filtered.split('\n').filter((line) => guard.letters.test(line));
+    expect(contaminated, `${route} in ${language} must contain no ${guard.foreign} letters outside legal marks`).toEqual([]);
+  }
+}
+
 test.describe('document language, direction and /book controls', () => {
   for (const language of LANGUAGES) {
     test(`sets lang="${language}" dir="${directionOf(language)}" and localized /book controls`, async ({ page }) => {
@@ -60,6 +79,10 @@ test.describe('document language, direction and /book controls', () => {
       await expect(page.getByRole('button', { name: copy.wizardView, exact: true })).toBeVisible();
       await expect(page.getByText(copy.guestCheckoutNotice, { exact: true })).toBeVisible();
       await expect(page.getByRole('link', { name: copy.signInToSaveBookings, exact: true })).toBeVisible();
+
+      if (SWEEP_LANGUAGES.includes(language)) {
+        await assertVisibleTextAndScriptPurity(page, language, '/book');
+      }
     });
   }
 
@@ -82,25 +105,11 @@ for (const language of SWEEP_LANGUAGES) {
       await preferLanguage(page, language);
     });
 
-    for (const route of PUBLIC_ROUTES) {
+    // `/book` is already audited for text artifacts & script purity in the `/book` block above.
+    for (const route of PUBLIC_ROUTES.filter((r) => r !== '/book')) {
       test(`${route} has no broken text artifacts or foreign-script contamination`, async ({ page }) => {
         await gotoSettled(page, route);
-        await expectLanguageRendered(page, language);
-        const text = await page.locator('body').innerText();
-
-        const artifacts = BROKEN_TEXT_PATTERNS.flatMap(({ problem, pattern }) =>
-          [...text.matchAll(pattern)].map((match) => `${problem}: "${match[0]}"`)
-        );
-        expect(text.length).toBeGreaterThan(200);
-        expect(artifacts).toEqual([]);
-
-        const guard = CROSS_SCRIPT_GUARD[language];
-        if (guard) {
-          let filtered = text;
-          for (const mark of guard.allowed) filtered = filtered.split(mark).join(' ');
-          const contaminated = filtered.split('\n').filter((line) => guard.letters.test(line));
-          expect(contaminated, `${route} in ${language} must contain no ${guard.foreign} letters outside legal marks`).toEqual([]);
-        }
+        await assertVisibleTextAndScriptPurity(page, language, route);
       });
     }
   });

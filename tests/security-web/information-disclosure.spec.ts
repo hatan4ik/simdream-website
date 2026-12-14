@@ -150,22 +150,15 @@ test.describe('robots.txt', () => {
     return best.allow;
   }
 
-  test('keeps admin subpages and API endpoints out of crawling', async ({ request }) => {
+  test('keeps admin routes and API endpoints out of crawling while leaving /book crawlable', async ({ request }) => {
     const response = await request.get('/robots.txt');
     const robots = await response.text();
 
     expect(response.status()).toBe(200);
-    for (const path of ['/admin/bookings', '/admin/vouchers', '/api/bookings', '/api/checkout', '/api/my-bookings']) {
+    for (const path of ['/admin', '/admin/bookings', '/admin/vouchers', '/api/bookings', '/api/checkout', '/api/my-bookings']) {
       expect(isCrawlable(robots, path), path).toBe(false);
     }
     expect(isCrawlable(robots, '/book'), 'public booking page stays crawlable').toBe(true);
-  });
-
-  test('keeps the /admin dashboard root out of crawling', async ({ request }) => {
-
-    const robots = await (await request.get('/robots.txt')).text();
-
-    expect(isCrawlable(robots, '/admin')).toBe(false);
   });
 });
 
@@ -246,4 +239,35 @@ test.describe('redirects', () => {
       expect(response.location).toBe(location);
     });
   }
+});
+
+// Absorbed from access-control.spec.ts
+test.describe('access control: retired admin routes, member API auth & public form CSRF', () => {
+  test('returns 404 for retired admin routes', async ({ request }) => {
+    for (const path of ['/admin', '/admin/bookings', '/admin/vouchers', '/admin/workshops']) {
+      const response = await request.get(path, { maxRedirects: 0 });
+      expect(response.status(), path).toBe(404);
+    }
+  });
+
+  test('fails closed (401) on /api/my-bookings for spoofed demo-email headers and unverifiable Bearer tokens', async ({ request }) => {
+    for (const headers of [
+      { 'x-simdream-demo-email': 'pilot@simdream.co.il' },
+      { authorization: 'Bearer forged.jwt.token' },
+    ] as Array<Record<string, string>>) {
+      const response = await request.get('/api/my-bookings', { headers });
+      expect(response.status()).toBe(401);
+      expect(await response.json()).toEqual({ error: 'Authentication required.' });
+    }
+  });
+
+  test('refuses cross-origin POST requests on public forms with 403', async ({ request }) => {
+    for (const path of ['/api/workshops', '/api/ground-school/inquiries', '/api/contact', '/api/refund-requests']) {
+      const response = await request.post(path, {
+        headers: { origin: 'https://evil.example', 'content-type': 'application/json' },
+        data: {},
+      });
+      expect(response.status(), path).toBe(403);
+    }
+  });
 });

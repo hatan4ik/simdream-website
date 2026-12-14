@@ -44,7 +44,7 @@ afterEach(() => {
 
 describe('GET /api/slots', () => {
   it('returns contract-valid slots whose times follow the requested duration and reserved buffer', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}&duration=60`);
 
@@ -59,7 +59,7 @@ describe('GET /api/slots', () => {
   });
 
   it('defaults to 60-minute slots when no duration is given', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}`);
 
@@ -77,7 +77,7 @@ describe('GET /api/slots', () => {
     { name: 'a non-numeric duration', query: `?date=${EMPTY_DAY.sunday}&duration=abc` },
     { name: 'a zero duration', query: `?date=${EMPTY_DAY.sunday}&duration=0` },
   ])('rejects $name with 400', async ({ query }) => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await slotsResponse(app, query);
 
@@ -86,7 +86,7 @@ describe('GET /api/slots', () => {
   });
 
   it('adds duration availability and authority flag when includeEfficiency=true', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}&duration=60&includeEfficiency=true`);
 
@@ -97,7 +97,7 @@ describe('GET /api/slots', () => {
   });
 
   it('reports duration availability that agrees with the slot list of every duration', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}&duration=60&includeEfficiency=true`);
 
@@ -112,7 +112,7 @@ describe('GET /api/slots', () => {
   });
 
   it('rejects corporate packages with 400 (not bookable online)', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await slotsResponse(app, `?date=${EMPTY_DAY.sunday}&duration=60&packageId=pkg-corporate-crm`);
 
@@ -121,7 +121,7 @@ describe('GET /api/slots', () => {
   });
 
   it('marks every Saturday 45-minute promo departure unavailable because the promotion runs Sun–Tue only', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await slotsResponse(app, `?date=${EMPTY_DAY.saturday}&duration=45&includeEfficiency=true`);
 
@@ -134,7 +134,7 @@ describe('GET /api/slots', () => {
   });
 
   it('opens the Friday 15:15 departure to a 60-minute flight in the extended business window', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const closer = (await getSlots(app, EMPTY_DAY.friday, 60)).find((slot) => slot.startTime === '15:15');
 
@@ -142,7 +142,7 @@ describe('GET /api/slots', () => {
   });
 
   it('retains the Friday 15:45 departure on the 30-minute flight cadence', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const closer = (await getSlots(app, EMPTY_DAY.friday, 30)).find((slot) => slot.startTime === '15:45');
 
@@ -155,7 +155,7 @@ describe('GET /api/slots', () => {
   });
 
   it('only offers open departures inside the operating window of their weekday (property)', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
     const firstEmptyDay = Date.UTC(2026, 11, 8);
     // 328 days after 8 Dec 2026 is 1 Nov 2027, the last day of the one-year horizon from DEFAULT_TEST_NOW.
     const date = fc
@@ -187,7 +187,7 @@ describe('GET /api/slots', () => {
   });
 
   it('rejects a calendar-invalid date with 400 (API-7)', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await slotsResponse(app, '?date=2026-02-30&duration=60');
 
@@ -196,7 +196,7 @@ describe('GET /api/slots', () => {
   });
 
   it('serves the last day of the one-year horizon and rejects the day after it', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const last = await slotsResponse(app, '?date=2027-11-01&duration=60');
     const beyond = await slotsResponse(app, '?date=2027-11-02&duration=60');
@@ -209,7 +209,7 @@ describe('GET /api/slots', () => {
   });
 
   it('lists departures that already left today (Israel time) as unavailable (API-3)', async () => {
-    const app = await loadApp({ now: '2026-12-13T16:00:00+02:00' });
+    const app = await loadApp({ now: '2026-12-13T16:00:00+02:00', reuseModules: true });
 
     const slots = await getSlots(app, '2026-12-13', 30);
 
@@ -231,7 +231,7 @@ describe('GET /api/slots', () => {
 
 describe('GET /api/packages', () => {
   it('lists the whole catalogue under the package contract with unique ids and slugs', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await packagesResponse(app);
 
@@ -244,7 +244,7 @@ describe('GET /api/packages', () => {
   it.each(['recreational', 'training', 'fear_of_flying', 'corporate'] as const)(
     'filters the catalogue by category=%s',
     async (category) => {
-      const app = await loadApp();
+      const app = await loadApp({ reuseModules: true });
 
       const response = await packagesResponse(app, `?category=${category}`);
 
@@ -257,7 +257,7 @@ describe('GET /api/packages', () => {
   );
 
   it('lists exactly the three PRO tiers under the training category', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await packagesResponse(app, '?category=training');
 
@@ -272,7 +272,7 @@ describe('GET /api/packages', () => {
   });
 
   it('returns an empty list for an unknown category', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await packagesResponse(app, '?category=spaceflight');
 
@@ -281,7 +281,7 @@ describe('GET /api/packages', () => {
   });
 
   it('returns a single package by slug', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await packagesResponse(app, '?slug=captains-command-60');
 
@@ -290,7 +290,7 @@ describe('GET /api/packages', () => {
   });
 
   it('returns 404 for an unknown slug', async () => {
-    const app = await loadApp();
+    const app = await loadApp({ reuseModules: true });
 
     const response = await packagesResponse(app, '?slug=concorde-supersonic');
 

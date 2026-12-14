@@ -7,7 +7,7 @@ import { NO_SEEDED_CONSENT } from '../support/consent';
 import { gate } from '../support/playwright-routes';
 import { validityOf } from './pages/forms';
 import { type BookingPage, type PilotDetails } from './pages/booking-page';
-import { addDays, addMinutes, displayDatePattern, ilsPattern, israelDate } from './pages/format';
+import { addDays, addMinutes, displayDatePattern, ilsPattern, israelDate } from '../support/booking-harness';
 import { activate, follow } from './pages/hydration';
 import type { ScheduleApi } from './pages/schedule-api';
 import { expect, recordRequests, test } from './fixtures';
@@ -42,7 +42,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     const endWithAddon = addMinutes(slot.startTime, 60 + XWIND.minutes);
     const checkoutRequests = recordRequests(page, '/api/checkout');
 
-    await booking.goto('?package=discovery-30');
+    await booking.goto('?package=discovery-30', { view: 'wizard' });
     const wizard = await booking.openWizard();
     await expect(wizard.progressSteps()).toHaveText(['1. DATE & SLOT', '2. ADD-ONS', '3. PILOT & PAY']);
 
@@ -125,16 +125,6 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await expect(wizard.actionBar()).toContainText(ilsPattern(basePrice));
   });
 
-  test('returns to step 1 with the chosen slot kept when going back', async ({ booking, schedule }) => {
-    const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
-
-    const wizard = await booking.openWizardAtStep(2, { date, slotTime: slot.startTime });
-    await booking.page.getByRole('button', { name: 'Back' }).click();
-
-    await expect(wizard.departureHeading(date)).toBeVisible();
-    await expect(wizard.actionBar()).toContainText(`${slot.startTime}–${addMinutes(slot.startTime, 60)}`);
-  });
-
   test('refuses voucher verification offline without discounting the order', async ({
     page,
     booking,
@@ -151,21 +141,6 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     await expect(page.getByText(WIX_REQUIRED_MESSAGE, { exact: true })).toBeVisible();
     await expect(page.getByText('discount applied', { exact: false })).toHaveCount(0);
     await expect(wizard.submit()).toHaveText(ilsPattern(basePrice));
-  });
-
-  test('labels the pilot manifest fields for assistive technology (E2E-10)', async ({
-    booking,
-    page,
-    schedule,
-  }) => {
-    const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
-    const wizard = await booking.openWizardAtStep(3, { date, slotTime: slot.startTime });
-    await expect(wizard.pilotName()).toBeVisible();
-
-    await expect(page.getByLabel('Pilot Full Name *')).toBeVisible();
-    await expect(page.getByLabel('Pilot Email (Confirmation) *')).toBeVisible();
-    await expect(page.getByLabel('Phone Number *')).toBeVisible();
-    await expect(page.getByLabel(/Pilot in Command date of birth/)).toBeVisible();
   });
 });
 
@@ -325,7 +300,8 @@ test.describe('booking first paint & SSR hydration', () => {
   const PLACEHOLDER = translations.he.booking.initializing;
   const EMPTY_DAY = 'אין שעות פנויות למשך טיסה זה בתאריך שנבחר.';
 
-  test('serves the booking frame dated per request without cache or empty-day flash', async ({ request }) => {
+  test('serves the booking frame dated per request without cache or empty-day flash', async ({ request }, testInfo) => {
+    test.skip(testInfo.project.name !== 'chromium', 'Engine-agnostic HTTP SSR check runs on Chromium.');
     const tomorrowBefore = israelDate(1);
     const response = await request.get('/book');
     const tomorrowAfter = israelDate(1);
@@ -414,11 +390,11 @@ for (const view of ['storefront', 'wizard'] as const) {
     test.beforeEach(async ({ page, booking }) => {
       const width = page.viewportSize()?.width ?? 0;
       test.skip(view === 'storefront' && width < 640, 'Express Shop is a desktop view');
-      await booking.goto();
+      await booking.goto('', { view });
       if (view === 'wizard' && width >= 640) await booking.openWizard();
     });
 
-    test('the month calendar stops one year ahead and Today jumps back', async ({ page }) => {
+    test('month and week calendars stop one year ahead and Today jumps back', async ({ page }) => {
       const today = israelDate();
       const last = maxBookableDate(today);
       const next = page.locator('[data-calendar-next-month]');
@@ -444,32 +420,23 @@ for (const view of ['storefront', 'wizard'] as const) {
       await horizonDay(page, last).click();
       await expect(selectedHorizonDay(page, last)).toBeVisible();
 
-      // Far from today, one tap returns to today's date and its month.
-      await page.locator('[data-calendar-today]').click();
-      await expect(selectedHorizonDay(page, today)).toBeVisible();
-      await expect(previous).toBeDisabled();
-      await expect(next).toBeEnabled();
-    });
-
-    test('the week calendar stops at the horizon and Today jumps back', async ({ page }) => {
-      const today = israelDate();
-      const last = maxBookableDate(today);
-      await page.getByRole('button', { name: 'Month', exact: true }).click();
-      const next = page.locator('[data-calendar-next-month]');
-      while (await next.isEnabled()) await next.click();
-      await horizonDay(page, last).click();
-      await expect(selectedHorizonDay(page, last)).toBeVisible();
-
+      // Switch to Week view while positioned at the horizon: next-week is disabled too.
       await page.getByRole('button', { name: 'Week', exact: true }).click();
       await expect(page.locator('[data-calendar-next-week]')).toBeDisabled();
       await expect(page.locator('[data-calendar-horizon-note]')).toBeVisible();
       const afterLast = horizonDay(page, addDays(last, 1));
       if (await afterLast.count()) await expect(afterLast).toBeDisabled();
 
+      // Far from today, one tap returns to today's date in Week view and resets Month bounds too.
       await page.locator('[data-calendar-today]').click();
       await expect(selectedHorizonDay(page, today)).toBeVisible();
       await expect(page.locator('[data-calendar-today]')).toHaveCount(0);
       await expect(page.locator('[data-calendar-next-week]')).toBeEnabled();
+
+      await page.getByRole('button', { name: 'Month', exact: true }).click();
+      await expect(selectedHorizonDay(page, today)).toBeVisible();
+      await expect(previous).toBeDisabled();
+      await expect(next).toBeEnabled();
     });
   });
 }

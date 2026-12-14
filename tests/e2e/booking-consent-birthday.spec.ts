@@ -8,7 +8,7 @@ import { completeBookingExtras, noDiscountBirthDate, sameMonthBirthDate } from '
 import { mockWixAuthoritativeSlots } from '../support/playwright-routes';
 import { expect, recordRequests, test } from './fixtures';
 import type { BookingPage } from './pages/booking-page';
-import { ilsPattern } from './pages/format';
+import { ilsPattern } from '../support/booking-harness';
 import type { ScheduleApi } from './pages/schedule-api';
 
 /**

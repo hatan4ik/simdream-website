@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadApp, type TestApp } from '../support/app';
+import { loadApp, voucherCheckoutBody, type TestApp } from '../support/app';
 import { apiRequest, bearer } from '../support/http';
 import {
   BOOKING_DATE,
@@ -8,6 +8,7 @@ import {
   MEMBER_TOKENS,
   MEMBERS,
   PRODUCTION_ORIGIN,
+  internalDetailsIn,
   readRaw,
   type Identity,
 } from './security-helpers';
@@ -96,6 +97,8 @@ function expectedOutcome(route: RouteCase, identity: Identity): Outcome {
 
 afterEach(() => {
   vi.doUnmock('@/lib/wix/member-bookings');
+  vi.doUnmock('@/lib/wix/gift-cards');
+  vi.doUnmock('@/lib/sendgrid');
 });
 
 const MATRIX = ROUTES.flatMap((route) =>
@@ -177,5 +180,64 @@ describe('extended public & Wix API CSRF coverage', () => {
     });
     const res = await mod.POST(req);
     expect(res.status).toBe(403);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Internal error disclosure guards (merged from error-disclosure.test.ts)
+// ---------------------------------------------------------------------------
+
+describe('internal failures never disclose internals to the client', () => {
+  const MARKER = 'internal_marker_7f3a';
+
+  it('hides Wix member bookings, Gift Card checkout, and workshop mail failures behind generic 503 JSON errors', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    vi.doMock('@/lib/wix/member-bookings', () => ({
+      listWixMemberBookings: vi.fn().mockRejectedValue(
+        new TypeError(`Cannot read ${MARKER} at /var/task/lib/wix/member-bookings.ts:42:11`)
+      ),
+    }));
+    const bookingsApp = await loadApp({ members: MEMBERS });
+    const bookingsRes = await readRaw(
+      await (await bookingsApp.routes.myBookings()).GET(apiRequest('/api/my-bookings', { headers: bearer(MEMBER_TOKENS.a) }))
+    );
+
+    vi.doMock('@/lib/wix/gift-cards', () => ({
+      createWixGiftCardCheckout: vi.fn().mockRejectedValue(
+        new Error(`Wix upstream error ${MARKER} at /var/task/lib/wix/gift-cards.ts:88:5`)
+      ),
+    }));
+    const giftApp = await loadApp();
+    const giftRes = await readRaw(
+      await (await giftApp.routes.checkout()).POST(apiRequest('/api/checkout', { body: voucherCheckoutBody() }))
+    );
+
+    vi.doMock('@/lib/sendgrid', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/sendgrid')>()),
+      sendWorkshopInquiryEmail: vi.fn().mockRejectedValue(new Error(`SendGrid failed ${MARKER}`)),
+    }));
+    const mailApp = await loadApp({ env: { NODE_ENV: 'production', ALLOW_IN_MEMORY_STORE: '', SENDGRID_API_KEY: 'SG.fixture' } });
+    const mailRes = await readRaw(
+      await (await mailApp.routes.workshops()).POST(
+        apiRequest('/api/workshops', {
+          body: {
+            companyName: 'Leak Corp',
+            contactName: 'Leak',
+            email: 'leak@corp.test',
+            phone: '+972501234567',
+            teamSize: 3,
+            primaryGoal: 'leadership',
+          },
+        })
+      )
+    );
+
+    for (const response of [bookingsRes, giftRes, mailRes]) {
+      expect(response.status).toBe(503);
+      expect(response.json).toMatchObject({ error: expect.any(String) });
+      expect(response.text).not.toContain(MARKER);
+      expect(internalDetailsIn(response.text)).toEqual([]);
+    }
   });
 });

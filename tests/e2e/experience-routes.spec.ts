@@ -1,7 +1,7 @@
 import { ADVENTURES, WORLD_ROUTES } from '@/lib/data/experience-routes';
 import { preferLanguage } from '../support/e2e';
 import { expect, test } from './fixtures';
-import { ilsPattern } from './pages/format';
+import { ilsPattern } from '../support/booking-harness';
 import { follow, waitUntilInteractive } from './pages/hydration';
 
 /**
