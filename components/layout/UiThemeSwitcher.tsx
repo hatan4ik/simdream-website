@@ -52,7 +52,7 @@ export function UiThemeSwitcher({ variant = 'compact' }: { variant?: 'compact' |
           </div>
           <div className="text-start">
             <div className="font-bold text-slate-200">{themeName}</div>
-            <div className="text-[10px] text-slate-400">{switchLabel}</div>
+            <div className="text-xs text-slate-400">{switchLabel}</div>
           </div>
         </div>
 

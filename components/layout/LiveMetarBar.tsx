@@ -71,7 +71,7 @@ function RatingRow({
 }) {
   return (
     <>
-      <span data-google-rating-value className="inline shrink-0 text-sm font-light leading-none tabular-nums text-slate-300 min-[380px]:text-base min-[420px]:text-xl" translate="no">
+      <span data-google-rating-value className="inline shrink-0 text-sm font-semibold leading-none tabular-nums text-slate-300 min-[380px]:text-base min-[420px]:text-xl" translate="no">
         {snapshot.overallRating.toFixed(1)}
       </span>
       <RatingStars rating={snapshot.overallRating} />

@@ -80,7 +80,7 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
 
   return (
     <div
-      className="rounded-3xl border border-sky-500/30 bg-slate-900/60 p-6 sm:p-8 space-y-6"
+      className="rounded-2xl border border-sky-500/30 bg-slate-900/60 p-6 sm:p-8 space-y-6"
       data-birthday-calculator
     >
       <div className="space-y-2">
@@ -150,7 +150,7 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
                     <span className="text-sm text-slate-200">{row.title}</span>
                     <span className="flex items-baseline gap-3 tabular-nums">
                       <span className="inline-flex items-center rounded-md bg-orange-500/10 px-2 py-0.5 text-xs font-semibold text-orange-400 border border-orange-500/20">
-                        -{row.percent}%
+                        <bdi dir="ltr">-{row.percent}%</bdi>
                       </span>
                       <s className="text-sm text-slate-400">
                         <span className="sr-only">{copy.colRegular}: </span>

@@ -113,13 +113,13 @@ export function SaluteHeroesSection({ language, offer }: SaluteHeroesSectionProp
 
       <div className="space-y-3">
         <p className="text-xs font-medium text-slate-400">{copy.groupsHeading}</p>
-        <ul className="grid gap-2.5 sm:grid-cols-2">
+        <ul className="flex flex-wrap gap-2">
           {copy.groups.map((group) => {
             const Icon = GROUP_ICONS[group.id];
             return (
               <li
                 key={group.id}
-                className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-sm text-slate-200"
+                className="inline-flex max-w-full items-center gap-2 rounded-full border border-slate-800 bg-slate-950/60 px-3.5 py-2 text-sm text-slate-200"
               >
                 <Icon className="h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
                 <span>

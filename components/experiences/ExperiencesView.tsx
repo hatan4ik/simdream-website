@@ -67,7 +67,7 @@ export function ExperiencesView({
   const showSubscriptions = selectedCategory === 'all' || selectedCategory === 'subscriptions';
 
   return (
-    <div className="flex-1 w-full min-w-0 py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-16">
+    <div className="flex-1 w-full min-w-0 py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12 sm:space-y-16">
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-5">
         <Badge variant="sky">{t.experiences.badge}</Badge>
@@ -226,48 +226,53 @@ export function ExperiencesView({
         />
       )}
 
-      {/* 3. Professional Pilot Assessment Bridge Banner */}
-      <div className="rounded-2xl border border-orange-500/30 bg-slate-900/80 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
-        <div className="space-y-2 text-center md:text-start">
-          <Badge variant="amber">{t.experiences.proBridgeBadge}</Badge>
-          <h3 className="text-xl sm:text-2xl font-bold text-white">
-            {t.experiences.proBridgeTitle}
-          </h3>
-          <p className="text-slate-300 text-sm max-w-xl leading-relaxed">
-            {t.experiences.proBridgeDesc}
-          </p>
+      {/* 3 & 4. Professional Pilot Assessment + B2B Corporate Workshops Bridge Banners */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-2xl border border-orange-500/30 bg-slate-900/80 p-6 sm:p-8 flex flex-col justify-between gap-6 sd-panel-lift">
+          <div className="space-y-2.5 text-start">
+            <Badge variant="amber">{t.experiences.proBridgeBadge}</Badge>
+            <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug">
+              {t.experiences.proBridgeTitle}
+            </h2>
+            <p className="text-slate-300 text-sm leading-relaxed">
+              {t.experiences.proBridgeDesc}
+            </p>
+          </div>
+          <div>
+            <Link
+              href={localHref('/pro')}
+              data-ui-control="button"
+              data-button-variant="outline"
+              className={buttonClassName('outline', 'lg', 'shrink-0 min-h-[44px]')}
+            >
+              <span>{t.experiences.proBridgeButton}</span>
+              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+            </Link>
+          </div>
         </div>
-        <Link
-          href={localHref('/pro')}
-          data-ui-control="button"
-          data-button-variant="primary"
-          className={buttonClassName('primary', 'lg', 'shrink-0 bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300 min-h-[44px]')}
-        >
-          <span>{t.experiences.proBridgeButton}</span>
-          <ArrowRight className={`w-4 h-4 text-slate-950 ${isRTL ? 'rotate-180' : ''}`} />
-        </Link>
-      </div>
 
-      {/* 4. B2B / Corporate Aviation Workshops Dedicated Bridge Card */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 sd-panel-lift">
-        <div className="space-y-2 text-center md:text-start">
-          <Badge variant="amber">{t.experiences.b2bBadge}</Badge>
-          <h3 className="text-xl sm:text-2xl font-bold text-white">
-            {t.experiences.b2bTitle}
-          </h3>
-          <p className="text-slate-300 text-sm max-w-xl leading-relaxed">
-            {t.experiences.b2bDesc}
-          </p>
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 flex flex-col justify-between gap-6 sd-panel-lift">
+          <div className="space-y-2.5 text-start">
+            <Badge variant="amber">{t.experiences.b2bBadge}</Badge>
+            <h2 className="text-xl sm:text-2xl font-bold text-white leading-snug">
+              {t.experiences.b2bTitle}
+            </h2>
+            <p className="text-slate-300 text-sm leading-relaxed">
+              {t.experiences.b2bDesc}
+            </p>
+          </div>
+          <div>
+            <Link
+              href={localHref('/workshops')}
+              data-ui-control="button"
+              data-button-variant="outline"
+              className={buttonClassName('outline', 'lg', 'shrink-0 min-h-[44px]')}
+            >
+              <span>{t.experiences.b2bButton}</span>
+              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
+            </Link>
+          </div>
         </div>
-        <Link
-          href={localHref('/workshops')}
-          data-ui-control="button"
-          data-button-variant="primary"
-          className={buttonClassName('primary', 'lg', 'shrink-0 bg-amber-500 hover:bg-amber-400 text-slate-950 min-h-[44px]')}
-        >
-          <span>{t.experiences.b2bButton}</span>
-          <ArrowRight className={`w-4 h-4 text-slate-950 ${isRTL ? 'rotate-180' : ''}`} />
-        </Link>
       </div>
 
       {/* 5. Gift Voucher Teaser Banner */}

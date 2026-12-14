@@ -74,7 +74,7 @@ export function ProSessionsView({
       />
 
       {/* 3. SESSION DEPTH BREAKDOWN & DIRECT BOOKING OPTIONS */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 space-y-8">
+      <section className="space-y-8">
         <div className="max-w-4xl space-y-3">
           <Badge variant="amber">{copy.interviewGuideBadge}</Badge>
           <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">
@@ -92,10 +92,12 @@ export function ProSessionsView({
             return (
               <div
                 key={pkg.slug}
+                data-package-card
+                data-featured={isRecommended ? 'true' : 'false'}
                 className={`rounded-2xl border p-6 flex flex-col justify-between space-y-5 sd-card-lift ${
                   isRecommended
-                    ? 'border-amber-500/30 bg-slate-900/80'
-                    : 'border-slate-800 bg-slate-950/70'
+                    ? 'border-orange-500/80 ring-2 ring-orange-500/30 bg-slate-900/90'
+                    : 'border-slate-800 bg-slate-900/50'
                 }`}
               >
                 <div className="space-y-4">
@@ -115,7 +117,7 @@ export function ProSessionsView({
                     <h3 className="text-xl font-bold text-white">{pkg.title}</h3>
                     <div className="flex items-baseline gap-2 mt-2">
                       <span className="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-white">
-                        {price}
+                        <bdi dir="ltr">{price}</bdi>
                       </span>
                       <span className="text-xs text-slate-400 font-mono">
                         {copy.perSession}
@@ -143,7 +145,7 @@ export function ProSessionsView({
                     className={buttonClassName(
                       isRecommended ? 'primary' : 'secondary',
                       'md',
-                      `w-full justify-between ${isRecommended ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300' : ''}`
+                      'w-full justify-between'
                     )}
                   >
                     <span>{copy.bookBtn.replace('{title}', pkg.title).replace('{price}', price)}</span>

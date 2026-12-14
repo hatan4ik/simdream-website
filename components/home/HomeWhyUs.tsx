@@ -79,7 +79,7 @@ export function HomeWhyUs() {
   ];
 
   return (
-    <section data-home-why-us className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-slate-950 border-t border-b border-slate-900">
+    <section data-home-why-us className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-aviation-darkest border-t border-b border-slate-900">
       <div className="max-w-7xl mx-auto space-y-12 sm:space-y-16">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-4">

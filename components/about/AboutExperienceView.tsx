@@ -53,7 +53,7 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
   const profileAccents = ['sky', 'emerald', 'amber', 'sky'] as const;
 
   return (
-    <div className="flex-1 w-full min-w-0 py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-16">
+    <div className="flex-1 w-full min-w-0 py-10 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-12 sm:space-y-16">
       {/* 1. HERO: ABOUT SIM DREAM ISRAEL & THE FLIGHT EXPERIENCE */}
       <section className="text-center max-w-4xl mx-auto space-y-5">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-xs font-mono text-sky-400">
@@ -161,7 +161,10 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
       </section>
 
       {/* 4. ESSENTIAL VISITOR & BOOKING HIGHLIGHTS */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8 sd-panel-lift">
+      <section aria-labelledby="about-visitor-highlights" className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8 sd-panel-lift">
+        <h2 id="about-visitor-highlights" className="sr-only">
+          {t.footer.locationHours}
+        </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-amber-400 font-mono text-xs font-semibold">
@@ -193,7 +196,7 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
       </section>
 
       {/* 5. Official Social Channels & External Reel Poster Teasers (no social iframes) */}
-      <section aria-labelledby="official-socials" className="rounded-2xl border border-sky-500/30 bg-sky-950/20 p-6 sm:p-8 text-center space-y-6 sd-panel-lift">
+      <section aria-labelledby="official-socials" className="rounded-2xl border border-sky-500/30 bg-sky-950/20 p-6 sm:p-8 text-center space-y-5 sd-panel-lift">
         <div className="max-w-2xl mx-auto space-y-2">
           <h2 id="official-socials" className="text-2xl sm:text-3xl font-bold text-white leading-[1.2]">
             {copy.socialTitle}
@@ -223,7 +226,7 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
                   media={teaser}
                   alt={pickLocalizedMediaText(teaser.alt, language)}
                 />
-                <div className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-sky-400">
+                <div className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-sky-400">
                   <ChannelIcon aria-hidden="true" className={`h-4 w-4 ${iconColor}`} />
                   <span>{badgeText}</span>
                   <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" />

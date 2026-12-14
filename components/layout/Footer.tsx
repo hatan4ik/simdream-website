@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { MapPin, Phone, Mail, Clock, ChevronDown, FileText, ShieldCheck, ArrowRight } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { BidiText } from '@/components/ui/BidiText';
 import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import { LanguageSelector } from './LanguageSelector';
 import { UiThemeSwitcher } from './UiThemeSwitcher';
@@ -64,7 +65,7 @@ export function Footer() {
                       liveStatus.isOpen ? 'bg-emerald-500' : 'bg-amber-400'
                     }`}
                   />
-                  <span>{formatFacilityStatusHeadline(liveStatus, language)}</span>
+                  <span><BidiText text={formatFacilityStatusHeadline(liveStatus, language)} /></span>
                 </div>
               )}
             </div>
@@ -95,7 +96,7 @@ export function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h2 className="text-xs font-semibold text-slate-200 mb-4">
+            <h2 className="text-sm font-semibold text-white mb-4">
               {t.footer.flightExperiences}
             </h2>
             <ul className="space-y-1 text-sm">
@@ -150,7 +151,7 @@ export function Footer() {
 
           {/* Corporate, About & Legal */}
           <div>
-            <h2 className="text-xs font-semibold text-slate-200 mb-4">
+            <h2 className="text-sm font-semibold text-white mb-4">
               {t.footer.aviationCorporate}
             </h2>
             <ul className="space-y-1 text-sm">
@@ -196,7 +197,7 @@ export function Footer() {
 
           {/* Contact & Hours */}
           <div>
-            <h2 className="text-xs font-semibold text-slate-200 mb-4">
+            <h2 className="text-sm font-semibold text-white mb-4">
               {t.footer.locationHours}
             </h2>
             <ul className="space-y-3 text-sm leading-relaxed">
@@ -235,7 +236,7 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-sky-400 shrink-0" />
-                <p className="font-mono tabular-nums text-xs sm:text-sm">{t.footer.hoursWeek}</p>
+                <p className="font-mono tabular-nums text-xs sm:text-sm"><BidiText text={t.footer.hoursWeek} /></p>
               </li>
             </ul>
           </div>

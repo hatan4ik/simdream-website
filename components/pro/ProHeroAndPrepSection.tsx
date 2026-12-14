@@ -141,55 +141,51 @@ export function ProHeroAndPrepSection({
           })}
         </div>
 
-        {/* Direct Booking Call-To-Action Banner */}
-        <div className="rounded-2xl border border-amber-500/30 bg-slate-900/80 p-6 sm:p-8 text-center space-y-5 sd-panel-lift">
-          <div className="max-w-2xl mx-auto space-y-1.5">
-            <h3 className="text-xl sm:text-2xl font-bold text-white">
+        {/* Compact Inline Quick-Book Strip */}
+        <div className="rounded-2xl border border-amber-500/30 bg-slate-900/80 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sd-panel-lift">
+          <div className="space-y-1 text-start min-w-0">
+            <h3 className="text-lg sm:text-xl font-bold text-white">
               {copy.bookDirectTitle}
             </h3>
             <p className="text-sm text-slate-300 leading-relaxed">
               {copy.bookDirectSubtitle}
             </p>
+            <Link
+              href={localHref('/experiences')}
+              className="inline-block pt-1 text-xs font-mono text-sky-400 hover:underline"
+            >
+              {copy.recreationalLink}
+            </Link>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+          <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
             <Link
               href={localHref('/book?package=airline-prep-90-pro')}
               data-ui-control="button"
               data-button-variant="primary"
-              className={buttonClassName('primary', 'lg', 'w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300')}
+              className={buttonClassName('primary', 'md', 'w-full sm:w-auto')}
             >
               <span className="tabular-nums">{copy.bookDirectCta.replace('{price}', priceForSlug('airline-prep-90-pro'))}</span>
-              <ArrowRight className={`w-5 h-5 ${isRTL ? 'rotate-180' : ''}`} />
+              <ArrowRight className={`w-4 h-4 ${isRTL ? 'rotate-180' : ''}`} />
             </Link>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <Link
-              href={localHref('/book?package=airline-prep-60-pro')}
-              data-ui-control="button"
-              data-button-variant="secondary"
-              className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
-            >
-              <span className="tabular-nums">{copy.bookDirect60.replace('{price}', priceForSlug('airline-prep-60-pro'))}</span>
-            </Link>
-            <Link
-              href={localHref('/book?package=airline-assessment-prep')}
-              data-ui-control="button"
-              data-button-variant="secondary"
-              className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
-            >
-              <span className="tabular-nums">{copy.bookDirect120.replace('{price}', priceForSlug('airline-assessment-prep'))}</span>
-            </Link>
-          </div>
-
-          <div className="pt-2">
-            <Link
-              href={localHref('/experiences')}
-              className="text-xs font-mono text-sky-400 hover:underline"
-            >
-              {copy.recreationalLink}
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={localHref('/book?package=airline-prep-60-pro')}
+                data-ui-control="button"
+                data-button-variant="secondary"
+                className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
+              >
+                <span className="tabular-nums">{copy.bookDirect60.replace('{price}', priceForSlug('airline-prep-60-pro'))}</span>
+              </Link>
+              <Link
+                href={localHref('/book?package=airline-assessment-prep')}
+                data-ui-control="button"
+                data-button-variant="secondary"
+                className={buttonClassName('secondary', 'sm', 'font-mono text-xs')}
+              >
+                <span className="tabular-nums">{copy.bookDirect120.replace('{price}', priceForSlug('airline-assessment-prep'))}</span>
+              </Link>
+            </div>
           </div>
         </div>
       </section>

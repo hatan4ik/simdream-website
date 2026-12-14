@@ -62,14 +62,6 @@ export function HomeHero({ initialLanguage, initialHeroSpotlightCopy }: HomeHero
               {t.hero.bookFlight}
             </Link>
             <Link
-              href={localHref('/about')}
-              className={buttonClassName('outline', 'lg')}
-              data-ui-control="button"
-              data-button-variant="outline"
-            >
-              {t.hero.cockpitSpecs}
-            </Link>
-            <Link
               href={localHref('/gifts')}
               className={buttonClassName('outline', 'lg')}
               data-ui-control="button"
@@ -77,13 +69,21 @@ export function HomeHero({ initialLanguage, initialHeroSpotlightCopy }: HomeHero
             >
               {t.cta.buyVoucher}
             </Link>
+            <Link
+              href={localHref('/about')}
+              className={buttonClassName('ghost', 'md')}
+              data-ui-control="button"
+              data-button-variant="ghost"
+            >
+              {t.hero.cockpitSpecs}
+            </Link>
           </div>
 
           {/* Compact Crew Club hero callout */}
           <Link
             href={localHref('/crew-club')}
             data-home-crew-club
-            className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 px-3.5 py-2.5 text-start transition-colors hover:border-sky-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 max-w-2xl mx-auto lg:mx-0"
+            className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2 text-start transition-colors hover:border-sky-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 max-w-2xl mx-auto lg:mx-0"
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <Award className="h-4 w-4 text-orange-400 shrink-0" aria-hidden="true" />
@@ -98,7 +98,7 @@ export function HomeHero({ initialLanguage, initialHeroSpotlightCopy }: HomeHero
           </Link>
         </div>
 
-        {/* Flight Deck Spotlight Carousel (5 slides, 4.5s auto-rotation, real Tel Aviv 737 MAX photography) */}
+        {/* Flight Deck Spotlight Carousel (8 slides, 4.5s auto-rotation, real Tel Aviv 737 MAX photography) */}
         <div className="lg:col-span-5 xl:col-span-6 w-full max-w-4xl mx-auto lg:max-w-none text-start">
           <HomeHeroSpotlight
             initialLanguage={initialLanguage}

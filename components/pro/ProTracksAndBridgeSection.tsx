@@ -134,7 +134,7 @@ export function ProTracksAndBridgeSection({
                 <p className="text-xs leading-relaxed text-slate-400">{copy.proTracksDisclosure}</p>
                 <Button
                   variant="primary"
-                  className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-300"
+                  className="w-full"
                   onClick={() => onBuyTrack(track)}
                   disabled={pendingPassId === track.id}
                   data-action="buy-subscription"
