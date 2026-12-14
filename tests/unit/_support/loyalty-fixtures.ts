@@ -1,0 +1,252 @@
+import { SignJWT } from 'jose';
+import { issuePromotionClaim } from '@/lib/wix/birthday-pricing-claim';
+import { wixServiceIdFor } from '@/lib/wix/catalog';
+import type { WixLoyaltyAccountSummary, WixLoyaltyTransaction } from '@/lib/wix/loyalty';
+import { formatLoyaltyHoldDescription } from '@/lib/wix/loyalty-hold-reconcile';
+import {
+  createWixMockRouter,
+  stubManagedWixEnv,
+  type WixMockRouterConfig,
+} from './wix-mock-harness';
+
+export const LOYALTY_CAPTAIN_60_SERVICE_ID = wixServiceIdFor('pkg-captain-60')!;
+
+export const LOYALTY_DEFAULT_CLAIM_SECRET = 'crew-club-settlement-hmac-secret-at-least-32-bytes-long';
+export const LOYALTY_DEFAULT_APP_ID = '66666666-7777-4888-9999-aaaaaaaaaaaa';
+
+export async function mkLoyaltyClaim(opts: {
+  holdId: string;
+  discountIls?: number;
+  packageId?: string;
+  serviceId?: string;
+  flightDate?: string;
+  upgradeId?: 'extra_jumpseat' | 'offpeak_plus_30m' | 'offpeak_module';
+  identityKeys?: string[];
+  secret?: string;
+  now?: Date;
+  ttlSeconds?: number;
+}): Promise<string> {
+  return issuePromotionClaim({
+    promoKind: 'loyalty',
+    packageId: opts.packageId ?? 'pkg-captain-60',
+    serviceId: opts.serviceId ?? LOYALTY_CAPTAIN_60_SERVICE_ID,
+    flightDate: opts.flightDate ?? '2026-11-20',
+    discountIls: opts.discountIls ?? 150,
+    holdId: opts.holdId,
+    ...(opts.upgradeId ? { upgradeId: opts.upgradeId } : {}),
+    identityKeys: opts.identityKeys ?? ['e:pilot@example.com'],
+    secret: opts.secret ?? LOYALTY_DEFAULT_CLAIM_SECRET,
+    now: opts.now ?? new Date('2026-01-01T00:00:00Z'),
+    ttlSeconds: opts.ttlSeconds ?? 60,
+  });
+}
+
+export async function mkBirthdayClaim(opts: {
+  packageId?: string;
+  serviceId?: string;
+  flightDate?: string;
+  month?: number;
+  day?: number;
+  discountPercent?: Parameters<typeof issuePromotionClaim>[0]['discountPercent'];
+  identityKeys?: string[];
+  secret?: string;
+  now?: Date;
+  ttlSeconds?: number;
+} = {}): Promise<string> {
+  return issuePromotionClaim({
+    promoKind: 'birthday',
+    packageId: opts.packageId ?? 'pkg-captain-60',
+    serviceId: opts.serviceId ?? LOYALTY_CAPTAIN_60_SERVICE_ID,
+    flightDate: opts.flightDate ?? '2026-11-20',
+    birthdayMonth: opts.month ?? 11,
+    birthdayDay: opts.day ?? 20,
+    ...(opts.discountPercent ? { discountPercent: opts.discountPercent } : {}),
+    identityKeys: opts.identityKeys ?? ['e:pilot@example.com'],
+    secret: opts.secret ?? LOYALTY_DEFAULT_CLAIM_SECRET,
+    now: opts.now ?? new Date('2026-11-15T12:00:00.000Z'),
+    ...(opts.ttlSeconds ? { ttlSeconds: opts.ttlSeconds } : {}),
+  });
+}
+
+export async function signOrderWebhook(
+  payload: Record<string, unknown>,
+  privateKey: CryptoKey,
+  options: {
+    wrapData?: boolean;
+    aud?: string;
+    iss?: string;
+    iat?: number | null;
+    exp?: number | null;
+    nowSec?: number;
+  } = {}
+): Promise<string> {
+  const nowSec = options.nowSec ?? Math.floor(Date.now() / 1_000);
+  const body = options.wrapData === false ? payload : { data: payload };
+  const jwt = new SignJWT(body)
+    .setProtectedHeader({ alg: 'RS256', typ: 'JWT' })
+    .setAudience(options.aud ?? LOYALTY_DEFAULT_APP_ID)
+    .setIssuer(options.iss ?? 'wix.com');
+  if (options.iat !== null) jwt.setIssuedAt(options.iat ?? nowSec - 5);
+  if (options.exp !== null) jwt.setExpirationTime(options.exp ?? nowSec + 300);
+  return jwt.sign(privateKey);
+}
+
+export function wingmanOrder(
+  id: string,
+  opts: {
+    status?: string;
+    paymentStatus?: string;
+    contactId?: string;
+    email?: string;
+    phone?: string;
+    ref?: string | null;
+    serviceId?: string;
+    endDate?: string;
+    purchasedDate?: string;
+    lineItems?: Array<Record<string, unknown>>;
+    extra?: Record<string, unknown>;
+  } = {}
+): Record<string, unknown> {
+  return {
+    id,
+    status: opts.status ?? 'APPROVED',
+    paymentStatus: opts.paymentStatus ?? 'PAID',
+    buyerInfo: { contactId: opts.contactId ?? `friend-${id}`, ...(opts.email ? { email: opts.email } : {}) },
+    ...(opts.phone ? { billingInfo: { contactDetails: { phone: opts.phone } } } : {}),
+    ...(opts.ref !== null ? { coupon: { name: `Wingman ref:${opts.ref ?? 'ref-valid'}` } } : {}),
+    ...(opts.purchasedDate ? { purchasedDate: opts.purchasedDate } : {}),
+    lineItems: opts.lineItems ?? [
+      { serviceId: opts.serviceId ?? LOYALTY_CAPTAIN_60_SERVICE_ID, ...(opts.endDate ? { slot: { endDate: opts.endDate } } : {}) },
+    ],
+    ...opts.extra,
+  };
+}
+
+export function unlockedSnapshot(accountId: string) {
+  return {
+    accountId,
+    balanceIls: 690,
+    totalEarnedIls: 690,
+    rank: { id: 'cadet' as const, minFlights24m: 0, minSpendIls24m: 0, multiplier: 1, trackShortcut: null, annualOffPeakUpgrades: 0, earlyAccessHours: 0 },
+    couponRank: 'cadet' as const,
+    nextRank: null,
+    qualifyingFlights24m: 1,
+    qualifyingSpendIls24m: 690,
+    withinCurrencyWindow: true,
+    currencyWindowEndsAt: '2027-02-01',
+    recentTransactions: [],
+  };
+}
+
+export function healthRouter(overrides: WixMockRouterConfig = {}) {
+  return createWixMockRouter({
+    loyaltyProgram: { loyaltyProgram: { status: 'ACTIVE', name: 'SimDream Crew Club', pointDefinition: { customName: 'Flight Credits' } } },
+    loyaltyAccount: [],
+    loyaltyRewards: { rewards: [] },
+    contactsQuery: [],
+    giftCardsQuery: [],
+    ordersSearch: [],
+    pricingPlanOrders: [],
+    extendedBookings: [],
+    ...overrides,
+  });
+}
+
+export function holdAccount(
+  accountId: string,
+  balanceIls: number,
+  transactions: WixLoyaltyTransaction[],
+  opts: { contactId?: string; revision?: string; lastActivityAt?: string; totalEarnedIls?: number; now?: Date } = {}
+): WixLoyaltyAccountSummary {
+  return {
+    accountId,
+    contactId: opts.contactId ?? `contact-${accountId}`,
+    balanceIls,
+    totalEarnedIls: opts.totalEarnedIls ?? 500,
+    ...(opts.revision ? { revision: opts.revision } : {}),
+    lastActivityAt: opts.lastActivityAt ?? transactions[0]?.createdAt ?? (opts.now ?? new Date('2026-11-15T12:00:00.000Z')).toISOString(),
+    transactions,
+  };
+}
+
+export function holdTx(id: string, pkg: string, date: string, holdId: string, amountIls: number, createdAt: string): WixLoyaltyTransaction {
+  return { id, type: 'ADJUST', amountIls, description: formatLoyaltyHoldDescription(pkg, date, holdId), createdAt };
+}
+
+export function mountSettlement(
+  options: {
+    existingAccount?: { id: string; balance: number; totalEarned?: number; revision?: number; memberId?: string } | null;
+    transactions?: Array<Record<string, unknown>>;
+    extendedBookings?: Array<Record<string, unknown>> | WixMockRouterConfig['extendedBookings'];
+    planOrders?: Array<Record<string, unknown>> | WixMockRouterConfig['pricingPlanOrders'];
+    extra?: WixMockRouterConfig;
+  } = {}
+) {
+  stubManagedWixEnv();
+  let balance = options.existingAccount?.balance ?? 0;
+  let revision = options.existingAccount?.revision ?? 1;
+  const accId = options.existingAccount?.id ?? 'acc-created-1';
+
+  return createWixMockRouter({
+    loyaltyAccount: options.existingAccount
+      ? () => ({
+          loyaltyAccounts: [
+            {
+              id: options.existingAccount!.id,
+              contactId: 'contact-pilot-1',
+              ...(options.existingAccount!.memberId ? { memberId: options.existingAccount!.memberId } : {}),
+              revision,
+              points: { balance: options.existingAccount!.balance, earned: options.existingAccount!.totalEarned ?? options.existingAccount!.balance },
+            },
+          ],
+        })
+      : null,
+    loyaltyAccountCreate: (c) => ({ account: { id: accId, contactId: (c.body as { contactId: string }).contactId, revision: 1, points: { balance: 0, earned: 0 } } }),
+    loyaltyTransactions: options.transactions ?? [],
+    extendedBookings: options.extendedBookings ?? [],
+    pricingPlanOrders: options.planOrders ?? [],
+    earnPoints: (c) => {
+      balance = Math.max(0, balance + Number((c.body as { amount: number }).amount));
+      revision += 1;
+      return { account: { id: accId, revision, points: { balance } } };
+    },
+    adjustPoints: (c) => {
+      const body = c.body as { amount?: number };
+      if (body.amount !== undefined) balance = Math.max(0, balance + Number(body.amount));
+      revision += 1;
+      return { account: { id: accId, revision, points: { balance } } };
+    },
+    ...options.extra,
+  });
+}
+
+export async function expectedGcTag(reqId: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(reqId));
+  const hex = Array.from(new Uint8Array(digest).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `[gc-conv:${hex}]`;
+}
+
+export async function resetLoyaltyTestCachesDynamic(): Promise<void> {
+  const [auth, coupon, ref, contacts, ledger] = await Promise.all([
+    import('@/lib/wix/managed-app-auth'),
+    import('@/lib/wix/loyalty-coupon-convert'),
+    import('@/lib/wix/loyalty-referral'),
+    import('@/lib/wix/loyalty-referral-contacts'),
+    import('@/lib/wix/promo-traceability-ledger'),
+  ]);
+  auth.resetManagedWixAppAuthForTests();
+  coupon.resetLoyaltyRewardCacheForTests();
+  coupon.resetLoyaltyCouponIdempotencyForTests();
+  ref.resetWingmanReferralReadCacheForTests();
+  contacts.resetWingmanContactLabelCacheForTests();
+  ledger.resetPromoTraceabilityCachesForTests();
+}
+
+export function collectStrings(value: unknown, path = ''): Array<[string, string]> {
+  if (typeof value === 'string') return [[path, value]];
+  if (Array.isArray(value)) return value.flatMap((child, idx) => collectStrings(child, `${path}[${idx}]`));
+  if (value !== null && typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => collectStrings(v, path ? `${path}.${k}` : k));
+  }
+  return [];
+}
