@@ -3,11 +3,12 @@
 import React, { useState } from 'react';
 import { Award, ChevronDown, ChevronRight, Clock, Info, Users } from 'lucide-react';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
-import { packageHasWorldTrio } from '@/components/experiences/world-trio-modal-copy';
+import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import type { SimulatorPackage } from '@/types';
-import type { Language } from '@/lib/i18n/translations';
+import type { Language } from '@/lib/i18n/languages';
+import { useBookingSchedulerCopyForLanguage } from '@/lib/i18n/use-booking-scheduler-copy';
 import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
-import { getPackageIdentity, type SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
+import type { SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency } from '@/lib/utils';
 
 interface PackageOptionItem {
@@ -54,6 +55,7 @@ export function PackageSelectorStrip({
   missionLockedSummary = null,
 }: PackageSelectorStripProps) {
   const [showAllLengths, setShowAllLengths] = useState(false);
+  const { getPackageIdentity } = useBookingSchedulerCopyForLanguage(language);
   const heading = selectedPackage.category === 'training' ? copy.selectProBlock : copy.selectMission;
   const formulaBadge = getPackageFormulaBadge(selectedPackage.durationMinutes, selectedPackage.category, language);
 
@@ -120,7 +122,7 @@ export function PackageSelectorStrip({
       {/* Identity-First Mission Cards: Name → 1-line hook → Duration & Price telemetry */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-flow-col lg:auto-cols-fr gap-2.5">
         {options.map(({ pkg, isSelected, isSoldOut, fromPriceIls, effectiveDurationMinutes }) => {
-          const identity = getPackageIdentity(pkg.id, language, pkg.title);
+          const identity = getPackageIdentity(pkg.id, pkg.title);
           const isBestValue = pkg.id === 'pkg-ultimate-90';
           const shownDuration = effectiveDurationMinutes ?? pkg.durationMinutes;
           return (

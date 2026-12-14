@@ -4,9 +4,8 @@ import React, { useEffect, useId, useRef } from 'react';
 import { AlertCircle, Info } from 'lucide-react';
 import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { HE as REFUND_COPY_HE } from '@/lib/refund/copy/he';
-import { loadRefundCopy } from '@/lib/refund/copy/loader';
 import type { RefundCopy } from '@/lib/refund/copy/refund-copy-types';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -36,11 +35,10 @@ export function RefundRequestView({
   includeHeader = false,
 }: RefundRequestViewProps = {}) {
   const { language } = useLanguage();
-  const copy = useLocalizedCopy(
-    language,
-    initialLanguage ?? 'he',
-    initialCopy ?? REFUND_COPY_HE,
-    loadRefundCopy
+  const copy = useNamespaceCopy(
+    'refund',
+    initialCopy ? (initialLanguage ?? 'he') : 'he',
+    initialCopy ?? REFUND_COPY_HE
   );
   const form = useRefundForm(language);
   const idBase = useId();

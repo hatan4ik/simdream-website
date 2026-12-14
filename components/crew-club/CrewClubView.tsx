@@ -1,24 +1,22 @@
 'use client';
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ChevronDown, HelpCircle } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
-import { FaqPageJsonLd } from '@/components/seo/FaqPageJsonLd';
+import { BidiText } from '@/components/ui/BidiText';
 import { buttonClassName } from '@/components/ui/Button';
+import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
-import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { CREW_CLUB_COPY_HE } from '@/lib/loyalty/copy/he';
 import type { CrewClubCopy } from '@/lib/loyalty/copy/types';
 import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
-import { loadCrewClubCopy } from '@/lib/loyalty/load-crew-club-copy';
 import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
 import { siteUrl } from '@/lib/seo/site-routes';
-import { BidiText } from './BidiText';
 import { CrewClubEarnBurnSection, CrewClubWingmanSection } from './CrewClubEarnBurnSection';
 import { CrewClubHero } from './CrewClubHero';
 import { CrewClubRanksSection } from './CrewClubRanksSection';
@@ -39,19 +37,13 @@ export function CrewClubView({
 }: CrewClubViewProps = {}) {
   const { language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = useLocalizedCopy(
-    language,
-    initialLanguage ?? 'he',
-    initialCopy ?? CREW_CLUB_COPY_HE,
-    loadCrewClubCopy
+  const copy = useNamespaceCopy(
+    'crew-club',
+    initialCopy ? (initialLanguage ?? 'he') : 'he',
+    initialCopy ?? CREW_CLUB_COPY_HE
   );
   const pointsGuideCopy = useNamespaceCopy('points-guide', initialLanguage, initialPointsGuideCopy);
   const vouchersCopy = useNamespaceCopy('dashboard-vouchers', initialLanguage, initialDashboardVouchersCopy);
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
-
-  const toggleFaq = (index: number) => {
-    setOpenFaqIndex((prev) => (prev === index ? null : index));
-  };
 
   const canonicalUrl = siteUrl(FACILITY_INFO.primaryDomain, localizeInternalHref('/crew-club', language));
 
@@ -73,57 +65,22 @@ export function CrewClubView({
       <CrewClubWingmanSection copy={copy} />
 
       {/* VISIBLE FAQ ACCORDION + SYNCED FAQPAGE JSON-LD */}
-      <section id="faq" aria-labelledby="crew-faq-title" className="scroll-mt-28 max-w-3xl mx-auto space-y-6" data-crew-club-faq>
-        <FaqPageJsonLd url={canonicalUrl} language={language} faqs={copy.faqs} />
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-sky-400 text-xs font-medium">
-            <HelpCircle className="h-4 w-4" aria-hidden="true" />
-            <span>{copy.faqEyebrow}</span>
-          </div>
-          <h2 id="crew-faq-title" className="text-2xl sm:text-3xl font-bold text-white">
-            <BidiText text={copy.faqTitle} />
-          </h2>
-          <p className="text-sm sm:text-base text-slate-300">
-            <BidiText text={copy.faqLead} />
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          {copy.faqs.map((faq, index) => {
-            const isOpen = openFaqIndex === index;
-            const panelId = `crew-faq-panel-${index}`;
-            return (
-              <div
-                key={faq.question}
-                className="rounded-2xl border border-slate-800 bg-slate-900/40 overflow-hidden transition-colors"
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(index)}
-                  className="w-full flex items-center justify-between gap-4 p-5 text-start font-semibold text-white hover:text-sky-300 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset"
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                >
-                  <span className="text-sm sm:text-base">
-                    <BidiText text={faq.question} />
-                  </span>
-                  <ChevronDown
-                    className={`h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-sky-400' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-                {isOpen && (
-                  <div id={panelId} className="border-t border-slate-800 px-5 pb-5 pt-3 text-sm text-slate-300 leading-relaxed">
-                    <BidiText text={faq.answer} />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      <FaqAccordion
+        groupName="crew-club-faq"
+        id="faq"
+        titleId="crew-faq-title"
+        eyebrow={copy.faqEyebrow}
+        title={copy.faqTitle}
+        subtitle={copy.faqLead}
+        faqs={copy.faqs}
+        canonicalUrl={canonicalUrl}
+        language={language}
+        useBidiText
+        eyebrowClassName="inline-flex items-center gap-1.5 text-sky-400 text-xs font-medium"
+        subtitleClassName="text-sm sm:text-base text-slate-300"
+        sectionClassName="scroll-mt-28 max-w-3xl mx-auto space-y-6"
+        dataAttribute="crew-club"
+      />
 
       {/* ONE-OFFER-PER-BOOKING / KEY PROGRAM RULES */}
       <section id="terms" aria-labelledby="crew-terms-title" className="scroll-mt-28 space-y-5" data-crew-club-terms>

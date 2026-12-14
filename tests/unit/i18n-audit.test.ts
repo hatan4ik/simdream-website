@@ -738,8 +738,10 @@ describe('linguistic quality, Hebrew prefix-hyphen, and truthfulness guards', ()
       for (const [keyPath, value] of stringLeaves(WIX_SUBSCRIPTION_BOOKING_COPY[lang])) {
         if (WIX_WORD.test(value)) violations.push(`wix-subscription-booking-copy.${lang}.${keyPath}: ${JSON.stringify(value)}`);
       }
-      for (const [keyPath, value] of stringLeaves(CONSENT_COPY[lang])) {
-        if (WIX_WORD.test(value)) violations.push(`consent-copy.${lang}.${keyPath}: ${JSON.stringify(value)}`);
+      for (const namespace of COPY_NAMESPACES) {
+        for (const [keyPath, value] of stringLeaves(resolveNamespaceCopy(namespace, lang))) {
+          if (WIX_WORD.test(value)) violations.push(`ns.${namespace}.${lang}.${keyPath}: ${JSON.stringify(value)}`);
+        }
       }
     }
 

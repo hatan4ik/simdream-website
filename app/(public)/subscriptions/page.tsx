@@ -1,7 +1,12 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { SubscriptionsView } from '@/components/subscriptions/SubscriptionsView';
 import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
-import { resolveRequestLanguage } from '@/lib/seo/request-locale';
+import { buildLocalizedPageMetadata, resolveRequestLanguage } from '@/lib/seo/request-locale';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildLocalizedPageMetadata('subscriptions');
+}
 
 export default async function SubscriptionsPage() {
   const initialLanguage = await resolveRequestLanguage();

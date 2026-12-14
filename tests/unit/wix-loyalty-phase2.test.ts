@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemberLedgerList, stripInternalLedgerTags } from '@/components/crew-club/MemberLedgerList';
 import { resolveReferralClaim409Message } from '@/components/crew-club/WingmanFriendClaimCard';
 import { clearWixLoyaltyClaimCache, requestWixLoyaltyPricingClaim } from '@/lib/booking/client/wix-loyalty-claim';
+import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import type { Language } from '@/lib/i18n/translations';
-import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
 import {
   WELCOME_JUMPSEAT_MIN_ORDER_ILS,
   WINGMAN_ANNUAL_CAP,
@@ -13,7 +13,7 @@ import {
   WINGMAN_REFERRAL_MIN_DURATION_MINUTES,
   WINGMAN_REFERRER_GIFTCARD_ILS,
 } from '@/lib/loyalty/loyalty-rules';
-import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
+import { CREW_CLUB_PHASE2_COPY } from '@/lib/loyalty/phase2-copy';
 import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
 import {
@@ -1244,7 +1244,7 @@ describe('components/crew-club/MemberLedgerList & stripInternalLedgerTags', () =
 
     const emptyHtml = renderToStaticMarkup(React.createElement(MemberLedgerList, { transactions: [], language: 'en' }));
     expect(emptyHtml).toContain('data-crew-club-ledger-empty');
-    expect(emptyHtml.replace(/<[^>]+>/g, '')).toContain(CREW_CLUB_PHASE2_COPY_EN.ledger.empty);
+    expect(emptyHtml.replace(/<[^>]+>/g, '')).toContain(CREW_CLUB_PHASE2_COPY.en.ledger.empty);
 
     const transactions = [
       { id: 'tx-1', type: 'EARN' as const, amountIls: 120, description: 'Captain 60m flight [wingman-gc:ord-1] [ref:c-1]', createdAt: '2026-11-10T10:00:00.000Z' },
@@ -1345,12 +1345,12 @@ describe('Burn Path #3 Off-Peak Upgrades (claim, pricing provider, settlement, c
 describe('lib/loyalty/phase2-copy (all 7 locales & fallback)', () => {
   const LOCALES: Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 
-  it('ships complete, non-empty strings for all 7 locales, maps 409 error codes cleanly, and falls back to en', async () => {
-    const enKeys = collectStrings(CREW_CLUB_PHASE2_COPY_EN).map(([path]) => path);
+  it('ships complete, non-empty strings for all 7 locales, maps 409 error codes cleanly, and falls back to en', () => {
+    const enKeys = collectStrings(CREW_CLUB_PHASE2_COPY.en).map(([path]) => path);
     expect(enKeys.length).toBeGreaterThan(20);
 
     for (const locale of LOCALES) {
-      const copy = await loadCrewClubPhase2Copy(locale);
+      const copy = resolveNamespaceCopy('crew-club-phase2', locale);
       const entries = collectStrings(copy);
       expect(entries.map(([path]) => path)).toEqual(enKeys);
       for (const [path, text] of entries) expect(text.trim().length, `${locale}.${path}`).toBeGreaterThan(0);
@@ -1364,6 +1364,6 @@ describe('lib/loyalty/phase2-copy (all 7 locales & fallback)', () => {
       expect(resolveReferralClaim409Message(undefined, claim)).toBe(claim.errorSelfOrExisting);
       expect(new Set([claim.errorSelfReferral, claim.errorExistingCustomer, claim.errorAnnualCap]).size).toBe(3);
     }
-    expect(await loadCrewClubPhase2Copy('xx' as Language)).toBe(CREW_CLUB_PHASE2_COPY_EN);
+    expect(resolveNamespaceCopy('crew-club-phase2', 'xx' as Language)).toBe(CREW_CLUB_PHASE2_COPY.en);
   });
 });

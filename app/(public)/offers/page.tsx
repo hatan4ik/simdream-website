@@ -1,6 +1,6 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { OffersPageContent } from '@/components/offers';
-import { OFFERS_COPY } from '@/lib/offers/offers-copy';
 import {
   getBirthdayExample,
   getConsumerTrackSavingPercent,
@@ -9,16 +9,16 @@ import {
   getProTrackSavingRange,
   getSaluteHeroesOffer,
 } from '@/lib/offers/offers-data';
-import { resolveRequestLanguage } from '@/lib/seo/request-locale';
+import { buildLocalizedPageMetadata } from '@/lib/seo/request-locale';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildLocalizedPageMetadata('offers');
+}
 
 export default async function OffersPage() {
-  const initialLanguage = await resolveRequestLanguage();
-  const initialCopy = OFFERS_COPY[initialLanguage] || OFFERS_COPY.en;
   const proTrackSavingRange = getProTrackSavingRange();
   return (
     <OffersPageContent
-      initialLanguage={initialLanguage}
-      initialCopy={initialCopy}
       birthdayExample={getBirthdayExample()}
       saluteHeroesOffer={getSaluteHeroesOffer()}
       daytimePromo={getDaytimePromotion()}

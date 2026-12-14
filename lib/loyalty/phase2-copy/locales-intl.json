@@ -1,0 +1,344 @@
+{
+  "en": {
+    "perks": {
+      "sectionTitle": "Active Crew Rank Perks",
+      "welcomeJumpseat": "Welcome: 1 Free Extra Jumpseat (first paid flight ₪690+)",
+      "ongoingJumpseat": "Free Extra Jumpseat on every flight",
+      "annualUpgrades": "+{count} Annual Off-Peak Upgrade (60m→90m)",
+      "priorityAccess": "48h Early Access to Fri/Sat peak slots"
+    },
+    "referralDashboard": {
+      "title": "Wingman Referral Program",
+      "subtitle": "Give a new pilot ₪50 off their first 60m+ flight and earn a ₪100 Gift Card.",
+      "lockedNotice": "Complete your first paid flight to activate your personal Wingman referral link.",
+      "linkLabel": "Your personal Wingman invite link",
+      "copyLinkCta": "Copy invite link",
+      "copiedLabel": "Copied",
+      "annualCapLabel": "Rewarded this year: {used} / {cap}",
+      "pendingLabel": "{count} pending referral(s) · ₪{amount} awaiting flight completion",
+      "friendGetsLabel": "Friend gets (60m+ PromoCode)",
+      "youGetLabel": "You earn (Gift Card, 24h after flight)"
+    },
+    "referralClaim": {
+      "badge": "Wingman Invite",
+      "title": "Claim Your ₪50 First-Flight PromoCode",
+      "subtitle": "Invited by a Sim Dream pilot? Enter your details to mint a single-use ₪50 PromoCode for your first paid 60m+ flight.",
+      "nameLabel": "Your name (optional)",
+      "emailLabel": "Your email",
+      "phoneLabel": "Your mobile phone",
+      "submitCta": "Get my ₪50 code",
+      "submittingLabel": "Issuing code…",
+      "successTitle": "Your ₪50 Wingman PromoCode is ready",
+      "successHint": "Apply this code at checkout on any paid 60m+ flight. One offer per booking.",
+      "copyCodeLabel": "Copy code",
+      "copiedLabel": "Copied",
+      "bookNowCta": "Book your flight",
+      "errorSelfReferral": "You cannot claim your own Wingman invite. Share this link with a friend who has not flown at Sim Dream yet.",
+      "errorExistingCustomer": "This email or phone is already linked to a previous Sim Dream flight. Wingman invites are reserved for first-time pilots.",
+      "errorAnnualCap": "This Wingman invite link has reached its annual reward limit. You can book your flight directly at Sim Dream.",
+      "errorSelfOrExisting": "This invite is for strictly new Sim Dream pilots only (self-referrals and existing customers are excluded).",
+      "errorInvalid": "Please enter a valid email, phone number, and active invite link.",
+      "errorUnavailable": "Wingman referral claims are temporarily unavailable. Please try again later."
+    },
+    "bookingUpgrades": {
+      "sectionTitle": "Or redeem for a High-Value Cockpit Perk",
+      "cashModeLabel": "Flight Points offset (10 pts = ₪1)",
+      "extraJumpseatLabel": "Extra Jumpseat (450 pts → ₪90)",
+      "plus30mLabel": "+30m Off-Peak Upgrade (900 pts → ₪160 · Sun–Tue 10:00–18:00)",
+      "moduleLabel": "Cold & Dark / X-Wind/IFR Module (1,100 pts → ₪200–₪250 · Sun–Tue 10:00–18:00)",
+      "offPeakOnlyHint": "Choose a Sun–Tue 10:00–18:00 departure to enable +30m and Cockpit Module upgrades."
+    },
+    "ledger": {
+      "title": "Recent Flight Points Activity",
+      "empty": "No Flight Points transactions yet — completed eligible flights and bonuses appear here.",
+      "typeEarn": "Earned",
+      "typeRedeem": "Redeemed",
+      "typeAdjust": "Adjustment"
+    }
+  },
+  "ru": {
+    "perks": {
+      "sectionTitle": "Активные привилегии вашего ранга",
+      "welcomeJumpseat": "Стартовый бонус: 1 бесплатное откидное кресло в кабине (первый полёт от ₪690)",
+      "ongoingJumpseat": "Бесплатное дополнительное откидное кресло в кабине на каждый полёт",
+      "annualUpgrades": "Дневных продлений в год (60 → 90 мин): {count}",
+      "priorityAccess": "Ранний доступ за 48 часов к слотам пятницы и субботы"
+    },
+    "referralDashboard": {
+      "title": "Приглашение друзей Wingman",
+      "subtitle": "Подарите другу, который впервые летит в Sim Dream, скидку ₪50 на первый полёт от 60 мин и получите подарочную карту ₪100.",
+      "lockedNotice": "Завершите свой первый оплаченный полёт, чтобы открыть персональную ссылку Wingman.",
+      "linkLabel": "Ваша персональная ссылка-приглашение Wingman",
+      "copyLinkCta": "Скопировать ссылку",
+      "copiedLabel": "Скопировано",
+      "annualCapLabel": "Вознаграждено в этом году: {used} / {cap}",
+      "pendingLabel": "Приглашений в ожидании: {count} · ₪{amount} после полёта",
+      "friendGetsLabel": "Друг получает (промокод на полёт от 60 мин)",
+      "youGetLabel": "Вы получаете (подарочная карта через 24 часа после полёта)"
+    },
+    "referralClaim": {
+      "badge": "Приглашение Wingman",
+      "title": "Получите промокод ₪50 на первый полёт",
+      "subtitle": "Вас пригласил пилот Sim Dream? Укажите контакты, чтобы получить одноразовый промокод ₪50 на первый оплаченный полёт от 60 мин.",
+      "nameLabel": "Ваше имя (необязательно)",
+      "emailLabel": "Ваш e-mail",
+      "phoneLabel": "Ваш мобильный телефон",
+      "submitCta": "Получить промокод ₪50",
+      "submittingLabel": "Создаём промокод…",
+      "successTitle": "Ваш промокод Wingman на ₪50 готов",
+      "successHint": "Примените код при бронировании любого оплаченного полёта от 60 мин. Одно предложение на заказ.",
+      "copyCodeLabel": "Скопировать код",
+      "copiedLabel": "Скопировано",
+      "bookNowCta": "Забронировать полёт",
+      "errorSelfReferral": "Приглашать самого себя нельзя. Поделитесь ссылкой с другом, который ещё не летал в Sim Dream.",
+      "errorExistingCustomer": "Этот e-mail или телефон уже связан с прошлым полётом в Sim Dream. Приглашение Wingman действует только для новых пилотов.",
+      "errorAnnualCap": "Эта ссылка-приглашение Wingman достигла годового лимита вознаграждений. Вы можете забронировать полёт напрямую в Sim Dream.",
+      "errorSelfOrExisting": "Приглашение действует только для друзей, которые впервые летят в Sim Dream (приглашать самого себя и действующих клиентов нельзя).",
+      "errorInvalid": "Проверьте e-mail, номер телефона и актуальность ссылки-приглашения.",
+      "errorUnavailable": "Получение промокодов Wingman временно недоступно. Попробуйте позже."
+    },
+    "bookingUpgrades": {
+      "sectionTitle": "Или обменяйте на привилегию в кабине",
+      "cashModeLabel": "Списание баллов полёта (10 б. = ₪1)",
+      "extraJumpseatLabel": "Доп. кресло в кабине (450 б. → ₪90)",
+      "plus30mLabel": "Дневное продление +30 мин (900 б. → ₪160 · вс–вт 10:00–18:00)",
+      "moduleLabel": "Модуль Cold & Dark или X-Wind/IFR (1 100 б. → ₪200–₪250 · вс–вт 10:00–18:00)",
+      "offPeakOnlyHint": "Выберите время в вс–вт 10:00–18:00, чтобы открыть продление +30 мин и модули кабины."
+    },
+    "ledger": {
+      "title": "История операций с баллами полёта",
+      "empty": "Операций с баллами полёта пока нет — завершённые полёты и бонусы появятся здесь.",
+      "typeEarn": "Начислено",
+      "typeRedeem": "Списано",
+      "typeAdjust": "Корректировка"
+    }
+  },
+  "fr": {
+    "perks": {
+      "sectionTitle": "Avantages actifs de votre rang",
+      "welcomeJumpseat": "Bienvenue : 1 siège observateur (jumpseat) offert (premier vol payé dès ₪690)",
+      "ongoingJumpseat": "1 siège observateur (jumpseat) supplémentaire offert à chaque vol",
+      "annualUpgrades": "Surclassements annuels en heures creuses (60 → 90 min) : {count}",
+      "priorityAccess": "Accès anticipé de 48 h aux créneaux vendredi et samedi"
+    },
+    "referralDashboard": {
+      "title": "Parrainage Wingman",
+      "subtitle": "Offrez ₪50 à un nouveau pilote sur son premier vol de 60 min ou plus et recevez une carte cadeau de ₪100.",
+      "lockedNotice": "Terminez votre premier vol payé pour débloquer votre lien personnel de parrainage Wingman.",
+      "linkLabel": "Votre lien personnel d’invitation Wingman",
+      "copyLinkCta": "Copier le lien",
+      "copiedLabel": "Copié",
+      "annualCapLabel": "Parrainages récompensés cette année : {used} / {cap}",
+      "pendingLabel": "Parrainages en attente : {count} · ₪{amount} après le vol",
+      "friendGetsLabel": "Votre ami reçoit (code promo dès 60 min)",
+      "youGetLabel": "Vous recevez (carte cadeau 24 h après le vol)"
+    },
+    "referralClaim": {
+      "badge": "Invitation Wingman",
+      "title": "Recevez votre code promo de ₪50",
+      "subtitle": "Invité par un pilote Sim Dream ? Indiquez vos coordonnées pour recevoir un code promo à usage unique de ₪50 sur votre premier vol payé de 60 min ou plus.",
+      "nameLabel": "Votre nom (facultatif)",
+      "emailLabel": "Votre e-mail",
+      "phoneLabel": "Votre téléphone mobile",
+      "submitCta": "Obtenir mon code ₪50",
+      "submittingLabel": "Création du code…",
+      "successTitle": "Votre code Wingman de ₪50 est prêt",
+      "successHint": "Saisissez ce code lors de la réservation de tout vol payé de 60 min ou plus. Une seule offre par réservation.",
+      "copyCodeLabel": "Copier le code",
+      "copiedLabel": "Copié",
+      "bookNowCta": "Réserver votre vol",
+      "errorSelfReferral": "Vous ne pouvez pas utiliser votre propre invitation Wingman. Partagez ce lien avec un proche qui n’a pas encore volé chez Sim Dream.",
+      "errorExistingCustomer": "Cet e-mail ou ce numéro est déjà associé à un vol Sim Dream. L’invitation Wingman est réservée aux nouveaux pilotes.",
+      "errorAnnualCap": "Ce lien d’invitation Wingman a atteint sa limite annuelle de récompenses. Vous pouvez réserver votre vol directement chez Sim Dream.",
+      "errorSelfOrExisting": "Cette invitation est réservée aux tout nouveaux clients Sim Dream (auto-parrainage et clients existants exclus).",
+      "errorInvalid": "Veuillez saisir un e-mail et un téléphone valides via un lien actif.",
+      "errorUnavailable": "L’émission des codes Wingman est momentanément indisponible. Veuillez réessayer."
+    },
+    "bookingUpgrades": {
+      "sectionTitle": "Ou échangez contre un avantage cockpit",
+      "cashModeLabel": "Déduction Flight Points (10 pts = ₪1)",
+      "extraJumpseatLabel": "Siège observateur (jumpseat) supplémentaire (450 pts → ₪90)",
+      "plus30mLabel": "Extension +30 min en heures creuses (900 pts → ₪160 · dim.–mar. 10h00–18h00)",
+      "moduleLabel": "Module Cold & Dark ou X-Wind/IFR (1 100 pts → ₪200–₪250 · dim.–mar. 10h00–18h00)",
+      "offPeakOnlyHint": "Choisissez un créneau en heures creuses (dim.–mar. 10h00–18h00) pour débloquer l’extension +30 min et les modules cockpit."
+    },
+    "ledger": {
+      "title": "Activité récente des Flight Points",
+      "empty": "Aucune opération Flight Points pour le moment — vos vols éligibles et bonus apparaîtront ici.",
+      "typeEarn": "Cumulés",
+      "typeRedeem": "Utilisés",
+      "typeAdjust": "Ajustement"
+    }
+  },
+  "ar": {
+    "perks": {
+      "sectionTitle": "مزايا رتبة الطاقم النشطة لديك",
+      "welcomeJumpseat": "ميزة ترحيبية: مقعد مراقب إضافي مجاني (أول رحلة مدفوعة من ₪690)",
+      "ongoingJumpseat": "مقعد مراقب إضافي مجاني في كل رحلة",
+      "annualUpgrades": "+{count} ترقية سنوية في ساعات النهار (60m→90m)",
+      "priorityAccess": "وصول مبكر قبل 48h لمواعيد الجمعة والسبت"
+    },
+    "referralDashboard": {
+      "title": "برنامج إحالة Wingman",
+      "subtitle": "امنح طياراً جديداً خصم ₪50 على أول رحلة 60m+ واحصل على بطاقة هدية بقيمة ₪100.",
+      "lockedNotice": "أتمم أول رحلة مدفوعة لك لفتح رابط الإحالة الشخصي الخاص بك في Wingman.",
+      "linkLabel": "رابط دعوتك الشخصي في Wingman",
+      "copyLinkCta": "نسخ رابط الدعوة",
+      "copiedLabel": "تم النسخ",
+      "annualCapLabel": "الإحالات المكافَأة هذا العام: {used} / {cap}",
+      "pendingLabel": "{count} إحالات قيد الانتظار · ₪{amount} بانتظار إتمام الرحلة",
+      "friendGetsLabel": "يحصل صديقك على (رمز خصم لرحلة 60m+)",
+      "youGetLabel": "تحصل أنت على (بطاقة هدية بعد 24 ساعة من الرحلة)"
+    },
+    "referralClaim": {
+      "badge": "دعوة Wingman",
+      "title": "احصل على رمز خصم ₪50 لرحلتك الأولى",
+      "subtitle": "هل دعاك أحد طياري Sim Dream؟ أدخل بياناتك لإصدار رمز خصم لمرة واحدة بقيمة ₪50 على أول رحلة مدفوعة مدتها 60m+.",
+      "nameLabel": "الاسم (اختياري)",
+      "emailLabel": "البريد الإلكتروني",
+      "phoneLabel": "رقم الهاتف المحمول",
+      "submitCta": "احصل على رمز ₪50",
+      "submittingLabel": "جارٍ إصدار الرمز…",
+      "successTitle": "رمز Wingman بقيمة ₪50 جاهز للاستخدام",
+      "successHint": "طبّق هذا الرمز عند الدفع على أي رحلة مدفوعة مدتها 60m+. عرض واحد لكل حجز.",
+      "copyCodeLabel": "نسخ الرمز",
+      "copiedLabel": "تم النسخ",
+      "bookNowCta": "احجز رحلتك الآن",
+      "errorSelfReferral": "لا يمكنك استخدام دعوة Wingman الخاصة بك. شارك هذا الرابط مع صديق لم يسبق له الطيران في Sim Dream.",
+      "errorExistingCustomer": "هذا البريد الإلكتروني أو رقم الهاتف مرتبط بالفعل برحلة سابقة في Sim Dream. دعوة Wingman مخصصة للطيارين الجدد في رحلتهم الأولى.",
+      "errorAnnualCap": "وصل رابط دعوة Wingman هذا إلى الحد السنوي للمكافآت. يمكنك حجز رحلتك مباشرة في Sim Dream.",
+      "errorSelfOrExisting": "هذه الدعوة مخصصة للعملاء الجدد تماماً في Sim Dream فقط (تُستثنى الإحالة الذاتية والعملاء الحاليون).",
+      "errorInvalid": "يرجى إدخال بريد إلكتروني ورقم هاتف صحيحين عبر رابط دعوة نشط.",
+      "errorUnavailable": "إصدار رموز إحالة Wingman غير متاح مؤقتاً. يرجى المحاولة لاحقاً."
+    },
+    "bookingUpgrades": {
+      "sectionTitle": "أو استبدل بميزة أو ترقية في القمرة",
+      "cashModeLabel": "خصم نقاط الطيران (10 نقاط = ₪1)",
+      "extraJumpseatLabel": "مقعد مراقب إضافي (450 نقطة → ₪90)",
+      "plus30mLabel": "ترقية نهارية +30m (900 نقطة → ₪160 · الأحد–الثلاثاء 10:00–18:00)",
+      "moduleLabel": "وحدة Cold & Dark أو X-Wind/IFR (1,100 نقطة → ₪200–₪250 · الأحد–الثلاثاء 10:00–18:00)",
+      "offPeakOnlyHint": "اختر موعداً من الأحد إلى الثلاثاء 10:00–18:00 لفتح ترقية +30m ووحدات القمرة."
+    },
+    "ledger": {
+      "title": "النشاط الأخير لنقاط الطيران",
+      "empty": "لا توجد معاملات لنقاط الطيران بعد — ستظهر هنا الرحلات المكتملة والمكافآت.",
+      "typeEarn": "مكتسب",
+      "typeRedeem": "مستخدم",
+      "typeAdjust": "تعديل"
+    }
+  },
+  "es": {
+    "perks": {
+      "sectionTitle": "Ventajas activas de tu rango",
+      "welcomeJumpseat": "Bienvenida: 1 asiento observador extra gratis (primer vuelo desde ₪690)",
+      "ongoingJumpseat": "1 asiento observador extra gratis en cada vuelo",
+      "annualUpgrades": "+{count} mejora anual en horario valle (60m→90m)",
+      "priorityAccess": "Acceso anticipado de 48h a horarios de viernes y sábado"
+    },
+    "referralDashboard": {
+      "title": "Recomendación Wingman",
+      "subtitle": "Regala ₪50 a un nuevo piloto en su primer vuelo de 60m+ y gana una tarjeta regalo de ₪100.",
+      "lockedNotice": "Completa tu primer vuelo pagado para desbloquear tu enlace personal de invitación Wingman.",
+      "linkLabel": "Tu enlace personal de invitación Wingman",
+      "copyLinkCta": "Copiar enlace",
+      "copiedLabel": "Copiado",
+      "annualCapLabel": "Recompensas este año: {used} / {cap}",
+      "pendingLabel": "{count} recomendación(es) pendiente(s) · ₪{amount} al completar el vuelo",
+      "friendGetsLabel": "Tu amigo recibe (código para vuelo 60m+)",
+      "youGetLabel": "Tú recibes (tarjeta regalo 24h tras el vuelo)"
+    },
+    "referralClaim": {
+      "badge": "Invitación Wingman",
+      "title": "Consigue tu código de ₪50 para el primer vuelo",
+      "subtitle": "¿Te invitó un piloto de Sim Dream? Introduce tus datos para generar un código de un solo uso de ₪50 en tu primer vuelo pagado de 60m+.",
+      "nameLabel": "Tu nombre (opcional)",
+      "emailLabel": "Tu correo electrónico",
+      "phoneLabel": "Tu teléfono móvil",
+      "submitCta": "Obtener mi código ₪50",
+      "submittingLabel": "Generando código…",
+      "successTitle": "Tu código Wingman de ₪50 está listo",
+      "successHint": "Aplícalo al pagar cualquier vuelo elegible de 60m+. Una oferta por reserva.",
+      "copyCodeLabel": "Copiar código",
+      "copiedLabel": "Copiado",
+      "bookNowCta": "Reservar tu vuelo",
+      "errorSelfReferral": "No puedes canjear tu propia invitación Wingman. Comparte este enlace con un amigo que aún no haya volado en Sim Dream.",
+      "errorExistingCustomer": "Este correo o teléfono ya figura en un vuelo anterior de Sim Dream. La invitación Wingman es exclusiva para nuevos pilotos.",
+      "errorAnnualCap": "Este enlace de invitación Wingman alcanzó su límite anual de recompensas. Puedes reservar tu vuelo directamente en Sim Dream.",
+      "errorSelfOrExisting": "Esta invitación es solo para clientes estrictamente nuevos de Sim Dream (se excluyen autorreferencias y clientes existentes).",
+      "errorInvalid": "Introduce un correo y teléfono válidos desde un enlace activo.",
+      "errorUnavailable": "La emisión de códigos Wingman no está disponible temporalmente. Inténtalo más tarde."
+    },
+    "bookingUpgrades": {
+      "sectionTitle": "O canjea por una ventaja de cabina",
+      "cashModeLabel": "Descuento con Flight Points (10 pts = ₪1)",
+      "extraJumpseatLabel": "Asiento observador extra (450 pts → ₪90)",
+      "plus30mLabel": "Ampliación +30m horario valle (900 pts → ₪160 · dom.–mar. 10:00–18:00)",
+      "moduleLabel": "Módulo Cold & Dark / X-Wind/IFR (1,100 pts → ₪200–₪250 · dom.–mar. 10:00–18:00)",
+      "offPeakOnlyHint": "Elige un horario dom.–mar. 10:00–18:00 para desbloquear la ampliación +30m y los módulos de cabina."
+    },
+    "ledger": {
+      "title": "Actividad reciente de Flight Points",
+      "empty": "Aún no hay movimientos de Flight Points — los vuelos completados y bonos aparecerán aquí.",
+      "typeEarn": "Ganados",
+      "typeRedeem": "Canjeados",
+      "typeAdjust": "Ajuste"
+    }
+  },
+  "de": {
+    "perks": {
+      "sectionTitle": "Aktive Vorteile Ihres Crew-Rangs",
+      "welcomeJumpseat": "Willkommen: 1 kostenloser Cockpit-Jumpseat (erster bezahlter Flug ab ₪690)",
+      "ongoingJumpseat": "Kostenloser zusätzlicher Cockpit-Jumpseat bei jedem Flug",
+      "annualUpgrades": "+{count} jährliches Off-Peak-Upgrade (60m→90m)",
+      "priorityAccess": "48h Vorabzugang zu Freitags- und Samstags-Slots"
+    },
+    "referralDashboard": {
+      "title": "Wingman-Empfehlungsprogramm",
+      "subtitle": "Schenken Sie einem neuen Piloten ₪50 auf den ersten 60m+-Flug und erhalten Sie eine ₪100 Geschenkkarte.",
+      "lockedNotice": "Absolvieren Sie Ihren ersten bezahlten Flug, um Ihren persönlichen Wingman-Link freizuschalten.",
+      "linkLabel": "Ihr persönlicher Wingman-Einladungslink",
+      "copyLinkCta": "Einladungslink kopieren",
+      "copiedLabel": "Kopiert",
+      "annualCapLabel": "In diesem Jahr prämiert: {used} / {cap}",
+      "pendingLabel": "{count} ausstehende Empfehlung(en) · ₪{amount} nach Flugabschluss",
+      "friendGetsLabel": "Ihr Freund erhält (60m+ PromoCode)",
+      "youGetLabel": "Sie erhalten (Geschenkkarte 24h nach dem Flug)"
+    },
+    "referralClaim": {
+      "badge": "Wingman-Einladung",
+      "title": "Sichern Sie sich Ihren ₪50 Erstflug-PromoCode",
+      "subtitle": "Von einem Sim Dream Piloten eingeladen? Geben Sie Ihre Daten ein, um einen einmaligen ₪50 PromoCode für Ihren ersten bezahlten 60m+-Flug zu erhalten.",
+      "nameLabel": "Ihr Name (optional)",
+      "emailLabel": "Ihre E-Mail-Adresse",
+      "phoneLabel": "Ihre Mobilnummer",
+      "submitCta": "Meinen ₪50 Code anfordern",
+      "submittingLabel": "Code wird erstellt…",
+      "successTitle": "Ihr ₪50 Wingman-PromoCode ist bereit",
+      "successHint": "Lösen Sie den Code beim Buchen eines bezahlten 60m+-Flugs ein. Ein Angebot pro Buchung.",
+      "copyCodeLabel": "Code kopieren",
+      "copiedLabel": "Kopiert",
+      "bookNowCta": "Flug buchen",
+      "errorSelfReferral": "Sie können Ihre eigene Wingman-Einladung nicht einlösen. Teilen Sie den Link mit einem Freund, der noch nicht bei Sim Dream geflogen ist.",
+      "errorExistingCustomer": "Diese E-Mail oder Nummer ist bereits mit einem früheren Sim Dream Flug verknüpft. Wingman-Einladungen gelten nur für Erstflieger.",
+      "errorAnnualCap": "Dieser Wingman-Einladungslink hat sein jährliches Prämienlimit erreicht. Sie können Ihren Flug direkt bei Sim Dream buchen.",
+      "errorSelfOrExisting": "Diese Einladung gilt nur für komplett neue Sim Dream Kunden (Selbstempfehlungen und Bestandskunden sind ausgeschlossen).",
+      "errorInvalid": "Bitte geben Sie eine gültige E-Mail, Telefonnummer und einen aktiven Einladungslink an.",
+      "errorUnavailable": "Wingman-Empfehlungscodes sind vorübergehend nicht verfügbar. Bitte versuchen Sie es später erneut."
+    },
+    "bookingUpgrades": {
+      "sectionTitle": "Oder gegen ein Cockpit-Upgrade einlösen",
+      "cashModeLabel": "Flight-Points-Abzug (10 Pkt. = ₪1)",
+      "extraJumpseatLabel": "Zusätzlicher Jumpseat (450 Pkt. → ₪90)",
+      "plus30mLabel": "+30m Off-Peak-Upgrade (900 Pkt. → ₪160 · So–Di 10:00–18:00)",
+      "moduleLabel": "Cold & Dark / X-Wind/IFR Modul (1,100 Pkt. → ₪200–₪250 · So–Di 10:00–18:00)",
+      "offPeakOnlyHint": "Wählen Sie einen Slot So–Di 10:00–18:00, um +30m und Cockpit-Modul-Upgrades freizuschalten."
+    },
+    "ledger": {
+      "title": "Letzte Flight-Points-Aktivitäten",
+      "empty": "Noch keine Flight-Points-Buchungen — abgeschlossene berechtigte Flüge und Boni erscheinen hier.",
+      "typeEarn": "Gesammelt",
+      "typeRedeem": "Eingelöst",
+      "typeAdjust": "Anpassung"
+    }
+  }
+}

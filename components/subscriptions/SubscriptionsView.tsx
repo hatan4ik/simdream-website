@@ -1,15 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowRight, ChevronDown, HelpCircle, MessageSquare } from 'lucide-react';
+import { ArrowRight, MessageSquare } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
-import { FaqPageJsonLd } from '@/components/seo/FaqPageJsonLd';
 import { SubscriptionHeroAndReasons } from '@/components/subscriptions/SubscriptionHeroAndReasons';
 import { SubscriptionPassCard } from '@/components/subscriptions/SubscriptionPassCard';
 import { SubscriptionRoadmapAndComparison } from '@/components/subscriptions/SubscriptionRoadmapAndComparison';
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
+import { FaqAccordion } from '@/components/ui/FaqAccordion';
 import { WixMemberSubscriptionPanel } from '@/components/wix/WixMemberSubscriptionPanel';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
@@ -38,7 +38,6 @@ export function SubscriptionsView({
   const { language, isRTL, localizedAddons } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const [selectedFilter, setSelectedFilter] = useState<'all' | '5' | '10'>('all');
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const { pendingPassId, buySubscription } = useSubscriptionCheckout();
 
   const pageCopy = useNamespaceCopy('subscriptions', initialLanguage, initialCopy);
@@ -62,10 +61,6 @@ export function SubscriptionsView({
     if (selectedFilter === '10') return sourcePass.sessions === 10;
     return true;
   });
-
-  const toggleFaq = (index: number) => {
-    setOpenFaqIndex((current) => (current === index ? null : index));
-  };
 
   return (
     <div className="flex-1 w-full min-w-0 py-12 sm:py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-20">
@@ -152,56 +147,15 @@ export function SubscriptionsView({
       <SubscriptionRoadmapAndComparison pageCopy={pageCopy} />
 
       {/* 6. GOOGLE-STYLE EXPANDABLE FAQ ACCORDION */}
-      <section className="max-w-3xl mx-auto space-y-8 pt-4">
-        {/* FAQPage markup from the very array rendered below, in the visitor's language (AGENTS.md §8). */}
-        <FaqPageJsonLd
-          url={siteUrl(FACILITY_INFO.primaryDomain, localizeInternalHref('/subscriptions', language))}
-          language={language}
-          faqs={pageCopy.faqs}
-        />
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 text-sky-400 text-xs font-mono">
-            <HelpCircle className="w-4 h-4" />
-            <span>{pageCopy.faqEyebrow}</span>
-          </div>
-          <h2 className="text-2xl sm:text-3xl font-bold text-white">{pageCopy.faqTitle}</h2>
-          <p className="text-sm text-slate-400">{pageCopy.faqSubtitle}</p>
-        </div>
-
-        <div className="space-y-3">
-          {pageCopy.faqs.map((faq, index) => {
-            const isOpen = openFaqIndex === index;
-            const panelId = `subscriptions-faq-panel-${index}`;
-            return (
-              <div
-                key={index}
-                className="rounded-2xl border border-slate-800 bg-slate-900/40 overflow-hidden transition-colors"
-              >
-                <button
-                  type="button"
-                  onClick={() => toggleFaq(index)}
-                  className="w-full flex items-center justify-between p-5 text-start font-semibold text-white hover:text-sky-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset cursor-pointer"
-                  aria-expanded={isOpen}
-                  aria-controls={panelId}
-                >
-                  <span className="text-sm sm:text-base pe-4">{faq.question}</span>
-                  <ChevronDown
-                    className={`w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0 ${
-                      isOpen ? 'rotate-180 text-sky-400' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-                {isOpen && (
-                  <div id={panelId} className="px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-3">
-                    {faq.answer}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      <FaqAccordion
+        groupName="subscriptions-faq"
+        eyebrow={pageCopy.faqEyebrow}
+        title={pageCopy.faqTitle}
+        subtitle={pageCopy.faqSubtitle}
+        faqs={pageCopy.faqs}
+        canonicalUrl={siteUrl(FACILITY_INFO.primaryDomain, localizeInternalHref('/subscriptions', language))}
+        language={language}
+      />
 
       {/* 7. BOTTOM CONVERSION CTA BANNER */}
       <section className="rounded-3xl border border-sky-500/25 bg-slate-900/80 p-8 sm:p-12 text-center space-y-6 sd-panel-lift">

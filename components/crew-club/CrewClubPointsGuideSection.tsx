@@ -10,7 +10,7 @@ import type {
   PointsGuideCopy,
   PointsGuideTriggerId,
 } from '@/lib/loyalty/points-guide-copy';
-import { BidiText } from './BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 
 type IconComponent = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 

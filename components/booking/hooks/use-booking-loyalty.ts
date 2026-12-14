@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FlightSlot } from '@/types';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import {
   clearWixLoyaltyClaimCache,
   requestWixLoyaltyPricingClaim,
@@ -22,8 +23,7 @@ import {
   type OffPeakUpgradeId,
   type OffPeakUpgradeSpec,
 } from '@/lib/loyalty/loyalty-rules';
-import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
-import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
+import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { getWixMemberAuthHeaders, getWixMemberBearerToken } from '@/lib/wix/member-auth-headers';
 import { useServerLoyaltyEnabled } from '../ServerIsraelToday';
 
@@ -82,6 +82,12 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
   const serverLoyaltyEnabled = useServerLoyaltyEnabled();
   const { user } = useAuth();
   const { language } = useLanguage();
+  const claimError = useNamespaceCopyForLanguage(
+    'crew-club-member',
+    language,
+    'he',
+    CREW_CLUB_MEMBER_COPY_HE
+  ).booking.claimError;
 
   const loyaltyEnabled = serverLoyaltyEnabled === true && canUseWixNativeCheckout && !isWixSubscriptionRedemption;
   const [loading, setLoading] = useState(false);
@@ -196,7 +202,6 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
     async (pilot: WixBirthdayClaimPilot): Promise<WixLoyaltyPricingClaimResult | null> => {
       if (!selectedSlot) return null;
       if (!selectedUpgrade && (!effectiveApplied || discountIls < REDEEM_MIN_ILS)) return null;
-      const claimError = (await loadCrewClubMemberCopy(language).catch(() => CREW_CLUB_MEMBER_COPY_EN)).booking.claimError;
       const accessToken = await getWixMemberBearerToken();
       if (!accessToken) throw new Error(claimError);
       return requestWixLoyaltyPricingClaim(
@@ -215,7 +220,7 @@ export function useBookingLoyalty(args: UseBookingLoyaltyArgs) {
         claimError
       );
     },
-    [selectedSlot, selectedUpgrade, effectiveApplied, discountIls, packageId, flightDate, selectedAddonIds, language]
+    [selectedSlot, selectedUpgrade, effectiveApplied, discountIls, packageId, flightDate, selectedAddonIds, claimError]
   );
 
   return {

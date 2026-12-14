@@ -2,8 +2,7 @@
 
 import { Award } from 'lucide-react';
 import type { MissionUpgradePromo } from '@/types';
-import { getUpgradePromoCopy } from '@/lib/booking/client';
-import { useLanguage } from '@/lib/i18n/language-context';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { formatCurrency } from '@/lib/utils';
 
 interface PromoBannerProps {
@@ -13,9 +12,8 @@ interface PromoBannerProps {
 
 /** Shared promotional tier bump-up callout for Order Summary and Express Shop Buy Box. */
 export function PromoBanner({ promo, compact = false }: PromoBannerProps) {
-  const { language } = useLanguage();
+  const { upgradePromo: copy } = useBookingSchedulerCopy();
   if (!promo.isPromoActive) return null;
-  const copy = getUpgradePromoCopy(language);
   const title =
     promo.effectiveDurationMinutes === 120 && promo.discountPercent >= 15
       ? copy.grandOdysseyBanner(promo.discountPercent)

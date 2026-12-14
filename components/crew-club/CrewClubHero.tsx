@@ -9,7 +9,7 @@ import { useLanguage } from '@/lib/i18n/language-context';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { CrewClubCopy } from '@/lib/loyalty/crew-club-copy';
 import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
-import { BidiText } from './BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 
 const chipClass =
   'inline-flex min-h-11 items-center rounded-full border border-slate-700 bg-slate-900/60 px-4 text-sm font-medium text-slate-200 transition-colors hover:border-sky-400 hover:text-sky-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400';

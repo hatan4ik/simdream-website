@@ -21,20 +21,31 @@ export function setNamespaceFallbackForTests(resolver: NamespaceFallbackResolver
   testNamespaceFallbackResolver = resolver;
 }
 
-function getNamespaceMap<K extends CopyNamespace>(namespace: K): Map<Language, NamespaceCopyMap[K]> {
+function readCachedNamespaceCopy<K extends CopyNamespace>(
+  namespace: K,
+  language: Language
+): NamespaceCopyMap[K] | undefined {
+  return namespaceCache.get(namespace)?.get(language) as NamespaceCopyMap[K] | undefined;
+}
+
+function writeCachedNamespaceCopy<K extends CopyNamespace>(
+  namespace: K,
+  language: Language,
+  copy: NamespaceCopyMap[K]
+): void {
   let map = namespaceCache.get(namespace);
   if (!map) {
     map = new Map<Language, unknown>();
     namespaceCache.set(namespace, map);
   }
-  return map as Map<Language, NamespaceCopyMap[K]>;
+  map.set(language, copy);
 }
 
-async function fetchNamespaceCopy<K extends CopyNamespace>(
+export async function fetchNamespaceCopy<K extends CopyNamespace>(
   namespace: K,
   language: Language
 ): Promise<NamespaceCopyMap[K] | null> {
-  const cached = getNamespaceMap(namespace).get(language);
+  const cached = readCachedNamespaceCopy(namespace, language);
   if (cached !== undefined) return cached;
 
   const key = `${namespace}:${language}`;
@@ -45,7 +56,7 @@ async function fetchNamespaceCopy<K extends CopyNamespace>(
     .then(async (res) => {
       if (!res.ok) return null;
       const parsed = (await res.json()) as NamespaceCopyMap[K];
-      getNamespaceMap(namespace).set(language, parsed);
+      writeCachedNamespaceCopy(namespace, language, parsed);
       return parsed;
     })
     .catch(() => null)
@@ -55,6 +66,75 @@ async function fetchNamespaceCopy<K extends CopyNamespace>(
 
   inflightNamespaces.set(key, task);
   return task;
+}
+
+function useNamespaceCopyState<K extends CopyNamespace>(
+  namespace: K,
+  language: Language,
+  enabled: boolean,
+  keepStaleWhileLoading: boolean,
+  initialLanguage?: Language,
+  initialCopy?: NamespaceCopyMap[K]
+): NamespaceCopyMap[K] | null {
+  const isPreResolved = initialCopy !== undefined && initialLanguage === undefined;
+
+  const resolveSync = (targetLanguage: Language): NamespaceCopyMap[K] | null => {
+    if (!enabled) return null;
+    if (isPreResolved) return initialCopy;
+    const cached = readCachedNamespaceCopy(namespace, targetLanguage);
+    if (cached !== undefined) return cached;
+    if (initialCopy !== undefined && initialLanguage === targetLanguage) return initialCopy;
+    if (testNamespaceFallbackResolver) return testNamespaceFallbackResolver(namespace, targetLanguage);
+    return null;
+  };
+
+  const [loaded, setLoaded] = useState<{ language: Language; copy: NamespaceCopyMap[K] } | null>(() => {
+    const sync = resolveSync(language);
+    if (sync !== null) return { language, copy: sync };
+    if (enabled && keepStaleWhileLoading && initialCopy !== undefined) {
+      return { language: initialLanguage ?? language, copy: initialCopy };
+    }
+    return null;
+  });
+
+  useEffect(() => {
+    if (initialCopy !== undefined && initialLanguage !== undefined) {
+      writeCachedNamespaceCopy(namespace, initialLanguage, initialCopy);
+    }
+    if (!enabled || isPreResolved) return;
+
+    const cached = readCachedNamespaceCopy(namespace, language);
+    if (cached !== undefined) {
+      setLoaded((prev) => (prev?.language === language && prev.copy === cached ? prev : { language, copy: cached }));
+      return;
+    }
+    if (initialCopy !== undefined && initialLanguage === language) {
+      setLoaded((prev) => (prev?.language === language && prev.copy === initialCopy ? prev : { language, copy: initialCopy }));
+      return;
+    }
+    if (testNamespaceFallbackResolver) {
+      const resolved = testNamespaceFallbackResolver(namespace, language);
+      writeCachedNamespaceCopy(namespace, language, resolved);
+      setLoaded((prev) => (prev?.language === language && prev.copy === resolved ? prev : { language, copy: resolved }));
+      return;
+    }
+
+    let cancelled = false;
+    void fetchNamespaceCopy(namespace, language).then((fetched) => {
+      if (!cancelled && fetched !== null) {
+        setLoaded({ language, copy: fetched });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled, initialCopy, initialLanguage, isPreResolved, language, namespace]);
+
+  const current = resolveSync(language);
+  if (current !== null) return current;
+  if (!enabled) return null;
+  if (keepStaleWhileLoading) return loaded?.copy ?? initialCopy ?? null;
+  return loaded?.language === language ? loaded.copy : null;
 }
 
 /**
@@ -70,64 +150,11 @@ export function useNamespaceCopyForLanguage<K extends CopyNamespace>(
   initialLanguage?: Language,
   initialCopy?: NamespaceCopyMap[K]
 ): NamespaceCopyMap[K] {
-  if (initialCopy !== undefined && initialLanguage !== undefined) {
-    getNamespaceMap(namespace).set(initialLanguage, initialCopy);
-  }
-
-  const isPreResolved = initialCopy !== undefined && initialLanguage === undefined;
-
-  const [loaded, setLoaded] = useState<{ language: Language; copy: NamespaceCopyMap[K] } | null>(() => {
-    if (isPreResolved) return { language, copy: initialCopy };
-    const cached = getNamespaceMap(namespace).get(language);
-    if (cached !== undefined) return { language, copy: cached };
-    if (testNamespaceFallbackResolver) {
-      const resolved = testNamespaceFallbackResolver(namespace, language);
-      getNamespaceMap(namespace).set(language, resolved);
-      return { language, copy: resolved };
-    }
-    if (initialCopy !== undefined) return { language: initialLanguage ?? language, copy: initialCopy };
+  const resolved = useNamespaceCopyState(namespace, language, true, true, initialLanguage, initialCopy);
+  if (resolved === null) {
     throw new Error(`useNamespaceCopy(${namespace}) requires initialCopy for ${language}.`);
-  });
-
-  useEffect(() => {
-    if (isPreResolved) return;
-    const cached = getNamespaceMap(namespace).get(language);
-    if (cached !== undefined) {
-      setLoaded((prev) => (prev?.language === language && prev.copy === cached ? prev : { language, copy: cached }));
-      return;
-    }
-    if (testNamespaceFallbackResolver) {
-      const resolved = testNamespaceFallbackResolver(namespace, language);
-      getNamespaceMap(namespace).set(language, resolved);
-      setLoaded({ language, copy: resolved });
-      return;
-    }
-
-    let cancelled = false;
-    void fetchNamespaceCopy(namespace, language).then((fetched) => {
-      if (!cancelled && fetched !== null) {
-        setLoaded({ language, copy: fetched });
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [isPreResolved, language, namespace]);
-
-  if (isPreResolved) return initialCopy;
-
-  const cached = getNamespaceMap(namespace).get(language);
-  if (cached !== undefined) return cached;
-
-  if (testNamespaceFallbackResolver) {
-    const resolved = testNamespaceFallbackResolver(namespace, language);
-    getNamespaceMap(namespace).set(language, resolved);
-    return resolved;
   }
-
-  if (loaded) return loaded.copy;
-  if (initialCopy !== undefined) return initialCopy;
-  throw new Error(`useNamespaceCopy(${namespace}) requires initialCopy for ${language}.`);
+  return resolved;
 }
 
 /**
@@ -153,50 +180,5 @@ export function useOptionalNamespaceCopy<K extends CopyNamespace>(
   language: Language,
   enabled = true
 ): NamespaceCopyMap[K] | null {
-  const [loaded, setLoaded] = useState<{ language: Language; copy: NamespaceCopyMap[K] } | null>(() => {
-    if (!enabled) return null;
-    const cached = getNamespaceMap(namespace).get(language);
-    if (cached !== undefined) return { language, copy: cached };
-    if (testNamespaceFallbackResolver) {
-      const resolved = testNamespaceFallbackResolver(namespace, language);
-      getNamespaceMap(namespace).set(language, resolved);
-      return { language, copy: resolved };
-    }
-    return null;
-  });
-
-  useEffect(() => {
-    if (!enabled) return;
-    const cached = getNamespaceMap(namespace).get(language);
-    if (cached !== undefined) {
-      setLoaded((prev) => (prev?.language === language && prev.copy === cached ? prev : { language, copy: cached }));
-      return;
-    }
-    if (testNamespaceFallbackResolver) {
-      const resolved = testNamespaceFallbackResolver(namespace, language);
-      getNamespaceMap(namespace).set(language, resolved);
-      setLoaded({ language, copy: resolved });
-      return;
-    }
-
-    let cancelled = false;
-    void fetchNamespaceCopy(namespace, language).then((fetched) => {
-      if (!cancelled && fetched !== null) {
-        setLoaded({ language, copy: fetched });
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [enabled, language, namespace]);
-
-  if (!enabled) return null;
-  const cached = getNamespaceMap(namespace).get(language);
-  if (cached !== undefined) return cached;
-  if (testNamespaceFallbackResolver) {
-    const resolved = testNamespaceFallbackResolver(namespace, language);
-    getNamespaceMap(namespace).set(language, resolved);
-    return resolved;
-  }
-  return loaded?.language === language ? loaded.copy : null;
+  return useNamespaceCopyState(namespace, language, enabled, false);
 }

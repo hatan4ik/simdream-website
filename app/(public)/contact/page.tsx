@@ -17,8 +17,9 @@ import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { ArrivalRoutePlanner } from '@/components/contact/ArrivalRoutePlanner';
 import { DispatchInquiryForm } from '@/components/contact/DispatchInquiryForm';
-import { CONTACT_COPY } from '@/components/contact/contact-copy';
+import { CONTACT_COPY_HE } from '@/components/contact/contact-copy-he';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import {
   FACILITY_INFO,
   formatFacilityStatusHeadline,
@@ -28,7 +29,7 @@ import { useLiveFacilityStatus } from '@/lib/config/use-live-facility-status';
 
 export default function ContactPage() {
   const { t, language } = useLanguage();
-  const c = CONTACT_COPY[language] || CONTACT_COPY.en;
+  const c = useNamespaceCopy('contact', 'he', CONTACT_COPY_HE);
 
   // Live Israel Time & Facility Open/Closed Status (browser-only; null until mounted)
   const liveStatus = useLiveFacilityStatus(30_000);

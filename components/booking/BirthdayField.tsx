@@ -2,8 +2,8 @@
 
 import { BirthdayOfferLink } from '@/components/offers/BirthdayOfferLink';
 import { getBirthdayCheckoutCopy } from '@/lib/discounts/birthday';
-import { getCheckoutExtrasCopy } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { BirthdayStatus } from './BirthdayStatus';
 import { FIELD_CONTROL, FIELD_LABEL, STOREFRONT_FIELD_CONTROL, STOREFRONT_FIELD_LABEL } from './pilot-field-styles';
 import type { BookingBirthday } from './hooks';
@@ -22,13 +22,14 @@ interface BirthdayFieldProps {
  */
 export function BirthdayField({ birthday, variant = 'wizard' }: BirthdayFieldProps) {
   const { language } = useLanguage();
+  const { extras } = useBookingSchedulerCopy();
   const copy = getBirthdayCheckoutCopy(language);
   const { id, value, setValue, onBlur, bounds, errorText, mode } = birthday;
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const statusId = `${id}-status`;
   const storefront = variant === 'storefront';
-  const hint = mode === 'subscription' ? getCheckoutExtrasCopy(language).birthdayNotStored : copy.fieldHint;
+  const hint = mode === 'subscription' ? extras.birthdayNotStored : copy.fieldHint;
 
   return (
     <div className={storefront ? 'space-y-1.5 pt-1' : 'space-y-1.5'} data-birthday-field data-birthday-mode={mode}>

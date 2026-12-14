@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/Card';
 import { buttonClassName } from '@/components/ui/Button';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
-import { packageHasWorldTrio } from '@/components/experiences/world-trio-modal-copy';
+import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';

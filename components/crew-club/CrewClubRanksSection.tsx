@@ -14,7 +14,7 @@ import {
   type CrewRankId,
 } from '@/lib/loyalty/loyalty-rules';
 import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
-import { BidiText } from './BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 
 const RANK_ICONS: Record<CrewRankId, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>> = {
   cadet: Compass,

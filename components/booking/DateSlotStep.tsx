@@ -7,7 +7,7 @@ import { KantorovichCalendarScheduler } from '@/components/scheduler/Kantorovich
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { formatBookingTemplate } from '@/lib/booking/client';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
-import { getPackageIdentity } from '@/lib/scheduler/package-selector-copy';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { BookingSchedule } from './hooks';
@@ -46,6 +46,7 @@ export function DateSlotStep({
   onContinue,
 }: DateSlotStepProps) {
   const { t, language, isRTL } = useLanguage();
+  const { getPackageIdentity } = useBookingSchedulerCopy();
   const { selectedSlot, selectedDate, loadingSlots } = schedule;
   const hasValidSelectedSlot =
     !loadingSlots && Boolean(selectedSlot && selectedSlot.available && selectedSlot.date === selectedDate);
@@ -59,7 +60,7 @@ export function DateSlotStep({
   } = manifest;
   const isPromoActive = Boolean(upgradePromo?.isPromoActive);
   const effectivePackageId = isPromoActive && upgradePromo ? upgradePromo.effectivePackageId : selectedPackage.id;
-  const missionIdentity = getPackageIdentity(effectivePackageId, language, selectedPackage.title);
+  const missionIdentity = getPackageIdentity(effectivePackageId, selectedPackage.title);
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto">

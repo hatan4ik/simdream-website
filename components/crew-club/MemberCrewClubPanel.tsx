@@ -8,16 +8,14 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import { useNamespaceCopy, useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { DIRECT_REDEEM_POINTS_PER_ILS, REDEEM_MIN_POINTS } from '@/lib/loyalty/loyalty-rules';
-import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
 import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
-import { BidiText } from './BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { formatCrewDate } from './format-crew-date';
 import {
   applyLocalGiftCardCreated,
@@ -58,7 +56,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
   const { user } = useAuth();
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = useLocalizedCopy(language, 'he', CREW_CLUB_MEMBER_COPY_HE, loadCrewClubMemberCopy).dashboard;
+  const copy = useNamespaceCopy('crew-club-member', 'he', CREW_CLUB_MEMBER_COPY_HE).dashboard;
   const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
   const shortLabels = getConverterShortLabels(language);
 

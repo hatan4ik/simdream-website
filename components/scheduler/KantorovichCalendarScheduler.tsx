@@ -10,9 +10,8 @@ import { useSchedulerViewModel } from '@/components/scheduler/hooks';
 import { FlightAddon, FlightSlot, SimulatorPackage } from '@/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { type DurationAvailability } from '@/lib/scheduler/availability-view-model';
-import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
-import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
 
 interface KantorovichCalendarSchedulerProps {
   selectedDate: string;
@@ -64,8 +63,7 @@ export function KantorovichCalendarScheduler({
   missionLockedSummary = null,
 }: KantorovichCalendarSchedulerProps) {
   const { language, isRTL } = useLanguage();
-  const copy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
-  const bpCopy = BOOKING_BLUEPRINT_COPY[language] || BOOKING_BLUEPRINT_COPY.en;
+  const { step1: copy, blueprint: bpCopy, getPackageIdentity } = useBookingSchedulerCopy();
 
   const [blueprintModalPackage, setBlueprintModalPackage] = useState<SimulatorPackage | null>(null);
   const slotsSectionRef = useRef<HTMLDivElement>(null);
@@ -179,7 +177,7 @@ export function KantorovichCalendarScheduler({
           onSelectDate={handleSelectDate}
           zeroSlotAlternatives={alternativeDurations}
           formatAlternativeLabel={({ pkg, effectiveDurationMinutes }) => {
-            const altIdentity = getPackageIdentity(pkg.id, language, pkg.title);
+            const altIdentity = getPackageIdentity(pkg.id, pkg.title);
             return copy.tryMission(altIdentity.name, effectiveDurationMinutes);
           }}
           onSelectPackage={onSelectPackage}

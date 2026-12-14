@@ -1,0 +1,1268 @@
+{
+  "en": {
+    "heroEyebrow": "Sim Dream Tel Aviv • Loyalty & Referrals",
+    "heroTitle": "SimDream Crew Club",
+    "heroLead": "Simple, rewarding Flight Points for returning Boeing 737 MAX pilots: earn 1 Flight Point for every ₪1 spent on full-price single flights and Flight Tracks — plus signup, social, and birthday bonus points — and your points never expire.",
+    "neverExpireBadge": "Flight Points Never Expire",
+    "neverExpireNote": "Earned points, vouchers, and referral gift cards never expire.",
+    "bookCta": "Book a flight",
+    "dashboardCta": "Open Flight Deck",
+    "jumpEarn": "How you earn",
+    "jumpRanks": "Crew Ranks",
+    "jumpRedeem": "Ways to redeem",
+    "jumpWingman": "Wingman Referral",
+    "jumpFaq": "FAQ",
+    "earnEyebrow": "Transparent Math",
+    "earnTitle": "1 ₪ Spent = 1 Flight Point",
+    "earnLead": "Every ₪1 spent on eligible full-price single flights or Flight Tracks earns 1 Flight Point (Flight Tracks earn flat 1×; discounted orders earn 0 pts). Start with 50 welcome pts, up to 150 pts for social follows, and 150–600 birthday pts by Crew Rank.",
+    "earnEquationLabel": "Flight Points (1 ₪ Spent = 1 pt)",
+    "earnBaseColumnLabel": "Base 1× Earn",
+    "earnCurrencyColumnLabel": "90-Day 2× Currency",
+    "earnExamples": [
+      {
+        "durationLabel": "30m (₪450)",
+        "creditsLabel": "450 pts",
+        "currencyCreditsLabel": "900 pts",
+        "packageHint": "Discovery 30m (₪450)"
+      },
+      {
+        "durationLabel": "60m (₪690)",
+        "creditsLabel": "690 pts",
+        "currencyCreditsLabel": "1,380 pts",
+        "packageHint": "Captain's Command / PRO (950 pts) / Calm Flight"
+      },
+      {
+        "durationLabel": "90m (₪850)",
+        "creditsLabel": "850 pts",
+        "currencyCreditsLabel": "1,700 pts",
+        "packageHint": "Ultimate Aviator 90m / PRO 90m (1,285 pts)"
+      },
+      {
+        "durationLabel": "Flight Tracks",
+        "creditsLabel": "2,750–5,950 pts",
+        "currencyCreditsLabel": "Flat 1×",
+        "packageHint": "5×60 Track ₪2,750 → 2,750 pts · 10×90 Track ₪5,950 → 5,950 pts"
+      }
+    ],
+    "currencyBonusTitle": "90-Day “Stay Current” 2× Accelerator",
+    "currencyBonusBadge": "Up to 2× Flight Points",
+    "currencyBonusBody": "Complete your next eligible full-price single flight within 90 days of your previous completed flight to earn 2× Flight Points. The 2× currency rate replaces your Crew Rank multiplier (hard ceiling 2× — multipliers never stack; full-price Flight Tracks earn flat 1×).",
+    "ranksEyebrow": "Rolling 24-Month Status",
+    "ranksTitle": "Four Crew Ranks Built for Real Flyers",
+    "ranksLead": "Status is measured over a 24-month rolling window with spend-matched thresholds so occasional pilots never hit a 12-month cliff. Both full-price single flights and prepaid Flight Tracks count toward rank qualification.",
+    "ranksMultiplierLabel": "Standard Earn",
+    "ranksQualificationLabel": "Qualification (24m)",
+    "ranks": [
+      {
+        "id": "cadet",
+        "name": "Cadet",
+        "qualification": "Free enrollment (0–1 flights)",
+        "multiplierNote": "1.0× base earn (1 ₪ = 1 pt)",
+        "perks": [
+          "Welcome perks: 50 pts on sign-up, up to 150 pts for social follows, and 1 free Extra Jumpseat Guest (₪90 value) on your first paid flight of ₪690+",
+          "150 pts annual Birthday Bonus and a never-expiring Flight Points balance in your Member Flight Deck"
+        ]
+      },
+      {
+        "id": "first_officer",
+        "name": "First Officer",
+        "qualification": "2 flights or ₪1,500 (1,500 pts)",
+        "multiplierNote": "1.25× standard earn (2× within 90 days)",
+        "perks": [
+          "1 free Extra Jumpseat Guest on every flight and a Digital Flight Deck Logbook Summary",
+          "250 pts annual Birthday Bonus"
+        ]
+      },
+      {
+        "id": "captain",
+        "name": "Captain",
+        "qualification": "4 flights, ₪3,500 (3,500 pts), or any 5-Pack Track",
+        "multiplierNote": "1.5× standard earn (2× within 90 days)",
+        "perks": [
+          "All First Officer perks and 1 annual Off-Peak Upgrade Credit (60m→90m, Sun–Tue 10:00–18:00)",
+          "Priority Captain instructor request and 400 pts annual Birthday Bonus"
+        ]
+      },
+      {
+        "id": "fleet_captain",
+        "name": "Fleet Captain",
+        "qualification": "7 flights, ₪6,000 (6,000 pts), or any 10-Pack Track",
+        "multiplierNote": "1.5× standard earn (2× within 90 days)",
+        "perks": [
+          "All Captain perks and 2 annual Off-Peak Upgrade Credits (60m→90m, Sun–Tue 10:00–18:00)",
+          "48h early access to Friday/Saturday peak slots and 600 pts annual Birthday Bonus"
+        ]
+      }
+    ],
+    "redeemEyebrow": "Three Clean Burn Paths",
+    "redeemTitle": "Spend Your Flight Points Your Way",
+    "redeemLead": "Redeem directly at checkout (10 pts = ₪1), stretch points up to +54% further on tiered Flight Track Vouchers, gift a friend a ₪200 Bookings Gift Card, or access high-value cockpit perks.",
+    "redeemPaths": [
+      {
+        "id": "checkout_offset",
+        "title": "1-Click Checkout Offset (10 pts = ₪1)",
+        "badge": "10 pts = ₪1 · Max ₪300",
+        "summary": "Apply Flight Points directly at checkout at 10 pts = ₪1 (minimum 250 pts = ₪25), up to 30% peak or 50% off-peak, capped at ₪300 (3,000 pts) per single flight. Caps apply to the order — never to your remaining balance.",
+        "highlights": [
+          "Up to 30% of your flight subtotal at any time, capped at ₪300 (3,000 pts) per single flight",
+          "Up to 50% off-peak (Sun–Tue 10:00–18:00), capped at ₪300 (3,000 pts) per single flight",
+          "Minimum 250 pts (₪25) in 10-point whole-shekel steps on eligible full-price single flights"
+        ]
+      },
+      {
+        "id": "shareable_voucher",
+        "title": "Tiered Flight, Track Vouchers & Friend Gift Card",
+        "badge": "Up to +54% on Flight Tracks",
+        "summary": "Convert settled Flight Points in your Flight Deck into single-use, transferable, non-stackable Sim Dream Vouchers with zero expiry — or issue an official ₪200 Bookings-only Friend Gift Card (unlimited conversions).",
+        "highlights": [
+          "Flight Vouchers (eligible flights ₪450+): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (max 1/order)",
+          "Flight Track Plan Vouchers (tracks ₪2,500+, up to +54% bonus value): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800",
+          "Shareable Friend Gift Card: 2,200 pts → ₪200 official Sim Dream Bookings Gift Card (unlimited conversions, never expires)"
+        ]
+      },
+      {
+        "id": "offpeak_upgrades",
+        "title": "High-Value Cockpit Perks & Off-Peak Upgrades",
+        "badge": "Up to +127% per point",
+        "summary": "Get the highest value per point by redeeming for an Extra Jumpseat passenger on any recreational slot or daytime Sun–Tue 10:00–18:00 cockpit upgrades.",
+        "highlights": [
+          "Extra Jumpseat Passenger for 450 pts (₪90 retail value — any recreational slot)",
+          "Off-Peak +30m Upgrade (60m→90m) for 900 pts (₪160 retail value · Sun–Tue 10:00–18:00)",
+          "Off-Peak Cold & Dark or X-Wind/IFR Module for 1,100 pts (₪200–₪250 value · Sun–Tue 10:00–18:00)"
+        ]
+      }
+    ],
+    "upgradesTableTitle": "Cockpit Perks Redemption Chart",
+    "upgradesColReward": "Cockpit Upgrade",
+    "upgradesColCredits": "Flight Points",
+    "upgradesColValue": "Retail Value",
+    "upgradesColWindow": "Eligible Window",
+    "upgrades": [
+      {
+        "id": "extra_jumpseat",
+        "title": "Extra Jumpseat Passenger",
+        "valueLabel": "₪90",
+        "windowLabel": "Any recreational slot"
+      },
+      {
+        "id": "offpeak_plus_30m",
+        "title": "Off-Peak +30m Upgrade (60m→90m)",
+        "valueLabel": "₪160",
+        "windowLabel": "Sun–Tue 10:00–18:00"
+      },
+      {
+        "id": "offpeak_module",
+        "title": "Cold & Dark or X-Wind/IFR Module",
+        "valueLabel": "₪200–₪250",
+        "windowLabel": "Sun–Tue 10:00–18:00"
+      }
+    ],
+    "wingmanEyebrow": "Wingman Referral & Welcome Perk",
+    "wingmanTitle": "Give ₪50, Earn a Real ₪100 Gift Card",
+    "wingmanLead": "Once you complete your first paid flight, activate your personal Wingman referral link in the Member Flight Deck. Friends opt in themselves — zero spam, full transparency.",
+    "wingmanFriendTitle": "Your Friend Receives",
+    "wingmanFriendAmount": "₪50 PromoCode",
+    "wingmanFriendBody": "Valid for a strictly new Sim Dream pilot toward their first paid 60m+ flight. Cannot be combined with Birthday or other discounts.",
+    "wingmanReferrerTitle": "You Automatically Receive",
+    "wingmanReferrerAmount": "₪100 Gift Card",
+    "wingmanReferrerBody": "Issued automatically by email 24h after your friend’s paid 60m+ flight is completed without cancellation or refund — real stored NIS value with no expiration date.",
+    "wingmanCapNote": "Up to 10 rewarded referrals per calendar year (up to ₪1,000/yr). Self-referrals and duplicate accounts are excluded.",
+    "welcomePerkEyebrow": "Verified Sign-Up Perk",
+    "welcomePerkTitle": "+50 Bonus Points & Free Extra Jumpseat Guest (₪90 Value)",
+    "welcomePerkBody": "Create a verified Member Flight Deck account for +50 Flight Points right away (plus up to +150 pts for following our socials) and bring an extra cockpit observer at no charge on your first paid flight of ₪690 or more.",
+    "finePrintTitle": "One Offer Per Booking & Program Rules",
+    "finePrintItems": [
+      "One offer per booking (No Double Discounts): Flight Points redemptions, converted Flight Vouchers (₪50/₪100/₪150/₪200) or Track Plan Vouchers (₪200/₪400/₪650/₪800, max 1 per order), Wingman ₪50 PromoCodes, Birthday discounts (10%/15%), Daytime 45m Promo, and Flight Tracks cannot be combined on the same order.",
+      "Full-price eligible single flights and Flight Track plans earn 1 Flight Point per ₪1 paid (Flight Tracks earn flat 1× without multipliers; single flights earn up to 1.5× by rank or 2× within 90 days) and count toward your 24-month Crew Rank. Any order using a discount, PromoCode, voucher, Flight Points redemption, Daytime 45m Promo, Gift Card purchase, or Corporate Workshop earns 0 new Flight Points.",
+      "Flight Points, converted Flight & Track Vouchers, ₪200 Friend Gift Cards (2,200 pts, Bookings-only, unlimited conversions), and Wingman Referral Gift Cards never expire. Direct checkout redemption at 10 pts = ₪1 is capped at ₪300 (3,000 pts) max per single flight; Flight Points are non-cash loyalty value.",
+      "Wingman Referral ₪100 Gift Cards are issued strictly 24h after the referred friend’s first completed paid 60m+ flight (cancelled or refunded bookings do not qualify; cap of 10 per calendar year).",
+      "Sim Dream may update program mechanics with advance notice in the Terms & Conditions. Full binding terms live in Clause 16 (/rules#loyalty)."
+    ],
+    "finePrintRulesLink": "Read full Crew Club Terms",
+    "finePrintOffersLink": "Compare all current offers",
+    "faqEyebrow": "Crew Club Questions",
+    "faqTitle": "Frequently Asked Questions",
+    "faqLead": "Clear answers on earning, redeeming, Crew Ranks, and referrals.",
+    "faqs": [
+      {
+        "question": "Do SimDream Flight Points ever expire?",
+        "answer": "No. Earned Flight Points, converted Flight & Track Vouchers, Friend Gift Cards, and Wingman Referral Gift Cards never expire. Only Crew Rank status (24-month rolling window) and the 2× Currency Bonus (90-day window) use rolling activity windows."
+      },
+      {
+        "question": "How do I earn Flight Points on flights, Flight Tracks, and bonuses?",
+        "answer": "Every ₪1 spent on eligible full-price single flights and Flight Track plans earns 1 Flight Point: 30m (₪450) earns 450 pts, 60m (₪690) earns 690 pts, 90m (₪850) earns 850 pts, 5×60 Track (₪2,750) earns 2,750 pts, and 10×90 Track (₪5,950) earns 5,950 pts (up to 1.5× by Crew Rank or 2× within 90 days on single flights; flat 1× on Flight Tracks). You can also earn +50 pts on sign-up, +50 pts × 3 for social follows, and +150 to +600 birthday bonus points by rank. Discounted or coupon orders earn 0 pts."
+      },
+      {
+        "question": "Can I combine Flight Points with the Birthday discount or a PromoCode?",
+        "answer": "No. Sim Dream enforces one offer per booking: direct checkout redemption (10 pts = ₪1, min 250 pts = ₪25) is capped at 30% peak or 50% off-peak up to ₪300 (3,000 pts) max per single flight, and cannot be stacked with Birthday discounts, PromoCodes, vouchers, or the Daytime 45m Promo. Discounted orders earn 0 new Flight Points."
+      },
+      {
+        "question": "How do tiered Flight Vouchers, Track Vouchers, and Friend Gift Cards work?",
+        "answer": "In your Flight Deck you can convert settled points into never-expiring, non-stackable Sim Dream Coupons (max 1/order): Flight Vouchers (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 on flights ₪450+) or high-value Flight Track Vouchers (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 on tracks ₪2,500+ — up to +54% higher value per point). You can also convert 2,200 pts into an official ₪200 Bookings-only Friend Gift Card (unlimited conversions)."
+      },
+      {
+        "question": "When is my ₪100 Wingman Referral Gift Card issued?",
+        "answer": "Your personal referral link activates after your first completed paid flight. When a strictly new friend books and completes their first paid 60m+ flight using your ₪50 PromoCode, your ₪100 Gift Card is automatically emailed 24h after their flight completes (up to 10 referrals per calendar year)."
+      }
+    ],
+    "ctaTitle": "Ready to Start Earning Flight Points?",
+    "ctaBody": "Book your next Boeing 737 MAX session or sign in to your Member Flight Deck.",
+    "ctaPrimary": "Book a flight",
+    "ctaSecondary": "Open Flight Deck"
+  },
+  "ru": {
+    "heroEyebrow": "Sim Dream Тель-Авив · Программа лояльности и приглашение друзей",
+    "heroTitle": "Клуб пилотов — SimDream Crew Club",
+    "heroLead": "Прозрачная система баллов полёта для постоянных пилотов Boeing 737 MAX: вы получаете 1 балл полёта за каждый оплаченный ₪1 на разовых полётах и абонементах по полной цене, а также бонусы за регистрацию, соцсети и день рождения — баллы никогда не сгорают.",
+    "neverExpireBadge": "Баллы полёта не сгорают",
+    "neverExpireNote": "Без списаний за паузы — для баллов, ваучеров и подарочных карт.",
+    "bookCta": "Забронировать полёт",
+    "dashboardCta": "Открыть личный кабинет пилота",
+    "jumpEarn": "Начисление",
+    "jumpRanks": "Ранги экипажа",
+    "jumpRedeem": "Списание",
+    "jumpWingman": "Программа Wingman",
+    "jumpFaq": "Вопросы и ответы",
+    "earnEyebrow": "Простая математика",
+    "earnTitle": "1 ₪ за полёт = 1 балл полёта",
+    "earnLead": "За каждый ₪1 на разовых полётах и абонементах по полной цене начисляется 1 балл полёта (на абонементы действует фиксированная ставка 1×; заказы со скидкой или промокодом приносят 0 б.). На старте помогают бонусы за регистрацию, соцсети и день рождения.",
+    "earnEquationLabel": "1 ₪ за полёт = 1 балл полёта",
+    "earnBaseColumnLabel": "База 1×",
+    "earnCurrencyColumnLabel": "Возврат за 90 дней (2×)",
+    "earnExamples": [
+      {
+        "durationLabel": "30 мин (₪450)",
+        "creditsLabel": "450 б.",
+        "currencyCreditsLabel": "900 б.",
+        "packageHint": "Ознакомительный полёт 30 мин (₪450)"
+      },
+      {
+        "durationLabel": "60 мин (₪690)",
+        "creditsLabel": "690 б.",
+        "currencyCreditsLabel": "1 380 б.",
+        "packageHint": "Командирский полёт / PRO 60 (950 б.) / Курс без страха полётов"
+      },
+      {
+        "durationLabel": "90 мин (₪850)",
+        "creditsLabel": "850 б.",
+        "currencyCreditsLabel": "1 700 б.",
+        "packageHint": "Вызов командиров 90 мин / PRO 90 (1 285 б.)"
+      },
+      {
+        "durationLabel": "Абонементы на полёты",
+        "creditsLabel": "2 750–5 950 б.",
+        "currencyCreditsLabel": "Фикс 1×",
+        "packageHint": "Абонемент 5×60 (₪2 750) → 2 750 б. · 10×90 (₪5 950) → 5 950 б."
+      }
+    ],
+    "currencyBonusTitle": "Возврат за 90 дней (2×) — двойное начисление",
+    "currencyBonusBadge": "До 2× баллов полёта",
+    "currencyBonusBody": "Приходите на следующий разовый полёт по полной цене в течение 90 дней после предыдущего завершённого полёта и получайте 2× баллов полёта. Бонус 2× заменяет множитель ранга (потолок 2×, множители не складываются; на абонементы по полной цене действует фиксированная ставка 1×).",
+    "ranksEyebrow": "Статус за последние 24 месяца",
+    "ranksTitle": "Четыре ранга экипажа без годового сброса",
+    "ranksLead": "Ваш статус считается за последние 24 месяца по числу полётов или сумме оплат — пилоты, которые летают несколько раз в год, сохраняют ранг. В зачёт идут как разовые полёты по полной цене, так и абонементы на полёты.",
+    "ranksMultiplierLabel": "Стандартный множитель",
+    "ranksQualificationLabel": "Условия (за 24 месяца)",
+    "ranks": [
+      {
+        "id": "cadet",
+        "name": "Кадет (Cadet)",
+        "qualification": "Бесплатное участие (0–1 полёт)",
+        "multiplierNote": "1,0× (1 ₪ = 1 б.)",
+        "perks": [
+          "Бонусы при старте: 50 б. за регистрацию, по 50 б. за подписку в Instagram, Facebook и TikTok (до 150 б.) и 1 бесплатное дополнительное откидное кресло в кабине (₪90) на первый оплаченный полёт от ₪690",
+          "Ежегодный бонус ко дню рождения 150 б. и бессрочный баланс баллов полёта в личном кабинете пилота"
+        ]
+      },
+      {
+        "id": "first_officer",
+        "name": "Второй пилот (First Officer)",
+        "qualification": "2 полёта или ₪1 500 (1 500 б.)",
+        "multiplierNote": "1,25× (2× при возврате за 90 дней)",
+        "perks": [
+          "1 бесплатное дополнительное откидное кресло в кабине на каждый полёт и цифровая сводка лётного журнала",
+          "Ежегодный бонус ко дню рождения — 250 б."
+        ]
+      },
+      {
+        "id": "captain",
+        "name": "Командир (Captain)",
+        "qualification": "4 полёта, ₪3 500 (3 500 б.) или любой абонемент на 5 полётов",
+        "multiplierNote": "1,5× (2× при возврате за 90 дней)",
+        "perks": [
+          "Все привилегии Второго пилота и 1 дневное продление в год (60 → 90 мин, вс–вт 10:00–18:00)",
+          "Приоритетный выбор инструктора-командира и ежегодный бонус ко дню рождения — 400 б."
+        ]
+      },
+      {
+        "id": "fleet_captain",
+        "name": "Командир флота (Fleet Captain)",
+        "qualification": "7 полётов, ₪6 000 (6 000 б.) или любой абонемент на 10 полётов",
+        "multiplierNote": "1,5× (2× при возврате за 90 дней)",
+        "perks": [
+          "Все привилегии Командира и 2 дневных продления в год (60 → 90 мин, вс–вт 10:00–18:00)",
+          "Ранний доступ за 48 часов к пиковым слотам в пятницу и субботу, а также ежегодный бонус ко дню рождения — 600 б."
+        ]
+      }
+    ],
+    "redeemEyebrow": "Три понятных способа списания",
+    "redeemTitle": "Используйте баллы полёта так, как удобно вам",
+    "redeemLead": "Списывайте напрямую при бронировании (10 б. = ₪1), получайте до +54% дополнительной выгоды на ваучерах для абонементов, дарите другу карту на ₪200 или выбирайте апгрейды в кабине.",
+    "redeemPaths": [
+      {
+        "id": "checkout_offset",
+        "title": "Списание в 1 клик при бронировании",
+        "badge": "10 б. = ₪1 · до ₪300",
+        "summary": "Применяйте баллы полёта прямо при оплате по курсу 10 б. = ₪1 (минимум 250 б. = ₪25): до 30% в часы пик или до 50% днём, но не более ₪300 (3 000 б.) за один разовый полёт. Лимит касается только заказа — остаток баллов сохраняется.",
+        "highlights": [
+          "До 30% от стоимости полёта в любое время, максимум ₪300 (3 000 б.) за разовый полёт",
+          "До 50% в дневные часы (вс–вт 10:00–18:00), максимум ₪300 (3 000 б.) за разовый полёт",
+          "Минимальное списание 250 б. (₪25) шагом по 10 б. на подходящие разовые полёты по полной цене"
+        ]
+      },
+      {
+        "id": "shareable_voucher",
+        "title": "Ваучеры по рангам и карта другу",
+        "badge": "До +54% на абонементы",
+        "summary": "Обменивайте накопленные баллы в личном кабинете пилота на одноразовые передаваемые ваучеры Sim Dream без срока действия — или оформите официальную подарочную карту другу на ₪200 для бронирования полётов (без ограничений по количеству).",
+        "highlights": [
+          "Ваучеры на полёт (полёты от ₪450): 600 б. → ₪50 · 1 000 б. → ₪100 · 1 400 б. → ₪150 · 1 800 б. → ₪200 (макс. 1 на заказ)",
+          "Ваучеры на абонемент (абонементы от ₪2 500, до +54% выгоды): 1 500 б. → ₪200 · 2 700 б. → ₪400 · 4 200 б. → ₪650 · 5 200 б. → ₪800",
+          "Подарочная карта другу: 2 200 б. → официальная карта Sim Dream на ₪200 только для бронирований (без ограничений, без срока действия)"
+        ]
+      },
+      {
+        "id": "offpeak_upgrades",
+        "title": "Привилегии и дневные апгрейды в кабине",
+        "badge": "До +127% выгоды за балл",
+        "summary": "Максимальная ценность за каждый балл: дополнительное откидное кресло в кабине на любой любительский полёт или дневные апгрейды в вс–вт с 10:00 до 18:00.",
+        "highlights": [
+          "Дополнительное откидное кресло в кабине за 450 б. (обычная цена ₪90 — любой любительский полёт)",
+          "Дневное продление +30 мин (60 → 90 мин) за 900 б. (цена ₪160 · вс–вт 10:00–18:00)",
+          "Модуль запуска из Cold & Dark или X-Wind/IFR за 1 100 б. (цена ₪200–₪250 · вс–вт 10:00–18:00)"
+        ]
+      }
+    ],
+    "upgradesTableTitle": "Таблица обмена на привилегии кабины",
+    "upgradesColReward": "Апгрейд в кабине",
+    "upgradesColCredits": "Баллы полёта",
+    "upgradesColValue": "Обычная цена",
+    "upgradesColWindow": "Доступное время",
+    "upgrades": [
+      {
+        "id": "extra_jumpseat",
+        "title": "Дополнительное откидное кресло в кабине",
+        "valueLabel": "₪90",
+        "windowLabel": "Любой любительский полёт"
+      },
+      {
+        "id": "offpeak_plus_30m",
+        "title": "Дневное продление +30 мин (60 → 90 мин)",
+        "valueLabel": "₪160",
+        "windowLabel": "Вс–вт 10:00–18:00"
+      },
+      {
+        "id": "offpeak_module",
+        "title": "Модуль запуска из Cold & Dark или X-Wind/IFR",
+        "valueLabel": "₪200–₪250",
+        "windowLabel": "Вс–вт 10:00–18:00"
+      }
+    ],
+    "wingmanEyebrow": "Приглашение друзей Wingman и стартовый бонус",
+    "wingmanTitle": "Другу — ₪50, вам — подарочная карта на ₪100",
+    "wingmanLead": "После первого завершённого оплаченного полёта в личном кабинете пилота откроется ваша персональная ссылка Wingman. Друзья присоединяются сами — никакого спама.",
+    "wingmanFriendTitle": "Ваш друг получает",
+    "wingmanFriendAmount": "Промокод ₪50",
+    "wingmanFriendBody": "Для друга, который впервые летит в Sim Dream, на первый оплаченный полёт от 60 мин. Не суммируется со скидкой ко дню рождения и другими акциями.",
+    "wingmanReferrerTitle": "Вы получаете автоматически",
+    "wingmanReferrerAmount": "Подарочная карта ₪100",
+    "wingmanReferrerBody": "Приходит на e-mail автоматически через 24 часа после того, как первый оплаченный полёт друга (от 60 мин) завершился без отмены и возврата — реальный баланс в шекелях без срока действия.",
+    "wingmanCapNote": "До 10 вознаграждаемых приглашений в календарный год (до ₪1 000 в год). Приглашать самого себя и создавать дубликаты аккаунтов нельзя.",
+    "welcomePerkEyebrow": "Бонус за подтверждённую регистрацию",
+    "welcomePerkTitle": "50 бонусных баллов и бесплатное откидное кресло в кабине (₪90)",
+    "welcomePerkBody": "Создайте подтверждённый аккаунт в личном кабинете пилота и сразу получите 50 баллов полёта (и до 150 б. за подписки в соцсетях), а также бесплатное дополнительное откидное кресло в кабине на первый оплаченный полёт от ₪690.",
+    "finePrintTitle": "Одно предложение на заказ и основные правила",
+    "finePrintItems": [
+      "Одно предложение на заказ: списание баллов полёта, ваучеры на полёт (₪50/₪100/₪150/₪200) или на абонемент (₪200/₪400/₪650/₪800, макс. 1 на заказ), промокод Wingman ₪50, скидка ко дню рождения (10%/15%), дневной спецполёт 45 мин и абонементы на полёты не суммируются.",
+      "Разовые полёты и абонементы по полной цене приносят 1 балл полёта за каждый ₪1 (абонементы — фиксированно 1×; разовые полёты — до 1,5× по рангу или 2× при возврате за 90 дней) и засчитываются в статус за 24 месяца. Заказы со скидкой, промокодом, ваучером, списанием баллов, дневным спецполётом 45 мин, покупкой подарочной карты или корпоративным воркшопом приносят 0 новых баллов.",
+      "Баллы полёта, ваучеры на полёты и абонементы, подарочные карты другу на ₪200 (2 200 б., только бронирования, без ограничений по количеству) и подарочные карты Wingman не имеют срока действия. Прямое списание (10 б. = ₪1) ограничено ₪300 (3 000 б.) за разовый полёт; баллы не обмениваются на наличные.",
+      "Подарочная карта Wingman на ₪100 отправляется через 24 часа после завершения первого оплаченного полёта друга от 60 мин без отмены и возврата (лимит — 10 приглашений в календарный год).",
+      "Sim Dream может обновлять условия с предварительным уведомлением; полные обязательные правила опубликованы в пункте 16 (/rules#loyalty)."
+    ],
+    "finePrintRulesLink": "Читать полные правила Crew Club",
+    "finePrintOffersLink": "Сравнить все действующие предложения",
+    "faqEyebrow": "Вопросы о Клубе пилотов",
+    "faqTitle": "Часто задаваемые вопросы",
+    "faqLead": "Чёткие ответы о начислении, списании, рангах и приглашении друзей.",
+    "faqs": [
+      {
+        "question": "Сгорают ли когда-нибудь баллы полёта?",
+        "answer": "Нет. Заработанные баллы полёта, ваучеры на полёты и абонементы, подарочные карты другу и подарочные карты Wingman никогда не сгорают. Временные окна действуют только для статуса экипажа (последние 24 месяца) и бонуса возврата 2× (90 дней)."
+      },
+      {
+        "question": "Как начисляются баллы полёта за полёты, абонементы и бонусы?",
+        "answer": "Каждый ₪1 за разовый полёт или абонемент на полёты по полной цене приносит 1 балл полёта: 30 мин (₪450) — 450 б., 60 мин (₪690) — 690 б., 90 мин (₪850) — 850 б., Абонемент 5×60 (₪2 750) — 2 750 б., Абонемент 10×90 (₪5 950) — 5 950 б. (до 1,5× по рангу или 2× при возврате за 90 дней на разовых полётах; фикс 1× на абонементах). Дополнительно начисляются 50 б. за регистрацию, по 50 б. за подписку в Instagram, Facebook и TikTok и от 150 до 600 б. ко дню рождения. Заказы со скидкой или промокодом приносят 0 б."
+      },
+      {
+        "question": "Можно ли совместить баллы полёта со скидкой ко дню рождения или промокодом?",
+        "answer": "Нет. В Sim Dream действует правило одного предложения на заказ: прямое списание (10 б. = ₪1, минимум 250 б. = ₪25) ограничено 30% в пик или 50% днём до ₪300 (3 000 б.) за разовый полёт и не суммируется со скидкой ко дню рождения, промокодом, ваучером или дневным спецполётом 45 мин. Заказы со скидкой приносят 0 новых баллов."
+      },
+      {
+        "question": "Как работают ваучеры по рангам и подарочная карта другу?",
+        "answer": "В личном кабинете пилота баллы можно обменять на бессрочные несуммируемые ваучеры Sim Dream (макс. 1 на заказ): ваучеры на полёт от ₪450 (600 б. → ₪50, 1 000 б. → ₪100, 1 400 б. → ₪150, 1 800 б. → ₪200) или выгодные ваучеры на абонемент от ₪2 500 с выгодой до +54% за балл (1 500 б. → ₪200, 2 700 б. → ₪400, 4 200 б. → ₪650, 5 200 б. → ₪800). Также 2 200 б. можно обменять на официальную подарочную карту другу на ₪200 только для бронирований (без ограничений по количеству)."
+      },
+      {
+        "question": "Когда приходит подарочная карта Wingman на ₪100?",
+        "answer": "Персональная ссылка-приглашение открывается после вашего первого завершённого оплаченного полёта. Когда друг, который впервые летит в Sim Dream, завершает первый оплаченный полёт от 60 мин с промокодом на ₪50, карта на ₪100 автоматически приходит на вашу почту через 24 часа (до 10 приглашений в год)."
+      }
+    ],
+    "ctaTitle": "Готовы копить баллы полёта за каждый вылет?",
+    "ctaBody": "Забронируйте следующий сеанс на Boeing 737 MAX или войдите в личный кабинет пилота.",
+    "ctaPrimary": "Забронировать полёт",
+    "ctaSecondary": "Открыть личный кабинет пилота"
+  },
+  "fr": {
+    "heroEyebrow": "Sim Dream Tel Aviv · Fidélité et parrainage",
+    "heroTitle": "SimDream Crew Club",
+    "heroLead": "Des Flight Points clairs et durables pour les pilotes réguliers sur Boeing 737 MAX : gagnez 1 Flight Point pour chaque ₪1 réglé sur les vols individuels et les parcours de vol au plein tarif, en plus de vos bonus d’inscription, réseaux sociaux et anniversaire — sans jamais expirer.",
+    "neverExpireBadge": "Vos Flight Points n’expirent jamais",
+    "neverExpireNote": "Aucune perte pour inactivité — points, bons et cartes cadeaux inclus.",
+    "bookCta": "Réserver un vol",
+    "dashboardCta": "Ouvrir le Flight Deck",
+    "jumpEarn": "Cumul",
+    "jumpRanks": "Rangs d’équipage",
+    "jumpRedeem": "Utilisation",
+    "jumpWingman": "Parrainage Wingman",
+    "jumpFaq": "FAQ",
+    "earnEyebrow": "Calcul transparent",
+    "earnTitle": "1 ₪ dépensé = 1 Flight Point",
+    "earnLead": "Chaque ₪1 réglé sur un vol individuel ou un parcours de vol au plein tarif rapporte 1 Flight Point (taux fixe 1× sur les parcours de vol ; 0 pt sur les commandes remisées ou avec coupon). Complétez votre solde avec vos bonus d’inscription, réseaux sociaux et anniversaire.",
+    "earnEquationLabel": "1 ₪ dépensé = 1 Flight Point",
+    "earnBaseColumnLabel": "Cumul de base 1×",
+    "earnCurrencyColumnLabel": "Retour sous 90 jours (2×)",
+    "earnExamples": [
+      {
+        "durationLabel": "30 min (₪450)",
+        "creditsLabel": "450 pts",
+        "currencyCreditsLabel": "900 pts",
+        "packageHint": "Vol Découverte 30 min (₪450)"
+      },
+      {
+        "durationLabel": "60 min (₪690)",
+        "creditsLabel": "690 pts",
+        "currencyCreditsLabel": "1 380 pts",
+        "packageHint": "Vol Commandant / PRO 60 (950 pts) / Peur de l’avion"
+      },
+      {
+        "durationLabel": "90 min (₪850)",
+        "creditsLabel": "850 pts",
+        "currencyCreditsLabel": "1 700 pts",
+        "packageHint": "Défi des Commandants 90 min / PRO 90 (1 285 pts)"
+      },
+      {
+        "durationLabel": "Parcours de vol",
+        "creditsLabel": "2 750–5 950 pts",
+        "currencyCreditsLabel": "Fixe 1×",
+        "packageHint": "Parcours 5×60 (₪2 750) → 2 750 pts · 10×90 (₪5 950) → 5 950 pts"
+      }
+    ],
+    "currencyBonusTitle": "Bonus retour sous 90 jours (2×)",
+    "currencyBonusBadge": "Jusqu’à 2× Flight Points",
+    "currencyBonusBody": "Reprenez les commandes pour un nouveau vol individuel au plein tarif dans les 90 jours suivant votre vol précédent et recevez 2× Flight Points. Ce bonus remplace le multiplicateur de rang (plafond strict 2×, jamais cumulé ; les parcours de vol au plein tarif restent au taux fixe 1×).",
+    "ranksEyebrow": "Fenêtre glissante de 24 mois",
+    "ranksTitle": "Quatre rangs d’équipage pensés pour les vrais pilotes",
+    "ranksLead": "Votre statut est calculé sur 24 mois glissants selon votre nombre de vols ou votre montant dépensé, sans remise à zéro en fin d’année. Les vols individuels au plein tarif et les parcours de vol comptent tous deux pour la qualification.",
+    "ranksMultiplierLabel": "Cumul standard",
+    "ranksQualificationLabel": "Qualification (24 mois)",
+    "ranks": [
+      {
+        "id": "cadet",
+        "name": "Cadet",
+        "qualification": "Inscription gratuite (0–1 vol)",
+        "multiplierNote": "1,0× (1 ₪ = 1 pt)",
+        "perks": [
+          "Avantages de bienvenue : 50 pts à l’inscription, 50 pts par réseau suivi sur Instagram, Facebook et TikTok (jusqu’à 150 pts) et 1 siège observateur (jumpseat) offert (valeur ₪90) sur votre premier vol payé dès ₪690",
+          "Bonus annuel d’anniversaire de 150 pts et solde de Flight Points sans expiration dans le Flight Deck"
+        ]
+      },
+      {
+        "id": "first_officer",
+        "name": "Copilote (First Officer)",
+        "qualification": "2 vols ou ₪1 500 (1 500 pts)",
+        "multiplierNote": "1,25× (2× sous 90 jours)",
+        "perks": [
+          "1 siège observateur (jumpseat) supplémentaire offert à chaque vol et synthèse numérique de carnet de vol",
+          "Bonus annuel d’anniversaire de 250 pts"
+        ]
+      },
+      {
+        "id": "captain",
+        "name": "Commandant (Captain)",
+        "qualification": "4 vols, ₪3 500 (3 500 pts) ou un parcours de vol 5 séances",
+        "multiplierNote": "1,5× (2× sous 90 jours)",
+        "perks": [
+          "Tous les avantages Copilote et 1 crédit annuel de surclassement en heures creuses (60 → 90 min, dim.–mar. 10h00–18h00)",
+          "Demande prioritaire de commandant instructeur et bonus annuel d’anniversaire de 400 pts"
+        ]
+      },
+      {
+        "id": "fleet_captain",
+        "name": "Commandant de flotte (Fleet Captain)",
+        "qualification": "7 vols, ₪6 000 (6 000 pts) ou un parcours de vol 10 séances",
+        "multiplierNote": "1,5× (2× sous 90 jours)",
+        "perks": [
+          "Tous les avantages Commandant et 2 crédits annuels de surclassement en heures creuses (60 → 90 min, dim.–mar. 10h00–18h00)",
+          "Accès anticipé de 48 h aux créneaux de pointe du vendredi et samedi, et bonus annuel d’anniversaire de 600 pts"
+        ]
+      }
+    ],
+    "redeemEyebrow": "Trois façons claires d’utiliser vos points",
+    "redeemTitle": "Utilisez vos Flight Points à votre rythme",
+    "redeemLead": "Déduisez directement sur /book (10 pts = ₪1), obtenez jusqu’à +54 % de valeur sur les bons parcours de vol, offrez une carte cadeau de ₪200 à un proche ou choisissez des avantages cockpit.",
+    "redeemPaths": [
+      {
+        "id": "checkout_offset",
+        "title": "Déduction en 1 clic sur /book",
+        "badge": "10 pts = ₪1 · max ₪300",
+        "summary": "Appliquez vos Flight Points au paiement à raison de 10 pts = ₪1 (minimum 250 pts = ₪25), jusqu’à 30 % en heures de pointe ou 50 % en heures creuses, plafonné à ₪300 (3 000 pts) par vol individuel. Ce plafond s’applique à la commande — jamais à votre solde restant.",
+        "highlights": [
+          "Jusqu’à 30 % du montant de votre vol à tout moment, plafonné à ₪300 (3 000 pts) par vol individuel",
+          "Jusqu’à 50 % en heures creuses (dim.–mar. 10h00–18h00), plafonné à ₪300 (3 000 pts) par vol individuel",
+          "Minimum 250 pts (₪25) par paliers de 10 pts sur les vols individuels éligibles au plein tarif"
+        ]
+      },
+      {
+        "id": "shareable_voucher",
+        "title": "Bons de vol, bons parcours de vol et carte cadeau",
+        "badge": "Jusqu’à +54 % sur les parcours",
+        "summary": "Convertissez vos Flight Points dans le Flight Deck en bons Sim Dream à usage unique, transférables et sans expiration — ou créez une carte cadeau officielle de ₪200 pour un proche (réservations uniquement, sans limite de quantité).",
+        "highlights": [
+          "Bons de vol (vols dès ₪450) : 600 pts → ₪50 · 1 000 pts → ₪100 · 1 400 pts → ₪150 · 1 800 pts → ₪200 (max 1 par commande)",
+          "Bons parcours de vol (parcours dès ₪2 500, jusqu’à +54 % de valeur) : 1 500 pts → ₪200 · 2 700 pts → ₪400 · 4 200 pts → ₪650 · 5 200 pts → ₪800",
+          "Carte cadeau pour un proche : 2 200 pts → carte officielle Sim Dream de ₪200 pour réservations (sans limite de quantité, sans expiration)"
+        ]
+      },
+      {
+        "id": "offpeak_upgrades",
+        "title": "Avantages cockpit et surclassements en heures creuses",
+        "badge": "Jusqu’à +127 % par point",
+        "summary": "Tirez le meilleur parti de chaque point avec un siège observateur (jumpseat) supplémentaire sur tout vol loisir ou des surclassements cockpit du dimanche au mardi de 10h00 à 18h00.",
+        "highlights": [
+          "Siège observateur (jumpseat) supplémentaire pour 450 pts (valeur ₪90 — tout vol loisir)",
+          "Extension +30 min en heures creuses (60 → 90 min) pour 900 pts (valeur ₪160 · dim.–mar. 10h00–18h00)",
+          "Module démarrage Cold & Dark ou X-Wind/IFR pour 1 100 pts (valeur ₪200–₪250 · dim.–mar. 10h00–18h00)"
+        ]
+      }
+    ],
+    "upgradesTableTitle": "Barème des avantages cockpit",
+    "upgradesColReward": "Surclassement cockpit",
+    "upgradesColCredits": "Flight Points",
+    "upgradesColValue": "Valeur catalogue",
+    "upgradesColWindow": "Créneau éligible",
+    "upgrades": [
+      {
+        "id": "extra_jumpseat",
+        "title": "Siège observateur (jumpseat) supplémentaire",
+        "valueLabel": "₪90",
+        "windowLabel": "Tout vol loisir"
+      },
+      {
+        "id": "offpeak_plus_30m",
+        "title": "Extension +30 min en heures creuses (60 → 90 min)",
+        "valueLabel": "₪160",
+        "windowLabel": "Dim.–mar. 10h00–18h00"
+      },
+      {
+        "id": "offpeak_module",
+        "title": "Module démarrage Cold & Dark ou X-Wind/IFR",
+        "valueLabel": "₪200–₪250",
+        "windowLabel": "Dim.–mar. 10h00–18h00"
+      }
+    ],
+    "wingmanEyebrow": "Parrainage Wingman et avantage de bienvenue",
+    "wingmanTitle": "Offrez ₪50, recevez une vraie carte cadeau de ₪100",
+    "wingmanLead": "Après votre premier vol payé et terminé, débloquez votre lien personnel Wingman dans le Flight Deck. Vos proches choisissent eux-mêmes de participer — zéro spam.",
+    "wingmanFriendTitle": "Votre ami reçoit",
+    "wingmanFriendAmount": "Code promo ₪50",
+    "wingmanFriendBody": "Réservé à un tout nouveau client Sim Dream sur son premier vol payé de 60 min ou plus. Non cumulable avec l’offre anniversaire ou d’autres remises.",
+    "wingmanReferrerTitle": "Vous recevez automatiquement",
+    "wingmanReferrerAmount": "Carte cadeau ₪100",
+    "wingmanReferrerBody": "Envoyée par e-mail 24 h après le premier vol payé (60 min ou plus) de votre ami, sans annulation ni remboursement — valeur réelle en shekels sans expiration.",
+    "wingmanCapNote": "Jusqu’à 10 parrainages récompensés par année civile (jusqu’à ₪1 000 par an). Auto-parrainage et doublons exclus.",
+    "welcomePerkEyebrow": "Avantage inscription vérifiée",
+    "welcomePerkTitle": "50 points bonus et siège observateur (jumpseat) offert (valeur ₪90)",
+    "welcomePerkBody": "Créez un compte vérifié dans le Flight Deck pour recevoir 50 Flight Points immédiatement (et jusqu’à 150 pts en suivant nos réseaux sociaux) et inviter un observateur supplémentaire gratuitement lors de votre premier vol payé de ₪690 ou plus.",
+    "finePrintTitle": "Une seule offre par réservation et règles clés",
+    "finePrintItems": [
+      "Une seule offre par réservation : déduction de Flight Points, bons de vol (₪50/₪100/₪150/₪200), bons parcours de vol (₪200/₪400/₪650/₪800, max 1 par commande), code Wingman de ₪50, offre anniversaire (10 % / 15 %), vol de journée 45 min et parcours de vol ne se cumulent pas.",
+      "Les vols individuels et parcours de vol au plein tarif rapportent 1 Flight Point par ₪1 payé (taux fixe 1× sur les parcours ; jusqu’à 1,5× par rang ou 2× sous 90 jours sur les vols individuels) et comptent pour le rang sur 24 mois. Toute commande avec remise, code promo, bon, points utilisés, vol de journée 45 min, carte cadeau ou atelier entreprise rapporte 0 nouveau point.",
+      "Les Flight Points, bons de vol, bons parcours de vol, cartes cadeaux pour un proche de ₪200 (2 200 pts, réservations uniquement, sans limite de quantité) et cartes Wingman n’expirent jamais. La déduction directe (10 pts = ₪1) est plafonnée à ₪300 (3 000 pts) par vol individuel et non convertible en espèces.",
+      "La carte cadeau Wingman de ₪100 est envoyée 24 h après le premier vol payé de 60 min ou plus du filleul, hors annulation ou remboursement (plafond de 10 par année civile).",
+      "Sim Dream peut ajuster les modalités avec préavis dans les Conditions générales ; le règlement complet figure à l’article 16 (/rules#loyalty)."
+    ],
+    "finePrintRulesLink": "Lire les conditions complètes du Crew Club",
+    "finePrintOffersLink": "Comparer toutes les offres en cours",
+    "faqEyebrow": "Questions Crew Club",
+    "faqTitle": "Questions fréquentes",
+    "faqLead": "Des réponses claires sur le cumul, l’utilisation, les rangs et le parrainage.",
+    "faqs": [
+      {
+        "question": "Les Flight Points SimDream expirent-ils un jour ?",
+        "answer": "Non. Les Flight Points cumulés, les bons de vol, les bons parcours de vol, les cartes cadeaux pour un proche et les cartes Wingman n’expirent jamais. Seuls le rang d’équipage (24 mois glissants) et le Bonus retour sous 90 jours (2×) dépendent de votre rythme de vol."
+      },
+      {
+        "question": "Comment cumuler des Flight Points sur les vols, parcours et bonus ?",
+        "answer": "Chaque ₪1 dépensé sur un vol individuel ou un parcours de vol éligible au plein tarif rapporte 1 Flight Point : 30 min (₪450) → 450 pts, 60 min (₪690) → 690 pts, 90 min (₪850) → 850 pts, parcours 5×60 (₪2 750) → 2 750 pts et parcours 10×90 (₪5 950) → 5 950 pts (jusqu’à 1,5× par rang ou 2× sous 90 jours sur les vols individuels ; fixe 1× sur les parcours). Ajoutez 50 pts à l’inscription, 50 pts par réseau suivi sur Instagram, Facebook et TikTok et 150 à 600 pts d’anniversaire selon votre rang. Les commandes remisées ou avec coupon rapportent 0 pt."
+      },
+      {
+        "question": "Puis-je cumuler les Flight Points avec l’offre anniversaire ou un code promo ?",
+        "answer": "Non. Sim Dream applique une seule offre par réservation : la déduction directe (10 pts = ₪1, min 250 pts = ₪25) est plafonnée à 30 % en pointe ou 50 % en heures creuses jusqu’à ₪300 (3 000 pts) par vol, et ne se cumule pas avec la remise anniversaire, un code promo, un bon ou le vol de journée 45 min. Les commandes remisées génèrent 0 nouveau point."
+      },
+      {
+        "question": "Comment fonctionnent les bons par paliers et la carte cadeau pour un proche ?",
+        "answer": "Dans le Flight Deck, convertissez vos points en coupons Sim Dream à usage unique, non cumulables et sans expiration (max 1 par commande) : bons de vol dès ₪450 (600 pts → ₪50, 1 000 pts → ₪100, 1 400 pts → ₪150, 1 800 pts → ₪200) ou bons parcours de vol dès ₪2 500 avec jusqu’à +54 % de valeur par point (1 500 pts → ₪200, 2 700 pts → ₪400, 4 200 pts → ₪650, 5 200 pts → ₪800). Vous pouvez aussi convertir 2 200 pts en carte cadeau officielle Sim Dream de ₪200 pour un proche (réservations uniquement, sans limite de quantité)."
+      },
+      {
+        "question": "Quand vais-je recevoir ma carte cadeau Wingman de ₪100 ?",
+        "answer": "Votre lien personnel se débloque après votre premier vol payé et terminé. Dès qu’un proche qui découvre Sim Dream boucle son premier vol payé de 60 min ou plus avec votre code de ₪50, votre carte cadeau de ₪100 est envoyée automatiquement 24 h après le vol (jusqu’à 10 parrainages par an)."
+      }
+    ],
+    "ctaTitle": "Prêt à cumuler vos premiers Flight Points ?",
+    "ctaBody": "Réservez votre prochaine séance sur Boeing 737 MAX ou ouvrez votre Flight Deck.",
+    "ctaPrimary": "Réserver un vol",
+    "ctaSecondary": "Ouvrir le Flight Deck"
+  },
+  "ar": {
+    "heroEyebrow": "Sim Dream تل أبيب • الولاء وإحالة الأصدقاء",
+    "heroTitle": "نادي الطاقم — SimDream Crew Club",
+    "heroLead": "نقاط طيران واضحة ومجزية لطياري Boeing 737 MAX العائدين: اكسب نقطة طيران واحدة مقابل كل ₪1 تنفقه على الرحلات الفردية ومسارات الطيران بالسعر الكامل — بالإضافة إلى مكافآت التسجيل والمتابعة وعيد الميلاد — ونقاطك لا تنتهي صلاحيتها أبداً.",
+    "neverExpireBadge": "نقاط الطيران لا تنتهي صلاحيتها",
+    "neverExpireNote": "النقاط والقسائم وبطاقات الهدايا لا تنتهي صلاحيتها أبداً.",
+    "bookCta": "احجز رحلتك",
+    "dashboardCta": "افتح قمرة الأعضاء",
+    "jumpEarn": "كيف تكسب",
+    "jumpRanks": "رتب الطاقم",
+    "jumpRedeem": "طرق الاستبدال",
+    "jumpWingman": "إحالة Wingman",
+    "jumpFaq": "الأسئلة الشائعة",
+    "earnEyebrow": "حساب واضح وبسيط",
+    "earnTitle": "كل ₪1 في رحلتك = نقطة طيران واحدة",
+    "earnLead": "كل ₪1 يُدفع في الرحلات الفردية المؤهلة أو مسارات الطيران بالسعر الكامل يمنحك نقطة طيران واحدة (مسارات الطيران بمعدل ثابت 1×؛ الطلبات المخفّضة تكسب 0 نقطة). ابدأ بـ 50 نقطة عند التسجيل، وحتى 150 نقطة لمتابعة الشبكات الاجتماعية، ومن 150 إلى 600 نقطة في عيد ميلادك حسب الرتبة.",
+    "earnEquationLabel": "نقاط الطيران (كل ₪1 = نقطة واحدة)",
+    "earnBaseColumnLabel": "الكسب الأساسي 1×",
+    "earnCurrencyColumnLabel": "مكافأة 90 يوماً (2×)",
+    "earnExamples": [
+      {
+        "durationLabel": "30m (₪450)",
+        "creditsLabel": "450 نقطة",
+        "currencyCreditsLabel": "900 نقطة",
+        "packageHint": "رحلة استكشاف 30m (₪450)"
+      },
+      {
+        "durationLabel": "60m (₪690)",
+        "creditsLabel": "690 نقطة",
+        "currencyCreditsLabel": "1,380 نقطة",
+        "packageHint": "قيادة القبطان / PRO (950 نقطة) / طيران هادئ"
+      },
+      {
+        "durationLabel": "90m (₪850)",
+        "creditsLabel": "850 نقطة",
+        "currencyCreditsLabel": "1,700 نقطة",
+        "packageHint": "تحدي القباطنة 90m / PRO 90m (1,285 نقطة)"
+      },
+      {
+        "durationLabel": "مسارات الطيران",
+        "creditsLabel": "2,750–5,950 نقطة",
+        "currencyCreditsLabel": "ثابت 1×",
+        "packageHint": "مسار 5×60 بقيمة ₪2,750 ← 2,750 نقطة · مسار 10×90 بقيمة ₪5,950 ← 5,950 نقطة"
+      }
+    ],
+    "currencyBonusTitle": "مسرّع الجاهزية خلال 90 يوماً — نقاط مضاعفة (2×)",
+    "currencyBonusBadge": "حتى 2× نقاط طيران",
+    "currencyBonusBody": "أكمل رحلتك الفردية المؤهلة التالية بالسعر الكامل خلال 90 يوماً من رحلتك المكتملة السابقة لتحصل على 2× من نقاط الطيران. يحل معدل 2× محل مضاعف الرتبة (الحد الأقصى الثابت 2× ولا تتراكم المضاعفات؛ مسارات الطيران بالسعر الكامل تكسب بمعدل ثابت 1×).",
+    "ranksEyebrow": "نافذة متحركة لمدة 24 شهراً",
+    "ranksTitle": "أربع رتب للطاقم تناسب وتيرة الطيارين الحقيقيين",
+    "ranksLead": "يُحتسب المستوى ضمن نافذة متحركة مدتها 24 شهراً بعتبات متطابقة مع إنفاقك حتى لا تفقد رتبتك سنوياً. تُحتسب الرحلات الفردية بالسعر الكامل ومسارات الطيران المدفوعة مسبقاً للتأهل للرتب.",
+    "ranksMultiplierLabel": "الكسب القياسي",
+    "ranksQualificationLabel": "شروط التأهل (24 شهراً)",
+    "ranks": [
+      {
+        "id": "cadet",
+        "name": "طالب طيران (Cadet)",
+        "qualification": "انضمام مجاني (0–1 رحلة)",
+        "multiplierNote": "كسب أساسي 1.0× (₪1 = نقطة 1)",
+        "perks": [
+          "مزايا ترحيبية: 50 نقطة عند التسجيل، وحتى 150 نقطة لمتابعة الشبكات الاجتماعية، ومقعد مراقب إضافي مجاني (بقيمة ₪90) في أول رحلة مدفوعة بقيمة ₪690 فأكثر",
+          "مكافأة عيد ميلاد سنوية بقيمة 150 نقطة ورصيد نقاط طيران لا ينتهي في قمرة الأعضاء"
+        ]
+      },
+      {
+        "id": "first_officer",
+        "name": "ضابط أول (First Officer)",
+        "qualification": "2 رحلة أو ₪1,500 (1,500 نقطة)",
+        "multiplierNote": "كسب قياسي 1.25× (2× خلال 90 يوماً)",
+        "perks": [
+          "مقعد مراقب إضافي مجاني في القمرة مع كل رحلة وملخص رقمي لسجل رحلاتك المكتملة",
+          "مكافأة عيد ميلاد سنوية بقيمة 250 نقطة"
+        ]
+      },
+      {
+        "id": "captain",
+        "name": "قبطان (Captain)",
+        "qualification": "4 رحلات أو ₪3,500 (3,500 نقطة) أو أي مسار من 5 رحلات",
+        "multiplierNote": "كسب قياسي 1.5× (2× خلال 90 يوماً)",
+        "perks": [
+          "جميع مزايا الضابط الأول وترقية سنوية واحدة في ساعات النهار (60m→90m، الأحد–الثلاثاء 10:00–18:00)",
+          "أولوية طلب القبطان المدرب ومكافأة عيد ميلاد سنوية بقيمة 400 نقطة"
+        ]
+      },
+      {
+        "id": "fleet_captain",
+        "name": "قبطان أسطول (Fleet Captain)",
+        "qualification": "7 رحلات أو ₪6,000 (6,000 نقطة) أو أي مسار من 10 رحلات",
+        "multiplierNote": "كسب قياسي 1.5× (2× خلال 90 يوماً)",
+        "perks": [
+          "جميع مزايا القبطان وترقيتان سنويتان في ساعات النهار (60m→90m، الأحد–الثلاثاء 10:00–18:00)",
+          "وصول مبكر قبل 48h لمواعيد الذروة يومي الجمعة والسبت ومكافأة عيد ميلاد سنوية بقيمة 600 نقطة"
+        ]
+      }
+    ],
+    "redeemEyebrow": "ثلاث طرق واضحة للاستبدال",
+    "redeemTitle": "استخدم نقاط الطيران بالطريقة التي تناسبك",
+    "redeemLead": "استبدل مباشرة عند الحجز (10 نقاط = ₪1)، أو احصل على قيمة أعلى حتى +54% في قسائم مسارات الطيران، أو أهدِ صديقاً بطاقة هدية بقيمة ₪200، أو اختر ترقيات عالية القيمة في القمرة.",
+    "redeemPaths": [
+      {
+        "id": "checkout_offset",
+        "title": "خصم بنقرة واحدة عند الحجز (10 نقاط = ₪1)",
+        "badge": "10 نقاط = ₪1 · سقف ₪300",
+        "summary": "استخدم نقاط الطيران مباشرة عند الدفع بسعر 10 نقاط = ₪1 (الحد الأدنى 250 نقطة = ₪25)، حتى 30% في الذروة أو 50% نهاراً، وبسقف ₪300 (3,000 نقطة) للرحلة الفردية. يُطبّق السقف على الطلب وليس على رصيدك المتبقي.",
+        "highlights": [
+          "حتى 30% من المجموع الفرعي لرحلتك في أي وقت، بحد أقصى ₪300 (3,000 نقطة) للرحلة الفردية",
+          "حتى 50% في ساعات النهار (الأحد–الثلاثاء 10:00–18:00)، بحد أقصى ₪300 (3,000 نقطة) للرحلة الفردية",
+          "حد أدنى للاستبدال 250 نقطة (₪25) بمضاعفات 10 نقاط على الرحلات الفردية المؤهلة بالسعر الكامل"
+        ]
+      },
+      {
+        "id": "shareable_voucher",
+        "title": "قسائم رحلات ومسارات متدرجة وبطاقة هدية لصديق",
+        "badge": "حتى +54% على مسارات الطيران",
+        "summary": "حوّل نقاط الطيران المؤكدة في قمرة الأعضاء إلى قسائم Sim Dream لمرة واحدة قابلة للتحويل وغير قابلة للجمع وبلا انتهاء — أو أصدر بطاقة هدية رسمية لصديق بقيمة ₪200 لحجوزات الطيران (بلا حد للعدد).",
+        "highlights": [
+          "قسائم رحلات (لرحلات من ₪450): 600 نقطة ← ₪50 · 1,000 نقطة ← ₪100 · 1,400 نقطة ← ₪150 · 1,800 نقطة ← ₪200 (حد أقصى 1/طلب)",
+          "قسائم مسارات الطيران (لمسارات من ₪2,500، قيمة أعلى حتى +54%): 1,500 نقطة ← ₪200 · 2,700 نقطة ← ₪400 · 4,200 نقطة ← ₪650 · 5,200 نقطة ← ₪800",
+          "بطاقة هدية لصديق: 2,200 نقطة ← بطاقة هدية رسمية بقيمة ₪200 لحجوزات Sim Dream فقط (بلا حد للعدد، بلا انتهاء)"
+        ]
+      },
+      {
+        "id": "offpeak_upgrades",
+        "title": "مزايا القمرة وترقيات ساعات النهار",
+        "badge": "حتى +127% لكل نقطة",
+        "summary": "احصل على أعلى قيمة لكل نقطة عبر استبدالها بمقعد مراقب إضافي في أي موعد ترفيهي أو بترقيات القمرة النهارية من الأحد إلى الثلاثاء بين 10:00–18:00.",
+        "highlights": [
+          "مقعد مراقب إضافي في القمرة مقابل 450 نقطة (القيمة ₪90 — أي موعد ترفيهي)",
+          "ترقية نهارية +30 دقيقة (60m→90m) مقابل 900 نقطة (القيمة ₪160 · الأحد–الثلاثاء 10:00–18:00)",
+          "وحدة تشغيل Cold & Dark أو X-Wind/IFR مقابل 1,100 نقطة (القيمة ₪200–₪250 · الأحد–الثلاثاء 10:00–18:00)"
+        ]
+      }
+    ],
+    "upgradesTableTitle": "جدول استبدال مزايا القمرة",
+    "upgradesColReward": "ترقية القمرة",
+    "upgradesColCredits": "نقاط الطيران",
+    "upgradesColValue": "القيمة القياسية",
+    "upgradesColWindow": "الأوقات المؤهلة",
+    "upgrades": [
+      {
+        "id": "extra_jumpseat",
+        "title": "مقعد مراقب إضافي في القمرة",
+        "valueLabel": "₪90",
+        "windowLabel": "أي موعد ترفيهي"
+      },
+      {
+        "id": "offpeak_plus_30m",
+        "title": "ترقية نهارية +30 دقيقة (60m→90m)",
+        "valueLabel": "₪160",
+        "windowLabel": "الأحد–الثلاثاء 10:00–18:00"
+      },
+      {
+        "id": "offpeak_module",
+        "title": "وحدة تشغيل Cold & Dark أو X-Wind/IFR",
+        "valueLabel": "₪200–₪250",
+        "windowLabel": "الأحد–الثلاثاء 10:00–18:00"
+      }
+    ],
+    "wingmanEyebrow": "إحالة Wingman وميزة التسجيل",
+    "wingmanTitle": "امنح ₪50 لصديق، واحصل على بطاقة هدية بقيمة ₪100",
+    "wingmanLead": "بعد إتمام أول رحلة مدفوعة لك، يُفتح رابط الإحالة الشخصي الخاص بك في قمرة الأعضاء. ينضم أصدقاؤك باختيارهم الكامل — بلا إزعاج وبشفافية تامة.",
+    "wingmanFriendTitle": "يحصل صديقك على",
+    "wingmanFriendAmount": "رمز خصم ₪50",
+    "wingmanFriendBody": "صالح لطيار جديد تماماً في Sim Dream لأول رحلة مدفوعة مدتها 60 دقيقة فأكثر. لا يُدمج مع عرض عيد الميلاد أو خصومات أخرى.",
+    "wingmanReferrerTitle": "تحصل تلقائياً على",
+    "wingmanReferrerAmount": "بطاقة هدية ₪100",
+    "wingmanReferrerBody": "تُصدر وتُرسل تلقائياً عبر البريد الإلكتروني بعد 24 ساعة من إتمام رحلة صديقك المدفوعة (60m+) دون إلغاء أو استرداد — رصيد شيكل فعلي من دون تاريخ انتهاء.",
+    "wingmanCapNote": "حتى 10 إحالات مكافَأة في السنة الميلادية (حتى ₪1,000 سنوياً). تُستثنى الإحالة الذاتية والحسابات المكررة.",
+    "welcomePerkEyebrow": "ميزة التسجيل الموثّق",
+    "welcomePerkTitle": "+50 نقطة مكافأة ومقعد مراقب إضافي مجاني (بقيمة ₪90)",
+    "welcomePerkBody": "أنشئ حساباً موثّقاً في قمرة الأعضاء لتحصل فوراً على +50 نقطة طيران (بالإضافة إلى حتى +150 نقطة لمتابعة حساباتنا) وأحضر مرافقاً إضافياً في القمرة مجاناً في أول رحلة مدفوعة بقيمة ₪690 فأكثر.",
+    "finePrintTitle": "عرض واحد لكل حجز وقواعد البرنامج",
+    "finePrintItems": [
+      "عرض واحد لكل حجز (لا ازدواج في الخصومات): لا يمكن الجمع في طلب واحد بين استبدال نقاط الطيران أو قسائم الرحلات (₪50/₪100/₪150/₪200) أو قسائم المسارات (₪200/₪400/₪650/₪800، حد أقصى 1/طلب) أو رمز إحالة ₪50 أو خصم عيد الميلاد (10%/15%) أو عرض النهار 45 دقيقة أو مسارات الطيران.",
+      "الرحلات الفردية المؤهلة ومسارات الطيران بالسعر الكامل تكسب نقطة طيران واحدة لكل ₪1 مدفوع (مسارات الطيران بمعدل ثابت 1×؛ الرحلات الفردية حتى 1.5× حسب الرتبة أو 2× خلال 90 يوماً) وتُحتسب لرتبة 24 شهراً. أي طلب يستخدم خصماً أو كوبوناً أو قسيمة أو استبدال نقاط أو عرض النهار 45 دقيقة أو شراء بطاقة هدية أو ورشة شركات يكسب 0 نقطة جديدة.",
+      "نقاط الطيران وقسائم الرحلات والمسارات المحوّلة وبطاقات هدية الصديق بقيمة ₪200 (2,200 نقطة، لحجوزات الطيران فقط، بلا حد للعدد) وبطاقات هدايا Wingman لا تنتهي صلاحيتها أبداً. سقف الاستبدال المباشر (10 نقاط = ₪1) هو ₪300 (3,000 نقطة) للرحلة الفردية؛ نقاط الطيران غير قابلة للاستبدال نقداً.",
+      "تُصدر بطاقة هدية Wingman بقيمة ₪100 حصراً بعد 24 ساعة من إتمام أول رحلة مدفوعة (60m+) للصديق دون إلغاء أو استرداد (بحد أقصى 10 إحالات سنوياً).",
+      "تحتفظ Sim Dream بحق تحديث القواعد بإشعار مسبق في الشروط والأحكام. الشروط الملزمة الكاملة متاحة في البند 16 (/rules#loyalty)."
+    ],
+    "finePrintRulesLink": "اقرأ شروط نادي الطاقم الكاملة",
+    "finePrintOffersLink": "قارن جميع العروض الحالية",
+    "faqEyebrow": "أسئلة حول نادي الطاقم",
+    "faqTitle": "الأسئلة الشائعة",
+    "faqLead": "إجابات واضحة حول الكسب والاستبدال ورتب الطاقم والإحالات.",
+    "faqs": [
+      {
+        "question": "هل تنتهي صلاحية نقاط الطيران في SimDream يوماً ما؟",
+        "answer": "لا. نقاط الطيران المكتسبة وقسائم الرحلات والمسارات المحوّلة وبطاقات هدايا الأصدقاء وبطاقات هدايا إحالات Wingman لا تنتهي صلاحيتها أبداً. تطبق النوافذ المتحركة فقط على رتبة الطاقم (24 شهراً) ومكافأة الجاهزية 2× (90 يوماً)."
+      },
+      {
+        "question": "كيف أكسب نقاط الطيران في الرحلات ومسارات الطيران والمكافآت؟",
+        "answer": "كل ₪1 مدفوع في الرحلات الفردية المؤهلة ومسارات الطيران بالسعر الكامل يمنحك نقطة طيران واحدة: 30m (₪450) تمنح 450 نقطة، و60m (₪690) تمنح 690 نقطة، و90m (₪850) تمنح 850 نقطة، ومسار 5×60 (₪2,750) يمنح 2,750 نقطة، ومسار 10×90 (₪5,950) يمنح 5,950 نقطة (حتى 1.5× حسب الرتبة أو 2× خلال 90 يوماً للرحلات الفردية؛ ثابت 1× للمسارات). كما تحصل على +50 نقطة عند التسجيل، و+50 نقطة × 3 لمتابعة الشبكات الاجتماعية، ومن +150 إلى +600 نقطة في عيد ميلادك حسب الرتبة. الطلبات المخفّضة أو بكوبون تكسب 0 نقطة."
+      },
+      {
+        "question": "هل يمكنني دمج نقاط الطيران مع خصم عيد الميلاد أو رمز ترويجي؟",
+        "answer": "لا. تطبق Sim Dream قاعدة عرض واحد لكل حجز: الاستبدال المباشر (10 نقاط = ₪1، حد أدنى 250 نقطة = ₪25) محدد بسقف 30% في الذروة أو 50% نهاراً حتى ₪300 (3,000 نقطة) كحد أقصى للرحلة، ولا يُدمج مع خصم عيد الميلاد أو رمز ترويجي أو قسيمة أو عرض النهار 45 دقيقة. الطلبات المخفّضة تكسب 0 نقطة جديدة."
+      },
+      {
+        "question": "كيف تعمل قسائم الرحلات والمسارات المتدرجة وبطاقة هدية الصديق؟",
+        "answer": "في قمرة الأعضاء يمكنك تحويل النقاط المؤكدة إلى قسائم Sim Dream لمرة واحدة غير قابلة للجمع وبلا انتهاء (حد أقصى 1 لكل طلب): قسائم رحلات (600 نقطة ← ₪50، 1,000 نقطة ← ₪100، 1,400 نقطة ← ₪150، 1,800 نقطة ← ₪200 لرحلات من ₪450) أو قسائم مسارات طيران بقيمة أعلى (1,500 نقطة ← ₪200، 2,700 نقطة ← ₪400، 4,200 نقطة ← ₪650، 5,200 نقطة ← ₪800 لمسارات من ₪2,500 — حتى +54% قيمة إضافية لكل نقطة). كما يمكنك تحويل 2,200 نقطة إلى بطاقة هدية رسمية لصديق بقيمة ₪200 لحجوزات الطيران فقط (بلا حد للعدد)."
+      },
+      {
+        "question": "متى أستلم بطاقة هدية Wingman بقيمة ₪100؟",
+        "answer": "يُفتح رابط الإحالة الشخصي بعد إتمام أول رحلة مدفوعة لك. وعندما يحجز صديق جديد تماماً ويكمل أول رحلة مدفوعة (60m+) باستخدام رمز الخصم ₪50، تُرسل بطاقة الهدية بقيمة ₪100 تلقائياً بعد 24 ساعة من انتهاء الرحلة (حتى 10 إحالات سنوياً)."
+      }
+    ],
+    "ctaTitle": "مستعد للبدء في جمع نقاط الطيران؟",
+    "ctaBody": "احجز جلستك القادمة في Boeing 737 MAX أو ادخل إلى قمرة الأعضاء.",
+    "ctaPrimary": "احجز رحلتك",
+    "ctaSecondary": "افتح قمرة الأعضاء"
+  },
+  "es": {
+    "heroEyebrow": "Sim Dream Tel Aviv • Fidelidad y recomendados",
+    "heroTitle": "SimDream Crew Club",
+    "heroLead": "Flight Points claros y generosos para pilotos habituales del Boeing 737 MAX: gana 1 Flight Point por cada ₪1 gastado en vuelos individuales y recorridos a precio completo — más bonos de registro, redes y cumpleaños — y tus puntos nunca caducan.",
+    "neverExpireBadge": "Tus Flight Points nunca caducan",
+    "neverExpireNote": "Puntos, bonos y tarjetas regalo nunca caducan.",
+    "bookCta": "Reservar un vuelo",
+    "dashboardCta": "Abrir Flight Deck",
+    "jumpEarn": "Cómo sumar",
+    "jumpRanks": "Rangos de tripulación",
+    "jumpRedeem": "Cómo canjear",
+    "jumpWingman": "Programa Wingman",
+    "jumpFaq": "Preguntas frecuentes",
+    "earnEyebrow": "Cálculo transparente",
+    "earnTitle": "1 ₪ gastado = 1 Flight Point",
+    "earnLead": "Cada ₪1 en vuelos individuales elegibles o recorridos a precio completo suma 1 Flight Point (recorridos a tasa fija 1×; pedidos con descuento suman 0 pts). Arranca con 50 pts al registrarte, hasta 150 pts en redes y 150–600 pts de cumpleaños según tu rango.",
+    "earnEquationLabel": "Flight Points (1 ₪ gastado = 1 pt)",
+    "earnBaseColumnLabel": "Base 1×",
+    "earnCurrencyColumnLabel": "Bono 90 días (2×)",
+    "earnExamples": [
+      {
+        "durationLabel": "30m (₪450)",
+        "creditsLabel": "450 pts",
+        "currencyCreditsLabel": "900 pts",
+        "packageHint": "Discovery 30m (₪450)"
+      },
+      {
+        "durationLabel": "60m (₪690)",
+        "creditsLabel": "690 pts",
+        "currencyCreditsLabel": "1,380 pts",
+        "packageHint": "Mando de Comandante / PRO (950 pts) / Vuelo Tranquilo"
+      },
+      {
+        "durationLabel": "90m (₪850)",
+        "creditsLabel": "850 pts",
+        "currencyCreditsLabel": "1,700 pts",
+        "packageHint": "Aviador Definitivo 90m / PRO 90m (1,285 pts)"
+      },
+      {
+        "durationLabel": "Recorridos",
+        "creditsLabel": "2,750–5,950 pts",
+        "currencyCreditsLabel": "Fijo 1×",
+        "packageHint": "Pack 5×60 ₪2,750 → 2,750 pts · Pack 10×90 ₪5,950 → 5,950 pts"
+      }
+    ],
+    "currencyBonusTitle": "Acelerador de vigencia de 90 días — 2× Flight Points",
+    "currencyBonusBadge": "Hasta 2× Flight Points",
+    "currencyBonusBody": "Completa tu siguiente vuelo individual elegible a precio completo dentro de los 90 días posteriores a tu vuelo anterior completado para ganar 2× Flight Points. Sustituye al multiplicador de rango (tope estricto de 2×, sin acumulación; los recorridos a precio completo acumulan a tasa fija 1×).",
+    "ranksEyebrow": "Ventana móvil de 24 meses",
+    "ranksTitle": "Cuatro rangos de tripulación para pilotos reales",
+    "ranksLead": "Tu nivel se evalúa en una ventana móvil de 24 meses con umbrales equivalentes a tu gasto para que nunca pierdas tu rango al cerrar el año. Tanto los vuelos individuales a precio completo como los recorridos prepagados cuentan para el rango.",
+    "ranksMultiplierLabel": "Multiplicador estándar",
+    "ranksQualificationLabel": "Calificación (24 meses)",
+    "ranks": [
+      {
+        "id": "cadet",
+        "name": "Cadete (Cadet)",
+        "qualification": "Alta gratuita (0–1 vuelo)",
+        "multiplierNote": "1.0× estándar (1 ₪ = 1 pt)",
+        "perks": [
+          "Ventajas de bienvenida: 50 pts al registrarte, hasta 150 pts por redes sociales y 1 asiento de observador (jumpseat) extra gratis (valor ₪90) en tu primer vuelo pagado de ₪690+",
+          "150 pts de bono anual de cumpleaños y saldo de Flight Points sin caducidad en tu Flight Deck"
+        ]
+      },
+      {
+        "id": "first_officer",
+        "name": "Primer Oficial (First Officer)",
+        "qualification": "2 vuelos o ₪1,500 (1,500 pts)",
+        "multiplierNote": "1.25× estándar (2× en 90 días)",
+        "perks": [
+          "1 asiento de observador (jumpseat) extra gratis en cada vuelo y resumen digital del libro de vuelo",
+          "250 pts de bono anual de cumpleaños"
+        ]
+      },
+      {
+        "id": "captain",
+        "name": "Comandante (Captain)",
+        "qualification": "4 vuelos, ₪3,500 (3,500 pts) o cualquier recorrido de 5 vuelos",
+        "multiplierNote": "1.5× estándar (2× en 90 días)",
+        "perks": [
+          "Todas las ventajas de Primer Oficial y 1 crédito anual de mejora en horario valle (60m→90m, dom.–mar. 10:00–18:00)",
+          "Solicitud prioritaria de comandante instructor y 400 pts de bono anual de cumpleaños"
+        ]
+      },
+      {
+        "id": "fleet_captain",
+        "name": "Comandante de Flota (Fleet Captain)",
+        "qualification": "7 vuelos, ₪6,000 (6,000 pts) o cualquier recorrido de 10 vuelos",
+        "multiplierNote": "1.5× estándar (2× en 90 días)",
+        "perks": [
+          "Todas las ventajas de Comandante y 2 créditos anuales de mejora en horario valle (60m→90m, dom.–mar. 10:00–18:00)",
+          "Acceso anticipado de 48h a los horarios punta de viernes y sábado, y 600 pts de bono anual de cumpleaños"
+        ]
+      }
+    ],
+    "redeemEyebrow": "Tres formas claras de canjear",
+    "redeemTitle": "Usa tus Flight Points a tu manera",
+    "redeemLead": "Canjea directamente al reservar (10 pts = ₪1), obtén hasta +54% de valor extra en bonos de recorrido, envía a un amigo una tarjeta regalo de ₪200 o desbloquea ventajas exclusivas de cabina.",
+    "redeemPaths": [
+      {
+        "id": "checkout_offset",
+        "title": "Descuento en 1 clic al reservar (10 pts = ₪1)",
+        "badge": "10 pts = ₪1 · Máx. ₪300",
+        "summary": "Aplica tus Flight Points al pagar a razón de 10 pts = ₪1 (mínimo 250 pts = ₪25), hasta el 30% en punta o el 50% en horario valle, con un tope de ₪300 (3,000 pts) máx. por vuelo individual. El límite se aplica al pedido, nunca a tu saldo restante.",
+        "highlights": [
+          "Hasta el 30% del subtotal de tu vuelo en cualquier horario, tope de ₪300 (3,000 pts) por vuelo individual",
+          "Hasta el 50% en horario valle (dom.–mar. 10:00–18:00), tope de ₪300 (3,000 pts) por vuelo individual",
+          "Canje mínimo de 250 pts (₪25) en tramos de 10 pts en vuelos individuales elegibles a precio completo"
+        ]
+      },
+      {
+        "id": "shareable_voucher",
+        "title": "Bonos escalonados de vuelo, recorrido y tarjeta amigo",
+        "badge": "Hasta +54% en recorridos",
+        "summary": "Convierte Flight Points consolidados en tu Flight Deck en cupones Sim Dream de un solo uso, transferibles, no acumulables y sin caducidad — o emite una tarjeta regalo oficial para un amigo de ₪200 (solo reservas, sin límite de conversiones).",
+        "highlights": [
+          "Bonos de vuelo (vuelos desde ₪450): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (máx. 1/pedido)",
+          "Bonos de recorrido (packs desde ₪2,500, hasta +54% de valor extra): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800",
+          "Tarjeta regalo para amigo: 2,200 pts → tarjeta oficial Sim Dream de ₪200 solo para reservas (sin límite de conversiones, sin caducidad)"
+        ]
+      },
+      {
+        "id": "offpeak_upgrades",
+        "title": "Ventajas de cabina y mejoras en horario valle",
+        "badge": "Hasta +127% por punto",
+        "summary": "Obtén el máximo rendimiento de cada punto canjeándolo por un asiento de observador extra en cualquier horario recreativo o mejoras diurnas de domingo a martes entre 10:00–18:00.",
+        "highlights": [
+          "Asiento de observador (jumpseat) extra por 450 pts (valor ₪90 — cualquier horario recreativo)",
+          "Ampliación +30m en horario valle (60m→90m) por 900 pts (valor ₪160 · dom.–mar. 10:00–18:00)",
+          "Módulo de arranque Cold & Dark o X-Wind/IFR por 1,100 pts (valor ₪200–₪250 · dom.–mar. 10:00–18:00)"
+        ]
+      }
+    ],
+    "upgradesTableTitle": "Tabla de canje de ventajas de cabina",
+    "upgradesColReward": "Mejora de cabina",
+    "upgradesColCredits": "Flight Points",
+    "upgradesColValue": "Valor habitual",
+    "upgradesColWindow": "Franja elegible",
+    "upgrades": [
+      {
+        "id": "extra_jumpseat",
+        "title": "Asiento de observador (jumpseat) extra",
+        "valueLabel": "₪90",
+        "windowLabel": "Cualquier horario recreativo"
+      },
+      {
+        "id": "offpeak_plus_30m",
+        "title": "Ampliación +30m horario valle (60m→90m)",
+        "valueLabel": "₪160",
+        "windowLabel": "Dom.–mar. 10:00–18:00"
+      },
+      {
+        "id": "offpeak_module",
+        "title": "Módulo arranque Cold & Dark o X-Wind/IFR",
+        "valueLabel": "₪200–₪250",
+        "windowLabel": "Dom.–mar. 10:00–18:00"
+      }
+    ],
+    "wingmanEyebrow": "Recomendación Wingman y ventaja de bienvenida",
+    "wingmanTitle": "Regala ₪50 y gana una tarjeta regalo real de ₪100",
+    "wingmanLead": "Tras completar tu primer vuelo pagado, desbloquea tu enlace personal Wingman en el Flight Deck. Tus amigos se registran por iniciativa propia — sin spam.",
+    "wingmanFriendTitle": "Tu amigo recibe",
+    "wingmanFriendAmount": "Código ₪50",
+    "wingmanFriendBody": "Válido para un cliente estrictamente nuevo de Sim Dream en su primer vuelo pagado de 60m o más. No acumulable con cumpleaños ni otros descuentos.",
+    "wingmanReferrerTitle": "Recibes automáticamente",
+    "wingmanReferrerAmount": "Tarjeta regalo ₪100",
+    "wingmanReferrerBody": "Se emite y envía automáticamente por correo 24h después de completarse el vuelo pagado (60m+) de tu amigo sin cancelación ni reembolso — saldo real en shéquels sin caducidad.",
+    "wingmanCapNote": "Hasta 10 recomendaciones recompensadas por año natural (hasta ₪1,000/año). Se excluyen autorreferencias y cuentas duplicadas.",
+    "welcomePerkEyebrow": "Ventaja de registro verificado",
+    "welcomePerkTitle": "+50 puntos de bienvenida y asiento observador gratis (valor ₪90)",
+    "welcomePerkBody": "Crea una cuenta verificada en el Flight Deck para recibir +50 Flight Points al instante (más hasta +150 pts por seguir nuestras redes) e invita gratis a un acompañante adicional en cabina en tu primer vuelo pagado de ₪690 o más.",
+    "finePrintTitle": "Una oferta por reserva y condiciones clave",
+    "finePrintItems": [
+      "Una oferta por reserva (sin descuentos dobles): canje de Flight Points, bonos de vuelo (₪50/₪100/₪150/₪200) o de recorrido (₪200/₪400/₪650/₪800, máx. 1 por pedido), código Wingman de ₪50, oferta de cumpleaños (10%/15%), vuelo diurno de 45m y recorridos de vuelo no se acumulan en un mismo pedido.",
+      "Los vuelos individuales elegibles y recorridos a precio completo suman 1 Flight Point por cada ₪1 pagado (recorridos a tasa fija 1×; vuelos individuales hasta 1.5× según rango o 2× en 90 días) y cuentan para el rango de 24 meses. Cualquier pedido con descuento, código promocional, bono, canje de puntos, vuelo diurno de 45m, compra de tarjeta regalo o taller corporativo genera 0 nuevos puntos.",
+      "Los Flight Points, bonos de vuelo y recorrido convertidos, tarjetas regalo para amigo de ₪200 (2,200 pts, solo reservas, sin límite de conversiones) y tarjetas regalo Wingman nunca caducan. El canje directo (10 pts = ₪1) tiene un tope de ₪300 (3,000 pts) por vuelo individual; los Flight Points no son canjeables por efectivo.",
+      "La tarjeta regalo Wingman de ₪100 se emite estrictamente 24h después de finalizar el primer vuelo pagado de 60m+ del amigo sin cancelación ni reembolso (máximo 10 por año natural).",
+      "Sim Dream podrá actualizar las condiciones con aviso previo en las Condiciones generales. El texto vinculante completo figura en la cláusula 16 (/rules#loyalty)."
+    ],
+    "finePrintRulesLink": "Leer las condiciones completas del Crew Club",
+    "finePrintOffersLink": "Comparar todas las ofertas vigentes",
+    "faqEyebrow": "Dudas sobre el Crew Club",
+    "faqTitle": "Preguntas frecuentes",
+    "faqLead": "Respuestas directas sobre cómo sumar, canjear, subir de rango e invitar amigos.",
+    "faqs": [
+      {
+        "question": "¿Caducan alguna vez los Flight Points de SimDream?",
+        "answer": "No. Los Flight Points acumulados, bonos de vuelo y recorrido convertidos, tarjetas regalo para amigos y tarjetas regalo del programa Wingman nunca caducan. Solo el rango de tripulación (ventana móvil de 24 meses) y el bono 2× (90 días) usan ventanas de actividad."
+      },
+      {
+        "question": "¿Cómo sumo Flight Points en vuelos, recorridos y bonos?",
+        "answer": "Cada ₪1 gastado en vuelos individuales elegibles y recorridos a precio completo suma 1 Flight Point: 30m (₪450) → 450 pts, 60m (₪690) → 690 pts, 90m (₪850) → 850 pts, pack 5×60 (₪2,750) → 2,750 pts y pack 10×90 (₪5,950) → 5,950 pts (hasta 1.5× según rango o 2× en 90 días en vuelos individuales; 1× fijo en recorridos). Además sumas 50 pts al registrarte, 50 pts × 3 por seguir nuestras redes y de 150 a 600 pts por cumpleaños según tu rango. Los pedidos con descuento o cupón suman 0 pts."
+      },
+      {
+        "question": "¿Puedo combinar Flight Points con el descuento de cumpleaños o un código promocional?",
+        "answer": "No. Sim Dream aplica una sola oferta por reserva: el canje directo (10 pts = ₪1, mín. 250 pts = ₪25) tiene un tope del 30% en punta o 50% en horario valle hasta ₪300 (3,000 pts) máx. por vuelo, y no se acumula con el descuento de cumpleaños, códigos promocionales, bonos ni el vuelo diurno de 45m. Los pedidos con descuento generan 0 nuevos puntos."
+      },
+      {
+        "question": "¿Cómo funcionan los bonos escalonados y la tarjeta regalo para amigos?",
+        "answer": "En tu Flight Deck puedes convertir puntos consolidados en cupones Sim Dream de un solo uso, no acumulables y sin caducidad (máx. 1/pedido): bonos de vuelo (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 desde ₪450) o bonos de recorrido con gran ventaja (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 desde ₪2,500 — hasta +54% más valor por punto). También puedes convertir 2,200 pts en una tarjeta regalo oficial de ₪200 para un amigo (solo reservas, sin límite de conversiones)."
+      },
+      {
+        "question": "¿Cuándo recibo mi tarjeta regalo Wingman de ₪100?",
+        "answer": "Tu enlace personal se desbloquea tras tu primer vuelo pagado y completado. Cuando un amigo estrictamente nuevo reserva y completa su primer vuelo pagado de 60m+ con tu código de ₪50, tu tarjeta regalo de ₪100 llega por correo 24h después del vuelo (hasta 10 por año)."
+      }
+    ],
+    "ctaTitle": "¿Listo para empezar a sumar Flight Points?",
+    "ctaBody": "Reserva tu próxima sesión en el Boeing 737 MAX o accede a tu Flight Deck.",
+    "ctaPrimary": "Reservar un vuelo",
+    "ctaSecondary": "Abrir Flight Deck"
+  },
+  "de": {
+    "heroEyebrow": "Sim Dream Tel Aviv • Treueprogramm & Empfehlungen",
+    "heroTitle": "SimDream Crew Club",
+    "heroLead": "Klare, lohnende Flight Points für wiederkehrende Boeing 737 MAX Piloten: Sammeln Sie 1 Flight Point für jeden ausgegebenen ₪1 bei regulären Einzelflügen und Flugpaketen — plus Anmelde-, Social- und Geburtstagsboni — dauerhaft ohne Verfall.",
+    "neverExpireBadge": "Flight Points verfallen nie",
+    "neverExpireNote": "Gesammelte Punkte, Voucher und Geschenkkarten verfallen nie.",
+    "bookCta": "Flug buchen",
+    "dashboardCta": "Flight Deck öffnen",
+    "jumpEarn": "Sammeln",
+    "jumpRanks": "Crew-Ränge",
+    "jumpRedeem": "Einlösen",
+    "jumpWingman": "Wingman-Empfehlung",
+    "jumpFaq": "FAQ",
+    "earnEyebrow": "Klare Rechnung",
+    "earnTitle": "1 ₪ ausgegeben = 1 Flight Point",
+    "earnLead": "Jeder ₪1 für berechtigte reguläre Einzelflüge oder Flugpakete bringt 1 Flight Point (Flugpakete pauschal 1×; rabattierte Buchungen 0 pts). Starten Sie mit 50 Anmeldepunkten, bis zu 150 pts für Social-Follows und 150–600 Geburtstagspunkten nach Rang.",
+    "earnEquationLabel": "Flight Points (1 ₪ = 1 pt)",
+    "earnBaseColumnLabel": "Basis 1×",
+    "earnCurrencyColumnLabel": "90-Tage-Bonus (2×)",
+    "earnExamples": [
+      {
+        "durationLabel": "30m (₪450)",
+        "creditsLabel": "450 pts",
+        "currencyCreditsLabel": "900 pts",
+        "packageHint": "Discovery 30m (₪450)"
+      },
+      {
+        "durationLabel": "60m (₪690)",
+        "creditsLabel": "690 pts",
+        "currencyCreditsLabel": "1,380 pts",
+        "packageHint": "Kapitäns-Kommando / PRO (950 pts) / Flugangst"
+      },
+      {
+        "durationLabel": "90m (₪850)",
+        "creditsLabel": "850 pts",
+        "currencyCreditsLabel": "1,700 pts",
+        "packageHint": "Ultimate Aviator 90m / PRO 90m (1,285 pts)"
+      },
+      {
+        "durationLabel": "Flugpakete",
+        "creditsLabel": "2,750–5,950 pts",
+        "currencyCreditsLabel": "Fix 1×",
+        "packageHint": "5×60 Track ₪2,750 → 2,750 pts · 10×90 Track ₪5,950 → 5,950 pts"
+      }
+    ],
+    "currencyBonusTitle": "90-Tage-„Stay Current“-Beschleuniger — 2× Flight Points",
+    "currencyBonusBadge": "Bis zu 2× Flight Points",
+    "currencyBonusBody": "Absolvieren Sie Ihren nächsten berechtigten Einzelflug zum regulären Preis innerhalb von 90 Tagen nach Ihrem letzten abgeschlossenen Flug und erhalten Sie 2× Flight Points. Der 2×-Bonus ersetzt den Rang-Multiplikator (festes Maximum 2×, keine Addition; reguläre Flugpakete sammeln pauschal 1×).",
+    "ranksEyebrow": "Rollierendes 24-Monats-Fenster",
+    "ranksTitle": "Vier Crew-Ränge für echte Vielflieger und Gelegenheitspiloten",
+    "ranksLead": "Ihr Status wird über 24 rollierende Monate mit ausgabengleichen Punkteschwellen berechnet, damit kein Jahresende Ihren Rang löscht. Sowohl reguläre Einzelflüge als auch vorausbezahlte Flugpakete zählen für die Qualifikation.",
+    "ranksMultiplierLabel": "Standard-Faktor",
+    "ranksQualificationLabel": "Qualifikation (24 Mon.)",
+    "ranks": [
+      {
+        "id": "cadet",
+        "name": "Cadet",
+        "qualification": "Kostenlose Teilnahme (0–1 Flug)",
+        "multiplierNote": "1.0× Standard (1 ₪ = 1 pt)",
+        "perks": [
+          "Willkommensvorteile: 50 pts bei Registrierung, bis zu 150 pts für Social-Follows und 1 kostenloser Cockpit-Jumpseat (Wert ₪90) beim ersten bezahlten Flug ab ₪690",
+          "150 pts jährlicher Geburtstagsbonus und unverfallbare Flight Points im Flight Deck"
+        ]
+      },
+      {
+        "id": "first_officer",
+        "name": "First Officer",
+        "qualification": "2 Flüge oder ₪1,500 (1,500 pts)",
+        "multiplierNote": "1.25× Standard (2× innerhalb von 90 Tagen)",
+        "perks": [
+          "1 kostenloser zusätzlicher Cockpit-Jumpseat bei jedem Flug und digitale Flight-Deck-Logbuch-Zusammenfassung",
+          "250 pts jährlicher Geburtstagsbonus"
+        ]
+      },
+      {
+        "id": "captain",
+        "name": "Captain",
+        "qualification": "4 Flüge, ₪3,500 (3,500 pts) oder ein 5er-Flugpaket",
+        "multiplierNote": "1.5× Standard (2× innerhalb von 90 Tagen)",
+        "perks": [
+          "Alle Vorteile des First Officer und 1 jährlicher Off-Peak-Upgrade-Credit (60m→90m, So–Di 10:00–18:00)",
+          "Bevorzugter Flugkapitän-Wunsch und 400 pts jährlicher Geburtstagsbonus"
+        ]
+      },
+      {
+        "id": "fleet_captain",
+        "name": "Fleet Captain",
+        "qualification": "7 Flüge, ₪6,000 (6,000 pts) oder ein 10er-Flugpaket",
+        "multiplierNote": "1.5× Standard (2× innerhalb von 90 Tagen)",
+        "perks": [
+          "Alle Vorteile des Captain und 2 jährliche Off-Peak-Upgrade-Credits (60m→90m, So–Di 10:00–18:00)",
+          "48h Vorabzugang zu Freitags-/Samstags-Slots und 600 pts jährlicher Geburtstagsbonus"
+        ]
+      }
+    ],
+    "redeemEyebrow": "Drei klare Einlösewege",
+    "redeemTitle": "Lösen Sie Ihre Flight Points flexibel ein",
+    "redeemLead": "Lösen Sie direkt beim Buchen ein (10 pts = ₪1), erzielen Sie bis zu +54% höheren Punktewert bei Flugpaket-Vouchern, schenken Sie Freunden eine ₪200 Geschenkkarte oder nutzen Sie wertstarke Cockpit-Vorteile.",
+    "redeemPaths": [
+      {
+        "id": "checkout_offset",
+        "title": "1-Klick-Abzug beim Buchen (10 pts = ₪1)",
+        "badge": "10 pts = ₪1 · Max. ₪300",
+        "summary": "Lösen Sie Flight Points direkt beim Checkout zu 10 pts = ₪1 ein (Mindestbetrag 250 pts = ₪25) — bis zu 30% regulär oder 50% Off-Peak, begrenzt auf maximal ₪300 (3,000 pts) pro Einzelflug. Die Obergrenze gilt für die Bestellung, nie für Ihr Restguthaben.",
+        "highlights": [
+          "Bis zu 30% der Flugsumme zu jeder Tageszeit, Obergrenze max. ₪300 (3,000 pts) pro Einzelflug",
+          "Bis zu 50% in Off-Peak-Zeiten (So–Di 10:00–18:00), max. ₪300 (3,000 pts) pro Einzelflug",
+          "Mindesteinlösung 250 pts (₪25) in 10-Punkte-Schritten bei berechtigten regulären Einzelflügen"
+        ]
+      },
+      {
+        "id": "shareable_voucher",
+        "title": "Gestaffelte Flug- und Paketvoucher sowie Freunde-Karte",
+        "badge": "Bis +54% bei Flugpaketen",
+        "summary": "Wandeln Sie bestätigte Flight Points im Flight Deck in einmalige, übertragbare, nicht kombinierbare Sim Dream Coupons ohne Ablaufdatum um — oder stellen Sie eine offizielle ₪200 Freunde-Geschenkkarte für Flugbuchungen aus (unbegrenzt oft).",
+        "highlights": [
+          "Flugvoucher (Flüge ab ₪450): 600 pts → ₪50 · 1,000 pts → ₪100 · 1,400 pts → ₪150 · 1,800 pts → ₪200 (max. 1/Bestellung)",
+          "Flugpaket-Voucher (Pakete ab ₪2,500, bis zu +54% Bonuswert): 1,500 pts → ₪200 · 2,700 pts → ₪400 · 4,200 pts → ₪650 · 5,200 pts → ₪800",
+          "Übertragbare Freunde-Geschenkkarte: 2,200 pts → offizielle ₪200 Sim Dream Buchungs-Geschenkkarte (unbegrenzt oft, ohne Verfall)"
+        ]
+      },
+      {
+        "id": "offpeak_upgrades",
+        "title": "Cockpit-Vorteile & Off-Peak-Upgrades",
+        "badge": "Bis +127% pro Punkt",
+        "summary": "Holen Sie den höchsten Gegenwert aus Ihren Punkten — mit einem zusätzlichen Cockpit-Jumpseat auf jedem Erlebnis-Slot oder Off-Peak-Upgrades von Sonntag bis Dienstag zwischen 10:00–18:00.",
+        "highlights": [
+          "Zusätzlicher Cockpit-Jumpseat für 450 pts (Wert ₪90 — jeder Erlebnis-Slot)",
+          "Off-Peak +30m Upgrade (60m→90m) für 900 pts (Wert ₪160 · So–Di 10:00–18:00)",
+          "Cold & Dark-Start oder X-Wind/IFR-Modul für 1,100 pts (Wert ₪200–₪250 · So–Di 10:00–18:00)"
+        ]
+      }
+    ],
+    "upgradesTableTitle": "Cockpit-Vorteile Einlösetabelle",
+    "upgradesColReward": "Cockpit-Upgrade",
+    "upgradesColCredits": "Flight Points",
+    "upgradesColValue": "Regulärer Wert",
+    "upgradesColWindow": "Gültiges Zeitfenster",
+    "upgrades": [
+      {
+        "id": "extra_jumpseat",
+        "title": "Zusätzlicher Cockpit-Jumpseat",
+        "valueLabel": "₪90",
+        "windowLabel": "Jeder Erlebnis-Slot"
+      },
+      {
+        "id": "offpeak_plus_30m",
+        "title": "Off-Peak +30m Upgrade (60m→90m)",
+        "valueLabel": "₪160",
+        "windowLabel": "So–Di 10:00–18:00"
+      },
+      {
+        "id": "offpeak_module",
+        "title": "Cold & Dark-Start oder X-Wind/IFR-Modul",
+        "valueLabel": "₪200–₪250",
+        "windowLabel": "So–Di 10:00–18:00"
+      }
+    ],
+    "wingmanEyebrow": "Wingman-Empfehlung & Willkommensvorteil",
+    "wingmanTitle": "₪50 schenken, echte ₪100 Geschenkkarte erhalten",
+    "wingmanLead": "Nach Ihrem ersten bezahlten und abgeschlossenen Flug wird Ihr persönlicher Wingman-Empfehlungslink im Flight Deck freigeschaltet. Freunde melden sich selbst an — ganz ohne Spam.",
+    "wingmanFriendTitle": "Ihr Freund erhält",
+    "wingmanFriendAmount": "₪50 PromoCode",
+    "wingmanFriendBody": "Gültig für komplett neue Sim Dream Kunden auf ihren ersten bezahlten Flug ab 60m. Nicht mit Geburtstagsrabatt oder anderen Aktionen kombinierbar.",
+    "wingmanReferrerTitle": "Sie erhalten automatisch",
+    "wingmanReferrerAmount": "₪100 Geschenkkarte",
+    "wingmanReferrerBody": "Wird 24h nach erfolgreichem Abschluss des bezahlten 60m+-Flugs Ihres Freundes (ohne Stornierung oder Erstattung) automatisch per E-Mail gesendet — echtes Schekel-Guthaben ohne Verfall.",
+    "wingmanCapNote": "Bis zu 10 prämierte Empfehlungen pro Kalenderjahr (bis zu ₪1,000/Jahr). Selbstempfehlungen und doppelte Konten sind ausgeschlossen.",
+    "welcomePerkEyebrow": "Vorteil für verifizierte Registrierung",
+    "welcomePerkTitle": "+50 Bonuspunkte & kostenloser Cockpit-Jumpseat (Wert ₪90)",
+    "welcomePerkBody": "Erstellen Sie ein verifiziertes Flight-Deck-Konto für sofortige +50 Flight Points (plus bis zu +150 pts für Social-Follows) und nehmen Sie bei Ihrem ersten bezahlten Flug ab ₪690 einen zusätzlichen Beobachter kostenlos mit ins Cockpit.",
+    "finePrintTitle": "Ein Angebot pro Buchung & wichtige Regeln",
+    "finePrintItems": [
+      "Ein Angebot pro Buchung (keine Doppelrabatte): Flight-Points-Einlösungen, Flugvoucher (₪50/₪100/₪150/₪200) oder Paketvoucher (₪200/₪400/₪650/₪800, max. 1 pro Bestellung), Wingman ₪50 PromoCodes, Geburtstagsrabatt (10%/15%), 45m Tagesangebot und Flugpakete sind nicht miteinander kombinierbar.",
+      "Reguläre berechtigte Einzelflüge und Flugpakete bringen 1 Flight Point pro bezahltem ₪1 (Flugpakete pauschal 1×; Einzelflüge bis zu 1.5× je nach Rang oder 2× innerhalb von 90 Tagen) und zählen für den 24-Monats-Rang. Bestellungen mit Rabatt, PromoCode, Voucher, Punkteeinlösung, 45m Tagesangebot, Geschenkkartenkauf oder Firmen-Workshop sammeln 0 neue Punkte.",
+      "Flight Points, umgewandelte Flug- und Paketvoucher, ₪200 Freunde-Geschenkkarten (2,200 pts, nur Flugbuchungen, unbegrenzt oft) und Wingman-Geschenkkarten verfallen nie. Die direkte Einlösung (10 pts = ₪1) ist auf max. ₪300 (3,000 pts) pro Einzelflug begrenzt; Flight Points sind nicht bar auszahlbar.",
+      "Die ₪100 Wingman-Geschenkkarte wird erst 24h nach Abschluss des ersten bezahlten 60m+-Flugs des geworbenen Freundes ohne Stornierung oder Erstattung ausgestellt (maximal 10 pro Kalenderjahr).",
+      "Sim Dream kann Programmbedingungen mit Vorankündigung in den AGB anpassen. Die vollständigen verbindlichen Bedingungen stehen in Ziffer 16 (/rules#loyalty)."
+    ],
+    "finePrintRulesLink": "Vollständige Crew-Club-Bedingungen lesen",
+    "finePrintOffersLink": "Alle aktuellen Angebote vergleichen",
+    "faqEyebrow": "Fragen zum Crew Club",
+    "faqTitle": "Häufig gestellte Fragen",
+    "faqLead": "Klare Antworten zu Sammeln, Einlösen, Crew-Rängen und Empfehlungen.",
+    "faqs": [
+      {
+        "question": "Verfallen SimDream Flight Points irgendwann?",
+        "answer": "Nein. Gesammelte Flight Points, umgewandelte Flug- und Paketvoucher, Freunde-Geschenkkarten und Wingman-Geschenkkarten haben kein Ablaufdatum. Nur der Crew-Rang (24 rollierende Monate) und der 2×-Bonus (90 Tage) nutzen Aktivitätsfenster."
+      },
+      {
+        "question": "Wie sammle ich Flight Points bei Flügen, Flugpaketen und Boni?",
+        "answer": "Jeder bezahlte ₪1 bei berechtigten regulären Einzelflügen und Flugpaketen bringt 1 Flight Point: 30m (₪450) → 450 pts, 60m (₪690) → 690 pts, 90m (₪850) → 850 pts, 5×60 Track (₪2,750) → 2,750 pts und 10×90 Track (₪5,950) → 5,950 pts (bis zu 1.5× nach Crew-Rang oder 2× innerhalb von 90 Tagen bei Einzelflügen; pauschal 1× bei Paketen). Dazu kommen +50 pts bei Registrierung, +50 pts × 3 für Social-Follows und +150 bis +600 Geburtstagspunkte nach Rang. Rabattierte oder Coupon-Bestellungen bringen 0 pts."
+      },
+      {
+        "question": "Kann ich Flight Points mit dem Geburtstagsrabatt oder einem PromoCode kombinieren?",
+        "answer": "Nein. Bei Sim Dream gilt ein Angebot pro Buchung: Die direkte Einlösung (10 pts = ₪1, min. 250 pts = ₪25) ist auf 30% regulär oder 50% Off-Peak bis maximal ₪300 (3,000 pts) pro Einzelflug begrenzt und nicht mit Geburtstagsrabatt, PromoCode, Voucher oder dem 45m Tagesangebot kombinierbar. Rabattierte Buchungen sammeln 0 neue Punkte."
+      },
+      {
+        "question": "Wie funktionieren gestaffelte Voucher und die Freunde-Geschenkkarte?",
+        "answer": "Im Flight Deck wandeln Sie bestätigte Punkte in einmalige, nicht kombinierbare Sim Dream Coupons ohne Verfall um (max. 1/Bestellung): Flugvoucher (600 pts → ₪50, 1,000 pts → ₪100, 1,400 pts → ₪150, 1,800 pts → ₪200 ab ₪450) oder besonders wertstarke Flugpaket-Voucher (1,500 pts → ₪200, 2,700 pts → ₪400, 4,200 pts → ₪650, 5,200 pts → ₪800 ab ₪2,500 — bis zu +54% mehr Wert pro Punkt). Zudem lassen sich 2,200 pts in eine offizielle ₪200 Freunde-Geschenkkarte nur für Flugbuchungen umwandeln (unbegrenzt oft)."
+      },
+      {
+        "question": "Wann erhalte ich meine ₪100 Wingman-Geschenkkarte?",
+        "answer": "Ihr persönlicher Link wird nach Ihrem ersten bezahlten und abgeschlossenen Flug freigeschaltet. Sobald ein neuer Freund seinen ersten bezahlten 60m+-Flug mit Ihrem ₪50 PromoCode absolviert, erhalten Sie Ihre ₪100 Geschenkkarte automatisch 24h nach Flugende per E-Mail (bis zu 10 pro Jahr)."
+      }
+    ],
+    "ctaTitle": "Bereit, Flight Points für jeden Flug zu sammeln?",
+    "ctaBody": "Buchen Sie Ihre nächste Boeing 737 MAX Session oder öffnen Sie Ihr Flight Deck.",
+    "ctaPrimary": "Flug buchen",
+    "ctaSecondary": "Flight Deck öffnen"
+  }
+}

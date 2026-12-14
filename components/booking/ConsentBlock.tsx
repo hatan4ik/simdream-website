@@ -1,8 +1,8 @@
 'use client';
 
 import { getConsentCopy } from '@/lib/legal';
-import { getCheckoutExtrasCopy } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { ConsentAgreement } from './ConsentAgreement';
 import { ConsentRulesLabel } from './ConsentRulesLabel';
 import type { BookingConsent } from './hooks';
@@ -19,7 +19,7 @@ interface ConsentBlockProps {
 export function ConsentBlock({ consent }: ConsentBlockProps) {
   const { language } = useLanguage();
   const copy = getConsentCopy(language);
-  const { opensInNewTab } = getCheckoutExtrasCopy(language);
+  const { opensInNewTab } = useBookingSchedulerCopy().extras;
 
   return (
     <fieldset data-consent-block className="min-w-0 space-y-3 border-0 p-0">

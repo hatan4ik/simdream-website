@@ -11,7 +11,7 @@ import {
   WINGMAN_ANNUAL_CAP,
 } from '@/lib/loyalty/loyalty-rules';
 import { getPtsUnit } from '@/lib/loyalty/points-unit';
-import { BidiText } from './BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { CrewClubPointsGuideSection } from './CrewClubPointsGuideSection';
 
 const REDEEM_ICONS: Record<

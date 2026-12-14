@@ -2,17 +2,14 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, Compass, ExternalLink, Globe, Plane, Quote, X } from 'lucide-react';
+import { ArrowRight, Compass, ExternalLink, Globe, Plane, Quote, X } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import {
-  ROUTE_REGIONS,
   WORLD_ROUTES_META,
   hydrateExperienceRoutesCopy,
   type RouteRegion,
-  type WorldRouteCopy,
-  type WorldRouteMeta,
 } from '@/lib/data/experience-routes-meta';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useOptionalNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
@@ -20,6 +17,12 @@ import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
 import { MODAL_SHELL, useNativeModal } from '@/lib/ui/use-native-modal';
 import { formatCurrency } from '@/lib/utils';
 import { WORLD_TRIO_MODAL_COPY } from './world-trio-modal-copy';
+import {
+  RouteAirportList,
+  RouteDifficultyMeter,
+  RouteRegionFilter,
+  WorldTrioPillarsExplainer,
+} from './WorldTrioPrimitives';
 
 interface WorldTrioDialogBodyProps {
   /** When set to a bookable Trio add-on ID, opens focused directly on that Trio's 3 airports. */
@@ -27,35 +30,6 @@ interface WorldTrioDialogBodyProps {
   /** Open the `/experiences#world-routes` link in a new tab so in-progress `/book` state is preserved. */
   openGuideInNewTab?: boolean;
   onClose: () => void;
-}
-
-function RouteAirportList({ route, text }: { route: WorldRouteMeta; text: WorldRouteCopy }) {
-  return (
-    <ol className="space-y-2 list-none p-0 m-0">
-      {route.airports.map((airport, index) => {
-        const airportText = text.airports[index];
-        return (
-          <li key={airport.icao} className="flex gap-2.5 items-start">
-            <bdi
-              dir="ltr"
-              className="shrink-0 mt-0.5 inline-flex items-center rounded-md border border-slate-700 bg-slate-950/70 px-1.5 py-0.5 font-mono text-xs font-bold text-sky-300 tracking-wider"
-            >
-              {airport.icao}
-            </bdi>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-slate-100 leading-snug">
-                {airportText.name}{' '}
-                <bdi dir="ltr" className="font-mono text-xs text-slate-400">
-                  {airport.iata}
-                </bdi>
-              </div>
-              <p className="text-xs text-slate-400 leading-relaxed">{airportText.sight}</p>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
 }
 
 /**
@@ -163,19 +137,12 @@ export function WorldTrioDialogBody({
                     </bdi>
                   </Badge>
                 )}
-                <div className="flex items-center gap-2 text-xs text-slate-300">
-                  <span className="flex items-center gap-1" aria-hidden="true">
-                    {[1, 2, 3, 4, 5].map((dot) => (
-                      <span
-                        key={dot}
-                        className={`h-2 w-2 rounded-full ${
-                          dot <= focusedRoute.difficulty ? 'bg-orange-400' : 'bg-slate-700'
-                        }`}
-                      />
-                    ))}
-                  </span>
-                  <span>{routesCopy.difficultyLevels[focusedRoute.difficulty]}</span>
-                </div>
+                <RouteDifficultyMeter
+                  difficulty={focusedRoute.difficulty}
+                  difficultyLabel={routesCopy.difficultyLabel}
+                  difficultyText={routesCopy.difficultyLevels[focusedRoute.difficulty]}
+                  compact
+                />
               </div>
 
               <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-3">
@@ -183,7 +150,7 @@ export function WorldTrioDialogBody({
                   <Plane className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{modalCopy.airportsHeading}</span>
                 </h4>
-                <RouteAirportList route={focusedRoute} text={focusedText} />
+                <RouteAirportList route={focusedRoute} text={focusedText} compact />
               </div>
 
               <div className="rounded-xl border border-orange-500/30 bg-slate-950/60 p-4 space-y-1.5">
@@ -222,63 +189,10 @@ export function WorldTrioDialogBody({
           ) : (
             <div className="space-y-5" data-world-trio-catalog>
               {/* Included vs Extended 90m Explainer */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 shrink-0">
-                      <Check className="w-3 h-3" aria-hidden="true" />
-                    </span>
-                    <h4 className="text-xs sm:text-sm font-bold text-white">{routesCopy.includedPillarTitle}</h4>
-                  </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    {routesCopy.includedPillarDesc(WORLD_ROUTES_META.filter((route) => !route.addonId).length)}
-                  </p>
-                </div>
-
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/10 p-3.5 space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold shrink-0">
-                      +
-                    </span>
-                    <h4 className="text-xs sm:text-sm font-bold text-white tabular-nums">
-                      {routesCopy.extendedPillarTitle(
-                        sampleOffer.totalMinutes,
-                        formatCurrency(sampleOffer.upgradeDeltaIls),
-                        formatCurrency(sampleOffer.totalIls)
-                      )}
-                    </h4>
-                  </div>
-                  <p className="text-xs text-slate-300 leading-relaxed tabular-nums">
-                    {routesCopy.extendedPillarDesc(
-                      sampleOffer.totalMinutes,
-                      formatCurrency(sampleOffer.savingsIls),
-                      formatCurrency(sampleOffer.anchorIls)
-                    )}
-                  </p>
-                </div>
-              </div>
+              <WorldTrioPillarsExplainer copy={routesCopy} sampleOffer={sampleOffer} compact />
 
               {/* Region Filter */}
-              <div role="group" aria-label={routesCopy.filterAll} className="flex flex-wrap gap-1.5">
-                {(['all', ...ROUTE_REGIONS] as const).map((value) => {
-                  const active = region === value;
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setRegion(value)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors min-h-9 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                        active
-                          ? 'bg-sky-700 text-white'
-                          : 'bg-slate-950/70 text-slate-300 hover:text-white border border-slate-800'
-                      }`}
-                    >
-                      {value === 'all' ? routesCopy.filterAll : routesCopy.regions[value]}
-                    </button>
-                  );
-                })}
-              </div>
+              <RouteRegionFilter region={region} onSelectRegion={setRegion} copy={routesCopy} compact />
 
               {/* World Trios List */}
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 list-none p-0 m-0">
@@ -305,7 +219,7 @@ export function WorldTrioDialogBody({
                         <h4 className="text-sm sm:text-base font-bold text-white leading-snug">{text.title}</h4>
                         <p className="text-xs text-slate-400 leading-relaxed">{text.tagline}</p>
                       </div>
-                      <RouteAirportList route={route} text={text} />
+                      <RouteAirportList route={route} text={text} compact />
                     </li>
                   );
                 })}

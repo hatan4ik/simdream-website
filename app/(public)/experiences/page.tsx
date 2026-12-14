@@ -1,7 +1,12 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { ExperiencesView } from '@/components/experiences/ExperiencesView';
 import { getServerNamespaceCopy } from '@/lib/i18n/server-namespace';
-import { resolveRequestLanguage } from '@/lib/seo/request-locale';
+import { buildLocalizedPageMetadata, resolveRequestLanguage } from '@/lib/seo/request-locale';
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildLocalizedPageMetadata('experiences');
+}
 
 export default async function ExperiencesPage() {
   const initialLanguage = await resolveRequestLanguage();

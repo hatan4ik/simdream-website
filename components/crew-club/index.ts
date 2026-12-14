@@ -1,4 +1,3 @@
-export { BidiText } from './BidiText';
 export { CrewClubEarnBurnSection } from './CrewClubEarnBurnSection';
 export { CrewClubHero } from './CrewClubHero';
 export { CrewClubPointsGuideSection } from './CrewClubPointsGuideSection';

@@ -18,7 +18,7 @@ import {
 import type { CrewClubDashboardCopy } from '@/lib/loyalty/member-copy/types';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
-import { BidiText } from './BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import {
   acquirePendingIdempotencyKey, buildGiftCardConvertPayload, buildVoucherConverterOptions,
   clearUnauthorizedWixSession, formatPointsLabel, isValidEmail, parseCouponConvertResult,

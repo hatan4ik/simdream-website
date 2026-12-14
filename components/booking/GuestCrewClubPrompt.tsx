@@ -2,15 +2,13 @@
 
 import Link from 'next/link';
 import { Award } from 'lucide-react';
-import { BidiText } from '@/components/crew-club/BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
-import { useLanguage } from '@/lib/i18n/language-context';
-import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
-import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 
 /**
  * Post-booking Crew Club invitation shown only to signed-out guests on `/book/success`.
@@ -23,9 +21,8 @@ export function GuestCrewClubPrompt() {
 }
 
 function GuestCrewClubPromptCard() {
-  const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_MEMBER_COPY_EN, loadCrewClubMemberCopy).success;
+  const copy = useNamespaceCopy('crew-club-member', 'he', CREW_CLUB_MEMBER_COPY_HE).success;
 
   return (
     <section

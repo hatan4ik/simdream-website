@@ -14,7 +14,7 @@ interface SaluteHeroesGroup {
   label: string;
 }
 
-interface SaluteHeroesCopy {
+export interface SaluteHeroesCopy {
   /** Uses `{percent}` from registry. */
   badge: string;
   /** Uses `{percent}` from registry. */
@@ -38,11 +38,11 @@ interface SaluteHeroesCopy {
  * scoped strictly to the 90-minute Captains' Challenge (`pkg-ultimate-90`).
  * Every percentage, duration, and price is interpolated from `getSaluteHeroesOffer()`.
  */
-const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
+export const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
   he: {
     badge: 'מצדיעים לגיבורים שלנו • {percent}% הנחה',
     title: 'אתם נותנים את הנשמה, בואו לנקות את הראש',
-    body: 'לכל מי שרץ אל האש, למי ששומר על הגבולות ולמי שנמצא שם ברגעים הקריטיים — זה הרגע שלכם לקחת נשימה ולהמריא. ב-Sim Dream אנו מצדיעים לכם ומעניקים {percent}% הנחה על חבילת ״אתגר קברניטים״ ({minutes} דקות, מחיר רגיל {price}) למשרתים ולמתנדבים בגופי הביטחון וההצלה:',
+    body: 'לכל מי שרץ אל האש, למי ששומר על הגבולות ולמי שנמצא שם ברגעים הקריטיים — זה הרגע שלכם לקחת נשימה ולהמריא. ב-SimDream אנו מצדיעים לכם ומעניקים {percent}% הנחה על חבילת ״אתגר קברניטים״ ({minutes} דקות, מחיר רגיל {price}) למשרתים ולמתנדבים בגופי הביטחון וההצלה:',
     closing: 'המסירות שלכם היא הכנפיים של כולנו. בואו להתנתק מהשגרה וליהנות מהתרגשות ואדרנלין טהור בקוקפיט.',
     groupsHeading: 'זכאים להטבה:',
     groups: [
@@ -64,7 +64,7 @@ const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
   en: {
     badge: 'Saluting Our Heroes • {percent}% Off',
     title: '{percent}% off for Security & Rescue Forces',
-    body: 'To those who run toward danger, protect our borders, and stand strong in critical moments — this is your moment to catch your breath and fly. At Sim Dream, we honor the men and women on duty and volunteers with {percent}% off our {minutes}-minute Captains’ Challenge flight (standard price {price}) for:',
+    body: 'To those who run toward danger, protect our borders, and stand strong in critical moments — this is your moment to catch your breath and fly. At SimDream, we honor the men and women on duty and volunteers with {percent}% off our {minutes}-minute Captains’ Challenge flight (standard price {price}) for:',
     closing: 'Your dedication gives us wings. Step away from routine and take command of the Boeing 737 MAX flight deck.',
     groupsHeading: 'Eligible forces & volunteers:',
     groups: [
@@ -86,7 +86,7 @@ const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
   ru: {
     badge: 'Чествуем наших героев • Скидка {percent}%',
     title: 'Скидка {percent}% для сил безопасности и спасательных служб',
-    body: 'Тем, кто идёт навстречу опасности, защищает границы и приходит на помощь в самые трудные минуты — пришло время перевести дыхание и подняться в небо. В Sim Dream мы дарим скидку {percent}% на полёт «Вызов капитанов» ({minutes} мин, стандартная цена {price}) действующим служащим и волонтёрам:',
+    body: 'Тем, кто идёт навстречу опасности, защищает границы и приходит на помощь в самые трудные минуты — пришло время перевести дыхание и подняться в небо. В SimDream мы дарим скидку {percent}% на полёт «Вызов капитанов» ({minutes} мин, стандартная цена {price}) действующим служащим и волонтёрам:',
     closing: 'Ваша преданность даёт всем нам крылья. Отвлекитесь от повседневных забот и займите кресло командира Boeing 737 MAX.',
     groupsHeading: 'Кто может воспользоваться скидкой:',
     groups: [
@@ -108,7 +108,7 @@ const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
   fr: {
     badge: 'Hommage à nos héros • {percent} % de réduction',
     title: '{percent} % offerts aux forces de sécurité et de secours',
-    body: 'À celles et ceux qui courent vers le danger, protègent les frontières et répondent présent dans les moments critiques : c’est votre moment pour souffler et prendre les commandes. Sim Dream vous offre {percent} % de réduction sur la séance Défi des Commandants ({minutes} min, prix standard {price}) pour les membres actifs et bénévoles de :',
+    body: 'À celles et ceux qui courent vers le danger, protègent les frontières et répondent présent dans les moments critiques : c’est votre moment pour souffler et prendre les commandes. SimDream vous offre {percent} % de réduction sur la séance Défi des Commandants ({minutes} min, prix standard {price}) pour les membres actifs et bénévoles de :',
     closing: 'Votre engagement nous donne des ailes. Coupez avec le quotidien et profitez d’un moment d’adrénaline pure dans le cockpit du Boeing 737 MAX.',
     groupsHeading: 'Corps et bénévoles éligibles :',
     groups: [
@@ -130,7 +130,7 @@ const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
   ar: {
     badge: 'تحية لأبطالنا • خصم {percent}%',
     title: 'خصم {percent}% لقوات الأمن وفرق الإنقاذ والطوارئ',
-    body: 'لكل من يقف في الصفوف الأمامية ويحمي الأرواح في اللحظات الحرجة — حان وقتكم لالتقاط الأنفاس والتحليق. في Sim Dream نحيّيكم ونمنحكم خصماً بنسبة {percent}% على رحلة تحدي القباطنة ({minutes} دقيقة، السعر الاعتيادي {price}) للخدمة الفعلية والمتطوعين في:',
+    body: 'لكل من يقف في الصفوف الأمامية ويحمي الأرواح في اللحظات الحرجة — حان وقتكم لالتقاط الأنفاس والتحليق. في SimDream نحيّيكم ونمنحكم خصماً بنسبة {percent}% على رحلة تحدي القباطنة ({minutes} دقيقة، السعر الاعتيادي {price}) للخدمة الفعلية والمتطوعين في:',
     closing: 'تفانيكم يمنحنا الأجنحة. ابتعدوا عن الروتين واستمتعوا بتجربة قيادة حقيقية في قمرة Boeing 737 MAX.',
     groupsHeading: 'الجهات والمتطوعون المؤهلون:',
     groups: [
@@ -152,7 +152,7 @@ const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
   es: {
     badge: 'Homenaje a nuestros héroes • {percent}% de descuento',
     title: '{percent}% de descuento para fuerzas de seguridad y rescate',
-    body: 'A quienes corren hacia el peligro, protegen las fronteras y responden en los momentos críticos: este es vuestro momento para tomar aire y volar. En Sim Dream os honramos con un {percent}% de descuento en la sesión Desafío de Comandantes ({minutes} min, precio habitual {price}) para personal en activo y voluntarios de:',
+    body: 'A quienes corren hacia el peligro, protegen las fronteras y responden en los momentos críticos: este es vuestro momento para tomar aire y volar. En SimDream os honramos con un {percent}% de descuento en la sesión Desafío de Comandantes ({minutes} min, precio habitual {price}) para personal en activo y voluntarios de:',
     closing: 'Vuestra entrega nos da alas. Desconecta de la rutina y disfruta de pura adrenalina al mando del Boeing 737 MAX.',
     groupsHeading: 'Cuerpos y voluntarios elegibles:',
     groups: [
@@ -174,7 +174,7 @@ const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
   de: {
     badge: 'Dank an unsere Helden • {percent}% Rabatt',
     title: '{percent}% Rabatt für Sicherheits- und Rettungskräfte',
-    body: 'Für alle, die in kritischen Momenten vorangehen, Grenzen schützen und Leben retten — jetzt ist Ihr Moment zum Durchatmen und Abheben. Bei Sim Dream bedanken wir uns mit {percent}% Rabatt auf die Captains’ Challenge ({minutes} Min., regulär {price}) für Aktive und Freiwillige bei:',
+    body: 'Für alle, die in kritischen Momenten vorangehen, Grenzen schützen und Leben retten — jetzt ist Ihr Moment zum Durchatmen und Abheben. Bei SimDream bedanken wir uns mit {percent}% Rabatt auf die Captains’ Challenge ({minutes} Min., regulär {price}) für Aktive und Freiwillige bei:',
     closing: 'Ihr Einsatz verleiht uns Flügel. Schalten Sie vom Alltag ab und übernehmen Sie das Steuer im Boeing 737 MAX Cockpit.',
     groupsHeading: 'Berechtigte Dienste und Freiwillige:',
     groups: [
@@ -194,7 +194,3 @@ const SALUTE_HEROES_COPY: LocalizedRecord<SaluteHeroesCopy> = {
       'Gilt ausschließlich für die Captains’ Challenge ({minutes} Min.) bei Vorlage eines gültigen Dienst-, Reserve-, Freiwilligen- oder Nationaldienstausweises vor Ort. Nicht mit anderen Rabatten oder Aktionen kombinierbar.',
   },
 };
-
-export function getSaluteHeroesCopy(language: SupportedLanguage): SaluteHeroesCopy {
-  return SALUTE_HEROES_COPY[language] ?? SALUTE_HEROES_COPY.en;
-}

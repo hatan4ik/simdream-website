@@ -8,15 +8,14 @@ import { buttonClassName } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
-import { formatCurrency } from '@/lib/utils';
+import { fillTemplate, formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { Language } from '@/lib/i18n/languages';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
 import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';
-import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { WorldRoutesSection } from '@/components/experiences/WorldRoutesSection';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
-import { packageHasWorldTrio } from '@/components/experiences/world-trio-modal-copy';
+import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import { useSubscriptionCheckout } from '@/components/subscriptions/useSubscriptionCheckout';
 import { ExperiencesSubscriptionsSection } from './ExperiencesSubscriptionsSection';
 
@@ -153,7 +152,11 @@ export function ExperiencesView({
                   <div className="flex items-center gap-4 mt-2 text-xs text-slate-400">
                     <span className="flex items-center gap-1">
                       <Users className="w-3.5 h-3.5 text-sky-400" />
-                      <span>{SCHEDULER_STEP1_COPY[language].guestsIncluded(pkg.guestSeats)}</span>
+                      <span>
+                        {pkg.guestSeats <= 1
+                          ? t.experiences.guestsIncludedOne
+                          : fillTemplate(t.experiences.guestsIncludedMany, { seats: pkg.guestSeats })}
+                      </span>
                     </span>
                     <span className="flex items-center gap-1">
                       <Award className="w-3.5 h-3.5 text-emerald-400" />

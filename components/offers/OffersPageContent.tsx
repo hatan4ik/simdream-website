@@ -3,10 +3,9 @@
 import React from 'react';
 import type { Language } from '@/lib/i18n/languages';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { OFFERS_COPY_HE } from '@/lib/offers/copy/he';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import type { OffersCopy } from '@/lib/offers/copy/types';
-import { loadOffersCopy } from '@/lib/offers/load-offers-copy';
+import { OFFERS_NAMESPACE_COPY_HE } from '@/lib/offers/offers-he';
 import type { BirthdayExample, DaytimePromotion, SaluteHeroesOffer } from '@/lib/offers/offers-data';
 import { BirthdaySection } from './BirthdaySection';
 import { CrewClubBanner } from './CrewClubBanner';
@@ -41,12 +40,8 @@ export function OffersPageContent({
   proTrackSavingMaxPercent,
 }: OffersPageContentProps) {
   const { language } = useLanguage();
-  const copy = useLocalizedCopy(
-    language,
-    initialLanguage ?? 'he',
-    initialCopy ?? OFFERS_COPY_HE,
-    loadOffersCopy
-  );
+  const namespaceCopy = useNamespaceCopy('offers', 'he', OFFERS_NAMESPACE_COPY_HE);
+  const copy = initialCopy && (!initialLanguage || initialLanguage === language) ? initialCopy : namespaceCopy.page;
   const enforceable = useBirthdayCapability();
 
   return (

@@ -1,22 +1,16 @@
 'use client';
 
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import {
+  AddonPromoCallout,
+  resolveAddonCardPromoState,
+} from '@/components/booking/AddonPromoCallout';
 import type { FlightAddon } from '@/types';
 import type { AddonUpgradePreview } from '@/lib/scheduler/mission-upgrade-promo';
-import { formatBookingTemplate, getUpgradePromoCopy } from '@/lib/booking/client';
+import { formatBookingTemplate } from '@/lib/booking/client';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
-import type { Language } from '@/lib/i18n/translations';
-
-const TIER_SOLD_OUT_COPY: Record<Language, (minutes?: number) => string> = {
-  en: (m) => (m ? `No open ${m}m slots today` : 'No open slots today'),
-  he: (m) => (m ? `אין משבצות פנויות ל-${m} דק׳ היום` : 'אין משבצות פנויות היום'),
-  ru: (m) => (m ? `Сегодня нет свободных слотов на ${m} мин` : 'Сегодня нет свободных слотов'),
-  fr: (m) => (m ? `Aucun créneau de ${m} min disponible aujourd’hui` : 'Aucun créneau libre aujourd’hui'),
-  ar: (m) => (m ? `لا توجد مواعيد متاحة لمدة ${m} دقيقة اليوم` : 'لا توجد مواعيد متاحة اليوم'),
-  es: (m) => (m ? `No hay horarios de ${m} min disponibles hoy` : 'No hay horarios disponibles hoy'),
-  de: (m) => (m ? `Heute keine freien ${m}-Min.-Slots` : 'Heute keine freien Slots'),
-};
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 
 interface AddonCardProps {
   /** Unique prefix for the card's element ids (the page's `useId()`). */
@@ -55,20 +49,19 @@ export function AddonCard({
   onToggle,
   onInspectTrio,
 }: AddonCardProps) {
-  const { t, language } = useLanguage();
-  const promoCopy = getUpgradePromoCopy(language);
+  const { t } = useLanguage();
+  const { upgradePromo: promoCopy, express: expressCopy, calendar: calendarCopy } = useBookingSchedulerCopy();
   const addonMin = addon.durationMinutes || 0;
   const isMissionModule = addonMin > 0;
-  const isTierSoldOutToday =
-    tierSoldOutToday ||
-    (exceedsSlotWindow && Boolean(upgradePreview && upgradePreview.effectiveDurationAfterAdd <= maxSlotMinutes));
-  const isDisabled = exceedsSlotWindow || isTierSoldOutToday || maxUpgradesReached;
-  const showPromoCallout =
-    !isChecked &&
-    !isDisabled &&
-    isMissionModule &&
-    Boolean(upgradePreview?.previewPromo.isPromoActive && upgradePreview.previewPromo.savingsIls > 0);
-  const promo = upgradePreview?.previewPromo;
+  const { isTierSoldOutToday, isDisabled, showPromoCallout, promo } = resolveAddonCardPromoState({
+    isChecked,
+    isMissionModule,
+    exceedsSlotWindow,
+    tierSoldOutToday,
+    maxUpgradesReached,
+    maxSlotMinutes,
+    upgradePreview,
+  });
 
   return (
     <div
@@ -110,24 +103,7 @@ export function AddonCard({
           <WorldTrioTrigger addonId={addon.id} onOpen={onInspectTrio} stopPropagation />
         )}
         {showPromoCallout && promo && (
-          <div
-            data-addon-promo-callout={addon.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-mono"
-          >
-            <span className="font-semibold text-emerald-400">
-              {promo.discountPercent >= 15
-                ? promoCopy.percentOffTierBadge(promo.discountPercent, promo.effectiveDurationMinutes)
-                : promoCopy.promoUpgradeBadge(promo.effectiveDurationMinutes)}
-            </span>
-            <span className="flex items-center gap-1.5 tabular-nums">
-              <bdi dir="ltr" className="line-through text-slate-400 tabular-nums">
-                {formatCurrency(promo.strikeOutAnchorSubtotalIls)}
-              </bdi>
-              <bdi dir="ltr" className="font-bold text-emerald-400 tabular-nums">
-                {formatCurrency(promo.promoSubtotalIls)}
-              </bdi>
-            </span>
-          </div>
+          <AddonPromoCallout addonId={addon.id} promo={promo} promoCopy={promoCopy} />
         )}
       </div>
 
@@ -138,7 +114,9 @@ export function AddonCard({
           </span>
         ) : isTierSoldOutToday ? (
           <span className="text-amber-400 text-[11px]">
-            {(TIER_SOLD_OUT_COPY[language] || TIER_SOLD_OUT_COPY.en)(upgradePreview?.effectiveDurationAfterAdd)}
+            {upgradePreview?.effectiveDurationAfterAdd
+              ? expressCopy.noOpenDurationSlotsToday(upgradePreview.effectiveDurationAfterAdd)
+              : calendarCopy.noSlotsToday}
           </span>
         ) : exceedsSlotWindow ? (
           <span className="text-amber-400 text-[11px]">

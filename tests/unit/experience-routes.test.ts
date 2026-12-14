@@ -22,10 +22,10 @@ import { WorldTrioDialogBody } from '@/components/experiences/WorldTrioDialogBod
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
 import {
   WORLD_TRIO_ADDON_IDS,
-  WORLD_TRIO_MODAL_COPY,
   isWorldTrioAddonId,
   packageHasWorldTrio,
-} from '@/components/experiences/world-trio-modal-copy';
+} from '@/lib/data/experience-routes-meta';
+import { WORLD_TRIO_MODAL_COPY } from '@/components/experiences/world-trio-modal-copy';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { SUBSCRIPTION_SECTION_COPY } from '@/lib/data/subscription-passes';
 import { LanguageProvider } from '@/lib/i18n/language-context';

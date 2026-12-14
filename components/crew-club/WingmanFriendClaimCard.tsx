@@ -9,15 +9,13 @@ import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
+import { useNamespaceCopy, useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
-import { getGuestBenefitsCopy } from '@/lib/loyalty/guest-benefits-copy';
-import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
-import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
+import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import type { CrewClubReferralClaimCopy } from '@/lib/loyalty/phase2-copy/types';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
-import { BidiText } from './BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { isValidEmail } from './voucher-converter-helpers';
 
 export function resolveReferralClaim409Message(
@@ -59,8 +57,8 @@ function WingmanFriendClaimCardContent({
   const { user } = useAuth();
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).referralClaim;
-  const guestBenefitsCopy = getGuestBenefitsCopy(language);
+  const copy = useNamespaceCopy('crew-club-phase2', 'he', CREW_CLUB_PHASE2_COPY_HE).referralClaim;
+  const { guestBenefits: guestBenefitsCopy } = useBookingSchedulerCopy();
   const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
 
   const [friendName, setFriendName] = useState('');

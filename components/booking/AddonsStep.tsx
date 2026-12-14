@@ -6,8 +6,9 @@ import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPack
 import { Button } from '@/components/ui/Button';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
-import { isWorldTrioAddonId } from '@/components/experiences/world-trio-modal-copy';
-import { formatBookingTemplate, getUpgradePromoCopy, type SlotAdjustment } from '@/lib/booking/client';
+import { isWorldTrioAddonId } from '@/lib/data/experience-routes-meta';
+import { formatBookingTemplate, type SlotAdjustment } from '@/lib/booking/client';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { previewAddonUpgrade, type DurationAvailabilitySummary } from '@/lib/scheduler/mission-upgrade-promo';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
@@ -43,9 +44,9 @@ export function AddonsStep({
   onBack,
   onContinue,
 }: AddonsStepProps) {
-  const { t, language, isRTL } = useLanguage();
+  const { t, isRTL } = useLanguage();
   const [trioDialog, setTrioDialog] = useState<{ open: boolean; addonId: string | null }>({ open: false, addonId: null });
-  const promoCopy = getUpgradePromoCopy(language);
+  const { upgradePromo: promoCopy } = useBookingSchedulerCopy();
   const {
     baseDurationMinutes: baseDuration,
     addonsDurationMinutes: addonsDuration,

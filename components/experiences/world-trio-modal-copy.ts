@@ -1,37 +1,4 @@
-import type { LocalizedRecord } from '@/lib/i18n/translations';
-import type { SimulatorPackage } from '@/types';
-
-/** Authoritative set of bookable World Trio add-on IDs (shared by booking & modal triggers). */
-export const WORLD_TRIO_ADDON_IDS: ReadonlySet<string> = new Set([
-  'addon-classical-eu',
-  'addon-med-islands',
-  'addon-us-megacities',
-  'addon-night-neon',
-  'addon-alpine-mountains',
-  'addon-tropical-ocean',
-  'addon-middle-east-legends',
-  'addon-extreme-airports',
-  'addon-lost-runways',
-  'addon-italian-volcanoes',
-  'addon-patagonia-end',
-  'addon-atlantic-stepping-stones',
-  'addon-ring-of-fire-sea',
-  'addon-east-asia-insiders',
-  'addon-red-sea-rift',
-  'addon-aegean-meltemi',
-]);
-
-/** True when an add-on ID represents one of the 16 bookable World Trio routes. */
-export function isWorldTrioAddonId(addonId: string): boolean {
-  return WORLD_TRIO_ADDON_IDS.has(addonId);
-}
-
-/** True when a flight package includes at least one World Trio (recreational 60m+). */
-export function packageHasWorldTrio(
-  pkg: Pick<SimulatorPackage, 'category' | 'durationMinutes'>
-): boolean {
-  return pkg.category === 'recreational' && pkg.durationMinutes >= 60;
-}
+import type { LocalizedRecord } from '@/lib/i18n/languages';
 
 interface WorldTrioModalCopy {
   whatIsWorldTrio: string;

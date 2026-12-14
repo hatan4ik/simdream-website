@@ -5,10 +5,9 @@ import type { FlightAddon, FlightSlot, MissionUpgradePromo, SimulatorPackage } f
 import type { WorldRouteMeta } from '@/lib/data/experience-routes-meta';
 import type { BookingAdventureIntent } from './use-booking-url-intent';
 import type { translations } from '@/lib/i18n/translations';
-import type { Language } from '@/lib/i18n/translations';
-import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
-import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
+import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { extractErrorMessage } from '@/lib/utils';
 import { useAuth } from '@/lib/auth/auth-context';
 import { WixBookingCheckoutClientError } from '@/lib/wix/booking-checkout-client';
@@ -99,11 +98,11 @@ export function useBookingCheckout(args: UseBookingCheckoutArgs) {
   } = args;
   const { startWixMemberSignIn } = useAuth();
   const { pilotName, pilotEmail, pilotPhone, notes } = pilot;
-  const loyaltyBlockedMessage = useLocalizedCopy(
+  const loyaltyBlockedMessage = useNamespaceCopyForLanguage(
+    'crew-club-member',
     language,
-    'en',
-    CREW_CLUB_MEMBER_COPY_EN,
-    loadCrewClubMemberCopy
+    'he',
+    CREW_CLUB_MEMBER_COPY_HE
   ).booking.blockedByOtherOffer;
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);

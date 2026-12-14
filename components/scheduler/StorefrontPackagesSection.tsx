@@ -3,17 +3,17 @@
 import React, { useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Layers, Users } from 'lucide-react';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
-import { packageHasWorldTrio } from '@/components/experiences/world-trio-modal-copy';
+import { packageHasWorldTrio } from '@/lib/data/experience-routes-meta';
 import type { SchedulerViewModel } from '@/components/scheduler/hooks';
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import type { StorefrontCalendarCopy } from '@/components/scheduler/storefront-copy';
 import type { SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
-import type { Language } from '@/lib/i18n/translations';
+import type { Language } from '@/lib/i18n/languages';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
+import { useBookingSchedulerCopyForLanguage } from '@/lib/i18n/use-booking-scheduler-copy';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
 import { getPackageFormulaBadge } from '@/lib/scheduler/package-presentation';
-import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 
 interface StorefrontPackagesSectionProps {
   packagesSectionRef: React.RefObject<HTMLElement | null>;
@@ -45,7 +45,7 @@ export function StorefrontPackagesSection({
   missionLockedSummary = null,
 }: StorefrontPackagesSectionProps) {
   const [showAllLengths, setShowAllLengths] = useState(false);
-  const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
+  const { step1: stepCopy, getPackageIdentity } = useBookingSchedulerCopyForLanguage(language);
 
   if (missionLockedSummary && !showAllLengths) {
     return (
@@ -116,7 +116,7 @@ export function StorefrontPackagesSection({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {visiblePackages.map(({ pkg, isSelected, isSoldOut, openSlotCount: slotCount, fromPriceIls: displayPrice, effectiveDurationMinutes }) => {
           const isAvailable = !isSoldOut;
-          const identity = getPackageIdentity(pkg.id, language, sanitizePackageTitle(pkg.title));
+          const identity = getPackageIdentity(pkg.id, sanitizePackageTitle(pkg.title));
           const isBestValue = pkg.id === 'pkg-ultimate-90';
           const shownDuration = isSelected ? (effectiveDurationMinutes ?? pkg.durationMinutes) : pkg.durationMinutes;
           const formulaBadge = getPackageFormulaBadge(shownDuration, pkg.category, language);

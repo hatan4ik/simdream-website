@@ -3,8 +3,7 @@
 import React from 'react';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { IntlText } from '@/components/ui/IntlText';
-import { BookingMonthPager } from '@/components/scheduler/BookingMonthPager';
-import { BookingWeekPager } from '@/components/scheduler/BookingWeekPager';
+import { BookingPeriodPager } from '@/components/scheduler/BookingPeriodPager';
 import type { CalendarMode, SchedulerViewModel } from '@/components/scheduler/hooks';
 import type { Language } from '@/lib/i18n/translations';
 import { formatCalendarDate, formatCalendarDayNumber } from '@/lib/i18n/calendar-presentation';
@@ -159,7 +158,8 @@ export function BookingCalendarPicker({
 
       {calendarMode === 'week' ? (
         <div className="space-y-2.5">
-          <BookingWeekPager
+          <BookingPeriodPager
+            mode="week"
             selectedDate={selectedDate}
             calendarTodayYmd={calendarTodayYmd}
             weekStartDate={weekDays[0].dateStr}
@@ -241,7 +241,8 @@ export function BookingCalendarPicker({
               : 'p-3 sm:p-4 rounded-xl border border-slate-800 bg-slate-950/80 space-y-3'
           }
         >
-          <BookingMonthPager
+          <BookingPeriodPager
+            mode="month"
             viewMonthDate={viewMonthDate}
             selectedDate={selectedDate}
             calendarTodayYmd={calendarTodayYmd}

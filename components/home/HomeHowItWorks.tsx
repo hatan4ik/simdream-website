@@ -4,13 +4,14 @@ import React from 'react';
 import { Compass, Gauge, MessageSquare } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { HOME_READOUTS_COPY, HOME_TIMELINE_WAYPOINTS } from './home-readouts-copy';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { HOME_READOUTS_NAMESPACE_COPY_HE, HOME_TIMELINE_WAYPOINTS } from './home-readouts-he';
 
 export function HomeHowItWorks() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const hiw = t.howItWorks;
   // Step tags and phases are copy in the page language; the waypoint codes are the same everywhere.
-  const timeline = (HOME_READOUTS_COPY[language] ?? HOME_READOUTS_COPY.en).timeline;
+  const timeline = useNamespaceCopy('home-readouts', 'he', HOME_READOUTS_NAMESPACE_COPY_HE).readouts.timeline;
 
   const steps = [
     {

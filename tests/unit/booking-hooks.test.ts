@@ -21,7 +21,7 @@ import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard'
 import { STOREFRONT_EXPRESS_COPY } from '@/components/scheduler/storefront-express-copy';
 import { AuthProvider } from '@/lib/auth/auth-context';
 import { getUpgradePromoCopy, WixDraftPrepareError } from '@/lib/booking/client';
-import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
+import { CREW_CLUB_MEMBER_COPY } from '@/lib/loyalty/member-copy';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { EXPERIENCES_NAMESPACE_COPY } from '@/lib/data/experience-routes-namespace';
 import { WORLD_ROUTES_META } from '@/lib/data/experience-routes-meta';
@@ -533,7 +533,7 @@ describe('Round-16 audit fixes (#4, #8, #12, #18, #20b)', () => {
 
     await captured.handleCompleteBooking({ preventDefault: vi.fn() } as unknown as React.FormEvent);
 
-    expect(setVoucherError).toHaveBeenCalledWith(CREW_CLUB_MEMBER_COPY_EN.booking.blockedByOtherOffer);
+    expect(setVoucherError).toHaveBeenCalledWith(CREW_CLUB_MEMBER_COPY.en.booking.blockedByOtherOffer);
     expect(setVoucherError).not.toHaveBeenCalledWith(translations.en.booking.wixBirthdayCouponNotCombinable);
   });
 

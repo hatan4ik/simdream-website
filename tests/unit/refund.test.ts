@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { loadRefundCopy, refundCopyFor } from '@/lib/refund/copy';
 import { evaluateRefundEligibility } from '@/lib/refund/eligibility';
 import {
   computeSubscriptionRefund,
@@ -682,5 +683,13 @@ describe('the /refund page is unlisted', () => {
   it('keeps the private-data API out of the browser cache and the crawl', () => {
     expect(readRepoFile('app/api/refund-requests/route.ts')).toContain("'Cache-Control': 'no-store'");
     expect(JSON.stringify(robots().rules)).toContain('/api');
+  });
+
+  it('resolves refund copy synchronously and keeps loadRefundCopy cached for Hebrew default', async () => {
+    const he = refundCopyFor('he');
+    const en = refundCopyFor('en');
+    expect(he.header.title).not.toBe(en.header.title);
+    expect(loadRefundCopy.getCached('he')).toBe(he);
+    expect(await loadRefundCopy('he')).toBe(he);
   });
 });

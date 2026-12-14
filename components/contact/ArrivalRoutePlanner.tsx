@@ -3,18 +3,19 @@
 import React, { useMemo, useState } from 'react';
 import { Car, Compass, Footprints, Navigation, Train } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { FACILITY_INFO, ROUTE_ORIGIN_PRESETS } from '@/lib/config/facility-info';
 import {
   getPresetLabel,
   getPresetSteps,
   type ContactTravelMode as TravelMode,
 } from '@/lib/contact/preset-localizations';
-import { CONTACT_COPY } from '@/components/contact/contact-copy';
+import { CONTACT_COPY_HE } from '@/components/contact/contact-copy-he';
 
 /** Interactive Google Maps Directions route calculator and transit reference cards for `/contact`. */
 export function ArrivalRoutePlanner() {
   const { t, language } = useLanguage();
-  const c = CONTACT_COPY[language] || CONTACT_COPY.en;
+  const c = useNamespaceCopy('contact', 'he', CONTACT_COPY_HE);
 
   // Dynamic Arrival & Route Calculator State
   const [selectedPresetId, setSelectedPresetId] = useState<string>('yehudit-lrt');

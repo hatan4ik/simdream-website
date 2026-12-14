@@ -3,11 +3,13 @@
 import type { ReactNode } from 'react';
 import { Check, Plus } from 'lucide-react';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
+import { AddonPromoCallout, resolveAddonCardPromoState } from '@/components/booking/AddonPromoCallout';
 import type { FlightAddon } from '@/types';
 import type { AddonUpgradePreview } from '@/lib/scheduler/mission-upgrade-promo';
 import type { UpgradePromoCopy } from '@/lib/booking/client';
+import { useBookingSchedulerCopyForLanguage } from '@/lib/i18n/use-booking-scheduler-copy';
 import { formatCurrency } from '@/lib/utils';
-import { STOREFRONT_EXPRESS_COPY, type StorefrontExpressCopy } from './storefront-express-copy';
+import type { StorefrontExpressCopy } from './storefront-express-copy';
 
 interface StorefrontAddonCardProps {
   addon: FlightAddon;
@@ -34,21 +36,23 @@ export function StorefrontAddonCard({
   isBundledInActivePromo,
   maxAvailableMinutes,
   selectedStartTime,
-  expressCopy = STOREFRONT_EXPRESS_COPY.en,
+  expressCopy: expressCopyProp,
   promoCopy,
   onToggle,
   onInspectTrio,
 }: StorefrontAddonCardProps) {
-  const { isChecked, fitsSlot, wouldExceedCap, previewPromo } = preview;
+  const { express: fallbackExpressCopy } = useBookingSchedulerCopyForLanguage('en');
+  const expressCopy = expressCopyProp ?? fallbackExpressCopy;
+  const { isChecked, fitsSlot, wouldExceedCap } = preview;
   const addonMin = addon.durationMinutes;
-  const tierSoldOutToday = !isChecked && !fitsSlot && preview.effectiveDurationAfterAdd <= maxAvailableMinutes;
-  const isDisabled = !fitsSlot || wouldExceedCap;
-  const showPromoCallout =
-    !isChecked &&
-    !isDisabled &&
-    preview.isMission &&
-    previewPromo.isPromoActive &&
-    previewPromo.savingsIls > 0;
+  const { isTierSoldOutToday: tierSoldOutToday, isDisabled, showPromoCallout, promo } = resolveAddonCardPromoState({
+    isChecked,
+    isMissionModule: preview.isMission,
+    exceedsSlotWindow: !fitsSlot,
+    maxUpgradesReached: wouldExceedCap,
+    maxSlotMinutes: maxAvailableMinutes,
+    upgradePreview: preview,
+  });
 
   return (
     <div
@@ -102,28 +106,8 @@ export function StorefrontAddonCard({
           <WorldTrioTrigger addonId={addon.id} onOpen={onInspectTrio} />
         )}
 
-        {showPromoCallout && (
-          <div
-            data-addon-promo-callout={addon.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-mono"
-          >
-            <span className="font-semibold text-emerald-400">
-              {previewPromo.discountPercent >= 15
-                ? promoCopy.percentOffTierBadge(
-                    previewPromo.discountPercent,
-                    previewPromo.effectiveDurationMinutes
-                  )
-                : promoCopy.promoUpgradeBadge(previewPromo.effectiveDurationMinutes)}
-            </span>
-            <span className="flex items-center gap-1.5 tabular-nums">
-              <bdi dir="ltr" className="line-through text-slate-400 tabular-nums">
-                {formatCurrency(previewPromo.strikeOutAnchorSubtotalIls)}
-              </bdi>
-              <bdi dir="ltr" className="font-bold text-emerald-400 tabular-nums">
-                {formatCurrency(previewPromo.promoSubtotalIls)}
-              </bdi>
-            </span>
-          </div>
+        {showPromoCallout && promo && (
+          <AddonPromoCallout addonId={addon.id} promo={promo} promoCopy={promoCopy} />
         )}
       </div>
 
