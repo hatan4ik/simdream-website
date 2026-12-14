@@ -46,7 +46,7 @@ export function Footer() {
           <div className="space-y-4">
             <div>
               <BrandLogo className="h-7 w-auto" />
-              <p className="mt-1.5 text-xs tracking-wider text-orange-400 uppercase font-semibold leading-relaxed">{t.nav.brandSub}</p>
+              <p className="mt-1.5 text-xs text-orange-400 font-semibold leading-relaxed">{t.nav.brandSub}</p>
             </div>
             <p className="text-sm text-slate-400 leading-relaxed">
               {t.footer.missionDesc}
@@ -61,7 +61,7 @@ export function Footer() {
                 >
                   <span
                     className={`h-2 w-2 rounded-full shrink-0 ${
-                      liveStatus.isOpen ? 'bg-emerald-500 motion-safe:animate-pulse' : 'bg-amber-400'
+                      liveStatus.isOpen ? 'bg-emerald-500' : 'bg-amber-400'
                     }`}
                   />
                   <span>{formatFacilityStatusHeadline(liveStatus, language)}</span>
@@ -95,7 +95,7 @@ export function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h2 className="text-xs font-semibold tracking-wider text-slate-200 uppercase mb-4">
+            <h2 className="text-xs font-semibold text-slate-200 mb-4">
               {t.footer.flightExperiences}
             </h2>
             <ul className="space-y-1 text-sm">
@@ -150,7 +150,7 @@ export function Footer() {
 
           {/* Corporate, About & Legal */}
           <div>
-            <h2 className="text-xs font-semibold tracking-wider text-slate-200 uppercase mb-4">
+            <h2 className="text-xs font-semibold text-slate-200 mb-4">
               {t.footer.aviationCorporate}
             </h2>
             <ul className="space-y-1 text-sm">
@@ -196,7 +196,7 @@ export function Footer() {
 
           {/* Contact & Hours */}
           <div>
-            <h2 className="text-xs font-semibold tracking-wider text-slate-200 uppercase mb-4">
+            <h2 className="text-xs font-semibold text-slate-200 mb-4">
               {t.footer.locationHours}
             </h2>
             <ul className="space-y-3 text-sm leading-relaxed">
@@ -315,7 +315,7 @@ export function Footer() {
               {t.footer.proTraining}
             </Link>
           </div>
-          <p className="max-w-xl text-center md:text-right rtl:md:text-left">
+          <p className="max-w-xl text-center md:text-end">
             {t.footer.disclaimer}
           </p>
         </div>

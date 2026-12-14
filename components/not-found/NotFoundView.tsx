@@ -27,10 +27,10 @@ export function NotFoundView() {
       className="mx-auto flex w-full min-w-0 max-w-3xl flex-1 flex-col items-center justify-center gap-5 px-4 py-16 text-center sm:px-6 lg:px-8"
     >
       {/* Decorative code: the h1 below carries the meaning. Telemetry-style text stays left-to-right. */}
-      <p dir="ltr" aria-hidden="true" className="text-7xl font-black tracking-tight text-sky-400 sm:text-8xl">
+      <p dir="ltr" aria-hidden="true" className="text-7xl font-bold tracking-tight text-sky-400 sm:text-8xl">
         404
       </p>
-      <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">{copy.title}</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">{copy.title}</h1>
       <p className="max-w-xl text-lg leading-relaxed text-slate-300">{copy.intro}</p>
       <div className="mt-2 flex flex-row flex-wrap items-center justify-center gap-3">
         <Link href={localHref('/book')} data-ui-control="button" data-button-variant="primary" className={buttonClassName('primary', 'lg')}>

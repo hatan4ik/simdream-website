@@ -132,7 +132,7 @@ export function GroundSchoolView() {
     <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col gap-16 px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <section aria-labelledby="ground-school-title" className="mx-auto max-w-4xl text-center">
         <Badge variant="sky">{c.heroBadge}</Badge>
-        <h1 id="ground-school-title" className="mt-5 text-pretty text-4xl font-black tracking-tight text-white sm:text-6xl">
+        <h1 id="ground-school-title" className="mt-5 text-pretty text-4xl font-bold tracking-tight text-white sm:text-6xl">
           {c.heroTitle}
         </h1>
         <p className="mx-auto mt-5 max-w-3xl text-pretty text-base leading-8 text-slate-300 sm:text-lg">{c.heroSubtitle}</p>
@@ -150,7 +150,7 @@ export function GroundSchoolView() {
       <section aria-labelledby="ground-school-overview" className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.9fr)]">
         <div className="space-y-4">
           <Badge variant="emerald">{c.overviewBadge}</Badge>
-          <h2 id="ground-school-overview" className="text-pretty text-3xl font-black tracking-tight text-white sm:text-4xl">
+          <h2 id="ground-school-overview" className="text-pretty text-3xl font-bold tracking-tight text-white sm:text-4xl">
             {c.overviewTitle}
           </h2>
           <p className="max-w-3xl text-pretty text-base leading-8 text-slate-300">{c.overview}</p>
@@ -163,7 +163,7 @@ export function GroundSchoolView() {
       </section>
 
       <section aria-labelledby="ground-school-advantages">
-        <h2 id="ground-school-advantages" className="text-pretty text-3xl font-black tracking-tight text-white sm:text-4xl">
+        <h2 id="ground-school-advantages" className="text-pretty text-3xl font-bold tracking-tight text-white sm:text-4xl">
           {c.advantagesTitle}
         </h2>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -182,7 +182,7 @@ export function GroundSchoolView() {
 
       <section aria-labelledby="ground-school-schedule" className="rounded-3xl border border-slate-800 bg-slate-900/40 p-6 sm:p-8">
         <Badge variant="amber">{c.scheduleBadge}</Badge>
-        <h2 id="ground-school-schedule" className="mt-4 text-pretty text-3xl font-black tracking-tight text-white sm:text-4xl">
+        <h2 id="ground-school-schedule" className="mt-4 text-pretty text-3xl font-bold tracking-tight text-white sm:text-4xl">
           {c.scheduleTitle}
         </h2>
         <p className="mt-3 max-w-4xl text-pretty leading-7 text-slate-300">{c.scheduleSubtitle}</p>
@@ -200,7 +200,7 @@ export function GroundSchoolView() {
 
       <section aria-labelledby="ground-school-format" className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(18rem,0.75fr)]">
         <div>
-          <h2 id="ground-school-format" className="text-pretty text-3xl font-black tracking-tight text-white sm:text-4xl">
+          <h2 id="ground-school-format" className="text-pretty text-3xl font-bold tracking-tight text-white sm:text-4xl">
             {c.formatTitle}
           </h2>
           <ul className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -216,8 +216,8 @@ export function GroundSchoolView() {
           </ul>
         </div>
         <Card borderAccent="emerald" className="flex flex-col justify-center gap-2 p-6 sm:p-8">
-          <span className="text-sm font-semibold uppercase tracking-wide text-emerald-400">{c.tuitionLabel}</span>
-          <p className="text-4xl font-black tracking-tight text-white" dir="ltr">{publicTuition(language)}</p>
+          <span className="text-sm font-semibold text-emerald-400">{c.tuitionLabel}</span>
+          <p className="text-4xl font-bold tracking-tight text-white" dir="ltr">{publicTuition(language)}</p>
           <p className="text-sm leading-6 text-slate-300">{c.tuitionDetail}</p>
         </Card>
       </section>
@@ -225,7 +225,7 @@ export function GroundSchoolView() {
       <section id="enrollment" aria-labelledby="ground-school-request" className="scroll-mt-28 grid gap-8 rounded-3xl border border-sky-500/25 bg-sky-500/5 p-6 sm:p-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(20rem,1.1fr)]">
         <div className="space-y-4">
           <Badge variant="sky">{c.navLabel}</Badge>
-          <h2 id="ground-school-request" className="text-pretty text-3xl font-black tracking-tight text-white sm:text-4xl">
+          <h2 id="ground-school-request" className="text-pretty text-3xl font-bold tracking-tight text-white sm:text-4xl">
             {c.requestTitle}
           </h2>
           <p className="text-pretty leading-7 text-slate-300">{c.requestDescription}</p>

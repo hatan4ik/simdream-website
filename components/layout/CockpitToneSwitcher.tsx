@@ -46,7 +46,7 @@ export function CockpitToneSwitcher({ variant = 'compact' }: CockpitToneSwitcher
         aria-label={t.uiTheme.switchToneLabel}
         className="space-y-1.5"
       >
-        <div className="px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div className="px-1 text-xs font-semibold text-slate-400">
           {t.uiTheme.toneLabel}
         </div>
         <div className="grid grid-cols-3 gap-1.5">

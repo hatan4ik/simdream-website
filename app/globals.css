@@ -800,14 +800,13 @@ html[data-ui="brand"] .text-rose-400 {
   color: #be123c;
 }
 
-html[data-ui="brand"] :is(.text-purple-300, .text-purple-400) {
+html[data-ui="brand"] .text-purple-400 {
   color: #6d28d9;
 }
-html[data-ui="brand"] :is(.bg-purple-500\/10, .bg-purple-500\/20),
-html[data-ui="brand"] .hover\:bg-purple-500\/30:hover {
+html[data-ui="brand"] .bg-purple-500\/10 {
   background-color: #f3e8ff;
 }
-html[data-ui="brand"] :is(.border-purple-500\/30, .border-purple-500\/40) {
+html[data-ui="brand"] .border-purple-500\/30 {
   border-color: #c4b5fd;
 }
 
@@ -830,13 +829,7 @@ html[data-ui="brand"] .bg-red-600 {
 html[data-ui="brand"] .hover\:bg-red-500:hover {
   background-color: #991b1b;
 }
-html[data-ui="brand"] .bg-purple-600 {
-  background-color: #6d28d9;
-}
-html[data-ui="brand"] .hover\:bg-purple-700:hover {
-  background-color: #5b21b6;
-}
-html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-600, .bg-sky-700, .bg-blue-600, .bg-red-600, .bg-emerald-700, .bg-purple-600),
+html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-600, .bg-sky-700, .bg-blue-600, .bg-red-600, .bg-emerald-700),
 html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-600, .bg-sky-700) * {
   color: #ffffff;
 }
@@ -916,9 +909,6 @@ html[data-look="studio"] :is(h2, h3) {
   letter-spacing: -0.025em;
   line-height: 1.18;
   color: #1d1d1f;
-}
-html[data-look="studio"] :is(.font-black, .font-extrabold) {
-  font-weight: 700;
 }
 /* Sentence-case labels & system font; nested dir="ltr" telemetry keeps capitals & mono face. */
 html[data-look="studio"] .uppercase:not(:is(span, p, time, code, a)[dir="ltr"]):not(:is(span, p, time, code, a)[dir="ltr"] *):not(div[dir="ltr"]:not(body > div)):not(div[dir="ltr"]:not(body > div) *) {
@@ -1159,8 +1149,6 @@ html[data-ui="brand"] .sd-bc:hover {
   font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
   border-width: 1px;
   border-style: solid;
   backdrop-filter: blur(12px);
@@ -1170,9 +1158,6 @@ html[data-look="studio"] .sd-bc {
   border-color: transparent;
   box-shadow: none;
   border-radius: 18px;
-}
-html[data-look="studio"] .sd-bc-tag {
-  text-transform: none;
 }
 .sd-bc-b {
   padding: 1.25rem;

@@ -59,7 +59,7 @@ export function AddonsStep({
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
       <div className="text-center space-y-2">
-        <h1 className="text-3xl font-black text-white">{t.booking.step3Title}</h1>
+        <h1 className="text-3xl font-bold text-white">{t.booking.step3Title}</h1>
         <p className="text-slate-400 text-sm">
           {t.booking.step3Subtitle}
         </p>
@@ -141,7 +141,7 @@ export function AddonsStep({
                 {formatCurrency(upgradePromo.strikeOutAnchorSubtotalIls)}
               </span>
             )}
-            <span className="text-sm sm:text-base font-black text-emerald-400">
+            <span className="text-sm sm:text-base font-bold text-emerald-400">
               {formatCurrency(subtotal)}
             </span>
           </div>

@@ -268,7 +268,7 @@ export function HomeHeroSpotlight({
             )}
 
             <div className="flex flex-wrap items-center gap-1">
-              {/* 8 slide indicator pills with WCAG 2.2 AA (>=24px) 26x44 accessible hit wrappers */}
+              {/* 8 slide indicator pills with WCAG 2.2 AA (>=24px) 28x44 accessible hit wrappers */}
               <div className="flex flex-wrap items-center">
                 {slides.map((slide, index) => {
                   const isActive = index === state.activeIndex;
@@ -283,10 +283,10 @@ export function HomeHeroSpotlight({
                       onClick={() => controller.goTo(index)}
                       aria-label={label}
                       aria-current={isActive ? 'true' : undefined}
-                      className="group inline-flex min-h-[44px] min-w-[26px] items-center justify-center rounded-full px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                      className="group inline-flex min-h-[44px] min-w-[28px] items-center justify-center rounded-full px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                     >
                       <span
-                        className={`block h-2 rounded-full motion-safe:transition-all motion-safe:duration-300 ${
+                        className={`block h-2 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-300 ${
                           isActive
                             ? 'w-5 bg-sky-400'
                             : 'w-2 bg-slate-700 group-hover:bg-sky-400'

@@ -209,7 +209,7 @@ export default function WorkshopsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <label htmlFor={`${fieldId}-company`} className="text-xs font-mono uppercase text-slate-300 font-semibold">
+                <label htmlFor={`${fieldId}-company`} className="text-xs font-mono text-slate-300 font-semibold">
                   {t.workshops.companyName}
                 </label>
                 <div className="relative">
@@ -230,7 +230,7 @@ export default function WorkshopsPage() {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor={`${fieldId}-contact`} className="text-xs font-mono uppercase text-slate-300 font-semibold">
+                <label htmlFor={`${fieldId}-contact`} className="text-xs font-mono text-slate-300 font-semibold">
                   {t.workshops.contactName}
                 </label>
                 <input
@@ -252,7 +252,7 @@ export default function WorkshopsPage() {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor={`${fieldId}-email`} className="text-xs font-mono uppercase text-slate-300 font-semibold">
+                <label htmlFor={`${fieldId}-email`} className="text-xs font-mono text-slate-300 font-semibold">
                   {t.workshops.workEmail}
                 </label>
                 <div className="relative">
@@ -280,7 +280,7 @@ export default function WorkshopsPage() {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor={`${fieldId}-phone`} className="text-xs font-mono uppercase text-slate-300 font-semibold">
+                <label htmlFor={`${fieldId}-phone`} className="text-xs font-mono text-slate-300 font-semibold">
                   {t.workshops.workPhone}
                 </label>
                 <div className="relative">
@@ -306,7 +306,7 @@ export default function WorkshopsPage() {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor={`${fieldId}-team-size`} className="text-xs font-mono uppercase text-slate-300 font-semibold">
+                <label htmlFor={`${fieldId}-team-size`} className="text-xs font-mono text-slate-300 font-semibold">
                   {t.workshops.teamSize}
                 </label>
                 <select
@@ -323,7 +323,7 @@ export default function WorkshopsPage() {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor={`${fieldId}-target-date`} className="text-xs font-mono uppercase text-slate-300 font-semibold">
+                <label htmlFor={`${fieldId}-target-date`} className="text-xs font-mono text-slate-300 font-semibold">
                   {t.workshops.targetDate}
                 </label>
                 <div className="relative">
@@ -340,7 +340,7 @@ export default function WorkshopsPage() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor={`${fieldId}-goal`} className="text-xs font-mono uppercase text-slate-300 font-semibold">
+              <label htmlFor={`${fieldId}-goal`} className="text-xs font-mono text-slate-300 font-semibold">
                 {t.workshops.primaryGoal}
               </label>
               <select
@@ -357,7 +357,7 @@ export default function WorkshopsPage() {
             </div>
 
             <div className="space-y-2">
-              <label htmlFor={`${fieldId}-notes`} className="text-xs font-mono uppercase text-slate-300 font-semibold">
+              <label htmlFor={`${fieldId}-notes`} className="text-xs font-mono text-slate-300 font-semibold">
                 {t.workshops.additionalNotes}
               </label>
               <textarea

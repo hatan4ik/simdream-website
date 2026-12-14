@@ -124,7 +124,7 @@ export function RouteIntentBanner({
         className="rounded-2xl border border-amber-400/40 bg-amber-500/10 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
         <div className="min-w-0">
-          <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-300">
+          <p className="text-xs font-mono font-bold text-amber-300">
             {routeCopy.adventuresBadge}
           </p>
           <h2 className="mt-1 text-base sm:text-lg font-bold text-white">{selectedAdventureText.title}</h2>
@@ -132,7 +132,7 @@ export function RouteIntentBanner({
             {selectedAdventureText.description}
           </p>
         </div>
-        <div className="shrink-0 rounded-xl border border-amber-400/30 bg-slate-950/60 px-3 py-2 text-right rtl:text-left">
+        <div className="shrink-0 rounded-xl border border-amber-400/30 bg-slate-950/60 px-3 py-2 text-end">
           <p className="text-sm font-mono font-bold text-amber-300">
             {routeCopy.fromSession(selectedAdventure.minimumSessionMinutes)}
           </p>
@@ -156,7 +156,7 @@ export function RouteIntentBanner({
       className="rounded-2xl border border-sky-400/40 bg-sky-500/10 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
       <div className="min-w-0">
-        <p className="text-[10px] font-mono font-bold uppercase tracking-widest text-sky-300">
+        <p className="text-xs font-mono font-bold text-sky-300">
           {requestedRoute ? routeCopy.routeRequestEyebrow : routeCopy.bookingIntentEyebrow}
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -176,17 +176,17 @@ export function RouteIntentBanner({
             : routeCopy.bookingIntentDescription(totalDurationMinutes ?? 90)}
         </p>
       </div>
-      <div className="shrink-0 rounded-xl border border-sky-400/30 bg-slate-950/60 px-3.5 py-2.5 text-right rtl:text-left">
+      <div className="shrink-0 rounded-xl border border-sky-400/30 bg-slate-950/60 px-3.5 py-2.5 text-end">
         {requestedRoute ? (
           <>
-            <p className="text-[10px] font-mono uppercase text-slate-400">{routeCopy.routeRequestSaved}</p>
+            <p className="text-xs font-mono text-slate-400">{routeCopy.routeRequestSaved}</p>
             <p className="text-sm font-mono font-bold text-sky-300">{routeCopy.routeRequestConfirmation}</p>
             <p className="mt-0.5 text-[11px] text-slate-400">{routeCopy.routeRequestPriceNote}</p>
           </>
         ) : showPromoPrice && upgradePromo ? (
           <div className="space-y-0.5">
-            <p className="text-[10px] font-mono uppercase text-slate-400">{routeCopy.bookingIntentAddOn}</p>
-            <p className="text-sm font-mono font-black text-white tabular-nums" dir="ltr">
+            <p className="text-xs font-mono text-slate-400">{routeCopy.bookingIntentAddOn}</p>
+            <p className="text-sm font-mono font-bold text-white tabular-nums" dir="ltr">
               <bdi dir="ltr">{stepCopy.minutesShort(totalDurationMinutes!)}</bdi> ·{' '}
               <span className="text-emerald-400">{formatCurrency(subtotalIls!)}</span>
             </p>
@@ -201,7 +201,7 @@ export function RouteIntentBanner({
           </div>
         ) : (
           <div dir="ltr">
-            <p className="text-[10px] font-mono uppercase text-slate-400">{routeCopy.bookingIntentAddOn}</p>
+            <p className="text-xs font-mono text-slate-400">{routeCopy.bookingIntentAddOn}</p>
             <p className="text-sm font-mono font-bold text-sky-300">
               +{selectedRouteAddon!.durationMinutes} min · +{formatCurrency(selectedRouteAddon!.priceIls)}
             </p>

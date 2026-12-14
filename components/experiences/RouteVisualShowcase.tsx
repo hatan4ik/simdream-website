@@ -61,7 +61,7 @@ export function RouteVisualShowcase({ initialLanguage, initialCopy }: RouteVisua
     >
       {/* Scenario Selector Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-sky-400 font-bold">
+        <div className="flex items-center gap-2 text-xs font-mono text-sky-400 font-bold">
           <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{routeCopy.title}</span>
         </div>

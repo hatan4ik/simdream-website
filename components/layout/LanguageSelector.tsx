@@ -119,7 +119,7 @@ export function LanguageSelector({
         {variant === 'full' && <span className="font-medium">{currentLanguageInfo.nativeName}</span>}
         {variant === 'compact' && (
           <>
-            <span className="font-semibold uppercase tracking-wide" aria-hidden="true">{currentLanguageInfo.code}</span>
+            <span className="font-semibold" aria-hidden="true">{currentLanguageInfo.code}</span>
             <span className="sr-only">{currentLanguageInfo.nativeName}</span>
           </>
         )}
@@ -177,7 +177,7 @@ export function LanguageSelector({
                     choose(lang.code as Language);
                   }
                 }}
-                className={`w-full min-h-11 flex items-center justify-between px-3 py-2 text-left rtl:text-right hover:bg-slate-800 focus:outline-none focus-visible:bg-slate-800 transition-colors touch-manipulation cursor-pointer ${
+                className={`w-full min-h-11 flex items-center justify-between px-3 py-2 text-start hover:bg-slate-800 focus:outline-none focus-visible:bg-slate-800 transition-colors touch-manipulation cursor-pointer ${
                   isSelected ? 'text-sky-400 bg-sky-500/10 font-bold' : 'text-slate-300'
                 }`}
               >

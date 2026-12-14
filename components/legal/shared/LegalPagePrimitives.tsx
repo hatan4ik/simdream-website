@@ -33,7 +33,7 @@ export function LegalDocumentHeader({
   return (
     <header className="space-y-4 border-b border-slate-800 pb-8">
       <Badge variant={badgeVariant}>{badge}</Badge>
-      <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">{title}</h1>
+      <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight">{title}</h1>
       <p className="text-sm text-slate-300 font-mono">{legalLine}</p>
       <p className="text-xs text-slate-400">{address}</p>
       <p className="text-xs text-slate-400">
@@ -63,7 +63,7 @@ interface LegalTocProps {
 export function LegalToc({ label, items }: LegalTocProps) {
   return (
     <nav aria-label={label} className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-      <p className="mb-3 font-mono text-xs font-bold uppercase tracking-wide text-slate-300">{label}</p>
+      <p className="mb-3 font-mono text-xs font-bold text-slate-300">{label}</p>
       <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0.5 text-sm">
         {items.map((item) => (
           <li key={item.id}>

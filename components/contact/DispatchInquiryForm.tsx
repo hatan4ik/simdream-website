@@ -37,7 +37,7 @@ export function DispatchInquiryForm() {
           <div className="space-y-1.5">
             <label
               htmlFor="contact-name"
-              className="block font-mono uppercase text-slate-300 font-semibold"
+              className="block font-mono text-slate-300 font-semibold"
             >
               {t.contact.formName}
             </label>
@@ -59,7 +59,7 @@ export function DispatchInquiryForm() {
             <div className="space-y-1.5">
               <label
                 htmlFor="contact-email"
-                className="block font-mono uppercase text-slate-300 font-semibold"
+                className="block font-mono text-slate-300 font-semibold"
               >
                 {t.contact.formEmail}
               </label>
@@ -83,7 +83,7 @@ export function DispatchInquiryForm() {
             <div className="space-y-1.5">
               <label
                 htmlFor="contact-phone"
-                className="block font-mono uppercase text-slate-300 font-semibold"
+                className="block font-mono text-slate-300 font-semibold"
               >
                 {t.contact.formPhone}
               </label>
@@ -105,7 +105,7 @@ export function DispatchInquiryForm() {
           <div className="space-y-1.5">
             <label
               htmlFor="contact-subject"
-              className="block font-mono uppercase text-slate-300 font-semibold"
+              className="block font-mono text-slate-300 font-semibold"
             >
               {t.contact.formSubject}
             </label>
@@ -128,7 +128,7 @@ export function DispatchInquiryForm() {
           <div className="space-y-1.5">
             <label
               htmlFor="contact-message"
-              className="block font-mono uppercase text-slate-300 font-semibold"
+              className="block font-mono text-slate-300 font-semibold"
             >
               {t.contact.formMessage}
             </label>
