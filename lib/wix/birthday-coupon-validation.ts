@@ -175,7 +175,7 @@ function extractBookingsLineItemIds(request: WixEcomValidationRequest): string[]
 /**
  * Evaluates coupon-stacking violations first synchronously from line items, then falls back to
  * batch-querying Wix Bookings Reader V2 for booking-level `additionalFields` claims when a coupon
- * is applied and Wix eCom omits booking options on `validationInfo.lineItems`. Fail-safe on errors.
+ * is applied and Wix eCom omits booking options on `validationInfo.lineItems`. Fails closed on lookup errors.
  */
 export async function evaluateBirthdayCouponViolationsWithBookings(
   request: WixEcomValidationRequest,
@@ -217,6 +217,7 @@ export async function evaluateBirthdayCouponViolationsWithBookings(
     }
   } catch (error) {
     console.warn('[wix:ecom-validations] Booking claim lookup failed:', error instanceof Error ? error.name : 'unknown');
+    return blockingViolationResponse();
   }
   return { violations: [] };
 }

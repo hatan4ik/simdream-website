@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, ChevronDown, ChevronUp, Search } from 'lucide-react';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
@@ -12,6 +13,7 @@ import { verifyVoucherOrWixCode, type VerifiedVoucherOrCodeResult } from '@/lib/
 export function VoucherBalanceCheckDrawer() {
   const { t, language, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
+  const panelId = useId();
   const [isBalanceOpen, setIsBalanceOpen] = useState(false);
   const [lookupCode, setLookupCode] = useState('');
   const [isCheckingBalance, setIsCheckingBalance] = useState(false);
@@ -46,31 +48,34 @@ export function VoucherBalanceCheckDrawer() {
   return (
     <div className="mt-16 max-w-4xl mx-auto" data-voucher-balance-drawer>
       <div className="rounded-2xl bg-slate-900/70 border border-slate-800 overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setIsBalanceOpen((prev) => !prev)}
-          aria-expanded={isBalanceOpen}
-          className="w-full p-6 flex items-center justify-between gap-4 text-start hover:bg-slate-900 transition-colors"
-        >
-          <div className="flex items-center gap-4">
-            <div className="w-11 h-11 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
-              <Search className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[11px] font-mono uppercase tracking-wide text-orange-400 font-semibold block">
-                {t.vouchers.balanceCheckBadge}
+        <h2 className="m-0">
+          <button
+            type="button"
+            onClick={() => setIsBalanceOpen((prev) => !prev)}
+            aria-expanded={isBalanceOpen}
+            aria-controls={panelId}
+            className="w-full p-6 flex items-center justify-between gap-4 text-start hover:bg-slate-900 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset cursor-pointer"
+          >
+            <span className="flex items-center gap-4">
+              <span className="w-11 h-11 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0" aria-hidden="true">
+                <Search className="w-5 h-5" />
               </span>
-              <h2 className="text-base sm:text-lg font-bold text-white">{t.vouchers.balanceCheckTitle}</h2>
-              <p className="text-xs text-slate-400 mt-0.5">{t.vouchers.balanceCheckDesc}</p>
-            </div>
-          </div>
-          <div className="text-slate-400 shrink-0">
-            {isBalanceOpen ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
-          </div>
-        </button>
+              <span className="block">
+                <span className="text-[11px] font-mono uppercase tracking-wide text-orange-400 font-semibold block">
+                  {t.vouchers.balanceCheckBadge}
+                </span>
+                <span className="text-base sm:text-lg font-bold text-white block">{t.vouchers.balanceCheckTitle}</span>
+                <span className="text-xs text-slate-400 mt-0.5 block font-normal">{t.vouchers.balanceCheckDesc}</span>
+              </span>
+            </span>
+            <span className="text-slate-400 shrink-0" aria-hidden="true">
+              {isBalanceOpen ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+            </span>
+          </button>
+        </h2>
 
         {isBalanceOpen && (
-          <div className="px-6 pb-6 pt-2 border-t border-slate-800/80 space-y-4">
+          <div id={panelId} className="px-6 pb-6 pt-2 border-t border-slate-800/80 space-y-4">
             <form onSubmit={handleCheckBalance} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
               <div className="flex-1">
                 <label htmlFor="voucher-balance-code" className="block text-xs font-medium text-slate-300 mb-1.5">
@@ -92,13 +97,15 @@ export function VoucherBalanceCheckDrawer() {
                   dir="ltr"
                 />
               </div>
-              <button
+              <Button
                 type="submit"
-                disabled={isCheckingBalance}
-                className="px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition-colors shrink-0"
+                variant="primary"
+                size="md"
+                isLoading={isCheckingBalance}
+                className="shrink-0"
               >
                 {isCheckingBalance ? t.vouchers.balanceChecking : t.vouchers.balanceCheckBtn}
-              </button>
+              </Button>
             </form>
 
             {lookupError && (
@@ -131,17 +138,17 @@ export function VoucherBalanceCheckDrawer() {
                     {verifiedVoucher.currentBalanceIls !== undefined && (
                       <span>
                         {t.vouchers.balanceAvailable}:{' '}
-                        <strong className="text-white font-mono tabular-nums" dir="ltr">
+                        <bdi dir="ltr" className="font-bold text-white font-mono tabular-nums">
                           {formatCurrency(verifiedVoucher.currentBalanceIls)}
-                        </strong>
+                        </bdi>
                       </span>
                     )}
                     {verifiedVoucher.initialValueIls !== undefined && (
                       <span>
                         {t.vouchers.balanceInitial}:{' '}
-                        <strong className="text-slate-200 font-mono tabular-nums" dir="ltr">
+                        <bdi dir="ltr" className="font-bold text-slate-200 font-mono tabular-nums">
                           {formatCurrency(verifiedVoucher.initialValueIls)}
-                        </strong>
+                        </bdi>
                       </span>
                     )}
                     {verifiedVoucher.expiryDate && formatCrewDate(verifiedVoucher.expiryDate, language) && (
@@ -175,10 +182,12 @@ export function VoucherBalanceCheckDrawer() {
                 </div>
                 <Link
                   href={localHref('/book')}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-colors shrink-0"
+                  data-ui-control="button"
+                  data-button-variant="primary"
+                  className={buttonClassName('primary', 'sm', 'shrink-0')}
                 >
                   <span>{t.vouchers.balanceBookNow}</span>
-                  <ArrowRight className={`w-3.5 h-3.5 ${isRTL ? 'rotate-180' : ''}`} />
+                  <ArrowRight className={`w-3.5 h-3.5 ${isRTL ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </Link>
               </div>
             )}

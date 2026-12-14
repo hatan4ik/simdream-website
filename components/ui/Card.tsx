@@ -2,20 +2,17 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  glow?: boolean;
   borderAccent?: 'sky' | 'amber' | 'emerald' | 'orange' | 'none';
   interactive?: boolean;
 }
 
 export function Card({
   className,
-  glow = false,
   borderAccent = 'none',
   interactive = false,
   children,
   ...props
 }: CardProps) {
-  void glow;
 
   const accents = {
     none: 'border-slate-800',

@@ -528,6 +528,7 @@ describe('Core Loyalty Backend ponytail fixes contract tests', () => {
     const wix = createWixMockRouter({
       loyaltyAccount: () => ({ loyaltyAccounts: [currentAccount] }),
       loyaltyTransactions: [],
+      loyaltyCouponsQuery: [],
       loyaltyRewards: MULTI_REWARDS,
       loyaltyCouponsCreate: (c) => {
         const rewardId = (c.body as { rewardId: string }).rewardId;

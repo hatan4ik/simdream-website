@@ -190,17 +190,18 @@ export function WixMemberSubscriptionPanel({ language, compact = false }: WixMem
           getWixMemberClient,
           clearIfWixSessionRejected,
           notifyWixMemberSessionChanged,
+          listWixMemberOrders,
         } = await import('@/lib/wix/member-client');
         if (!active) return;
         const client = getWixMemberClient();
         try {
-          const ordersResult = await client.orders.memberListOrders({ limit: 50 });
+          const ordersResult = await listWixMemberOrders(client, 50);
           if (!active) return;
           setOrders(
             (ordersResult.orders ?? [])
               .filter((order) => isActiveOrder(order.status ?? ''))
               .map((order) => ({
-                id: order._id ?? order.planId ?? order.planName ?? 'subscription',
+                id: order.id ?? order._id ?? order.planId ?? order.planName ?? 'subscription',
                 name: order.planName ?? 'SimDream subscription',
                 bookingPackageId: order.planId
                   ? wixSubscriptionBookingPackageForPlan(order.planId, order.planName ?? undefined)

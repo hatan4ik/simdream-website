@@ -269,13 +269,6 @@ async function verifyRawClaim(
   const signature = decodeBase64Url(encodedSignature);
   if (!payloadBytes || !signature) return null;
 
-  let payload: WixBirthdayPricingClaimPayload;
-  try {
-    payload = payloadSchema.parse(JSON.parse(new TextDecoder().decode(payloadBytes)));
-  } catch {
-    return null;
-  }
-
   const verified = await crypto.subtle.verify(
     'HMAC',
     await hmacKey(secret),
@@ -283,6 +276,14 @@ async function verifyRawClaim(
     copyToArrayBuffer(new TextEncoder().encode(encodedPayload))
   );
   if (!verified) return null;
+
+  let payload: WixBirthdayPricingClaimPayload;
+  try {
+    payload = payloadSchema.parse(JSON.parse(new TextDecoder().decode(payloadBytes)));
+  } catch {
+    return null;
+  }
+
   if (enforceExpiry && payload.e <= Math.floor(now.getTime() / 1_000)) return null;
   return payload;
 }
