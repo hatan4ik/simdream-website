@@ -60,7 +60,7 @@
   --foreground: #f8fafc;
   --brand-primary: #56b9e9;
   --brand-navy: #1a87b4;
-  --site-chrome-offset: 8.25rem;
+  --site-chrome-offset: 7.25rem;
 
   /* iOS safe areas, mirrored once (viewport-fit=cover in app/layout.tsx). */
   --safe-area-inset-top: env(safe-area-inset-top, 0px);
@@ -97,6 +97,8 @@
   --sd-ink-muted: #94a3b8;
   --scrollbar-thumb: #475569;
   --scrollbar-track: #070b14;
+  --sd-bc-link: var(--color-sky-400);
+  --sd-bc-link-hover: var(--color-sky-300);
 }
 
 /* Native browser UI (pickers, selects, form chrome) follows the active theme. */
@@ -160,6 +162,8 @@ html[data-ui="cockpit"][data-cockpit-tone="squadron"] {
   --sd-ink-muted: #cbd5e1;
   --scrollbar-thumb: var(--sd-border-strong);
   --scrollbar-track: var(--sd-canvas);
+  --sd-bc-link: var(--color-sky-300);
+  --sd-bc-link-hover: var(--color-sky-200);
 }
 
 html[data-ui="brand"] {
@@ -197,6 +201,8 @@ html[data-ui="brand"] {
   --sd-ink-muted: #475569;
   --scrollbar-thumb: #64748b;
   --scrollbar-track: #f1f5f9;
+  --sd-bc-link: #136c91;
+  --sd-bc-link-hover: #195a77;
 }
 
 /* Clean Studio (layered on Brand Daylight): white canvas, #f5f5f7 borderless cards, 17px root scale. */
@@ -266,7 +272,7 @@ html[data-look="studio"] {
 /* `clip` avoids creating a scroll container (preserves sticky navbar + iOS Safari panning). */
 html {
   overflow-x: clip;
-  scroll-padding-top: var(--site-chrome-offset, 8.25rem);
+  scroll-padding-top: var(--site-chrome-offset, 7.25rem);
   scroll-padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px), var(--consent-banner-offset, 0px));
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -449,7 +455,7 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .bg-slate-950 {
   background-color: var(--sd-chrome);
 }
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-950\/30, .bg-slate-950\/40, .bg-slate-950\/50, .bg-slate-950\/55, .bg-slate-950\/60) {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-950\/40, .bg-slate-950\/50, .bg-slate-950\/60) {
   background-color: var(--sd-chrome-low);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-950\/70, .bg-slate-950\/80, .bg-slate-950\/85) {
@@ -468,16 +474,16 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .bg-slate-900 {
   background-color: var(--sd-card);
 }
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-900\/30, .bg-slate-900\/40, .bg-slate-900\/50) {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-900\/40, .bg-slate-900\/50) {
   background-color: var(--sd-card-low);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-900\/60, .bg-slate-900\/70) {
   background-color: var(--sd-card-mid);
 }
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-900\/80, .bg-slate-900\/85, .bg-slate-900\/90, .bg-slate-900\/95) {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-900\/80, .bg-slate-900\/90, .bg-slate-900\/95) {
   background-color: var(--sd-card-high);
 }
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-800, .bg-slate-800\/30, .bg-slate-800\/40, .bg-slate-800\/50, .bg-slate-800\/60, .bg-slate-800\/70) {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-800, .bg-slate-800\/60) {
   background-color: var(--sd-well);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.bg-slate-800\/80, .bg-slate-800\/90) {
@@ -488,35 +494,22 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
 }
 
 /* Hover & Focus-Visible Surfaces */
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.hover\:bg-slate-900:hover, .hover\:bg-slate-900\/40:hover, .hover\:bg-slate-900\/60:hover) {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.hover\:bg-slate-900:hover, .hover\:bg-slate-900\/40:hover) {
   background-color: var(--sd-hover-card);
 }
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.hover\:bg-slate-800\/30:hover, .hover\:bg-slate-800\/60:hover) {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .hover\:bg-slate-800\/60:hover {
   background-color: var(--sd-hover-well-subtle);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.hover\:bg-slate-800:hover, .focus-visible\:bg-slate-800:focus-visible) {
   background-color: var(--sd-hover-well);
 }
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .hover\:bg-slate-700:hover,
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .group:hover .group-hover\:bg-slate-700 {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .hover\:bg-slate-700:hover {
   background-color: var(--sd-well-hover);
 }
 
 /* Slate Gradient Stops (from-slate-950/80 stays dark in Brand for BlogCard cover scrims) */
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.from-slate-900, .from-slate-900\/60, .from-slate-900\/80, .from-slate-900\/95) {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .from-slate-900 {
   --tw-gradient-from: var(--sd-card-grad);
-}
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.via-slate-900, .via-slate-900\/60, .via-slate-900\/80, .via-slate-900\/90) {
-  --tw-gradient-via: var(--sd-card-grad);
-}
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.to-slate-900, .to-slate-900\/90) {
-  --tw-gradient-to: var(--sd-card-grad);
-}
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .from-slate-950 {
-  --tw-gradient-from: var(--sd-chrome);
-}
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.via-slate-950, .via-slate-950\/90) {
-  --tw-gradient-via: var(--sd-chrome);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .via-slate-950\/80 {
   --tw-gradient-via: var(--sd-chrome-grad-80);
@@ -530,7 +523,6 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
 
 /* Slate Borders, Dividers, Ring Offsets & Muted Ink */
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.border-slate-950\/30, .border-slate-900, .border-slate-800, .border-slate-800\/40, .border-slate-800\/50, .border-slate-800\/60, .border-slate-800\/70, .border-slate-800\/80, .border-slate-800\/90),
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .before\:border-slate-800::before,
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.divide-slate-800, .divide-slate-800\/80) > :not(:last-child) {
   border-color: var(--sd-border);
 }
@@ -539,7 +531,7 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
   border-color: var(--sd-border-strong);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) .ring-offset-slate-950,
-html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.focus\:ring-offset-slate-900:focus, .focus-visible\:ring-offset-slate-900:focus-visible, .focus-visible\:ring-offset-slate-950:focus-visible) {
+html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.focus-visible\:ring-offset-slate-900:focus-visible, .focus-visible\:ring-offset-slate-950:focus-visible) {
   --tw-ring-offset-color: var(--sd-ring-offset);
 }
 html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [data-ui="cockpit"][data-cockpit-tone="squadron"]) :is(.text-slate-400, .text-slate-500, .text-slate-600),
@@ -553,9 +545,6 @@ html:where([data-ui="brand"], [data-ui="cockpit"][data-cockpit-tone="cobalt"], [
 
 html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .from-slate-950\/80 {
   --tw-gradient-from: var(--sd-chrome-grad-80);
-}
-html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .to-slate-950\/80 {
-  --tw-gradient-to: var(--sd-chrome-grad-80);
 }
 /* Shared Cobalt & Squadron WCAG 2.1 AA accent lifts */
 html[data-ui="cockpit"]:is([data-cockpit-tone="cobalt"], [data-cockpit-tone="squadron"]) .text-emerald-400 {
@@ -579,8 +568,8 @@ html[data-ui="cockpit"][data-cockpit-tone="cobalt"] :is(.bg-sky-500\/10, .bg-sky
 html[data-ui="cockpit"][data-cockpit-tone="cobalt"] :is(.bg-sky-500\/10, .bg-sky-500\/15, .bg-sky-500\/20) :is(.text-sky-400, .text-sky-500) {
   color: var(--color-sky-300);
 }
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] :is(.bg-red-500\/10, .bg-red-500\/20).text-red-400,
-html[data-ui="cockpit"][data-cockpit-tone="cobalt"] :is(.bg-red-500\/10, .bg-red-500\/20) .text-red-400 {
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .bg-red-500\/10.text-red-400,
+html[data-ui="cockpit"][data-cockpit-tone="cobalt"] .bg-red-500\/10 .text-red-400 {
   color: #fca5a5;
 }
 
@@ -593,11 +582,7 @@ html[data-ui="cockpit"][data-cockpit-tone="squadron"] .group:hover .group-hover\
 html[data-ui="cockpit"][data-cockpit-tone="squadron"] :is(.text-orange-400, .text-orange-500) {
   color: var(--color-orange-300);
 }
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-amber-400\/90,
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] .hover\:text-amber-400:hover {
-  color: #fcd34d;
-}
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] :is(.text-red-400, .text-red-300\/90) {
+html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-red-400 {
   color: #fca5a5;
 }
 html[data-ui="cockpit"][data-cockpit-tone="squadron"] .text-rose-400 {
@@ -646,10 +631,10 @@ html[data-ui="brand"] :is(.bg-slate-900, .bg-slate-900\/60, .bg-slate-900\/70, .
   border-color: var(--sd-border);
   box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
 }
-html[data-ui="brand"] :is(.bg-slate-950\/90, .bg-slate-900\/30, .bg-slate-900\/40, .bg-slate-900\/50) {
+html[data-ui="brand"] :is(.bg-slate-950\/90, .bg-slate-900\/40, .bg-slate-900\/50) {
   border-color: var(--sd-border);
 }
-html[data-ui="brand"] :is(.bg-slate-800, .bg-slate-800\/60, .bg-slate-800\/70, .bg-slate-800\/80, .bg-slate-800\/90) {
+html[data-ui="brand"] :is(.bg-slate-800, .bg-slate-800\/60, .bg-slate-800\/80, .bg-slate-800\/90) {
   border-color: var(--sd-border-strong);
 }
 
@@ -666,64 +651,26 @@ html[data-ui="brand"] [data-package-card][data-featured="true"] {
 html[data-ui="brand"] .from-sky-950\/20 {
   --tw-gradient-from: rgba(224, 242, 254, 0.6);
 }
-html[data-ui="brand"] :is(.from-sky-900\/30, .from-sky-950\/40, .from-sky-950\/60) {
-  --tw-gradient-from: #e3f1f9;
-}
-html[data-ui="brand"] :is(.to-sky-900\/30, .to-sky-950\/60, .to-sky-950\/70, .to-sky-950\/80) {
-  --tw-gradient-to: #e3f1f9;
-}
-html[data-ui="brand"] :is(.from-amber-950\/15, .from-amber-950\/20, .from-amber-950\/40) {
-  --tw-gradient-from: #fffbeb;
-}
-html[data-ui="brand"] .to-amber-950\/40 {
-  --tw-gradient-to: #fffbeb;
-}
-html[data-ui="brand"] .from-orange-950\/40 {
-  --tw-gradient-from: #fff5f1;
-}
-html[data-ui="brand"] .from-emerald-950\/40 {
-  --tw-gradient-from: #ecfdf5;
-}
-html[data-ui="brand"] .from-sky-400 {
-  --tw-gradient-from: #136c91;
-}
-html[data-ui="brand"] .via-sky-200 {
-  --tw-gradient-via: #1a87b4;
-}
-html[data-ui="brand"] :is(.to-cyan-400, .to-sky-400) {
-  --tw-gradient-to: #136c91;
-}
 
 /* Tinted status panels */
 html[data-ui="brand"] .bg-sky-950\/20 {
   background-color: #f2f9fd;
 }
-html[data-ui="brand"] .bg-sky-950\/40 {
-  background-color: #e3f1f9;
-}
 html[data-ui="brand"] .bg-emerald-950\/20 {
   background-color: #ecfdf5;
 }
-html[data-ui="brand"] :is(.bg-emerald-950\/30, .bg-emerald-950\/40),
 html[data-ui="brand"] .hover\:bg-emerald-950\/30:hover {
   background-color: #d1fae5;
 }
-html[data-ui="brand"] :is(.bg-amber-950\/40, .bg-amber-950\/60),
-html[data-ui="brand"] :is(.hover\:bg-amber-950\/20:hover, .hover\:bg-amber-950\/40:hover) {
+html[data-ui="brand"] .bg-amber-950\/40 {
   background-color: #fef3c7;
-}
-html[data-ui="brand"] .hover\:bg-amber-900\/60:hover {
-  background-color: #fde68a;
 }
 html[data-ui="brand"] .bg-red-950\/30 {
   background-color: #fef2f2;
 }
-html[data-ui="brand"] :is(.bg-red-950\/40, .bg-red-950\/50, .bg-red-500\/10, .bg-red-500\/20),
-html[data-ui="brand"] :is(.hover\:bg-red-500\/20:hover, .hover\:bg-red-500\/30:hover) {
+html[data-ui="brand"] :is(.bg-red-950\/40, .bg-red-950\/50, .bg-red-500\/10),
+html[data-ui="brand"] .hover\:bg-red-500\/20:hover {
   background-color: #fee2e2;
-}
-html[data-ui="brand"] .bg-cyan-500\/15 {
-  background-color: #cffafe;
 }
 
 /* Typography & Hover Text (hover selectors kept separate so base classes stay (0, 2, 1)) */
@@ -747,17 +694,11 @@ html[data-ui="brand"] .text-sky-200,
 html[data-ui="brand"] :is(.hover\:text-sky-300:hover, .hover\:text-sky-400:hover) {
   color: #195a77;
 }
-html[data-ui="brand"] .text-cyan-300 {
-  color: #0e7490;
-}
 html[data-ui="brand"] :is(.bg-sky-500\/10, .bg-sky-500\/15, .bg-sky-500\/20),
-html[data-ui="brand"] :is(.hover\:bg-sky-500\/10:hover, .hover\:bg-sky-500\/20:hover, .hover\:bg-sky-500\/25:hover) {
+html[data-ui="brand"] :is(.hover\:bg-sky-500\/10:hover, .hover\:bg-sky-500\/25:hover) {
   background-color: #e3f1f9;
 }
-html[data-ui="brand"] :is(.border-sky-900\/50, .border-sky-900\/60) {
-  border-color: #c4e4f6;
-}
-html[data-ui="brand"] :is(.border-sky-500\/30, .border-sky-500\/40, .border-sky-500\/50) {
+html[data-ui="brand"] :is(.border-sky-500\/30, .border-sky-500\/40) {
   border-color: #91d0f2;
 }
 
@@ -775,28 +716,27 @@ html[data-ui="brand"] :is(.text-emerald-300, .text-emerald-400) {
   color: #047857;
 }
 html[data-ui="brand"] :is(.bg-emerald-500\/10, .bg-emerald-500\/15, .bg-emerald-500\/20),
-html[data-ui="brand"] :is(.hover\:bg-emerald-500\/25:hover, .hover\:bg-emerald-500\/30:hover) {
+html[data-ui="brand"] .hover\:bg-emerald-500\/25:hover {
   background-color: #d1fae5;
 }
 html[data-ui="brand"] :is(.border-emerald-500\/30, .border-emerald-500\/40) {
   border-color: #6ee7b7;
 }
 
-html[data-ui="brand"] :is(.text-amber-200, .text-amber-300, .text-amber-400, .text-amber-400\/80, .text-amber-400\/90) {
+html[data-ui="brand"] :is(.text-amber-200, .text-amber-300, .text-amber-400, .text-amber-400\/80) {
   color: #92400e;
 }
-html[data-ui="brand"] :is(.hover\:text-amber-200:hover, .hover\:text-amber-300:hover, .hover\:text-amber-400:hover) {
+html[data-ui="brand"] .hover\:text-amber-300:hover {
   color: #78350f;
 }
-html[data-ui="brand"] :is(.bg-amber-500\/10, .bg-amber-500\/15, .bg-amber-500\/20),
-html[data-ui="brand"] .hover\:bg-amber-500\/20:hover {
+html[data-ui="brand"] :is(.bg-amber-500\/10, .bg-amber-500\/15, .bg-amber-500\/20) {
   background-color: #fef3c7;
 }
 html[data-ui="brand"] :is(.border-amber-500\/30, .border-amber-500\/40) {
   border-color: #fcd34d;
 }
 
-html[data-ui="brand"] :is(.text-red-200, .text-red-300, .text-red-300\/90, .text-red-400) {
+html[data-ui="brand"] :is(.text-red-200, .text-red-300, .text-red-400) {
   color: #b91c1c;
 }
 html[data-ui="brand"] .hover\:text-red-300:hover {
@@ -817,17 +757,11 @@ html[data-ui="brand"] .border-purple-500\/30 {
 }
 
 /* Solid utility fills behind white text (declared after accent rules so white wins). */
-html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-600, .bg-sky-700) {
+html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-700) {
   background-color: #136c91;
 }
-html[data-ui="brand"] :is(.hover\:bg-sky-400:hover, .hover\:bg-sky-500:hover, .hover\:bg-sky-600:hover, .hover\:bg-sky-700:hover, .hover\:bg-sky-800:hover, .focus\:bg-sky-700:focus) {
+html[data-ui="brand"] :is(.hover\:bg-sky-400:hover, .focus\:bg-sky-700:focus) {
   background-color: #195a77;
-}
-html[data-ui="brand"] .bg-emerald-700 {
-  background-color: #047857;
-}
-html[data-ui="brand"] .hover\:bg-emerald-800:hover {
-  background-color: #065f46;
 }
 html[data-ui="brand"] .bg-red-600 {
   background-color: #b91c1c;
@@ -835,8 +769,8 @@ html[data-ui="brand"] .bg-red-600 {
 html[data-ui="brand"] .hover\:bg-red-500:hover {
   background-color: #991b1b;
 }
-html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-600, .bg-sky-700, .bg-blue-600, .bg-red-600, .bg-emerald-700),
-html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-600, .bg-sky-700) * {
+html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-700, .bg-red-600),
+html[data-ui="brand"] :is(.bg-sky-500, .bg-sky-700) * {
   color: #ffffff;
 }
 
@@ -893,7 +827,7 @@ html[data-ui="brand"] :is(input:not([type="checkbox"]):not([type="radio"]), text
   color: #0f172a;
   border-color: #cbd5e1;
 }
-html[data-ui="brand"] :is(input:not([type="checkbox"]):not([type="radio"]), input, textarea, select):focus {
+html[data-ui="brand"] :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select):focus {
   border-color: #1a87b4;
   outline: 2px solid rgba(26, 135, 180, 0.2);
 }
@@ -943,20 +877,14 @@ html[data-look="studio"][lang="he"] :is(h1, h2) {
   line-height: 1.2;
 }
 
-/* Borderless #f5f5f7 cards, white sky-950/40 panels, no cockpit grid or text-shadow. */
-html[data-look="studio"] .bg-sky-950\/40 {
-  background-color: #ffffff;
-}
-html[data-look="studio"] :is(.bg-slate-900, .bg-slate-900\/30, .bg-slate-900\/40, .bg-slate-900\/50, .bg-slate-900\/60, .bg-slate-900\/70, .bg-slate-900\/80, .bg-slate-900\/90, .bg-slate-900\/95, .bg-slate-800, .bg-slate-800\/50, .bg-slate-800\/60) {
+/* Borderless #f5f5f7 cards, no cockpit grid or text-shadow. */
+html[data-look="studio"] :is(.bg-slate-900, .bg-slate-900\/40, .bg-slate-900\/50, .bg-slate-900\/60, .bg-slate-900\/70, .bg-slate-900\/80, .bg-slate-900\/90, .bg-slate-900\/95, .bg-slate-800, .bg-slate-800\/60) {
   border-color: transparent;
   box-shadow: none;
 }
 html[data-look="studio"] [data-package-card][data-featured="true"] {
   border-color: var(--color-orange-500);
   box-shadow: none;
-}
-html[data-look="studio"] :is(.border-sky-900\/50, .border-sky-900\/60) {
-  border-color: rgba(0, 0, 0, 0.08);
 }
 html[data-look="studio"] .hud-grid {
   background-image: none;
@@ -1011,12 +939,12 @@ html[data-look="studio"] [data-navbar-menu-panel] {
 html[data-look="studio"] [data-navbar-menu-heading] {
   color: #136c91;
 }
-/* Keep the logo at its 16px-root height (prevents 3px Russian header overflow on 390px phones). */
-html[data-look="studio"] nav .h-6 {
+/* Keep the logo at its 16px-root height (prevents 3px Russian/Arabic header overflow on 390px phones). */
+html:is([data-look="studio"], [lang="ar"]) nav .h-6 {
   height: 24px;
 }
 @media (min-width: 640px) {
-  html[data-look="studio"] nav .sm\:h-7 {
+  html:is([data-look="studio"], [lang="ar"]) nav .sm\:h-7 {
     height: 28px;
   }
 }
@@ -1108,18 +1036,6 @@ html[data-look="studio"] :is(.sd-card-lift, .sd-panel-lift):is(:focus-visible, :
 /* ==========================================================================
    BLOG INDEX GRID CARD (semantic classes keep 39-card SSR HTML compact)
    ========================================================================== */
-:root {
-  --sd-bc-link: var(--color-sky-400);
-  --sd-bc-link-hover: var(--color-sky-300);
-}
-html[data-ui="cockpit"][data-cockpit-tone="squadron"] {
-  --sd-bc-link: var(--color-sky-300);
-  --sd-bc-link-hover: var(--color-sky-200);
-}
-html[data-ui="brand"] {
-  --sd-bc-link: #136c91;
-  --sd-bc-link-hover: #195a77;
-}
 .sd-bc {
   border-radius: 1rem;
   background-color: var(--sd-card-mid);

@@ -6,9 +6,8 @@ import { Clock, Gift, GraduationCap, Layers } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { formatIls } from '@/lib/offers/format';
 import type { OffersCopy } from '@/lib/offers/offers-copy';
-import { fillTemplate } from '@/lib/utils';
+import { fillTemplate, formatWholeIls } from '@/lib/utils';
 import type { DaytimePromotion } from '@/lib/offers/offers-data';
 
 interface OfferCardProps {
@@ -79,7 +78,7 @@ export function MoreOffersSection({
           icon={Clock}
           title={localizedPromo?.title ?? ''}
           badge={localizedPromo?.badge}
-          body={fillTemplate(copy.daytimeBody, { minutes: daytimePromo.durationMinutes, price: formatIls(daytimePromo.priceIls) })}
+          body={fillTemplate(copy.daytimeBody, { minutes: daytimePromo.durationMinutes, price: formatWholeIls(daytimePromo.priceIls) })}
           href={localHref(`/book?package=${daytimePromo.slug}`)}
           cta={copy.daytimeCta}
         />
@@ -103,7 +102,7 @@ export function MoreOffersSection({
           id="vouchers"
           icon={Gift}
           title={copy.vouchersTitle}
-          body={fillTemplate(copy.vouchersBody, { min: formatIls(giftCardRange.minIls), max: formatIls(giftCardRange.maxIls) })}
+          body={fillTemplate(copy.vouchersBody, { min: formatWholeIls(giftCardRange.minIls), max: formatWholeIls(giftCardRange.maxIls) })}
           href={localHref('/gifts')}
           cta={copy.vouchersCta}
         />

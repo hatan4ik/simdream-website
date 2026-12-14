@@ -2,7 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { SUBSCRIPTION_PASSES, type SubscriptionPass } from '@/lib/data/subscription-passes';
+import { SUBSCRIPTION_PASSES_META, type SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
 import { calculateFlightCreditsEarn, calculatePlanOrderCreditsEarn, isEligibleLoyaltyPackage, OFFPEAK_UPGRADES, pointsRequiredForDirectRedeemIls } from '@/lib/loyalty/loyalty-rules';
 import type { SimulatorPackage } from '@/types';
 import { findClaimFieldValue } from './birthday-coupon-validation';
@@ -49,11 +49,11 @@ const settledHoldResult = (claim: VerifiedPromotionClaim): LoyaltyPaidSettlement
 const resolveClaimFieldId = (options: LoyaltySettlementOptions): string | undefined =>
   options.claimFieldId?.trim() || process.env.WIX_BIRTHDAY_CLAIM_FIELD_ID?.trim() || undefined;
 
-const resolveEligiblePlanPass = (serviceId: string | undefined): SubscriptionPass | undefined => {
+const resolveEligiblePlanPass = (serviceId: string | undefined): SubscriptionPassMeta | undefined => {
   const id = serviceId?.trim();
   if (!id) return undefined;
   const passId = subscriptionPassIdForWixPlan(id) ?? STAGING_PASS_ID_BY_WIX_PLAN_ID[id] ?? id;
-  return SUBSCRIPTION_PASSES.find((candidate) => candidate.id === passId);
+  return SUBSCRIPTION_PASSES_META.find((candidate) => candidate.id === passId);
 };
 
 async function extractVerifiedLineItemClaims(
@@ -197,7 +197,7 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
   }
 
   const eligibleFlightItems: Array<{ item: WixOrderWebhookLineItem; pkg: SimulatorPackage; bookingPaidPriceIls?: number }> = [];
-  const eligiblePlanItems: Array<{ item: WixOrderWebhookLineItem; pass: SubscriptionPass }> = [];
+  const eligiblePlanItems: Array<{ item: WixOrderWebhookLineItem; pass: SubscriptionPassMeta }> = [];
   const unresolvedBookingItems: Array<{ item: WixOrderWebhookLineItem; candidateBookingId: string }> = [];
 
   for (const item of event.lineItems) {
@@ -241,7 +241,7 @@ export async function settlePaidOrderLoyalty(event: WixOrderWebhookEvent, option
       const livePlans = await listWixPlans();
       for (const { item, candidateBookingId } of unmappedPlanCandidates) {
         const matchedPlan = livePlans.find((plan) => (plan._id ?? plan.id) === candidateBookingId);
-        const pass = matchedPlan ? SUBSCRIPTION_PASSES.find((candidate) => matchLiveWixPlan(candidate, [matchedPlan])) : undefined;
+        const pass = matchedPlan ? SUBSCRIPTION_PASSES_META.find((candidate) => matchLiveWixPlan(candidate, [matchedPlan])) : undefined;
         if (!pass) continue;
         if (typeof item.priceIls === 'number' && item.priceIls < pass.priceIls * item.quantity) return finalize({ action: 'ineligible-discounted', earnedIls: 0 }, [], resolvedBookingId);
         eligiblePlanItems.push({ item, pass });

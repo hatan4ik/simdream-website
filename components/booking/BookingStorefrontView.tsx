@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import type { MissionManifestCalculation } from '@/types';
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { BookingAccountNotice } from './BookingAccountNotice';
-import { BookingLoadingFallback } from './BookingStatus';
+import { BookingLoadingFallback } from './BookingBanners';
 import type { BookingExtraSlots } from './booking-extra-slots';
 
 const AmazonFlightStorefront = dynamic(

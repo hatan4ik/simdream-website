@@ -151,10 +151,19 @@ export function formatCalendarDayNumber(day: number, language: Language): string
   return cached.format(day);
 }
 
-export function formatCalendarDate(ymd: string, language: Language): string {
+export function formatCalendarDate(
+  ymd: string,
+  language: Language,
+  style: 'short' | 'long' = 'short'
+): string {
   const date = parseYmd(ymd);
   if (!date) return ymd;
-  return formatter(language, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(date);
+  return formatter(
+    language,
+    style === 'long'
+      ? { day: 'numeric', month: 'long', year: 'numeric' }
+      : { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }
+  ).format(date);
 }
 
 /** A terse but complete accessible name for a selectable calendar date. */

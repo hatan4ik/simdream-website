@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BirthdayDiscountLine } from './BirthdayDiscountLine';
+import { BirthdayDiscountLine } from './BirthdayCheckoutParts';
 import { BirthdayField } from './BirthdayField';
 import { ConsentBlock } from './ConsentBlock';
 import { GuestLoyaltyBenefitsBanner } from './GuestLoyaltyBenefitsBanner';

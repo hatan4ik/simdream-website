@@ -5,9 +5,8 @@ import { Info } from 'lucide-react';
 import { BIRTHDAY_DISCOUNT_PERCENT, BIRTHDAY_LOOKBACK_DAYS } from '@/lib/discounts/birthday';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
-import { formatIls } from '@/lib/offers/format';
 import type { OffersCopy } from '@/lib/offers/offers-copy';
-import { fillTemplate } from '@/lib/utils';
+import { fillTemplate, formatWholeIls } from '@/lib/utils';
 import type { BirthdayExample } from '@/lib/offers/offers-data';
 import { BirthdayCalculator } from './BirthdayCalculator';
 import { BirthdaySteps } from './BirthdaySteps';
@@ -67,9 +66,9 @@ export function BirthdaySection({ copy, language, enforceable, example }: Birthd
           <p className="text-sm text-slate-300 leading-relaxed">
             {fillTemplate(copy.exampleBody, {
               flight: flightTitle,
-              regular: formatIls(example.price.subtotalIls),
-              total: formatIls(example.price.totalIls),
-              saving: formatIls(example.price.discountIls),
+              regular: formatWholeIls(example.price.subtotalIls),
+              total: formatWholeIls(example.price.totalIls),
+              saving: formatWholeIls(example.price.discountIls),
               percent: example.price.percent,
             })}
           </p>

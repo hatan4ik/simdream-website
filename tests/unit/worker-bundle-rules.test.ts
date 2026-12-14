@@ -136,7 +136,9 @@ describe('the Wix birthday routes reach their shared modules through birthday-pr
   );
 
   it('finds the shared modules and the routes that import them', () => {
-    expect(shared.map(relative)).toEqual(expect.arrayContaining(['lib/wix/birthday-pricing-server.ts', 'lib/wix/birthday-claim-request.ts']));
+    expect(shared.map(relative)).toEqual(
+      expect.arrayContaining(['lib/wix/birthday-pricing-server.ts', 'lib/wix/birthday-pricing-claim.ts'])
+    );
     expect(routes.map(relative)).toEqual(
       expect.arrayContaining([
         'app/api/offers/capabilities/route.ts',
@@ -197,6 +199,7 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
       'components/experiences/WorldTrioDialogBody.tsx',
       'components/booking/RouteIntentBanner.tsx',
       'components/booking/hooks/use-booking-url-intent.ts',
+      'components/contact/use-contact-url-prefill.ts',
     ];
     const sevenLocaleExperiences = /^lib\/data\/experience-routes(-namespace|-section-copy|-expansion-west|-expansion-east)?\.ts$/;
     for (const file of guarded) {
@@ -222,6 +225,12 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
       'components/subscriptions/useSubscriptionCheckout.ts',
       'components/pro/ProSessionsView.tsx',
       'components/pro/ProTracksAndBridgeSection.tsx',
+      'components/contact/use-contact-url-prefill.ts',
+      'app/api/subscriptions/checkout/route.ts',
+      'lib/offers/offers-data.ts',
+      'lib/wix/plans.ts',
+      'lib/wix/loyalty-settlement.ts',
+      'lib/wix/loyalty-rank-history.ts',
     ];
     const sevenLocalePasses = /^lib\/data\/subscription-passes(-namespace)?\.ts$/;
     for (const file of guarded) {
@@ -356,6 +365,7 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
     const sevenLocaleClientHydratedSources = new RegExp(
       '^(' +
         [
+          'components/consent/consent-copy\\.ts',
           'components/scheduler/storefront-copy\\.ts',
           'components/scheduler/storefront-express-copy\\.ts',
           'lib/scheduler/package-selector-copy\\.ts',
@@ -363,7 +373,11 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
           'lib/i18n/wix-subscription-booking-copy\\.ts',
           'lib/booking/client/upgrade-promo-copy\\.ts',
           'lib/booking/client/extras-copy\\.ts',
+          'lib/data/ground-school\\.ts',
+          'lib/discounts/birthday/copy\\.ts',
+          'lib/loyalty/dashboard-vouchers-copy\\.ts',
           'lib/loyalty/guest-benefits-copy\\.ts',
+          'lib/loyalty/points-guide-copy\\.ts',
           'lib/loyalty/crew-club-copy\\.ts',
           'lib/loyalty/crew-club-promo-copy\\.ts',
           'lib/loyalty/member-copy/index\\.ts',
