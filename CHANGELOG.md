@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.73.1](https://github.com/hatan4ik/simdream-website/compare/v1.73.0...v1.73.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **i18n:** complete Spanish translations, fix 7-locale fact-locks, and polish prestige copy ([#668](https://github.com/hatan4ik/simdream-website/issues/668)) ([2194f5a](https://github.com/hatan4ik/simdream-website/commit/2194f5a7f9dec504ebb2915dd64169fd0a7a8665))
+
 ## [1.73.0](https://github.com/hatan4ik/simdream-website/compare/v1.72.6...v1.73.0) (2026-12-14)
 
 
