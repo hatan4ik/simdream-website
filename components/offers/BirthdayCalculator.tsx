@@ -8,14 +8,14 @@ import {
   applyBirthdayDiscount,
   evaluateBirthdayDiscount,
   getBirthdayEligiblePackages,
-  getBirthdayErrorText,
   type BirthdayEvaluation,
 } from '@/lib/discounts/birthday';
+import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
 import { useLanguage } from '@/lib/i18n/language-context';
 import type { SupportedLanguage } from '@/lib/i18n/translations';
-import { formatCalendarDate, formatIls } from '@/lib/offers/format';
+import { useBookingSchedulerCopyForLanguage } from '@/lib/i18n/use-booking-scheduler-copy';
 import type { OffersCopy } from '@/lib/offers/offers-copy';
-import { fillTemplate } from '@/lib/utils';
+import { fillTemplate, formatWholeIls } from '@/lib/utils';
 import { maxBookableDate } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 
@@ -44,6 +44,7 @@ interface BirthdayCalculatorProps {
  */
 export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) {
   const { localizedPackages } = useLanguage();
+  const { birthday: birthdayCopy } = useBookingSchedulerCopyForLanguage(language);
   const ids = useId();
   const [birthDate, setBirthDate] = useState('');
   const [flightDate, setFlightDate] = useState('');
@@ -73,8 +74,8 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
   const windowText =
     result?.valid && result.windowStart && result.windowEnd
       ? {
-          start: formatCalendarDate(result.windowStart, language),
-          end: formatCalendarDate(result.windowEnd, language),
+          start: formatCalendarDate(result.windowStart, language, 'long'),
+          end: formatCalendarDate(result.windowEnd, language, 'long'),
         }
       : null;
 
@@ -129,7 +130,7 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
         {result && !result.valid && result.error && (
           <p className="flex items-start gap-2 text-sm text-amber-300" data-birthday-verdict="invalid">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{getBirthdayErrorText(language, result.error)}</span>
+            <span>{birthdayCopy.errorText(result.error)}</span>
           </p>
         )}
 
@@ -154,11 +155,11 @@ export function BirthdayCalculator({ copy, language }: BirthdayCalculatorProps) 
                       </span>
                       <s className="text-sm text-slate-400">
                         <span className="sr-only">{copy.colRegular}: </span>
-                        {formatIls(row.price.subtotalIls)}
+                        {formatWholeIls(row.price.subtotalIls)}
                       </s>
                       <strong className="text-base font-bold text-white">
                         <span className="sr-only">{copy.colWithBirthday}: </span>
-                        {formatIls(row.price.totalIls)}
+                        {formatWholeIls(row.price.totalIls)}
                       </strong>
                     </span>
                   </li>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getApplicationOrigin } from '@/lib/config/server-env';
-import { findSubscriptionPass, type SubscriptionPassId } from '@/lib/data/subscription-passes';
+import { findSubscriptionPassMeta, type SubscriptionPassId } from '@/lib/data/subscription-passes-meta';
 import { readJsonBody, readTextBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { createPlanCheckoutUrl, resolveWixPlanId } from '@/lib/wix/plans';
@@ -96,7 +96,7 @@ async function handleCheckout(req: NextRequest) {
 
   planId = planId.trim();
 
-  const pass = findSubscriptionPass(planId as SubscriptionPassId);
+  const pass = findSubscriptionPassMeta(planId as SubscriptionPassId);
   if (!pass) {
     return NextResponse.json(
       { error: 'Unknown or invalid subscription pass id', planId },

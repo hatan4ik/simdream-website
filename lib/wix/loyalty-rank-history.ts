@@ -2,7 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { SUBSCRIPTION_PASSES, type SubscriptionPass } from '@/lib/data/subscription-passes';
+import { SUBSCRIPTION_PASSES_META, type SubscriptionPassMeta } from '@/lib/data/subscription-passes-meta';
 import {
   CREW_RANKS,
   CURRENCY_BONUS_DAYS,
@@ -80,20 +80,20 @@ export function resolveExtendedBookingPaidPriceIls(extendedBooking: ExtendedBook
   );
 }
 
-function matchSubscriptionPass(order: z.infer<typeof planOrderSchema>, amountIls: number | null): SubscriptionPass | undefined {
+function matchSubscriptionPass(order: z.infer<typeof planOrderSchema>, amountIls: number | null): SubscriptionPassMeta | undefined {
   if (order.planId?.trim()) {
     const mapped = subscriptionPassIdForWixPlan(order.planId.trim());
-    if (mapped) return SUBSCRIPTION_PASSES.find((p) => p.id === mapped);
+    if (mapped) return SUBSCRIPTION_PASSES_META.find((p) => p.id === mapped);
   }
   if (order.planName?.trim()) {
     const clean = order.planName.toLowerCase().replace(/×/g, 'x').replace(/\s+/g, '');
     const isPro = clean.includes('pro') || clean.includes('interview');
     return (
-      SUBSCRIPTION_PASSES.find((p) => clean.includes(`${p.sessions}x${p.sessionMinutes}`) && (p.audience === 'pro') === isPro) ??
-      SUBSCRIPTION_PASSES.find((p) => clean.includes(`${p.sessions}x${p.sessionMinutes}`))
+      SUBSCRIPTION_PASSES_META.find((p) => clean.includes(`${p.sessions}x${p.sessionMinutes}`) && (p.audience === 'pro') === isPro) ??
+      SUBSCRIPTION_PASSES_META.find((p) => clean.includes(`${p.sessions}x${p.sessionMinutes}`))
     );
   }
-  return amountIls !== null ? SUBSCRIPTION_PASSES.find((p) => p.priceIls === amountIls) : undefined;
+  return amountIls !== null ? SUBSCRIPTION_PASSES_META.find((p) => p.priceIls === amountIls) : undefined;
 }
 
 function inferSessionsFromName(planName: string | undefined): 5 | 10 | null {

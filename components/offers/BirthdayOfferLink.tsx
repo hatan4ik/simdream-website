@@ -2,8 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { BIRTHDAY_CHECKOUT_COPY } from '@/lib/discounts/birthday';
-import { useLanguage } from '@/lib/i18n/language-context';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { cn } from '@/lib/utils';
 
@@ -12,9 +11,9 @@ import { cn } from '@/lib/utils';
  * Meant for the checkout (placed by the checkout owner); it carries a 44px-high tap target.
  */
 export function BirthdayOfferLink({ className }: { className?: string }) {
-  const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const label = (BIRTHDAY_CHECKOUT_COPY[language] || BIRTHDAY_CHECKOUT_COPY.en).linkLabel;
+  const { birthday } = useBookingSchedulerCopy();
+  const label = birthday.linkLabel;
 
   return (
     <Link

@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { translations } from '@/lib/i18n/translations';
-import { BIRTHDAY_CHECKOUT_COPY } from '@/lib/discounts/birthday';
+import { BIRTHDAY_CHECKOUT_COPY } from '@/lib/discounts/birthday/copy';
 import { CHECKOUT_EXTRAS_COPY } from '@/lib/booking/client/extras-copy';
 import { CONSENT_COPY } from '@/lib/legal';
 import { completeBookingExtras, noDiscountBirthDate, sameMonthBirthDate } from '../support/booking-extras';

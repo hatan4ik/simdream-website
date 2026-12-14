@@ -19,8 +19,7 @@ import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localiz
 import { buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import { formatIls } from '@/lib/offers/format';
-import { fillTemplate } from '@/lib/utils';
+import { fillTemplate, formatWholeIls } from '@/lib/utils';
 import type { SaluteHeroesOffer } from '@/lib/offers/offers-data';
 import { OFFERS_NAMESPACE_COPY_HE } from '@/lib/offers/offers-he';
 import type { SaluteHeroesGroupId } from '@/lib/offers/salute-heroes-copy';
@@ -79,7 +78,7 @@ export function SaluteHeroesSection({ language, offer }: SaluteHeroesSectionProp
   const templateValues = {
     percent: offer.discountPercent,
     minutes: offer.durationMinutes,
-    price: formatIls(offer.priceIls),
+    price: formatWholeIls(offer.priceIls),
   };
   const badgeText = fillTemplate(copy.badge, templateValues);
   const titleText = fillTemplate(copy.title, templateValues);

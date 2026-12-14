@@ -11,10 +11,10 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { useNamespaceCopy, useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import type { CrewClubReferralClaimCopy } from '@/lib/loyalty/phase2-copy/types';
-import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
+import { getWixMemberAuthHeaders } from '@/lib/wix/member-client-config';
 import { BidiText } from '@/components/ui/BidiText';
 import { isValidEmail } from './voucher-converter-helpers';
 
@@ -59,7 +59,12 @@ function WingmanFriendClaimCardContent({
   const localHref = useLocalizedInternalHref();
   const copy = useNamespaceCopy('crew-club-phase2', 'he', CREW_CLUB_PHASE2_COPY_HE).referralClaim;
   const { guestBenefits: guestBenefitsCopy } = useBookingSchedulerCopy();
-  const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
+  const vCopy = useNamespaceCopyForLanguage(
+    'dashboard-vouchers',
+    language,
+    vouchersCopy ? undefined : 'he',
+    vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
+  );
 
   const [friendName, setFriendName] = useState('');
   const [friendEmail, setFriendEmail] = useState('');

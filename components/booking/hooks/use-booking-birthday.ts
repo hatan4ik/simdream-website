@@ -1,9 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { getBirthdayCheckoutCopy, getBirthdayErrorText, getBirthdayPackageEligibility } from '@/lib/discounts/birthday';
+import { getBirthdayPackageEligibility } from '@/lib/discounts/birthday';
 import { useCustomerDraft } from '@/lib/customer/customer-draft';
-import { useLanguage } from '@/lib/i18n/language-context';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { useServerBirthdayPricingEnabled } from '../ServerIsraelToday';
 import {
   birthdayDateBounds,
@@ -42,7 +42,7 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
     canUseWixNativeCheckout = false,
     isWixSubscriptionRedemption,
   } = args;
-  const { language } = useLanguage();
+  const { birthday: copy } = useBookingSchedulerCopy();
   const { draft: customerDraft, updateCustomerDraft } = useCustomerDraft();
   const id = `${useId()}-pilot-birthday`;
   const [value, setValueState] = useState('');
@@ -115,13 +115,12 @@ export function useBookingBirthday(args: UseBookingBirthdayArgs) {
   );
   const bounds = useMemo(() => birthdayDateBounds(flightDate), [flightDate]);
 
-  const copy = getBirthdayCheckoutCopy(language);
   const errorText =
     state.status === 'valid' || !state.error
       ? ''
       : state.error === 'required'
         ? copy.required
-        : getBirthdayErrorText(language, state.error);
+        : copy.errorText(state.error);
   // A wrong date is reported once the visitor leaves the field; a missing one only after a submit attempt.
   const visibleError = (state.error === 'required' ? submitted : blurred || submitted) ? errorText : '';
 

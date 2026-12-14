@@ -21,13 +21,14 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import {
+  GROUND_SCHOOL_COPY_HE,
   GROUND_SCHOOL_TUITION_ILS,
-  groundSchoolCopy,
   type GroundSchoolModality,
   type GroundSchoolPathway,
-} from '@/lib/data/ground-school';
+} from '@/lib/data/ground-school-he';
 import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import type { Language } from '@/lib/i18n/translations';
 
@@ -78,7 +79,7 @@ function publicTuition(language: Language): string {
 export function GroundSchoolView() {
   const { language, isRTL, t } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const c = groundSchoolCopy(language);
+  const c = useNamespaceCopy('ground-school', 'he', GROUND_SCHOOL_COPY_HE);
   const fieldId = useId();
   const [form, setForm] = useState<FormState>(initialFormState);
   const [isSubmitting, setIsSubmitting] = useState(false);

@@ -6,10 +6,11 @@ import { SOCIAL_CHANNELS } from '@/components/layout/social-channels';
 import { Badge } from '@/components/ui/Badge';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import type {
-  PointsGuideCopy,
-  PointsGuideTriggerId,
-} from '@/lib/loyalty/points-guide-copy';
+import {
+  POINTS_GUIDE_COPY_HE,
+  type PointsGuideCopy,
+  type PointsGuideTriggerId,
+} from '@/lib/loyalty/points-guide-he';
 import { BidiText } from '@/components/ui/BidiText';
 
 type IconComponent = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
@@ -30,7 +31,12 @@ const TRIGGER_ICONS: Record<PointsGuideTriggerId, IconComponent> = {
  */
 export function CrewClubPointsGuideSection({ guideCopy }: { guideCopy?: PointsGuideCopy } = {}) {
   const { language } = useLanguage();
-  const copy = useNamespaceCopyForLanguage('points-guide', language, undefined, guideCopy);
+  const copy = useNamespaceCopyForLanguage(
+    'points-guide',
+    language,
+    guideCopy ? undefined : 'he',
+    guideCopy ?? POINTS_GUIDE_COPY_HE
+  );
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-crew-triggers-grid>

@@ -24,7 +24,7 @@ import {
   type OffPeakUpgradeSpec,
 } from '@/lib/loyalty/loyalty-rules';
 import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
-import { getWixMemberAuthHeaders, getWixMemberBearerToken } from '@/lib/wix/member-auth-headers';
+import { getWixMemberAuthHeaders, getWixMemberBearerToken } from '@/lib/wix/member-client-config';
 import { useServerLoyaltyEnabled } from '../ServerIsraelToday';
 
 interface UseBookingLoyaltyArgs {

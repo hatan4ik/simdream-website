@@ -13,7 +13,7 @@ import {
   PLAN_VOUCHER_BY_RANK,
   type CrewRankId,
 } from '@/lib/loyalty/loyalty-rules';
-import type { PointsGuideCopy } from '@/lib/loyalty/points-guide-copy';
+import { POINTS_GUIDE_COPY_HE, type PointsGuideCopy } from '@/lib/loyalty/points-guide-he';
 import { BidiText } from '@/components/ui/BidiText';
 
 const RANK_ICONS: Record<CrewRankId, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>> = {
@@ -35,7 +35,12 @@ function formatMultiplier(multiplier: number): string {
  */
 export function CrewClubRanksSection({ copy, guideCopy }: { copy: CrewClubCopy; guideCopy?: PointsGuideCopy }) {
   const { language } = useLanguage();
-  const guide = useNamespaceCopyForLanguage('points-guide', language, undefined, guideCopy);
+  const guide = useNamespaceCopyForLanguage(
+    'points-guide',
+    language,
+    guideCopy ? undefined : 'he',
+    guideCopy ?? POINTS_GUIDE_COPY_HE
+  );
 
   return (
     <section id="ranks" aria-labelledby="crew-ranks-title" className="scroll-mt-28 space-y-6" data-crew-club-ranks>

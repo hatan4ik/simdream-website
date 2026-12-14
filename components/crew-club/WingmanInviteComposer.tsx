@@ -5,7 +5,7 @@ import { Mail, MessageCircle, Share2 } from 'lucide-react';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
-import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { BidiText } from '@/components/ui/BidiText';
 import { isValidEmail } from './voucher-converter-helpers';
 
@@ -66,7 +66,12 @@ export function WingmanInviteComposer({
   friendDiscountIls,
   vouchersCopy,
 }: WingmanInviteComposerProps) {
-  const copy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
+  const copy = useNamespaceCopyForLanguage(
+    'dashboard-vouchers',
+    language,
+    vouchersCopy ? undefined : 'he',
+    vouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
+  );
   const [friendName, setFriendName] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
   const [emailInput, setEmailInput] = useState('');

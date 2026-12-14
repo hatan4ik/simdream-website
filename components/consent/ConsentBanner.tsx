@@ -12,10 +12,8 @@ import {
   type ConsentCategory,
 } from '@/lib/consent';
 import { useLanguage } from '@/lib/i18n/language-context';
-import type { Language } from '@/lib/i18n/languages';
-import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { useOptionalNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
-import type { ConsentCopy } from './consent-copy';
 import { CONSENT_LINK_LABEL } from './link-label';
 
 /**
@@ -29,17 +27,13 @@ import { CONSENT_LINK_LABEL } from './link-label';
  */
 export function ConsentBanner({
   inUse,
-  initialLanguage,
-  initialCopy,
 }: {
   /** Test seam; defaults to the categories the site uses. */
   inUse?: readonly ConsentCategory[];
-  initialLanguage?: Language;
-  initialCopy?: ConsentCopy;
 }) {
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = useNamespaceCopy('consent', initialLanguage, initialCopy);
+  const copy = useOptionalNamespaceCopy('consent', language);
   const settingsLabel = CONSENT_LINK_LABEL[language] || CONSENT_LINK_LABEL.en;
   const mode = consentMode(inUse);
   const ref = useRef<HTMLElement>(null);
@@ -56,7 +50,9 @@ export function ConsentBanner({
       observer.disconnect();
       root.style.removeProperty('--consent-banner-offset');
     };
-  }, []);
+  }, [copy]);
+
+  if (!copy) return null;
 
   const textLink = 'text-sky-400 underline underline-offset-2 hover:text-sky-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded-sm';
 

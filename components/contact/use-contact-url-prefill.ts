@@ -1,13 +1,15 @@
 'use client';
 
 import { type Dispatch, type SetStateAction, useEffect, useRef } from 'react';
-import { useLanguage } from '@/lib/i18n/language-context';
 import type { DispatchInquiryFormData } from '@/components/contact/use-dispatch-inquiry';
+import type { SubscriptionPassId } from '@/lib/data/subscription-passes-meta';
+import { useLanguage } from '@/lib/i18n/language-context';
+import { fetchNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 
 /**
- * Reads `/contact?subject=subscription|route` query parameters and prefills the inquiry form.
- * Catalogs (`subscription-passes`, `experience-routes`) stay dynamically imported so they never
- * enter the static bundle graph for `/contact`.
+ * Reads `/contact?subject=subscription|route` query parameters and prefills the inquiry form
+ * using the per-locale JSON namespaces (`subscription-passes`, `experiences`), keeping the
+ * 7-locale TypeScript catalogs out of `/contact` and the Worker bundle.
  */
 export function useContactUrlPrefill(
   setFormData: Dispatch<SetStateAction<DispatchInquiryFormData>>
@@ -26,9 +28,9 @@ export function useContactUrlPrefill(
     void (async () => {
       let prefill: { subject: string; message: string } | undefined;
       if (subject === 'subscription') {
-        const { findSubscriptionPass } = await import('@/lib/data/subscription-passes');
-        const subscription = findSubscriptionPass(params.get('plan'));
-        const subscriptionTitle = (subscription?.copy[language] ?? subscription?.copy.en)?.title;
+        const planId = params.get('plan');
+        const passesCopy = planId ? await fetchNamespaceCopy('subscription-passes', language) : null;
+        const subscriptionTitle = planId ? passesCopy?.passes[planId as SubscriptionPassId]?.title : undefined;
         prefill = {
           subject: 'Flight Subscription Enrolment',
           message: subscriptionTitle
@@ -37,13 +39,11 @@ export function useContactUrlPrefill(
         };
       } else if (subject === 'route') {
         // /experiences#world-routes links here with the id of an on-request World Trio or adventure.
-        const { ADVENTURES, WORLD_ROUTES } = await import('@/lib/data/experience-routes');
         const requested = params.get('route') ?? '';
-        const route = WORLD_ROUTES.find((entry) => entry.id === requested);
-        const adventure = ADVENTURES.find((entry) => entry.id === requested);
+        const experiencesCopy = requested ? await fetchNamespaceCopy('experiences', language) : null;
         const title =
-          (route?.copy[language] ?? route?.copy.en)?.title ??
-          (adventure?.copy[language] ?? adventure?.copy.en)?.title;
+          experiencesCopy?.routes[requested]?.title ??
+          experiencesCopy?.adventures[requested]?.title;
         if (title) {
           prefill = {
             subject: 'World Route or Adventure Request',

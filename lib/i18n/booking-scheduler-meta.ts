@@ -3,6 +3,9 @@ import type { QuickComboPreset } from '@/components/scheduler/StorefrontAddonsSe
 import type { StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
 import type { CheckoutExtrasCopy } from '@/lib/booking/client/extras-copy';
 import type { UpgradePromoCopy } from '@/lib/booking/client/upgrade-promo-copy';
+import { BIRTHDAY_DISCOUNT_PERCENT, BIRTHDAY_MIN_PILOT_AGE_YEARS } from '@/lib/discounts/birthday/constants';
+import type { BirthdayCheckoutCopy } from '@/lib/discounts/birthday/copy';
+import type { BirthdayDateError, BirthdayReason } from '@/lib/discounts/birthday/evaluate';
 import type { BookingBlueprintCopy } from '@/lib/i18n/booking-blueprint-copy';
 import type { Language } from '@/lib/i18n/languages';
 import type { WixSubscriptionBookingCopy } from '@/lib/i18n/wix-subscription-booking-copy';
@@ -184,6 +187,13 @@ export interface BookingSchedulerNamespaceCopy {
   extras: CheckoutExtrasCopy;
   wixSubscription: WixSubscriptionBookingCopy;
   guestBenefits: GuestBenefitsCopy;
+  birthday: BirthdayCheckoutCopy;
+}
+
+interface HydratedBirthdayCheckoutCopy extends BirthdayCheckoutCopy {
+  bannerText: (reason: BirthdayReason, percent?: number) => { title: string; body: string } | null;
+  discountLineFor: (percent?: number) => string;
+  errorText: (error: BirthdayDateError) => string;
 }
 
 export interface HydratedBookingSchedulerCopy {
@@ -197,6 +207,7 @@ export interface HydratedBookingSchedulerCopy {
   extras: CheckoutExtrasCopy;
   wixSubscription: WixSubscriptionBookingCopy;
   guestBenefits: GuestBenefitsCopy;
+  birthday: HydratedBirthdayCheckoutCopy;
 }
 
 const PLURAL_LOCALE: Record<Language, string> = {
@@ -325,5 +336,38 @@ export function hydrateBookingSchedulerCopy(
     extras: raw.extras,
     wixSubscription: raw.wixSubscription,
     guestBenefits: raw.guestBenefits,
+    birthday: hydrateBirthdayCopy(raw.birthday),
+  };
+}
+
+function hydrateBirthdayCopy(raw: BirthdayCheckoutCopy): HydratedBirthdayCheckoutCopy {
+  const fill = (template: string, percent = BIRTHDAY_DISCOUNT_PERCENT) =>
+    fillTemplate(template, { percent, minAge: BIRTHDAY_MIN_PILOT_AGE_YEARS });
+  const filled = Object.fromEntries(
+    Object.entries(raw).map(([key, value]) => [key, fill(value)])
+  ) as unknown as BirthdayCheckoutCopy;
+
+  return {
+    ...filled,
+    bannerText: (reason, percent) => {
+      if (reason === 'same_month') return { title: filled.bannerTitle, body: fill(raw.bannerSameMonth, percent) };
+      if (reason === 'grace_before') return { title: filled.bannerTitle, body: fill(raw.bannerGraceBefore, percent) };
+      if (reason === 'grace_after') return { title: filled.bannerTitle, body: fill(raw.bannerGraceAfter, percent) };
+      return null;
+    },
+    discountLineFor: (percent) => fill(raw.discountLine, percent),
+    errorText: (error) => {
+      switch (error) {
+        case 'invalid_birth_date':
+        case 'invalid_flight_date':
+          return filled.invalid;
+        case 'birth_date_in_future':
+          return filled.future;
+        case 'pilot_too_young':
+          return filled.tooYoung;
+        case 'pilot_too_old':
+          return filled.tooOld;
+      }
+    },
   };
 }

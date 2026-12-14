@@ -63,7 +63,7 @@ export function HomeFeaturedPackages() {
                 <div className="space-y-5">
                   {/* The badge has its own row, so it cannot sit on the duration line or the title in any
                       language. Removing redundant inner card padding gives badges room to stay compact. */}
-                  <div data-package-badge className="flex justify-end items-start min-h-7 md:min-h-[2.375rem] xl:min-h-7">
+                  <div data-package-badge className="flex justify-end items-start min-h-7 md:min-h-[2.375rem]">
                     {pkg.badge && <Badge variant={isFlagship ? 'orange' : 'slate'}>{pkg.badge}</Badge>}
                   </div>
                   <div className="space-y-1.5">

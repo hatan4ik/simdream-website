@@ -1,10 +1,8 @@
 'use client';
 
 import { BirthdayOfferLink } from '@/components/offers/BirthdayOfferLink';
-import { getBirthdayCheckoutCopy } from '@/lib/discounts/birthday';
-import { useLanguage } from '@/lib/i18n/language-context';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
-import { BirthdayStatus } from './BirthdayStatus';
+import { BirthdayStatus } from './BirthdayCheckoutParts';
 import { FIELD_CONTROL, FIELD_LABEL, STOREFRONT_FIELD_CONTROL, STOREFRONT_FIELD_LABEL } from './pilot-field-styles';
 import type { BookingBirthday } from './hooks';
 
@@ -21,9 +19,7 @@ interface BirthdayFieldProps {
  * the page validates on submit so the error is localized, announced and focused (`useBookingBirthday`).
  */
 export function BirthdayField({ birthday, variant = 'wizard' }: BirthdayFieldProps) {
-  const { language } = useLanguage();
-  const { extras } = useBookingSchedulerCopy();
-  const copy = getBirthdayCheckoutCopy(language);
+  const { extras, birthday: copy } = useBookingSchedulerCopy();
   const { id, value, setValue, onBlur, bounds, errorText, mode } = birthday;
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;

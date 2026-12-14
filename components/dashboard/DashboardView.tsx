@@ -20,11 +20,14 @@ import { useLanguage, type Language } from '@/lib/i18n/language-context';
 import type { LocalizedRecord } from '@/lib/i18n/translations';
 import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { ON_REQUEST_ROUTE_STATUS_COPY, getOnRequestRouteTitle } from '@/lib/data/on-request-route-index';
-import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
+import { DASHBOARD_VOUCHERS_COPY_HE, type DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-he';
 import { israelToday } from '@/lib/scheduler/israel-clock';
 import { sanitizePackageTitle } from '@/lib/scheduler/mission-calculator';
-import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
-import { hasStoredWixMemberSession, isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
+import {
+  getWixMemberAuthHeaders,
+  hasStoredWixMemberSession,
+  isWixBrowserClientConfigured,
+} from '@/lib/wix/member-client-config';
 import type { Booking } from '@/types';
 import { formatDate } from '@/lib/utils';
 
@@ -108,7 +111,11 @@ export function DashboardView({ initialLanguage, initialVouchersCopy }: Dashboar
   const { t, language, localizedPackages } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const copy = t.member.dashboard;
-  const listCopy = useNamespaceCopy('dashboard-vouchers', initialLanguage, initialVouchersCopy);
+  const listCopy = useNamespaceCopy(
+    'dashboard-vouchers',
+    initialVouchersCopy ? (initialLanguage ?? 'he') : 'he',
+    initialVouchersCopy ?? DASHBOARD_VOUCHERS_COPY_HE
+  );
   const routeCopy = ON_REQUEST_ROUTE_STATUS_COPY[language] || ON_REQUEST_ROUTE_STATUS_COPY.en;
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);

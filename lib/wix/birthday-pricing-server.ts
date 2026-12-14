@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { z } from 'zod';
+import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import {
   applyBirthdayDiscount,
   getBirthdayDiscountPercent,
@@ -33,7 +35,6 @@ import {
 } from './birthday-pricing-claim';
 import { getWixBirthdayPricingProviderConfig, type WixBirthdayPricingProviderConfig } from './birthday-pricing-config';
 import { birthdayClaimIdentityKeys, contactMatchesIdentityKeys, type WixPricingContactDetails } from './birthday-claim-identity';
-import { parseWixBirthdayClaimRequest } from './birthday-claim-request';
 import { offeredWixDepartureFor } from './booking-grid-policy';
 import { hasWixBookingsReaderCredentials, queryWixExtendedBookings } from './bookings-reader';
 
@@ -50,6 +51,21 @@ export type WixBirthdayPricingClaimIssue =
   | { ok: false; reason: 'invalid-request' | 'invalid-birthday' }
   | { ok: true; applied: false }
   | { ok: true; applied: true; fieldId: string; token: string };
+
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const wixBirthdayClaimRequestSchema = z.object({
+  packageId: z.string().min(1).max(80),
+  birthDate: isoDay,
+  flightDate: isoDay,
+  email: z.string().trim().email().max(254).transform(normalizeMemberEmail),
+  phone: z.string().trim().max(32).optional(),
+});
+
+/** Validates `POST /api/wix/birthday/claim` payloads and normalizes the pilot's email, or returns null. */
+export function parseWixBirthdayClaimRequest(input: unknown): z.infer<typeof wixBirthdayClaimRequestSchema> | null {
+  const parsed = wixBirthdayClaimRequestSchema.safeParse(input);
+  return parsed.success ? parsed.data : null;
+}
 
 /**
  * Validates a birthday once, then drops the year before issuing the Wix-only proof. The proof is

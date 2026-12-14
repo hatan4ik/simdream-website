@@ -1,15 +1,13 @@
 import type { SupportedLanguage } from '@/lib/i18n/translations';
-import { fillTemplate } from '@/lib/utils';
-import { BIRTHDAY_DISCOUNT_PERCENT, BIRTHDAY_MIN_PILOT_AGE_YEARS } from './constants';
-import type { BirthdayDateError, BirthdayReason } from './evaluate';
 
 /**
- * Copy the checkout (and anything else that talks about the birthday discount) reuses, in all six
+ * Copy the checkout (and anything else that talks about the birthday discount) reuses, in all seven
  * languages. Numbers are placeholders filled from the constants, never typed in a sentence.
- * Strings are resolved with `copy[language] || copy.en`, never by text direction.
+ * Emitted into the `booking-scheduler` per-locale JSON namespace so client/server bundles never
+ * inline all 7 locales.
  */
 
-interface BirthdayCheckoutCopy {
+export interface BirthdayCheckoutCopy {
   /** Link label that points to /offers#birthday. */
   linkLabel: string;
   /** Congratulations banner shown at checkout while the discount applies. */
@@ -154,56 +152,3 @@ export const BIRTHDAY_CHECKOUT_COPY: Record<SupportedLanguage, BirthdayCheckoutC
     notEligible: 'Für dieses Flugdatum gilt kein Geburtstagsrabatt.',
   },
 };
-
-/** Fills `{name}` placeholders; the birthday copy only ever needs the constants below. */
-function fillBirthdayTemplate(
-  template: string,
-  values: Record<string, string | number> = {}
-): string {
-  const all: Record<string, string | number> = {
-    percent: BIRTHDAY_DISCOUNT_PERCENT,
-    minAge: BIRTHDAY_MIN_PILOT_AGE_YEARS,
-    ...values,
-  };
-  return fillTemplate(template, all);
-}
-
-/** The six-language copy for a language with the placeholders already filled. */
-export function getBirthdayCheckoutCopy(
-  language: SupportedLanguage,
-  values: Record<string, string | number> = {}
-): BirthdayCheckoutCopy {
-  const copy = BIRTHDAY_CHECKOUT_COPY[language] || BIRTHDAY_CHECKOUT_COPY.en;
-  return Object.fromEntries(
-    Object.entries(copy).map(([key, value]) => [key, fillBirthdayTemplate(value, values)])
-  ) as unknown as BirthdayCheckoutCopy;
-}
-
-/** The congratulations banner text for an eligible evaluation, or null when nothing applies. */
-export function getBirthdayBannerText(
-  language: SupportedLanguage,
-  reason: BirthdayReason,
-  values: Record<string, string | number> = {}
-): { title: string; body: string } | null {
-  const copy = getBirthdayCheckoutCopy(language, values);
-  if (reason === 'same_month') return { title: copy.bannerTitle, body: copy.bannerSameMonth };
-  if (reason === 'grace_before') return { title: copy.bannerTitle, body: copy.bannerGraceBefore };
-  if (reason === 'grace_after') return { title: copy.bannerTitle, body: copy.bannerGraceAfter };
-  return null;
-}
-
-/** The message for a date error from `evaluateBirthdayDiscount`. */
-export function getBirthdayErrorText(language: SupportedLanguage, error: BirthdayDateError): string {
-  const copy = getBirthdayCheckoutCopy(language);
-  switch (error) {
-    case 'invalid_birth_date':
-    case 'invalid_flight_date':
-      return copy.invalid;
-    case 'birth_date_in_future':
-      return copy.future;
-    case 'pilot_too_young':
-      return copy.tooYoung;
-    case 'pilot_too_old':
-      return copy.tooOld;
-  }
-}
