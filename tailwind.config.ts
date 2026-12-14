@@ -35,10 +35,6 @@ const config: Config = {
           "monospace",
         ],
       },
-      boxShadow: {
-        glow: "0 0 25px -5px rgba(86, 185, 233, 0.3)",
-        glowAmber: "0 0 25px -5px rgba(245, 158, 11, 0.3)",
-      },
     },
   },
   plugins: [],

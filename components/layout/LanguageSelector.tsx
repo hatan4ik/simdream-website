@@ -59,11 +59,12 @@ export function LanguageSelector({
   };
 
   useEffect(() => {
+    if (!isOpen) return;
     const onPointerDown = (event: PointerEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) close();
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isOpen) {
+      if (event.key === 'Escape') {
         event.preventDefault();
         close(true);
       }

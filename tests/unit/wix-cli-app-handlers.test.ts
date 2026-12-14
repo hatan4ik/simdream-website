@@ -359,6 +359,18 @@ describe('Wix CLI handler — coupon-validation.ts (getValidationViolations)', (
     await expect(getViolations(planReq)).resolves.toEqual({ violations: [] });
     expect(mocks.queryExtendedBookings).not.toHaveBeenCalled();
     await expect(getViolations({ request: { validationInfo: { giftCard: { code: 'GC-999' }, lineItems: [lineItem] } } })).resolves.toEqual({ violations: [] });
+
+    // Fail-closed when queryExtendedBookings throws a transient error (429/5xx/timeout) on a coupon + booking cart
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    mocks.queryExtendedBookings.mockRejectedValueOnce(new Error('Wix Bookings 503'));
+    const failClosed = await getViolations({ request: { validationInfo: { coupon: { code: 'SAVE10' }, lineItems: [lineItem] } } });
+    expect(failClosed.violations).toHaveLength(1);
+    expect(failClosed.violations[0]).toMatchObject({
+      severity: 'ERROR',
+      target: { other: { name: 'OTHER_DEFAULT' } },
+    });
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 });
 

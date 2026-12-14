@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { cancelResponseBody } from '@/lib/http/timeouts';
 import { israelDateMinutes } from '@/lib/scheduler/israel-clock';
-import { decodeBase64Url, verifyPromotionClaimForSettlement } from './birthday-pricing-claim';
+import { verifyPromotionClaimForSettlement } from './birthday-pricing-claim';
 import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService } from './catalog';
 import {
@@ -19,7 +19,7 @@ import { isUnappliedLoyaltyClaim } from './loyalty-claim-pricing';
 import { isBookingPaidWithPlan, resolveExtendedBookingPaidPriceIls } from './loyalty-rank-history';
 import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
 
-/** Abandoned checkout holds expire after 20 minutes unless matched by a confirmed booking. */
+/** Abandoned checkout holds expire after 20 minutes unless matched by a confirmed or pending booking. */
 export const LOYALTY_HOLD_TTL_MS = 20 * 60 * 1000;
 
 const LEGACY_HOLD_CLOCK_SKEW_MS = 60 * 1000;
@@ -116,37 +116,6 @@ type BookingPromotionClaimInspection =
   | { kind: 'non-loyalty' }
   | { kind: 'none' };
 
-function inspectUnverifiedPromotionClaim(token: string): BookingPromotionClaimInspection {
-  const [encodedPayload, encodedSig, ...rest] = token.trim().split('.');
-  if (!encodedPayload || !encodedSig || rest.length > 0) return { kind: 'none' };
-  const payloadBytes = decodeBase64Url(encodedPayload);
-  if (!payloadBytes) return { kind: 'none' };
-  try {
-    const parsed = JSON.parse(new TextDecoder().decode(payloadBytes)) as {
-      v?: unknown; k?: unknown; h?: unknown; p?: unknown; u?: unknown; b?: unknown; c?: unknown;
-    };
-    if (parsed.v !== 1) return { kind: 'none' };
-    if (parsed.k === 'loyalty' && typeof parsed.h === 'string' && parsed.h.trim()) {
-      const packageId = typeof parsed.p === 'string' && parsed.p.trim() ? parsed.p.trim() : undefined;
-      const upgradeId = typeof parsed.u === 'string' && parsed.u.trim() ? parsed.u.trim() : undefined;
-      const discountIls = typeof parsed.c === 'number' && Number.isFinite(parsed.c) && parsed.c > 0 ? Math.round(parsed.c) : undefined;
-      return {
-        kind: 'loyalty',
-        holdId: parsed.h.trim(),
-        ...(packageId ? { packageId } : {}),
-        ...(upgradeId ? { upgradeId } : {}),
-        ...(discountIls !== undefined ? { discountIls } : {}),
-      };
-    }
-    if (parsed.k === 'birthday' || (parsed.k === undefined && typeof parsed.b === 'string')) {
-      return { kind: 'non-loyalty' };
-    }
-    return { kind: 'none' };
-  } catch {
-    return { kind: 'none' };
-  }
-}
-
 async function inspectBookingPromotionClaim(
   fields: ConfirmedBookingRecord['additionalFields'],
   claimFieldId: string | undefined,
@@ -155,30 +124,25 @@ async function inspectBookingPromotionClaim(
   if (!fields || fields.length === 0) return { kind: 'none' };
   const usableSecret =
     claimSecret && new TextEncoder().encode(claimSecret).byteLength >= MINIMUM_CLAIM_SECRET_BYTES ? claimSecret : undefined;
+  if (!usableSecret) return { kind: 'none' };
   let sawNonLoyalty = false;
   for (const field of fields) {
     const fid = (field.id ?? field._id ?? '').trim();
     if (claimFieldId && fid !== claimFieldId) continue;
     const rawValue = field.value?.trim();
     if (!rawValue) continue;
-    if (usableSecret) {
-      const verified = await verifyPromotionClaimForSettlement(rawValue, usableSecret);
-      if (!verified) continue;
-      if (verified.promoKind === 'loyalty' && verified.holdId?.trim()) {
-        return {
-          kind: 'loyalty',
-          holdId: verified.holdId.trim(),
-          ...(verified.packageId ? { packageId: verified.packageId } : {}),
-          ...(verified.upgradeId ? { upgradeId: verified.upgradeId } : {}),
-          ...(verified.discountIls !== undefined ? { discountIls: verified.discountIls } : {}),
-        };
-      }
-      if (verified.promoKind !== 'loyalty') sawNonLoyalty = true;
-      continue;
+    const verified = await verifyPromotionClaimForSettlement(rawValue, usableSecret);
+    if (!verified) continue;
+    if (verified.promoKind === 'loyalty' && verified.holdId?.trim()) {
+      return {
+        kind: 'loyalty',
+        holdId: verified.holdId.trim(),
+        ...(verified.packageId ? { packageId: verified.packageId } : {}),
+        ...(verified.upgradeId ? { upgradeId: verified.upgradeId } : {}),
+        ...(verified.discountIls !== undefined ? { discountIls: verified.discountIls } : {}),
+      };
     }
-    const inspected = inspectUnverifiedPromotionClaim(rawValue);
-    if (inspected.kind === 'loyalty') return inspected;
-    if (inspected.kind === 'non-loyalty') sawNonLoyalty = true;
+    if (verified.promoKind !== 'loyalty') sawNonLoyalty = true;
   }
   return sawNonLoyalty ? { kind: 'non-loyalty' } : { kind: 'none' };
 }
@@ -198,7 +162,7 @@ async function fetchConfirmedBookingsMatchState(
     {
       $and: [
         { 'booking.contactDetails.contactId': { $eq: contactId } },
-        { 'booking.status': { $eq: 'CONFIRMED' } },
+        { 'booking.status': { $in: ['CONFIRMED', 'PENDING'] } },
         { 'booking.startDate': { $gte: startDateLowerBoundIso(oldestHoldDate) } },
       ],
     },
@@ -215,7 +179,8 @@ async function fetchConfirmedBookingsMatchState(
   for (const rawEntry of extendedBookings) {
     const parsed = confirmedBookingEntrySchema.safeParse(rawEntry);
     const booking = parsed.success ? parsed.data.booking : undefined;
-    if (!booking || booking.status?.toUpperCase() !== 'CONFIRMED') continue;
+    const bookingStatus = booking?.status?.toUpperCase();
+    if (!booking || (bookingStatus !== 'CONFIRMED' && bookingStatus !== 'PENDING')) continue;
 
     const serviceId = booking.bookedEntity?.slot?.serviceId?.trim();
     const packageId = serviceId ? packageIdForWixService(serviceId) : null;
