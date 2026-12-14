@@ -12,7 +12,7 @@ Seven languages: `he` (the master, default), `en`, `ru`, `fr`, `es`, `ar`, `de` 
 | `/post/<shortSlug>` | The Hebrew article. `<shortSlug>` is ASCII, from `SHORT_SLUG_BY_TID` (`lib/data/blog-short-slugs.ts`). |
 | `/post/<lang>/<shortSlug>` | The translation. Legacy long slugs answer a 301 to the short URL (#183). |
 
-Code: `lib/wix/blog.ts` (the Wix reads and the local fallback), `lib/wix/blog-schema.ts` (the zod shape of a Wix post and of a query response), `lib/wix/blog-fallback.ts` (the fallback log line and its reasons), `lib/blog/language-sync.ts` (the article language state machine). `lib/data/blog-slug-map.json` maps each `translationId` to the Wix slug of every language plus `localSlug` (the Hebrew article in `public/data/blog-posts.json`), category, cover and CTA.
+Code: `lib/wix/blog.ts` (the Wix reads, local fallback, and fallback warning logs), `lib/wix/blog-schema.ts` (the zod shape of a Wix post and of a query response), `lib/blog/language-sync.ts` (the article language state machine). `lib/data/blog-slug-map.json` maps each `translationId` to the Wix slug of every language plus `localSlug` (the Hebrew article in `public/data/blog-posts.json`), category, cover and CTA.
 
 ## Where each part came from
 
