@@ -147,7 +147,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     takeoffDesc: 'Décollage guidé, montée, tour de piste visuel et atterrissage manuel.',
     worldTitle: 'Aéroports et scénarios :',
     world45:
-      'Tarif en journée (dim.–mar., 10:00–18:00) : deux décollages et atterrissages sur les aéroports de votre choix, météo personnalisable.',
+      'Vol spécial de journée (dim.–mar., 10:00–18:00) : deux décollages et atterrissages sur les aéroports de votre choix, météo personnalisable.',
     world60:
       'Décollage et atterrissage plus un parcours World Trio au choix : trois aéroports emblématiques, îles méditerranéennes ou Alpes d’Innsbruck.',
     world90:
@@ -255,7 +255,7 @@ export const BOOKING_BLUEPRINT_COPY: LocalizedRecord<BookingBlueprintCopy> = {
     takeoffDesc: 'Despegue guiado, ascenso, circuito visual y aterrizaje manual.',
     worldTitle: 'Aeropuertos y escenarios:',
     world45:
-      'Tarifa diurna (dom.–mar., 10:00–18:00): dos despegues y aterrizajes en los aeropuertos que elijas con clima personalizado.',
+      'Especial de día (dom.–mar., 10:00–18:00): dos despegues y aterrizajes en los aeropuertos que elijas con clima personalizado.',
     world60:
       'Despegue y aterrizaje más una ruta World Trio a elegir: tres aeropuertos emblemáticos, islas del Mediterráneo o los Alpes de Innsbruck.',
     world90:

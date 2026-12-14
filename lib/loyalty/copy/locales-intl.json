@@ -35,7 +35,7 @@
         "durationLabel": "90m (₪850)",
         "creditsLabel": "850 pts",
         "currencyCreditsLabel": "1,700 pts",
-        "packageHint": "Ultimate Aviator 90m / PRO 90m (1,285 pts)"
+        "packageHint": "Captains' Challenge 90m / PRO 90m (1,285 pts)"
       },
       {
         "durationLabel": "Flight Tracks",
@@ -864,22 +864,22 @@
     "earnCurrencyColumnLabel": "Bono 90 días (2×)",
     "earnExamples": [
       {
-        "durationLabel": "30m (₪450)",
+        "durationLabel": "30 min (₪450)",
         "creditsLabel": "450 pts",
         "currencyCreditsLabel": "900 pts",
-        "packageHint": "Discovery 30m (₪450)"
+        "packageHint": "Vuelo de Descubrimiento 30 min (₪450)"
       },
       {
-        "durationLabel": "60m (₪690)",
+        "durationLabel": "60 min (₪690)",
         "creditsLabel": "690 pts",
         "currencyCreditsLabel": "1,380 pts",
-        "packageHint": "Mando de Comandante / PRO (950 pts) / Vuelo Tranquilo"
+        "packageHint": "Mando del Comandante / PRO (950 pts) / Vuelo Tranquilo"
       },
       {
-        "durationLabel": "90m (₪850)",
+        "durationLabel": "90 min (₪850)",
         "creditsLabel": "850 pts",
         "currencyCreditsLabel": "1,700 pts",
-        "packageHint": "Aviador Definitivo 90m / PRO 90m (1,285 pts)"
+        "packageHint": "Desafío de Comandantes 90 min / PRO 90 min (1,285 pts)"
       },
       {
         "durationLabel": "Recorridos",
@@ -1075,28 +1075,28 @@
     "earnCurrencyColumnLabel": "90-Tage-Bonus (2×)",
     "earnExamples": [
       {
-        "durationLabel": "30m (₪450)",
+        "durationLabel": "30 Min. (₪450)",
         "creditsLabel": "450 pts",
         "currencyCreditsLabel": "900 pts",
-        "packageHint": "Discovery 30m (₪450)"
+        "packageHint": "Entdeckerflug 30 Min. (₪450)"
       },
       {
-        "durationLabel": "60m (₪690)",
+        "durationLabel": "60 Min. (₪690)",
         "creditsLabel": "690 pts",
         "currencyCreditsLabel": "1,380 pts",
         "packageHint": "Kapitäns-Kommando / PRO (950 pts) / Flugangst"
       },
       {
-        "durationLabel": "90m (₪850)",
+        "durationLabel": "90 Min. (₪850)",
         "creditsLabel": "850 pts",
         "currencyCreditsLabel": "1,700 pts",
-        "packageHint": "Ultimate Aviator 90m / PRO 90m (1,285 pts)"
+        "packageHint": "Kapitäns-Challenge 90 Min. / PRO 90 Min. (1,285 pts)"
       },
       {
-        "durationLabel": "Flugpakete",
+        "durationLabel": "Flugprogramme",
         "creditsLabel": "2,750–5,950 pts",
         "currencyCreditsLabel": "Fix 1×",
-        "packageHint": "5×60 Track ₪2,750 → 2,750 pts · 10×90 Track ₪5,950 → 5,950 pts"
+        "packageHint": "5×60 Flugprogramm ₪2,750 → 2,750 pts · 10×90 Flugprogramm ₪5,950 → 5,950 pts"
       }
     ],
     "currencyBonusTitle": "90-Tage-„Stay Current“-Beschleuniger — 2× Flight Points",
@@ -1182,7 +1182,7 @@
         "summary": "Holen Sie den höchsten Gegenwert aus Ihren Punkten — mit einem zusätzlichen Cockpit-Jumpseat auf jedem Erlebnis-Slot oder Off-Peak-Upgrades von Sonntag bis Dienstag zwischen 10:00–18:00.",
         "highlights": [
           "Zusätzlicher Cockpit-Jumpseat für 450 pts (Wert ₪90 — jeder Erlebnis-Slot)",
-          "Off-Peak +30m Upgrade (60m→90m) für 900 pts (Wert ₪160 · So–Di 10:00–18:00)",
+          "Tages-Upgrade +30 Min. (60→90 Min.) für 900 pts (Wert ₪160 · So–Di 10:00–18:00)",
           "Cold & Dark-Start oder X-Wind/IFR-Modul für 1,100 pts (Wert ₪200–₪250 · So–Di 10:00–18:00)"
         ]
       }
@@ -1201,7 +1201,7 @@
       },
       {
         "id": "offpeak_plus_30m",
-        "title": "Off-Peak +30m Upgrade (60m→90m)",
+        "title": "Tages-Upgrade +30 Min. (60→90 Min.)",
         "valueLabel": "₪160",
         "windowLabel": "So–Di 10:00–18:00"
       },

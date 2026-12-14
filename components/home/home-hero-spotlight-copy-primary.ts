@@ -57,7 +57,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       cta: 'לקרוא מבפנים',
     },
     'gifts-vouchers': {
-      tag: 'מתנה שאי אפשר לפספס · ללא תפוגה',
+      tag: 'מתנה שאי אפשר לפספס · תוקף ל-12 חודשים',
       headline: 'המתנה שלא מפספסים — שימו אותם בפיקוד על Boeing 737 MAX',
       subline:
         'שובר טיסה אישי או גיפט קארד דיגיטלי ({giftMin}–{giftMax}) במשלוח מיידי, עם {guestSeats} מושבי משקיפים בחינם כדי שתראו אותם נוחתים.',
@@ -115,7 +115,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       cta: 'Read the Cockpit Story',
     },
     'gifts-vouchers': {
-      tag: 'Can’t-Miss Gift · Never Expires',
+      tag: 'Can’t-Miss Gift · Valid 12 Months',
       headline: 'The gift you can’t get wrong — put them in command of a Boeing 737 MAX',
       subline:
         'Instant Flight Gift Certificates or Digital Gift Cards ({giftMin}–{giftMax}) — with {guestSeats} free cockpit jumpseats so you watch them land it.',
@@ -173,7 +173,7 @@ export const HERO_SPOTLIGHT_PRIMARY_TEMPLATES: Readonly<
       cta: 'Читать разбор',
     },
     'gifts-vouchers': {
-      tag: 'Подарок без промаха · Без срока',
+      tag: 'Подарок без промаха · Срок 12 месяцев',
       headline: 'Подарок, которым невозможно промахнуться — кресло КВС в Boeing 737 MAX',
       subline:
         'Сертификат на полёт или карта ({giftMin}–{giftMax}) с мгновенной доставкой и {guestSeats} бесплатными местами в кабине — смотрите на посадку сами.',

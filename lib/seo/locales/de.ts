@@ -42,7 +42,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   subscriptions: {
-    title: 'Boeing 737 MAX Flug-Tracks (5 & 10 Sitzungen) | Sim Dream Tel Aviv',
+    title: 'Boeing 737 MAX Flugprogramme (5 & 10 Sitzungen) | Sim Dream Tel Aviv',
     description:
       'Entwickeln Sie Sicherheit und Cockpit-Routine in 5 oder 10 Sitzungen mit einem aktiven Airline-Kapitän in Tel Aviv. Einmalzahlung, flexible Terminwahl und 20–30 % Ersparnis gegenüber Einzelflügen.',
     keywords: [
@@ -54,7 +54,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   offers: {
     title: 'Angebote & Vorteile | Geburtstagsrabatt, Tages-Special & Geschenkkarten | Sim Dream',
     description:
-      `Klare Konditionen bei Sim Dream Tel Aviv: bis zu ${F.birthdayMaxPercent} % Geburtstagsrabatt, das ${F.promo45Min}-Minuten-Tages-Special für ${F.promo45Price}, Flug-Track-Vorteile sowie Flug-Zertifikate und digitale Geschenkkarten.`,
+      `Klare Konditionen bei Sim Dream Tel Aviv: bis zu ${F.birthdayMaxPercent} % Geburtstagsrabatt, das ${F.promo45Min}-Minuten-Tages-Special für ${F.promo45Price}, Flugprogramm-Vorteile sowie Flug-Zertifikate und digitale Geschenkkarten.`,
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'Geburtstagsrabatt Flugsimulator Tel Aviv',
@@ -64,7 +64,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   crewClub: {
     title: 'SimDream Crew Club | Flight Points, Crew-Ränge & Empfehlungen | Tel Aviv',
     description:
-      'Der SimDream Crew Club in Tel Aviv: Sammeln Sie unbefristete Flight Points (₪1 = 1 Punkt, Einlösung 10 pts = ₪1 oder gestaffelte Flug- und Paketvoucher), erreichen Sie 4 Crew-Ränge mit 2×-Bonus innerhalb von 90 Tagen und empfehlen Sie Freunde (₪50 Promo-Code für Freunde, ₪100 Geschenkkarte für Sie).',
+      'Der SimDream Crew Club in Tel Aviv: Sammeln Sie unbefristete Flight Points (₪1 = 1 Punkt, Einlösung 10 Pkt. = ₪1 oder gestaffelte Flug- und Paketgutscheine), erreichen Sie 4 Crew-Ränge mit 2×-Bonus innerhalb von 90 Tagen und empfehlen Sie Freunde (₪50 Promo-Code für Freunde, ₪100 Geschenkkarte für Sie).',
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'SimDream Crew Club',
@@ -105,7 +105,7 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
   groundSchool: {
     title: 'FAA & EASA Ground School (Theorie & mündliche Prüfung) | Sim Dream Tel Aviv',
     description:
-      'Instruktorgeleitete FAA- und EASA-Theorie- und Prüfungs­vorbereitung aus Tel Aviv — online, vor Ort oder hybrid. Fordern Sie die Termine der nächsten Kohorte an.',
+      'Instruktorgeleitete FAA- und EASA-Theorie- und Prüfungsvorbereitung aus Tel Aviv — online, vor Ort oder hybrid. Fordern Sie die Termine der nächsten Kohorte an.',
     keywords: [
       ...COMMON_DE_KEYWORDS,
       'FAA EASA Theorie Vorbereitung Israel',

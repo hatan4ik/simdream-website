@@ -54,7 +54,7 @@ export const EXPERIENCES_COPY_HE: ExperiencesNamespaceCopy = {
     "includedPillarTitle": "כלול בטיסת 60 דק׳ (₪0 תוספת)",
     "includedPillarDescTemplate": "בחרו מתוך {count} מסלולים עולמיים ללא תוספת תשלום לטיסת 60 הדקות. הקברניט מאשר את תוכנית המשימה הסופית לפני ההגעה.",
     "extendedPillarTitleTemplate": "שלישייה מורחבת {minutes} דק׳ (+{upgradeDelta} · {total} סה״כ)",
-    "extendedPillarDescTemplate": "משדרג את טיסת 60 הדקות למפגש אתגר הקברניטים המלא של {minutes} דקות עם כל 3 השדות טעונים מראש — חיסכון של {savings} מול תעריף {anchor}."
+    "extendedPillarDescTemplate": "משדרג את טיסת 60 הדקות למפגש אתגר הקברניטים המלא של {minutes} דקות עם כל 3 השדות טעונים מראש — חיסכון של {savings} מול מחיר {anchor}."
   },
   routes: {
     "route-extreme-airports": {

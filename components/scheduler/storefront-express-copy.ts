@@ -86,9 +86,9 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     addedToFlight: 'Added to Flight',
     addToFlight: 'Add to Flight',
     quickCombos: [
-      { id: 'combo-eu-captain', badge: 'Most popular', title: 'Cold & Dark Startup + Classical EU Trio', subtitle: 'Full 120m cockpit tier bundling dark-cockpit startup (+30m) & Heathrow, CDG & Schiphol (+40m)', addonIds: EU_ADDONS },
-      { id: 'combo-extreme-ops', badge: 'Pro pilot', title: 'Crosswind/IFR Storm + Extreme World Approaches', subtitle: 'Full 120m cockpit tier bundling live gusts & low-visibility ILS (+30m) with Paro, Hong Kong Kai Tak & Innsbruck (+25m)', addonIds: EXTREME_ADDONS },
-      { id: 'combo-med-guest', badge: 'Shared flight', title: 'Mediterranean Islands Trio + Extra Cockpit Guest', subtitle: 'Upgraded tier bundling Corfu, Skiathos & Nice approaches (+40m) with one additional cockpit observer', addonIds: MED_ADDONS },
+      { id: 'combo-eu-captain', badge: 'Most popular', title: 'Cold & Dark Startup and Classical EU Trio', subtitle: 'Full 120m cockpit tier bundling dark-cockpit startup (+30m) & Heathrow, CDG & Schiphol (+40m)', addonIds: EU_ADDONS },
+      { id: 'combo-extreme-ops', badge: 'Pro pilot', title: 'Crosswind/IFR Storm and Extreme World Approaches', subtitle: 'Full 120m cockpit tier bundling live gusts & low-visibility ILS (+30m) with Paro, Hong Kong Kai Tak & Innsbruck (+25m)', addonIds: EXTREME_ADDONS },
+      { id: 'combo-med-guest', badge: 'Shared flight', title: 'Mediterranean Islands Trio with Extra Cockpit Guest', subtitle: 'Upgraded tier bundling Corfu, Skiathos & Nice approaches (+40m) with one additional cockpit observer', addonIds: MED_ADDONS },
     ],
   },
   he: {
@@ -176,7 +176,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     quickCombos: [
       { id: 'combo-eu-captain', badge: 'Хит выбора', title: 'Запуск из Cold & Dark и классическая тройка Европы', subtitle: 'Полная сессия 120 мин.: запуск 737 MAX из обесточенной кабины и заходы в Хитроу, CDG и Схипхол', addonIds: EU_ADDONS },
       { id: 'combo-extreme-ops', badge: 'Профи-пилот', title: 'Шторм с боковым ветром / IFR и экстремальные аэропорты', subtitle: 'Полная сессия 120 мин.: порывы ветра и заход по ILS в минимуме видимости, плюс Паро, Кай-Так в Гонконге и Инсбрук', addonIds: EXTREME_ADDONS },
-      { id: 'combo-med-guest', badge: 'Совместный полёт', title: 'Тройка островов Средиземноморья и дополнительный гость', subtitle: 'Расширенный тариф: заходы на Корфу, Скиатос и в Ниццу с дополнительным наблюдателем в кабине', addonIds: MED_ADDONS },
+      { id: 'combo-med-guest', badge: 'Совместный полёт', title: 'Тройка островов Средиземноморья и дополнительный гость', subtitle: 'Расширенный пакет: заходы на Корфу, Скиатос и в Ниццу с дополнительным наблюдателем в кабине', addonIds: MED_ADDONS },
     ],
   },
   fr: {
@@ -308,7 +308,7 @@ export const STOREFRONT_EXPRESS_COPY: LocalizedRecord<StorefrontExpressCopy> = {
     quickCombos: [
       { id: 'combo-eu-captain', badge: 'Más popular', title: 'Arranque Cold & Dark y trío europeo clásico', subtitle: 'Sesión completa de 120 min con arranque del 737 MAX desde cabina apagada y aproximaciones a Heathrow, CDG y Schiphol', addonIds: EU_ADDONS },
       { id: 'combo-extreme-ops', badge: 'Piloto pro', title: 'Tormenta con viento cruzado / IFR y aproximaciones extremas', subtitle: 'Sesión completa de 120 min con ráfagas en vivo e ILS de baja visibilidad junto a Paro, Hong Kong Kai Tak e Innsbruck', addonIds: EXTREME_ADDONS },
-      { id: 'combo-med-guest', badge: 'Vuelo compartido', title: 'Trío islas del Mediterráneo y acompañante extra en cabina', subtitle: 'Tarifa ampliada con aproximaciones a Corfú, Skíathos y Niza junto a un observador adicional en cabina', addonIds: MED_ADDONS },
+      { id: 'combo-med-guest', badge: 'Vuelo compartido', title: 'Trío islas del Mediterráneo y acompañante extra en cabina', subtitle: 'Paquete ampliado con aproximaciones a Corfú, Skíathos y Niza junto a un observador adicional en cabina', addonIds: MED_ADDONS },
     ],
   },
   de: {

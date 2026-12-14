@@ -11,49 +11,49 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-lost-runways': {
       name: 'Runways Lost to Time Trio — Old Eilat (LLET), Berlin Tempelhof (EDDI) & Athens Ellinikon (LGAT)',
       description:
-        'Route & Sights (+40 min): Three vanished city-centre runways! Drop between the Edom mountains and resort rooftops into Old Eilat (LLET), skim Neukölln roofs into Berlin Tempelhof (EDDI), and bank along the Saronic coast onto Athens Ellinikon (LGAT).',
+        'Route & Sights (+40 min): Three vanished city-centre runways. Drop between the Edom mountains and resort rooftops into Old Eilat (LLET), skim Neukölln roofs into Berlin Tempelhof (EDDI), and bank along the Saronic coast onto Athens Ellinikon (LGAT).',
     },
     'addon-italian-volcanoes': {
       name: 'Italian Volcanoes Trio — Reggio Calabria (LICR), Naples (LIRN) & Catania Etna (LICC)',
       description:
-        'Route & Sights (+40 min): Active volcanoes and Europe’s toughest captain-only visual turn! Weave around the Calabrian hills over the Strait of Messina into Reggio Calabria (LICR Rwy 33), pass Vesuvius into Naples (LIRN), and fly past smoking Etna into Catania (LICC).',
+        'Route & Sights (+40 min): Active volcanoes and Europe’s toughest captain-only visual turn. Weave around the Calabrian hills over the Strait of Messina into Reggio Calabria (LICR Rwy 33), pass Vesuvius into Naples (LIRN), and fly past smoking Etna into Catania (LICC).',
     },
     'addon-patagonia-end': {
       name: 'End of the Earth Patagonia Trio — Ushuaia (SAWH), Punta Arenas (SCCI) & Bariloche (SAZS)',
       description:
-        'Route & Sights (+40 min): Southern-hemisphere airmanship in the Roaring Forties! Land at the world’s southernmost 737 airport in Ushuaia (SAWH), handle 40-knot crosswinds at Punta Arenas (SCCI), and descend over Lake Nahuel Huapi into Bariloche (SAZS).',
+        'Route & Sights (+40 min): Southern-hemisphere airmanship in the Roaring Forties. Land at the world’s southernmost 737 airport in Ushuaia (SAWH), handle 40-knot crosswinds at Punta Arenas (SCCI), and descend over Lake Nahuel Huapi into Bariloche (SAZS).',
     },
     'addon-atlantic-stepping-stones': {
       name: 'Atlantic Stepping Stones Trio — Shannon (EINN), Lajes Azores (LPLA) & Gander (CYQX)',
       description:
-        'Route & Sights (+40 min): The golden age of transatlantic flying! Approach Europe’s ocean gateway Shannon (EINN), land on the mid-Atlantic volcanic ridge of Lajes in the Azores (LPLA), and arrive at Newfoundland’s historic Gander (CYQX).',
+        'Route & Sights (+40 min): The golden age of transatlantic flying. Approach Europe’s ocean gateway Shannon (EINN), land on the mid-Atlantic volcanic ridge of Lajes in the Azores (LPLA), and arrive at Newfoundland’s historic Gander (CYQX).',
     },
     'addon-ring-of-fire-sea': {
       name: 'Ring of Fire & Sea Runways Trio — Osaka Kansai (RJBB), Macau (VMMC) & Bali (WADD)',
       description:
-        'Route & Sights (+40 min): Runways built out of the ocean! Land on Osaka Kansai’s man-made island in Osaka Bay (RJBB), touch down on Macau’s Pearl River Delta reclaimed strip (VMMC), and turn final over Indian Ocean surf into Bali (WADD).',
+        'Route & Sights (+40 min): Runways built out of the ocean. Land on Osaka Kansai’s man-made island in Osaka Bay (RJBB), touch down on Macau’s Pearl River Delta reclaimed strip (VMMC), and turn final over Indian Ocean surf into Bali (WADD).',
     },
     'addon-east-asia-insiders': {
       name: 'East Asia Insider Approaches Trio — Busan (RKPK), Taipei Songshan (RCSS) & Fukuoka (RJFF)',
       description:
-        'Route & Sights (+40 min): Three approaches line crews brief carefully! Fly Busan Gimhae’s tight Circle-to-Land Runway 18R (RKPK), skim past Taipei 101 into downtown Songshan (RCSS), and descend over Hakata Bay straight into Fukuoka (RJFF).',
+        'Route & Sights (+40 min): Three approaches line crews brief carefully. Fly Busan Gimhae’s tight Circle-to-Land Runway 18R (RKPK), skim past Taipei 101 into downtown Songshan (RCSS), and descend over Hakata Bay straight into Fukuoka (RJFF).',
     },
     'addon-red-sea-rift': {
       name: 'Red Sea Rift & Spice Route Trio — Aqaba (OJAQ), Sharm el-Sheikh (HESH) & Muscat (OOMS)',
       description:
-        'Route & Sights (+40 min): Follow the Great Rift Valley in crisp desert air! Drop down Wadi Araba into Aqaba (OJAQ), sweep over Sinai’s turquoise coral reefs into Sharm el-Sheikh (HESH), and thread between the Al Hajar mountains and Gulf of Oman into Muscat (OOMS).',
+        'Route & Sights (+40 min): Follow the Great Rift Valley in crisp desert air. Drop down Wadi Araba into Aqaba (OJAQ), sweep over Sinai’s turquoise coral reefs into Sharm el-Sheikh (HESH), and thread between the Al Hajar mountains and Gulf of Oman into Muscat (OOMS).',
     },
     'addon-aegean-meltemi': {
       name: 'Aegean Meltemi Holiday Trio — Rhodes (LGRP), Santorini (LGSR) & Paphos Cyprus (LCPH)',
       description:
-        'Route & Sights (+40 min): Tel Aviv’s classic summer 737 run! Sweep past medieval walls in Rhodes under Meltemi crosswinds (LGRP), bank past Santorini’s volcanic caldera onto a sloped island strip (LGSR), and fly low past Aphrodite’s Rock into Paphos (LCPH).',
+        'Route & Sights (+40 min): Tel Aviv’s classic summer 737 run. Sweep past medieval walls in Rhodes under Meltemi crosswinds (LGRP), bank past Santorini’s volcanic caldera onto a sloped island strip (LGSR), and fly low past Aphrodite’s Rock into Paphos (LCPH).',
     },
   },
   he: {
     'addon-lost-runways': {
       name: 'שלישיית המסלולים שנעלמו מהמפה — אילת הישן (LLET), ברלין טמפלהוף (EDDI) ואתונה אליניקון (LGAT)',
       description:
-        'מסלול ונופים (+40 דק׳): שלושה מסלולי עיר אגדיים שכבר נסגרו! גישה בין הרי אדום לגגות המלונות באילת הישנה (LLET), גלישה מעל גגות ברלין טמפלהוף (EDDI), ופנייה לאורך המפרץ הסרוני לאתונה אליניקון (LGAT).',
+        'מסלול ונופים (+40 דק׳): שלושה מסלולי עיר אגדיים שכבר נסגרו. גישה בין הרי אדום לגגות המלונות באילת הישנה (LLET), גלישה מעל גגות ברלין טמפלהוף (EDDI), ופנייה לאורך המפרץ הסרוני לאתונה אליניקון (LGAT).',
     },
     'addon-italian-volcanoes': {
       name: 'שלישיית הרי הגעש של איטליה — רג׳ו קלבריה (LICR), נאפולי (LIRN) וקטניה אטנה (LICC)',
@@ -68,12 +68,12 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-atlantic-stepping-stones': {
       name: 'שלישיית אבני הדרך של האטלנטי — שאנון (EINN), לאז׳ש האזוריים (LPLA) וגאנדר (CYQX)',
       description:
-        'מסלול ונופים (+40 דק׳): תור הזהב של הטיסות הטרנס-אטלנטיות! גישה לשער האוקיינוס בשאנון אירלנד (EINN), נחיתה על הרכס הגעשי של לאז׳ש באיים האזוריים (LPLA), והגעה לגאנדר ניופאונדלנד (CYQX).',
+        'מסלול ונופים (+40 דק׳): תור הזהב של הטיסות הטרנס-אטלנטיות. גישה לשער האוקיינוס בשאנון אירלנד (EINN), נחיתה על הרכס הגעשי של לאז׳ש באיים האזוריים (LPLA), והגעה לגאנדר ניופאונדלנד (CYQX).',
     },
     'addon-ring-of-fire-sea': {
       name: 'שלישיית טבעת האש ומסלולי הים — אוסקה קנסאי (RJBB), מקאו (VMMC) ובאלי (WADD)',
       description:
-        'מסלול ונופים (+40 דק׳): מסלולים שנבנו מתוך הים! נחיתה על האי המלאכותי במפרץ אוסקה קנסאי (RJBB), מסלול מיובש בלב דלתת נהר הפנינה במקאו (VMMC), ופנייה לפיינל מעל גלי האוקיינוס לבאלי (WADD).',
+        'מסלול ונופים (+40 דק׳): מסלולים שנבנו מתוך הים. נחיתה על האי המלאכותי במפרץ אוסקה קנסאי (RJBB), מסלול מיובש בלב דלתת נהר הפנינה במקאו (VMMC), ופנייה לפיינל מעל גלי האוקיינוס לבאלי (WADD).',
     },
     'addon-east-asia-insiders': {
       name: 'שלישיית גישות המקצוענים במזרח אסיה — בוסאן (RKPK), טאיפיי סונגשאן (RCSS) ופוקואוקה (RJFF)',
@@ -88,14 +88,14 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-aegean-meltemi': {
       name: 'שלישיית רוחות המלטמי בים האגאי — רודוס (LGRP), סנטוריני (LGSR) ופאפוס קפריסין (LCPH)',
       description:
-        'מסלול ונופים (+40 דק׳): קלאסיקת הקיץ מנתב״ג! פנייה מול חומות הנמל ברודוס ברוח צד (LGRP), הטיה מעל הקלדרה הגעשית בסנטוריני (LGSR), וגישה חופית נמוכה ליד סלע אפרודיטה לפאפוס (LCPH).',
+        'מסלול ונופים (+40 דק׳): קלאסיקת הקיץ מנתב״ג. פנייה מול חומות הנמל ברודוס ברוח צד (LGRP), הטיה מעל הקלדרה הגעשית בסנטוריני (LGSR), וגישה חופית נמוכה ליד סלע אפרודיטה לפאפוס (LCPH).',
     },
   },
   ru: {
     'addon-lost-runways': {
       name: 'Трио «Полосы, ушедшие в историю» — Старый Эйлат (LLET), Темпельхоф (EDDI) и Эллиникон (LGAT)',
       description:
-        'Маршрут и виды (+40 мин): Три легендарные закрытые городские полосы! Снижение между горами и отелями в Старый Эйлат (LLET), проход над крышами в берлинский Темпельхоф (EDDI) и заход над заливом в Афины Эллиникон (LGAT).',
+        'Маршрут и виды (+40 мин): Три легендарные закрытые городские полосы. Снижение между горами и отелями в Старый Эйлат (LLET), проход над крышами в берлинский Темпельхоф (EDDI) и заход над заливом в Афины Эллиникон (LGAT).',
     },
     'addon-italian-volcanoes': {
       name: 'Трио «Вулканы Италии» — Реджо-ди-Калабрия (LICR), Неаполь (LIRN) и Катания Этна (LICC)',
@@ -110,7 +110,7 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-atlantic-stepping-stones': {
       name: 'Трио «Опорные точки Атлантики» — Шеннон (EINN), Лажеш Азоры (LPLA) и Гандер (CYQX)',
       description:
-        'Маршрут и виды (+40 мин): Золотой век трансатлантики! Исторические ворота океана Шеннон (EINN), вулканический запасной ETOPS Лажеш на Азорах (LPLA) и знаменитый Гандер в Ньюфаундленде (CYQX).',
+        'Маршрут и виды (+40 мин): Золотой век трансатлантики. Исторические ворота океана Шеннон (EINN), вулканический запасной ETOPS Лажеш на Азорах (LPLA) и знаменитый Гандер в Ньюфаундленде (CYQX).',
     },
     'addon-ring-of-fire-sea': {
       name: 'Трио «Огненное кольцо и полосы в море» — Осака Кансай (RJBB), Макао (VMMC) и Бали (WADD)',
@@ -130,14 +130,14 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-aegean-meltemi': {
       name: 'Трио «Эгейский мельтеми» — Родос (LGRP), Санторини (LGSR) и Пафос Кипр (LCPH)',
       description:
-        'Маршрут и виды (+40 мин): Летняя классика из Тель-Авива! Заход у крепостных стен Родоса при боковом ветре (LGRP), кальдера Санторини на короткой полосе (LGSR) и прибрежный Пафос (LCPH).',
+        'Маршрут и виды (+40 мин): Летняя классика из Тель-Авива. Заход у крепостных стен Родоса при боковом ветре (LGRP), кальдера Санторини на короткой полосе (LGSR) и прибрежный Пафос (LCPH).',
     },
   },
   fr: {
     'addon-lost-runways': {
       name: 'Trio Pistes disparues — Ancien Eilat (LLET), Berlin Tempelhof (EDDI) & Athènes Ellinikon (LGAT)',
       description:
-        'Itinéraire (+40 min) : Trois pistes urbaines mythiques fermées à jamais ! Descente entre montagnes et hôtels vers l’ancien Eilat (LLET), toits de Neukölln vers Berlin Tempelhof (EDDI) et côte saronique vers Ellinikon (LGAT).',
+        'Itinéraire (+40 min) : Trois pistes urbaines mythiques fermées à jamais. Descente entre montagnes et hôtels vers l’ancien Eilat (LLET), toits de Neukölln vers Berlin Tempelhof (EDDI) et côte saronique vers Ellinikon (LGAT).',
     },
     'addon-italian-volcanoes': {
       name: 'Trio Volcans d’Italie — Reggio de Calabre (LICR), Naples (LIRN) & Catane Etna (LICC)',
@@ -152,12 +152,12 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-atlantic-stepping-stones': {
       name: 'Trio Escales de l’Atlantique — Shannon (EINN), Lajes Açores (LPLA) & Gander (CYQX)',
       description:
-        'Itinéraire (+40 min) : L’âge d’or transatlantique ! Shannon en Irlande (EINN), la crête volcanique ETOPS de Lajes aux Açores (LPLA) et le légendaire carrefour de Gander à Terre-Neuve (CYQX).',
+        'Itinéraire (+40 min) : L’âge d’or transatlantique. Shannon en Irlande (EINN), la crête volcanique ETOPS de Lajes aux Açores (LPLA) et le légendaire carrefour de Gander à Terre-Neuve (CYQX).',
     },
     'addon-ring-of-fire-sea': {
       name: 'Trio Pistes sur la mer — Osaka Kansai (RJBB), Macao (VMMC) & Bali (WADD)',
       description:
-        'Itinéraire (+40 min) : Des pistes gagnées sur l’océan ! L’île artificielle d’Osaka Kansai (RJBB), la piste sur la rivière des Perles à Macao (VMMC) et la finale sur l’océan Indien à Bali (WADD).',
+        'Itinéraire (+40 min) : Des pistes gagnées sur l’océan. L’île artificielle d’Osaka Kansai (RJBB), la piste sur la rivière des Perles à Macao (VMMC) et la finale sur l’océan Indien à Bali (WADD).',
     },
     'addon-east-asia-insiders': {
       name: 'Trio Approches secrètes d’Asie — Busan (RKPK), Taipei Songshan (RCSS) & Fukuoka (RJFF)',
@@ -172,14 +172,14 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-aegean-meltemi': {
       name: 'Trio Meltem égéen — Rhodes (LGRP), Santorin (LGSR) & Paphos Chypre (LCPH)',
       description:
-        'Itinéraire (+40 min) : Les grands classiques d’été ! Remparts de Rhodes par vent de travers (LGRP), caldeira volcanique de Santorin (LGSR) et côte d’Aphrodite vers Paphos à Chypre (LCPH).',
+        'Itinéraire (+40 min) : Les grands classiques d’été. Remparts de Rhodes par vent de travers (LGRP), caldeira volcanique de Santorin (LGSR) et côte d’Aphrodite vers Paphos à Chypre (LCPH).',
     },
   },
   ar: {
     'addon-lost-runways': {
       name: 'ثلاثية المدارج التي طواها الزمن — إيلات القديم (LLET) وبرلين تيمبلهوف (EDDI) وأثينا إلينيكون (LGAT)',
       description:
-        'المسار والمشاهد (+40 دقيقة): ثلاثة مدارج حضرية تاريخية أُغلقت للأبد! هبوط بين الجبال والفنادق في إيلات القديم (LLET)، وفوق أسطح برلين إلى تيمبلهوف (EDDI)، وساحل الخليج الساروني إلى أثينا إلينيكون (LGAT).',
+        'المسار والمشاهد (+40 دقيقة): ثلاثة مدارج حضرية تاريخية أُغلقت للأبد. هبوط بين الجبال والفنادق في إيلات القديم (LLET)، وفوق أسطح برلين إلى تيمبلهوف (EDDI)، وساحل الخليج الساروني إلى أثينا إلينيكون (LGAT).',
     },
     'addon-italian-volcanoes': {
       name: 'ثلاثية براكين إيطاليا — ريجيو كالابريا (LICR) ونابولي (LIRN) وكاتانيا إتنا (LICC)',
@@ -194,12 +194,12 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-atlantic-stepping-stones': {
       name: 'ثلاثية محطات عبور الأطلسي — شانون (EINN) ولاجيش الأزور (LPLA) وغاندر (CYQX)',
       description:
-        'المسار والمشاهد (+40 دقيقة): العصر الذهبي لعبور الأطلسي! بوابة المحيط في شانون بأيرلندا (EINN)، وحافة لاجيش البركانية في الأزور (LPLA)، وغاندر التاريخية في نيوفاوندلاند (CYQX).',
+        'المسار والمشاهد (+40 دقيقة): العصر الذهبي لعبور الأطلسي. بوابة المحيط في شانون بأيرلندا (EINN)، وحافة لاجيش البركانية في الأزور (LPLA)، وغاندر التاريخية في نيوفاوندلاند (CYQX).',
     },
     'addon-ring-of-fire-sea': {
       name: 'ثلاثية حزام النار ومدارج البحر — أوساكا كانساي (RJBB) وماكاو (VMMC) وبالي (WADD)',
       description:
-        'المسار والمشاهد (+40 دقيقة): مدارج فوق الماء! الجزيرة الاصطناعية في أوساكا كانساي (RJBB)، والمدرج المستصلح في ماكاو (VMMC)، والمقاربة النهائية فوق أمواج المحيط الهندي في بالي (WADD).',
+        'المسار والمشاهد (+40 دقيقة): مدارج فوق الماء. الجزيرة الاصطناعية في أوساكا كانساي (RJBB)، والمدرج المستصلح في ماكاو (VMMC)، والمقاربة النهائية فوق أمواج المحيط الهندي في بالي (WADD).',
     },
     'addon-east-asia-insiders': {
       name: 'ثلاثية مقاربات الخبراء في شرق آسيا — بوسان (RKPK) وتايبيه سونغشان (RCSS) وفوكوكا (RJFF)',
@@ -214,14 +214,14 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-aegean-meltemi': {
       name: 'ثلاثية رياح بحر إيجة — رودس (LGRP) وسانتوريني (LGSR) وبافوس قبرص (LCPH)',
       description:
-        'المسار والمشاهد (+40 دقيقة): مقاربات الصيف الكلاسيكية! أسوار ميناء رودس مع الرياح الجانبية (LGRP)، وفوهة سانتوريني البركانية (LGSR)، والوصول الساحلي المنخفض إلى بافوس في قبرص (LCPH).',
+        'المسار والمشاهد (+40 دقيقة): مقاربات الصيف الكلاسيكية. أسوار ميناء رودس مع الرياح الجانبية (LGRP)، وفوهة سانتوريني البركانية (LGSR)، والوصول الساحلي المنخفض إلى بافوس في قبرص (LCPH).',
     },
   },
   de: {
     'addon-lost-runways': {
       name: 'Trio Vergessene Pisten — Eilat Alt (LLET), Berlin Tempelhof (EDDI) & Athen Ellinikon (LGAT)',
       description:
-        'Route & Highlights (+40 Min.): Drei legendäre geschlossene Stadtpisten! Zwischen Edom-Bergen und Hotels ins alte Eilat (LLET), über Neuköllner Dächer nach Berlin Tempelhof (EDDI) und an der Küste entlang nach Ellinikon (LGAT).',
+        'Route & Highlights (+40 Min.): Drei legendäre geschlossene Stadtpisten. Zwischen Edom-Bergen und Hotels ins alte Eilat (LLET), über Neuköllner Dächer nach Berlin Tempelhof (EDDI) und an der Küste entlang nach Ellinikon (LGAT).',
     },
     'addon-italian-volcanoes': {
       name: 'Trio Italiens Vulkane — Reggio Calabria (LICR), Neapel (LIRN) & Catania Ätna (LICC)',
@@ -236,12 +236,12 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-atlantic-stepping-stones': {
       name: 'Trio Atlantik-Sprungbretter — Shannon (EINN), Lajes Azoren (LPLA) & Gander (CYQX)',
       description:
-        'Route & Highlights (+40 Min.): Die goldene Ära des Transatlantikflugs! Shannon in Irland (EINN), der vulkanische ETOPS-Ausweichplatz Lajes auf den Azoren (LPLA) und das historische Gander in Neufundland (CYQX).',
+        'Route & Highlights (+40 Min.): Die goldene Ära des Transatlantikflugs. Shannon in Irland (EINN), der vulkanische ETOPS-Ausweichplatz Lajes auf den Azoren (LPLA) und das historische Gander in Neufundland (CYQX).',
     },
     'addon-ring-of-fire-sea': {
       name: 'Trio Feuerring & Pisten im Meer — Osaka Kansai (RJBB), Macau (VMMC) & Bali (WADD)',
       description:
-        'Route & Highlights (+40 Min.): Landebahnen mitten im Meer! Künstliche Insel Osaka Kansai (RJBB), aufgeschüttete Piste im Perlflussdelta in Macau (VMMC) und Endanflug über die Brandung von Bali (WADD).',
+        'Route & Highlights (+40 Min.): Landebahnen mitten im Meer. Künstliche Insel Osaka Kansai (RJBB), aufgeschüttete Piste im Perlflussdelta in Macau (VMMC) und Endanflug über die Brandung von Bali (WADD).',
     },
     'addon-east-asia-insiders': {
       name: 'Trio Ostasiens Insider-Anflüge — Busan (RKPK), Taipeh Songshan (RCSS) & Fukuoka (RJFF)',
@@ -256,7 +256,7 @@ export const EXPANSION_ADDON_TRANSLATIONS: Record<Language, AddonCopyMap> = {
     'addon-aegean-meltemi': {
       name: 'Trio Ägäis-Meltemi — Rhodos (LGRP), Santorini (LGSR) & Paphos Zypern (LCPH)',
       description:
-        'Route & Highlights (+40 Min.): Die beliebten Sommerklassiker! Hafenmauern von Rhodos bei Meltemi-Seitenwind (LGRP), Vulkankaldera von Santorini (LGSR) und Küstenanflug vorbei am Aphrodite-Felsen nach Paphos (LCPH).',
+        'Route & Highlights (+40 Min.): Die beliebten Sommerklassiker. Hafenmauern von Rhodos bei Meltemi-Seitenwind (LGRP), Vulkankaldera von Santorini (LGSR) und Küstenanflug vorbei am Aphrodite-Felsen nach Paphos (LCPH).',
     },
   },
   es: {

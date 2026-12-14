@@ -7,8 +7,8 @@ export const germanTranslations = {
     experiences: 'Flugerlebnisse',
     simulator: 'Profi-Training',
     groundSchool: 'Theoriekurs',
-    workshops: 'Business-CRM (B2B)',
-    vouchers: 'Geschenke & Geschenkkarten',
+    workshops: 'Business-CRM',
+    vouchers: 'Geschenke & Karten',
     subscriptions: 'Flugprogramme',
     about: 'Über uns',
     contact: 'Standort & Kontakt',
@@ -40,7 +40,7 @@ export const germanTranslations = {
     titleHighlight: 'Boeing 737 MAX',
     titlePart2: 'in Tel Aviv',
     subtitle:
-      'Übernehmen Sie die Kontrolle am Himmel in unserem 1:1-Flugsimulator der Boeing 737 MAX mit 3DoF-Bewegung in Tel Aviv. Spüren Sie Ihren Puls über eindrucksvollen Landschaften und echten Flug-Challenges neben einem Kapitän — ohne Vorkenntnisse, bis zu 2 Gäste gratis.',
+      'Übernehmen Sie das Steuer in unserem 1:1-Flugsimulator der Boeing 737 MAX mit 3DoF-Bewegung in Tel Aviv. Fliegen Sie beeindruckende Routen und reale Wetterszenarien neben einem aktiven Verkehrspiloten — ohne Vorkenntnisse, bis zu 2 Gäste gratis.',
     bookFlight: 'Flug buchen',
     cockpitSpecs: 'Über uns & Ablauf',
   },
@@ -180,13 +180,13 @@ export const germanTranslations = {
     },
     'pkg-captain-60': {
       title: 'Captain’s Command Flug (60 Min.)',
-      badge: 'Am beliebtesten • +1 Trio inklusive',
+      badge: 'Am beliebtesten • 1 Trio inklusive',
       shortDesc:
         'Unsere beliebteste Wahl: Start und Landung, 1 Weltflughafen-Trio (3 legendäre Ziele nach Wahl), Wunschwetter und bis zu 2 kostenlose Cockpit-Gäste.',
       description:
-        'Unser beliebtestes Paket! Sie erhalten ein komplettes Start- und Landetraining PLUS 1 Weltflughafen-Trio (3 legendäre internationale Landungen in einer Session – z. B. St. Maarten Maho Beach, Innsbruck Alpen oder Hongkong Kai Tak) mit individuellem Wetter/Seitenwind und bis zu 2 Begleitpersonen kostenlos auf den Jumpseats.',
+        'Unser beliebtestes Paket: Sie erhalten ein komplettes Start- und Landetraining sowie 1 Weltflughafen-Trio (3 legendäre internationale Landungen in einer Session – z. B. St. Maarten Maho Beach, Innsbruck Alpen oder Hongkong Kai Tak) mit individuellem Wetter/Seitenwind und bis zu 2 Begleitpersonen kostenlos auf den Jumpseats.',
       features: [
-        'Enthält: Start- & Landetraining + 1 Welt-Trio (3 legendäre Flughäfen)',
+        'Start- & Landetraining mit 1 Welt-Trio (3 legendäre Flughäfen)',
         'Volle 60 Minuten Cockpit-Mission als Pilot-in-Command',
         'Wählen Sie ein beliebiges 3-Flughafen-Trio (Europa, Extrem-Anflüge, Karibik, Alpen u. v. m.)',
         'Vorflug-Briefing zu Steuerung, Autopilot, Flight Director & FMC-Navigation inklusive',
@@ -196,13 +196,13 @@ export const germanTranslations = {
     },
     'pkg-ultimate-90': {
       title: 'Captains’ Challenge & Multi-Trio Odyssee (90 Min.)',
-      badge: 'Ideal für 1–2 Piloten • +2 Trios',
+      badge: 'Ideal für 1–2 Piloten • 2 Trios',
       shortDesc:
         'Ideal für zwei Teilnehmer, die sich am Kapitänssitz abwechseln — oder einen Piloten mit Tiefgang inklusive 2 Welt-Trios und Cold & Dark oder V1-Szenarien.',
       description:
-        'Die ultimative 90-Minuten-Linienflugmission – ideal für 1 begeisterten Flieger ODER 2 Teilnehmer, die sich auf dem Kapitänssitz abwechseln! Enthält ein komplettes Start- und Landetraining, 2 Weltflughafen-Trios (4–6 dramatische Landungen weltweit) sowie wahlweise Cold-&-Dark-Cockpitstart oder Airline-Notfallszenarien (V1-Triebwerksausfall, Scherwind, Nacht-ILS).',
+        'Die erweiterte 90-Minuten-Linienflugmission – ideal für 1 begeisterten Flieger ODER 2 Teilnehmer, die sich auf dem Kapitänssitz abwechseln. Enthält ein komplettes Start- und Landetraining, 2 Weltflughafen-Trios (4–6 anspruchsvolle Landungen weltweit) sowie wahlweise Cold-&-Dark-Cockpitstart oder Airline-Notfallszenarien (V1-Triebwerksausfall, Scherwind, Nacht-ILS).',
       features: [
-        'Enthält: Start- & Landetraining + 2 Welt-Trios (4–6 Landungen)',
+        'Start- & Landetraining mit 2 Welt-Trios (4–6 Landungen)',
         '90 Minuten Cockpit-Zeit – allein fliegen ODER Kapitänszeit zu zweit teilen',
         'Inklusive Cold & Dark Cockpit-Start ODER V1-Triebwerksausfall-Szenarien',
         'Schlechtwetter, Scherwind & anspruchsvolle Instrumentenanflüge meistern',
@@ -219,7 +219,7 @@ export const germanTranslations = {
         'Unsere 2-stündige Flaggschiff-Mission für Privatkunden – ideal für 1 begeisterten Piloten ODER 2 Teilnehmer, die sich am Kapitänssitz abwechseln. Genießen Sie 120 Minuten aktive Flugzeit mit Start & Landung, bis zu 2 Weltflughafen-Trios oder Cold-&-Dark-Start und IFR-Sturmanflügen unter Begleitung eines aktiven Kapitäns und bis zu 2 kostenlosen Gästen.',
       features: [
         '120 Minuten (volle 2 Stunden) aktive Cockpit-Zeit als Pilot-in-Command',
-        'Enthält Start & Landung + bis zu 2 Welt-Trios oder Cockpit-Module',
+        'Enthält Start & Landung sowie bis zu 2 Welt-Trios oder Cockpit-Module',
         'Cold-&-Dark-Start, Live-METAR-Seitenwind, IFR-Anflüge & Notfälle',
         'Ideal für 1 engagierten Kapitän ODER 2 Teilnehmer am Steuer',
         'Bis zu 2 Beobachter auf den Cockpit-Jumpseats KOSTENLOS inklusive',
@@ -418,7 +418,7 @@ export const germanTranslations = {
   },
   bookingSuccess: {
     badge: 'FLUGFREIGABE ERTEILT',
-    title: 'Ihr Flug ist bestätigt!',
+    title: 'Ihr Flug ist bestätigt',
     subtitle:
       'Wir haben Ihren Sitz im Boeing 737 MAX Flugdeck reserviert. Eine Bestätigung mit Bordkarte wurde an Ihre E-Mail-Adresse gesendet.',
     manifestBadge: 'FLUG-MANIFEST • SIM DREAM TEL AVIV',
@@ -445,7 +445,7 @@ export const germanTranslations = {
     formatsTitle: 'Workshop-Module & Formate',
     formatsSubtitle: 'Maßgeschneidert für Führungsteams von 6 bis 12 Personen',
     mod1Badge: 'HALBTAGS-INTENSIV',
-    mod1Title: 'Flight Deck Decision Lab',
+    mod1Title: 'Cockpit-Entscheidungslabor',
     mod1Meta: 'Dauer: 4 Stunden • Bis zu 8 Teilnehmer',
     mod1Points: [
       'Interaktives Briefing zu CRM- & Cockpit-Kommunikationsmodellen',
@@ -453,8 +453,8 @@ export const germanTranslations = {
       'Wertfreies Debriefing, moderiert von einem aktiven Flugkapitän',
       'Erfrischungen, Kaffeespezialitäten und praxisnahe Erkenntnisse aus dem Team-Debriefing inklusive',
     ],
-    mod2Badge: 'GANZTAGS-IMMERSIV',
-    mod2Title: 'Executive Command Mastery',
+    mod2Badge: 'GANZTAGS-INTENSIV',
+    mod2Title: 'Führungstraining im Flugdeck',
     mod2Meta: 'Dauer: 8 Stunden • Bis zu 12 Teilnehmer',
     mod2Points: [
       'Umfassende Diagnose zu Teampsychologie und psychologischer Sicherheit',
@@ -466,7 +466,7 @@ export const germanTranslations = {
     inquiryTitle: 'Firmen-Workshop unverbindlich anfragen',
     inquirySubtitle:
       'Füllen Sie die Teamdaten unten aus. Unsere Workshop-Leitung meldet sich innerhalb von 24 Stunden bei Ihnen.',
-    inquirySuccessTitle: 'Anfrage erfolgreich übermittelt!',
+    inquirySuccessTitle: 'Anfrage erfolgreich übermittelt',
     inquirySuccessMsg:
       'Vielen Dank für Ihr Interesse an Sim Dream. Unser Cheffluglehrer und Moderator meldet sich umgehend unter',
     companyName: 'Unternehmen / Organisation *',
@@ -530,6 +530,10 @@ export const germanTranslations = {
     validity: 'GÜLTIGKEIT',
     validityPeriod: '12 Monate ab Ausstellung',
     aircraftModel: 'FLUGZEUGTYP',
+    boardingPassLabel: 'BORDKARTE',
+    seatLabel: 'SITZ',
+    seatValue: '1A (KAPITÄN)',
+    multiUseCredit: 'MEHRFACH-GUTHABEN',
     validFlightCenter: 'Einlösbar im Sim Dream Flugzentrum • Tel Aviv',
     proceedToPayment: 'Weiter zur sicheren Zahlung',
     processing: 'Geschenk wird erstellt...',
@@ -586,13 +590,13 @@ export const germanTranslations = {
     msgVip:
       'Vielen Dank für Ihre herausragende Führung! Genießen Sie das volle Kommando im Flugdeck der Boeing 737 MAX.',
     deliveryModeLabel: 'Zustellungsart',
-    deliveryDirectTitle: 'Direkt per E-Mail an Empfänger + Kopie an Sie',
+    deliveryDirectTitle: 'Direkt per E-Mail an Empfänger und Kopie an Sie',
     deliveryDirectDesc: 'Wird automatisch nach Abschluss der Zahlung versendet',
     deliveryPrintTitle: 'Nur an mich senden (zum Ausdrucken oder Teilen per WhatsApp)',
     deliveryPrintDesc: 'Ideal, um die Überraschung bis zum großen Moment geheim zu halten',
     purchaseSuccessTitle: 'Geschenkbestellung eingegangen — Aktivierung läuft',
     purchaseSuccessDesc:
-      'Vielen Dank! Sobald die Zahlung bestätigt ist, werden Ihr Geschenkcode und Ihre digitale Bordkarte sofort per E-Mail versendet.',
+      'Vielen Dank. Sobald die Zahlung bestätigt ist, werden Ihr Geschenkcode und Ihre digitale Bordkarte sofort per E-Mail versendet.',
     purchaseCancelledTitle: 'Checkout abgebrochen — Keine Belastung erfolgt',
     purchaseCancelledDesc:
       'Ihre Geschenkgestaltung bleibt unten bereit, falls Sie die Zahlung später abschließen möchten.',
@@ -639,7 +643,9 @@ export const germanTranslations = {
     messageSubtitle:
       'Fragen zu Flugpaketen, Mindestalter (10+) oder Terminen? Schreiben Sie an desk@simdream.co.il oder nutzen Sie das Formular.',
     formName: 'Vollständiger Name *',
+    formNamePlaceholder: 'z. B. Lukas Weber',
     formEmail: 'E-Mail-Adresse *',
+    formEmailPlaceholder: 'lukas@beispiel.de',
     formPhone: 'Telefon / WhatsApp-Nummer',
     formSubject: 'Betreff',
     subjectGeneral: 'Allgemeine Frage',

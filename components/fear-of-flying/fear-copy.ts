@@ -45,12 +45,12 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'A calm debrief',
-        desc: 'What you felt, what you now know, and practical mental tools to carry onto your next real flight — leaving with calmer confidence and the unforgettable feeling of being in control.',
+        desc: 'What you felt, what you now know, and practical mental tools to carry onto your next real flight — leaving with calmer confidence and the real experience of holding the controls yourself.',
       },
     ],
     includedTitle: 'What is included',
     perSession: 'per session',
-    minutes: '{count} minutes in the cockpit, plus a 15-minute conversation',
+    minutes: '{count}-minute private session (15-minute conversation and 45 minutes in the cockpit)',
     companion: 'A spouse, family member or friend is welcome to sit in with you.',
     guideTitle: 'Who guides you',
     guideDesc:
@@ -64,7 +64,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     badge: 'חרדת טיסה • מפגש אחד ורגוע',
     title: 'להבין את המטוס. לקחת בחזרה את ההגאים.',
     subtitle:
-      'מפגש פרטי ולא לחוץ עם קברניט חברת תעופה בתא טייס אמיתי של בואינג 737 מקס. לומדים מה המשמעות של כל צליל ותנועה, וטסים בקצב שלכם. שום דבר לא קורה בלי אישורכם.',
+      'מפגש פרטי ולא לחוץ עם קברניט חברת תעופה בתא טייס אמיתי של בואינג 737 MAX. לומדים מה המשמעות של כל צליל ותנועה, וטסים בקצב שלכם. שום דבר לא קורה בלי אישורכם.',
     ctaBook: 'הזמנת המפגש',
     ctaHow: 'איך זה עובד',
     reassurance: ['מפגש פרטי אחד על אחד עם קברניט סבלני', 'אפשר לעצור או להשהות בכל רגע', 'אפשר להביא אדם שאתם סומכים עליו'],
@@ -81,12 +81,12 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'סיכום רגוע',
-        desc: 'מה הרגשתם, מה אתם יודעים עכשיו, וכלים מנטליים פרקטיים לטיסה האמיתית הבאה — יוצאים עם ביטחון רגוע יותר ותחושה בלתי נשכחת של שליטה.',
+        desc: 'מה הרגשתם, מה אתם יודעים עכשיו, וכלים מנטליים פרקטיים לטיסה האמיתית הבאה — יוצאים עם ביטחון רגוע יותר ותחושת שליטה אמיתית.',
       },
     ],
     includedTitle: 'מה כלול',
     perSession: 'למפגש',
-    minutes: '{count} דקות בתא הטייס, בתוספת שיחה של 15 דקות',
+    minutes: 'מפגש פרטי של {count} דקות (15 דקות שיחה מקדימה ו-45 דקות בתא הטייס)',
     companion: 'בן או בת זוג, בן משפחה או חבר מוזמנים לשבת איתכם.',
     guideTitle: 'מי מלווה אתכם',
     guideDesc:
@@ -117,12 +117,12 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'Спокойный разбор',
-        desc: 'Что вы почувствовали, что теперь знаете, и практические приёмы для следующего настоящего полёта — вы уходите со спокойной уверенностью и незабываемым чувством контроля.',
+        desc: 'Что вы почувствовали, что теперь знаете, и практические приёмы для следующего настоящего полёта — вы уходите со спокойной уверенностью и реальным ощущением контроля за штурвалом.',
       },
     ],
     includedTitle: 'Что входит',
     perSession: 'за занятие',
-    minutes: '{count} минут в кабине плюс 15-минутный разговор',
+    minutes: 'Частная сессия {count} минут (15 минут разговора и 45 минут в кабине)',
     companion: 'Супруг, член семьи или друг может присутствовать рядом с вами.',
     guideTitle: 'Кто вас сопровождает',
     guideDesc:
@@ -153,12 +153,12 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'Un débriefing posé',
-        desc: 'Ce que vous avez ressenti, ce que vous savez désormais, et des repères mentaux concrets pour votre prochain vol réel — vous repartez avec une confiance plus sereine et la sensation inoubliable de garder le contrôle.',
+        desc: 'Ce que vous avez ressenti, ce que vous savez désormais, et des repères mentaux concrets pour votre prochain vol réel — vous repartez avec une confiance plus sereine et la sensation concrète de garder le contrôle.',
       },
     ],
     includedTitle: 'Ce qui est inclus',
     perSession: 'par séance',
-    minutes: '{count} minutes dans le cockpit, plus 15 minutes de conversation',
+    minutes: 'Séance privée de {count} minutes (15 minutes de conversation et 45 minutes dans le cockpit)',
     companion: 'Conjoint, membre de la famille ou ami : une personne peut rester à vos côtés.',
     guideTitle: 'Qui vous accompagne',
     guideDesc:
@@ -172,7 +172,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     badge: 'الخوف من الطيران • جلسة واحدة هادئة',
     title: 'افهم الطائرة. استعد السيطرة.',
     subtitle:
-      'جلسة خاصة من دون عجلة مع قبطان طيران مدني في قمرة قيادة حقيقية لطائرة بوينغ 737 ماكس. تتعرف على معنى كل صوت وكل حركة، وتطير بالوتيرة التي تناسبك. لا يحدث شيء من دون موافقتك.',
+      'جلسة خاصة من دون عجلة مع قبطان طيران مدني في قمرة قيادة حقيقية لطائرة بوينغ 737 MAX. تتعرف على معنى كل صوت وكل حركة، وتطير بالوتيرة التي تناسبك. لا يحدث شيء من دون موافقتك.',
     ctaBook: 'احجز الجلسة',
     ctaHow: 'كيف تجري الجلسة',
     reassurance: ['جلسة فردية مع قبطان صبور', 'يمكنك التوقف أو الاستراحة في أي لحظة', 'أحضر شخصًا تثق به'],
@@ -189,12 +189,12 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'مراجعة هادئة',
-        desc: 'ما شعرت به، وما تعرفه الآن، وأدوات ذهنية عملية لرحلتك الحقيقية التالية — تغادر بثقة أكثر هدوءًا وإحساس لا يُنسى بأنك ممسك بزمام السيطرة.',
+        desc: 'ما شعرت به، وما تعرفه الآن، وأدوات ذهنية عملية لرحلتك الحقيقية التالية — تغادر بثقة أكثر هدوءًا وإحساس حقيقي بأنك ممسك بزمام السيطرة.',
       },
     ],
     includedTitle: 'ما الذي تتضمنه الجلسة',
     perSession: 'للجلسة',
-    minutes: '{count} دقيقة في قمرة القيادة، إضافة إلى حديث مدته 15 دقيقة',
+    minutes: 'جلسة خاصة مدتها {count} دقيقة (15 دقيقة حديث تمهيدي و45 دقيقة في قمرة القيادة)',
     companion: 'يمكن للزوج أو أحد أفراد العائلة أو صديق أن يجلس معك.',
     guideTitle: 'من يرافقك',
     guideDesc:
@@ -208,29 +208,29 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     badge: 'MIEDO A VOLAR • UNA SESIÓN TRANQUILA',
     title: 'Entender el avión. Recuperar los mandos.',
     subtitle:
-      'Una sesión privada y sin prisas con un capitán de aerolínea en una cabina real de Boeing 737 MAX. Aprendes qué significa cada sonido y cada movimiento, y vuelas a tu ritmo. Nada ocurre sin tu consentimiento.',
+      'Una sesión privada y sin prisas con un comandante de aerolínea en una cabina real de Boeing 737 MAX. Aprendes qué significa cada sonido y cada movimiento, y vuelas a tu ritmo. Nada ocurre sin tu consentimiento.',
     ctaBook: 'Reservar la sesión',
     ctaHow: 'Cómo funciona',
-    reassurance: ['Sesión individual con un capitán paciente', 'Parar o hacer una pausa en cualquier momento', 'Ven con alguien de confianza'],
+    reassurance: ['Sesión individual con un comandante paciente', 'Parar o hacer una pausa en cualquier momento', 'Ven con alguien de confianza'],
     stepsTitle: 'Cómo es la sesión',
-    stepsSubtitle: 'Tres etapas tranquilas, guiadas por un capitán que ha volado con muchos pasajeros nerviosos.',
+    stepsSubtitle: 'Tres etapas tranquilas, guiadas por un comandante que ha volado con muchos pasajeros nerviosos.',
     steps: [
       {
         title: 'Primero, una conversación',
-        desc: 'Unos quince minutos sentados juntos. Cuentas qué te preocupa; el capitán explica las turbulencias, los sonidos de los motores, las sacudidas y los sistemas que mantienen seguro un avión comercial.',
+        desc: 'Unos quince minutos sentados juntos. Cuentas qué te preocupa; el comandante explica las turbulencias, los sonidos de los motores, las sacudidas y los sistemas que mantienen seguro un avión comercial.',
       },
       {
         title: 'A la cabina, a tu ritmo',
-        desc: 'Te sientas en el asiento del capitán. Nada se mueve hasta que estés listo. Puedes observar, preguntar, tocar los mandos o volar tú mismo una aproximación corta.',
+        desc: 'Te sientas en el asiento del comandante. Nada se mueve hasta que estés listo. Puedes observar, preguntar, tocar los mandos o volar tú mismo una aproximación corta.',
       },
       {
         title: 'Un repaso sereno',
-        desc: 'Qué sentiste, qué sabes ahora y herramientas mentales prácticas para tu próximo vuelo real: te marchas con una confianza más serena y la sensación inolvidable de tener el control.',
+        desc: 'Qué sentiste, qué sabes ahora y herramientas mentales prácticas para tu próximo vuelo real: te marchas con una confianza más serena y la experiencia real de llevar los mandos.',
       },
     ],
     includedTitle: 'Qué incluye',
     perSession: 'por sesión',
-    minutes: '{count} minutos en la cabina, más una conversación de 15 minutos',
+    minutes: 'Sesión privada de {count} minutos (15 minutos de conversación y 45 minutos en cabina)',
     companion: 'Tu pareja, un familiar o un amigo puede acompañarte durante la sesión.',
     guideTitle: 'Quién te acompaña',
     guideDesc:
@@ -238,7 +238,7 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
     honesty:
       'Esto es acompañamiento aeronáutico en un simulador seguro, no un tratamiento médico ni psicológico. Muchos visitantes nos cuentan que los datos y el tiempo a los mandos cambiaron su forma de sentir el vuelo; cuánto te ayude a ti es algo que descubrirás por tu cuenta.',
     finalTitle: 'Tu próximo vuelo puede sentirse distinto.',
-    finalDesc: 'Elige una hora tranquila. El capitán confirma el plan contigo antes de tu visita.',
+    finalDesc: 'Elige una hora tranquila. El comandante confirma el plan contigo antes de tu visita.',
   },
   de: {
     badge: 'FLUGANGST • EINE RUHIGE SESSION',
@@ -265,12 +265,12 @@ export const FEAR_COPY: LocalizedRecord<FearCopy> = {
       },
       {
         title: 'Ein ruhiger Abschluss',
-        desc: 'Was sich verändert hat, was Sie jetzt wissen und praktische mentale Werkzeuge für Ihren nächsten echten Flug – Sie gehen mit ruhigerer Zuversicht und dem unvergesslichen Gefühl, die Kontrolle in den Händen zu halten.',
+        desc: 'Was sich verändert hat, was Sie jetzt wissen und praktische mentale Werkzeuge für Ihren nächsten echten Flug – Sie gehen mit ruhigerer Zuversicht und der eigenen Erfahrung, das Steuer selbst geführt zu haben.',
       },
     ],
     includedTitle: 'Das ist enthalten',
     perSession: 'pro Session',
-    minutes: '{count} Minuten im Cockpit, plus 15 Minuten Vorgespräch',
+    minutes: '{count}-minütige private Session (15 Minuten Vorgespräch und 45 Minuten im Cockpit)',
     companion: 'Ihr Partner, ein Familienmitglied oder ein Freund kann während der gesamten Session dabei sein.',
     guideTitle: 'Wer Sie begleitet',
     guideDesc:

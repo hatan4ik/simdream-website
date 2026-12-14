@@ -147,7 +147,8 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
       expect(worldTrios.imageSrc).toBe('/media/cockpit/alpine-approach.webp');
       expect(worldTriosText).toContain('World Trio');
       expect(worldTriosText).toContain(String(WORLD_ROUTES_META.length));
-      expect(worldTriosText).toContain('24,000+');
+      const expectedAirportsCount = language === 'fr' ? '24 000+' : language === 'de' ? '24.000+' : '24,000+';
+      expect(worldTriosText).toContain(expectedAirportsCount);
       expect(worldTriosText).toContain(String(CAPTAIN_PKG.durationMinutes));
 
       const daytimeText = `${daytime.tag} ${daytime.headline} ${daytime.subline}`;

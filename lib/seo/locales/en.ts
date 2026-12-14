@@ -72,7 +72,7 @@ export const SEO_COPY_EN: LocaleSeoDictionary = {
   crewClub: {
     title: 'SimDream Crew Club | Flight Points, Crew Ranks & Wingman Referrals | Tel Aviv',
     description:
-      'Join SimDream Crew Club in Tel Aviv: earn Flight Points at ₪1 spent = 1 pt that never expire (10 pts = ₪1 at checkout, or tiered Flight & Track Vouchers), climb 4 Crew Ranks with a 90-day 2× currency bonus, and share Wingman Referrals (₪50 friend PromoCode, ₪100 referrer Gift Card).',
+      'Join SimDream Crew Club in Tel Aviv: earn Flight Points at ₪1 spent = 1 pt that never expire (10 pts = ₪1 at checkout, or tiered Flight & Track Vouchers), climb 4 Crew Ranks with a 90-day 2× currency bonus, and share Wingman Referrals (₪50 friend promo code, ₪100 referrer Gift Card).',
     keywords: [
       ...COMMON_EN_KEYWORDS,
       'SimDream Crew Club',
