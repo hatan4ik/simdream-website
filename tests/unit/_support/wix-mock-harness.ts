@@ -62,23 +62,10 @@ export async function signCliOrderWebhook(rawBody: string, secret: string, times
   };
 }
 
-export interface WixMockCall {
-  url: string;
-  pathname: string;
-  method: string;
-  headers: Record<string, string>;
-  rawBody?: string;
-  body?: unknown;
-}
-
+export interface WixMockCall { url: string; pathname: string; method: string; headers: Record<string, string>; rawBody?: string; body?: unknown; signal?: AbortSignal | null; }
 export type WixRouteHandler = (call: WixMockCall) => Response | unknown | Promise<Response | unknown>;
 export type WixRouteValue = Response | WixRouteHandler | Record<string, unknown> | unknown[];
-
-export interface WixCustomRoute {
-  match: string | RegExp | ((call: WixMockCall) => boolean);
-  method?: string;
-  handle: WixRouteValue;
-}
+export interface WixCustomRoute { match: string | RegExp | ((call: WixMockCall) => boolean); method?: string; handle: WixRouteValue; }
 
 export interface WixMockRouterConfig {
   oauthToken?: string | WixRouteValue;
@@ -95,6 +82,13 @@ export interface WixMockRouterConfig {
   loyaltyMyCoupons?: WixRouteValue;
   loyaltyRedeemCoupon?: WixRouteValue;
   extendedBookings?: Array<Record<string, unknown>> | WixRouteValue;
+  bookingsTimeSlots?: WixRouteValue;
+  bookingsCreate?: WixRouteValue;
+  cartsV2?: WixRouteValue;
+  membersMy?: WixRouteValue;
+  blogPosts?: WixRouteValue;
+  plansQuery?: WixRouteValue;
+  redirectSession?: WixRouteValue;
   pricingPlanOrders?: Array<Record<string, unknown>> | WixRouteValue;
   ordersSearch?: Array<Record<string, unknown>> | WixRouteValue;
   orderPayments?: WixRouteValue;
@@ -106,6 +100,7 @@ export interface WixMockRouterConfig {
   couponsQuery?: Array<Record<string, unknown>> | WixRouteValue;
   couponsCreate?: WixRouteValue;
   giftCardsQuery?: Array<Record<string, unknown>> | WixRouteValue;
+  giftCardsSearch?: Array<Record<string, unknown>> | WixRouteValue;
   giftCardsGet?: Array<Record<string, unknown>> | WixRouteValue;
   giftCardsCreate?: WixRouteValue;
   giftCardSendEmail?: WixRouteValue;
@@ -118,13 +113,8 @@ export interface WixMockRouterConfig {
   fallback?: (call: WixMockCall) => Response | Promise<Response>;
 }
 
-export interface WixMockRouter {
-  fetch: ReturnType<typeof vi.fn>;
-  calls: WixMockCall[];
-  cmsStore: Array<{ id: string; data: Record<string, unknown> }>;
-  callsFor: (pattern: string | RegExp, method?: string) => WixMockCall[];
-  bodiesFor: <T = Record<string, unknown>>(pattern: string | RegExp, method?: string) => T[];
-}
+export interface WixMockRouter { fetch: ReturnType<typeof vi.fn>; calls: WixMockCall[]; cmsStore: Array<{ id: string; data: Record<string, unknown> }>; callsFor: (pattern: string | RegExp, method?: string) => WixMockCall[]; bodiesFor: <T = Record<string, unknown>>(pattern: string | RegExp, method?: string) => T[]; }
+export interface WixBrowserClientMock { client: { fetchWithAuth: (input: string | URL | Request, init?: RequestInit) => Promise<Response> }; calls: WixMockCall[]; callsFor: (pattern: string | RegExp, method?: string) => WixMockCall[]; bodiesFor: <T = Record<string, unknown>>(pattern: string | RegExp, method?: string) => T[]; }
 
 function normalizeHeaders(headersInit?: HeadersInit): Record<string, string> {
   const out: Record<string, string> = {};
@@ -133,6 +123,18 @@ function normalizeHeaders(headersInit?: HeadersInit): Record<string, string> {
   else if (Array.isArray(headersInit)) for (const [k, v] of headersInit) out[k.toLowerCase()] = v;
   else for (const [k, v] of Object.entries(headersInit)) out[k.toLowerCase()] = v;
   return out;
+}
+
+function recordCall(input: string | URL | Request, init?: RequestInit): WixMockCall {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+  const pathname = url.startsWith('http') ? new URL(url).pathname : url.split('?')[0];
+  const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+  const rawBody = typeof init?.body === 'string' ? init.body : undefined;
+  let body: unknown;
+  if (rawBody !== undefined) {
+    try { body = JSON.parse(rawBody); } catch { body = rawBody; }
+  }
+  return { url, pathname, method, headers: normalizeHeaders(init?.headers), rawBody, body, signal: init?.signal };
 }
 
 async function resolveValue(value: WixRouteValue, call: WixMockCall, wrapArray?: string, wrapObj?: string): Promise<Response> {
@@ -149,12 +151,17 @@ async function resolveValue(value: WixRouteValue, call: WixMockCall, wrapArray?:
 const matchesPattern = (url: string, pattern: string | RegExp): boolean =>
   typeof pattern === 'string' ? url.includes(pattern) : pattern.test(url);
 
-type RouteSpec = [
-  keyof WixMockRouterConfig,
-  (pathname: string, method: string) => boolean,
-  string?,
-  string?,
-];
+const buildInspectors = (calls: WixMockCall[]) => {
+  const callsFor = (pattern: string | RegExp, method?: string) =>
+    calls.filter((c) => matchesPattern(c.url, pattern) && (!method || c.method === method.toUpperCase()));
+  return {
+    callsFor,
+    bodiesFor: <T = Record<string, unknown>>(pattern: string | RegExp, method?: string) =>
+      callsFor(pattern, method).map((c) => c.body as T),
+  };
+};
+
+type RouteSpec = [keyof WixMockRouterConfig, (pathname: string, method: string) => boolean, string?, string?];
 
 const BUILTIN_ROUTES: RouteSpec[] = [
   ['loyaltyAccountCreate', (p, m) => p.endsWith('/loyalty-accounts/v1/accounts') && m === 'POST'],
@@ -169,6 +176,13 @@ const BUILTIN_ROUTES: RouteSpec[] = [
   ['loyaltyRedeemCoupon', (p) => p.endsWith('/loyalty-coupons/v1/coupons/redeem-my-coupon')],
   ['loyaltyCouponsCreate', (p, m) => p.endsWith('/loyalty-coupons/v1/coupons') && m === 'POST'],
   ['extendedBookings', (p) => p.endsWith('/extended-bookings/query'), 'extendedBookings'],
+  ['bookingsTimeSlots', (p) => p.endsWith('/service-availability/v2/time-slots') || p.endsWith('/service-availability/v2/time-slots/get')],
+  ['bookingsCreate', (p, m) => p.endsWith('/bookings/v2/bookings') && m === 'POST'],
+  ['cartsV2', (p) => p.includes('/ecom/v2/carts')],
+  ['membersMy', (p) => p.endsWith('/members/v1/members/my')],
+  ['blogPosts', (p) => p.endsWith('/blog/v3/posts/query')],
+  ['plansQuery', (p) => p.endsWith('/pricing-plans/v3/plans/query')],
+  ['redirectSession', (p) => p.endsWith('/redirect-session')],
   ['pricingPlanOrders', (p) => p.endsWith('/pricing-plans/v2/orders'), 'orders'],
   ['ordersSearch', (p) => p.endsWith('/ecom/v1/orders/search'), 'orders'],
   ['orderPayments', (p) => p.includes('/ecom/v1/payments/orders/')],
@@ -180,6 +194,7 @@ const BUILTIN_ROUTES: RouteSpec[] = [
   ['couponsQuery', (p) => p.endsWith('/stores/v2/coupons/query'), 'coupons'],
   ['couponsCreate', (p, m) => p.endsWith('/stores/v2/coupons') && m === 'POST'],
   ['giftCardsQuery', (p) => p.endsWith('/gift-cards/v1/gift-cards/query'), 'giftCards'],
+  ['giftCardsSearch', (p) => p.endsWith('/gift-cards/v1/gift-cards/search'), 'giftCards'],
   ['giftCardsGet', (p, m) => m === 'GET' && p.endsWith('/gift-cards/v1/gift-cards'), 'giftCards'],
   ['giftCardSendEmail', (p) => p.includes('/gift-cards/v1/gift-cards/') && p.endsWith('/send-email')],
   ['giftCardDisable', (p) => p.includes('/gift-cards/v1/gift-cards/') && p.endsWith('/disable')],
@@ -195,16 +210,9 @@ export function createWixMockRouter(config: WixMockRouterConfig = {}): WixMockRo
   let cmsSeq = 0;
 
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-    const pathname = url.startsWith('http') ? new URL(url).pathname : url.split('?')[0];
-    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
-    const rawBody = typeof init?.body === 'string' ? init.body : undefined;
-    let body: unknown;
-    if (rawBody !== undefined) {
-      try { body = JSON.parse(rawBody); } catch { body = rawBody; }
-    }
-    const call: WixMockCall = { url, pathname, method, headers: normalizeHeaders(init?.headers), rawBody, body };
+    const call = recordCall(input, init);
     calls.push(call);
+    const { url, pathname, method } = call;
 
     for (const route of config.routes ?? []) {
       if (route.method && route.method.toUpperCase() !== method) continue;
@@ -224,17 +232,14 @@ export function createWixMockRouter(config: WixMockRouterConfig = {}): WixMockRo
 
     for (const [key, match, wrapArray, wrapObj] of BUILTIN_ROUTES) {
       const val = config[key];
-      if (val !== undefined && match(pathname, method)) {
-        return resolveValue(val as WixRouteValue, call, wrapArray, wrapObj);
-      }
+      if (val !== undefined && match(pathname, method)) return resolveValue(val as WixRouteValue, call, wrapArray, wrapObj);
     }
 
     if (pathname.endsWith('/wix-data/v2/items/query')) {
       if (config.cmsQuery !== undefined) return resolveValue(config.cmsQuery, call);
       if (config.inMemoryCms) {
         const filter = (call.body as { query?: { filter?: Record<string, { $eq?: unknown }> } })?.query?.filter ?? {};
-        const dataItems = cmsStore.filter((row) => Object.entries(filter).every(([k, c]) => row.data[k] === c.$eq));
-        return jsonResponse({ dataItems });
+        return jsonResponse({ dataItems: cmsStore.filter((row) => Object.entries(filter).every(([k, c]) => row.data[k] === c.$eq)) });
       }
     }
     if (pathname.endsWith('/wix-data/v2/items/save')) {
@@ -254,17 +259,26 @@ export function createWixMockRouter(config: WixMockRouterConfig = {}): WixMockRo
   });
 
   vi.stubGlobal('fetch', fetchMock);
-  const callsFor = (pattern: string | RegExp, method?: string) =>
-    calls.filter((c) => matchesPattern(c.url, pattern) && (!method || c.method === method.toUpperCase()));
+  return { fetch: fetchMock, calls, cmsStore, ...buildInspectors(calls) };
+}
 
-  return {
-    fetch: fetchMock,
-    calls,
-    cmsStore,
-    callsFor,
-    bodiesFor: <T = Record<string, unknown>>(pattern: string | RegExp, method?: string) =>
-      callsFor(pattern, method).map((c) => c.body as T),
+export function createWixBrowserClientMock(
+  replies: Array<Response | Record<string, unknown>> | WixRouteHandler,
+  exhaustedMessage = 'unexpected Wix request'
+): WixBrowserClientMock {
+  const calls: WixMockCall[] = [];
+  const queue = Array.isArray(replies) ? [...replies] : null;
+  const fetchWithAuth = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    const call = recordCall(input, init);
+    calls.push(call);
+    if (queue) {
+      const next = queue.shift();
+      if (!next) throw new Error(exhaustedMessage);
+      return next instanceof Response ? next : jsonResponse(next);
+    }
+    return resolveValue(replies as WixRouteHandler, call);
   };
+  return { client: { fetchWithAuth }, calls, ...buildInspectors(calls) };
 }
 
 export function makeLoyaltyAccount(
@@ -277,47 +291,64 @@ export function makeLoyaltyAccount(
 export function makeLoyaltyTx(
   input: { id?: string; type?: string; amount?: number; createdDate?: string; description?: string } = {}
 ): Record<string, unknown> {
-  return {
-    id: input.id ?? 'tx-1',
-    type: input.type ?? 'ADJUST',
-    amount: input.amount ?? 0,
-    createdDate: input.createdDate ?? '2026-11-10T10:00:00.000Z',
-    description: input.description ?? '',
-  };
+  return { id: input.id ?? 'tx-1', type: input.type ?? 'ADJUST', amount: input.amount ?? 0, createdDate: input.createdDate ?? '2026-11-10T10:00:00.000Z', description: input.description ?? '' };
 }
 
 export function makeExtendedBooking(
-  input: { id?: string; serviceId?: string; status?: string; startDate?: string; endDate?: string; paymentState?: string; paidAmount?: number | string; selectedPaymentOption?: string; planOrderId?: string; orderPrice?: number | string } = {}
+  input: {
+    id?: string;
+    serviceId?: string;
+    status?: string;
+    startDate?: string;
+    endDate?: string;
+    createdDate?: string;
+    _createdDate?: string;
+    paymentState?: string;
+    paidAmount?: number | string;
+    wixPayAmount?: number | string;
+    selectedPaymentOption?: string;
+    planOrderId?: string;
+    payPlanOrderId?: string;
+    orderPrice?: number | string;
+    bookingPrice?: number | string;
+    claimFieldId?: string;
+    claimToken?: string;
+    bookedAddOns?: Array<{ id: string; quantity?: number }>;
+    contactDetails?: Record<string, unknown>;
+    resource?: Record<string, unknown>;
+  } = {}
 ): Record<string, unknown> {
-  const { id = 'bk-1', serviceId = '', status = 'CONFIRMED', startDate = '2026-10-01T10:00:00.000Z', endDate = '2026-10-01T11:00:00.000Z', paymentState = 'PAID', paidAmount, selectedPaymentOption, planOrderId, orderPrice } = input;
+  const { id = 'bk-1', serviceId = '', status = 'CONFIRMED', selectedPaymentOption, planOrderId, payPlanOrderId, orderPrice, bookingPrice, claimFieldId, claimToken, bookedAddOns, contactDetails, resource } = input;
+  const startDate = input.startDate ?? (input.createdDate || input._createdDate || claimToken || bookingPrice !== undefined ? undefined : '2026-10-01T10:00:00.000Z');
+  const endDate = input.endDate ?? (input.startDate === undefined && startDate ? '2026-10-01T11:00:00.000Z' : undefined);
+  const paymentDetails: Record<string, unknown> = {};
+  if (input.paymentState) paymentDetails.state = input.paymentState;
+  if (payPlanOrderId ?? planOrderId) paymentDetails.planOrderId = payPlanOrderId ?? planOrderId;
+  if (input.paidAmount !== undefined) paymentDetails.balance = { finalPrice: { amount: String(input.paidAmount) } };
+  if (input.wixPayAmount !== undefined) paymentDetails.wixPayDetails = { orderAmount: String(input.wixPayAmount) };
+  const order: Record<string, unknown> = {};
+  if (orderPrice !== undefined) order.totalPrice = { amount: String(orderPrice) };
+  if (bookingPrice !== undefined) order.bookingPrice = { amount: String(bookingPrice) };
   return {
-    ...(orderPrice !== undefined ? { order: { totalPrice: { amount: String(orderPrice) } } } : {}),
+    ...(Object.keys(order).length > 0 ? { order } : {}),
     booking: {
-      id,
-      status,
-      startDate,
-      endDate,
+      id, status,
+      ...(startDate ? { startDate } : {}),
+      ...(endDate ? { endDate } : {}),
+      ...(input.createdDate ? { createdDate: input.createdDate } : {}),
+      ...(input._createdDate ? { _createdDate: input._createdDate } : {}),
       ...(selectedPaymentOption ? { selectedPaymentOption } : {}),
-      bookedEntity: { slot: { serviceId, startDate, endDate }, ...(planOrderId ? { planOrderId } : {}) },
-      paymentDetails: {
-        state: paymentState,
-        ...(planOrderId ? { planOrderId } : {}),
-        ...(paidAmount !== undefined ? { balance: { finalPrice: { amount: String(paidAmount) } } } : {}),
-      },
+      ...(contactDetails ? { contactDetails } : {}),
+      bookedEntity: { slot: { serviceId, ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}), ...(resource ? { resource } : {}) }, ...(planOrderId ? { planOrderId } : {}) },
+      ...(Object.keys(paymentDetails).length > 0 ? { paymentDetails } : {}),
+      ...(bookedAddOns ? { bookedAddOns } : {}),
+      ...(claimToken && claimFieldId ? { additionalFields: [{ id: claimFieldId, value: claimToken }] } : {}),
     },
   };
 }
 
 export function makeOrderEvent(overrides: Partial<WixOrderWebhookEvent> = {}): WixOrderWebhookEvent {
-  return {
-    eventType: 'order_paid',
-    orderId: 'order-1',
-    contactId: 'contact-1',
-    appliedCouponCodes: [],
-    hasAnyDiscount: false,
-    lineItems: [],
-    ...overrides,
-  };
+  return { eventType: 'order_paid', orderId: 'order-1', contactId: 'contact-1', appliedCouponCodes: [], hasAnyDiscount: false, lineItems: [], ...overrides };
 }
 
 export function makeContact(
@@ -325,8 +356,7 @@ export function makeContact(
 ): Record<string, unknown> {
   const { id = 'contact-1', revision = 1, email, phone, first, last, extendedFields } = input;
   return {
-    id,
-    revision,
+    id, revision,
     info: {
       ...(first || last ? { name: { ...(first ? { first } : {}), ...(last ? { last } : {}) } } : {}),
       ...(email ? { emails: { items: [{ email, primary: true }] } } : {}),
@@ -334,4 +364,8 @@ export function makeContact(
       ...(extendedFields ? { extendedFields: { items: extendedFields } } : {}),
     },
   };
+}
+
+export function makeGoogleReview(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return { author_name: 'Ari', rating: 5, relative_time_description: 'a day ago', text: 'Great flight simulator experience.', time: Date.parse('2026-11-01T10:00:00Z') / 1000, language: 'en', original_language: 'en', translated: false, ...overrides };
 }
