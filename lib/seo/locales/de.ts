@@ -103,13 +103,13 @@ export const SEO_COPY_DE: LocaleSeoDictionary = {
     ],
   },
   groundSchool: {
-    title: 'FAA & EASA Ground School (Theorie & mündliche Prüfung) | Sim Dream Tel Aviv',
+    title: 'FAA Private Pilot Ground School (8 Wochen · 60 Std.) | Sim Dream Tel Aviv',
     description:
-      'Instruktorgeleitete FAA- und EASA-Theorie- und Prüfungsvorbereitung aus Tel Aviv — online, vor Ort oder hybrid. Fordern Sie die Termine der nächsten Kohorte an.',
+      '8-wöchiger FAA Private Pilot Theoriekurs (60 Unterrichtsstunden, 16 Lektionen GL1–GL16) mit komplettem Lehrplan, FAA-Leseaufgaben und Online-Anmeldung in Tel Aviv oder live online.',
     keywords: [
       ...COMMON_DE_KEYWORDS,
-      'FAA EASA Theorie Vorbereitung Israel',
-      'Piloten Prüfungsvorbereitung Tel Aviv',
+      'FAA Ground School Israel',
+      'FAA Private Pilot Theoriekurs Tel Aviv',
     ],
   },
   fearOfFlying: {

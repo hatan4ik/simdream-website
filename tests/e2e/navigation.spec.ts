@@ -70,7 +70,7 @@ test.describe('primary navigation', () => {
     await arrived;
 
     await expect(page).toHaveURL('/ground-school');
-    await expect(page.getByRole('heading', { level: 1, name: 'Ground School for FAA & EASA Theory and Oral Preparation' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'FAA Private Pilot Ground School & Exam Preparation' })).toBeVisible();
   });
 
   test('returns to the home page from the brand logo', async ({ page, chrome }) => {
