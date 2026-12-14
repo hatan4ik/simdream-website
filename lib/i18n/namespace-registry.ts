@@ -9,9 +9,9 @@ import type { HeroSpotlightNamespaceCopy } from '@/components/home/home-hero-spo
 import { HOME_READOUTS_COPY } from '@/components/home/home-readouts-copy';
 import type { HomeReadoutsNamespaceCopy } from '@/components/home/home-readouts-he';
 import { PRO_COPY, type ProCopy } from '@/components/pro/pro-copy';
+import { GROUND_SCHOOL_COPY, type GroundSchoolCopy } from '@/lib/ground-school/copy';
 import { EXPERIENCES_NAMESPACE_COPY } from '@/lib/data/experience-routes-namespace';
 import type { ExperiencesNamespaceCopy } from '@/lib/data/experience-routes-meta';
-import { GROUND_SCHOOL_COPY, type GroundSchoolCopy } from '@/lib/data/ground-school';
 import { SUBSCRIPTION_PAGE_COPY, type SubscriptionPageCopy } from '@/lib/data/subscription-page-copy';
 import { SUBSCRIPTION_PASSES_NAMESPACE_COPY } from '@/lib/data/subscription-passes-namespace';
 import type { SubscriptionPassesNamespaceCopy } from '@/lib/data/subscription-passes-meta';

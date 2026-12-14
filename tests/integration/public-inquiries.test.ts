@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from '@/lib/legal/versions';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
 import { loadApp, type TestApp } from '../support/app';
 import { apiRequest, readJson } from '../support/http';
@@ -259,6 +260,203 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
     expect(rlRes.status).toBe(503);
     expect(expectContract(errorBody, rlRes.body).error).toMatch(/temporarily unavailable/i);
     expect(consoleError).toHaveBeenCalledWith('Ground School rate limiter failed');
+  });
+
+  it('delivers via both SendGrid and Wix Forms + Contacts labeling, and degrades gracefully when one backend fails', async () => {
+    const app = await loadApp({
+      env: {
+        NODE_ENV: 'production',
+        ALLOW_IN_MEMORY_STORE: '',
+        SENDGRID_API_KEY: 'SG.fixture',
+        WIX_CLIENT_ID: 'wix-client-id',
+        WIX_CLIENT_SECRET: 'wix-client-secret',
+        WIX_CLIENT_INSTANCE_ID: 'wix-instance-id',
+      },
+    });
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const sendGroundSchoolInquiryEmail = vi
+      .fn()
+      .mockResolvedValueOnce({ success: true, message: 'Delivered.' })
+      .mockResolvedValueOnce({ success: true, message: 'Delivered.' })
+      .mockResolvedValueOnce({ success: false, message: 'Unavailable.' });
+    let wixMode: 'ok' | 'fail' | 'no-contact' = 'ok';
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/oauth2/token')) {
+        return new Response(JSON.stringify({ access_token: 'app-token', expires_in: 3600 }), { status: 200 });
+      }
+      if (url.includes('/form-submission-service/v4/submissions')) {
+        if (wixMode === 'fail') return new Response('Down', { status: 503 });
+        return new Response(
+          JSON.stringify({ submission: { id: 'sub-1', ...(wixMode === 'ok' ? { contactId: 'contact-1' } : {}) } }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith('/contacts/v4/labels')) {
+        return new Response(JSON.stringify({ label: { key: 'custom.ground-school' } }), { status: 200 });
+      }
+      if (url.includes('/contacts/v4/contacts/contact-1/labels')) {
+        return new Response(JSON.stringify({}), { status: 200 });
+      }
+      return new Response('{}', { status: 404 });
+    });
+    vi.doMock('@/lib/sendgrid', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('@/lib/sendgrid')>()),
+      sendGroundSchoolInquiryEmail,
+    }));
+    try {
+      const bothOk = await postRaw(endpoint, app, { body: groundSchoolBody(), headers: { 'x-forwarded-for': '203.0.113.49' } });
+      expect(bothOk.status).toBe(201);
+      const calledUrls = fetchMock.mock.calls.map(([req]) => (typeof req === 'string' ? req : req.toString()));
+      expect(calledUrls.some((u) => u.includes('/form-submission-service/v4/submissions'))).toBe(true);
+      expect(calledUrls.some((u) => u.includes('/contacts/v4/contacts/contact-1/labels'))).toBe(true);
+
+      wixMode = 'fail';
+      const wixDegraded = await postRaw(endpoint, app, { body: groundSchoolBody(), headers: { 'x-forwarded-for': '203.0.113.50' } });
+      expect(wixDegraded.status).toBe(201);
+      expect(warnSpy).toHaveBeenCalledWith('Ground School Wix Form submission degraded; SendGrid delivery succeeded.');
+
+      wixMode = 'no-contact';
+      const sendgridDegraded = await postRaw(endpoint, app, { body: groundSchoolBody(), headers: { 'x-forwarded-for': '203.0.113.51' } });
+      expect(sendgridDegraded.status).toBe(201);
+      expect(warnSpy).toHaveBeenCalledWith('Ground School SendGrid notification degraded; Wix Form submission succeeded.');
+    } finally {
+      warnSpy.mockRestore();
+      fetchMock.mockRestore();
+      vi.doUnmock('@/lib/sendgrid');
+    }
+  });
+});
+
+describe('POST /api/ground-school/checkout (Wix Cart V2 hosted registration payment)', () => {
+  function checkoutBody(overrides: Record<string, unknown> = {}) {
+    return {
+      fullName: 'Dana Candidate',
+      email: 'dana.candidate@example.test',
+      phone: '+972501112233',
+      pathway: 'faa',
+      modality: 'hybrid',
+      consent: {
+        rulesAccepted: true,
+        legalVersion: LEGAL_DOCUMENT_VERSION,
+        consentVersion: CONSENT_VERSION,
+        language: 'en',
+        acceptedAt: '2026-12-14T10:00:00.000Z',
+      },
+      ...overrides,
+    };
+  }
+
+  async function submitCheckout(
+    app: TestApp,
+    body: unknown,
+    headers: Record<string, string> = { 'x-forwarded-for': '203.0.113.11' }
+  ) {
+    const { POST } = await app.routes.groundSchoolCheckout();
+    return readJson(await POST(apiRequest('/api/ground-school/checkout', { body, headers })));
+  }
+
+  it('rejects missing consent (400) and fails closed when Wix Headless is unconfigured (503)', async () => {
+    const app = await loadApp();
+    const invalid = await submitCheckout(
+      app,
+      checkoutBody({ consent: { ...checkoutBody().consent, rulesAccepted: false } })
+    );
+    expect(invalid.status).toBe(400);
+    expect(invalid.headers.get('cache-control')).toBe('private, no-store');
+    expect(Object.keys(expectContract(validationErrorBody, invalid.body).fields)).toContain('consent.rulesAccepted');
+
+    const unavailable = await submitCheckout(app, checkoutBody());
+    expect(unavailable.status).toBe(503);
+    expect(unavailable.headers.get('cache-control')).toBe('private, no-store');
+    expect(expectContract(errorBody, unavailable.body).error).toMatch(/temporarily unavailable/i);
+  });
+
+  it('creates a Wix Stores Cart V2 with customer & consent note, returns hosted checkout URL, and fails closed on consent patch failure', async () => {
+    const app = await loadApp({ env: { NEXT_PUBLIC_WIX_CLIENT_ID: 'wix-visitor-client' } });
+    let patchShouldFail = false;
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/oauth2/token')) {
+        return new Response(JSON.stringify({ access_token: 'visitor-token', expires_in: 3600 }), { status: 200 });
+      }
+      if (url.endsWith('/ecom/v2/carts') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ cart: { id: 'cart-gs-1' } }), { status: 200 });
+      }
+      if (url.endsWith('/ecom/v2/carts/cart-gs-1') && init?.method === 'PATCH') {
+        if (patchShouldFail) return new Response('Upstream error', { status: 500 });
+        const body = JSON.parse(String(init.body ?? '{}')) as { cart?: { note?: string } };
+        expect(body.cart?.note).toContain('Ground School (8w/60h)');
+        expect(body.cart?.note).toContain('pathway=faa');
+        return new Response(JSON.stringify({ cart: { id: 'cart-gs-1' } }), { status: 200 });
+      }
+      if (url.endsWith('/ecom/v2/carts/cart-gs-1/get-checkout-url')) {
+        return new Response(JSON.stringify({ checkoutUrl: 'https://checkout.wix.com/gs-1' }), { status: 200 });
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    try {
+      const ok = await submitCheckout(app, checkoutBody());
+      expect(ok.status).toBe(201);
+      expect(ok.headers.get('cache-control')).toBe('private, no-store');
+      expect(ok.body).toEqual({
+        kind: 'wix',
+        url: 'https://checkout.wix.com/gs-1',
+        cartId: 'cart-gs-1',
+        amountIls: 3_806,
+      });
+
+      patchShouldFail = true;
+      const failedPatch = await submitCheckout(app, checkoutBody(), { 'x-forwarded-for': '203.0.113.12' });
+      expect(failedPatch.status).toBe(503);
+      expect(expectContract(errorBody, failedPatch.body).error).toMatch(/confirmation/i);
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
+  it('rejects cross-origin requests (403), throttles bursts (429), and handles unexpected upstream errors safely (503)', async () => {
+    const app = await loadApp({ env: { NEXT_PUBLIC_WIX_CLIENT_ID: 'wix-visitor-client' } });
+
+    const crossOrigin = await submitCheckout(app, checkoutBody(), {
+      'x-forwarded-for': '203.0.113.70',
+      origin: 'https://evil.example',
+      'sec-fetch-site': 'cross-site',
+    });
+    expect(crossOrigin.status).toBe(403);
+    expect(crossOrigin.headers.get('cache-control')).toBe('private, no-store');
+
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/oauth2/token')) {
+        return new Response(JSON.stringify({ access_token: 'visitor-token', expires_in: 3600 }), { status: 200 });
+      }
+      if (url.endsWith('/ecom/v2/carts')) {
+        return new Response(JSON.stringify({ cart: {} }), { status: 200 });
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    try {
+      const unexpected = await submitCheckout(app, checkoutBody(), { 'x-forwarded-for': '203.0.113.71' });
+      expect(unexpected.status).toBe(503);
+      expect(expectContract(errorBody, unexpected.body).error).toMatch(/unable to open registration checkout/i);
+
+      fetchMock.mockRejectedValueOnce('non-error-throw');
+      const nonError = await submitCheckout(app, checkoutBody(), { 'x-forwarded-for': '203.0.113.72' });
+      expect(nonError.status).toBe(503);
+
+      for (let i = 0; i < 10; i += 1) {
+        await submitCheckout(app, checkoutBody(), { 'x-forwarded-for': '203.0.113.73' });
+      }
+      const throttled = await submitCheckout(app, checkoutBody(), { 'x-forwarded-for': '203.0.113.73' });
+      expect(throttled.status).toBe(429);
+    } finally {
+      errorSpy.mockRestore();
+      fetchMock.mockRestore();
+    }
   });
 });
 

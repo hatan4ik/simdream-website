@@ -65,6 +65,7 @@ function buildRoutes() {
     slots: () => import('@/app/api/slots/route'),
     workshops: () => import('@/app/api/workshops/route'),
     groundSchoolInquiries: () => import('@/app/api/ground-school/inquiries/route'),
+    groundSchoolCheckout: () => import('@/app/api/ground-school/checkout/route'),
     blog: () => import('@/app/api/blog/route'),
   };
 }

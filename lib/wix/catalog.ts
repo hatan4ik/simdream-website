@@ -171,3 +171,20 @@ export const WIX_ADDON_PRODUCT_IDS: Readonly<Record<string, string>> = {
 export function wixAddonProductIdFor(addonId: string): string | null {
   return WIX_ADDON_PRODUCT_IDS[addonId] ?? null;
 }
+
+/**
+ * Ground School Wix Stores product & Wix Forms schema identifiers on the dedicated
+ * "SimDream-Staging" Headless site (metasite 317b0c6d-6608-499a-bb3c-b1c37650e460).
+ * Overridable via server environment variables for production cutover.
+ */
+export const WIX_GROUND_SCHOOL_PRODUCT_ID = 'a71327ea-74db-4e7d-951c-f8576768e80a';
+export const WIX_GROUND_SCHOOL_FORM_ID = 'c1b13c13-6b3f-4c55-81a2-7801c0d44b11';
+export const WIX_GROUND_SCHOOL_CONTACT_LABEL = 'Ground School';
+
+export function wixGroundSchoolProductId(): string {
+  return process.env.WIX_GROUND_SCHOOL_PRODUCT_ID?.trim() || WIX_GROUND_SCHOOL_PRODUCT_ID;
+}
+
+export function wixGroundSchoolFormId(): string {
+  return process.env.WIX_GROUND_SCHOOL_FORM_ID?.trim() || WIX_GROUND_SCHOOL_FORM_ID;
+}

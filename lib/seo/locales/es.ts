@@ -102,13 +102,13 @@ export const SEO_COPY_ES: LocaleSeoDictionary = {
     ],
   },
   groundSchool: {
-    title: 'Escuela en tierra FAA y EASA (teoría y examen oral) | Sim Dream Tel Aviv',
+    title: 'Escuela en tierra FAA Private Pilot (8 semanas · 60 h) | Sim Dream Tel Aviv',
     description:
-      'Preparación teórica y oral FAA y EASA con instructores desde Tel Aviv en modalidad online, presencial o híbrida. Solicita fechas de la próxima convocatoria antes de inscribirte.',
+      'Curso FAA Private Pilot Ground School de 8 semanas (60 horas académicas, 16 lecciones GL1–GL16) con temario completo, lecturas FAA e inscripción en línea presencial u online.',
     keywords: [
       ...COMMON_ES_KEYWORDS,
-      'escuela en tierra FAA EASA Israel',
-      'preparación examen oral piloto',
+      'escuela en tierra FAA Israel',
+      'examen FAA Private Pilot Tel Aviv',
     ],
   },
   fearOfFlying: {

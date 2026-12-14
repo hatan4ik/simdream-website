@@ -48,6 +48,7 @@ const SCOPE_LIMITS: Record<string, ScopeLimitSpec> = {
   'contact-inquiry-ip': { perAddress: 5, shared: 30, windowSeconds: ONE_HOUR },
   'workshop-inquiry-ip': { perAddress: 5, shared: 30, windowSeconds: ONE_HOUR },
   'ground-school-inquiry-ip': { perAddress: 5, shared: 30, windowSeconds: ONE_HOUR },
+  'ground-school-checkout-ip': { perAddress: 10, shared: 60, windowSeconds: TEN_MINUTES },
   'refund-submit-ip': { perAddress: 8, shared: 60, windowSeconds: ONE_HOUR },
 };
 
@@ -70,6 +71,7 @@ export type ThrottleScope =
   | 'contact-inquiry-ip'
   | 'workshop-inquiry-ip'
   | 'ground-school-inquiry-ip'
+  | 'ground-school-checkout-ip'
   | 'refund-submit-ip';
 
 function rulesForScope(request: Request, scope: ThrottleScope): RateLimitRule[] {

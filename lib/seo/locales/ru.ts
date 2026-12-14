@@ -102,13 +102,13 @@ export const SEO_COPY_RU: LocaleSeoDictionary = {
     ],
   },
   groundSchool: {
-    title: 'Наземная подготовка FAA и EASA (теория и устный экзамен) | Sim Dream',
+    title: 'Наземная школа FAA Private Pilot (8 недель · 60 часов) | Sim Dream',
     description:
-      'Подготовка к теоретическим и устным экзаменам FAA и EASA с инструкторами в Тель-Авиве: онлайн, очно и гибридный формат. Запросите расписание ближайшего потока.',
+      '8-недельная программа FAA Private Pilot Ground School (60 академических часов, 16 занятий GL1–GL16) с учебным планом, материалами FAA и онлайн-регистрацией в Тель-Авиве и онлайн.',
     keywords: [
       ...COMMON_RU_KEYWORDS,
-      'подготовка FAA EASA Израиль',
-      'теория для пилотов Тель-Авив',
+      'наземная школа FAA Израиль',
+      'теория FAA Private Pilot Тель-Авив',
     ],
   },
   fearOfFlying: {
