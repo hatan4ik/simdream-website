@@ -4,6 +4,7 @@ import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import { translations } from '@/lib/i18n/translations';
 import { maxBookableDate } from '@/lib/scheduler/booking-horizon';
 import { NO_SEEDED_CONSENT } from '../support/consent';
+import { gate } from '../support/playwright-routes';
 import { validityOf } from './pages/forms';
 import { type BookingPage, type PilotDetails } from './pages/booking-page';
 import { addDays, addMinutes, displayDatePattern, ilsPattern, israelDate } from './pages/format';
@@ -108,11 +109,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
       day60.slots.find((s) => s.available && (s.maxAvailableMinutes ?? 60) >= 90)!;
     const basePrice = slot.dynamicPriceIls || CAPTAIN_60_PRICE;
 
-    await booking.goto();
-    const wizard = await booking.openWizard();
-    await booking.selectDate(date);
-    await wizard.slot(slot.startTime).click();
-    await wizard.continueToAddons().click();
+    const wizard = await booking.openWizardAtStep(2, { date, slotTime: slot.startTime });
 
     await wizard.addonCard(XWIND.name).click();
     await expect(wizard.actionBar()).toContainText('90 min');
@@ -131,11 +128,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
   test('returns to step 1 with the chosen slot kept when going back', async ({ booking, schedule }) => {
     const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
 
-    await booking.goto();
-    const wizard = await booking.openWizard();
-    await booking.selectDate(date);
-    await wizard.slot(slot.startTime).click();
-    await wizard.continueToAddons().click();
+    const wizard = await booking.openWizardAtStep(2, { date, slotTime: slot.startTime });
     await booking.page.getByRole('button', { name: 'Back' }).click();
 
     await expect(wizard.departureHeading(date)).toBeVisible();
@@ -149,12 +142,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
   }) => {
     const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
     const basePrice = slot.dynamicPriceIls || CAPTAIN_60_PRICE;
-    await booking.goto();
-    const wizard = await booking.openWizard();
-    await booking.selectDate(date);
-    await wizard.slot(slot.startTime).click();
-    await wizard.continueToAddons().click();
-    await wizard.continueToPilot().click();
+    const wizard = await booking.openWizardAtStep(3, { date, slotTime: slot.startTime });
     const code = wizard.promoInput();
     const apply = wizard.promoApply();
 
@@ -171,12 +159,7 @@ test.describe('recreational booking, guided 3-step wizard', () => {
     schedule,
   }) => {
     const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
-    await booking.goto();
-    const wizard = await booking.openWizard();
-    await booking.selectDate(date);
-    await wizard.slot(slot.startTime).click();
-    await wizard.continueToAddons().click();
-    await wizard.continueToPilot().click();
+    const wizard = await booking.openWizardAtStep(3, { date, slotTime: slot.startTime });
     await expect(wizard.pilotName()).toBeVisible();
 
     await expect(page.getByLabel('Pilot Full Name *')).toBeVisible();
@@ -290,11 +273,12 @@ test.describe('noise-free 2-step flows (PRO & Fear of Flying)', () => {
   test('resolves 60 PRO at registry price and runs the 2-step flow', async ({ page, booking, schedule }) => {
     const { date, slot } = await schedule.findOpenSlot({ duration: 60 });
 
-    await booking.goto('?package=airline-prep-60-pro');
-    const wizard = await booking.openWizard();
-    await booking.selectDate(date);
-    await wizard.slot(slot.startTime).click();
-    await wizard.continueToPilot().click();
+    const wizard = await booking.openWizardAtStep(3, {
+      query: '?package=airline-prep-60-pro',
+      date,
+      slotTime: slot.startTime,
+      noiseFree: true,
+    });
 
     await expect(page.getByRole('heading', { level: 3, name: 'Airline Interview Prep 60 PRO' })).toBeVisible();
     await expect(wizard.submit()).toHaveText(ilsPattern(PRO_60_PRICE_ILS));
@@ -373,12 +357,9 @@ test.describe('booking first paint & SSR hydration', () => {
   });
 
   test('hydrates routed locales without hydration mismatches and reports no "0 slots" while loading', async ({ page }) => {
-    let release: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
+    const slotsGate = gate();
     await page.route('**/api/slots?**', async (route) => {
-      await held;
+      await slotsGate.promise;
       await route.continue();
     });
 
@@ -389,7 +370,7 @@ test.describe('booking first paint & SSR hydration', () => {
     await expect(page.getByTestId('booking-mode-guided')).toBeVisible();
     await expect(page.getByText(/\b0 slots (available|open)/)).toHaveCount(0);
 
-    release();
+    slotsGate.open();
     await expect(state).toHaveAttribute('data-slots-state', 'ready', { timeout: 30_000 });
     const tomorrow = israelDate(1);
     const selectedDay = page.locator(`[data-calendar-date="${tomorrow}"][aria-pressed="true"]`).filter({ visible: true }).first();
