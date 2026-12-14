@@ -16,6 +16,7 @@ import {
   type WixPlan,
 } from '@/lib/wix/plans';
 import * as clientModule from '@/lib/wix/client';
+import { WIX_REDIRECT_SESSION_URL } from '@/lib/wix/member-rest';
 import {
   isWixSubscriptionBookingPackageId,
   wixSubscriptionBookingPackageForPlan,
@@ -115,18 +116,14 @@ describe('Wix Pricing Plans schema & resolution', () => {
     expect(resolved).toBe('plan-airline-10x90-uuid');
   });
 
-  it('generates a checkout redirect URL via Wix redirects', async () => {
-    const mockCreateRedirectSession = vi.fn().mockResolvedValue({
+  it('generates a checkout redirect URL via Wix redirects REST endpoint', async () => {
+    const mockClient = { fetchWithAuth: vi.fn() } as unknown as ReturnType<typeof clientModule.createWixClient>;
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue(mockClient);
+    const wixPostSpy = vi.spyOn(clientModule, 'wixPost').mockResolvedValueOnce({
       redirectSession: {
         fullUrl: 'https://checkout.wix.com/hosted-paid-plans-session',
       },
     });
-
-    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
-      redirects: {
-        createRedirectSession: mockCreateRedirectSession,
-      },
-    } as unknown as ReturnType<typeof clientModule.createWixClient>);
 
     const url = await createPlanCheckoutUrl({
       planId: 'test-plan-id',
@@ -136,28 +133,30 @@ describe('Wix Pricing Plans schema & resolution', () => {
     });
 
     expect(url).toBe('https://checkout.wix.com/hosted-paid-plans-session');
-    expect(mockCreateRedirectSession).toHaveBeenCalledWith({
-      paidPlansCheckout: {
-        planId: 'test-plan-id',
+    expect(wixPostSpy).toHaveBeenCalledWith(
+      WIX_REDIRECT_SESSION_URL,
+      {
+        paidPlansCheckout: {
+          planId: 'test-plan-id',
+        },
+        callbacks: {
+          postFlowUrl: 'https://simdream.co.il/fr/subscriptions#flight-foundations-5x60',
+          thankYouPageUrl: 'https://simdream.co.il/fr/subscriptions/thank-you',
+        },
+        preferences: {
+          additionalQueryParameters: { lang: 'fr' },
+        },
       },
-      callbacks: {
-        postFlowUrl: 'https://simdream.co.il/fr/subscriptions#flight-foundations-5x60',
-        thankYouPageUrl: 'https://simdream.co.il/fr/subscriptions/thank-you',
-      },
-      preferences: {
-        additionalQueryParameters: { lang: 'fr' },
-      },
-    });
+      { client: mockClient }
+    );
   });
 
   it('rejects non-HTTPS redirect URLs from Wix', async () => {
-    vi.spyOn(clientModule, 'createWixClient').mockReturnValue({
-      redirects: {
-        createRedirectSession: vi.fn().mockResolvedValue({
-          redirectSession: { fullUrl: 'javascript:alert(1)' },
-        }),
-      },
-    } as unknown as ReturnType<typeof clientModule.createWixClient>);
+    const mockClient = { fetchWithAuth: vi.fn() } as unknown as ReturnType<typeof clientModule.createWixClient>;
+    vi.spyOn(clientModule, 'createWixClient').mockReturnValue(mockClient);
+    vi.spyOn(clientModule, 'wixPost').mockResolvedValueOnce({
+      redirectSession: { fullUrl: 'javascript:alert(1)' },
+    });
 
     await expect(
       createPlanCheckoutUrl({ planId: 'plan-1', baseUrl: 'https://simdream.co.il', passId: 'flight-foundations-5x60' })

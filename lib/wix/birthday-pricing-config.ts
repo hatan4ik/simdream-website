@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 /**
  * Configuration of the Wix Bookings Pricing provider (docs/WIX_BIRTHDAY_PRICING_PROVIDER.md).
  *
@@ -17,7 +15,7 @@ export interface WixBirthdayPricingProviderConfig {
   providerPublicKey: string;
 }
 
-const guidSchema = z.string().uuid();
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function nonEmptyEnvironment(name: string): string | null {
   const value = process.env[name]?.trim();
@@ -36,7 +34,7 @@ export function getWixBirthdayPricingProviderConfig(): WixBirthdayPricingProvide
   const providerAppId = nonEmptyEnvironment('WIX_BIRTHDAY_PRICING_PROVIDER_APP_ID');
   const providerPublicKey = nonEmptyEnvironment('WIX_BIRTHDAY_PRICING_PROVIDER_PUBLIC_KEY');
   if (!claimFieldId || !claimSecret || !providerAppId || !providerPublicKey) return null;
-  if (!guidSchema.safeParse(claimFieldId).success || !guidSchema.safeParse(providerAppId).success) return null;
+  if (!UUID_PATTERN.test(claimFieldId) || !UUID_PATTERN.test(providerAppId)) return null;
   if (new TextEncoder().encode(claimSecret).byteLength < 32 || !providerPublicKey.includes('BEGIN PUBLIC KEY')) return null;
   return { claimFieldId, claimSecret, providerAppId, providerPublicKey };
 }
