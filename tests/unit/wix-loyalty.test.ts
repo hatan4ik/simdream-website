@@ -1002,7 +1002,10 @@ describe('Fixed-shekel Crew Club loyalty claims, pricing provider, legacy birthd
       constructor(message: string, readonly status?: number) { super(message); }
     }
     vi.doMock('@/lib/security/same-origin', () => ({ rejectCrossOrigin: () => null }));
-    vi.doMock('@/lib/wix/checkout-start-throttle', () => ({ throttleWixCheckoutStart: vi.fn().mockResolvedValue({ allowed: true }) }));
+    vi.doMock('@/lib/security/throttle', async (importOriginal) => {
+      const actual = await importOriginal<typeof import('@/lib/security/throttle')>();
+      return { ...actual, throttleRequest: vi.fn().mockResolvedValue(null) };
+    });
     vi.doMock('@/lib/auth/request-auth', async (importOriginal) => {
       const actual = await importOriginal<typeof import('@/lib/auth/request-auth')>();
       const requireAuthenticatedUser = vi.fn().mockResolvedValue({ id: 'mem-rb-409', email: 'captain@example.com', emailVerified: true, contactId: 'contact-rb-409', provider: 'wix' as const });
@@ -1048,7 +1051,7 @@ describe('Fixed-shekel Crew Club loyalty claims, pricing provider, legacy birthd
       expect(adjustCalls[2]).toMatchObject({ amount: 1500 });
       expect(adjustCalls[2]).not.toHaveProperty('revision');
     } finally {
-      for (const m of ['@/lib/security/same-origin', '@/lib/wix/checkout-start-throttle', '@/lib/auth/request-auth', '@/lib/wix/loyalty-config', '@/lib/wix/birthday-pricing-server', '@/lib/wix/loyalty']) {
+      for (const m of ['@/lib/security/same-origin', '@/lib/security/throttle', '@/lib/auth/request-auth', '@/lib/wix/loyalty-config', '@/lib/wix/birthday-pricing-server', '@/lib/wix/loyalty']) {
         vi.doUnmock(m);
       }
     }

@@ -1,28 +1,21 @@
 import 'server-only';
 
-/**
- * Server entry of the refund module: email delivery, the service and the request
- * guards, plus the zod request schemas. Pure, client-safe code (policy, fields, copy) is
- * exported from `./index`.
- */
-export { isRefundMailConfigured, refundInbox } from './refund-notify';
+/** Server entry of the refund module: submission schema, service, mail, and request guards. */
 export {
+  isRefundMailConfigured,
   readRefundJson,
   refundClientAddress,
   refundDeskContact,
+  refundInbox,
+  refundSubmissionSchema,
   rejectCrossOrigin,
-  throttleRefundRequest,
-} from './refund-request-guard';
-export {
   RefundInProgressError,
   RefundUnavailableError,
   resetRefundRequestsForTests,
   submitRefundRequest,
+  throttleRefundRequest,
   type RefundReceipt,
   type RefundStatus,
-  type StoredRefundRequest,
-} from './refund-service';
-export {
-  refundSubmissionSchema,
   type RefundSubmission,
-} from './refund-schema';
+  type StoredRefundRequest,
+} from './service';

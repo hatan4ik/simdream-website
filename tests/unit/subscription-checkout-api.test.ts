@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { POST, GET } from '@/app/api/subscriptions/checkout/route';
-import * as wixModule from '@/lib/wix';
+import * as wixModule from '@/lib/wix/plans';
 
 describe('/api/subscriptions/checkout API Route', () => {
   beforeEach(() => {

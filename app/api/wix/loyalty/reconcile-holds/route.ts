@@ -1,18 +1,17 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { requireVerifiedMember } from '@/lib/auth/request-auth';
+import { isAuthorizedLoyaltyCronRequest, requireVerifiedMember } from '@/lib/auth/request-auth';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { throttleRequest } from '@/lib/security/throttle';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
-import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
 import { getWixLoyaltyAccountByContactId } from '@/lib/wix/loyalty';
 import { getWixLoyaltyCronSecret, isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
-import { isAuthorizedLoyaltyCronRequest } from '@/lib/wix/loyalty-cron-auth';
 import { reconcileExpiredLoyaltyHolds } from '@/lib/wix/loyalty-hold-reconcile';
 
 export const dynamic = 'force-dynamic';
 
 const MAX_BODY_BYTES = 4 * 1024;
-const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 const cronReconcileBodySchema = z.object({
   contactId: z.string().trim().min(1).max(128),
@@ -24,19 +23,11 @@ const cronReconcileBodySchema = z.object({
  * or a same-origin verified member Bearer token (reconciling that member's own contact only).
  */
 export async function POST(request: Request) {
-  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-reconcile-ip');
-  if (!throttle.allowed) {
-    return NextResponse.json(
-      { error: 'Too many Crew Club reconciliation requests. Please wait and try again.' },
-      {
-        status: 429,
-        headers: {
-          'Retry-After': String(throttle.retryAfterSeconds),
-          ...PRIVATE_NO_STORE,
-        },
-      }
-    );
-  }
+  const limited = await throttleRequest(request, 'wix-loyalty-reconcile-ip', {
+    tooManyMessage: 'Too many Crew Club reconciliation requests. Please wait and try again.',
+    headers: PRIVATE_NO_STORE,
+  });
+  if (limited) return limited;
 
   const isCronAuthorized = await isAuthorizedLoyaltyCronRequest(request, getWixLoyaltyCronSecret());
 

@@ -10,8 +10,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/db/store', () => ({
   store: { getAvailableSlots: mocks.getAvailableSlots },
 }));
-vi.mock('@/lib/wix', () => ({
+vi.mock('@/lib/wix/config', () => ({
   isWixAvailabilityAdapterEnabled: () => true,
+}));
+vi.mock('@/lib/wix/availability-adapter', () => ({
   getWixCapacityPreservingSlots: mocks.getWixCapacityPreservingSlots,
   getWixCapacityPreservingSlotsWithSummary: mocks.getWixCapacityPreservingSlotsWithSummary,
 }));

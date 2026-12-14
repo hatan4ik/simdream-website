@@ -1,35 +1,25 @@
 import { NextResponse } from 'next/server';
-import { requireVerifiedMember } from '@/lib/auth/request-auth';
-import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
+import { getBearerToken as extractBearerToken, requireVerifiedMember } from '@/lib/auth/request-auth';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
+import { throttleRequest } from '@/lib/security/throttle';
 import { resolveMemberCrewClubSnapshot } from '@/lib/wix/loyalty';
 import { isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
 import { listMemberWixLoyaltyCoupons } from '@/lib/wix/loyalty-coupon-convert';
-import { extractBearerToken } from '@/lib/wix/loyalty-cron-auth';
 import { listMemberLoyaltyGiftCards } from '@/lib/wix/loyalty-gift-card-convert';
 import { getMemberWingmanReferralStatus } from '@/lib/wix/loyalty-referral';
 
 export const dynamic = 'force-dynamic';
-
-const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 /**
  * Returns the authenticated member's SimDream Crew Club Flight Points balance,
  * rank progression, currency-bonus window, and recent ledger transactions.
  */
 export async function GET(request: Request) {
-  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-account-ip');
-  if (!throttle.allowed) {
-    return NextResponse.json(
-      { error: 'Too many Crew Club requests. Please wait and try again.' },
-      {
-        status: 429,
-        headers: {
-          'Retry-After': String(throttle.retryAfterSeconds),
-          ...PRIVATE_NO_STORE,
-        },
-      }
-    );
-  }
+  const limited = await throttleRequest(request, 'wix-loyalty-account-ip', {
+    tooManyMessage: 'Too many Crew Club requests. Please wait and try again.',
+    headers: PRIVATE_NO_STORE,
+  });
+  if (limited) return limited;
 
   const auth = await requireVerifiedMember(request, {
     logContext: 'Crew Club account auth failed',

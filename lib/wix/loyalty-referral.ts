@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { z } from 'zod';
+import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { cancelResponseBody } from '@/lib/http/timeouts';
 import {
@@ -8,7 +9,7 @@ import {
   WINGMAN_REFERRAL_MIN_DURATION_MINUTES, WINGMAN_REFERRER_GIFTCARD_ILS, WINGMAN_SETTLEMENT_DELAY_HOURS,
 } from '@/lib/loyalty/loyalty-rules';
 import { queryWixExtendedBookings } from './bookings-reader';
-import { issueWingmanReferrerGiftCard, queryWixGiftCardsSince, sendWixGiftCardEmail, WixGiftCardIssueError, type WixGiftCardRecord } from './gift-card-issuer';
+import { issueWingmanReferrerGiftCard, queryWixGiftCardsSince, sendWixGiftCardEmail, WixGiftCardIssueError, type WixGiftCardRecord } from './gift-cards-v1';
 import { getWixLoyaltyAccountByContactId, resolveMemberCrewClubSnapshot, WixLoyaltyUpstreamError, type MemberCrewClubAccountSnapshot, type WixLoyaltyTransaction } from './loyalty';
 import { getWixLoyaltyReferralSecret } from './loyalty-config';
 import { sendWingmanGiftCardEmail } from './loyalty-referral-email';
@@ -64,21 +65,19 @@ export interface SettleWingmanReferralsResult {
 }
 
 const upstreamError = (status: number, message: string) => new WingmanReferralError('upstream', status, message);
-const wingmanReadCache = new Map<string, { expiresAtMs: number; cards: WixGiftCardRecord[]; orders: WixReferralOrder[] }>();
-const wingmanAnnualGiftCardsCache = new Map<string, { expiresAtMs: number; cards: WixGiftCardRecord[] }>();
+const wingmanReadCache = createTtlCache<string, { cards: WixGiftCardRecord[]; orders: WixReferralOrder[] }>({
+  maxEntries: MAX_WINGMAN_READ_CACHE_ENTRIES,
+  ttlMs: WINGMAN_READ_CACHE_TTL_MS,
+  epoch: getManagedWixAppAuthEpoch,
+});
+const wingmanAnnualGiftCardsCache = createTtlCache<string, WixGiftCardRecord[]>({
+  maxEntries: MAX_WINGMAN_READ_CACHE_ENTRIES,
+  ttlMs: WINGMAN_READ_CACHE_TTL_MS,
+  epoch: getManagedWixAppAuthEpoch,
+});
 
 /** Test seam: clears the short-lived read-only Wingman orders & gift-cards caches. */
 export function resetWingmanReferralReadCacheForTests(): void { wingmanReadCache.clear(); wingmanAnnualGiftCardsCache.clear(); }
-
-function setBoundedCache<T extends { expiresAtMs: number }>(cache: Map<string, T>, key: string, entry: T, nowMs: number): void {
-  for (const [k, existing] of cache) if (existing.expiresAtMs <= nowMs) cache.delete(k);
-  while (cache.size >= MAX_WINGMAN_READ_CACHE_ENTRIES) {
-    const oldestKey = cache.keys().next().value;
-    if (oldestKey === undefined) break;
-    cache.delete(oldestKey);
-  }
-  cache.set(key, entry);
-}
 
 const utcMidnightIso = (ms: number): string => `${new Date(ms).toISOString().slice(0, 10)}T00:00:00.000Z`;
 const computeWingmanOrdersLookbackIso = (now: Date): string => utcMidnightIso(now.getTime() - WINGMAN_LOOKBACK_DAYS * 86_400_000);
@@ -86,34 +85,23 @@ const computeWingmanLookbackIso = (now: Date): string =>
   utcMidnightIso(Math.min(Date.UTC(now.getUTCFullYear(), 0, 1), now.getTime() - WINGMAN_LOOKBACK_DAYS * 86_400_000));
 
 async function fetchWingmanStatusListsCached(giftCardsSinceIso: string, ordersSinceIso: string): Promise<{ cards: WixGiftCardRecord[]; orders: WixReferralOrder[] }> {
-  const epoch = getManagedWixAppAuthEpoch();
-  const cacheKey = `${giftCardsSinceIso}|${ordersSinceIso}|${epoch}`;
+  const cacheKey = `${giftCardsSinceIso}|${ordersSinceIso}`;
   const cached = wingmanReadCache.get(cacheKey);
-  if (cached && Date.now() < cached.expiresAtMs) return { cards: cached.cards, orders: cached.orders };
+  if (cached) return cached;
+  const epoch = getManagedWixAppAuthEpoch();
   let cardsOk = true;
   let ordersOk = true;
   const [cards, orders] = await Promise.all([
     queryWixGiftCardsSince(giftCardsSinceIso).catch(() => { cardsOk = false; return [] as WixGiftCardRecord[]; }),
     searchUsedWingmanPaidOrders(upstreamError, { sinceIso: ordersSinceIso }).catch(() => { ordersOk = false; return [] as WixReferralOrder[]; }),
   ]);
-  if (cardsOk && ordersOk && getManagedWixAppAuthEpoch() === epoch) {
-    const nowMs = Date.now();
-    setBoundedCache(wingmanReadCache, cacheKey, { expiresAtMs: nowMs + WINGMAN_READ_CACHE_TTL_MS, cards, orders }, nowMs);
-  }
-  return { cards, orders };
+  const value = { cards, orders };
+  if (cardsOk && ordersOk) wingmanReadCache.set(cacheKey, value, { epoch });
+  return value;
 }
 
-async function fetchAnnualWingmanGiftCardsStrictCached(yearStartIso: string): Promise<WixGiftCardRecord[]> {
-  const epoch = getManagedWixAppAuthEpoch();
-  const cacheKey = `${yearStartIso}|${epoch}`;
-  const cached = wingmanAnnualGiftCardsCache.get(cacheKey);
-  if (cached && Date.now() < cached.expiresAtMs) return cached.cards;
-  const cards = await queryWixGiftCardsSince(yearStartIso, { strict: true });
-  if (getManagedWixAppAuthEpoch() === epoch) {
-    const nowMs = Date.now();
-    setBoundedCache(wingmanAnnualGiftCardsCache, cacheKey, { expiresAtMs: nowMs + WINGMAN_READ_CACHE_TTL_MS, cards }, nowMs);
-  }
-  return cards;
+function fetchAnnualWingmanGiftCardsStrictCached(yearStartIso: string): Promise<WixGiftCardRecord[]> {
+  return wingmanAnnualGiftCardsCache.getOrLoad(yearStartIso, () => queryWixGiftCardsSince(yearStartIso, { strict: true }));
 }
 
 async function hasExistingWingmanCoupon(code: string): Promise<boolean> {

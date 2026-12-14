@@ -4,8 +4,7 @@ import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog'
 import type { SimulatorPackage } from '@/types';
 import { WIX_ADDON_PRODUCT_IDS } from './catalog';
 import { WIX_NATIVE_ADDON_ENTRIES } from './native-addons';
-
-type MoneyLikeValue = number | string | { amount?: number | string };
+import { parseNonNegativeIls, type MoneyLikeValue } from './schemas';
 
 const MAX_EXTRA_SEAT_QTY = 3;
 
@@ -52,12 +51,7 @@ for (const [simdreamId, storeProductId] of Object.entries(WIX_ADDON_PRODUCT_IDS)
   if (price !== undefined && storeProductId) ADDON_PRICE_BY_ANY_ID.set(storeProductId, price);
 }
 
-function parseNonNegativeMoney(value: unknown): number | undefined {
-  if (value === undefined || value === null) return undefined;
-  const raw = typeof value === 'object' ? (value as { amount?: unknown }).amount : value;
-  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-  return Number.isFinite(num) && num >= 0 ? Math.round(num) : undefined;
-}
+const parseNonNegativeMoney = parseNonNegativeIls;
 
 function parseAddOnQuantity(value: unknown): number | null {
   if (value === undefined || value === null) return 1;

@@ -3,8 +3,8 @@ import { getApplicationOrigin } from '@/lib/config/server-env';
 import { findSubscriptionPass, type SubscriptionPassId } from '@/lib/data/subscription-passes';
 import { readJsonBody, readTextBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
-import { createPlanCheckoutUrl, resolveWixPlanId } from '@/lib/wix';
-import { throttleWixCheckoutStart, wixCheckoutThrottledResponse } from '@/lib/wix/checkout-start-throttle';
+import { createPlanCheckoutUrl, resolveWixPlanId } from '@/lib/wix/plans';
+import { throttleRequest } from '@/lib/security/throttle';
 import { isSupportedLanguage } from '@/lib/i18n/language-preference';
 import { PRIMARY_WIX_LANGUAGE, localizeInternalHref } from '@/lib/i18n/locale-routing';
 import type { Language } from '@/lib/i18n/translations';
@@ -114,15 +114,15 @@ async function handleCheckout(req: NextRequest) {
   const wantsPage = isDirectFormPost || (req.method === 'GET' && acceptsHtml);
   // Counted only for a known plan, and before any Wix call. A throttled page navigation makes no Wix
   // call and lands on the dispatch contact page below; a throttled API caller gets the 429.
-  const throttle = await throttleWixCheckoutStart(req, 'subscription-checkout-ip');
-  if (!throttle.allowed && !wantsPage) return wixCheckoutThrottledResponse(throttle);
+  const limited = await throttleRequest(req, 'subscription-checkout-ip');
+  if (limited && !wantsPage) return limited;
 
   let checkoutUrl: string | null = null;
   let wixPlanId: string | null = null;
   let wixConnected = false;
 
   try {
-    const resolvedWixPlanId = throttle.allowed ? await resolveWixPlanId(pass.id) : null;
+    const resolvedWixPlanId = !limited ? await resolveWixPlanId(pass.id) : null;
     if (resolvedWixPlanId) {
       wixPlanId = resolvedWixPlanId;
       if (!wixMemberCheckout) {

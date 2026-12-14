@@ -12,7 +12,7 @@ import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog'
 import { resetInMemoryRateLimitsForTests } from '@/lib/security/rate-limit';
 import * as checkoutClient from '@/lib/wix/booking-checkout-client';
 import { WixBookingCheckoutClientError } from '@/lib/wix/booking-checkout-client';
-import { setWixCartNote } from '@/lib/wix/cart-note';
+import { setWixCartNote } from '@/lib/wix/cart-v2-client';
 import { WIX_SERVICE_IDS } from '@/lib/wix/catalog';
 import * as memberClient from '@/lib/wix/member-client';
 import {
@@ -40,8 +40,8 @@ vi.mock('@/lib/wix/booking-checkout', async (original) => {
   };
 });
 
-vi.mock('@/lib/wix', async (original) => ({
-  ...(await original<typeof import('@/lib/wix')>()),
+vi.mock('@/lib/wix/plans', async (original) => ({
+  ...(await original<typeof import('@/lib/wix/plans')>()),
   resolveWixPlanId: throttleMocks.resolveWixPlanId,
   createPlanCheckoutUrl: throttleMocks.createPlanCheckoutUrl,
 }));
@@ -618,15 +618,15 @@ describe('Wix checkout start throttling', () => {
       vi.stubEnv('NODE_ENV', 'production');
       vi.stubEnv('RATE_LIMIT_CLIENT_IP_HEADER', '');
       vi.stubEnv('VERCEL', '');
-      const { throttleWixCheckoutStart } = await import('@/lib/wix/checkout-start-throttle');
+      const { checkRateLimitScope } = await import('@/lib/security/throttle');
 
       for (let attempt = 0; attempt < 240; attempt += 1) {
         expect(
-          (await throttleWixCheckoutStart(bookingRequest({ 'x-forwarded-for': `198.51.100.${attempt % 250}` }), 'wix-booking-checkout-ip'))
+          (await checkRateLimitScope(bookingRequest({ 'x-forwarded-for': `198.51.100.${attempt % 250}` }), 'wix-booking-checkout-ip'))
             .allowed
         ).toBe(true);
       }
-      const refused = await throttleWixCheckoutStart(
+      const refused = await checkRateLimitScope(
         bookingRequest({ 'x-forwarded-for': '203.0.113.99' }),
         'wix-booking-checkout-ip'
       );
@@ -651,15 +651,15 @@ describe('Wix checkout start throttling', () => {
     });
 
     it('enforces a 60-second per-IP burst cap for wix-slots-read-ip', async () => {
-      const { throttleWixCheckoutStart } = await import('@/lib/wix/checkout-start-throttle');
+      const { checkRateLimitScope } = await import('@/lib/security/throttle');
       const req = () =>
         new Request('https://simdream.co.il/api/slots?date=2027-01-18&packageId=pkg-captain-60', {
           headers: { 'x-forwarded-for': '198.51.100.77' },
         });
       for (let i = 0; i < 25; i += 1) {
-        expect((await throttleWixCheckoutStart(req(), 'wix-slots-read-ip')).allowed).toBe(true);
+        expect((await checkRateLimitScope(req(), 'wix-slots-read-ip')).allowed).toBe(true);
       }
-      expect((await throttleWixCheckoutStart(req(), 'wix-slots-read-ip')).allowed).toBe(false);
+      expect((await checkRateLimitScope(req(), 'wix-slots-read-ip')).allowed).toBe(false);
     });
   });
 });

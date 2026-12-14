@@ -3,10 +3,11 @@ import { NextResponse } from 'next/server';
 // instead of adding a second copy to the Wix worker (tests/unit/worker-bundle-rules.test.ts).
 // Import sorters and "organize imports" must not move it below the other birthday imports.
 import { getWixBirthdayPricingProviderConfig, issueWixBirthdayPricingClaim } from '@/lib/wix/birthday-pricing-server';
+import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { readJsonBody } from '@/lib/http/read-json-body';
+import { throttleRequest } from '@/lib/security/throttle';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { parseWixBirthdayClaimRequest } from '@/lib/wix/birthday-claim-request';
-import { throttleBirthdayClaim } from '@/lib/wix/birthday-claim-throttle';
 
 // Configuration is server-only and can change independently of a code build.
 export const dynamic = 'force-dynamic';
@@ -35,7 +36,14 @@ export async function POST(request: Request) {
   const claimRequest = parseWixBirthdayClaimRequest(body.body);
   if (!claimRequest) return NextResponse.json({ error: INVALID_REQUEST_MESSAGE }, { status: 400, headers: NO_STORE });
 
-  const refusal = await throttleBirthdayClaim(request, claimRequest.email);
+  const refusal = await throttleRequest(request, 'birthday-claim-ip', {
+    tooManyMessage: 'Too many birthday pricing requests. Please wait and try again.',
+    unavailableMessage: 'Birthday pricing is temporarily unavailable.',
+    errorLogLabel: 'Birthday claim rate limiter failed',
+    extraRules: [
+      { scope: 'birthday-claim-identity', subject: normalizeMemberEmail(claimRequest.email), limit: 5, windowSeconds: 60 * 60 },
+    ],
+  });
   if (refusal) return refusal;
 
   try {

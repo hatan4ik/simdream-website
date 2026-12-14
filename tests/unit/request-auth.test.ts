@@ -69,7 +69,7 @@ describe('requireAuthenticatedUser', () => {
     });
     vi.doMock('@/lib/wix/member-auth', () => ({ getWixMemberIdentity: wixLookup }));
     const { getBearerToken, requireAuthenticatedUser } = await loadRequestAuth('test');
-    const { isAuthorizedLoyaltyCronRequest } = await import('@/lib/wix/loyalty-cron-auth');
+    const { isAuthorizedLoyaltyCronRequest } = await import('@/lib/auth/request-auth');
 
     expect(getBearerToken(apiRequest('/api/my-bookings', { headers: { authorization: `bearer ${token}` } }))).toBe(token);
     expect(getBearerToken(apiRequest('/api/my-bookings', { headers: { authorization: `BEARER   ${token}  ` } }))).toBe(token);

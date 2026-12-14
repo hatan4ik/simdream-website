@@ -1,10 +1,9 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { cancelResponseBody } from '@/lib/http/timeouts';
 import type { VerifiedPromotionClaim } from './birthday-pricing-claim';
 import type { WixOrderWebhookAppliedCoupon, WixOrderWebhookEvent } from './loyalty-webhooks';
-import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
+import { fetchManagedWixJson, getManagedWixAppCredentials } from './managed-app-auth';
 import {
   maskGiftCardCode,
   queryPromoLedgerItems,
@@ -13,6 +12,7 @@ import {
   type ContactPromoTraceabilityStamp,
   type PromoInstrumentKind,
 } from './promo-traceability-ledger';
+import { numericLike, parseNonNegativeIls } from './schemas';
 
 interface OrderGiftCardPayment {
   giftCardPaymentId?: string;
@@ -41,7 +41,7 @@ const giftCardDetailsSchema = z
 const orderPaymentSchema = z
   .object({
     status: z.string().optional(),
-    amount: z.object({ amount: z.union([z.string(), z.number()]).optional() }).loose().optional(),
+    amount: z.object({ amount: numericLike.optional() }).loose().optional(),
     giftcardPaymentDetails: giftCardDetailsSchema.optional(),
     giftCardPaymentDetails: giftCardDetailsSchema.optional(),
   })
@@ -54,11 +54,6 @@ const orderPaymentsResponseSchema = z
   })
   .loose();
 
-function parseRoundedMoney(raw: string | number | undefined): number {
-  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-  return Number.isFinite(num) && num >= 0 ? Math.round(num) : 0;
-}
-
 /**
  * Fetches approved, non-voided Gift Card payments on a Wix eCom order via Order Transactions V1.
  * Reads lowercase `giftcardPaymentDetails` (with `giftCardPaymentDetails` fallback) and masks codes.
@@ -68,16 +63,15 @@ export async function fetchOrderGiftCardPayments(orderId: string): Promise<Order
   const trimmedOrderId = orderId.trim();
   if (!trimmedOrderId || !getManagedWixAppCredentials()) return [];
   try {
-    const res = await fetchManagedWixApi(
+    const parsed = await fetchManagedWixJson(
       `${WIX_ECOM_ORDER_PAYMENTS_BASE_URL}/${encodeURIComponent(trimmedOrderId)}`,
-      { method: 'GET', readOnly: true }
+      {
+        method: 'GET',
+        readOnly: true,
+        operation: 'Order gift card payments lookup',
+        parse: orderPaymentsResponseSchema,
+      }
     );
-    if (!res.ok) {
-      await cancelResponseBody(res);
-      console.warn('Order gift card payments lookup failed', { status: res.status });
-      return [];
-    }
-    const parsed = orderPaymentsResponseSchema.parse(await res.json());
     const results: OrderGiftCardPayment[] = [];
     for (const payment of parsed.orderTransactions?.payments ?? parsed.payments ?? []) {
       if (payment.status?.trim().toUpperCase() !== 'APPROVED') continue;
@@ -91,7 +85,7 @@ export async function fetchOrderGiftCardPayments(orderId: string): Promise<Order
         ...(giftCardId ? { giftCardId } : {}),
         ...(appId ? { appId } : {}),
         obfuscatedCode: maskGiftCardCode(details.obfuscatedCode),
-        amountIls: parseRoundedMoney(payment.amount?.amount),
+        amountIls: parseNonNegativeIls(payment.amount?.amount) ?? 0,
       });
     }
     return results;

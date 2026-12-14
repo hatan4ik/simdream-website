@@ -5,31 +5,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { isBusinessDay, subtractBusinessDays } from '@/lib/refund/business-days';
 import { loadRefundCopy, refundCopyFor } from '@/lib/refund/copy';
+import { evaluateRefundEligibility } from '@/lib/refund/eligibility';
 import {
-  calendarDaysBetween,
-  isCalendarDate,
-  israelDateOf,
-  israelLocalToInstant,
-  israelTimeOf,
-  shiftCalendarDate,
-  weekdayOf,
-} from '@/lib/refund/israel-time';
-import { evaluateRefundEligibility } from '@/lib/refund/refund-eligibility';
-import * as refundNotify from '@/lib/refund/refund-notify';
-import { REFUND_POLICY } from '@/lib/refund/refund-policy';
-import { throttleRefundRequest } from '@/lib/refund/refund-request-guard';
+  computeSubscriptionRefund,
+  isBusinessDay,
+  REFUND_POLICY,
+  subtractBusinessDays,
+  type RefundEligibilityInput,
+} from '@/lib/refund/policy';
 import {
   RefundInProgressError,
   resetRefundRequestsForTests,
   submitRefundRequest,
-} from '@/lib/refund/refund-service';
-import type { RefundEligibilityInput } from '@/lib/refund/refund-types';
-import { computeSubscriptionRefund } from '@/lib/refund/subscription-refund';
+  throttleRefundRequest,
+} from '@/lib/refund/service';
+import {
+  calendarDaysBetween,
+  israelLocalToInstant,
+  israelTimeOf,
+  israelToday as israelDateOf,
+  weekdayOf,
+} from '@/lib/scheduler/israel-clock';
 import * as rateLimit from '@/lib/security/rate-limit';
+import * as sendgridTransport from '@/lib/sendgrid-transport';
 import { buildLlmsTxt } from '@/lib/seo/llms-txt';
 import { PUBLIC_SITE_ROUTES } from '@/lib/seo/site-routes';
+import { addDaysToYmd as shiftCalendarDate, isCalendarDate } from '@/lib/utils';
 import { REPO_ROOT, sourceFiles } from './_support/source';
 
 // ---------------------------------------------------------------------------
@@ -368,16 +370,16 @@ describe('refund service and notification hygiene', () => {
   });
 
   it('rejects concurrent pending retries with RefundInProgressError / HTTP 409, never relays unverified ack emails, and cleans up on failure', async () => {
-    vi.spyOn(refundNotify, 'isRefundMailConfigured').mockReturnValue(true);
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
     let releaseStaffMail!: (ok: boolean) => void;
     let staffEntered!: () => void;
     const staffStarted = new Promise<void>((resolve) => {
       staffEntered = resolve;
     });
-    const staffSpy = vi.spyOn(refundNotify, 'sendRefundStaffNotice').mockImplementation(
+    const staffSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockImplementation(
       () =>
-        new Promise<boolean>((resolve) => {
-          releaseStaffMail = resolve;
+        new Promise<void>((resolve, reject) => {
+          releaseStaffMail = (ok) => (ok ? resolve() : reject(new Error('send failed')));
           staffEntered();
         })
     );
@@ -430,7 +432,7 @@ describe('refund service and notification hygiene', () => {
     await expect(first).rejects.toThrow('Email delivery is unavailable');
 
     // A clean retry now succeeds, notifies staff once, and does NOT send a third-party acknowledgement for an unverified submission.
-    staffSpy.mockResolvedValueOnce(true);
+    staffSpy.mockResolvedValueOnce(undefined);
     const r1 = await submitRefundRequest(submission, new Date(now.getTime() + 5_000));
     expect(staffSpy).toHaveBeenCalledTimes(2);
     expect(r1.duplicate).toBe(false);
@@ -447,9 +449,9 @@ describe('refund service and notification hygiene', () => {
       ...submission,
       clientRequestId: '22222222-2222-4222-8222-222222222222',
     };
-    staffSpy.mockRejectedValueOnce(new Error('transient smtp error')).mockResolvedValueOnce(true);
+    staffSpy.mockRejectedValueOnce(new Error('transient smtp error')).mockResolvedValueOnce(undefined);
     await expect(submitRefundRequest(retrySubmission, new Date('2026-12-03T10:05:00Z'))).rejects.toThrow(
-      'transient smtp error'
+      'Email delivery is unavailable'
     );
     const retried = await submitRefundRequest(retrySubmission, new Date('2026-12-03T10:05:05Z'));
     expect(retried.duplicate).toBe(false);
@@ -473,8 +475,8 @@ describe('refund service and notification hygiene', () => {
   });
 
   it('does not collide or leak receipt when the same clientRequestId has a different email or orderReference', async () => {
-    vi.spyOn(refundNotify, 'isRefundMailConfigured').mockReturnValue(true);
-    const staffSpy = vi.spyOn(refundNotify, 'sendRefundStaffNotice').mockResolvedValue(true);
+    vi.spyOn(sendgridTransport, 'isSendgridConfiguredNow').mockReturnValue(true);
+    const staffSpy = vi.spyOn(sendgridTransport, 'sendSendgridMail').mockResolvedValue(undefined);
 
     const base = {
       clientRequestId: '33333333-3333-4333-8333-333333333333',

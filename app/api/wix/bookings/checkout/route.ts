@@ -8,7 +8,7 @@ import {
   WixBookingUnavailableError,
   wixBookingCheckoutSchema,
 } from '@/lib/wix/booking-checkout';
-import { throttleWixCheckoutStart, wixCheckoutThrottledResponse } from '@/lib/wix/checkout-start-throttle';
+import { throttleRequest } from '@/lib/security/throttle';
 
 /** A package, a departure and up to 20 add-on ids: about 2 KiB at most. */
 const WIX_BOOKING_CHECKOUT_MAX_BODY_BYTES = 16 * 1024;
@@ -33,8 +33,8 @@ export async function POST(request: Request) {
   }
 
   // Counted only for a request the schema accepts, and before any Wix read.
-  const throttle = await throttleWixCheckoutStart(request, 'wix-booking-checkout-ip');
-  if (!throttle.allowed) return wixCheckoutThrottledResponse(throttle);
+  const limited = await throttleRequest(request, 'wix-booking-checkout-ip');
+  if (limited) return limited;
 
   try {
     const checkout = await resolveWixBookingCheckout(input.data);

@@ -6,7 +6,7 @@ export const DEFAULT_LANGUAGE: Language = 'he';
 /**
  * The six interface languages in language-selector order, kept apart from `translations.ts` so a
  * server module that only needs the codes (the JSON-LD graph in the root layout) does not pull the
- * 380 KB translation tables into the Wix worker a second time. `tests/unit/language-codes.test.ts`
+ * 380 KB translation tables into the Wix worker a second time. `tests/unit/language-preference.test.ts`
  * pins this list to `LANGUAGES`.
  */
 export const LANGUAGE_CODES: readonly Language[] = ['en', 'he', 'ru', 'fr', 'ar', 'es', 'de'];

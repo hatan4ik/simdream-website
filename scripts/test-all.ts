@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
 
 /**
  * One command for the whole quality framework.
@@ -17,10 +18,19 @@ import { join } from 'node:path';
  * Every stage runs even after a failure (unless --bail); the exit code is non-zero if any failed.
  */
 
-const flags = new Set(process.argv.slice(2));
-const quick = flags.has('--quick');
-const full = flags.has('--full');
-const bail = flags.has('--bail');
+const { values: flags } = parseArgs({
+  args: process.argv.slice(2),
+  options: {
+    quick: { type: 'boolean', default: false },
+    full: { type: 'boolean', default: false },
+    'no-build': { type: 'boolean', default: false },
+    lighthouse: { type: 'boolean', default: false },
+    bail: { type: 'boolean', default: false },
+    'report-only': { type: 'boolean', default: false },
+  },
+  strict: true,
+});
+const { quick, full, bail } = flags;
 
 const RESULTS = 'test-results';
 const BROWSER_PROJECTS = full ? ['chromium', 'firefox', 'webkit', 'mobile-chrome', 'mobile-safari'] : ['chromium'];
@@ -51,9 +61,9 @@ const playwright = (name: string, port: number, projects: string[]): Stage => ({
 
 const stages: Stage[] = [
   { name: 'Typecheck and type hygiene', command: 'npm', args: ['run', 'lint'] },
-  { name: 'Generated release ledger', command: 'npm', args: ['run', 'releases:verify'] },
+  { name: 'Generated release ledger', command: 'node', args: ['scripts/release-ledger.ts', '--check'] },
   // Enforce the single-source-of-truth docs contract and byte budgets.
-  { name: 'Docs budget & Single Source of Truth', command: 'npx', args: ['tsx', 'scripts/check-docs-budget.ts'] },
+  { name: 'Docs budget & Single Source of Truth', command: 'node', args: ['scripts/check-docs-budget.ts'] },
   {
     name: 'Vitest (unit, integration, security, reliability) + coverage',
     command: 'npx',
@@ -63,7 +73,7 @@ const stages: Stage[] = [
 ];
 
 if (!quick) {
-  if (!flags.has('--no-build')) {
+  if (!flags['no-build']) {
     stages.push({ name: 'Sandboxed production build', command: 'npx', args: ['tsx', 'scripts/run-sandboxed.ts', 'npx', 'next', 'build'] });
   }
   stages.push(
@@ -75,7 +85,7 @@ if (!quick) {
       args: ['tsx', 'scripts/with-server.ts', '--port', '3804', '--', 'npx', 'tsx', 'tests/load/smoke.ts'],
     }
   );
-  if (flags.has('--lighthouse')) {
+  if (flags.lighthouse) {
     stages.push({
       name: 'Lighthouse budgets',
       command: 'npx',
@@ -220,7 +230,7 @@ function writeReport(results: StageResult[]): string {
   return markdown;
 }
 
-const results = flags.has('--report-only') ? [] : runStages();
+const results = flags['report-only'] ? [] : runStages();
 console.log(`\n${writeReport(results)}`);
 console.log(`Report written to ${RESULTS}/quality-report.md`);
 process.exit(results.some((result) => result.status === 'failed') ? 1 : 0);

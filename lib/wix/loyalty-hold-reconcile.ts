@@ -18,6 +18,7 @@ import {
 import { isUnappliedLoyaltyClaim } from './loyalty-claim-pricing';
 import { isBookingPaidWithPlan, resolveExtendedBookingPaidPriceIls } from './loyalty-rank-history';
 import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
+import { extendedBookingWithOrderSchema } from './schemas';
 
 /** Abandoned checkout holds expire after 20 minutes unless matched by a confirmed or pending booking. */
 export const LOYALTY_HOLD_TTL_MS = 20 * 60 * 1000;
@@ -32,32 +33,7 @@ const RESOLVED_TAG_PATTERN = /\[hold-(?:release|settled):([a-zA-Z0-9_-]+)\]/g;
 const RELEASED_TAG_PATTERN = /\[hold-release:([a-zA-Z0-9_-]+)\]/g;
 const ROLLBACK_HOLD_TAG_PATTERN = /\[hold(?:-release)?:([a-zA-Z0-9_-]+)\]/g;
 
-const numericLike = z.union([z.number(), z.string()]);
-const moneyLike = z.union([numericLike, z.object({ amount: numericLike.optional() }).loose()]);
-const confirmedBookingEntrySchema = z.object({
-  order: z.object({ bookingPrice: moneyLike.optional(), totalPrice: moneyLike.optional() }).loose().optional(),
-  booking: z.object({
-    status: z.string().optional(),
-    startDate: z.string().optional(),
-    createdDate: z.string().optional(),
-    _createdDate: z.string().optional(),
-    selectedPaymentOption: z.string().optional(),
-    price: moneyLike.optional(),
-    finalPrice: moneyLike.optional(),
-    bookedAddOns: z.array(z.unknown()).optional(),
-    bookedEntity: z.object({
-      slot: z.object({ serviceId: z.string().optional() }).loose().optional(),
-      planOrderId: z.string().optional(),
-    }).loose().optional(),
-    paymentDetails: z.object({
-      state: z.string().optional(),
-      planOrderId: z.string().optional(),
-      wixPayDetails: z.object({ orderId: z.string().optional(), orderAmount: moneyLike.optional() }).loose().optional(),
-      balance: z.object({ finalPrice: z.object({ amount: numericLike.optional() }).loose().optional() }).loose().optional(),
-    }).loose().optional(),
-    additionalFields: z.array(z.object({ id: z.string().optional(), _id: z.string().optional(), value: z.string().optional() }).loose()).optional(),
-  }).loose().optional(),
-}).loose();
+const confirmedBookingEntrySchema = extendedBookingWithOrderSchema;
 
 interface ParsedLoyaltyHold { holdId: string; packageId: string; flightDate: string; amountIls: number; }
 interface ReconcileLoyaltyHoldsResult { releasedCount: number; releasedIls: number; updatedBalanceIls: number; }

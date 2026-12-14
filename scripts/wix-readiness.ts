@@ -77,7 +77,7 @@ const [
 ]);
 
 // Who binds Wix-created bookings to the local grid, from this environment alone: no Wix request,
-// and informational only, so it never changes the exit code (docs/WIX_BIRTHDAY_PRICING_PROVIDER.md).
+// and informational only, so it never changes the exit code (docs/wix/architecture.md).
 const gridEnforcement = wixGridEnforcementReport({
   enforcement: wixGridEnforcement(),
   availabilityAdapterEnabled: isWixAvailabilityAdapterEnabled(),
@@ -128,7 +128,6 @@ try {
   console.log(`  catalog aligned: ${report.catalogAligned ? 'yes' : 'no'}`);
   console.log(`  shared simulator capacity pool: ${report.capacityPoolAligned ? 'yes' : 'no'}`);
   console.log(`  gift card variants aligned: ${report.giftCardsAligned ? 'yes' : 'no'}`);
-  console.log(`  shadow reads may be enabled: ${report.canRunShadowReads ? 'yes' : 'no'}`);
   console.log(`  Bookings pilot may start: ${report.canPilotWixBookings ? 'yes' : 'no'}`);
   console.log(`  subscription checkout may route: ${report.canRouteSubscriptionCheckout ? 'yes' : 'no'}`);
   console.log(`  gift card checkout may route: ${report.canRouteGiftCardCheckout ? 'yes' : 'no'}`);

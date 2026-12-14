@@ -1,15 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getBearerToken, requireAuthenticatedUser } from '@/lib/auth/request-auth';
-import { throttleWixCheckoutStart, wixCheckoutThrottledResponse } from '@/lib/wix/checkout-start-throttle';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
+import { throttleRequest } from '@/lib/security/throttle';
 import { listWixMemberBookings } from '@/lib/wix/member-bookings';
 
-const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
-
 export async function GET(request: Request) {
-  const throttle = await throttleWixCheckoutStart(request, 'wix-my-bookings-ip');
-  if (!throttle.allowed) {
-    return wixCheckoutThrottledResponse(throttle, 'Too many booking lookups. Please wait and try again.');
-  }
+  const limited = await throttleRequest(request, 'wix-my-bookings-ip', {
+    tooManyMessage: 'Too many booking lookups. Please wait and try again.',
+  });
+  if (limited) return limited;
 
   try {
     const authenticated = await requireAuthenticatedUser(request);

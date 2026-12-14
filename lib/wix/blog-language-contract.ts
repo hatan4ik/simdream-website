@@ -4,9 +4,9 @@
  * The contract: for every translation group and every blog language, the live Wix Blog API holds
  * exactly one post with the group's slug in that language. The script sends the queries and hands
  * the raw outcomes to `evaluateBlogLanguageContract`, which has no I/O and is unit-tested with fake
- * responses (tests/unit/wix-blog-language-contract.test.ts).
+ * responses (tests/unit/wix-blog.test.ts).
  *
- * Operators are the verified ones (docs/modules/blog-language.md): `slug $eq` and `slug $in` are
+ * Operators are the verified ones (docs/ops/blog-language.md): `slug $eq` and `slug $in` are
  * accepted, `slug $hasSome` answers HTTP 400.
  */
 

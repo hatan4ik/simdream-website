@@ -1,15 +1,52 @@
+import { CALENDAR_LOCALES } from '@/lib/i18n/calendar-presentation';
 import type { Language } from '@/lib/i18n/translations';
 import { fillTemplate } from '@/lib/utils';
 import type { RefundCopy } from './copy/refund-copy-types';
-import { formatInstantInIsrael, formatSessionDate } from './refund-format';
-import { REFUND_POLICY } from './refund-policy';
-import type { RefundEvaluation, RefundOutcome } from './refund-types';
+import { REFUND_POLICY, type RefundEvaluation, type RefundOutcome } from './policy';
 
-/**
- * Turns a policy evaluation into the words of the "what to expect" panel. Pure: the same
- * evaluation, copy and language always give the same view, so the panel can be tested without a
- * browser. Every number comes from REFUND_POLICY; none is written in the copy files.
- */
+const localeFor = (language: Language) =>
+  language === 'ar'
+    ? `${CALENDAR_LOCALES.ar}-u-ca-gregory-nu-latn`
+    : CALENDAR_LOCALES[language] || CALENDAR_LOCALES.en;
+
+const sessionDateFormatters = new Map<Language, Intl.DateTimeFormat>();
+const israelInstantFormatters = new Map<Language, Intl.DateTimeFormat>();
+
+/** A calendar date (`YYYY-MM-DD`) as, for example, "Sat, 14 Nov 2026". Time zones cannot shift it. */
+export function formatSessionDate(language: Language, ymd: string): string {
+  const [year, month, day] = ymd.split('-').map(Number);
+  let formatter = sessionDateFormatters.get(language);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(localeFor(language), {
+      timeZone: 'UTC',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    sessionDateFormatters.set(language, formatter);
+  }
+  return formatter.format(new Date(Date.UTC(year, month - 1, day, 12)));
+}
+
+/** An instant on the Israel clock as, for example, "Sat, 14 Nov, 10:00". */
+export function formatInstantInIsrael(language: Language, iso: string): string {
+  let formatter = israelInstantFormatters.get(language);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(localeFor(language), {
+      timeZone: REFUND_POLICY.timeZone,
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    israelInstantFormatters.set(language, formatter);
+  }
+  return formatter.format(new Date(iso));
+}
+
 export type PanelTone = 'positive' | 'info' | 'caution' | 'neutral';
 
 interface PanelView {
@@ -17,15 +54,10 @@ interface PanelView {
   tone: PanelTone;
   headline: string;
   body: string;
-  /** Why a full refund is not available, one line each. */
   blockers: string[];
-  /** Facts the customer can check: session, days since the order, deadlines. */
   details: string[];
-  /** "Rules, clause 4.3, 4.1", or null when no clause applies. */
   clauses: string | null;
-  /** The "keep your flight" suggestion, shown while a free reschedule is still open. */
   nudge: { title: string; body: string } | null;
-  /** Whole-panel assumption warning: the session time was not given. */
   timeAssumed: boolean;
 }
 
@@ -39,6 +71,7 @@ const TONES: Record<RefundOutcome, PanelTone> = {
   manual_review: 'neutral',
 };
 
+/** Turns a policy evaluation into the words of the "what to expect" panel. Pure. */
 export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCopy, language: Language): PanelView {
   const { fullRefund, freeReschedule, rescheduleFee, subscription } = REFUND_POLICY;
   const { facts } = evaluation;
@@ -68,9 +101,7 @@ export function describeEvaluation(evaluation: RefundEvaluation, copy: RefundCop
   const details: string[] = [];
   const { facts: factCopy } = copy.panel;
   if (facts.sessionDate) {
-    details.push(
-      fillTemplate(factCopy.session, { date: formatSessionDate(language, facts.sessionDate), time: facts.sessionTime ?? '' })
-    );
+    details.push(fillTemplate(factCopy.session, { date: formatSessionDate(language, facts.sessionDate), time: facts.sessionTime ?? '' }));
   }
   if (facts.daysSinceOrder !== null && facts.daysSinceOrder >= 0) {
     details.push(fillTemplate(factCopy.orderAge, { days: facts.daysSinceOrder }));

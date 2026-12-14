@@ -9,7 +9,7 @@
  *
  * Add-on ids are shared by the four consumer services; each service has its own
  * add-on groups. Prices and minutes stay in the SimDream registry (`FLIGHT_ADDONS`),
- * and `tests/unit/wix-native-addons.test.ts` fails if the two ever drift apart.
+ * and `tests/unit/wix-catalog.test.ts` fails if the two ever drift apart.
  * Kept free of server and browser imports: the server resolves the slot and the
  * browser creates the booking, and both read this one map.
  */

@@ -2,7 +2,7 @@ import 'server-only';
 
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
-import { SUBSCRIPTION_PASSES, type SubscriptionPass, type SubscriptionPassId } from '@/lib/data/subscription-passes';
+import { SUBSCRIPTION_PASSES, type SubscriptionPass } from '@/lib/data/subscription-passes';
 import { calculateFlightCreditsEarn, calculatePlanOrderCreditsEarn, isEligibleLoyaltyPackage, OFFPEAK_UPGRADES, pointsRequiredForDirectRedeemIls } from '@/lib/loyalty/loyalty-rules';
 import type { SimulatorPackage } from '@/types';
 import { findClaimFieldValue } from './birthday-coupon-validation';
@@ -16,34 +16,13 @@ import { fetchMember24mRankHistory, isBookingPaidWithPlan, resolveExtendedBookin
 import type { WixOrderWebhookEvent, WixOrderWebhookLineItem } from './loyalty-webhooks';
 import { listWixPlans, matchLiveWixPlan } from './plans';
 import { recordOrderPaidTraceability, recordOrderReversedTraceability } from './promo-traceability-orders';
+import { bookingAdditionalFieldSchema, extendedBookingWithOrderSchema } from './schemas';
+import { STAGING_PASS_ID_BY_WIX_PLAN_ID } from './subscription-redemption';
 
 const MINIMUM_CLAIM_SECRET_BYTES = 32;
 const NON_BOOKING_CATALOG_IDS: ReadonlySet<string> = new Set([WIX_GIFT_CARD_PRODUCT_ID, ...Object.values(WIX_ADDON_PRODUCT_IDS)]);
-const STAGING_PASS_ID_BY_WIX_PLAN_ID: Readonly<Record<string, SubscriptionPassId>> = {
-  '4aef54a4-c9bb-4355-9e39-087733a83fd2': 'flight-foundations-5x60', 'd8580735-1450-4a92-a483-9c22b8453d27': 'advanced-captain-5x90',
-  '57c42cf1-dbc6-4924-aa3d-a675aa3b7f05': 'atpl-concepts-10x60', 'b8046da1-4ee0-4859-a54d-a0d66ef92b70': 'airline-readiness-10x90',
-  'ab72ed1e-afee-4c33-982a-e0a09aa9c98a': 'pro-interview-3x90', 'db5603ee-daa2-40be-8e7f-a80ada04d55b': 'pro-interview-5x60',
-};
 
-const numericLike = z.union([z.number(), z.string()]);
-const moneyLike = z.union([numericLike, z.object({ amount: numericLike.optional() }).loose()]);
-const bookingAdditionalFieldSchema = z.object({ id: z.string().optional(), _id: z.string().optional(), fieldId: z.string().optional(), key: z.string().optional(), value: z.string().optional() }).loose();
-const bookingServiceSchema = z.object({
-  order: z.object({ bookingPrice: moneyLike.optional(), totalPrice: moneyLike.optional() }).loose().optional(),
-  booking: z.object({
-    id: z.string().optional(),
-    selectedPaymentOption: z.string().optional(),
-    bookedEntity: z.object({ slot: z.object({ serviceId: z.string().optional() }).loose().optional(), planOrderId: z.string().optional() }).loose().optional(),
-    bookedAddOns: z.array(z.unknown()).optional(),
-    additionalFields: z.array(bookingAdditionalFieldSchema).optional(),
-    price: moneyLike.optional(), finalPrice: moneyLike.optional(),
-    paymentDetails: z.object({
-      state: z.string().optional(), planOrderId: z.string().optional(),
-      wixPayDetails: z.object({ orderId: z.string().optional(), orderAmount: moneyLike.optional() }).loose().optional(),
-      balance: z.object({ finalPrice: z.object({ amount: numericLike.optional() }).loose().optional() }).loose().optional(),
-    }).loose().optional(),
-  }).loose().optional(),
-}).loose();
+const bookingServiceSchema = extendedBookingWithOrderSchema;
 
 type BookingAdditionalFields = Array<z.infer<typeof bookingAdditionalFieldSchema>>;
 
