@@ -3,14 +3,13 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight, BookOpen, Check, Clock, CloudLightning, Compass, Globe, GraduationCap,
+  ArrowRight, BookOpen, Clock, CloudLightning, Compass, Globe, GraduationCap,
   MapPin, Plane, Quote, Users, Video, Zap, type LucideIcon,
 } from 'lucide-react';
 import { FLIGHT_ADDONS } from '@/lib/catalog/flight-catalog';
 import { resolveWorldTrioOffer } from '@/lib/scheduler/mission-upgrade-promo';
 import {
   ADVENTURES_META,
-  ROUTE_REGIONS,
   WORLD_ROUTES_META,
   countRouteAirports,
   hydrateExperienceRoutesCopy,
@@ -28,6 +27,12 @@ import { Badge } from '@/components/ui/Badge';
 import { buttonClassName } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { RouteVisualShowcase } from '@/components/experiences/RouteVisualShowcase';
+import {
+  RouteAirportList,
+  RouteDifficultyMeter,
+  RouteRegionFilter,
+  WorldTrioPillarsExplainer,
+} from '@/components/experiences/WorldTrioPrimitives';
 import type { AddonIconName } from '@/types';
 
 const ICONS: Record<AddonIconName, LucideIcon> = {
@@ -109,26 +114,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
       <RouteVisualShowcase initialLanguage={initialLanguage} initialCopy={initialCopy} />
 
       {/* Region filter */}
-      <div role="group" aria-label={copy.filterAll} className="flex flex-wrap items-center justify-center gap-2">
-        {(['all', ...ROUTE_REGIONS] as const).map((value) => {
-          const active = region === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={active}
-              onClick={() => setRegion(value)}
-              className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors min-h-[44px] touch-manipulation cursor-pointer ${
-                active
-                  ? 'bg-sky-700 text-white'
-                  : 'bg-slate-900/60 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
-              }`}
-            >
-              {value === 'all' ? copy.filterAll : copy.regions[value]}
-            </button>
-          );
-        })}
-      </div>
+      <RouteRegionFilter region={region} onSelectRegion={setRegion} copy={copy} />
 
       {/* Visual Explainer: Included Routes vs. Extended Missions */}
       <div className="max-w-4xl mx-auto rounded-2xl border border-sky-500/25 bg-slate-900/80 p-5 sm:p-6 space-y-4 sd-panel-lift">
@@ -142,41 +128,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-bold">
-                <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              </span>
-              <h4 className="text-sm font-bold text-white">{copy.includedPillarTitle}</h4>
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              {copy.includedPillarDesc(WORLD_ROUTES_META.filter((route) => !route.addonId).length)}
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/10 p-4 space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold">
-                +
-              </span>
-              <h4 className="text-sm font-bold text-white tabular-nums">
-                {copy.extendedPillarTitle(
-                  sampleTrioOffer.totalMinutes,
-                  formatCurrency(sampleTrioOffer.upgradeDeltaIls),
-                  formatCurrency(sampleTrioOffer.totalIls)
-                )}
-              </h4>
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed tabular-nums">
-              {copy.extendedPillarDesc(
-                sampleTrioOffer.totalMinutes,
-                formatCurrency(sampleTrioOffer.savingsIls),
-                formatCurrency(sampleTrioOffer.anchorIls)
-              )}
-            </p>
-          </div>
-        </div>
+        <WorldTrioPillarsExplainer copy={copy} sampleOffer={sampleTrioOffer} />
       </div>
 
       {/* Trio cards */}
@@ -220,49 +172,14 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
                 </div>
 
                 {/* Airports */}
-                <ol className="space-y-2.5 list-none p-0 m-0">
-                  {route.airports.map((airport, index) => {
-                    const airportText = text.airports[index];
-                    return (
-                      <li key={airport.icao} className="flex gap-3 items-start">
-                        <span
-                          dir="ltr"
-                          className="shrink-0 mt-0.5 inline-flex items-center rounded-md border border-slate-700 bg-slate-950/70 px-1.5 py-0.5 font-mono text-xs font-bold text-sky-300 tracking-wider"
-                        >
-                          {airport.icao}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-slate-100 leading-snug">
-                            {airportText.name}{' '}
-                            <span className="font-mono text-xs text-slate-400" dir="ltr">
-                              {airport.iata}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-400 leading-relaxed">{airportText.sight}</p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
+                <RouteAirportList route={route} text={text} />
 
                 {/* Difficulty */}
-                <div className="flex items-center gap-3 text-xs text-slate-400">
-                  <span
-                    role="img"
-                    aria-label={`${copy.difficultyLabel}: ${route.difficulty}/5, ${difficultyText}`}
-                    className="inline-flex items-center gap-1"
-                    dir="ltr"
-                  >
-                    {[1, 2, 3, 4, 5].map((level) => (
-                      <span
-                        key={level}
-                        aria-hidden="true"
-                        className={`h-2.5 w-2.5 rounded-full ${level <= route.difficulty ? 'bg-orange-500' : 'bg-slate-700'}`}
-                      />
-                    ))}
-                  </span>
-                  <span>{difficultyText}</span>
-                </div>
+                <RouteDifficultyMeter
+                  difficulty={route.difficulty}
+                  difficultyLabel={copy.difficultyLabel}
+                  difficultyText={difficultyText}
+                />
 
                 {/* Captain's note */}
                 <figure className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 space-y-2">

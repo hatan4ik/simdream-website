@@ -27,7 +27,7 @@ interface HomeTimelineStepCopy {
   phase: string;
 }
 
-interface HomeReadoutsCopy {
+export interface HomeReadoutsCopy {
   experiences: readonly [HomeReadout, HomeReadout, HomeReadout, HomeReadout];
   pro: readonly [HomeReadout, HomeReadout, HomeReadout, HomeReadout];
   timeline: { phaseLabel: string; steps: readonly [HomeTimelineStepCopy, HomeTimelineStepCopy, HomeTimelineStepCopy] };
@@ -39,9 +39,6 @@ const COCKPIT = '1:1 · B737 MAX';
 /** The three PRO session lengths, in minutes (SIMULATOR_PACKAGES, category `training`). */
 const HOME_PRO_SESSION_MINUTES = '60 · 90 · 120';
 const AIRLINES = 'EL AL · ARKIA · RYANAIR';
-
-/** Waypoint codes of the three steps; the same in every language. */
-export const HOME_TIMELINE_WAYPOINTS = ['WPT-01', 'WPT-02', 'WPT-03'] as const;
 
 interface Words {
   aircraft: string;

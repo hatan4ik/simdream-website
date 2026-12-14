@@ -3,35 +3,21 @@
 import React, { useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { PackageInclusionsDialog } from '@/components/scheduler/PackageInclusionsDialog';
+import { BidiText } from '@/components/ui/BidiText';
 import type { MissionLockedSummary } from '@/components/scheduler/PackageSelectorStrip';
 import { StorefrontAddonsSection } from '@/components/scheduler/StorefrontAddonsSection';
 import { StorefrontBuyBox } from '@/components/scheduler/StorefrontBuyBox';
 import { StorefrontDepartureSection } from '@/components/scheduler/StorefrontDepartureSection';
 import { StorefrontPackagesSection } from '@/components/scheduler/StorefrontPackagesSection';
 import { useSchedulerViewModel } from '@/components/scheduler/hooks';
-import { STOREFRONT_ADDON_COPY, STOREFRONT_CALENDAR_COPY } from './storefront-copy';
-import { STOREFRONT_EXPRESS_COPY } from './storefront-express-copy';
 import type { BookingVoucher, PilotDetails } from '@/components/booking/hooks';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import type { DurationAvailability } from '@/lib/scheduler/availability-view-model';
-import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
-import { getUpgradePromoCopy, type SlotAdjustment } from '@/lib/booking/client';
-import { BOOKING_BLUEPRINT_COPY } from '@/lib/i18n/booking-blueprint-copy';
-
-const HERO_LTR_TOKENS = /(Boeing\s+737\s+MAX(?:-8)?|1:1|10\+|\b\d+\b)/g;
-
-function renderHeroBidiText(text: string) {
-  return text.split(HERO_LTR_TOKENS).map((part, idx) =>
-    !part ? null : idx % 2 === 1 ? (
-      <bdi key={idx} dir="ltr">{part}</bdi>
-    ) : (
-      <React.Fragment key={idx}>{part}</React.Fragment>
-    )
-  );
-}
+import type { SlotAdjustment } from '@/lib/booking/client';
 
 interface AmazonFlightStorefrontProps {
   selectedDate: string;
@@ -115,13 +101,16 @@ export function AmazonFlightStorefront({
   missionLockedSummary = null,
 }: AmazonFlightStorefrontProps) {
   const { language, isRTL } = useLanguage();
-  const bpCopy = BOOKING_BLUEPRINT_COPY[language] || BOOKING_BLUEPRINT_COPY.en;
-  const calendarCopy = STOREFRONT_CALENDAR_COPY[language] || STOREFRONT_CALENDAR_COPY.en;
-  const addonCopy = STOREFRONT_ADDON_COPY[language] || STOREFRONT_ADDON_COPY.en;
-  const expressCopy = STOREFRONT_EXPRESS_COPY[language] || STOREFRONT_EXPRESS_COPY.en;
-  const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
-  const promoCopy = getUpgradePromoCopy(language);
-  const selectedIdentity = getPackageIdentity(selectedPackage.id, language, selectedPackage.title);
+  const {
+    blueprint: bpCopy,
+    calendar: calendarCopy,
+    addons: addonCopy,
+    express: expressCopy,
+    step1: stepCopy,
+    upgradePromo: promoCopy,
+    getPackageIdentity,
+  } = useBookingSchedulerCopy();
+  const selectedIdentity = getPackageIdentity(selectedPackage.id, selectedPackage.title);
   const packagesActionLabel =
     selectedPackage.category === 'training'
       ? calendarCopy.chooseTrainingDuration
@@ -174,7 +163,7 @@ export function AmazonFlightStorefront({
   const isPromoActive = Boolean(manifest.upgradePromo?.isPromoActive);
   const effectivePackageId =
     isPromoActive && manifest.upgradePromo ? manifest.upgradePromo.effectivePackageId : selectedPackage.id;
-  const effectiveIdentity = getPackageIdentity(effectivePackageId, language, cleanPackageTitle);
+  const effectiveIdentity = getPackageIdentity(effectivePackageId, cleanPackageTitle);
   const heroTitle = isPromoActive ? effectiveIdentity.name : cleanPackageTitle;
   const heroPriceIls =
     isPromoActive && manifest.upgradePromo ? manifest.upgradePromo.effectiveTierPriceIls : basePriceIls;
@@ -199,7 +188,7 @@ export function AmazonFlightStorefront({
               </span>
             </div>
             <span className="hidden sm:inline-flex text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
-              {renderHeroBidiText(expressCopy.heroSpecsPill)}
+              <BidiText text={expressCopy.heroSpecsPill} />
             </span>
           </div>
 

@@ -10,7 +10,7 @@ import type { FlightSlot, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
-import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 
 interface StorefrontDepartureSectionProps {
   selectedDate: string;
@@ -64,7 +64,7 @@ export function StorefrontDepartureSection({
   onScrollToBuyBox,
 }: StorefrontDepartureSectionProps) {
   const { language, isRTL } = useLanguage();
-  const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
+  const { step1: stepCopy } = useBookingSchedulerCopy();
   const {
     calendarMode,
     setCalendarMode,

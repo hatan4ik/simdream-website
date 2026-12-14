@@ -1,17 +1,23 @@
-import { createLocaleLoader } from '@/lib/i18n/create-locale-loader';
+import type { Language } from '@/lib/i18n/languages';
+import { fetchNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { HE } from './he';
 import type { RefundCopy } from './refund-copy-types';
 
-/** Lazy per-locale loader for client components so the browser only downloads the active language. */
-export const loadRefundCopy = createLocaleLoader<RefundCopy>(
-  {
-    he: async () => HE,
-    en: () => import('./en').then((m) => m.EN),
-    ru: () => import('./ru').then((m) => m.RU),
-    fr: () => import('./fr').then((m) => m.FR),
-    ar: () => import('./ar').then((m) => m.AR),
-    es: () => import('./es').then((m) => m.ES),
-    de: () => import('./de').then((m) => m.DE),
+const cache = new Map<Language, RefundCopy>([['he', HE]]);
+
+/** Lazy per-locale loader backed by `/data/i18n/ns/refund/<lang>.json` (keeps non-Hebrew out of Worker). */
+export const loadRefundCopy = Object.assign(
+  async (language: Language): Promise<RefundCopy> => {
+    const cached = cache.get(language);
+    if (cached !== undefined) return cached;
+    const fetched = await fetchNamespaceCopy('refund', language);
+    if (fetched) {
+      cache.set(language, fetched);
+      return fetched;
+    }
+    return HE;
   },
-  { he: HE }
+  {
+    getCached: (language: Language): RefundCopy | undefined => cache.get(language),
+  }
 );

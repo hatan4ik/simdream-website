@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronDown, ExternalLink, Star, X } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n/language-context';
-import type { Language } from '@/lib/i18n/translations';
+import type { Language } from '@/lib/i18n/languages';
+import { fillTemplate } from '@/lib/utils';
 import { reviewDirection } from '@/lib/reviews/review-language';
 import { useGoogleReviewsFeed, type LiveGoogleReviewsSnapshot } from '@/lib/reviews/use-google-reviews';
 import { displayedReviewText, ReviewMeta } from '@/components/reviews/ReviewMeta';
@@ -12,11 +13,7 @@ import { LanguageSelector } from './LanguageSelector';
 import { SOCIAL_CHANNELS } from './social-channels';
 import { WhatsAppAction } from './WhatsAppAction';
 
-import {
-  GOOGLE_REVIEW_POLICY_URL,
-  REVIEWS_BAR_COPY,
-  REVIEW_NOUNS,
-} from './live-metar-bar-copy';
+const GOOGLE_REVIEW_POLICY_URL = 'https://support.google.com/contributionpolicy/answer/7400114';
 
 const numberFormatCache = new Map<Language, Intl.NumberFormat>();
 const pluralRulesCache = new Map<Language, Intl.PluralRules>();
@@ -30,8 +27,9 @@ function formatReviewCount(language: Language, count: number): string {
   return formatter.format(count);
 }
 
-function reviewNoun(language: Language, count: number): string {
-  const nouns = REVIEW_NOUNS[language];
+type ReviewNouns = Record<Intl.LDMLPluralRule, string>;
+
+function reviewNoun(language: Language, count: number, nouns: ReviewNouns): string {
   let rules = pluralRulesCache.get(language);
   if (!rules) {
     rules = new Intl.PluralRules(localeFor(language));
@@ -60,7 +58,17 @@ function RatingStars({ rating }: { rating: number }) {
 }
 
 /** Same order and weight as Google's own rating row: large score, stars, grey count. */
-function RatingRow({ snapshot, language, formattedCount }: { snapshot: LiveGoogleReviewsSnapshot; language: Language; formattedCount: string }) {
+function RatingRow({
+  snapshot,
+  language,
+  formattedCount,
+  nouns,
+}: {
+  snapshot: LiveGoogleReviewsSnapshot;
+  language: Language;
+  formattedCount: string;
+  nouns: ReviewNouns;
+}) {
   return (
     <>
       <span data-google-rating-value className="inline shrink-0 text-sm font-light leading-none tabular-nums text-slate-300 min-[380px]:text-base min-[420px]:text-xl" translate="no">
@@ -69,7 +77,7 @@ function RatingRow({ snapshot, language, formattedCount }: { snapshot: LiveGoogl
       <RatingStars rating={snapshot.overallRating} />
       <span data-google-review-count className="shrink-0 whitespace-nowrap text-xs text-slate-400 min-[380px]:text-sm">
         <IntlText>{formattedCount}</IntlText>
-        <span className="hidden sm:inline"> {reviewNoun(language, snapshot.totalReviewsCount)}</span>
+        <span className="hidden sm:inline"> {reviewNoun(language, snapshot.totalReviewsCount, nouns)}</span>
       </span>
     </>
   );
@@ -96,8 +104,8 @@ function localeFor(language: Language): string {
  * the Google profile. Review texts are never invented.
  */
 export function LiveMetarBar() {
-  const { language } = useLanguage();
-  const copy = REVIEWS_BAR_COPY[language];
+  const { language, t } = useLanguage();
+  const copy = t.reviewsBar;
   const { snapshot, loadingMore, loadMore } = useGoogleReviewsFeed();
   const [isOpen, setIsOpen] = useState(false);
   const [originals, setOriginals] = useState<Record<string, boolean>>({});
@@ -167,13 +175,13 @@ export function LiveMetarBar() {
               onClick={() => setIsOpen((open) => !open)}
               className="flex min-h-11 w-auto min-w-0 items-center justify-center gap-1 rounded-lg px-1 text-sm transition-colors hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset touch-manipulation min-[380px]:gap-1.5 sm:w-full sm:gap-2.5 sm:px-2 lg:w-auto"
             >
-              <RatingRow snapshot={snapshot} language={language} formattedCount={formattedCount} />
+              <RatingRow snapshot={snapshot} language={language} formattedCount={formattedCount} nouns={copy.nouns} />
               <ChevronDown
                 className={`h-4 w-4 shrink-0 text-sky-300 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
               <span className="sr-only">
-                {isOpen ? copy.close : copy.open}. {copy.rating(snapshot.overallRating.toFixed(1), formattedCount)}
+                {isOpen ? copy.close : copy.open}. {fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount })}
               </span>
             </button>
           ) : (
@@ -185,10 +193,10 @@ export function LiveMetarBar() {
               data-google-rating-live={snapshot.live ? 'true' : 'false'}
               className="flex min-h-11 w-auto min-w-0 items-center justify-center gap-1 rounded-lg px-1 text-sm transition-colors hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset touch-manipulation min-[380px]:gap-1.5 sm:w-full sm:gap-2.5 sm:px-2 lg:w-auto"
             >
-              <RatingRow snapshot={snapshot} language={language} formattedCount={formattedCount} />
+              <RatingRow snapshot={snapshot} language={language} formattedCount={formattedCount} nouns={copy.nouns} />
               <ExternalLink className="h-3.5 w-3.5 shrink-0 text-sky-300" aria-hidden="true" />
               <span className="sr-only">
-                {copy.rating(snapshot.overallRating.toFixed(1), formattedCount)}. {copy.unavailable}
+                {fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount })}. {copy.unavailable}
               </span>
             </a>
           )}
@@ -206,7 +214,7 @@ export function LiveMetarBar() {
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold text-white">{copy.heading}</h2>
-                    <p className="mt-0.5 text-xs text-slate-400">{copy.rating(snapshot.overallRating.toFixed(1), formattedCount)}</p>
+                    <p className="mt-0.5 text-xs text-slate-400">{fillTemplate(copy.rating, { rating: snapshot.overallRating.toFixed(1), count: formattedCount })}</p>
                     <p data-reviews-ordering className="mt-0.5 text-xs leading-relaxed text-slate-400">{copy.orderingNotice}</p>
                   </div>
                   <button
@@ -231,7 +239,7 @@ export function LiveMetarBar() {
                       <li key={review.id}>
                         <article className="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5">
                           <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-0.5" role="img" aria-label={copy.individualRating(review.rating)}>
+                            <div className="flex items-center gap-0.5" role="img" aria-label={fillTemplate(copy.individualRating, { rating: review.rating })}>
                               {Array.from({ length: 5 }, (_, starIndex) => (
                                 <Star
                                   key={starIndex}
@@ -240,7 +248,7 @@ export function LiveMetarBar() {
                                 />
                               ))}
                             </div>
-                            <span className="shrink-0 text-xs text-slate-400">{copy.review(index + 1, dropdownReviews.length)}</span>
+                            <span className="shrink-0 text-xs text-slate-400">{fillTemplate(copy.review, { current: index + 1, total: dropdownReviews.length })}</span>
                           </div>
                           <blockquote className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-slate-200" lang={shown.language} dir={reviewDirection(shown.language)}>
                             “{shown.text}”

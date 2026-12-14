@@ -8,9 +8,9 @@ import {
   type ExperiencesNamespaceCopy,
   type WorldRouteMeta,
 } from '@/lib/data/experience-routes-meta';
-import { SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { useOptionalNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 
 interface RouteIntentBannerProps {
@@ -54,6 +54,7 @@ export function RouteIntentBanner({
   subtotalIls,
 }: RouteIntentBannerProps) {
   const { language } = useLanguage();
+  const { step1: stepCopy } = useBookingSchedulerCopy();
   const hasIntent = Boolean(!isNoiseFreeBooking && (selectedRoute || requestedRoute || selectedAdventure));
   const fetchedExperiencesCopy = useOptionalNamespaceCopy(
     'experiences',
@@ -112,7 +113,6 @@ export function RouteIntentBanner({
     );
   }
 
-  const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
   const selectedRouteText = selectedRoute ? resolvedExperiencesCopy.routes[selectedRoute.id] : undefined;
   const selectedAdventureText = selectedAdventure ? resolvedExperiencesCopy.adventures[selectedAdventure.id] : undefined;
 

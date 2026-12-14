@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { formatCurrency } from '@/lib/utils';
-import { useLanguage } from '@/lib/i18n/language-context';
-import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
-import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
-import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
+import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import type { translations } from '@/lib/i18n/translations';
 import {
   applyCouponToDraft,
@@ -54,12 +52,10 @@ export function useBookingVoucher(args: UseBookingVoucherArgs) {
     copy,
   } = args;
 
-  const { language } = useLanguage();
-  const loyaltyBlockedMessage = useLocalizedCopy(
-    language,
-    'en',
-    CREW_CLUB_MEMBER_COPY_EN,
-    loadCrewClubMemberCopy
+  const loyaltyBlockedMessage = useNamespaceCopy(
+    'crew-club-member',
+    'he',
+    CREW_CLUB_MEMBER_COPY_HE
   ).booking.blockedByOtherOffer;
   const couponBlockedByOffer = birthdayDiscountApplied || loyaltyDiscountApplied;
   const couponBlockedMessage = birthdayDiscountApplied

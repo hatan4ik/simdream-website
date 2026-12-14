@@ -342,4 +342,52 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
       expect(offenders, file).toEqual([]);
     }
   });
+
+  it('keeps client-hydrated copy namespaces out of server-namespace.ts, pages, and client UI', () => {
+    // server-namespace.ts must never import namespace-registry.ts as a value, so the 9 client-hydrated
+    // namespaces keep their 6 non-Hebrew locales completely out of .wix-worker/worker.js.
+    expect(
+      importsValueFrom(
+        path.join(REPO_ROOT, 'lib/i18n/server-namespace.ts'),
+        (specifier) => /(^|\/)namespace-registry$/.test(specifier)
+      )
+    ).toBe(false);
+
+    const sevenLocaleClientHydratedSources = new RegExp(
+      '^(' +
+        [
+          'components/scheduler/storefront-copy\\.ts',
+          'components/scheduler/storefront-express-copy\\.ts',
+          'lib/scheduler/package-selector-copy\\.ts',
+          'lib/i18n/booking-blueprint-copy\\.ts',
+          'lib/i18n/wix-subscription-booking-copy\\.ts',
+          'lib/booking/client/upgrade-promo-copy\\.ts',
+          'lib/booking/client/extras-copy\\.ts',
+          'lib/loyalty/guest-benefits-copy\\.ts',
+          'lib/loyalty/crew-club-copy\\.ts',
+          'lib/loyalty/crew-club-promo-copy\\.ts',
+          'lib/loyalty/member-copy/index\\.ts',
+          'lib/loyalty/phase2-copy/index\\.ts',
+          'lib/offers/offers-copy\\.ts',
+          'lib/offers/salute-heroes-copy\\.ts',
+          'lib/refund/copy/index\\.ts',
+          'components/blog/blog-cta-copy\\.ts',
+          'components/contact/contact-copy\\.ts',
+          'components/home/home-readouts-copy\\.ts',
+        ].join('|') +
+        ')$'
+    );
+
+    const guardedRoutesAndUi = [
+      ...sourceFiles('app'),
+      ...sourceFiles('components'),
+    ].filter((file) => !sevenLocaleClientHydratedSources.test(relative(file)));
+
+    const offenders = guardedRoutesAndUi.flatMap((file) =>
+      importEdgesOf(file)
+        .filter((edge) => !edge.typeOnly && sevenLocaleClientHydratedSources.test(relative(edge.to)))
+        .map((edge) => `${relative(edge.from)} -> ${relative(edge.to)}`)
+    );
+    expect(offenders).toEqual([]);
+  });
 });

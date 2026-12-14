@@ -14,8 +14,10 @@ import {
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
-import { HOME_READOUTS_COPY, type HomeReadout } from './home-readouts-copy';
+import type { HomeReadout } from './home-readouts-copy';
+import { HOME_READOUTS_NAMESPACE_COPY_HE } from './home-readouts-he';
 
 interface RouteCardItem {
   href: string;
@@ -33,10 +35,10 @@ interface RouteCardItem {
 }
 
 export function HomeRouteGate() {
-  const { t, isRTL, language } = useLanguage();
+  const { t, isRTL } = useLanguage();
   const localHref = useLocalizedInternalHref();
   const rg = t.routeGate;
-  const readouts = HOME_READOUTS_COPY[language] ?? HOME_READOUTS_COPY.en;
+  const readouts = useNamespaceCopy('home-readouts', 'he', HOME_READOUTS_NAMESPACE_COPY_HE).readouts;
 
   // Group 1, flights for everyone. Anchor: Consumer Flight Experiences
   const experiencesAnchor: RouteCardItem = {

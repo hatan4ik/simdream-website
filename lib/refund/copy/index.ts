@@ -1,18 +1,23 @@
-import type { Language } from '@/lib/i18n/translations';
-import { AR } from './ar';
-import { DE } from './de';
-import { EN } from './en';
-import { ES } from './es';
-import { FR } from './fr';
+import type { Language } from '@/lib/i18n/languages';
 import { HE } from './he';
-import { RU } from './ru';
+import refundLocalesIntl from './locales-intl.json';
 import type { RefundCopy } from './refund-copy-types';
 
 export type { RefundCopy } from './refund-copy-types';
 export { loadRefundCopy } from './loader';
 
+const intl = refundLocalesIntl as Record<Exclude<Language, 'he'>, RefundCopy>;
+
 /** Form copy per language. Resolve with `refundCopyFor(language)`; English is the fallback. */
-const REFUND_COPY: Record<Language, RefundCopy> = { he: HE, en: EN, ru: RU, fr: FR, ar: AR, es: ES, de: DE };
+export const REFUND_COPY: Record<Language, RefundCopy> = {
+  he: HE,
+  en: intl.en,
+  ru: intl.ru,
+  fr: intl.fr,
+  ar: intl.ar,
+  es: intl.es,
+  de: intl.de,
+};
 
 export function refundCopyFor(language: Language): RefundCopy {
   return REFUND_COPY[language] || REFUND_COPY.en;

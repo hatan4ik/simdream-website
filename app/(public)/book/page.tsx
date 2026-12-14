@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { WIX_SUBSCRIPTION_BOOKING_COPY } from '@/lib/i18n/wix-subscription-booking-copy';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { isMissionAddonCapReached } from '@/lib/scheduler/mission-upgrade-promo';
@@ -24,7 +24,7 @@ function BookContent() {
   const searchParams = useSearchParams();
   const { t, language, localizedPackages, localizedAddons } = useLanguage();
   const formId = useId();
-  const wixSubscriptionCopy = WIX_SUBSCRIPTION_BOOKING_COPY[language] || WIX_SUBSCRIPTION_BOOKING_COPY.en;
+  const { wixSubscription: wixSubscriptionCopy } = useBookingSchedulerCopy();
   const [bookingViewMode, setBookingViewMode] = useState<BookingViewMode>('wizard');
   const [addonsStepOpened, setAddonsStepOpened] = useState(false);
   const [hasCouponApplied, setHasCouponApplied] = useState(false);

@@ -2,8 +2,9 @@
 
 import { Info, TriangleAlert } from 'lucide-react';
 import { getBirthdayCheckoutCopy } from '@/lib/discounts/birthday';
-import { getCheckoutExtrasCopy, type BirthdayStatusKind } from '@/lib/booking/client';
+import type { BirthdayStatusKind } from '@/lib/booking/client';
 import { useLanguage } from '@/lib/i18n/language-context';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { BirthdayBanner } from './BirthdayBanner';
 import type { BookingBirthday } from './hooks';
 
@@ -15,7 +16,7 @@ import type { BookingBirthday } from './hooks';
 export function BirthdayStatus({ id, birthday }: { id: string; birthday: BookingBirthday }) {
   const { language } = useLanguage();
   const copy = getBirthdayCheckoutCopy(language);
-  const extras = getCheckoutExtrasCopy(language);
+  const { extras } = useBookingSchedulerCopy();
   const kind: BirthdayStatusKind = birthday.statusKind;
 
   const note =

@@ -3,11 +3,12 @@
 import React from 'react';
 import Link from 'next/link';
 import { Award, CheckCircle2 } from 'lucide-react';
-import { BidiText } from '@/components/crew-club/BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/languages';
-import { CREW_CLUB_PROMO_COPY } from '@/lib/loyalty/crew-club-promo-copy';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import { OFFERS_NAMESPACE_COPY_HE } from '@/lib/offers/offers-he';
 
 interface CrewClubBannerProps {
   language: Language;
@@ -16,7 +17,7 @@ interface CrewClubBannerProps {
 /** Featured Crew Club callout on /offers, sitting cleanly between Birthday and Saluting Our Heroes. */
 export function CrewClubBanner({ language }: CrewClubBannerProps) {
   const localHref = useLocalizedInternalHref();
-  const copy = CREW_CLUB_PROMO_COPY[language] ?? CREW_CLUB_PROMO_COPY.en;
+  const copy = useNamespaceCopyForLanguage('offers', language, 'he', OFFERS_NAMESPACE_COPY_HE).crewClubPromo;
 
   return (
     <section

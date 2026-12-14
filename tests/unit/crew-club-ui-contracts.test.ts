@@ -19,7 +19,7 @@ vi.mock('@/lib/auth/auth-context', () => ({
 
 import { resolveWixPaidAddonIds } from '@/components/booking/hooks/use-booking-extras';
 import { buildGuestBenefitsLookup } from '@/components/booking/hooks/use-guest-loyalty-benefits';
-import { BidiText } from '@/components/crew-club/BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import {
   parseLoyaltyAccountResponse as parsePanelLoyaltyAccountResponse,
   resolveConverterRankId,
@@ -46,6 +46,7 @@ import {
 } from '@/components/crew-club/loyalty-account-parser';
 import { isValidEmail } from '@/components/crew-club/voucher-converter-helpers';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
+import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import type { Language } from '@/lib/i18n/translations';
 import { getDashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import {
@@ -53,16 +54,14 @@ import {
   getGuestBenefitsCopy,
   GUEST_BENEFITS_COPY,
 } from '@/lib/loyalty/guest-benefits-copy';
-import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
-import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
 import {
   CREW_RANKS,
   EXTRA_JUMPSEAT_ADDON_ID,
   FRIEND_GIFTCARD_CONVERSION_ILS,
   isUpgradeEligibleForSelection,
 } from '@/lib/loyalty/loyalty-rules';
-import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
-import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
+import { CREW_CLUB_MEMBER_COPY } from '@/lib/loyalty/member-copy';
+import { CREW_CLUB_PHASE2_COPY } from '@/lib/loyalty/phase2-copy';
 import { CONVERTER_SHORT_LABELS, getConverterShortLabels, getPtsUnit } from '@/lib/loyalty/points-unit';
 import { resolveMissionUpgradePromo } from '@/lib/scheduler/mission-upgrade-promo';
 
@@ -380,7 +379,7 @@ describe('Round-15 Audit fixes (#1, #11, #14, #15, #17)', () => {
   });
 
   it('#15: maps 409 duplicate-request to generic retry copy instead of insufficient balance', () => {
-    const dashCopy = CREW_CLUB_MEMBER_COPY_EN.dashboard;
+    const dashCopy = CREW_CLUB_MEMBER_COPY.en.dashboard;
     expect(resolveCoupon409Error({ code: 'duplicate-request' }, dashCopy)).toBe(dashCopy.convertError);
     expect(resolveCoupon409Error({ code: 'insufficient-balance' }, dashCopy)).toBe(dashCopy.insufficientBalanceError);
     expect(resolveCoupon409Error(null, dashCopy)).toBe(dashCopy.insufficientBalanceError);
@@ -406,18 +405,16 @@ describe('Round-15 Audit fixes (#1, #11, #14, #15, #17)', () => {
     expect(shouldClearPendingIdempotencyKey(400)).toBe(true);
   });
 
-  it('#11: lazy-loads member-copy and phase2-copy per locale with full key parity and promise caching', async () => {
-    const memberKeys = Object.keys(CREW_CLUB_MEMBER_COPY_EN).sort();
-    const phase2Keys = Object.keys(CREW_CLUB_PHASE2_COPY_EN).sort();
+  it('#11: resolves crew-club-member and crew-club-phase2 namespaces per locale with full key parity', () => {
+    const memberKeys = Object.keys(CREW_CLUB_MEMBER_COPY.en).sort();
+    const phase2Keys = Object.keys(CREW_CLUB_PHASE2_COPY.en).sort();
     for (const lang of ALL_LANGUAGES) {
-      const [memberA, memberB] = await Promise.all([loadCrewClubMemberCopy(lang), loadCrewClubMemberCopy(lang)]);
+      const memberA = resolveNamespaceCopy('crew-club-member', lang);
       expect(Object.keys(memberA).sort()).toEqual(memberKeys);
-      if (lang === 'en') expect(memberA).toEqual(CREW_CLUB_MEMBER_COPY_EN);
-      expect(memberB).toBe(memberA);
-      const [phase2A, phase2B] = await Promise.all([loadCrewClubPhase2Copy(lang), loadCrewClubPhase2Copy(lang)]);
+      if (lang === 'en') expect(memberA).toEqual(CREW_CLUB_MEMBER_COPY.en);
+      const phase2A = resolveNamespaceCopy('crew-club-phase2', lang);
       expect(Object.keys(phase2A).sort()).toEqual(phase2Keys);
-      if (lang === 'en') expect(phase2A).toEqual(CREW_CLUB_PHASE2_COPY_EN);
-      expect(phase2B).toBe(phase2A);
+      if (lang === 'en') expect(phase2A).toEqual(CREW_CLUB_PHASE2_COPY.en);
     }
   });
 });
@@ -676,7 +673,7 @@ describe('Crew Club Dashboard UI fixes', () => {
         balanceIls: 400,
         rankId: 'first_officer',
         memberRankId: 'captain',
-        copy: CREW_CLUB_MEMBER_COPY_EN.dashboard,
+        copy: CREW_CLUB_MEMBER_COPY.en.dashboard,
         onBalanceUpdated: vi.fn(),
       })
     );
@@ -770,7 +767,7 @@ describe('Crew Club Dashboard UI fixes', () => {
           language: 'en',
           balanceIls: 2500,
           rankId: 'captain',
-          copy: CREW_CLUB_MEMBER_COPY_EN.dashboard,
+          copy: CREW_CLUB_MEMBER_COPY.en.dashboard,
           vouchersCopy: vCopy,
           getAuthHeaders,
           onBalanceUpdated: vi.fn(),

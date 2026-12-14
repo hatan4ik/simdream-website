@@ -1,6 +1,7 @@
 'use client';
 
 import { ExternalLink, Languages } from 'lucide-react';
+import { fillTemplate } from '@/lib/utils';
 import type { LiveGoogleReview } from '@/lib/reviews/use-google-reviews';
 import { formatReviewDate, reviewDirection, type ReviewLanguage } from '@/lib/reviews/review-language';
 
@@ -8,7 +9,7 @@ interface ReviewMetaCopy {
   translatedByGoogle: string;
   showOriginal: string;
   showTranslation: string;
-  authorProfile: (name: string) => string;
+  authorProfile: string;
 }
 
 interface ReviewMetaProps {
@@ -43,7 +44,7 @@ export function ReviewMeta({ review, language, copy, showOriginal, onToggleOrigi
       href={review.authorUrl}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={copy.authorProfile(review.author)}
+      aria-label={fillTemplate(copy.authorProfile, { name: review.author })}
       className={`${nameClass} inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 rounded`}
       lang={review.language}
       dir={authorDirection}

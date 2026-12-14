@@ -1,4 +1,4 @@
-import type { AddonIconName } from '@/types';
+import type { AddonIconName, SimulatorPackage } from '@/types';
 
 export type RouteRegion = 'israel' | 'europe' | 'americas' | 'asia_pacific' | 'africa_middle_east' | 'extreme';
 
@@ -197,6 +197,23 @@ export const ADVENTURES_META: readonly AdventureMeta[] = [
   { id: 'adventure-etna-ash-diversion', icon: 'CloudLightning', minimumSessionMinutes: 60 },
   { id: 'adventure-polar-night-sector', icon: 'Globe', minimumSessionMinutes: 90 },
 ];
+
+/** Authoritative set of bookable World Trio add-on IDs (shared by booking & modal triggers). */
+export const WORLD_TRIO_ADDON_IDS: ReadonlySet<string> = new Set(
+  WORLD_ROUTES_META.flatMap((route) => (route.addonId ? [route.addonId] : []))
+);
+
+/** True when an add-on ID represents one of the 16 bookable World Trio routes. */
+export function isWorldTrioAddonId(addonId: string): boolean {
+  return WORLD_TRIO_ADDON_IDS.has(addonId);
+}
+
+/** True when a flight package includes at least one World Trio (recreational 60m+). */
+export function packageHasWorldTrio(
+  pkg: Pick<SimulatorPackage, 'category' | 'durationMinutes'>
+): boolean {
+  return pkg.category === 'recreational' && pkg.durationMinutes >= 60;
+}
 
 /** Total number of distinct airports across all curated routes. */
 export function countRouteAirports(routes: readonly Pick<WorldRouteMeta, 'airports'>[] = WORLD_ROUTES_META): number {

@@ -5,8 +5,7 @@ import { AlertCircle, Check, Clock, Copy, Lock, Users } from 'lucide-react';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
-import type { Language } from '@/lib/i18n/translations';
-import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import type { Language } from '@/lib/i18n/languages';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import {
@@ -15,10 +14,9 @@ import {
   WINGMAN_REFERRAL_MIN_DURATION_MINUTES,
   WINGMAN_REFERRER_GIFTCARD_ILS,
 } from '@/lib/loyalty/loyalty-rules';
-import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
-import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
+import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
-import { BidiText } from './BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { WingmanInviteComposer } from './WingmanInviteComposer';
 
 export interface WingmanReferralStatusSummary {
@@ -85,7 +83,7 @@ function parseReferralStatus(data: unknown): ReferralStatusResponse | null {
 export function MemberWingmanReferralCard({ language, prefetchedStatus, vouchersCopy }: MemberWingmanReferralCardProps) {
   const { user } = useAuth();
   const localHref = useLocalizedInternalHref();
-  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).referralDashboard;
+  const copy = useNamespaceCopyForLanguage('crew-club-phase2', language, 'he', CREW_CLUB_PHASE2_COPY_HE).referralDashboard;
   const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
 
   const [status, setStatus] = useState<ReferralStatusResponse | null>(() =>

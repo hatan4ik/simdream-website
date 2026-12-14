@@ -12,9 +12,10 @@ import type { FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
-import { getPackageIdentity, type SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
+import type { SchedulerStep1Copy } from '@/lib/scheduler/package-selector-copy';
 import type { SlotAdjustment, UpgradePromoCopy } from '@/lib/booking/client';
-import { STOREFRONT_EXPRESS_COPY, type StorefrontExpressCopy } from './storefront-express-copy';
+import type { StorefrontExpressCopy } from './storefront-express-copy';
 
 interface StorefrontBuyBoxProps {
   buyBoxFormRef: React.RefObject<HTMLFormElement | null>;
@@ -48,7 +49,8 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
     onSubmitBooking, accountNotice, subscriptionCheckout, extraFields, agreements, extraDiscountLines,
   } = props;
   const { t, language } = useLanguage();
-  const expressCopy = props.expressCopy ?? STOREFRONT_EXPRESS_COPY[language] ?? STOREFRONT_EXPRESS_COPY.en;
+  const bookingCopy = useBookingSchedulerCopy();
+  const expressCopy = props.expressCopy ?? bookingCopy.express;
   const voucherCode = voucher?.voucherCode ?? '';
   const voucherDiscount = voucher?.voucherDiscount ?? 0;
   const isVerifyingVoucher = voucher?.isVerifyingVoucher ?? false;
@@ -67,7 +69,7 @@ export function StorefrontBuyBox(props: StorefrontBuyBoxProps) {
   const effectiveMinutes = manifest.upgradePromo?.isPromoActive
     ? manifest.upgradePromo.effectiveDurationMinutes
     : baseDurationMinutes;
-  const effectiveIdentity = getPackageIdentity(effectivePackageId, language, cleanPackageTitle);
+  const effectiveIdentity = bookingCopy.getPackageIdentity(effectivePackageId, cleanPackageTitle);
 
   return (
     <div className="lg:col-span-4 min-w-0 lg:sticky lg:top-[var(--site-chrome-offset)] lg:max-h-[calc(100dvh-var(--site-chrome-offset)-var(--consent-banner-offset,0px)-1rem)] lg:overflow-y-auto lg:overscroll-contain lg:scroll-pt-4 space-y-5">

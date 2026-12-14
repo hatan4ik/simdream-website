@@ -1,8 +1,8 @@
 'use client';
 
 import { Clock } from 'lucide-react';
-import { getUpgradePromoCopy, type SlotAdjustment } from '@/lib/booking/client';
-import { useLanguage } from '@/lib/i18n/language-context';
+import type { SlotAdjustment } from '@/lib/booking/client';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 
 interface SlotAdjustmentBannerProps {
   adjustment: SlotAdjustment | null;
@@ -14,9 +14,8 @@ interface SlotAdjustmentBannerProps {
  * nearest available start, with a direct action to pick another time.
  */
 export function SlotAdjustmentBanner({ adjustment, onChangeTime }: SlotAdjustmentBannerProps) {
-  const { language } = useLanguage();
+  const { upgradePromo: copy } = useBookingSchedulerCopy();
   if (!adjustment) return null;
-  const copy = getUpgradePromoCopy(language);
 
   return (
     <div

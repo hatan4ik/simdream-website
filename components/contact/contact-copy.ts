@@ -1,36 +1,35 @@
-import type { SupportedLanguage } from '@/lib/i18n/translations';
+import type { SupportedLanguage } from '@/lib/i18n/languages';
 
-export const CONTACT_COPY: Record<
-  SupportedLanguage,
-  {
-    minAgeLabel: string;
-    minAgeValue: string;
-    reservationPolicyLabel: string;
-    reservationPolicyValue: string;
-    cockpitJumpseatsLabel: string;
-    cockpitJumpseatsValue: string;
-    openNow: string;
-    closedNow: string;
-    sunThu: string;
-    friday: string;
-    saturday: string;
-    calcTitle: string;
-    calcSubtitle: string;
-    gpsLocating: string;
-    gpsReady: string;
-    gpsUse: string;
-    choosePreset: string;
-    customSrOnly: string;
-    customPlaceholder: string;
-    modes: {
-      transit: string;
-      driving: string;
-      walking: string;
-    };
-    destinationLabel: string;
-    launchMaps: string;
-  }
-> = {
+export interface ContactCopy {
+  minAgeLabel: string;
+  minAgeValue: string;
+  reservationPolicyLabel: string;
+  reservationPolicyValue: string;
+  cockpitJumpseatsLabel: string;
+  cockpitJumpseatsValue: string;
+  openNow: string;
+  closedNow: string;
+  sunThu: string;
+  friday: string;
+  saturday: string;
+  calcTitle: string;
+  calcSubtitle: string;
+  gpsLocating: string;
+  gpsReady: string;
+  gpsUse: string;
+  choosePreset: string;
+  customSrOnly: string;
+  customPlaceholder: string;
+  modes: {
+    transit: string;
+    driving: string;
+    walking: string;
+  };
+  destinationLabel: string;
+  launchMaps: string;
+}
+
+export const CONTACT_COPY: Record<SupportedLanguage, ContactCopy> = {
   en: {
     minAgeLabel: 'MINIMUM PILOT AGE',
     minAgeValue: 'Ages 10+ Years Old',

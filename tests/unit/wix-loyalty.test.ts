@@ -6,9 +6,9 @@ import {
   requestWixLoyaltyPricingClaim,
 } from '@/lib/booking/client/wix-loyalty-claim';
 import { WixBirthdayClaimContactError } from '@/lib/booking/client/wix-birthday-claim';
+import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import { isCrewClubOffPeakDeparture } from '@/lib/loyalty/loyalty-rules';
-import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
-import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
+import { CREW_CLUB_MEMBER_COPY } from '@/lib/loyalty/member-copy';
 import { birthdayClaimIdentityKeys } from '@/lib/wix/birthday-claim-identity';
 import {
   BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION,
@@ -1128,9 +1128,9 @@ describe('lib/wix/loyalty-guest-benefits (checkGuestLoyaltyBenefits)', () => {
 describe('lib/loyalty/member-copy', () => {
   const LOCALES: readonly Language[] = ['he', 'en', 'ru', 'fr', 'ar', 'es', 'de'];
 
-  it('ships complete non-empty member copy (including convertPlanCta) across all 7 languages and falls back to English', async () => {
+  it('ships complete non-empty member copy (including convertPlanCta) across all 7 languages and falls back to English', () => {
     for (const lang of LOCALES) {
-      const copy = await loadCrewClubMemberCopy(lang);
+      const copy = resolveNamespaceCopy('crew-club-member', lang);
       const leaves = collectStrings(copy, lang);
       expect(leaves.length).toBeGreaterThan(20);
       expect(leaves.filter(([, text]) => text.trim() === '')).toEqual([]);
@@ -1138,7 +1138,7 @@ describe('lib/loyalty/member-copy', () => {
       expect(copy.dashboard.convertPlanCta, `${lang}.dashboard.convertPlanCta placeholder`).toContain('{amount}');
       expect(copy.dashboard.convertTierCta, `${lang}.dashboard.convertTierCta placeholder`).toContain('{amount}');
     }
-    expect(await loadCrewClubMemberCopy('xx' as Language)).toEqual(CREW_CLUB_MEMBER_COPY_EN);
+    expect(resolveNamespaceCopy('crew-club-member', 'xx' as Language)).toEqual(CREW_CLUB_MEMBER_COPY.en);
   });
 });
 

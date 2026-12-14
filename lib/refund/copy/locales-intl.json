@@ -1,0 +1,1400 @@
+{
+  "en": {
+    "header": {
+      "eyebrow": "Refund request",
+      "title": "Ask for a refund",
+      "intro": "Refunds are requested only through this form. Tell us about your order and what happened. It takes about two minutes, and a member of the team reads every request."
+    },
+    "stepper": {
+      "label": "Progress",
+      "stepOf": "Step {current} of {total}",
+      "steps": [
+        "Your order",
+        "What happened",
+        "Review and send"
+      ]
+    },
+    "actions": {
+      "back": "Back",
+      "continue": "Continue",
+      "send": "Send request",
+      "sending": "Sending...",
+      "checking": "Checking your order..."
+    },
+    "labels": {
+      "required": "required",
+      "optional": "optional",
+      "newTab": "(opens in a new tab)"
+    },
+    "order": {
+      "title": "Which order is this about?",
+      "intro": "Use the details from your confirmation email.",
+      "kindLegend": "What did you buy?",
+      "kinds": {
+        "flight": {
+          "title": "A flight session",
+          "hint": "A booked simulator session"
+        },
+        "voucher": {
+          "title": "A gift voucher",
+          "hint": "A voucher or gift card you bought"
+        },
+        "subscription": {
+          "title": "A flight track",
+          "hint": "A multi-session track"
+        }
+      },
+      "referenceLabel": "Booking reference, voucher code or order number",
+      "referenceHints": {
+        "flight": "From your confirmation email. Bookings made on our website start with SD-737-.",
+        "voucher": "The voucher code, which starts with SD-VOUCH-.",
+        "subscription": "The order number from your purchase confirmation."
+      },
+      "emailLabel": "Email used for the order",
+      "emailHint": "We check it against the order, so it must be the same address.",
+      "nameLabel": "Your full name",
+      "phoneLabel": "Phone number",
+      "phoneHint": "So the team can call you if needed.",
+      "sessionDateLabel": "Session date",
+      "sessionTimeLabel": "Session time",
+      "sessionHint": "If you know it. When we find your order we fill this in for you."
+    },
+    "verification": {
+      "verifiedTitle": "We found your order",
+      "verifiedBody": "Matched: {details}",
+      "voucherFallback": "Gift voucher",
+      "unverifiedTitle": "We could not confirm this order automatically",
+      "unverifiedBody": "This can happen with bookings made through our online booking system, or when a detail differs from our records. You can still send the request: the team will check the order by hand.",
+      "unavailableBody": "We could not check the order right now. You can still send the request: the team will check it by hand."
+    },
+    "reason": {
+      "title": "What happened?",
+      "intro": "Pick the closest reason and add anything the team should know.",
+      "legend": "Reason for the request",
+      "options": {
+        "change_of_plans": {
+          "title": "My plans changed",
+          "hint": "I cannot come, or no longer want the session"
+        },
+        "illness": {
+          "title": "Illness or an emergency",
+          "hint": "I or someone with me is unwell"
+        },
+        "centre_fault": {
+          "title": "The centre cancelled or had a problem",
+          "hint": "A cancellation, delay or technical fault on the centre side"
+        },
+        "duplicate_payment": {
+          "title": "I was charged twice",
+          "hint": "The same order was paid more than once"
+        },
+        "gift_voucher": {
+          "title": "A gift voucher",
+          "hint": "A voucher I bought and want refunded"
+        },
+        "subscription": {
+          "title": "Unused sessions on my flight track",
+          "hint": "I want a refund for the sessions I did not use"
+        },
+        "other": {
+          "title": "Something else",
+          "hint": "Tell us in your own words"
+        }
+      },
+      "messageLabel": "Anything else the team should know?",
+      "messageHint": "Optional. Please do not write card numbers here.",
+      "messageCount": "{count} of {max} characters"
+    },
+    "panel": {
+      "title": "What to expect",
+      "badge": "Likely outcome, not a decision",
+      "pending": "Add your session date to see what the rules say.",
+      "outcomes": {
+        "full_refund_possible": {
+          "headline": "A full refund looks possible",
+          "body": "Your request fits the rule for a full (100%) refund: no more than {days} days since the order, and at least {businessDays} business days before the session."
+        },
+        "reschedule_free": {
+          "headline": "Moving your session is free",
+          "body": "A full refund does not look available for this request, but you can move the session at no charge until {until}."
+        },
+        "reschedule_fee": {
+          "headline": "Moving your session costs ₪{fee}",
+          "body": "Closer than {hours} hours to the session, a date change costs ₪{fee} and depends on availability. A full refund does not look available."
+        },
+        "no_refund_window": {
+          "headline": "A refund is unlikely",
+          "body": "Cancelling on the day of the session, or not showing up, earns no refund. You can still send the request and the team will read it. If the session has not started you can ask to move it for ₪{fee}, subject to availability."
+        },
+        "centre_fault_review": {
+          "headline": "The team will review this as a centre issue",
+          "body": "If the centre cancelled or was at fault, for example a technical failure, you are entitled to a full refund or a new date. Any compensation depends on the session length and the circumstances."
+        },
+        "subscription_prorata": {
+          "headline": "A track refund is worked out from the sessions used",
+          "body": "The track discount holds only when every session is used. A refund is the amount paid minus the full price of the sessions already used: 30 minutes ₪{p30}, 60 minutes ₪{p60}, 90 minutes ₪{p90}."
+        },
+        "manual_review": {
+          "headline": "A member of the team will review this",
+          "body": "We read these by hand and reply to you."
+        }
+      },
+      "blockers": {
+        "order_older_than_14_days": "The order is more than {days} days old.",
+        "less_than_2_business_days": "Fewer than {businessDays} business days remain before the session.",
+        "session_day_or_later": "The session is today or has passed.",
+        "session_time_unknown": "The session time is not known."
+      },
+      "manual": {
+        "voucher": "The rules do not describe gift voucher refunds separately, so the team reviews each one.",
+        "duplicate": "A double charge is not a cancellation. The team checks the payment records.",
+        "noDate": "Add the session date and we can show you what the rules say.",
+        "sessionOver": "The session date has passed. If you attended and ended early, the rules work out any refund from the time delivered."
+      },
+      "facts": {
+        "session": "Session: {date} at {time}",
+        "assumedTime": "The time is assumed. Add it for a precise answer.",
+        "orderAge": "Days since the order: {days}",
+        "freeUntil": "Free to move until {until}",
+        "fullRefundUntil": "Last day for a full refund: {deadline}",
+        "clauses": "Rules, clause {clauses}"
+      },
+      "nudge": {
+        "title": "Would you rather keep your flight?",
+        "body": "Moving your session is free until {until}. Message us and we will find a new time.",
+        "whatsapp": "Message us on WhatsApp",
+        "contact": "Call or write to us"
+      },
+      "disclaimer": "This is an estimate from the rules, not a decision. A member of the team confirms every request, and nothing is refunded or changed automatically."
+    },
+    "review": {
+      "title": "Review and send",
+      "intro": "Check your details, then confirm.",
+      "summary": {
+        "order": "Order",
+        "contact": "Contact",
+        "session": "Session",
+        "reason": "Reason",
+        "check": "Order check",
+        "checkVerified": "Matched to our records",
+        "checkUnverified": "To be checked by the team",
+        "sessionUnknown": "Not given"
+      },
+      "truth": "I confirm that the information I gave is true and complete.",
+      "rules": "I understand that my request is handled under the refund rules and the privacy policy, and that sending it does not guarantee a refund.",
+      "rulesLink": "Read the refund rules",
+      "privacyLink": "Privacy policy",
+      "honeypotLabel": "Leave this field empty"
+    },
+    "success": {
+      "title": "Request received",
+      "body": "Thank you. Keep this reference and quote it if you contact us about this request.",
+      "referenceLabel": "Your reference",
+      "copy": "Copy reference",
+      "copied": "Copied",
+      "print": "Print or save as PDF",
+      "receivedAt": "Received",
+      "emailed": "We emailed a copy to {email}.",
+      "notEmailed": "We could not email you a copy, so please keep this reference.",
+      "timelineTitle": "What happens next",
+      "timeline": [
+        "Received: your request reached the team under the reference above.",
+        "Review: a member of the team checks your order against the refund rules.",
+        "Reply: you get an answer by email or phone. The rules (clause {clause}) allow up to {days} days to reply to a written request."
+      ],
+      "urgent": "Your session is coming up soon. Please also message us on WhatsApp or call, so we can act in time.",
+      "contactTitle": "Need to reach us?",
+      "another": "Send another request"
+    },
+    "unavailable": {
+      "title": "We cannot take requests online right now",
+      "body": "Nothing was sent. Please contact us directly with your order details and we will handle your request by phone, WhatsApp or email.",
+      "contactTitle": "Contact the team"
+    },
+    "contact": {
+      "whatsapp": "WhatsApp",
+      "call": "Call",
+      "email": "Email"
+    },
+    "errors": {
+      "required": "This field is required.",
+      "email": "Enter a valid email address.",
+      "phone": "Enter a valid phone number.",
+      "reference": "Enter the reference as it appears in your confirmation.",
+      "date": "Enter a real date.",
+      "time": "Enter a time such as 18:30.",
+      "reason": "Choose a reason.",
+      "declaration": "Please confirm to continue.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "server": "Something went wrong and nothing was sent. Please try again, or contact us.",
+      "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
+      "invalid": "Some details were not accepted. Please check the highlighted fields.",
+      "fixFields": "Please check the highlighted fields."
+    }
+  },
+  "ru": {
+    "header": {
+      "eyebrow": "Запрос на возврат",
+      "title": "Запросить возврат средств",
+      "intro": "Возврат оформляется только через эту форму. Расскажите о заказе и о том, что произошло. Это займёт около двух минут, и каждый запрос читает сотрудник команды."
+    },
+    "stepper": {
+      "label": "Прогресс",
+      "stepOf": "Шаг {current} из {total}",
+      "steps": [
+        "Ваш заказ",
+        "Что произошло",
+        "Проверка и отправка"
+      ]
+    },
+    "actions": {
+      "back": "Назад",
+      "continue": "Продолжить",
+      "send": "Отправить запрос",
+      "sending": "Отправляем...",
+      "checking": "Проверяем заказ..."
+    },
+    "labels": {
+      "required": "обязательно",
+      "optional": "необязательно",
+      "newTab": "(откроется в новой вкладке)"
+    },
+    "order": {
+      "title": "О каком заказе речь?",
+      "intro": "Используйте данные из письма с подтверждением.",
+      "kindLegend": "Что вы купили?",
+      "kinds": {
+        "flight": {
+          "title": "Полётная сессия",
+          "hint": "Забронированная сессия на симуляторе"
+        },
+        "voucher": {
+          "title": "Подарочный сертификат",
+          "hint": "Сертификат или подарочная карта, которую вы купили"
+        },
+        "subscription": {
+          "title": "Пакет полётов",
+          "hint": "Пакет из нескольких сессий"
+        }
+      },
+      "referenceLabel": "Номер бронирования, код сертификата или номер заказа",
+      "referenceHints": {
+        "flight": "Из письма с подтверждением. Бронирования на нашем сайте имеют префикс SD-737-.",
+        "voucher": "Код сертификата, он начинается с префикса SD-VOUCH-.",
+        "subscription": "Номер заказа из подтверждения покупки."
+      },
+      "emailLabel": "Email, указанный в заказе",
+      "emailHint": "Мы сверяем его с заказом, поэтому адрес должен совпадать.",
+      "nameLabel": "Имя и фамилия",
+      "phoneLabel": "Номер телефона",
+      "phoneHint": "Чтобы команда могла перезвонить при необходимости.",
+      "sessionDateLabel": "Дата сессии",
+      "sessionTimeLabel": "Время сессии",
+      "sessionHint": "Если вы её знаете. Когда мы найдём заказ, мы заполним это за вас."
+    },
+    "verification": {
+      "verifiedTitle": "Мы нашли ваш заказ",
+      "verifiedBody": "Совпадение: {details}",
+      "voucherFallback": "Подарочный сертификат",
+      "unverifiedTitle": "Не удалось подтвердить заказ автоматически",
+      "unverifiedBody": "Так бывает с бронированиями через нашу систему онлайн-бронирования или когда какая-то деталь отличается от наших записей. Вы всё равно можете отправить запрос: команда проверит заказ вручную.",
+      "unavailableBody": "Сейчас не удалось проверить заказ. Вы всё равно можете отправить запрос: команда проверит его вручную."
+    },
+    "reason": {
+      "title": "Что произошло?",
+      "intro": "Выберите ближайшую причину и добавьте всё, что должна знать команда.",
+      "legend": "Причина запроса",
+      "options": {
+        "change_of_plans": {
+          "title": "Мои планы изменились",
+          "hint": "Я не могу прийти или больше не хочу сессию"
+        },
+        "illness": {
+          "title": "Болезнь или экстренный случай",
+          "hint": "Я или кто-то из сопровождающих неважно себя чувствует"
+        },
+        "centre_fault": {
+          "title": "Центр отменил сессию или возникла проблема",
+          "hint": "Отмена, задержка или техническая неисправность по вине центра"
+        },
+        "duplicate_payment": {
+          "title": "С меня списали дважды",
+          "hint": "Один и тот же заказ оплачен более одного раза"
+        },
+        "gift_voucher": {
+          "title": "Подарочный сертификат",
+          "hint": "Сертификат, который я купил(а) и хочу вернуть"
+        },
+        "subscription": {
+          "title": "Неиспользованные сессии в пакете полётов",
+          "hint": "Хочу вернуть деньги за неиспользованные сессии"
+        },
+        "other": {
+          "title": "Другое",
+          "hint": "Расскажите своими словами"
+        }
+      },
+      "messageLabel": "Что ещё стоит знать команде?",
+      "messageHint": "Необязательно. Пожалуйста, не пишите здесь номера банковских карт.",
+      "messageCount": "{count} из {max} символов"
+    },
+    "panel": {
+      "title": "Чего ожидать",
+      "badge": "Вероятный результат, а не решение",
+      "pending": "Укажите дату сессии, чтобы увидеть, что говорят правила.",
+      "outcomes": {
+        "full_refund_possible": {
+          "headline": "Полный возврат выглядит возможным",
+          "body": "Ваш запрос соответствует правилу о полном (100%) возврате: с даты заказа прошло не более {days} дн., а до сессии остаётся не менее {businessDays} раб. дн."
+        },
+        "reschedule_free": {
+          "headline": "Перенос сессии бесплатный",
+          "body": "Полный возврат по этому запросу, судя по всему, недоступен, но вы можете бесплатно перенести сессию до {until}."
+        },
+        "reschedule_fee": {
+          "headline": "Перенос сессии стоит ₪{fee}",
+          "body": "Менее чем за {hours} ч до сессии перенос даты стоит ₪{fee} и зависит от наличия свободного времени. Полный возврат, судя по всему, недоступен."
+        },
+        "no_refund_window": {
+          "headline": "Возврат маловероятен",
+          "body": "Отмена в день сессии или неявка не дают права на возврат. Вы всё равно можете отправить запрос, и команда его прочитает. Если сессия ещё не началась, можно попросить перенести её за ₪{fee} при наличии свободного времени."
+        },
+        "centre_fault_review": {
+          "headline": "Команда рассмотрит это как вопрос на стороне центра",
+          "body": "Если центр отменил сессию или виноват в проблеме, например из-за технической неисправности, вам положен полный возврат или новая дата. Компенсация, если она будет, зависит от длительности сессии и обстоятельств."
+        },
+        "subscription_prorata": {
+          "headline": "Возврат за пакет считается по использованным сессиям",
+          "body": "Скидка по пакету действует только при использовании всех сессий. Возврат равен уплаченной сумме за вычетом полной стоимости уже использованных сессий: 30 минут ₪{p30}, 60 минут ₪{p60}, 90 минут ₪{p90}."
+        },
+        "manual_review": {
+          "headline": "Запрос рассмотрит сотрудник команды",
+          "body": "Такие запросы мы читаем вручную и отвечаем вам."
+        }
+      },
+      "blockers": {
+        "order_older_than_14_days": "С даты заказа прошло более {days} дн.",
+        "less_than_2_business_days": "До сессии осталось менее {businessDays} раб. дн.",
+        "session_day_or_later": "Сессия сегодня или уже прошла.",
+        "session_time_unknown": "Время сессии неизвестно."
+      },
+      "manual": {
+        "voucher": "Правила не описывают возврат за подарочные сертификаты отдельно, поэтому команда рассматривает каждый такой запрос.",
+        "duplicate": "Двойное списание не является отменой заказа. Команда проверит записи об оплате.",
+        "noDate": "Укажите дату сессии, и мы покажем, что говорят правила.",
+        "sessionOver": "Дата сессии уже прошла. Если вы пришли и прервали сессию раньше времени, по правилам возврат, если он будет, считается по фактически проведённому времени."
+      },
+      "facts": {
+        "session": "Сессия: {date} в {time}",
+        "assumedTime": "Время предположительное. Укажите его для точного ответа.",
+        "orderAge": "Дней с момента заказа: {days}",
+        "freeUntil": "Перенос бесплатно до {until}",
+        "fullRefundUntil": "Последний день для полного возврата: {deadline}",
+        "clauses": "Правила, пункт {clauses}"
+      },
+      "nudge": {
+        "title": "Хотите сохранить полёт?",
+        "body": "Перенос сессии бесплатный до {until}. Напишите нам, и мы подберём новое время.",
+        "whatsapp": "Написать нам в WhatsApp",
+        "contact": "Позвонить или написать"
+      },
+      "disclaimer": "Это оценка по правилам, а не решение. Каждый запрос подтверждает сотрудник команды, и ничего не возвращается и не меняется автоматически."
+    },
+    "review": {
+      "title": "Проверка и отправка",
+      "intro": "Проверьте данные и подтвердите.",
+      "summary": {
+        "order": "Заказ",
+        "contact": "Контакт",
+        "session": "Сессия",
+        "reason": "Причина",
+        "check": "Проверка заказа",
+        "checkVerified": "Совпадает с нашими записями",
+        "checkUnverified": "Проверит команда",
+        "sessionUnknown": "Не указана"
+      },
+      "truth": "Подтверждаю, что указанная мной информация верна и полна.",
+      "rules": "Я понимаю, что мой запрос рассматривается по правилам возврата и политике конфиденциальности и что его отправка не гарантирует возврат средств.",
+      "rulesLink": "Читать правила возврата",
+      "privacyLink": "Политика конфиденциальности",
+      "honeypotLabel": "Оставьте это поле пустым"
+    },
+    "success": {
+      "title": "Запрос получен",
+      "body": "Спасибо. Сохраните этот номер и назовите его, если обратитесь к нам по этому запросу.",
+      "referenceLabel": "Ваш номер запроса",
+      "copy": "Скопировать номер",
+      "copied": "Скопировано",
+      "print": "Распечатать или сохранить в PDF",
+      "receivedAt": "Получен",
+      "emailed": "Мы отправили копию на {email}.",
+      "notEmailed": "Не удалось отправить вам копию по email, поэтому сохраните этот номер.",
+      "timelineTitle": "Что дальше",
+      "timeline": [
+        "Получен: ваш запрос поступил в команду под номером выше.",
+        "Проверка: сотрудник команды сверяет ваш заказ с правилами возврата.",
+        "Ответ: вы получите ответ по email или по телефону. Правила (пункт {clause}) отводят до {days} дн. на ответ на письменное обращение."
+      ],
+      "urgent": "Ваша сессия скоро. Напишите нам также в WhatsApp или позвоните, чтобы мы успели помочь.",
+      "contactTitle": "Нужно связаться с нами?",
+      "another": "Отправить ещё один запрос"
+    },
+    "unavailable": {
+      "title": "Сейчас мы не можем принимать запросы онлайн",
+      "body": "Ничего не отправлено. Свяжитесь с нами напрямую, указав данные заказа, и мы обработаем запрос по телефону, в WhatsApp или по email.",
+      "contactTitle": "Связаться с командой"
+    },
+    "contact": {
+      "whatsapp": "WhatsApp",
+      "call": "Позвонить",
+      "email": "Email"
+    },
+    "errors": {
+      "required": "Это поле обязательно.",
+      "email": "Введите корректный адрес email.",
+      "phone": "Введите корректный номер телефона.",
+      "reference": "Введите номер так, как он указан в подтверждении.",
+      "date": "Введите существующую дату.",
+      "time": "Введите время, например 18:30.",
+      "reason": "Выберите причину.",
+      "declaration": "Подтвердите, чтобы продолжить.",
+      "network": "Не удалось связаться с сервером. Проверьте соединение и повторите попытку.",
+      "server": "Что-то пошло не так, ничего не отправлено. Повторите попытку или свяжитесь с нами.",
+      "rateLimited": "Слишком много попыток. Подождите несколько минут и повторите.",
+      "invalid": "Некоторые данные не приняты. Проверьте выделенные поля.",
+      "fixFields": "Проверьте выделенные поля."
+    }
+  },
+  "fr": {
+    "header": {
+      "eyebrow": "Demande de remboursement",
+      "title": "Demander un remboursement",
+      "intro": "Les remboursements se demandent uniquement avec ce formulaire. Parlez-nous de votre commande et de ce qui s’est passé. Cela prend environ deux minutes et un membre de l’équipe lit chaque demande."
+    },
+    "stepper": {
+      "label": "Progression",
+      "stepOf": "Étape {current} sur {total}",
+      "steps": [
+        "Votre commande",
+        "Ce qui s’est passé",
+        "Vérification et envoi"
+      ]
+    },
+    "actions": {
+      "back": "Retour",
+      "continue": "Continuer",
+      "send": "Envoyer la demande",
+      "sending": "Envoi en cours...",
+      "checking": "Vérification de votre commande..."
+    },
+    "labels": {
+      "required": "obligatoire",
+      "optional": "facultatif",
+      "newTab": "(s’ouvre dans un nouvel onglet)"
+    },
+    "order": {
+      "title": "De quelle commande s’agit-il ?",
+      "intro": "Utilisez les informations de votre e-mail de confirmation.",
+      "kindLegend": "Qu’avez-vous acheté ?",
+      "kinds": {
+        "flight": {
+          "title": "Une séance de vol",
+          "hint": "Une séance de simulateur réservée"
+        },
+        "voucher": {
+          "title": "Un bon cadeau",
+          "hint": "Un bon ou une carte cadeau que vous avez achetés"
+        },
+        "subscription": {
+          "title": "Un parcours de vols",
+          "hint": "Un parcours de plusieurs séances"
+        }
+      },
+      "referenceLabel": "Référence de réservation, code du bon ou numéro de commande",
+      "referenceHints": {
+        "flight": "Dans votre e-mail de confirmation. Les réservations faites sur notre site portent le préfixe SD-737-.",
+        "voucher": "Le code du bon, qui commence par le préfixe SD-VOUCH-.",
+        "subscription": "Le numéro de commande figurant dans la confirmation d’achat."
+      },
+      "emailLabel": "E-mail utilisé pour la commande",
+      "emailHint": "Nous le comparons à la commande : il doit s’agir de la même adresse.",
+      "nameLabel": "Nom et prénom",
+      "phoneLabel": "Numéro de téléphone",
+      "phoneHint": "Pour que l’équipe puisse vous appeler si nécessaire.",
+      "sessionDateLabel": "Date de la séance",
+      "sessionTimeLabel": "Heure de la séance",
+      "sessionHint": "Si vous la connaissez. Quand nous retrouvons votre commande, nous la remplissons pour vous."
+    },
+    "verification": {
+      "verifiedTitle": "Nous avons trouvé votre commande",
+      "verifiedBody": "Correspondance : {details}",
+      "voucherFallback": "Bon cadeau",
+      "unverifiedTitle": "Nous n’avons pas pu confirmer cette commande automatiquement",
+      "unverifiedBody": "Cela peut arriver pour les réservations faites via notre système de réservation en ligne, ou lorsqu’un détail diffère de nos enregistrements. Vous pouvez quand même envoyer la demande : l’équipe vérifiera la commande à la main.",
+      "unavailableBody": "Nous n’avons pas pu vérifier la commande pour le moment. Vous pouvez quand même envoyer la demande : l’équipe la vérifiera à la main."
+    },
+    "reason": {
+      "title": "Que s’est-il passé ?",
+      "intro": "Choisissez le motif le plus proche et ajoutez ce que l’équipe doit savoir.",
+      "legend": "Motif de la demande",
+      "options": {
+        "change_of_plans": {
+          "title": "Mes projets ont changé",
+          "hint": "Je ne peux pas venir ou je ne souhaite plus la séance"
+        },
+        "illness": {
+          "title": "Maladie ou urgence",
+          "hint": "Moi ou un accompagnant ne nous sentons pas bien"
+        },
+        "centre_fault": {
+          "title": "Le centre a annulé ou a eu un problème",
+          "hint": "Annulation, retard ou panne technique du côté du centre"
+        },
+        "duplicate_payment": {
+          "title": "J’ai été débité deux fois",
+          "hint": "La même commande a été payée plus d’une fois"
+        },
+        "gift_voucher": {
+          "title": "Un bon cadeau",
+          "hint": "Un bon que j’ai acheté et que je souhaite faire rembourser"
+        },
+        "subscription": {
+          "title": "Séances inutilisées de mon parcours de vols",
+          "hint": "Je souhaite être remboursé des séances non utilisées"
+        },
+        "other": {
+          "title": "Autre chose",
+          "hint": "Dites-le avec vos propres mots"
+        }
+      },
+      "messageLabel": "Autre chose que l’équipe devrait savoir ?",
+      "messageHint": "Facultatif. N’écrivez pas de numéro de carte bancaire ici.",
+      "messageCount": "{count} sur {max} caractères"
+    },
+    "panel": {
+      "title": "À quoi s’attendre",
+      "badge": "Issue probable, pas une décision",
+      "pending": "Ajoutez la date de la séance pour voir ce que prévoit le règlement.",
+      "outcomes": {
+        "full_refund_possible": {
+          "headline": "Un remboursement intégral semble possible",
+          "body": "Votre demande remplit la condition du remboursement intégral (100 %) : pas plus de {days} jours depuis la commande, et annulation au moins {businessDays} jours ouvrés avant la séance."
+        },
+        "reschedule_free": {
+          "headline": "Le report de votre séance est gratuit",
+          "body": "Un remboursement intégral ne semble pas possible pour cette demande, mais vous pouvez reporter la séance sans frais jusqu’au {until}."
+        },
+        "reschedule_fee": {
+          "headline": "Le report de votre séance coûte ₪{fee}",
+          "body": "À moins de {hours} heures de la séance, un changement de date coûte ₪{fee} et dépend des disponibilités. Un remboursement intégral ne semble pas possible."
+        },
+        "no_refund_window": {
+          "headline": "Un remboursement est peu probable",
+          "body": "Annuler le jour même de la séance, ou ne pas se présenter, ne donne droit à aucun remboursement. Vous pouvez quand même envoyer la demande : l’équipe la lira. Si la séance n’a pas commencé, vous pouvez demander à la reporter pour ₪{fee}, selon les disponibilités."
+        },
+        "centre_fault_review": {
+          "headline": "L’équipe examinera cela comme un problème du centre",
+          "body": "Si le centre a annulé ou est en faute, par exemple une panne technique, vous avez droit à un remboursement intégral ou à une nouvelle date. Toute compensation dépend de la durée de la séance et des circonstances."
+        },
+        "subscription_prorata": {
+          "headline": "Le remboursement d’un parcours se calcule d’après les séances utilisées",
+          "body": "La remise du parcours ne vaut que si toutes les séances sont utilisées. Le remboursement correspond au montant payé moins le prix plein des séances déjà utilisées : 30 minutes ₪{p30}, 60 minutes ₪{p60}, 90 minutes ₪{p90}."
+        },
+        "manual_review": {
+          "headline": "Un membre de l’équipe examinera votre demande",
+          "body": "Nous lisons ces demandes à la main et nous vous répondons."
+        }
+      },
+      "blockers": {
+        "order_older_than_14_days": "La commande date de plus de {days} jours.",
+        "less_than_2_business_days": "Il reste moins de {businessDays} jours ouvrés avant la séance.",
+        "session_day_or_later": "La séance a lieu aujourd’hui ou est passée.",
+        "session_time_unknown": "L’heure de la séance n’est pas connue."
+      },
+      "manual": {
+        "voucher": "Le règlement ne décrit pas séparément le remboursement des bons cadeaux : l’équipe examine chaque demande.",
+        "duplicate": "Un double débit n’est pas une annulation. L’équipe vérifie les enregistrements de paiement.",
+        "noDate": "Ajoutez la date de la séance et nous pourrons vous montrer ce que prévoit le règlement.",
+        "sessionOver": "La date de la séance est passée. Si vous êtes venu et avez mis fin à la séance plus tôt, le règlement calcule tout remboursement d’après le temps effectivement fourni."
+      },
+      "facts": {
+        "session": "Séance : {date} à {time}",
+        "assumedTime": "L’heure est supposée. Ajoutez-la pour une réponse précise.",
+        "orderAge": "Jours depuis la commande : {days}",
+        "freeUntil": "Report gratuit jusqu’au {until}",
+        "fullRefundUntil": "Dernier jour pour un remboursement intégral : {deadline}",
+        "clauses": "Règlement, article {clauses}"
+      },
+      "nudge": {
+        "title": "Vous préférez garder votre vol ?",
+        "body": "Le report de votre séance est gratuit jusqu’au {until}. Écrivez-nous et nous trouverons un nouveau créneau.",
+        "whatsapp": "Écrivez-nous sur WhatsApp",
+        "contact": "Appelez-nous ou écrivez-nous"
+      },
+      "disclaimer": "Ceci est une estimation d’après le règlement, pas une décision. Un membre de l’équipe confirme chaque demande, et rien n’est remboursé ni modifié automatiquement."
+    },
+    "review": {
+      "title": "Vérification et envoi",
+      "intro": "Vérifiez vos informations, puis confirmez.",
+      "summary": {
+        "order": "Commande",
+        "contact": "Contact",
+        "session": "Séance",
+        "reason": "Motif",
+        "check": "Vérification de la commande",
+        "checkVerified": "Correspond à nos enregistrements",
+        "checkUnverified": "À vérifier par l’équipe",
+        "sessionUnknown": "Non indiquée"
+      },
+      "truth": "Je confirme que les informations fournies sont exactes et complètes.",
+      "rules": "Je comprends que ma demande est traitée selon les règles de remboursement et la politique de confidentialité, et que son envoi ne garantit pas un remboursement.",
+      "rulesLink": "Lire les règles de remboursement",
+      "privacyLink": "Politique de confidentialité",
+      "honeypotLabel": "Laissez ce champ vide"
+    },
+    "success": {
+      "title": "Demande reçue",
+      "body": "Merci. Conservez cette référence et indiquez-la si vous nous contactez au sujet de cette demande.",
+      "referenceLabel": "Votre référence",
+      "copy": "Copier la référence",
+      "copied": "Copié",
+      "print": "Imprimer ou enregistrer en PDF",
+      "receivedAt": "Reçue",
+      "emailed": "Nous vous avons envoyé une copie à {email}.",
+      "notEmailed": "Nous n’avons pas pu vous envoyer de copie par e-mail : conservez donc cette référence.",
+      "timelineTitle": "Et ensuite",
+      "timeline": [
+        "Réception : votre demande est parvenue à l’équipe sous la référence ci-dessus.",
+        "Examen : un membre de l’équipe compare votre commande aux règles de remboursement.",
+        "Réponse : vous recevez une réponse par e-mail ou par téléphone. Le règlement (article {clause}) prévoit jusqu’à {days} jours pour répondre à une demande écrite."
+      ],
+      "urgent": "Votre séance approche. Écrivez-nous aussi sur WhatsApp ou appelez-nous, afin que nous puissions agir à temps.",
+      "contactTitle": "Besoin de nous joindre ?",
+      "another": "Envoyer une autre demande"
+    },
+    "unavailable": {
+      "title": "Nous ne pouvons pas recevoir de demandes en ligne pour le moment",
+      "body": "Rien n’a été envoyé. Contactez-nous directement avec les détails de votre commande et nous traiterons votre demande par téléphone, WhatsApp ou e-mail.",
+      "contactTitle": "Contacter l’équipe"
+    },
+    "contact": {
+      "whatsapp": "WhatsApp",
+      "call": "Appeler",
+      "email": "E-mail"
+    },
+    "errors": {
+      "required": "Ce champ est obligatoire.",
+      "email": "Saisissez une adresse e-mail valide.",
+      "phone": "Saisissez un numéro de téléphone valide.",
+      "reference": "Saisissez la référence telle qu’elle apparaît dans votre confirmation.",
+      "date": "Saisissez une date valide.",
+      "time": "Saisissez une heure, par exemple 18:30.",
+      "reason": "Choisissez un motif.",
+      "declaration": "Veuillez confirmer pour continuer.",
+      "network": "Nous n’avons pas pu joindre le serveur. Vérifiez votre connexion et réessayez.",
+      "server": "Un problème est survenu et rien n’a été envoyé. Réessayez ou contactez-nous.",
+      "rateLimited": "Trop de tentatives. Patientez quelques minutes et réessayez.",
+      "invalid": "Certaines informations n’ont pas été acceptées. Vérifiez les champs signalés.",
+      "fixFields": "Vérifiez les champs signalés."
+    }
+  },
+  "ar": {
+    "header": {
+      "eyebrow": "طلب استرداد",
+      "title": "اطلبوا استرداد المبلغ",
+      "intro": "يُطلب استرداد المبلغ من خلال هذا النموذج فقط. أخبرونا عن الطلب وما حدث. يستغرق الأمر نحو دقيقتين، ويقرأ أحد أفراد الفريق كل طلب."
+    },
+    "stepper": {
+      "label": "مراحل الطلب",
+      "stepOf": "الخطوة {current} من {total}",
+      "steps": [
+        "طلبكم",
+        "ماذا حدث",
+        "المراجعة والإرسال"
+      ]
+    },
+    "actions": {
+      "back": "رجوع",
+      "continue": "متابعة",
+      "send": "إرسال الطلب",
+      "sending": "جارٍ الإرسال...",
+      "checking": "جارٍ التحقق من الطلب..."
+    },
+    "labels": {
+      "required": "مطلوب",
+      "optional": "اختياري",
+      "newTab": "(يُفتح في علامة تبويب جديدة)"
+    },
+    "order": {
+      "title": "ما هو الطلب المقصود؟",
+      "intro": "استخدموا التفاصيل الواردة في رسالة التأكيد.",
+      "kindLegend": "ماذا اشتريتم؟",
+      "kinds": {
+        "flight": {
+          "title": "جلسة طيران",
+          "hint": "جلسة محاكاة تم حجزها"
+        },
+        "voucher": {
+          "title": "قسيمة هدية",
+          "hint": "قسيمة أو بطاقة هدية اشتريتموها"
+        },
+        "subscription": {
+          "title": "مسار رحلات",
+          "hint": "مسار من عدة جلسات"
+        }
+      },
+      "referenceLabel": "رقم الحجز أو رمز القسيمة أو رقم الطلب",
+      "referenceHints": {
+        "flight": "من رسالة التأكيد. الرمز SD-737- يميّز الحجوزات التي تمت عبر موقعنا.",
+        "voucher": "رمز القسيمة، وهو يبدأ بالرمز SD-VOUCH- ويليه حروف وأرقام أخرى.",
+        "subscription": "رقم الطلب من تأكيد الشراء."
+      },
+      "emailLabel": "البريد الإلكتروني المستخدم في الطلب",
+      "emailHint": "نطابقه مع الطلب، لذلك يجب أن يكون العنوان نفسه.",
+      "nameLabel": "الاسم الكامل",
+      "phoneLabel": "رقم الهاتف",
+      "phoneHint": "ليتمكن الفريق من الاتصال بكم عند الحاجة.",
+      "sessionDateLabel": "تاريخ الجلسة",
+      "sessionTimeLabel": "وقت الجلسة",
+      "sessionHint": "إن كنتم تعرفونه. عندما نجد طلبكم نملأ هذه الحقول عنكم."
+    },
+    "verification": {
+      "verifiedTitle": "وجدنا طلبكم",
+      "verifiedBody": "تمت المطابقة: {details}",
+      "voucherFallback": "قسيمة هدية",
+      "unverifiedTitle": "تعذّر التحقق من الطلب تلقائيًا",
+      "unverifiedBody": "قد يحدث هذا مع الحجوزات التي تمت عبر نظام الحجز الإلكتروني لدينا، أو عندما يختلف أحد التفاصيل عن سجلاتنا. يمكنكم إرسال الطلب مع ذلك: سيتحقق الفريق من الطلب يدويًا.",
+      "unavailableBody": "تعذّر التحقق من الطلب الآن. يمكنكم إرسال الطلب مع ذلك: سيتحقق منه الفريق يدويًا."
+    },
+    "reason": {
+      "title": "ماذا حدث؟",
+      "intro": "اختاروا أقرب سبب وأضيفوا ما يجب أن يعرفه الفريق.",
+      "legend": "سبب الطلب",
+      "options": {
+        "change_of_plans": {
+          "title": "تغيّرت خططي",
+          "hint": "لا أستطيع الحضور أو لم أعد أرغب بالجلسة"
+        },
+        "illness": {
+          "title": "مرض أو حالة طارئة",
+          "hint": "أنا أو أحد المرافقين لي لا نشعر بخير"
+        },
+        "centre_fault": {
+          "title": "ألغى المركز الجلسة أو حدثت مشكلة",
+          "hint": "إلغاء أو تأخير أو عطل تقني من جهة المركز"
+        },
+        "duplicate_payment": {
+          "title": "تم خصم المبلغ مرتين",
+          "hint": "دُفع الطلب نفسه أكثر من مرة"
+        },
+        "gift_voucher": {
+          "title": "قسيمة هدية",
+          "hint": "قسيمة اشتريتها وأريد استرداد ثمنها"
+        },
+        "subscription": {
+          "title": "جلسات غير مستخدمة في مسار الرحلات",
+          "hint": "أريد استرداد ثمن الجلسات التي لم أستخدمها"
+        },
+        "other": {
+          "title": "سبب آخر",
+          "hint": "أخبرونا بكلماتكم"
+        }
+      },
+      "messageLabel": "هل هناك ما يجب أن يعرفه الفريق؟",
+      "messageHint": "اختياري. يرجى عدم كتابة أرقام بطاقات الائتمان هنا.",
+      "messageCount": "{count} من {max} حرفًا"
+    },
+    "panel": {
+      "title": "ماذا تتوقعون",
+      "badge": "نتيجة محتملة وليست قرارًا",
+      "pending": "أضيفوا تاريخ الجلسة لتروا ما تنص عليه اللوائح.",
+      "outcomes": {
+        "full_refund_possible": {
+          "headline": "يبدو أن الاسترداد الكامل ممكن",
+          "body": "طلبكم يستوفي شرط الاسترداد الكامل (100%): لم يمضِ أكثر من {days} يومًا على تاريخ الطلب، وسيتم الإلغاء قبل موعد الجلسة بـ {businessDays} من أيام العمل على الأقل."
+        },
+        "reschedule_free": {
+          "headline": "تغيير موعد الجلسة مجاني",
+          "body": "يبدو أن الاسترداد الكامل غير متاح لهذا الطلب، لكن يمكنكم تغيير موعد الجلسة دون رسوم حتى {until}."
+        },
+        "reschedule_fee": {
+          "headline": "تغيير موعد الجلسة يكلّف ₪{fee}",
+          "body": "قبل أقل من {hours} ساعة من الجلسة، يترتب على تغيير الموعد رسوم قدرها ₪{fee} ويخضع لتوفّر مواعيد في الجدول. ويبدو أن الاسترداد الكامل غير متاح."
+        },
+        "no_refund_window": {
+          "headline": "الاسترداد غير مرجّح",
+          "body": "إلغاء الجلسة في يوم موعدها نفسه أو عدم الحضور لا يمنح الحق في استرداد المبلغ. يمكنكم مع ذلك إرسال الطلب وسيقرؤه الفريق. وإذا لم تبدأ الجلسة بعد، يمكنكم طلب تغيير موعدها مقابل ₪{fee}، بحسب التوفر."
+        },
+        "centre_fault_review": {
+          "headline": "سيراجع الفريق الأمر على أنه خلل من جهة المركز",
+          "body": "إذا ألغى المركز الجلسة أو كان المسؤول عن الخلل، مثل عطل تقني، فيحق لكم استرداد المبلغ كاملًا أو الحصول على موعد بديل. وأي تعويض يُحدَّد بحسب مدة الجلسة وظروف الحالة."
+        },
+        "subscription_prorata": {
+          "headline": "يُحسب استرداد المسار بحسب الجلسات المستخدمة",
+          "body": "خصم المسار ساري فقط عند استخدام جميع الجلسات. مبلغ الاسترداد هو المبلغ المدفوع مطروحًا منه السعر الكامل للجلسات المستخدمة: 30 دقيقة ₪{p30}، 60 دقيقة ₪{p60}، 90 دقيقة ₪{p90}."
+        },
+        "manual_review": {
+          "headline": "سيراجع أحد أفراد الفريق طلبكم",
+          "body": "نقرأ هذه الطلبات يدويًا ونردّ عليكم."
+        }
+      },
+      "blockers": {
+        "order_older_than_14_days": "مضى على الطلب أكثر من {days} يومًا.",
+        "less_than_2_business_days": "يتبقى أقل من {businessDays} من أيام العمل قبل الجلسة.",
+        "session_day_or_later": "الجلسة اليوم أو انتهت.",
+        "session_time_unknown": "وقت الجلسة غير معروف."
+      },
+      "manual": {
+        "voucher": "لا تتناول اللوائح استرداد قسائم الهدايا بشكل منفصل، لذلك يراجع الفريق كل طلب على حدة.",
+        "duplicate": "الخصم المزدوج ليس إلغاءً للطلب. سيتحقق الفريق من سجلات الدفع.",
+        "noDate": "أضيفوا تاريخ الجلسة لنتمكن من إظهار ما تنص عليه اللوائح.",
+        "sessionOver": "انقضى تاريخ الجلسة. إذا حضرتم وأنهيتم الجلسة مبكرًا، فتحسب اللوائح أي استرداد بحسب الوقت الذي قُدِّم فعليًا."
+      },
+      "facts": {
+        "session": "الجلسة: {date} الساعة {time}",
+        "assumedTime": "الوقت تقديري. أضيفوه للحصول على إجابة دقيقة.",
+        "orderAge": "الأيام منذ الطلب: {days}",
+        "freeUntil": "تغيير الموعد مجاني حتى {until}",
+        "fullRefundUntil": "آخر يوم للاسترداد الكامل: {deadline}",
+        "clauses": "اللوائح، البند {clauses}"
+      },
+      "nudge": {
+        "title": "هل تفضلون الإبقاء على رحلتكم؟",
+        "body": "تغيير موعد الجلسة مجاني حتى {until}. راسلونا وسنجد موعدًا جديدًا.",
+        "whatsapp": "راسلونا عبر واتساب",
+        "contact": "اتصلوا بنا أو راسلونا"
+      },
+      "disclaimer": "هذا تقدير مبني على اللوائح وليس قرارًا. يؤكد أحد أفراد الفريق كل طلب، ولا يُسترد أو يتغيّر أي شيء تلقائيًا."
+    },
+    "review": {
+      "title": "المراجعة والإرسال",
+      "intro": "راجعوا بياناتكم ثم أكّدوا.",
+      "summary": {
+        "order": "الطلب",
+        "contact": "جهة الاتصال",
+        "session": "الجلسة",
+        "reason": "السبب",
+        "check": "التحقق من الطلب",
+        "checkVerified": "مطابق لسجلاتنا",
+        "checkUnverified": "سيتحقق منه الفريق",
+        "sessionUnknown": "غير مذكورة"
+      },
+      "truth": "أؤكد أن المعلومات التي قدّمتها صحيحة وكاملة.",
+      "rules": "أفهم أن طلبي يُعالَج وفق قواعد الاسترداد في اللوائح وسياسة الخصوصية، وأن إرساله لا يضمن استرداد المبلغ.",
+      "rulesLink": "قراءة قواعد الاسترداد",
+      "privacyLink": "سياسة الخصوصية",
+      "honeypotLabel": "اتركوا هذا الحقل فارغًا"
+    },
+    "success": {
+      "title": "تم استلام الطلب",
+      "body": "شكرًا لكم. احتفظوا بهذا الرقم المرجعي واذكروه إذا تواصلتم معنا بشأن هذا الطلب.",
+      "referenceLabel": "الرقم المرجعي لطلبكم",
+      "copy": "نسخ الرقم المرجعي",
+      "copied": "تم النسخ",
+      "print": "طباعة أو حفظ بصيغة PDF",
+      "receivedAt": "تاريخ الاستلام",
+      "emailed": "أرسلنا نسخة إلى {email}.",
+      "notEmailed": "تعذّر إرسال نسخة إلى بريدكم، لذا احتفظوا بهذا الرقم المرجعي.",
+      "timelineTitle": "ماذا يحدث الآن",
+      "timeline": [
+        "الاستلام: وصل طلبكم إلى الفريق بالرقم المرجعي أعلاه.",
+        "المراجعة: يطابق أحد أفراد الفريق طلبكم مع قواعد الاسترداد.",
+        "الرد: ستحصلون على إجابة عبر البريد الإلكتروني أو الهاتف. تتيح اللوائح (البند {clause}) مدة تصل إلى {days} يومًا للرد على طلب مكتوب."
+      ],
+      "urgent": "موعد جلستكم قريب. راسلونا أيضًا عبر واتساب أو اتصلوا بنا لنتمكن من التصرف في الوقت المناسب.",
+      "contactTitle": "هل تحتاجون إلى التواصل معنا؟",
+      "another": "إرسال طلب آخر"
+    },
+    "unavailable": {
+      "title": "لا يمكننا استقبال الطلبات عبر الإنترنت حاليًا",
+      "body": "لم يُرسل أي شيء. تواصلوا معنا مباشرة مع تفاصيل طلبكم وسنعالج طلبكم عبر الهاتف أو واتساب أو البريد الإلكتروني.",
+      "contactTitle": "التواصل مع الفريق"
+    },
+    "contact": {
+      "whatsapp": "واتساب",
+      "call": "اتصال",
+      "email": "بريد إلكتروني"
+    },
+    "errors": {
+      "required": "هذا الحقل مطلوب.",
+      "email": "أدخلوا عنوان بريد إلكتروني صالحًا.",
+      "phone": "أدخلوا رقم هاتف صالحًا.",
+      "reference": "أدخلوا الرقم كما يظهر في رسالة التأكيد.",
+      "date": "أدخلوا تاريخًا صحيحًا.",
+      "time": "أدخلوا وقتًا مثل 18:30.",
+      "reason": "اختاروا سببًا.",
+      "declaration": "يرجى التأكيد للمتابعة.",
+      "network": "تعذّر الاتصال بالخادم. تحققوا من اتصالكم وحاولوا مجددًا.",
+      "server": "حدث خطأ ولم يُرسل أي شيء. حاولوا مجددًا أو تواصلوا معنا.",
+      "rateLimited": "محاولات كثيرة جدًا. انتظروا بضع دقائق ثم حاولوا مجددًا.",
+      "invalid": "لم يتم قبول بعض التفاصيل. تحققوا من الحقول المحددة.",
+      "fixFields": "تحققوا من الحقول المحددة."
+    }
+  },
+  "es": {
+    "header": {
+      "eyebrow": "Solicitud de reembolso",
+      "title": "Solicitar un reembolso",
+      "intro": "Los reembolsos se solicitan solo mediante este formulario. Cuéntenos sobre su pedido y lo que ocurrió. Lleva unos dos minutos y una persona del equipo lee cada solicitud."
+    },
+    "stepper": {
+      "label": "Progreso",
+      "stepOf": "Paso {current} de {total}",
+      "steps": [
+        "Su pedido",
+        "Qué ocurrió",
+        "Revisión y envío"
+      ]
+    },
+    "actions": {
+      "back": "Atrás",
+      "continue": "Continuar",
+      "send": "Enviar solicitud",
+      "sending": "Enviando...",
+      "checking": "Comprobando su pedido..."
+    },
+    "labels": {
+      "required": "obligatorio",
+      "optional": "opcional",
+      "newTab": "(se abre en una pestaña nueva)"
+    },
+    "order": {
+      "title": "¿De qué pedido se trata?",
+      "intro": "Use los datos de su correo de confirmación.",
+      "kindLegend": "¿Qué compró?",
+      "kinds": {
+        "flight": {
+          "title": "Una sesión de vuelo",
+          "hint": "Una sesión de simulador reservada"
+        },
+        "voucher": {
+          "title": "Un vale de regalo",
+          "hint": "Un vale o tarjeta de regalo que usted compró"
+        },
+        "subscription": {
+          "title": "Un plan de vuelos",
+          "hint": "Un plan de varias sesiones"
+        }
+      },
+      "referenceLabel": "Referencia de reserva, código del vale o número de pedido",
+      "referenceHints": {
+        "flight": "De su correo de confirmación. Las reservas hechas en nuestro sitio web llevan el prefijo SD-737-.",
+        "voucher": "El código del vale, que empieza por el prefijo SD-VOUCH-.",
+        "subscription": "El número de pedido de la confirmación de compra."
+      },
+      "emailLabel": "Correo electrónico usado en el pedido",
+      "emailHint": "Lo comparamos con el pedido, así que debe ser la misma dirección.",
+      "nameLabel": "Nombre completo",
+      "phoneLabel": "Número de teléfono",
+      "phoneHint": "Para que el equipo pueda llamarle si hace falta.",
+      "sessionDateLabel": "Fecha de la sesión",
+      "sessionTimeLabel": "Hora de la sesión",
+      "sessionHint": "Si la conoce. Cuando encontremos su pedido, lo rellenaremos por usted."
+    },
+    "verification": {
+      "verifiedTitle": "Hemos encontrado su pedido",
+      "verifiedBody": "Coincidencia: {details}",
+      "voucherFallback": "Vale de regalo",
+      "unverifiedTitle": "No pudimos confirmar este pedido automáticamente",
+      "unverifiedBody": "Puede ocurrir con reservas hechas a través de nuestro sistema de reservas en línea, o cuando algún dato difiere de nuestros registros. Aun así puede enviar la solicitud: el equipo comprobará el pedido a mano.",
+      "unavailableBody": "No pudimos comprobar el pedido ahora mismo. Aun así puede enviar la solicitud: el equipo lo comprobará a mano."
+    },
+    "reason": {
+      "title": "¿Qué ocurrió?",
+      "intro": "Elija el motivo más cercano y añada lo que el equipo deba saber.",
+      "legend": "Motivo de la solicitud",
+      "options": {
+        "change_of_plans": {
+          "title": "Han cambiado mis planes",
+          "hint": "No puedo asistir o ya no quiero la sesión"
+        },
+        "illness": {
+          "title": "Enfermedad o emergencia",
+          "hint": "Yo o un acompañante no nos encontramos bien"
+        },
+        "centre_fault": {
+          "title": "El centro canceló o hubo un problema",
+          "hint": "Una cancelación, retraso o fallo técnico por parte del centro"
+        },
+        "duplicate_payment": {
+          "title": "Me cobraron dos veces",
+          "hint": "El mismo pedido se pagó más de una vez"
+        },
+        "gift_voucher": {
+          "title": "Un vale de regalo",
+          "hint": "Un vale que compré y quiero que me reembolsen"
+        },
+        "subscription": {
+          "title": "Sesiones sin usar de mi plan de vuelos",
+          "hint": "Quiero el reembolso de las sesiones que no usé"
+        },
+        "other": {
+          "title": "Otra cosa",
+          "hint": "Cuéntenoslo con sus palabras"
+        }
+      },
+      "messageLabel": "¿Algo más que el equipo deba saber?",
+      "messageHint": "Opcional. No escriba aquí números de tarjeta.",
+      "messageCount": "{count} de {max} caracteres"
+    },
+    "panel": {
+      "title": "Qué esperar",
+      "badge": "Resultado probable, no una decisión",
+      "pending": "Añada la fecha de la sesión para ver qué dicen las normas.",
+      "outcomes": {
+        "full_refund_possible": {
+          "headline": "Un reembolso total parece posible",
+          "body": "Su solicitud cumple la norma del reembolso total (100 %): no han pasado más de {days} días desde el pedido y faltan al menos {businessDays} días hábiles para la sesión."
+        },
+        "reschedule_free": {
+          "headline": "Cambiar la fecha de su sesión es gratis",
+          "body": "Un reembolso total no parece disponible para esta solicitud, pero puede cambiar la fecha de la sesión sin coste hasta el {until}."
+        },
+        "reschedule_fee": {
+          "headline": "Cambiar la fecha de su sesión cuesta ₪{fee}",
+          "body": "A menos de {hours} horas de la sesión, un cambio de fecha cuesta ₪{fee} y depende de la disponibilidad. Un reembolso total no parece disponible."
+        },
+        "no_refund_window": {
+          "headline": "Un reembolso es poco probable",
+          "body": "Cancelar el mismo día de la sesión, o no presentarse, no da derecho a reembolso. Aun así puede enviar la solicitud y el equipo la leerá. Si la sesión no ha empezado, puede pedir cambiarla por ₪{fee}, según disponibilidad."
+        },
+        "centre_fault_review": {
+          "headline": "El equipo lo revisará como un asunto del centro",
+          "body": "Si el centro canceló o tuvo la culpa, por ejemplo por un fallo técnico, tiene derecho a un reembolso total o a una nueva fecha. Cualquier compensación depende de la duración de la sesión y de las circunstancias."
+        },
+        "subscription_prorata": {
+          "headline": "El reembolso de un plan se calcula según las sesiones usadas",
+          "body": "El descuento del plan solo vale si se usan todas las sesiones. El reembolso es el importe pagado menos el precio completo de las sesiones ya usadas: 30 minutos ₪{p30}, 60 minutos ₪{p60}, 90 minutos ₪{p90}."
+        },
+        "manual_review": {
+          "headline": "Una persona del equipo lo revisará",
+          "body": "Leemos estas solicitudes a mano y le respondemos."
+        }
+      },
+      "blockers": {
+        "order_older_than_14_days": "El pedido tiene más de {days} días.",
+        "less_than_2_business_days": "Faltan menos de {businessDays} días hábiles para la sesión.",
+        "session_day_or_later": "La sesión es hoy o ya pasó.",
+        "session_time_unknown": "No se conoce la hora de la sesión."
+      },
+      "manual": {
+        "voucher": "Las normas no describen por separado el reembolso de vales de regalo, así que el equipo revisa cada caso.",
+        "duplicate": "Un cobro doble no es una cancelación. El equipo comprueba los registros de pago.",
+        "noDate": "Añada la fecha de la sesión y podremos mostrarle qué dicen las normas.",
+        "sessionOver": "La fecha de la sesión ya pasó. Si asistió y terminó antes la sesión, las normas calculan cualquier reembolso según el tiempo realmente prestado."
+      },
+      "facts": {
+        "session": "Sesión: {date} a las {time}",
+        "assumedTime": "La hora es supuesta. Añádala para una respuesta precisa.",
+        "orderAge": "Días desde el pedido: {days}",
+        "freeUntil": "Cambio gratuito hasta el {until}",
+        "fullRefundUntil": "Último día para un reembolso total: {deadline}",
+        "clauses": "Normas, cláusula {clauses}"
+      },
+      "nudge": {
+        "title": "¿Prefiere conservar su vuelo?",
+        "body": "Cambiar la fecha de su sesión es gratis hasta el {until}. Escríbanos y buscaremos un nuevo horario.",
+        "whatsapp": "Escríbanos por WhatsApp",
+        "contact": "Llámenos o escríbanos"
+      },
+      "disclaimer": "Esto es una estimación según las normas, no una decisión. Una persona del equipo confirma cada solicitud y nada se reembolsa ni se cambia automáticamente."
+    },
+    "review": {
+      "title": "Revisión y envío",
+      "intro": "Compruebe sus datos y confirme.",
+      "summary": {
+        "order": "Pedido",
+        "contact": "Contacto",
+        "session": "Sesión",
+        "reason": "Motivo",
+        "check": "Comprobación del pedido",
+        "checkVerified": "Coincide con nuestros registros",
+        "checkUnverified": "Lo comprobará el equipo",
+        "sessionUnknown": "No indicada"
+      },
+      "truth": "Confirmo que la información que he dado es veraz y completa.",
+      "rules": "Entiendo que mi solicitud se tramita según las normas de reembolso y la política de privacidad, y que enviarla no garantiza un reembolso.",
+      "rulesLink": "Leer las normas de reembolso",
+      "privacyLink": "Política de privacidad",
+      "honeypotLabel": "Deje este campo vacío"
+    },
+    "success": {
+      "title": "Solicitud recibida",
+      "body": "Gracias. Guarde esta referencia e indíquela si nos contacta sobre esta solicitud.",
+      "referenceLabel": "Su referencia",
+      "copy": "Copiar referencia",
+      "copied": "Copiada",
+      "print": "Imprimir o guardar como PDF",
+      "receivedAt": "Recibida",
+      "emailed": "Le hemos enviado una copia a {email}.",
+      "notEmailed": "No pudimos enviarle una copia por correo, así que guarde esta referencia.",
+      "timelineTitle": "Qué ocurre ahora",
+      "timeline": [
+        "Recibida: su solicitud ha llegado al equipo con la referencia de arriba.",
+        "Revisión: una persona del equipo compara su pedido con las normas de reembolso.",
+        "Respuesta: recibirá una respuesta por correo o por teléfono. Las normas (cláusula {clause}) permiten hasta {days} días para responder a una solicitud por escrito."
+      ],
+      "urgent": "Su sesión es pronto. Escríbanos también por WhatsApp o llámenos, para que podamos actuar a tiempo.",
+      "contactTitle": "¿Necesita contactarnos?",
+      "another": "Enviar otra solicitud"
+    },
+    "unavailable": {
+      "title": "Ahora mismo no podemos recibir solicitudes en línea",
+      "body": "No se ha enviado nada. Contáctenos directamente con los datos de su pedido y gestionaremos su solicitud por teléfono, WhatsApp o correo.",
+      "contactTitle": "Contactar con el equipo"
+    },
+    "contact": {
+      "whatsapp": "WhatsApp",
+      "call": "Llamar",
+      "email": "Correo"
+    },
+    "errors": {
+      "required": "Este campo es obligatorio.",
+      "email": "Introduzca un correo electrónico válido.",
+      "phone": "Introduzca un número de teléfono válido.",
+      "reference": "Introduzca la referencia tal como aparece en su confirmación.",
+      "date": "Introduzca una fecha real.",
+      "time": "Introduzca una hora, por ejemplo 18:30.",
+      "reason": "Elija un motivo.",
+      "declaration": "Confirme para continuar.",
+      "network": "No pudimos conectar con el servidor. Compruebe su conexión e inténtelo de nuevo.",
+      "server": "Algo salió mal y no se envió nada. Inténtelo de nuevo o contáctenos.",
+      "rateLimited": "Demasiados intentos. Espere unos minutos e inténtelo de nuevo.",
+      "invalid": "Algunos datos no fueron aceptados. Revise los campos marcados.",
+      "fixFields": "Revise los campos marcados."
+    }
+  },
+  "de": {
+    "header": {
+      "eyebrow": "Erstattungsantrag",
+      "title": "Erstattung beantragen",
+      "intro": "Erstattungen werden ausschließlich über dieses Formular beantragt. Schildern Sie uns kurz Ihre Bestellung und den Grund. Es dauert etwa zwei Minuten, und ein Teammitglied prüft jeden Antrag persönlich."
+    },
+    "stepper": {
+      "label": "Fortschritt",
+      "stepOf": "Schritt {current} von {total}",
+      "steps": [
+        "Ihre Bestellung",
+        "Was ist passiert",
+        "Prüfen & senden"
+      ]
+    },
+    "actions": {
+      "back": "Zurück",
+      "continue": "Weiter",
+      "send": "Antrag senden",
+      "sending": "Wird gesendet...",
+      "checking": "Bestellung wird geprüft..."
+    },
+    "labels": {
+      "required": "erforderlich",
+      "optional": "optional",
+      "newTab": "(öffnet in einem neuen Tab)"
+    },
+    "order": {
+      "title": "Um welche Bestellung geht es?",
+      "intro": "Verwenden Sie die Angaben aus Ihrer Bestätigungs-E-Mail.",
+      "kindLegend": "Was haben Sie gekauft?",
+      "kinds": {
+        "flight": {
+          "title": "Eine Flugsession",
+          "hint": "Eine gebuchte Simulator-Session"
+        },
+        "voucher": {
+          "title": "Ein Geschenkgutschein",
+          "hint": "Ein gekaufter Gutschein oder eine Geschenkkarte"
+        },
+        "subscription": {
+          "title": "Ein Flugprogramm",
+          "hint": "Ein Programm mit mehreren Sessions"
+        }
+      },
+      "referenceLabel": "Buchungsreferenz, Gutscheincode oder Bestellnummer",
+      "referenceHints": {
+        "flight": "Aus Ihrer Bestätigungs-E-Mail. Buchungen über unsere Website beginnen mit SD-737-.",
+        "voucher": "Der Gutscheincode beginnt mit SD-VOUCH-.",
+        "subscription": "Die Bestellnummer aus Ihrer Kaufbestätigung."
+      },
+      "emailLabel": "Bei der Bestellung verwendete E-Mail",
+      "emailHint": "Wir gleichen sie mit der Bestellung ab – es muss dieselbe Adresse sein.",
+      "nameLabel": "Ihr vollständiger Name",
+      "phoneLabel": "Telefonnummer",
+      "phoneHint": "Damit das Team Sie bei Bedarf anrufen kann.",
+      "sessionDateLabel": "Datum der Session",
+      "sessionTimeLabel": "Uhrzeit der Session",
+      "sessionHint": "Falls bekannt. Wenn wir Ihre Bestellung finden, füllen wir dies für Sie aus."
+    },
+    "verification": {
+      "verifiedTitle": "Wir haben Ihre Bestellung gefunden",
+      "verifiedBody": "Gefunden: {details}",
+      "voucherFallback": "Geschenkgutschein",
+      "unverifiedTitle": "Wir konnten diese Bestellung nicht automatisch bestätigen",
+      "unverifiedBody": "Das kann bei Buchungen über unser Online-Buchungssystem vorkommen oder wenn eine Angabe von unseren Daten abweicht. Sie können den Antrag trotzdem senden: Das Team prüft die Bestellung manuell.",
+      "unavailableBody": "Wir konnten die Bestellung gerade nicht prüfen. Sie können den Antrag trotzdem senden: Das Team prüft ihn manuell."
+    },
+    "reason": {
+      "title": "Was ist passiert?",
+      "intro": "Wählen Sie den passendsten Grund und ergänzen Sie alles, was das Team wissen sollte.",
+      "legend": "Grund des Antrags",
+      "options": {
+        "change_of_plans": {
+          "title": "Meine Pläne haben sich geändert",
+          "hint": "Ich kann nicht kommen oder möchte die Session nicht mehr"
+        },
+        "illness": {
+          "title": "Krankheit oder Notfall",
+          "hint": "Ich oder eine Begleitperson ist erkrankt"
+        },
+        "centre_fault": {
+          "title": "Das Zentrum hat abgesagt oder hatte ein Problem",
+          "hint": "Eine Absage, Verspätung oder technische Störung seitens des Zentrums"
+        },
+        "duplicate_payment": {
+          "title": "Ich wurde doppelt belastet",
+          "hint": "Dieselbe Bestellung wurde mehrfach bezahlt"
+        },
+        "gift_voucher": {
+          "title": "Ein Geschenkgutschein",
+          "hint": "Ein gekaufter Gutschein, den ich erstattet haben möchte"
+        },
+        "subscription": {
+          "title": "Ungenutzte Sessions meines Flugprogramms",
+          "hint": "Ich möchte eine Erstattung für nicht genutzte Sessions"
+        },
+        "other": {
+          "title": "Etwas anderes",
+          "hint": "Schildern Sie es uns in eigenen Worten"
+        }
+      },
+      "messageLabel": "Gibt es noch etwas, das das Team wissen sollte?",
+      "messageHint": "Optional. Bitte schreiben Sie hier keine Kartennummern hinein.",
+      "messageCount": "{count} von {max} Zeichen"
+    },
+    "panel": {
+      "title": "Was Sie erwarten können",
+      "badge": "Voraussichtliches Ergebnis, keine Entscheidung",
+      "pending": "Geben Sie Ihr Session-Datum an, um zu sehen, was die Regeln vorsehen.",
+      "outcomes": {
+        "full_refund_possible": {
+          "headline": "Eine vollständige Erstattung erscheint möglich",
+          "body": "Ihr Antrag erfüllt die Regel für eine volle (100 %) Erstattung: höchstens {days} Tage seit Bestellung und mindestens {businessDays} Werktage vor der Session."
+        },
+        "reschedule_free": {
+          "headline": "Eine Umbuchung Ihrer Session ist kostenlos",
+          "body": "Eine vollständige Erstattung kommt für diesen Antrag voraussichtlich nicht in Betracht, aber Sie können die Session bis {until} kostenlos verschieben."
+        },
+        "reschedule_fee": {
+          "headline": "Eine Umbuchung Ihrer Session kostet ₪{fee}",
+          "body": "Weniger als {hours} Stunden vor der Session kostet eine Terminänderung ₪{fee} und hängt von der Verfügbarkeit ab. Eine volle Erstattung kommt voraussichtlich nicht in Betracht."
+        },
+        "no_refund_window": {
+          "headline": "Eine Erstattung ist unwahrscheinlich",
+          "body": "Bei Stornierung am Tag der Session oder Nichterscheinen besteht kein Erstattungsanspruch. Sie können den Antrag dennoch senden; das Team liest ihn. Hat die Session noch nicht begonnen, können Sie nach Verfügbarkeit eine Umbuchung für ₪{fee} anfragen."
+        },
+        "centre_fault_review": {
+          "headline": "Das Team prüft dies als Zentrums-Vorfall",
+          "body": "Wenn das Zentrum abgesagt hat oder ein Problem vorlag (z. B. ein technischer Defekt), haben Sie Anspruch auf eine volle Erstattung oder einen neuen Termin. Eine etwaige Entschädigung richtet sich nach Dauer und Umständen."
+        },
+        "subscription_prorata": {
+          "headline": "Eine Programm-Erstattung richtet sich nach den genutzten Sessions",
+          "body": "Der Programmrabatt gilt nur bei Nutzung aller Sessions. Erstattet wird der gezahlte Betrag abzüglich des regulären Preises der bereits genutzten Sessions: 30 Min. ₪{p30}, 60 Min. ₪{p60}, 90 Min. ₪{p90}."
+        },
+        "manual_review": {
+          "headline": "Ein Teammitglied prüft dies persönlich",
+          "body": "Wir lesen solche Anträge manuell und antworten Ihnen."
+        }
+      },
+      "blockers": {
+        "order_older_than_14_days": "Die Bestellung liegt mehr als {days} Tage zurück.",
+        "less_than_2_business_days": "Bis zur Session verbleiben weniger als {businessDays} Werktage.",
+        "session_day_or_later": "Die Session ist heute oder liegt bereits in der Vergangenheit.",
+        "session_time_unknown": "Die Uhrzeit der Session ist nicht bekannt."
+      },
+      "manual": {
+        "voucher": "Die Regeln beschreiben Gutschein-Erstattungen nicht gesondert, daher prüft das Team jeden Fall einzeln.",
+        "duplicate": "Eine Doppelbelastung ist keine Stornierung. Das Team prüft die Zahlungsbelege.",
+        "noDate": "Geben Sie das Datum der Session an, damit wir Ihnen die geltende Regel zeigen können.",
+        "sessionOver": "Das Datum der Session ist verstrichen. Falls Sie teilgenommen haben und vorzeitig beendet wurde, berechnet sich eine etwaige Erstattung nach der erbrachten Zeit."
+      },
+      "facts": {
+        "session": "Session: {date} um {time}",
+        "assumedTime": "Die Uhrzeit ist geschätzt. Geben Sie sie für eine genaue Auskunft an.",
+        "orderAge": "Tage seit der Bestellung: {days}",
+        "freeUntil": "Kostenlos umbuchbar bis {until}",
+        "fullRefundUntil": "Letzter Tag für volle Erstattung: {deadline}",
+        "clauses": "Regeln, Ziffer {clauses}"
+      },
+      "nudge": {
+        "title": "Möchten Sie Ihren Flug lieber behalten?",
+        "body": "Bis {until} ist eine Umbuchung kostenlos. Schreiben Sie uns, wir finden einen neuen Termin.",
+        "whatsapp": "Per WhatsApp schreiben",
+        "contact": "Anrufen oder schreiben"
+      },
+      "disclaimer": "Dies ist eine Einschätzung anhand der Regeln, keine Entscheidung. Ein Teammitglied bestätigt jeden Antrag; nichts wird automatisch erstattet oder geändert."
+    },
+    "review": {
+      "title": "Prüfen und senden",
+      "intro": "Kontrollieren Sie Ihre Angaben und bestätigen Sie.",
+      "summary": {
+        "order": "Bestellung",
+        "contact": "Kontakt",
+        "session": "Session",
+        "reason": "Grund",
+        "check": "Bestellprüfung",
+        "checkVerified": "Mit unseren Daten abgeglichen",
+        "checkUnverified": "Wird vom Team geprüft",
+        "sessionUnknown": "Nicht angegeben"
+      },
+      "truth": "Ich bestätige, dass meine Angaben wahrheitsgemäß und vollständig sind.",
+      "rules": "Mir ist bekannt, dass mein Antrag nach den Erstattungsregeln und der Datenschutzerklärung bearbeitet wird und das Absenden keine Erstattung garantiert.",
+      "rulesLink": "Erstattungsregeln lesen",
+      "privacyLink": "Datenschutzerklärung",
+      "honeypotLabel": "Dieses Feld leer lassen"
+    },
+    "success": {
+      "title": "Antrag eingegangen",
+      "body": "Vielen Dank. Bewahren Sie diese Referenznummer auf und nennen Sie sie, falls Sie uns zu diesem Antrag kontaktieren.",
+      "referenceLabel": "Ihre Referenz",
+      "copy": "Referenz kopieren",
+      "copied": "Kopiert",
+      "print": "Drucken oder als PDF speichern",
+      "receivedAt": "Eingegangen",
+      "emailed": "Wir haben eine Kopie an {email} gesendet.",
+      "notEmailed": "Wir konnten Ihnen keine Kopie per E-Mail senden; bitte bewahren Sie diese Referenz auf.",
+      "timelineTitle": "Wie es weitergeht",
+      "timeline": [
+        "Eingegangen: Ihr Antrag hat das Team unter der obigen Referenz erreicht.",
+        "Prüfung: Ein Teammitglied gleicht Ihre Bestellung mit den Erstattungsregeln ab.",
+        "Antwort: Sie erhalten per E-Mail oder Telefon Bescheid. Die Regeln (Ziffer {clause}) sehen bis zu {days} Tage für die Antwort auf schriftliche Anträge vor."
+      ],
+      "urgent": "Ihre Session findet bald statt. Bitte schreiben Sie uns zusätzlich per WhatsApp oder rufen Sie an, damit wir rechtzeitig reagieren können.",
+      "contactTitle": "Sie möchten uns erreichen?",
+      "another": "Weiteren Antrag senden"
+    },
+    "unavailable": {
+      "title": "Wir können derzeit keine Online-Anträge annehmen",
+      "body": "Es wurde nichts gesendet. Bitte kontaktieren Sie uns direkt mit Ihren Bestelldaten per Telefon, WhatsApp oder E-Mail.",
+      "contactTitle": "Team kontaktieren"
+    },
+    "contact": {
+      "whatsapp": "WhatsApp",
+      "call": "Anrufen",
+      "email": "E-Mail"
+    },
+    "errors": {
+      "required": "Dieses Feld ist erforderlich.",
+      "email": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+      "phone": "Bitte geben Sie eine gültige Telefonnummer ein.",
+      "reference": "Geben Sie die Referenz so ein, wie sie in Ihrer Bestätigung steht.",
+      "date": "Geben Sie ein gültiges Datum ein.",
+      "time": "Geben Sie eine Uhrzeit wie 18:30 ein.",
+      "reason": "Wählen Sie einen Grund.",
+      "declaration": "Bitte bestätigen Sie, um fortzufahren.",
+      "network": "Der Server konnte nicht erreicht werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+      "server": "Etwas ist schiefgelaufen und es wurde nichts gesendet. Bitte versuchen Sie es erneut oder kontaktieren Sie uns.",
+      "rateLimited": "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es erneut.",
+      "invalid": "Einige Angaben wurden nicht akzeptiert. Bitte prüfen Sie die markierten Felder.",
+      "fixFields": "Bitte prüfen Sie die markierten Felder."
+    }
+  }
+}

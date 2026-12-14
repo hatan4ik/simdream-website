@@ -1,6 +1,6 @@
 import type { LocalizedRecord } from './translations';
 
-interface WixSubscriptionBookingCopy {
+export interface WixSubscriptionBookingCopy {
   eyebrow: string;
   title: string;
   description: string;

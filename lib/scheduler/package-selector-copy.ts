@@ -1,7 +1,7 @@
 import type { Language } from '@/lib/i18n/translations';
 import { sanitizePackageTitle } from './mission-calculator';
 
-interface PackageSelectorIdentity {
+export interface PackageSelectorIdentity {
   name: string;
   hook: string;
   flag?: string;
@@ -36,7 +36,7 @@ export interface SchedulerStep1Copy {
   minutesShort: (minutes: number) => string;
 }
 
-type KnownPackageId =
+export type KnownPackageId =
   | 'pkg-discovery-30'
   | 'pkg-promo-45'
   | 'pkg-captain-60'
@@ -48,7 +48,7 @@ type KnownPackageId =
   | 'pkg-fear-of-flying-90'
   | 'pkg-corporate-crm';
 
-const PACKAGE_IDENTITIES: Record<Language, Record<KnownPackageId, PackageSelectorIdentity>> = {
+export const PACKAGE_IDENTITIES: Record<Language, Record<KnownPackageId, PackageSelectorIdentity>> = {
   en: {
     'pkg-discovery-30': { name: 'Discovery Flight', hook: 'Takeoff, flight & manual landing' },
     'pkg-promo-45': { name: 'Daytime Special', hook: '2 landings · Sun–Tue 10:00–18:00', flag: 'Promo' },

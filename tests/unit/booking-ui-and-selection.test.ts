@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BookingUrlIntent } from '@/components/booking/hooks/use-booking-url-intent';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { applyCustomerDraftPatch, mergeUserContactIntoDraft } from '@/lib/customer/customer-draft';
+import { hydrateBookingSchedulerCopy } from '@/lib/i18n/booking-scheduler-meta';
+import { resolveNamespaceCopy } from '@/lib/i18n/namespace-registry';
 import { getLocalizedPackages, translations } from '@/lib/i18n/translations';
 import {
   WIX_DEFAULT_COUNTRY_CODE,
@@ -66,6 +68,17 @@ vi.mock('react', async (importOriginal) => {
     },
   };
   return { ...wrap, default: wrap };
+});
+
+vi.mock('@/lib/i18n/use-booking-scheduler-copy', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/i18n/use-booking-scheduler-copy')>();
+  return {
+    ...actual,
+    useBookingSchedulerCopy: () => {
+      if (!languageOverride.forceEnglish) return actual.useBookingSchedulerCopy();
+      return hydrateBookingSchedulerCopy(resolveNamespaceCopy('booking-scheduler', 'en'), 'en');
+    },
+  };
 });
 
 vi.mock('@/lib/i18n/language-context', async (importOriginal) => {

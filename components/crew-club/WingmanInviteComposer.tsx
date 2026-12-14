@@ -6,7 +6,7 @@ import { Button, buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/translations';
 import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
-import { BidiText } from './BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { isValidEmail } from './voucher-converter-helpers';
 
 interface WingmanInviteComposerProps {

@@ -3,14 +3,15 @@
 import React, { useMemo, useState } from 'react';
 import { Check, CloudLightning, Compass, Globe, HeartHandshake, Layers, Mountain, Plane, Plus, ShieldCheck, Target, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
-import { BidiText } from '@/components/crew-club/BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { SlotAdjustmentBanner } from '@/components/booking/SlotAdjustmentBanner';
 import { WorldTrioDialog } from '@/components/experiences/WorldTrioDialog';
 import { WorldTrioTrigger } from '@/components/experiences/WorldTrioTrigger';
-import { WORLD_TRIO_ADDON_IDS } from '@/components/experiences/world-trio-modal-copy';
+import { WORLD_TRIO_ADDON_IDS } from '@/lib/data/experience-routes-meta';
 import { StorefrontAddonCard } from '@/components/scheduler/StorefrontAddonCard';
 import type { StorefrontAddonCopy } from '@/components/scheduler/storefront-copy';
-import { STOREFRONT_EXPRESS_COPY, type StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
+import type { StorefrontExpressCopy } from '@/components/scheduler/storefront-express-copy';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation, SimulatorPackage } from '@/types';
 import { formatCurrency } from '@/lib/utils';
 import type { DurationAvailability } from '@/lib/scheduler/availability-view-model';
@@ -71,11 +72,13 @@ export function StorefrontAddonsSection({
   onSetAddons,
   manifest,
   addonCopy,
-  expressCopy = STOREFRONT_EXPRESS_COPY.en,
+  expressCopy: expressCopyProp,
   stepCopy,
   promoCopy,
   onScrollToSlots,
 }: StorefrontAddonsSectionProps) {
+  const { express: fallbackExpressCopy } = useBookingSchedulerCopy();
+  const expressCopy = expressCopyProp ?? fallbackExpressCopy;
   const [addonFilter, setAddonFilter] = useState<AddonFilterTab>('all');
   const [trioDialog, setTrioDialog] = useState<{ open: boolean; addonId: string | null }>({ open: false, addonId: null });
 

@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import { Plane, Award, Gift, Compass, HeartPulse, ArrowLeft, ArrowRight } from 'lucide-react';
@@ -5,9 +7,10 @@ import { BrandMark } from '@/components/brand/BrandLogo';
 import { buttonClassName } from '@/components/ui/Button';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import type { BlogCtaTarget } from '@/lib/data/blog-categories';
+import type { Language } from '@/lib/i18n/languages';
 import { localizeInternalHref } from '@/lib/i18n/locale-routing';
-import type { Language } from '@/lib/i18n/translations';
-import { BLOG_CTA_COPY, BLOG_CTA_WHATSAPP_LABELS } from './blog-cta-copy';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
+import { BLOG_CTA_NAMESPACE_COPY_HE } from './blog-cta-he';
 
 interface BlogConversionCtaProps {
   target: BlogCtaTarget;
@@ -50,13 +53,13 @@ const CTA_META: Record<BlogCtaTarget, CtaMeta> = {
 
 export function BlogConversionCta({ target, language = 'he' }: BlogConversionCtaProps) {
   const meta = CTA_META[target] ?? CTA_META.general_booking;
-  const copyByTarget = BLOG_CTA_COPY[language] ?? BLOG_CTA_COPY.he;
-  const copy = copyByTarget[target] ?? copyByTarget.general_booking;
+  const namespaceCopy = useNamespaceCopyForLanguage('blog-cta', language, 'he', BLOG_CTA_NAMESPACE_COPY_HE);
+  const copy = namespaceCopy.targets[target] ?? namespaceCopy.targets.general_booking;
   const Icon = meta.icon;
   const isRTL = language === 'he' || language === 'ar';
   const ArrowIcon = isRTL ? ArrowLeft : ArrowRight;
   const localizedHref = localizeInternalHref(meta.href, language);
-  const whatsappLabel = BLOG_CTA_WHATSAPP_LABELS[language] ?? BLOG_CTA_WHATSAPP_LABELS.he;
+  const whatsappLabel = namespaceCopy.whatsappLabel;
 
   return (
     <aside

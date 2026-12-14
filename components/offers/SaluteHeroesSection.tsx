@@ -14,14 +14,16 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { BidiText } from '@/components/crew-club/BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { buttonClassName } from '@/components/ui/Button';
 import type { Language } from '@/lib/i18n/languages';
+import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import { formatIls } from '@/lib/offers/format';
 import { fillTemplate } from '@/lib/utils';
 import type { SaluteHeroesOffer } from '@/lib/offers/offers-data';
-import { getSaluteHeroesCopy, type SaluteHeroesGroupId } from '@/lib/offers/salute-heroes-copy';
+import { OFFERS_NAMESPACE_COPY_HE } from '@/lib/offers/offers-he';
+import type { SaluteHeroesGroupId } from '@/lib/offers/salute-heroes-copy';
 
 type IconComponent = React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 
@@ -46,7 +48,7 @@ interface SaluteHeroesSectionProps {
  */
 export function SaluteHeroesSection({ language, offer }: SaluteHeroesSectionProps) {
   const localHref = useLocalizedInternalHref();
-  const copy = getSaluteHeroesCopy(language);
+  const copy = useNamespaceCopyForLanguage('offers', language, 'he', OFFERS_NAMESPACE_COPY_HE).saluteHeroes;
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 

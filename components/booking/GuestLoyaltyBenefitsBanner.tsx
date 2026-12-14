@@ -3,13 +3,13 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Award } from 'lucide-react';
-import { BidiText } from '@/components/crew-club/BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { Badge } from '@/components/ui/Badge';
 import { Button, buttonClassName } from '@/components/ui/Button';
 import { useAuth } from '@/lib/auth/auth-context';
-import { useLanguage } from '@/lib/i18n/language-context';
-import { formatGuestBenefitKinds, getGuestBenefitsCopy } from '@/lib/loyalty/guest-benefits-copy';
+import { formatGuestBenefitKindsList } from '@/lib/i18n/booking-scheduler-meta';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
 import type { GuestLoyaltyBenefits } from './hooks/use-guest-loyalty-benefits';
 
@@ -24,14 +24,13 @@ interface GuestLoyaltyBenefitsBannerProps {
  */
 export function GuestLoyaltyBenefitsBanner({ guestBenefits }: GuestLoyaltyBenefitsBannerProps) {
   const { startWixMemberSignIn } = useAuth();
-  const { language } = useLanguage();
+  const { guestBenefits: copy } = useBookingSchedulerCopy();
   const localHref = useLocalizedInternalHref();
   const [signingIn, setSigningIn] = useState(false);
 
   if (!guestBenefits?.hasBenefits || guestBenefits.benefitKinds.length === 0) return null;
 
-  const copy = getGuestBenefitsCopy(language);
-  const kindsText = formatGuestBenefitKinds(guestBenefits.benefitKinds, copy);
+  const kindsText = formatGuestBenefitKindsList(guestBenefits.benefitKinds, copy);
   const bodyText = copy.body.replace('{kinds}', kindsText);
 
   const currentBookPath =

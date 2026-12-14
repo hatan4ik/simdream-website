@@ -1,23 +1,27 @@
-import type { SupportedLanguage } from '@/lib/i18n/translations';
-import { OFFERS_COPY_AR } from './copy/ar';
-import { OFFERS_COPY_DE } from './copy/de';
-import { OFFERS_COPY_EN } from './copy/en';
-import { OFFERS_COPY_ES } from './copy/es';
-import { OFFERS_COPY_FR } from './copy/fr';
+import type { Language } from '@/lib/i18n/languages';
+import type { CrewClubPromoCopy } from '@/lib/loyalty/crew-club-promo-copy';
 import { OFFERS_COPY_HE } from './copy/he';
-import { OFFERS_COPY_RU } from './copy/ru';
+import offersLocalesIntl from './copy/locales-intl.json';
 import type { OffersCopy } from './copy/types';
+import type { SaluteHeroesCopy } from './salute-heroes-copy';
 
 export type { OffersCopy } from './copy/types';
-export { loadOffersCopy } from './load-offers-copy';
+
+export interface OffersNamespaceCopy {
+  page: OffersCopy;
+  saluteHeroes: SaluteHeroesCopy;
+  crewClubPromo: CrewClubPromoCopy;
+}
+
+const intl = offersLocalesIntl as Record<Exclude<Language, 'he'>, OffersCopy>;
 
 /** The /offers page copy in all seven languages; resolve with `OFFERS_COPY[language] || OFFERS_COPY.en`. */
-export const OFFERS_COPY: Record<SupportedLanguage, OffersCopy> = {
+export const OFFERS_COPY: Record<Language, OffersCopy> = {
   he: OFFERS_COPY_HE,
-  en: OFFERS_COPY_EN,
-  ru: OFFERS_COPY_RU,
-  fr: OFFERS_COPY_FR,
-  ar: OFFERS_COPY_AR,
-  es: OFFERS_COPY_ES,
-  de: OFFERS_COPY_DE,
+  en: intl.en,
+  ru: intl.ru,
+  fr: intl.fr,
+  ar: intl.ar,
+  es: intl.es,
+  de: intl.de,
 };

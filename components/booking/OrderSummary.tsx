@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { FlightAddon, FlightSlot, MissionManifestCalculation } from '@/types';
 import { Badge } from '@/components/ui/Badge';
-import { formatBookingTemplate, getUpgradePromoCopy } from '@/lib/booking/client';
+import { formatBookingTemplate } from '@/lib/booking/client';
 import { formatCalendarDate } from '@/lib/i18n/calendar-presentation';
-import { getPackageIdentity, SCHEDULER_STEP1_COPY } from '@/lib/scheduler/package-selector-copy';
+import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { formatCurrency } from '@/lib/utils';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { PromoBanner } from './PromoBanner';
@@ -57,8 +57,7 @@ export function OrderSummary({
   children,
 }: OrderSummaryProps) {
   const { t, language } = useLanguage();
-  const promoCopy = getUpgradePromoCopy(language);
-  const stepCopy = SCHEDULER_STEP1_COPY[language] || SCHEDULER_STEP1_COPY.en;
+  const { upgradePromo: promoCopy, step1: stepCopy, getPackageIdentity } = useBookingSchedulerCopy();
   const {
     cleanPackageTitle,
     baseDurationMinutes: baseDuration,
@@ -73,7 +72,7 @@ export function OrderSummary({
   const tierDisplayDuration = isPromoActive && upgradePromo ? upgradePromo.effectiveDurationMinutes : baseDuration;
   const effectivePackageId = isPromoActive && upgradePromo ? upgradePromo.effectivePackageId : (packageId ?? '');
   const missionTitle = effectivePackageId
-    ? getPackageIdentity(effectivePackageId, language, cleanPackageTitle).name
+    ? getPackageIdentity(effectivePackageId, cleanPackageTitle).name
     : cleanPackageTitle;
 
   return (

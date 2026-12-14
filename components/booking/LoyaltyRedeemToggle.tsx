@@ -1,20 +1,18 @@
 'use client';
 
 import { Award, Check } from 'lucide-react';
-import { BidiText } from '@/components/crew-club/BidiText';
+import { BidiText } from '@/components/ui/BidiText';
 import { Button } from '@/components/ui/Button';
 import { useLanguage } from '@/lib/i18n/language-context';
-import { useLocalizedCopy } from '@/lib/i18n/use-localized-copy';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import {
   REDEEM_CAP_OFFPEAK_PERCENT,
   REDEEM_CAP_PEAK_PERCENT,
   REDEEM_MIN_POINTS,
   type OffPeakUpgradeId,
 } from '@/lib/loyalty/loyalty-rules';
-import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
-import { loadCrewClubPhase2Copy } from '@/lib/loyalty/load-phase2-copy';
-import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
-import { CREW_CLUB_PHASE2_COPY_EN } from '@/lib/loyalty/phase2-copy/en';
+import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
+import { CREW_CLUB_PHASE2_COPY_HE } from '@/lib/loyalty/phase2-copy/he';
 import type { CrewClubBookingUpgradesCopy } from '@/lib/loyalty/phase2-copy/types';
 import { getPtsUnit } from '@/lib/loyalty/points-unit';
 import { formatCurrency } from '@/lib/utils';
@@ -37,8 +35,8 @@ export function LoyaltyRedeemToggle({ loyalty }: LoyaltyRedeemToggleProps) {
 
 function LoyaltyRedeemToggleContent({ loyalty }: { loyalty: BookingLoyalty }) {
   const { language } = useLanguage();
-  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_MEMBER_COPY_EN, loadCrewClubMemberCopy).booking;
-  const upgradesCopy = useLocalizedCopy(language, 'en', CREW_CLUB_PHASE2_COPY_EN, loadCrewClubPhase2Copy).bookingUpgrades;
+  const copy = useNamespaceCopy('crew-club-member', 'he', CREW_CLUB_MEMBER_COPY_HE).booking;
+  const upgradesCopy = useNamespaceCopy('crew-club-phase2', 'he', CREW_CLUB_PHASE2_COPY_HE).bookingUpgrades;
   const ptsUnit = getPtsUnit(language);
   const showUpgrades = !loyalty.isNoiseFreeBooking && loyalty.availableUpgrades.length > 0 && !loyalty.blockedByOtherOffer;
   const showRedeemBox =
@@ -172,8 +170,7 @@ export function LoyaltyDiscountLine({ discountIls }: { discountIls: number }) {
 }
 
 function LoyaltyDiscountLineContent({ discountIls }: { discountIls: number }) {
-  const { language } = useLanguage();
-  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_MEMBER_COPY_EN, loadCrewClubMemberCopy).booking;
+  const copy = useNamespaceCopy('crew-club-member', 'he', CREW_CLUB_MEMBER_COPY_HE).booking;
 
   return (
     <div data-loyalty-discount-line className="flex justify-between gap-2 text-emerald-400 font-semibold">

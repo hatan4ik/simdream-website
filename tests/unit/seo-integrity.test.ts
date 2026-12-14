@@ -208,20 +208,30 @@ describe('FAQPage markup', () => {
   });
 
   it('is emitted only by routes that render the same FAQ array they pass to it', () => {
-    const consumers = sourceFiles('app', 'components')
+    const jsonLdConsumers = sourceFiles('app', 'components')
       .filter((file) => !file.endsWith('FaqPageJsonLd.tsx'))
       .map((file) => [path.relative(REPO_ROOT, file), readFileSync(file, 'utf8')] as const)
       .filter(([, source]) => /FaqPageJsonLd|'FAQPage'/.test(source));
-    expect(consumers.map(([file]) => file).sort()).toEqual([
+    expect(jsonLdConsumers.map(([file]) => file).sort()).toEqual([
+      'components/ui/FaqAccordion.tsx',
+    ]);
+    for (const [file, source] of jsonLdConsumers) {
+      expect(source, `${file} must pass faqs to FaqPageJsonLd`).toMatch(/faqs=\{faqs\}/);
+      expect(source, `${file} must visibly map faqs`).toMatch(/faqs\.map\(/);
+      expect(source).toMatch(/faq\.question/);
+      expect(source).toMatch(/faq\.answer/);
+    }
+
+    const accordionConsumers = sourceFiles('app', 'components')
+      .filter((file) => !file.endsWith('FaqAccordion.tsx'))
+      .map((file) => [path.relative(REPO_ROOT, file), readFileSync(file, 'utf8')] as const)
+      .filter(([, source]) => /<FaqAccordion\b/.test(source));
+    expect(accordionConsumers.map(([file]) => file).sort()).toEqual([
       'components/crew-club/CrewClubView.tsx',
       'components/subscriptions/SubscriptionsView.tsx',
     ]);
-    for (const [file, source] of consumers) {
-      const faqsProp = /faqs=\{(\w+\.faqs)\}/.exec(source)?.[1];
-      expect(faqsProp, `${file} must pass a rendered FAQ array to FaqPageJsonLd`).toBeDefined();
-      expect(source, `${file} must render ${faqsProp} visibly`).toMatch(new RegExp(`${faqsProp!.replace('.', '\\.')}\\.map\\(`));
-      expect(source).toMatch(/\{faq\.question\}/);
-      expect(source).toMatch(/\{faq\.answer\}/);
+    for (const [file, source] of accordionConsumers) {
+      expect(source, `${file} must pass a localized FAQ array to FaqAccordion`).toMatch(/faqs=\{\w+\.faqs\}/);
     }
   });
 });
