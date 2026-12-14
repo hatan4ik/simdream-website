@@ -8,224 +8,233 @@ export const HERO_SPOTLIGHT_SECONDARY_TEMPLATES: Readonly<
 > = {
   fr: {
     'offers-birthday-salute': {
-      tag: 'Jusqu’à {birthdayMax}% de remise',
-      headline: 'Mois d’anniversaire ou en uniforme ? Prenez le siège du commandant à prix réduit',
+      tag: 'Statut siège gauche · Jusqu’à {birthdayMax}%',
+      headline: 'Ne fêtez pas comme tout le monde — prenez les commandes d’un 737 MAX',
       subline:
-        '{birthdayMin}%–{birthdayMax}% pendant votre mois d’anniversaire ({captainMinutes}–{grandMinutes} min), ou {salutePercent}% avec {saluteCode} sur le Défi des Commandants {ultimateMinutes} min.',
+        'Mois d’anniversaire ({birthdayMin}%–{birthdayMax}%, {captainMinutes}–{grandMinutes} min) ou en uniforme ({salutePercent}% avec {saluteCode} sur le défi {ultimateMinutes} min).',
       cta: 'Profiter de l’offre',
     },
     'google-reviews': {
-      tag: 'Noté {rating} ★ sur Google',
-      headline: 'Des milliers de vols à Tel-Aviv — noté {rating} ★ sur {reviewCount} avis Google',
-      subline: 'Premiers vols, familles et pilotes de ligne actifs — des séances cinq étoiles au cockpit SimDream.',
+      tag: 'Sans expérience requise · {rating} ★ Google',
+      headline: 'Jamais touché un manche ? {rating} ★ sur {reviewCount} avis Google vérifiés',
+      subline:
+        'Un commandant de ligne actif vous épaule du décollage au toucher des roues — chez SimDream, même un premier vol se pose en confiance.',
       cta: 'Lire les avis Google',
     },
     'world-trios': {
-      tag: 'World Trios · {worldTrioCount} itinéraires',
-      headline: 'Atterrissez à Saint-Martin, Innsbruck et Kai Tak — en un seul vol',
+      tag: 'Maîtrise totale · {worldTrioCount} World Trios',
+      headline: 'Votre piste, votre vent de travers, vos mains sur le manche',
       subline:
-        'Choisissez parmi {worldTrioCount} itinéraires World Trio et 24,000+ aéroports dans le monde. Un Trio est inclus dès {captainMinutes} min.',
-      cta: 'Explorer les World Trios',
+        'Pilotez {worldTrioCount} itinéraires World Trio parmi 24,000+ aéroports — posez-vous là où seuls quelques commandants sont qualifiés. Premier Trio inclus en {captainMinutes} min.',
+      cta: 'Choisir votre itinéraire',
     },
     'daytime-special-45': {
-      tag: 'Offre en journée · Dim–Mar',
-      headline: 'Une pause en semaine aux commandes du 737 MAX — {daytimeMinutes} min pour {daytimePrice}',
+      tag: 'Plein gaz immédiat · Dim–Mar {daytimePrice}',
+      headline: 'Pas de blabla — plein gaz en 737 MAX en quelques minutes ({daytimeMinutes} min)',
       subline:
-        'Dim–Mar, 10:00–18:00 · Briefing, deux atterrissages, commandant actif et jusqu’à {guestSeats} sièges observateurs offerts.',
-      cta: 'Choisir un créneau',
+        'Dim–Mar, 10:00–18:00 · Deux vrais atterrissages, cockpit mobile, commandant actif et jusqu’à {guestSeats} proches invités sur les jumpseats.',
+      cta: 'Réserver ce créneau',
     },
     'crew-club-loyalty': {
-      tag: 'SimDream Crew Club',
-      headline: 'Chaque vol prépare le suivant — des Flight Points qui n’expirent jamais',
+      tag: 'SimDream Crew Club · Cercle des habitués',
+      headline: 'Volez comme un habitué, pas comme un touriste — des points qui n’expirent jamais',
       subline:
-        '₪1 = {pointsPerIls} point, points doublés ({currencyMultiplier}×) sous {currencyDays} jours et parrainage Wingman : {wingmanFriend} pour un proche, carte {wingmanReferrer} pour vous.',
-      cta: 'Découvrir le Crew Club',
+        '₪1 = {pointsPerIls} point, points doublés ({currencyMultiplier}×) sous {currencyDays} jours et Wingman : {wingmanFriend} pour un proche, carte {wingmanReferrer} pour vous.',
+      cta: 'Rejoindre le Crew Club',
     },
     'pro-airline-screening': {
-      tag: 'PRO · Prépa sélection compagnies',
-      headline: 'Volez le profil d’évaluation avant de faire face à l’examinateur',
+      tag: 'PRO · Zéro improvisation le jour J',
+      headline: 'Ne laissez pas votre sim-check au hasard — volez-le avant l’examinateur',
       subline:
-        'Raw Data, panne moteur à V1 et approches ILS 1-à-1 avec des commandants actifs · EL AL · Arkia · Ryanair.',
-      cta: 'Découvrir le programme PRO',
+        'Travaillez les manœuvres décisives : Raw Data, panne moteur à V1 et ILS 1-à-1 avec des commandants actifs · EL AL · Arkia · Ryanair.',
+      cta: 'Préparer la sélection PRO',
     },
     'cockpit-blog-story': {
-      tag: 'Journal du cockpit · Blog SimDream',
-      headline: 'Le pilote automatique atterrit-il vraiment seul ? La réponse du cockpit',
+      tag: 'Derrière la porte du cockpit · Blog SimDream',
+      headline: 'Qui contrôle vraiment l’avion par mauvais temps ? La réponse des commandants',
       subline:
-        'Les commandants SimDream expliquent quand l’automatisation tient l’axe — et quand le pilote reprend les commandes.',
-      cta: 'Lire l’article',
+        'Les commandants SimDream démystifient le rôle réel de l’automatisation — et l’instant précis où le pilote reprend la main.',
+      cta: 'Lire le récit',
     },
     'gifts-vouchers': {
-      tag: 'Vol cadeau · Sans expiration',
-      headline: 'Offrez le siège du commandant d’un vrai Boeing 737 MAX',
+      tag: 'Cadeau infaillible · Sans expiration',
+      headline: 'Le cadeau impossible à rater — offrez les commandes d’un Boeing 737 MAX',
       subline:
-        'Certificats cadeaux de vol ou cartes cadeaux digitales ({giftMin}–{giftMax}) livrés à l’instant, jusqu’à {guestSeats} invités offerts.',
+        'Certificats de vol ou cartes cadeaux digitales ({giftMin}–{giftMax}) livrés à l’instant, avec {guestSeats} sièges observateurs offerts pour les voir poser l’avion.',
       cta: 'Offrir un vol',
     },
   },
   ar: {
     'offers-birthday-salute': {
-      tag: 'خصم حتى {birthdayMax}%',
-      headline: 'شهر ميلادك أو الخدمة في قوات الأمن؟ اجلس في مقعد القبطان بسعر مميز',
+      tag: 'امتياز المقعد الأيسر · خصم حتى {birthdayMax}%',
+      headline: 'لا تحتفل كالجميع — تولَّ قيادة قمرة 737 MAX بنفسك',
       subline:
-        'خصم {birthdayMin}%–{birthdayMax}% في شهر ميلادك ({captainMinutes}–{grandMinutes} دقيقة)، أو {salutePercent}% بكود {saluteCode} على تحدي القباطنة {ultimateMinutes} دقيقة.',
-      cta: 'استفد من العرض',
+        'في شهر ميلادك ({birthdayMin}%–{birthdayMax}% لـ {captainMinutes}–{grandMinutes} دقيقة) أو للخدمة في الزي الرسمي ({salutePercent}% بكود {saluteCode} لتحدي {ultimateMinutes} دقيقة).',
+      cta: 'احصل على العرض',
     },
     'google-reviews': {
-      tag: 'تقييم {rating} ★ على Google',
-      headline: 'آلاف الرحلات في تل أبيب — تقييم {rating} ★ من {reviewCount} مراجعة موثقة على Google',
-      subline: 'من الإقلاع الأول في حياتك وحتى طياري الخطوط الجوية — جلسات قمرة بخمس نجوم في SimDream.',
+      tag: 'بلا خبرة مسبقة · {rating} ★ على Google',
+      headline: 'لم تمسك مقود طائرة من قبل؟ {rating} ★ من {reviewCount} مراجعة موثقة على Google',
+      subline:
+        'قبطان خطوط جوية نشط يرافقك من الإقلاع حتى ملامسة المدرج — في SimDream يهبط المبتدئون بثقة كاملة.',
       cta: 'قراءة مراجعات Google',
     },
     'world-trios': {
-      tag: 'World Trios · {worldTrioCount} مساراً عالمياً',
-      headline: 'اهبط في سانت مارتن وإنسبروك وكاي تاك — في رحلة واحدة',
+      tag: 'التحكم بيديك · World Trios · {worldTrioCount} مساراً',
+      headline: 'مدرجك أنت، رياحك الجانبية، ويداك على المقود',
       subline:
-        'اختر من {worldTrioCount} مسار World Trio عبر 24,000+ مطار حول العالم. مسار Trio أول مشمول في كل رحلة {captainMinutes} دقيقة.',
-      cta: 'استكشف مسارات World Trio',
+        'قُد {worldTrioCount} مسار World Trio عبر 24,000+ مطار عالمي — اهبط حيث لا يؤهَّل إلا قلة من القباطنة. أول Trio مشمول في {captainMinutes} دقيقة.',
+      cta: 'اختر مسارك الآن',
     },
     'daytime-special-45': {
-      tag: 'عرض الظهيرة · الأحد–الثلاثاء',
-      headline: 'انطلق في وسط الأسبوع داخل قمرة 737 MAX — {daytimeMinutes} دقيقة بسعر {daytimePrice}',
+      tag: 'إقلاع فوري · الأحد–الثلاثاء {daytimePrice}',
+      headline: 'بلا مقدمات طويلة — دفع كامل في قمرة 737 MAX خلال دقائق ({daytimeMinutes} دقيقة)',
       subline:
-        'الأحد–الثلاثاء، 10:00–18:00 · إحاطة قبل الإقلاع، هبوطان كاملان، قبطان نشط وحتى {guestSeats} مقاعد مراقب مجانية.',
+        'الأحد–الثلاثاء، 10:00–18:00 · هبوطان حقيقيان، حركة قمرة حية، قبطان نشط وحتى {guestSeats} أصدقاء يراقبون مجاناً من مقاعد القمرة.',
       cta: 'احجز موعداً نهارياً',
     },
     'crew-club-loyalty': {
-      tag: 'SimDream Crew Club',
-      headline: 'كل رحلة تبني رحلتك التالية — نقاط طيران لا تنتهي صلاحيتها أبداً',
+      tag: 'SimDream Crew Club · نادي الأعضاء',
+      headline: 'حلّق كأحد أهل القمرة لا كسائح — نقاط طيران لا تنتهي صلاحيتها',
       subline:
-        '₪1 = {pointsPerIls} نقطة طيران، ضعف النقاط ({currencyMultiplier}×) عند العودة خلال {currencyDays} يوماً، ومكافأة Wingman: {wingmanFriend} لصديقك وبطاقة {wingmanReferrer} لك.',
-      cta: 'مزايا Crew Club',
+        '₪1 = {pointsPerIls} نقطة، ضعف النقاط ({currencyMultiplier}×) عند العودة خلال {currencyDays} يوماً، و-Wingman: {wingmanFriend} لصديقك وبطاقة {wingmanReferrer} لك.',
+      cta: 'انضم إلى Crew Club',
     },
     'pro-airline-screening': {
-      tag: 'PRO · تحضير اختبارات الطيران',
-      headline: 'تدرّب على مسار الاختبار قبل أن تجلس أمام المُمتحِن',
-      subline: 'Raw Data، عطل محرك عند V1 ومقاربات ILS فردياً مع قباطنة نشطين · EL AL · Arkia · Ryanair.',
-      cta: 'مسارات تدريب PRO',
+      tag: 'PRO · بلا مجال للمفاجآت',
+      headline: 'لا تترك اختبار المحاكي للصدفة — تدرّب قبل الجلوس أمام المُمتحِن',
+      subline:
+        'أتقِن المناورات الحاسمة في الفحص: Raw Data وعطل المحرك عند V1 ومقاربات ILS فردياً مع قباطنة نشطين · EL AL · Arkia · Ryanair.',
+      cta: 'التحضير لاختبارات PRO',
     },
     'cockpit-blog-story': {
-      tag: 'من قمرة القيادة · مدونة SimDream',
-      headline: 'هل يهبط الطيار الآلي وحده فعلاً؟ إجابة من داخل القمرة',
-      subline: 'قباطنة SimDream يشرحون متى توجّه الأتمتة المسار — ومتى تحسم يدا الطيار الهبوط.',
-      cta: 'قراءة المقال',
+      tag: 'خلف باب القمرة · مدونة SimDream',
+      headline: 'من يتحكم فعلاً بالطائرة وسط العاصفة؟ إجابة مباشرة من القمرة',
+      subline:
+        'قباطنة SimDream يكشفون بوضوح متى تقود الأتمتة المسار — وفي أي لحظة تحسم يدا الطيار الهبوط.',
+      cta: 'اقرأ القصة الكاملة',
     },
     'gifts-vouchers': {
-      tag: 'هدية طيران · بلا انتهاء صلاحية',
-      headline: 'أهدِ مقعد القبطان في قمرة Boeing 737 MAX حقيقية',
+      tag: 'هدية لا تُخطئ · بلا انتهاء صلاحية',
+      headline: 'الهدية التي لا تخيّب — ضعهم في قيادة Boeing 737 MAX حقيقية',
       subline:
-        'شهادة طيران شخصية أو بطاقة هدية رقمية ({giftMin}–{giftMax}) بتسليم فوري، ومع حتى {guestSeats} مرافقين في القمرة مجاناً.',
+        'شهادة طيران أو بطاقة هدية رقمية ({giftMin}–{giftMax}) بتسليم فوري، ومع {guestSeats} مقاعد مراقب مجانية لتشاهدهم وهم يهبطون.',
       cta: 'أهدِ رحلة طيران',
     },
   },
   es: {
     'offers-birthday-salute': {
-      tag: 'Hasta {birthdayMax}% dto.',
-      headline: '¿Mes de cumpleaños o servicio en uniforme? Toma el asiento del comandante por menos',
+      tag: 'Asiento izquierdo · Hasta {birthdayMax}% dto.',
+      headline: 'No lo celebres como todos — toma el mando de un 737 MAX',
       subline:
-        '{birthdayMin}%–{birthdayMax}% de descuento en tu mes de cumpleaños ({captainMinutes}–{grandMinutes} min), o {salutePercent}% con {saluteCode} en el Desafío de Comandantes de {ultimateMinutes} min.',
-      cta: 'Ver tu oferta',
+        'Mes de cumpleaños ({birthdayMin}%–{birthdayMax}% en {captainMinutes}–{grandMinutes} min) o servicio en uniforme ({salutePercent}% con {saluteCode} en el desafío de {ultimateMinutes} min).',
+      cta: 'Activar tu oferta',
     },
     'google-reviews': {
-      tag: '{rating} ★ en Google',
-      headline: 'Miles de vuelos en Tel Aviv — {rating} ★ en {reviewCount} reseñas de Google',
-      subline: 'Primeros vuelos, familias y pilotos de aerolínea en activo — sesiones cinco estrellas en SimDream.',
+      tag: 'Sin experiencia previa · {rating} ★ Google',
+      headline: '¿Nunca has tocado unos mandos? {rating} ★ en {reviewCount} reseñas de Google',
+      subline:
+        'Un comandante en activo te respalda del despegue al toque — en SimDream aterrizan con seguridad incluso en su primer vuelo.',
       cta: 'Leer reseñas en Google',
     },
     'world-trios': {
-      tag: 'World Trios · {worldTrioCount} rutas',
-      headline: 'Aterriza en San Martín, Innsbruck y Kai Tak — en un solo vuelo',
+      tag: 'Control total · {worldTrioCount} rutas World Trio',
+      headline: 'Tu pista, tu viento cruzado y tus manos en los mandos',
       subline:
-        'Elige entre {worldTrioCount} rutas World Trio y 24,000+ aeropuertos en todo el mundo. Un Trio incluido en cada vuelo de {captainMinutes} min.',
-      cta: 'Explorar World Trios',
+        'Vuela {worldTrioCount} rutas World Trio entre 24,000+ aeropuertos y aterriza donde solo unos pocos comandantes operan. Primer Trio incluido en {captainMinutes} min.',
+      cta: 'Elegir tu ruta',
     },
     'daytime-special-45': {
-      tag: 'Especial diurno · Dom–Mar',
-      headline: 'Escápate entre semana a la cabina del 737 MAX — {daytimeMinutes} min por {daytimePrice}',
+      tag: 'Acción directa · Dom–Mar {daytimePrice}',
+      headline: 'Sin rodeos — gases a fondo en un 737 MAX en minutos ({daytimeMinutes} min)',
       subline:
-        'Dom–Mar, 10:00–18:00 · Briefing, dos aterrizajes, comandante en activo y hasta {guestSeats} asientos de observador gratis.',
+        'Dom–Mar, 10:00–18:00 · Dos aterrizajes reales, cabina con movimiento, comandante activo y hasta {guestSeats} acompañantes gratis en cabina.',
       cta: 'Reservar turno diurno',
     },
     'crew-club-loyalty': {
-      tag: 'SimDream Crew Club',
-      headline: 'Cada vuelo te acerca al siguiente — Flight Points que nunca caducan',
+      tag: 'SimDream Crew Club · Club de habituales',
+      headline: 'Vuela como habitual de cabina, no como turista — puntos sin caducidad',
       subline:
         '₪1 = {pointsPerIls} punto, el doble ({currencyMultiplier}×) si vuelves en {currencyDays} días y Wingman: {wingmanFriend} para un amigo y tarjeta de {wingmanReferrer} para ti.',
-      cta: 'Explorar Crew Club',
+      cta: 'Ver ventajas Crew Club',
     },
     'pro-airline-screening': {
-      tag: 'PRO · Preparación de selección',
-      headline: 'Vuela el perfil de evaluación antes de sentarte frente al examinador',
-      subline: 'Raw Data, fallo de motor en V1 e ILS 1 a 1 con comandantes en activo · EL AL · Arkia · Ryanair.',
-      cta: 'Ver formación PRO',
+      tag: 'PRO · Sin margen de error',
+      headline: 'No dejes tu prueba de simulador al azar — vuélala antes del examinador',
+      subline:
+        'Entrena las maniobras decisivas del tribunal: Raw Data, fallo de motor en V1 e ILS 1 a 1 con comandantes activos · EL AL · Arkia · Ryanair.',
+      cta: 'Preparar prueba PRO',
     },
     'cockpit-blog-story': {
-      tag: 'Desde la cabina · Blog SimDream',
-      headline: '¿Aterriza solo el piloto automático? Respuesta desde la cabina',
+      tag: 'Tras la puerta de cabina · Blog SimDream',
+      headline: '¿Quién manda de verdad en una aproximación con tormenta? Respuesta real',
       subline:
-        'Los comandantes de SimDream explican cuándo guía la automatización — y cuándo deciden las manos del piloto.',
-      cta: 'Leer el artículo',
+        'Los comandantes de SimDream explican sin mitos qué controla la automatización y el instante exacto en que toman las manos.',
+      cta: 'Leer desde cabina',
     },
     'gifts-vouchers': {
-      tag: 'Regala un vuelo · Sin caducidad',
-      headline: 'Regala el asiento del comandante en un Boeing 737 MAX real',
+      tag: 'Regalo infalible · Sin caducidad',
+      headline: 'El regalo con el que no puedes fallar — ponlos al mando de un Boeing 737 MAX',
       subline:
-        'Certificados regalo de vuelo o tarjetas regalo digitales ({giftMin}–{giftMax}) con entrega inmediata y hasta {guestSeats} acompañantes gratis.',
+        'Certificados de vuelo o tarjetas digitales ({giftMin}–{giftMax}) al instante, con {guestSeats} asientos de observador gratis para verlos aterrizar.',
       cta: 'Regalar un vuelo',
     },
   },
   de: {
     'offers-birthday-salute': {
-      tag: 'Bis zu {birthdayMax}% Rabatt',
-      headline: 'Geburtstagsmonat oder im Sicherheitsdienst? Nehmen Sie günstiger im Kapitänssitz Platz',
+      tag: 'Linker Sitz · Bis zu {birthdayMax}% Rabatt',
+      headline: 'Feiern Sie nicht wie alle anderen — übernehmen Sie das Kommando einer 737 MAX',
       subline:
-        '{birthdayMin}%–{birthdayMax}% im Geburtstagsmonat ({captainMinutes}–{grandMinutes} Min.) oder {salutePercent}% mit {saluteCode} auf die {ultimateMinutes}-Min. Captains’ Challenge.',
+        'Im Geburtstagsmonat ({birthdayMin}%–{birthdayMax}% für {captainMinutes}–{grandMinutes} Min.) oder im Dienst ({salutePercent}% mit {saluteCode} auf {ultimateMinutes} Min.).',
       cta: 'Angebot sichern',
     },
     'google-reviews': {
-      tag: '{rating} ★ auf Google',
-      headline: 'Tausende Flüge in Tel Aviv — {rating} ★ aus {reviewCount} Google-Bewertungen',
-      subline: 'Vom ersten Start bis zum aktiven Linienpiloten — Fünf-Sterne-Sessions im Cockpit von SimDream.',
+      tag: 'Keine Vorkenntnisse nötig · {rating} ★ Google',
+      headline: 'Noch nie am Steuerhorn gesessen? {rating} ★ aus {reviewCount} Google-Bewertungen',
+      subline:
+        'Ein aktiver Verkehrspilot sitzt vom Start bis zum Aufsetzen direkt neben Ihnen — bei SimDream landen auch Einsteiger souverän.',
       cta: 'Google-Bewertungen lesen',
     },
     'world-trios': {
-      tag: 'World Trios · {worldTrioCount} Routen',
-      headline: 'Landen Sie in St. Maarten, Innsbruck und Kai Tak — in einem Flug',
+      tag: 'Volle Kontrolle · {worldTrioCount} World Trios',
+      headline: 'Ihre Piste, Ihr Seitenwind, Ihre Hände am Steuerhorn',
       subline:
-        'Wählen Sie aus {worldTrioCount} World Trio Routen und 24,000+ Flughäfen weltweit. Ein Trio ist in jedem {captainMinutes}-Min.-Flug enthalten.',
-      cta: 'World Trios entdecken',
+        'Fliegen Sie {worldTrioCount} World Trio Routen aus 24,000+ Flughäfen — landen Sie dort, wo nur wenige Kapitäne zugelassen sind. Erstes Trio ab {captainMinutes} Min. inklusive.',
+      cta: 'Route wählen',
     },
     'daytime-special-45': {
-      tag: 'Mittagsspecial · So–Di',
-      headline: 'Mitten in der Woche ins 737 MAX Cockpit — {daytimeMinutes} Min. für {daytimePrice}',
+      tag: 'Direkt auf die Bahn · So–Di {daytimePrice}',
+      headline: 'Ohne lange Theorie — in wenigen Minuten Vollschub in der 737 MAX ({daytimeMinutes} Min.)',
       subline:
-        'So–Di, 10:00–18:00 · Briefing, zwei Landungen, aktiver Kapitän und bis zu {guestSeats} kostenlose Jumpseats.',
-      cta: 'Tagestermin wählen',
+        'So–Di, 10:00–18:00 · Zwei echte Landungen, bewegtes Cockpit, aktiver Kapitän und bis zu {guestSeats} Freunde kostenlos auf den Jumpseats.',
+      cta: 'Tagestermin sichern',
     },
     'crew-club-loyalty': {
-      tag: 'SimDream Crew Club',
-      headline: 'Jeder Flug baut den nächsten auf — Flight Points ohne Verfall',
+      tag: 'SimDream Crew Club · Stammcrew-Vorteile',
+      headline: 'Fliegen Sie wie ein Stammgast, nicht wie ein Tourist — Punkte ohne Verfall',
       subline:
-        '₪1 = {pointsPerIls} Punkt, doppelte Punkte ({currencyMultiplier}×) binnen {currencyDays} Tagen und Wingman: {wingmanFriend} für Freunde, {wingmanReferrer} Geschenkkarte für Sie.',
+        '₪1 = {pointsPerIls} Punkt, doppelte Punkte ({currencyMultiplier}×) binnen {currencyDays} Tagen und Wingman: {wingmanFriend} für Freunde, {wingmanReferrer} Karte für Sie.',
       cta: 'Crew Club entdecken',
     },
     'pro-airline-screening': {
-      tag: 'PRO · Airline-Screening-Prep',
-      headline: 'Fliegen Sie das Prüfprofil, bevor Sie dem Assessor gegenübersitzen',
-      subline: 'Raw Data, V1-Triebwerksausfall und ILS im 1:1 mit aktiven Kapitänen · EL AL · Arkia · Ryanair.',
-      cta: 'PRO-Training entdecken',
+      tag: 'PRO · Nichts dem Zufall überlassen',
+      headline: 'Überlassen Sie Ihren Airline-Sim-Check nicht dem Zufall — fliegen Sie ihn vorab',
+      subline:
+        'Trainieren Sie genau die Prüfmanöver, an denen Bewerber scheitern: Raw Data, V1-Ausfall und ILS 1:1 mit aktiven Kapitänen · EL AL · Arkia · Ryanair.',
+      cta: 'PRO-Vorbereitung starten',
     },
     'cockpit-blog-story': {
-      tag: 'Aus dem Cockpit · SimDream Blog',
-      headline: 'Landet der Autopilot wirklich allein? Antwort aus der 737 MAX',
-      subline: 'SimDream Kapitäne erklären, wann die Automatik führt — und wann die Hände des Piloten übernehmen.',
-      cta: 'Artikel lesen',
+      tag: 'Hinter der Cockpittür · SimDream Blog',
+      headline: 'Wer hat beim Sturmanflug wirklich die Kontrolle? Echte Kapitäne antworten',
+      subline:
+        'SimDream Kapitäne erklären sachlich, was die Automatik übernimmt — und ab welcher Sekunde Pilotenhand entscheidet.',
+      cta: 'Beitrag lesen',
     },
     'gifts-vouchers': {
-      tag: 'Fluggeschenk · Ohne Verfall',
-      headline: 'Verschenken Sie den Kapitänssitz in einer echten Boeing 737 MAX',
+      tag: 'Treffsicheres Geschenk · Ohne Verfall',
+      headline: 'Das Geschenk, mit dem Sie nicht danebenliegen — am Steuer einer Boeing 737 MAX',
       subline:
-        'Flug-Geschenkzertifikate oder digitale Geschenkkarten ({giftMin}–{giftMax}) mit Sofortversand und bis zu {guestSeats} Gratis-Gästen.',
+        'Sofort gelieferte Flug-Geschenkzertifikate oder digitale Geschenkkarten ({giftMin}–{giftMax}) — inklusive {guestSeats} Gratis-Jumpseats, um live zuzusehen.',
       cta: 'Flug verschenken',
     },
   },
