@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.73.2](https://github.com/hatan4ik/simdream-website/releases/tag/v1.73.2) — 2026-12-14
+
+#### Bug Fixes
+
+- **backend:** harden pagination/coupon-stacking/REST timeouts and prune dead scheduler/wix micro-files (#672) (4e1a60e)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.73.2).
+
 ### [v1.73.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.73.1) — 2026-12-14
 
 #### Bug Fixes
