@@ -1,147 +1,23 @@
 import { chromium } from 'playwright';
-import { addDaysYmd, israelTodayYmd, nextWeekdayYmd, resolveStagingBaseUrl } from './shared.mjs';
+import { israelTodayYmd, resolveStagingBaseUrl } from './shared.mjs';
+import {
+  NEXT_FRI,
+  clickPrimaryNext,
+  fillPilot,
+  pickSlot,
+  printSuiteSummary,
+  runBrowserCase,
+  selectCalendarDate,
+  submitAndWait,
+  toggleWizardAddons,
+  waitReady,
+} from './browser-helpers.mjs';
 
-const BASE_URL = resolveStagingBaseUrl();
-const NEXT_SUN = nextWeekdayYmd(0);
-const NEXT_FRI = nextWeekdayYmd(5);
-const NEXT_SAT = nextWeekdayYmd(6);
-const DAY_PLUS_1 = addDaysYmd(israelTodayYmd(), 1);
-const DAY_PLUS_2 = addDaysYmd(israelTodayYmd(), 2);
-
-const results = [];
-
-async function runCase(browser, name, fn) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await context.newPage();
-  page.setDefaultTimeout(15_000);
-  const httpFailures = [];
-  const consoleErrors = [];
-  const cspErrors = [];
-
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') {
-      const text = msg.text();
-      if (/Content Security Policy/i.test(text)) cspErrors.push(text);
-      else consoleErrors.push(text);
-    }
-  });
-  page.on('pageerror', (err) => consoleErrors.push(`pageerror: ${err.message}`));
-  page.on('response', async (res) => {
-    if (res.status() >= 400) {
-      let body = '';
-      try { body = (await res.text()).slice(0, 500); } catch {}
-      httpFailures.push({ method: res.request().method(), status: res.status(), url: res.url(), body });
-    }
-  });
-
-  let exception = '';
-  try {
-    await fn(page);
-  } catch (err) {
-    exception = err?.message || String(err);
-  }
-
-  const finalUrl = page.url();
-  const rawAlerts = (await page.locator('[role="alert"]').allTextContents().catch(() => []))
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const alerts = rawAlerts.filter((a) => !a.includes('בסניף ישראל לא מקבלים תשלומים אונליין'));
-
-  const ok = !exception && finalUrl.includes('/checkout?checkoutId=') && cspErrors.length === 0;
-  const entry = {
-    name,
-    status: ok ? 'PASS' : 'FAIL',
-    finalUrl,
-    alerts,
-    cspErrors,
-    consoleErrors,
-    httpFailures,
-    exception: exception || undefined,
-  };
-  results.push(entry);
-  console.log(`\n[${entry.status}] ${name}`);
-  console.log('  URL:', finalUrl);
-  if (alerts.length) console.log('  Alerts:', JSON.stringify(alerts));
-  if (cspErrors.length) console.log('  CSP Errors:', JSON.stringify(cspErrors));
-  if (httpFailures.length) console.log('  HTTP >=400:', JSON.stringify(httpFailures));
-  if (consoleErrors.length && !ok) console.log('  Console:', JSON.stringify(consoleErrors.slice(0, 4)));
-  if (exception) console.log('  Exception:', exception);
-
-  await context.close();
-}
-
-async function waitReady(page) {
-  await page.locator('[data-slots-state="ready"], [data-slots-state="failed"]').first().waitFor({ state: 'attached', timeout: 25_000 });
-}
-
-async function clickPrimaryNext(page) {
-  const btns = page.locator('button[data-ui-control="button"][data-button-variant="primary"]:visible');
-  await btns.last().click();
-}
-
-async function pickSlotByHourOrIndex(page, { hour, index, fromEnd } = {}) {
-  const slotBtns = page.locator('[data-slots-state="ready"] button').filter({ hasText: /\d{2}:\d{2}/ });
-  const count = await slotBtns.count();
-  if (count === 0) throw new Error('No visible slot buttons');
-  if (hour) {
-    const exact = slotBtns.filter({ hasText: new RegExp(`\\b${hour}\\b`) }).first();
-    if (await exact.isVisible().catch(() => false)) {
-      await exact.click();
-      return (await exact.innerText()).replace(/\s+/g, ' ').trim();
-    }
-  }
-  const targetIdx = fromEnd ? Math.max(0, count - 1) : Math.min(index ?? 0, count - 1);
-  const btn = slotBtns.nth(targetIdx);
-  await btn.click();
-  return (await btn.innerText()).replace(/\s+/g, ' ').trim();
-}
-
-async function toggleWizardAddons(page, addonIds) {
-  const skipped = [];
-  for (const id of addonIds) {
-    const cb = page.locator(`input[id$="-addon-${id}"]`);
-    if ((await cb.count()) === 0) throw new Error(`Addon checkbox not found: ${id}`);
-    await cb.scrollIntoViewIfNeeded();
-    if (await cb.isDisabled()) {
-      skipped.push(id);
-      continue;
-    }
-    await cb.check();
-  }
-  if (skipped.length) console.log('  Disabled (exceeds slot window):', JSON.stringify(skipped));
-}
-
-async function fillPilotLangAgnostic(page, { name = 'Nat Nat', email, phone = '0547773074', birthDate = '1990-05-15' }) {
-  const emailInput = page.locator('input[type="email"]:visible').first();
-  const phoneInput = page.locator('input[type="tel"]:visible').first();
-  const nameInput = page.locator('input[autocomplete="name"]:visible, input[type="text"]:visible').first();
-  await nameInput.fill(name);
-  await emailInput.fill(email);
-  await phoneInput.fill(phone);
-
-  const dob = page.locator('input[type="date"]:visible').first();
-  if (await dob.count()) await dob.fill(birthDate);
-
-  const cbs = page.locator('input[type="checkbox"]:visible');
-  for (let i = 0; i < (await cbs.count()); i++) {
-    const cb = cbs.nth(i);
-    await cb.scrollIntoViewIfNeeded();
-    if (!(await cb.isChecked())) await cb.check();
-  }
-}
-
-async function submitAndWait(page) {
-  const startUrl = page.url();
-  await page.locator('button[type="submit"][data-ui-control="button"]').last().click();
-  await Promise.race([
-    page.waitForURL((u) => u.toString() !== startUrl, { timeout: 25_000 }).catch(() => null),
-    page.locator('[role="alert"]').filter({ hasText: /\S+/ }).first().waitFor({ state: 'visible', timeout: 25_000 }).catch(() => null),
-  ]);
-  await page.waitForTimeout(1000);
-}
-
-async function main() {
-  const browser = await chromium.launch({ headless: true });
+export async function runMultilangAddonsSuite(browser, { baseUrl } = {}) {
+  const BASE_URL = resolveStagingBaseUrl(baseUrl);
+  const results = [];
+  const runCase = (name, fn) =>
+    runBrowserCase(browser, results, name, fn, { defaultTimeout: 15_000, captureHttp: 'all' });
 
   // Part 1: ALL 7 languages with multiple add-ons across different time slots
   const langCases = [
@@ -196,7 +72,7 @@ async function main() {
     {
       label: 'L7. DE (/de/book) today + 2 add-ons (cold-dark, classical-eu) + Birthday 2000-11-11',
       path: '/de/book',
-      date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date()),
+      date: israelTodayYmd(),
       slotOpts: { index: 0 },
       addons: ['addon-cold-dark', 'addon-classical-eu'],
       birthDate: '2000-11-11',
@@ -205,104 +81,82 @@ async function main() {
   ];
 
   for (const c of langCases) {
-    await runCase(browser, c.label, async (page) => {
+    await runCase(c.label, async (page) => {
       await page.goto(`${BASE_URL}${c.path}`, { waitUntil: 'domcontentloaded' });
-      await waitReady(page);
-      if (c.date) {
-        const d = page.locator(`[data-calendar-date="${c.date}"]`);
-        if (await d.isVisible().catch(() => false)) {
-          const resp = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/slots' && r.url().includes(`date=${c.date}`), { timeout: 25_000 }).catch(() => null);
-          await d.click();
-          await resp;
-          await waitReady(page);
-        }
-      }
-      const chosenSlot = await pickSlotByHourOrIndex(page, c.slotOpts);
+      await waitReady(page, { waitForSlot: false });
+      if (c.date) await selectCalendarDate(page, c.date).catch(() => null);
+      const chosenSlot = await pickSlot(page, { ...c.slotOpts, readyScoped: true });
       console.log(`  Slot chosen (${c.path}): ${chosenSlot}`);
       await clickPrimaryNext(page);
-      await toggleWizardAddons(page, c.addons);
+      await toggleWizardAddons(page, c.addons, { logSkipped: true });
       await clickPrimaryNext(page);
-      await fillPilotLangAgnostic(page, { email: c.email, birthDate: c.birthDate });
+      await fillPilot(page, { email: c.email, birthDate: c.birthDate });
       await submitAndWait(page);
     });
   }
 
   // Part 2: Heavy Add-on + Time Stress Tests
-  // S1: 6 add-ons at once (+180m -> 240m total!) on 18:00
-  await runCase(browser, 'S1. EN Captain-60 + 6 add-ons (+180m -> 240m!) on 18:00', async (page) => {
+  await runCase('S1. EN Captain-60 + 6 add-ons (+180m -> 240m!) on 18:00', async (page) => {
     await page.goto(`${BASE_URL}/en/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page);
-    const chosen = await pickSlotByHourOrIndex(page, { hour: '18:00', index: 6 });
+    await waitReady(page, { waitForSlot: false });
+    const chosen = await pickSlot(page, { hour: '18:00', index: 6, readyScoped: true });
     console.log('  Slot:', chosen);
     await clickPrimaryNext(page);
-    await toggleWizardAddons(page, [
-      'addon-cold-dark',
-      'addon-xwind-ifr',
-      'addon-extreme-airports',
-      'addon-classical-eu',
-      'addon-med-islands',
-      'addon-us-megacities',
-    ]);
+    await toggleWizardAddons(
+      page,
+      ['addon-cold-dark', 'addon-xwind-ifr', 'addon-extreme-airports', 'addon-classical-eu', 'addon-med-islands', 'addon-us-megacities'],
+      { logSkipped: true }
+    );
     await clickPrimaryNext(page);
-    await fillPilotLangAgnostic(page, { email: 'nat-ml+s1@gmail.com' });
+    await fillPilot(page, { email: 'nat-ml+s1@gmail.com' });
     await submitAndWait(page);
   });
 
-  // S2: Pre-selected 4 add-ons via URL (?addons=...) -> test slot list & pick LAST slot (21:30?)
-  await runCase(browser, 'S2. EN Captain-60 with 4 URL add-ons -> pick LAST visible slot', async (page) => {
+  await runCase('S2. EN Captain-60 with 4 URL add-ons -> pick LAST visible slot', async (page) => {
     await page.goto(
       `${BASE_URL}/en/book?package=captains-command-60&addons=addon-cold-dark,addon-xwind-ifr,addon-classical-eu,addon-med-islands`,
       { waitUntil: 'domcontentloaded' }
     );
-    await waitReady(page);
-    const chosen = await pickSlotByHourOrIndex(page, { fromEnd: true });
+    await waitReady(page, { waitForSlot: false });
+    const chosen = await pickSlot(page, { fromEnd: true, readyScoped: true });
     console.log('  Last visible slot with 4 add-ons:', chosen);
     await clickPrimaryNext(page);
     await clickPrimaryNext(page);
-    await fillPilotLangAgnostic(page, { email: 'nat-ml+s2@gmail.com' });
+    await fillPilot(page, { email: 'nat-ml+s2@gmail.com' });
     await submitAndWait(page);
   });
 
-  // S3: discovery-30 + 3 add-ons (+100m -> 130m) on midday slot
-  await runCase(browser, 'S3. EN discovery-30 + 3 add-ons (+100m -> 130m) midday slot', async (page) => {
+  await runCase('S3. EN discovery-30 + 3 add-ons (+100m -> 130m) midday slot', async (page) => {
     await page.goto(`${BASE_URL}/en/book?package=discovery-30`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page);
-    const chosen = await pickSlotByHourOrIndex(page, { index: 3 });
+    await waitReady(page, { waitForSlot: false });
+    const chosen = await pickSlot(page, { index: 3, readyScoped: true });
     console.log('  Slot:', chosen);
     await clickPrimaryNext(page);
-    await toggleWizardAddons(page, ['addon-cold-dark', 'addon-classical-eu', 'addon-med-islands']);
+    await toggleWizardAddons(page, ['addon-cold-dark', 'addon-classical-eu', 'addon-med-islands'], { logSkipped: true });
     await clickPrimaryNext(page);
-    await fillPilotLangAgnostic(page, { email: 'nat-ml+s3@gmail.com' });
+    await fillPilot(page, { email: 'nat-ml+s3@gmail.com' });
     await submitAndWait(page);
   });
 
-  // S4: Pick slot -> add 3 add-ons -> Go Back -> switch to another slot & date -> Proceed
-  await runCase(browser, 'S4. Pick slot -> add 3 add-ons -> Back -> change date/slot -> Proceed', async (page) => {
+  await runCase('S4. Pick slot -> add 3 add-ons -> Back -> change date/slot -> Proceed', async (page) => {
     await page.goto(`${BASE_URL}/en/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page);
-    await pickSlotByHourOrIndex(page, { index: 1 });
+    await waitReady(page, { waitForSlot: false });
+    await pickSlot(page, { index: 1, readyScoped: true });
     await clickPrimaryNext(page);
-    await toggleWizardAddons(page, ['addon-cold-dark', 'addon-classical-eu', 'addon-med-islands']);
+    await toggleWizardAddons(page, ['addon-cold-dark', 'addon-classical-eu', 'addon-med-islands'], { logSkipped: true });
     await page.getByRole('button', { name: 'Back' }).first().click();
-    const fri = page.locator(`[data-calendar-date="${NEXT_FRI}"]`);
-    if (await fri.isVisible().catch(() => false)) {
-      const resp = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/slots' && r.url().includes(`date=${NEXT_FRI}`), { timeout: 25_000 }).catch(() => null);
-      await fri.click();
-      await resp;
-      await waitReady(page);
-    }
-    const chosen = await pickSlotByHourOrIndex(page, { hour: '19:00', index: 5 });
+    await selectCalendarDate(page, NEXT_FRI).catch(() => null);
+    const chosen = await pickSlot(page, { hour: '19:00', index: 5, readyScoped: true });
     console.log('  New slot after Back:', chosen);
     await clickPrimaryNext(page);
     await clickPrimaryNext(page);
-    await fillPilotLangAgnostic(page, { email: 'nat-ml+s4@gmail.com' });
+    await fillPilot(page, { email: 'nat-ml+s4@gmail.com' });
     await submitAndWait(page);
   });
 
-  // S5: Express Shop -> select 4 add-ons -> switch slot twice -> switch language/date -> Proceed
-  await runCase(browser, 'S5. DE (/de/book) Express Shop + 4 add-ons + change slot', async (page) => {
+  await runCase('S5. DE (/de/book) Express Shop + 4 add-ons + change slot', async (page) => {
     await page.goto(`${BASE_URL}/de/book`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page);
+    await waitReady(page, { waitForSlot: false });
     await page.locator('[data-booking-view="storefront"]').click();
     await page.waitForTimeout(400);
     for (const id of ['addon-cold-dark', 'addon-classical-eu', 'addon-med-islands', 'addon-extra-seat']) {
@@ -312,30 +166,29 @@ async function main() {
       has: page.locator('span[dir="ltr"]', { hasText: /^\d{2}:\d{2}$/ }),
     });
     if ((await slotBtns.count()) > 0) await slotBtns.first().click();
-    await fillPilotLangAgnostic(page, { email: 'nat-ml+s5@gmail.com' });
+    await fillPilot(page, { email: 'nat-ml+s5@gmail.com' });
     await submitAndWait(page);
   });
 
-  // S6: Order Summary remove 1 add-on before submitting + Birthday
-  await runCase(browser, 'S6. FR (/fr/book) add 3 add-ons -> remove 1 in OrderSummary -> Proceed', async (page) => {
+  await runCase('S6. FR (/fr/book) add 3 add-ons -> remove 1 in OrderSummary -> Proceed', async (page) => {
     await page.goto(`${BASE_URL}/fr/book?package=captains-command-60`, { waitUntil: 'domcontentloaded' });
-    await waitReady(page);
-    await pickSlotByHourOrIndex(page, { index: 2 });
+    await waitReady(page, { waitForSlot: false });
+    await pickSlot(page, { index: 2, readyScoped: true });
     await clickPrimaryNext(page);
-    await toggleWizardAddons(page, ['addon-cold-dark', 'addon-classical-eu', 'addon-extra-seat']);
+    await toggleWizardAddons(page, ['addon-cold-dark', 'addon-classical-eu', 'addon-extra-seat'], { logSkipped: true });
     await clickPrimaryNext(page);
     const removeBtns = page.locator('[aria-label*="Retirer" i], [aria-label*="Supprimer" i], [aria-label*="Remove" i]');
     if ((await removeBtns.count()) > 0) {
       await removeBtns.first().click();
       await page.waitForTimeout(300);
     }
-    await fillPilotLangAgnostic(page, { email: 'nat-ml+s6@gmail.com', birthDate: '2000-11-11' });
+    await fillPilot(page, { email: 'nat-ml+s6@gmail.com', birthDate: '2000-11-11' });
     await submitAndWait(page);
   });
 
   // Gifts across remaining languages (DE, FR, RU, AR)
   for (const vLang of ['/de/gifts', '/fr/gifts', '/ru/gifts', '/ar/gifts']) {
-    await runCase(browser, `V. Voucher checkout (${vLang})`, async (page) => {
+    await runCase(`V. Voucher checkout (${vLang})`, async (page) => {
       await page.goto(`${BASE_URL}${vLang}`, { waitUntil: 'domcontentloaded' });
       const inputs = page.locator('form input:visible');
       await inputs.nth(0).fill('Recipient Test');
@@ -348,17 +201,14 @@ async function main() {
     });
   }
 
-  await browser.close();
-
-  const passed = results.filter((r) => r.status === 'PASS').length;
-  console.log(`\n==================== FINAL SUMMARY: ${passed}/${results.length} PASSED ====================`);
-  for (const r of results) {
-    console.log(`${r.status} | ${r.name} | ${r.finalUrl}${r.alerts.length ? ` | alerts=${JSON.stringify(r.alerts)}` : ''}`);
-  }
-  if (passed !== results.length) process.exitCode = 1;
+  return printSuiteSummary('FINAL SUMMARY', results);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    process.exitCode = await runMultilangAddonsSuite(browser);
+  } finally {
+    await browser.close();
+  }
+}

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import ts from 'typescript';
 
 /**
@@ -176,16 +177,23 @@ export function findUnusedExports(options: UnusedExportOptions): UnusedExportRep
 
 /** `--max <n>` or `--max=<n>`, a whole number of at least 0; `null` when absent. */
 export function parseMaxArgument(args: readonly string[]): number | null {
-  let max: number | null = null;
-  for (let index = 0; index < args.length; index += 1) {
-    const argument = args[index]!;
-    const value = argument === '--max' ? args[(index += 1)] : argument.startsWith('--max=') ? argument.slice('--max='.length) : undefined;
-    if (value === undefined || !/^\d+$/.test(value)) {
-      throw new Error(`Usage: check-unused-exports [--max <n>] (n a whole number of at least 0); got "${args.join(' ')}"`);
-    }
-    max = Number(value);
+  const usage = () =>
+    new Error(`Usage: check-unused-exports [--max <n>] (n a whole number of at least 0); got "${args.join(' ')}"`);
+  let value: string | undefined;
+  try {
+    const parsed = parseArgs({
+      args: [...args],
+      options: { max: { type: 'string' } },
+      allowPositionals: false,
+      strict: true,
+    });
+    value = parsed.values.max;
+  } catch {
+    throw usage();
   }
-  return max;
+  if (value === undefined) return null;
+  if (!/^\d+$/.test(value)) throw usage();
+  return Number(value);
 }
 
 export function exitCodeFor(count: number, max: number | null): number {
