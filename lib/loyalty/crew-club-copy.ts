@@ -1,6 +1,6 @@
 import type { Language, LocalizedRecord, SupportedLanguage } from '@/lib/i18n/languages';
 import { CREW_CLUB_COPY_HE } from './copy/he';
-import crewClubLocalesIntl from './copy/locales-intl.json';
+import crewClubLocalesIntl from './copy/locales-intl.json' with { type: 'json' };
 import type { CrewClubCopy } from './copy/types';
 
 export type { CrewClubCopy, RedeemPathCopy } from './copy/types';

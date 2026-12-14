@@ -1,7 +1,7 @@
 import type { Language } from '@/lib/i18n/languages';
 import type { CrewClubPromoCopy } from '@/lib/loyalty/crew-club-promo-copy';
 import { OFFERS_COPY_HE } from './copy/he';
-import offersLocalesIntl from './copy/locales-intl.json';
+import offersLocalesIntl from './copy/locales-intl.json' with { type: 'json' };
 import type { OffersCopy } from './copy/types';
 import type { SaluteHeroesCopy } from './salute-heroes-copy';
 

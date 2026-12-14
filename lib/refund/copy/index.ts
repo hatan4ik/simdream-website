@@ -1,6 +1,6 @@
 import type { Language } from '@/lib/i18n/languages';
 import { HE } from './he';
-import refundLocalesIntl from './locales-intl.json';
+import refundLocalesIntl from './locales-intl.json' with { type: 'json' };
 import type { RefundCopy } from './refund-copy-types';
 
 export type { RefundCopy } from './refund-copy-types';

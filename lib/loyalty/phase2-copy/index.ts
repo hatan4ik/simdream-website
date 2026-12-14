@@ -1,6 +1,6 @@
 import type { Language, LocalizedRecord } from '@/lib/i18n/languages';
 import { CREW_CLUB_PHASE2_COPY_HE } from './he';
-import phase2LocalesIntl from './locales-intl.json';
+import phase2LocalesIntl from './locales-intl.json' with { type: 'json' };
 import type { CrewClubPhase2Copy } from './types';
 
 export type { CrewClubPhase2Copy } from './types';
