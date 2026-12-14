@@ -3,7 +3,7 @@
  * `/book` flow calls (checkout requests, Wix cart operations). No React lives here; the React hooks
  * are in `components/booking/hooks`.
  */
-export { formatBookingTemplate } from './booking-format';
+export { fillTemplate as formatBookingTemplate } from '@/lib/utils';
 export { buildSlotsApiUrl } from './slots-api';
 export {
   DEFAULT_PACKAGE_SLUG,

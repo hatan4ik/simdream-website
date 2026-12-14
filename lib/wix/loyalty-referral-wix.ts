@@ -7,7 +7,9 @@ import { AVAILABILITY_TOTAL_TIMEOUT_MS, cancelResponseBody, UPSTREAM_READ_TIMEOU
 import { WINGMAN_REFERRAL_MIN_DURATION_MINUTES } from '@/lib/loyalty/loyalty-rules';
 import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService } from './catalog';
-import { fetchManagedWixApi } from './managed-app-auth';
+import { fetchManagedWixApi, fetchManagedWixJson } from './managed-app-auth';
+import { paginateWixCursor, paginateWixOffset } from './pagination';
+import { cursorMetaSchema, extendedBookingWithOrderSchema } from './schemas';
 
 const WIX_CONTACTS_BASE_URL = 'https://www.wixapis.com/contacts/v4/contacts';
 const WIX_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
@@ -37,18 +39,14 @@ const wixContactSchema = z.object({
 const contactResponseSchema = z.object({ contact: wixContactSchema.optional() }).loose();
 
 const referralOrderLineItemSchema = z.object({
-  serviceId: z.string().optional(),
-  bookingId: z.string().optional(),
-  bookingEndDate: z.string().optional(),
-  endDate: z.string().optional(),
+  serviceId: z.string().optional(), bookingId: z.string().optional(),
+  bookingEndDate: z.string().optional(), endDate: z.string().optional(),
   slot: z.object({ endDate: z.string().optional() }).optional(),
   catalogReference: z.object({
     catalogItemId: z.string().optional(),
     options: z.object({
-      bookingId: z.string().optional(),
-      bookingEndDate: z.string().optional(),
-      endDate: z.string().optional(),
-      slot: z.object({ endDate: z.string().optional() }).optional(),
+      bookingId: z.string().optional(), bookingEndDate: z.string().optional(),
+      endDate: z.string().optional(), slot: z.object({ endDate: z.string().optional() }).optional(),
     }).optional(),
   }).optional(),
 });
@@ -65,8 +63,7 @@ const wixReferralOrderSchema = z.object({
 
 export type WixReferralOrder = z.infer<typeof wixReferralOrderSchema>;
 
-const pagingSchema = z.object({ hasNext: z.boolean().optional(), cursors: z.object({ next: z.string().optional() }).loose().optional() }).loose().optional();
-const ordersSearchResponseSchema = z.object({ orders: z.array(wixReferralOrderSchema).default([]), metadata: pagingSchema, pagingMetadata: pagingSchema }).loose();
+const ordersSearchResponseSchema = z.object({ orders: z.array(wixReferralOrderSchema).default([]), metadata: cursorMetaSchema.optional(), pagingMetadata: cursorMetaSchema.optional() }).loose();
 
 /** Canonicalizes email aliases: strips `+tag` on all domains and removes Gmail dots (`googlemail.com` -> `gmail.com`). */
 export function canonicalizeReferralEmail(rawEmail: string): string {
@@ -123,12 +120,8 @@ export function buildReferralPhoneQueryCandidates(phone: string): string[] {
 }
 
 export function callManagedWixReferralApi(
-  url: string,
-  method: 'GET' | 'POST',
-  body: unknown | undefined,
-  readOnly: boolean,
-  onError: (status: number, message: string) => Error,
-  timeoutMs?: number
+  url: string, method: 'GET' | 'POST', body: unknown | undefined, readOnly: boolean,
+  onError: (status: number, message: string) => Error, timeoutMs?: number
 ): Promise<Response> {
   return fetchManagedWixApi(url, { method, body, readOnly, ...(timeoutMs !== undefined ? { timeoutMs } : {}), onError });
 }
@@ -137,11 +130,15 @@ export async function fetchWixReferralContact(
   contactId: string,
   onError: (status: number, message: string) => Error
 ): Promise<ParsedWixContact | null> {
-  const response = await callManagedWixReferralApi(`${WIX_CONTACTS_BASE_URL}/${encodeURIComponent(contactId)}`, 'GET', undefined, true, onError);
-  if (response.status === 404) { await cancelResponseBody(response); return null; }
-  if (!response.ok) { await cancelResponseBody(response); throw onError(response.status, `Wix Contacts API returned HTTP ${response.status}.`); }
-  const parsed = contactResponseSchema.safeParse(await response.json());
-  const c = parsed.success ? parsed.data.contact : undefined;
+  const parsed = await fetchManagedWixJson(`${WIX_CONTACTS_BASE_URL}/${encodeURIComponent(contactId)}`, {
+    method: 'GET',
+    readOnly: true,
+    allowNotFound: true,
+    onError,
+    operation: 'Wix Contacts API',
+    parse: (raw) => contactResponseSchema.safeParse(raw),
+  });
+  const c = parsed?.success ? parsed.data.contact : undefined;
   if (!c) return null;
   const emails = new Set<string>();
   const primaryEmail = c.primaryInfo?.email?.trim() || c.primaryEmail?.email?.trim();
@@ -162,14 +159,6 @@ export async function fetchWixReferralContact(
   const fullName = [c.info?.name?.first?.trim(), c.info?.name?.last?.trim()].filter(Boolean).join(' ') || undefined;
   return { emails: [...emails], phones: [...phones], ...(primaryEmail ? { primaryEmail } : {}), ...(fullName ? { fullName } : {}) };
 }
-
-const referralBookingEntrySchema = z.object({
-  booking: z.object({
-    id: z.string().optional(), status: z.string().optional(), endDate: z.string().optional(), startDate: z.string().optional(),
-    bookedEntity: z.object({ slot: z.object({ serviceId: z.string().optional() }).loose().optional() }).loose().optional(),
-    contactDetails: z.object({ contactId: z.string().optional(), email: z.string().optional(), phone: z.string().optional() }).loose().optional(),
-  }).loose().optional(),
-}).loose();
 
 export interface ResolvedReferralBooking { serviceId?: string; startDate?: string; endDate?: string; contactId?: string; email?: string; phone?: string; }
 
@@ -224,23 +213,16 @@ export async function resolveReferralOrderBookings(
     const chunk = ids.slice(i, i + 100);
     const { extendedBookings } = await queryWixExtendedBookings({ 'booking.id': { $in: chunk } }, 100, 1);
     for (const raw of extendedBookings) {
-      const parsed = referralBookingEntrySchema.safeParse(raw);
+      const parsed = extendedBookingWithOrderSchema.safeParse(raw);
       const b = parsed.success ? parsed.data.booking : undefined;
       const id = b?.id?.trim();
       if (!id || b?.status?.trim().toUpperCase() !== 'CONFIRMED') continue;
       const serviceId = b.bookedEntity?.slot?.serviceId?.trim();
-      const startDate = b.startDate?.trim();
-      const endDate = b.endDate?.trim();
-      const contactId = b.contactDetails?.contactId?.trim();
-      const email = b.contactDetails?.email?.trim();
-      const phone = b.contactDetails?.phone?.trim();
+      const startDate = b.startDate?.trim(), endDate = b.endDate?.trim();
+      const contactId = b.contactDetails?.contactId?.trim(), email = b.contactDetails?.email?.trim(), phone = b.contactDetails?.phone?.trim();
       resolved.set(id, {
-        ...(serviceId ? { serviceId } : {}),
-        ...(startDate ? { startDate } : {}),
-        ...(endDate ? { endDate } : {}),
-        ...(contactId ? { contactId } : {}),
-        ...(email ? { email } : {}),
-        ...(phone ? { phone } : {}),
+        ...(serviceId ? { serviceId } : {}), ...(startDate ? { startDate } : {}), ...(endDate ? { endDate } : {}),
+        ...(contactId ? { contactId } : {}), ...(email ? { email } : {}), ...(phone ? { phone } : {}),
       });
     }
   }
@@ -259,27 +241,33 @@ export async function queryUsedWingmanCouponIds(
   const filter = JSON.stringify({ 'specification.name': { $contains: 'Wingman ref:' }, ...(cutoffMs !== undefined ? { dateCreated: { $gte: cutoffMs } } : {}) });
   const sort = JSON.stringify([{ dateCreated: 'desc' }]);
   const usedIds = new Set<string>();
-  const deadlineMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
-  let offset = 0;
-  let truncated = false;
-  for (let page = 0; page < maxPages; page += 1) {
-    const remainingMs = deadlineMs - Date.now();
-    if (remainingMs <= 0) throw onError(504, 'Wix Coupons query exceeded the total read deadline.');
-    const res = await callManagedWixReferralApi(
-      WIX_COUPONS_QUERY_URL, 'POST', { query: { filter, sort, paging: { limit: 100, offset } } }, true, onError, Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs)
-    );
-    if (!res.ok) { await cancelResponseBody(res); throw onError(res.status, `Wix Coupons query returned HTTP ${res.status}.`); }
-    const parsed = wingmanCouponsQuerySchema.parse(await res.json());
-    for (const c of parsed.coupons) {
-      const id = (c.id ?? c._id ?? '').trim();
-      if (id && (c.numberOfUsages === undefined || c.numberOfUsages > 0)) usedIds.add(id);
-    }
-    offset += parsed.coupons.length;
-    const hasMore = parsed.coupons.length === 100 && (parsed.totalResults === undefined || offset < parsed.totalResults);
-    if (!hasMore) { truncated = false; break; }
-    if (page === maxPages - 1) { truncated = true; break; }
-  }
-  if (truncated && strict) throw onError(502, `Wix Coupons query exceeded the safe ${maxPages}-page limit.`);
+  await paginateWixOffset({
+    pageSize: 100,
+    maxPages,
+    advanceByCount: true,
+    timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
+    strict,
+    onError,
+    operation: 'Wix Coupons query',
+    fetchPage: async ({ offset, remainingMs }) => {
+      const parsed = await fetchManagedWixJson(WIX_COUPONS_QUERY_URL, {
+        method: 'POST',
+        body: { query: { filter, sort, paging: { limit: 100, offset } } },
+        readOnly: true,
+        timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
+        onError,
+        operation: 'Wix Coupons query',
+        parse: wingmanCouponsQuerySchema,
+      });
+      for (const c of parsed.coupons) {
+        const id = (c.id ?? c._id ?? '').trim();
+        if (id && (c.numberOfUsages === undefined || c.numberOfUsages > 0)) usedIds.add(id);
+      }
+      const nextOffset = offset + parsed.coupons.length;
+      const hasMore = parsed.coupons.length === 100 && (parsed.totalResults === undefined || nextOffset < parsed.totalResults);
+      return { items: parsed.coupons, hasMore };
+    },
+  });
   return [...usedIds];
 }
 
@@ -301,37 +289,46 @@ export async function searchPaidWixOrders(
   }
   const collected: WixReferralOrder[] = [];
   const seenOrderIds = new Set<string>();
-  const deadlineMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
+  const deadlineAtMs = Date.now() + AVAILABILITY_TOTAL_TIMEOUT_MS;
   for (const batch of batches) {
     const filter: Record<string, unknown> = {
       paymentStatus: { $eq: 'PAID' },
       ...(batch ? { 'appliedDiscounts.coupon.id': { $hasSome: batch } } : {}),
       ...(sinceIso ? { createdDate: { $gte: sinceIso } } : {}),
     };
-    let cursor: string | undefined;
-    let truncated = false;
-    for (let page = 0; page < maxPages; page += 1) {
-      const remainingMs = deadlineMs - Date.now();
-      if (remainingMs <= 0) throw onError(504, 'Wix Orders search exceeded the total read deadline.');
-      const search = cursor
-        ? { cursorPaging: { limit: 100, cursor } }
-        : { filter, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 100 } };
-      const res = await callManagedWixReferralApi(WIX_ORDERS_SEARCH_URL, 'POST', { search }, true, onError, Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs));
-      if (!res.ok) { await cancelResponseBody(res); throw onError(res.status, `Wix Orders search returned HTTP ${res.status}.`); }
-      const parsed = ordersSearchResponseSchema.parse(await res.json());
-      for (const order of parsed.orders) {
-        const oid = (order.id ?? order._id ?? '').trim();
-        if (oid && seenOrderIds.has(oid)) continue;
-        if (oid) seenOrderIds.add(oid);
-        collected.push(order);
-      }
-      const paging = parsed.metadata ?? parsed.pagingMetadata;
-      const hasMore = Boolean(paging?.hasNext && paging.cursors?.next);
-      if (!hasMore) { truncated = false; break; }
-      if (page === maxPages - 1) { truncated = true; break; }
-      cursor = paging?.cursors?.next;
+    const { items } = await paginateWixCursor<WixReferralOrder>({
+      maxPages,
+      deadlineAtMs,
+      strict,
+      onError,
+      operation: 'Wix Orders search',
+      fetchPage: async ({ cursor, remainingMs }) => {
+        const search = cursor
+          ? { cursorPaging: { limit: 100, cursor } }
+          : { filter, sort: [{ fieldName: 'createdDate', order: 'DESC' }], cursorPaging: { limit: 100 } };
+        const parsed = await fetchManagedWixJson(WIX_ORDERS_SEARCH_URL, {
+          method: 'POST',
+          body: { search },
+          readOnly: true,
+          timeoutMs: Math.min(UPSTREAM_READ_TIMEOUT_MS, remainingMs),
+          onError,
+          operation: 'Wix Orders search',
+          parse: ordersSearchResponseSchema,
+        });
+        const paging = parsed.metadata ?? parsed.pagingMetadata;
+        return {
+          items: parsed.orders,
+          hasNext: Boolean(paging?.hasNext && paging.cursors?.next),
+          nextCursor: paging?.cursors?.next,
+        };
+      },
+    });
+    for (const order of items) {
+      const oid = (order.id ?? order._id ?? '').trim();
+      if (oid && seenOrderIds.has(oid)) continue;
+      if (oid) seenOrderIds.add(oid);
+      collected.push(order);
     }
-    if (truncated && strict) throw onError(502, `Wix Orders search exceeded the safe ${maxPages}-page limit.`);
   }
   return collected;
 }

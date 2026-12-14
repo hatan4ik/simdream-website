@@ -8,7 +8,7 @@ import {
   removeWixGiftCard,
   type WixNativeCheckoutCandidate,
 } from '@/lib/wix/booking-checkout-client';
-import { setWixCartNote } from '@/lib/wix/cart-note';
+import { setWixCartNote } from '@/lib/wix/cart-v2-client';
 import type { WixCheckoutCodeKind, WixCheckoutDraftState } from './wix-checkout-draft';
 
 const loadWixMemberClient = () => import('@/lib/wix/member-client');

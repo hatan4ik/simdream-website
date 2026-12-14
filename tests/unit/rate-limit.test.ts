@@ -227,25 +227,21 @@ describe('fixed-window limiter, per-scope isolation, and public inquiry fallback
     expect((await consumeRateLimit(voucherRule)).allowed).toBe(false);
   });
 
-  it('applies sharedFallbackLimit instead of single-IP limit for unknown-client on public-inquiry-throttle', async () => {
+  it('applies shared fallback ceiling instead of single-IP limit for unknown-client on throttleRequest', async () => {
     const { resetInMemoryRateLimitsForTests } = await loadRateLimit();
+    const { throttleRequest } = await import('@/lib/security/throttle');
     resetInMemoryRateLimitsForTests();
-    const { throttlePublicInquiry } = await import('@/lib/security/public-inquiry-throttle');
-    const config = {
-      scope: 'test-public-inquiry',
-      limit: 2,
-      sharedFallbackLimit: 6,
-      windowSeconds: 3600,
-      tooManyMessage: 'Too many',
-      unavailableMessage: 'Unavailable',
-      errorLogLabel: 'test',
-    };
-
-    for (let i = 0; i < 6; i += 1) {
-      const blocked = await throttlePublicInquiry(new Request('https://simdream.co.il/api/contact', { method: 'POST' }), config);
+    for (let i = 0; i < 30; i += 1) {
+      const blocked = await throttleRequest(
+        new Request('https://simdream.co.il/api/contact', { method: 'POST' }),
+        'contact-inquiry-ip'
+      );
       expect(blocked).toBeNull();
     }
-    const seventh = await throttlePublicInquiry(new Request('https://simdream.co.il/api/contact', { method: 'POST' }), config);
-    expect(seventh?.status).toBe(429);
+    const overLimit = await throttleRequest(
+      new Request('https://simdream.co.il/api/contact', { method: 'POST' }),
+      'contact-inquiry-ip'
+    );
+    expect(overLimit?.status).toBe(429);
   });
 });

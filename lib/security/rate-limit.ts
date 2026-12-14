@@ -26,12 +26,6 @@ export class RateLimitUnavailableError extends Error {
   }
 }
 
-/**
- * Isolated per-scope, bounded per-isolate fixed-window limiters for Wix Managed Hosting Workers, dev, and tests.
- * Isolating maps per scope prevents high-cardinality public read bursts (e.g. /api/slots) from evicting
- * security-critical voucher, refund, or birthday-claim counters.
- * shortcut: per-isolate in-memory buckets (2k per scope, 64 scopes max), upgrade to a shared edge KV/DO store if traffic scales across many concurrent Worker isolates.
- */
 const MAX_SCOPES = 64;
 const MAX_BUCKETS_PER_SCOPE = 2_000;
 const limitersByScope = new Map<string, FixedWindowLimiter>();
@@ -48,10 +42,6 @@ function limiterForScope(scope: string): FixedWindowLimiter {
   return limiter;
 }
 
-/**
- * Browser suites issue hundreds of deliberately hostile requests in parallel.
- * Vitest exercises throttling directly; this triple opt-in isolates browser tests.
- */
 function isBrowserTestSandbox(): boolean {
   return (
     process.env.SIMDREAM_TEST_RATE_LIMIT_BYPASS === 'true' &&
@@ -74,11 +64,7 @@ function validRule(rule: RateLimitRule): boolean {
   );
 }
 
-/**
- * Resolves a request address for rate limiting from the configured trusted edge header.
- * When production has no trusted IP header configured, collapses every request to 'unknown-client'
- * so rotating a spoofed x-forwarded-for header cannot create fresh buckets at the wider shared cap.
- */
+/** Resolves a request address for rate limiting; collapses unknown/unconfigured production IPs to `'unknown-client'`. */
 export function rateLimitClientAddress(request: Request): string {
   const address = resolveClientAddress(request.headers);
   return shouldUseSharedRateLimit(address) ? UNKNOWN_CLIENT : address;

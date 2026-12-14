@@ -1,11 +1,10 @@
 import 'server-only';
 
-import { israelWallClock } from '@/lib/scheduler/israel-clock';
+import { isPrimeTimeSlot, israelTimeOf, israelToday } from '@/lib/scheduler/israel-clock';
 import { getWixCapacityPreservingSlots } from './availability-adapter';
 
 // RFC 3339 with an explicit offset: without one an instant cannot be placed on the Israel clock.
 const RFC3339_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i;
-const pad2 = (value: number) => String(value).padStart(2, '0');
 
 /** A Wix departure projected onto SimDream's Israel business clock. */
 export interface WixCapacityDeparture {
@@ -20,14 +19,13 @@ export function wixDepartureFromStartDate(startDate: string | undefined): WixCap
   if (!startDate || !RFC3339_INSTANT.test(startDate)) return null;
   const time = new Date(startDate);
   if (!Number.isFinite(time.getTime()) || time.getTime() % 60_000 !== 0) return null;
-  const c = israelWallClock(time);
-  if (![c.year, c.month, c.day, c.hour, c.minute].every(Number.isFinite)) return null;
-  const flightDate = `${String(c.year).padStart(4, '0')}-${pad2(c.month)}-${pad2(c.day)}`;
-  const isSaturday = new Date(Date.UTC(c.year, c.month - 1, c.day)).getUTCDay() === 6;
+  const flightDate = israelToday(time);
+  const startTime = israelTimeOf(time);
+  const [hour, minute] = startTime.split(':').map(Number);
   return {
     flightDate,
-    startTime: `${pad2(c.hour)}:${pad2(c.minute)}`,
-    isPrimeTime: isSaturday || c.hour >= 18,
+    startTime,
+    isPrimeTime: isPrimeTimeSlot(flightDate, hour * 60 + minute),
   };
 }
 

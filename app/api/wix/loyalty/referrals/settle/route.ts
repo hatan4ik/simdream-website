@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server';
-import { throttleWixCheckoutStart } from '@/lib/wix/checkout-start-throttle';
+import { PRIVATE_NO_STORE } from '@/lib/http/api-route';
+import { throttleRequest } from '@/lib/security/throttle';
 import { getWixLoyaltyCronSecret, isWixLoyaltyFlagEnabled } from '@/lib/wix/loyalty-config';
-import { isAuthorizedLoyaltyCronRequest } from '@/lib/wix/loyalty-cron-auth';
+import { isAuthorizedLoyaltyCronRequest } from '@/lib/auth/request-auth';
 import { settleEligibleWingmanReferrals } from '@/lib/wix/loyalty-referral';
 
 export const dynamic = 'force-dynamic';
-
-const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 /**
  * Scheduled job endpoint settling eligible paid Wingman referrals >= 24h after completion
@@ -14,19 +13,11 @@ const PRIVATE_NO_STORE = { 'Cache-Control': 'private, no-store' };
  * Authenticated exclusively via `WIX_LOYALTY_CRON_SECRET` Bearer token.
  */
 export async function POST(request: Request) {
-  const throttle = await throttleWixCheckoutStart(request, 'wix-loyalty-referral-settle-ip');
-  if (!throttle.allowed) {
-    return NextResponse.json(
-      { error: 'Too many Wingman settlement requests. Please wait and try again.' },
-      {
-        status: 429,
-        headers: {
-          'Retry-After': String(throttle.retryAfterSeconds),
-          ...PRIVATE_NO_STORE,
-        },
-      }
-    );
-  }
+  const limited = await throttleRequest(request, 'wix-loyalty-referral-settle-ip', {
+    tooManyMessage: 'Too many Wingman settlement requests. Please wait and try again.',
+    headers: PRIVATE_NO_STORE,
+  });
+  if (limited) return limited;
 
   if (!isWixLoyaltyFlagEnabled()) {
     return NextResponse.json(

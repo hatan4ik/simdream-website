@@ -1,28 +1,44 @@
+import { parseIsoDate } from './civil-date';
 import { DEFAULT_BIRTHDAY_POLICY, getBirthdayDiscountPercent, type BirthdayPolicy } from './constants';
-import { isBirthdayDiscountEnforceableOnActivePath } from './capability';
 import { getBirthdayPackageEligibility, type BirthdayPackageBlockReason } from './eligibility';
 import { evaluateBirthdayDiscount, type BirthdayDateError, type BirthdayReason } from './evaluate';
 import { applyBirthdayDiscount } from './money';
-import { toBirthdayMonthDay, type BirthdayMonthDay } from './minimise';
 
-/**
- * Why a valid, in-range birthday earned nothing on this booking, other than the date itself:
- * the purchase may not carry the offer (no stacking, category) or the live checkout cannot enforce it.
- */
+export const WIX_PATH_CAN_ENFORCE_BIRTHDAY_DISCOUNT = false;
+
+interface BirthdayCapabilityOptions {
+  wixAuthoritative?: boolean;
+  wixPathCanEnforce?: boolean;
+}
+
+/** True when the active checkout path can enforce the birthday discount server-side. */
+export function isBirthdayDiscountEnforceableOnActivePath({
+  wixAuthoritative = false,
+  wixPathCanEnforce = WIX_PATH_CAN_ENFORCE_BIRTHDAY_DISCOUNT,
+}: BirthdayCapabilityOptions = {}): boolean {
+  return wixAuthoritative ? wixPathCanEnforce : true;
+}
+
+export interface BirthdayMonthDay {
+  month: number;
+  day: number;
+}
+
+/** Data minimisation: strips the birth year after validation so only month/day may be stored. */
+export function toBirthdayMonthDay(birthDate: string): BirthdayMonthDay | null {
+  const parsed = parseIsoDate(birthDate);
+  return parsed ? { month: parsed.month, day: parsed.day } : null;
+}
+
 export type BookingBirthdayBlock = BirthdayPackageBlockReason | 'checkout_path';
 
 export interface BookingBirthdayInput {
-  /** The pilot's date of birth, strict YYYY-MM-DD. The only place the full date is used. */
   birthDate: string;
-  /** The FLIGHT date of the chosen slot (Israel calendar date), never the booking date. */
   flightDate: string;
   packageId: string;
-  /** Booking subtotal in whole shekels (package plus add-ons, before any voucher). */
   subtotalIls: number;
   isSubscriptionRedemption?: boolean;
-  /** The live checkout is Wix-authoritative: the discount cannot be enforced there. */
   wixAuthoritative?: boolean;
-  /** Israel today, injectable for tests. */
   today?: string;
   policy?: BirthdayPolicy;
 }
@@ -31,32 +47,17 @@ type BookingBirthdayResult =
   | { ok: false; error: BirthdayDateError }
   | {
       ok: true;
-      /** True only when the discount is taken off the subtotal. */
       applied: boolean;
-      /** What the date alone says (`same_month`, `grace_before`, `grace_after`, `none`). */
       reason: BirthdayReason;
-      /** Set when the date qualifies but the purchase or checkout path may not carry the offer. */
       blockedBy?: BookingBirthdayBlock;
-      /** The only part of the birth date that may be stored. */
       birthday: BirthdayMonthDay;
       percent: number;
       subtotalIls: number;
       discountIls: number;
-      /** Subtotal minus the discount, whole shekels. */
       totalIls: number;
-      discountAgorot: number;
-      totalAgorot: number;
     };
 
-/**
- * One decision for the whole booking: validates the pilot's birth date (always, in every flow),
- * then decides and prices the birthday discount. The server calls it with the slot's own date and
- * the registry subtotal; the browser calls the same function to preview. Pure: no I/O.
- *
- * Eligible only when the DATE qualifies (`evaluateBirthdayDiscount`), the PACKAGE may carry it
- * (`getBirthdayPackageEligibility`: no Discounted Promotion, no subscription, consumer flights only) and the
- * CHECKOUT PATH can enforce it (`isBirthdayDiscountEnforceableOnActivePath`).
- */
+/** Validates the pilot's birth date, decides eligibility, and prices the birthday discount in whole shekels. */
 export function resolveBookingBirthday(input: BookingBirthdayInput): BookingBirthdayResult {
   const policy = input.policy ?? DEFAULT_BIRTHDAY_POLICY;
   const evaluation = evaluateBirthdayDiscount(
@@ -92,7 +93,5 @@ export function resolveBookingBirthday(input: BookingBirthdayInput): BookingBirt
     subtotalIls: price.subtotalIls,
     discountIls: price.discountIls,
     totalIls: price.totalIls,
-    discountAgorot: price.discountAgorot,
-    totalAgorot: price.totalAgorot,
   };
 }

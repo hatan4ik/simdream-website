@@ -3,7 +3,6 @@ import 'server-only';
 import { z } from 'zod';
 import { SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import { SUBSCRIPTION_PASSES, type SubscriptionPass } from '@/lib/data/subscription-passes';
-import { cancelResponseBody } from '@/lib/http/timeouts';
 import {
   CREW_RANKS,
   CURRENCY_BONUS_DAYS,
@@ -15,7 +14,9 @@ import {
 } from '@/lib/loyalty/loyalty-rules';
 import { queryWixExtendedBookings } from './bookings-reader';
 import { packageIdForWixService, subscriptionPassIdForWixPlan } from './catalog';
-import { fetchManagedWixApi, getManagedWixAppCredentials } from './managed-app-auth';
+import { fetchManagedWixJson, getManagedWixAppCredentials } from './managed-app-auth';
+import { paginateWixOffset } from './pagination';
+import { extendedBookingWithOrderSchema, moneyLike, numericLike, parseNonNegativeIls, type MoneyLikeValue } from './schemas';
 
 const PRICING_PLANS_ORDERS_LIST_URL = 'https://www.wixapis.com/pricing-plans/v2/orders';
 const PRICING_PLANS_PAGE_SIZE = 50;
@@ -34,36 +35,15 @@ interface Member24mRankHistory {
 }
 const EMPTY_HISTORY: Member24mRankHistory = { qualifyingFlights24m: 0, qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false };
 
-const numericLike = z.union([z.number(), z.string()]);
-const moneyField = z.union([numericLike, z.object({ amount: numericLike.optional() }).loose()]);
-
-const bookingEntrySchema = z.object({
-  order: z.object({ bookingPrice: moneyField.optional(), totalPrice: moneyField.optional() }).loose().optional(),
-  booking: z.object({
-    status: z.string().optional(),
-    startDate: z.string().optional(),
-    endDate: z.string().optional(),
-    selectedPaymentOption: z.string().optional(),
-    price: moneyField.optional(),
-    finalPrice: moneyField.optional(),
-    bookedEntity: z.object({ slot: z.object({ serviceId: z.string().optional() }).loose().optional(), planOrderId: z.string().optional() }).loose().optional(),
-    paymentDetails: z.object({
-      state: z.string().optional(), planOrderId: z.string().optional(),
-      wixPayDetails: z.object({ orderId: z.string().optional(), orderAmount: moneyField.optional() }).loose().optional(),
-      balance: z.object({ finalPrice: z.object({ amount: numericLike.optional() }).loose().optional() }).loose().optional(),
-    }).loose().optional(),
-  }).loose().optional(),
-}).loose();
-
 const planOrderSchema = z.object({
   planId: z.string().optional(), planName: z.string().optional(), status: z.string().optional(),
   lastPaymentStatus: z.string().optional(), createdDate: z.string().optional(), _createdDate: z.string().optional(),
   planPrice: numericLike.optional(),
   buyer: z.object({ contactId: z.string().optional(), memberId: z.string().optional() }).loose().optional(),
   pricing: z.object({
-    prices: z.array(z.object({ price: z.object({ total: moneyField.optional(), subtotal: moneyField.optional() }).loose().optional() }).loose()).optional(),
+    prices: z.array(z.object({ price: z.object({ total: moneyLike.optional(), subtotal: moneyLike.optional() }).loose().optional() }).loose()).optional(),
   }).loose().optional(),
-  priceDetails: z.object({ subtotal: moneyField.optional(), total: moneyField.optional() }).loose().optional(),
+  priceDetails: z.object({ subtotal: moneyLike.optional(), total: moneyLike.optional() }).loose().optional(),
 }).loose();
 
 const planOrdersResponseSchema = z.object({
@@ -71,17 +51,8 @@ const planOrdersResponseSchema = z.object({
   pagingMetadata: z.object({ count: z.number().optional(), offset: z.number().optional(), total: z.number().optional(), tooManyToCount: z.boolean().optional() }).loose().optional(),
 }).loose();
 
-type MoneyLikeValue = number | string | { amount?: number | string };
-
-function parseNonNegativeMoney(value: MoneyLikeValue | undefined): number | undefined {
-  if (value === undefined) return undefined;
-  const raw = typeof value === 'object' ? value.amount : value;
-  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-  return Number.isFinite(num) && num >= 0 ? Math.round(num) : undefined;
-}
-
 function parsePositiveIls(value: MoneyLikeValue | undefined): number | null {
-  const parsed = parseNonNegativeMoney(value);
+  const parsed = parseNonNegativeIls(value);
   return parsed !== undefined && parsed > 0 ? parsed : null;
 }
 
@@ -100,12 +71,12 @@ interface ExtendedBookingPriceShape {
 export function resolveExtendedBookingPaidPriceIls(extendedBooking: ExtendedBookingPriceShape | undefined): number | undefined {
   if (!extendedBooking) return undefined;
   return (
-    parseNonNegativeMoney(extendedBooking.order?.bookingPrice) ??
-    parseNonNegativeMoney(extendedBooking.order?.totalPrice) ??
-    parseNonNegativeMoney(extendedBooking.booking?.paymentDetails?.balance?.finalPrice) ??
-    parseNonNegativeMoney(extendedBooking.booking?.paymentDetails?.wixPayDetails?.orderAmount) ??
-    parseNonNegativeMoney(extendedBooking.booking?.finalPrice) ??
-    parseNonNegativeMoney(extendedBooking.booking?.price)
+    parseNonNegativeIls(extendedBooking.order?.bookingPrice) ??
+    parseNonNegativeIls(extendedBooking.order?.totalPrice) ??
+    parseNonNegativeIls(extendedBooking.booking?.paymentDetails?.balance?.finalPrice) ??
+    parseNonNegativeIls(extendedBooking.booking?.paymentDetails?.wixPayDetails?.orderAmount) ??
+    parseNonNegativeIls(extendedBooking.booking?.finalPrice) ??
+    parseNonNegativeIls(extendedBooking.booking?.price)
   );
 }
 
@@ -145,7 +116,7 @@ interface PlanPaymentBookingShape {
 
 /** Identifies bookings covered by a Wix Pricing Plan / Flight Track session unless wixPayDetails shows nonzero cash paid. */
 export function isBookingPaidWithPlan(booking: PlanPaymentBookingShape): boolean {
-  const finalAmount = parseNonNegativeMoney(booking.paymentDetails?.balance?.finalPrice);
+  const finalAmount = parseNonNegativeIls(booking.paymentDetails?.balance?.finalPrice);
   const hasPositiveWixPay =
     Boolean(booking.paymentDetails?.wixPayDetails?.orderId?.trim()) &&
     ((parsePositiveIls(booking.paymentDetails?.wixPayDetails?.orderAmount) ?? 0) > 0 || (finalAmount ?? 0) > 0);
@@ -173,7 +144,7 @@ async function fetchCompletedBookings24m(
     let qualifyingFlights24m = 0;
     let qualifyingSpendIls24m = 0;
     for (const raw of extendedBookings) {
-      const parsed = bookingEntrySchema.safeParse(raw);
+      const parsed = extendedBookingWithOrderSchema.safeParse(raw);
       const b = parsed.success ? parsed.data.booking : undefined;
       if (!b || b.status?.toUpperCase() !== 'CONFIRMED') continue;
 
@@ -198,13 +169,6 @@ async function fetchCompletedBookings24m(
   }
 }
 
-async function getPricingPlansOrdersPage(offset: number, memberId: string): Promise<Response | null> {
-  if (!getManagedWixAppCredentials()) return null;
-  const buyerQuery = `buyerIds=${encodeURIComponent(memberId)}&`;
-  const url = `${PRICING_PLANS_ORDERS_LIST_URL}?${buyerQuery}orderStatuses=ACTIVE&orderStatuses=ENDED&paymentStatuses=PAID&limit=${PRICING_PLANS_PAGE_SIZE}&offset=${offset}&sorting.fieldName=createdDate&sorting.order=DESC`;
-  return fetchManagedWixApi(url, { method: 'GET', readOnly: true });
-}
-
 async function fetchPricingPlanTracks24m(
   contactId: string, _cutoffIso: string, cutoffMs: number, nowMs: number, memberId: string | undefined, strict: boolean
 ): Promise<{ qualifyingSpendIls24m: number; hasFivePackTrack: boolean; hasTenPackTrack: boolean }> {
@@ -214,70 +178,69 @@ async function fetchPricingPlanTracks24m(
     // cannot hold Flight Track orders, so skip any unfiltered site-wide scan.
     return { qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false };
   }
-  const startedAt = Date.now();
+  let qualifyingSpendIls24m = 0, hasFivePackTrack = false, hasTenPackTrack = false;
   try {
-    let qualifyingSpendIls24m = 0, hasFivePackTrack = false, hasTenPackTrack = false;
-
-    for (let page = 0; page < PRICING_PLANS_MAX_PAGES; page += 1) {
-      if (page > 0 && Date.now() - startedAt >= PRICING_PLANS_TOTAL_TIMEOUT_MS) break;
-      const offset = page * PRICING_PLANS_PAGE_SIZE;
-      const response = await getPricingPlansOrdersPage(offset, trimmedMemberId);
-      if (!response || !response.ok) {
-        if (response) await cancelResponseBody(response);
-        if (strict) throw new Error(!response ? 'Wix managed app credentials are required for Pricing Plans reads.' : `Wix Pricing Plans orders returned HTTP ${response.status}.`);
-        return { qualifyingSpendIls24m, hasFivePackTrack, hasTenPackTrack };
-      }
-
-      const parsed = planOrdersResponseSchema.parse(await response.json());
-      let reachedOlderThanCutoff = false;
-
-      for (const order of parsed.orders) {
-        const createdIso = order.createdDate ?? order._createdDate;
-        if (createdIso) {
-          const createdMs = Date.parse(createdIso);
-          if (!Number.isFinite(createdMs) || createdMs > nowMs) continue;
-          if (createdMs < cutoffMs) {
-            reachedOlderThanCutoff = true;
-            continue;
-          }
-        }
-        const buyerContactId = order.buyer?.contactId?.trim();
-        const buyerMemberId = order.buyer?.memberId?.trim();
-        const matchesBuyer =
-          buyerContactId === contactId ||
-          buyerMemberId === contactId ||
-          buyerMemberId === trimmedMemberId;
-        if (!matchesBuyer) continue;
-
-        const status = order.status?.trim().toUpperCase();
-        if (!status || !QUALIFYING_PLAN_STATUSES.has(status)) continue;
-        const paymentStatus = order.lastPaymentStatus?.trim().toUpperCase();
-        if (paymentStatus && paymentStatus !== 'PAID') continue;
-
-        const explicitAmount =
-          parsePositiveIls(order.pricing?.prices?.[0]?.price?.total) ??
-          parsePositiveIls(order.priceDetails?.subtotal) ??
-          parsePositiveIls(order.priceDetails?.total) ??
-          parsePositiveIls(order.planPrice);
-        const matched = matchSubscriptionPass(order, explicitAmount);
-        const sessions = matched?.sessions ?? inferSessionsFromName(order.planName);
-        if (sessions === 5) hasFivePackTrack = true;
-        if (sessions === 10) hasTenPackTrack = true;
-        qualifyingSpendIls24m += explicitAmount ?? matched?.priceIls ?? 0;
-      }
-
-      const fetchedEnd = offset + parsed.orders.length;
-      const meta = parsed.pagingMetadata;
-      const hasMore =
-        meta?.tooManyToCount === true ||
-        (typeof meta?.total === 'number' ? fetchedEnd < meta.total : parsed.orders.length >= PRICING_PLANS_PAGE_SIZE);
-      if (parsed.orders.length < PRICING_PLANS_PAGE_SIZE || reachedOlderThanCutoff || !hasMore) break;
+    if (!getManagedWixAppCredentials()) {
+      if (strict) throw new Error('Wix managed app credentials are required for Pricing Plans reads.');
+      return { qualifyingSpendIls24m, hasFivePackTrack, hasTenPackTrack };
     }
+    await paginateWixOffset<z.infer<typeof planOrderSchema>>({
+      pageSize: PRICING_PLANS_PAGE_SIZE,
+      maxPages: PRICING_PLANS_MAX_PAGES,
+      timeoutMs: PRICING_PLANS_TOTAL_TIMEOUT_MS,
+      stopOnTimeout: true,
+      fetchPage: async ({ offset }) => {
+        const url = `${PRICING_PLANS_ORDERS_LIST_URL}?buyerIds=${encodeURIComponent(trimmedMemberId)}&orderStatuses=ACTIVE&orderStatuses=ENDED&paymentStatuses=PAID&limit=${PRICING_PLANS_PAGE_SIZE}&offset=${offset}&sorting.fieldName=createdDate&sorting.order=DESC`;
+        const parsed = await fetchManagedWixJson(url, {
+          method: 'GET',
+          readOnly: true,
+          operation: 'Wix Pricing Plans orders',
+          parse: planOrdersResponseSchema,
+        });
+        let reachedOlderThanCutoff = false;
+        for (const order of parsed.orders) {
+          const createdIso = order.createdDate ?? order._createdDate;
+          if (createdIso) {
+            const createdMs = Date.parse(createdIso);
+            if (!Number.isFinite(createdMs) || createdMs > nowMs) continue;
+            if (createdMs < cutoffMs) { reachedOlderThanCutoff = true; continue; }
+          }
+          const buyerContactId = order.buyer?.contactId?.trim();
+          const buyerMemberId = order.buyer?.memberId?.trim();
+          if (buyerContactId !== contactId && buyerMemberId !== contactId && buyerMemberId !== trimmedMemberId) continue;
 
+          const status = order.status?.trim().toUpperCase();
+          if (!status || !QUALIFYING_PLAN_STATUSES.has(status)) continue;
+          const paymentStatus = order.lastPaymentStatus?.trim().toUpperCase();
+          if (paymentStatus && paymentStatus !== 'PAID') continue;
+
+          const explicitAmount =
+            parsePositiveIls(order.pricing?.prices?.[0]?.price?.total) ??
+            parsePositiveIls(order.priceDetails?.subtotal) ??
+            parsePositiveIls(order.priceDetails?.total) ??
+            parsePositiveIls(order.planPrice);
+          const matched = matchSubscriptionPass(order, explicitAmount);
+          const sessions = matched?.sessions ?? inferSessionsFromName(order.planName);
+          if (sessions === 5) hasFivePackTrack = true;
+          if (sessions === 10) hasTenPackTrack = true;
+          qualifyingSpendIls24m += explicitAmount ?? matched?.priceIls ?? 0;
+        }
+        const fetchedEnd = offset + parsed.orders.length;
+        const meta = parsed.pagingMetadata;
+        const hasMore =
+          meta?.tooManyToCount === true ||
+          (typeof meta?.total === 'number' ? fetchedEnd < meta.total : parsed.orders.length >= PRICING_PLANS_PAGE_SIZE);
+        return {
+          items: parsed.orders,
+          hasMore,
+          stop: parsed.orders.length < PRICING_PLANS_PAGE_SIZE || reachedOlderThanCutoff,
+        };
+      },
+    });
     return { qualifyingSpendIls24m, hasFivePackTrack, hasTenPackTrack };
   } catch (error) {
     if (strict) throw error;
-    return { qualifyingSpendIls24m: 0, hasFivePackTrack: false, hasTenPackTrack: false };
+    return { qualifyingSpendIls24m, hasFivePackTrack, hasTenPackTrack };
   }
 }
 
