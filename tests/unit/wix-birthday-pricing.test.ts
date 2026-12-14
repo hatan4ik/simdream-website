@@ -21,7 +21,7 @@ import { wixBirthdayClaimRequestBody } from '@/lib/booking/client/wix-birthday-c
 import { normalizeWixBookingPhone } from '@/lib/wix/booking-checkout-client';
 import { wixServiceIdFor } from '@/lib/wix/catalog';
 import { wixDepartureFromStartDate } from '@/lib/wix/booking-grid-policy';
-import { wixGridEnforcement, wixGridEnforcementReport } from '@/lib/wix/booking-grid-enforcement';
+import { wixGridEnforcement, wixGridEnforcementReport } from '@/lib/wix/readiness';
 import { resetWixAvailabilityCacheForTests } from '@/lib/wix/availability-adapter';
 import { resetWixClientForTests } from '@/lib/wix/client';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';

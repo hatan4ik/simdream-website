@@ -4,6 +4,7 @@ import { importSPKI, jwtVerify, type JWTPayload } from 'jose';
 import { createTtlCache } from '@/lib/cache/ttl-cache';
 import type { WixEcomValidationRequest } from './birthday-coupon-validation';
 import type { WixBirthdayPricingProviderConfig, WixPricingProviderBooking } from './birthday-pricing-server';
+import { isRecord } from './schemas';
 
 /**
  * Verifies the signed service-plugin envelope before pricing or validation code
@@ -70,8 +71,4 @@ export async function verifiedWixEcomValidationRequest(
     return null;
   }
   return payload.data.request as WixEcomValidationRequest;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

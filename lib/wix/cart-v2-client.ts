@@ -4,6 +4,7 @@ import { WIX_STORES_APP_ID, wixAddonProductIdFor } from './catalog';
 import {
   WIX_BOOKINGS_APP_ID,
   WIX_CART_V2_URL,
+  emptyToUndefined,
   formatWixErrorMessage,
   postWixJson,
   resolveWixPostFailureMessage,
@@ -77,10 +78,6 @@ export async function setWixCartNote(
   if (!response.ok) throw new Error(failureMessage);
 }
 
-function nonEmptyString(value: unknown): string | null {
-  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
-}
-
 function blockingCheckoutViolations(violations: readonly unknown[] | undefined): unknown[] {
   if (!violations || violations.length === 0) return [];
   return violations.filter((entry) => {
@@ -102,8 +99,8 @@ export function formatBlockingCheckoutViolations(violations: readonly unknown[] 
     .map((entry) => {
       if (!entry || typeof entry !== 'object') return null;
       const { scope, code, description, message } = entry as Record<string, unknown>;
-      const label = [nonEmptyString(scope), nonEmptyString(code)].filter(Boolean).join('/');
-      const detail = nonEmptyString(description) ?? nonEmptyString(message);
+      const label = [emptyToUndefined(scope), emptyToUndefined(code)].filter(Boolean).join('/');
+      const detail = emptyToUndefined(description) ?? emptyToUndefined(message);
       return [label, detail && detail !== label ? detail : null].filter(Boolean).join(': ') || null;
     })
     .filter((item): item is string => item !== null);

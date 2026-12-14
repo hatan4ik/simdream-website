@@ -130,80 +130,14 @@ export type FlightSlotContract = z.infer<typeof flightSlot>;
 
 export const slotList = z.array(flightSlot);
 
-const timelineBlock = z.strictObject({
-  start: clockTime,
-  end: clockTime,
-  type: z.enum(['booked', 'turnaround', 'free_valid', 'orphan_gap']),
-  minutes: nonNegativeInt,
-  // Shape is pinned by the PII test in slots-packages.test.ts, not here.
-  booking: z.unknown().optional(),
-  label: z.string().min(1),
-  recommendedShiftTime: clockTime.optional(),
-});
-
-const gapAlert = z.strictObject({
-  id: z.string().min(1),
-  gapStart: clockTime,
-  gapEnd: clockTime,
-  gapMinutes: z.number().int().positive(),
-  lostRevenueIls: money,
-  violatingBookingId: z.string().optional(),
-  violatingBookingRef: z.string().optional(),
-  recommendedShiftTime: clockTime,
-  message: z.string().min(1),
-});
-
-export const dailyEfficiencyReport = z.strictObject({
-  date: isoDate,
-  dayOfWeek: z.number().int().min(0).max(6),
-  operatingWindow: z.string().min(1),
-  totalFundMinutes: z.number().int().positive(),
-  bookedMinutes: nonNegativeInt,
-  pureFlightMinutes: nonNegativeInt,
-  turnaroundMinutes: nonNegativeInt,
-  freeValidMinutes: nonNegativeInt,
-  orphanGapMinutes: nonNegativeInt,
-  efficiencyPercent: z.number().min(0).max(100),
-  actualRevenueIls: money,
-  projectedMaxRevenueIls: money,
-  potentialLostRevenueIls: money,
-  isZeroWasteCompliant: z.boolean(),
-  gapAlerts: z.array(gapAlert),
-  timelineBlocks: z.array(timelineBlock),
-});
-
 export const DURATION_KEYS = ['30', '45', '60', '90', '120'] as const;
 export const durationAvailability = z.record(
   z.enum(DURATION_KEYS),
   z.strictObject({ availableCount: nonNegativeInt, minPriceIls: money })
 );
 
-/** Public capacity projection: strict, so any identity, booking or revenue field fails the contract. */
-export const publicCapacityReport = z.strictObject({
-  date: isoDate,
-  dayOfWeek: z.number().int().min(0).max(6),
-  operatingWindow: z.string().min(1),
-  totalFundMinutes: z.number().int().positive(),
-  bookedMinutes: nonNegativeInt,
-  pureFlightMinutes: nonNegativeInt,
-  turnaroundMinutes: nonNegativeInt,
-  freeValidMinutes: nonNegativeInt,
-  orphanGapMinutes: nonNegativeInt,
-  efficiencyPercent: z.number().min(0).max(100),
-  isZeroWasteCompliant: z.boolean(),
-  timelineBlocks: z.array(
-    z.strictObject({
-      start: clockTime,
-      end: clockTime,
-      type: z.enum(['booked', 'turnaround', 'free_valid', 'orphan_gap']),
-      minutes: nonNegativeInt,
-    })
-  ),
-});
-
 export const slotsWithEfficiency = z.strictObject({
   slots: slotList,
-  efficiency: publicCapacityReport,
   durationAvailability,
   wixBookingsAuthoritative: z.boolean(),
 });

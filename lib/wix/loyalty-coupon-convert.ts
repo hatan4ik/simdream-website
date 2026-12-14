@@ -315,7 +315,6 @@ async function fetchRawMemberLoyaltyCoupons(input: { accountId?: string | null; 
   const memberToken = input.memberAccessToken?.trim();
   if (memberToken) {
     try {
-      let succeededAny = false;
       const { items } = await paginateWixCursor<z.infer<typeof loyaltyCouponSchema>>({
         maxPages: MAX_COUPON_QUERY_PAGES,
         fetchPage: async ({ cursor }) => {
@@ -325,14 +324,16 @@ async function fetchRawMemberLoyaltyCoupons(input: { accountId?: string | null; 
             headers: { Authorization: formatBearerHeader(memberToken) },
             timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
           });
-          if (!res.ok) { await cancelResponseBody(res); return { items: [], hasNext: false, stop: true }; }
+          if (!res.ok) {
+            await cancelResponseBody(res);
+            throw new WixLoyaltyConversionError(`Wix Loyalty my-coupons returned HTTP ${res.status}.`, res.status);
+          }
           const parsed = listCouponsResponseSchema.parse(await res.json());
-          succeededAny = true;
           const next = nextCouponCursor(parsed);
           return { items: parsed.loyaltyCoupons ?? parsed.coupons ?? [], hasNext: Boolean(next), nextCursor: next };
         },
       });
-      if (succeededAny) rawCoupons = items;
+      rawCoupons = items;
     } catch { rawCoupons = null; }
   }
   const accountId = input.accountId?.trim();

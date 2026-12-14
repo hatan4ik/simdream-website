@@ -98,6 +98,11 @@ function wixErrorFields(payload: unknown): WixErrorFields | null {
   };
 }
 
+/** Returns a trimmed non-empty string, or `undefined`. */
+export function emptyToUndefined(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
 /**
  * Formats a non-OK Wix REST error into `<prefix> (<status>): <parts>` when the response
  * carries error text, or returns `fallback` when empty / non-JSON.
@@ -105,12 +110,11 @@ function wixErrorFields(payload: unknown): WixErrorFields | null {
 export function formatWixErrorMessage(prefix: string, status: number, payload: unknown, fallback: string): string {
   const fields = wixErrorFields(payload);
   if (!fields) return fallback;
-  const trim = (value: string | null) => (value && value.trim().length > 0 ? value.trim() : null);
-  const code = trim(fields.code);
-  const message = trim(fields.message);
-  const description = trim(fields.description);
-  const parts = [code, message, description && description !== message ? description : null].filter(
-    (part): part is string => part !== null
+  const code = emptyToUndefined(fields.code);
+  const message = emptyToUndefined(fields.message);
+  const description = emptyToUndefined(fields.description);
+  const parts = [code, message, description && description !== message ? description : undefined].filter(
+    (part): part is string => part !== undefined
   );
   if (parts.length === 0) return fallback;
   return `${prefix} (${status}): ${parts.join(' — ')}`;

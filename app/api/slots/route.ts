@@ -3,12 +3,7 @@ import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog'
 import { isProduction } from '@/lib/config/server-env';
 import { BOOKING_HORIZON_MESSAGE, isBeyondBookingHorizon } from '@/lib/scheduler/booking-horizon';
 import { israelToday } from '@/lib/scheduler/israel-clock';
-import {
-  closeDepartedSlots,
-  evaluateDailyEfficiency,
-  generateKantorovichSlots,
-  toPublicCapacityReport,
-} from '@/lib/scheduler/kantorovich-engine';
+import { closeDepartedSlots, generateKantorovichSlots } from '@/lib/scheduler/kantorovich-engine';
 import { packageAllowsAddons } from '@/lib/scheduler/mission-calculator';
 import { countSelectedMissionAddons, MAX_MISSION_ADDONS } from '@/lib/scheduler/mission-upgrade-promo';
 import { isoDate } from '@/lib/validation';
@@ -170,7 +165,6 @@ export async function GET(request: Request) {
     if (includeEfficiency) {
       return NextResponse.json({
         slots,
-        efficiency: toPublicCapacityReport(evaluateDailyEfficiency(date, [])),
         durationAvailability: offlineDurationAvailability(date),
         wixBookingsAuthoritative: false,
       });

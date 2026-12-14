@@ -1,11 +1,10 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import type { BookingStatus, FlightSlot } from '@/types';
+import type { FlightSlot } from '@/types';
 import { FLIGHT_ADDONS, SIMULATOR_PACKAGES } from '@/lib/catalog/flight-catalog';
 import {
   TURNAROUND_MINUTES,
   canTileIntervalZeroWaste,
-  evaluateDailyEfficiency,
   generateKantorovichSlots,
   getDayOperatingConfig,
   getKantorovichPricing,
@@ -20,6 +19,7 @@ import {
   WEEKDAY_DATES,
   bookEngineOfferedSlots,
   bookingStepsArb,
+  countOrphanGapMinutes,
   dateArb,
   dateWithWeekdayArb,
   liveIntervals,
@@ -289,12 +289,12 @@ describe('generateKantorovichSlots: invariants over engine-built days', () => {
     fc.assert(
       fc.property(scenario, ({ date, steps, duration }) => {
         const bookings = bookEngineOfferedSlots(date, steps);
-        const before = evaluateDailyEfficiency(date, bookings).orphanGapMinutes;
+        const before = countOrphanGapMinutes(date, bookings);
         const open = slotsFor(date, duration, bookings).filter((s) => s.available);
         checked += open.length;
         const stranding = open
           .filter((s) => !(!s.isPrimeTime && reservedInterval(s.startTime, duration).end > PRIME_TIME_START))
-          .filter((s) => evaluateDailyEfficiency(date, [...bookings, bk(date, s.startTime, duration)]).orphanGapMinutes > before)
+          .filter((s) => countOrphanGapMinutes(date, [...bookings, bk(date, s.startTime, duration)]) > before)
           .map((s) => `${duration}m at ${s.startTime}`);
         expect(stranding).toEqual([]);
       }),
@@ -490,14 +490,14 @@ describe('scheduler known defects (UNIT-2 & UNIT-3)', () => {
   it('reconnects the package cadence immediately after a completed turnaround', () => {
     const afterEntry = [bk(sunday, '10:15', 30)];
     expect(slotAt(slotsFor(sunday, 30, afterEntry), '11:00')?.available).toBe(true);
-    expect(evaluateDailyEfficiency(sunday, [...afterEntry, bk(sunday, '11:45', 30)]).orphanGapMinutes).toBe(0);
+    expect(countOrphanGapMinutes(sunday, [...afterEntry, bk(sunday, '11:45', 30)])).toBe(0);
   });
 
   it('never offers a departure that leaves an unsellable prime-time window (UNIT-2)', () => {
     const bookings = [bk(sunday, '15:45', 30), bk(sunday, '19:15', 60)];
     const stranding = ENGINE_DURATIONS.flatMap((duration) =>
       slotsFor(sunday, duration, bookings)
-        .filter((s) => s.available && evaluateDailyEfficiency(sunday, [...bookings, bk(sunday, s.startTime, duration)]).orphanGapMinutes > 0)
+        .filter((s) => s.available && countOrphanGapMinutes(sunday, [...bookings, bk(sunday, s.startTime, duration)]) > 0)
         .map((s) => `${duration}m at ${s.startTime}`)
     );
     expect(stranding).toEqual([]);
@@ -526,130 +526,5 @@ describe('scheduler known defects (UNIT-2 & UNIT-3)', () => {
         )
     );
     expect(overruns).toEqual([]);
-  });
-});
-
-describe('evaluateDailyEfficiency', () => {
-  const engineDay = fc.record({ date: dateArb, steps: bookingStepsArb });
-  const arbitraryDay = fc.record({
-    date: dateArb,
-    bookings: fc.array(
-      fc.record({
-        offset: fc.integer({ min: 0, max: 280 }),
-        duration: fc.constantFrom(30, 45, 60, 90, 120),
-        totalIls: fc.integer({ min: 0, max: 5_000 }),
-        status: fc.constantFrom<BookingStatus>('confirmed', 'pending', 'completed', 'cancelled'),
-      }),
-      { maxLength: 8 }
-    ),
-  });
-
-  it('accounts for every operating minute once on a contiguous open-to-close timeline', () => {
-    fc.assert(
-      fc.property(engineDay, ({ date, steps }) => {
-        const config = getDayOperatingConfig(date);
-        const report = evaluateDailyEfficiency(date, bookEngineOfferedSlots(date, steps));
-        expect(report.bookedMinutes + report.freeValidMinutes + report.orphanGapMinutes).toBe(report.totalFundMinutes);
-        expect(report.pureFlightMinutes + report.turnaroundMinutes).toBe(report.bookedMinutes);
-        expect(report.totalFundMinutes).toBe(config.totalFundMinutes);
-        const blocks = report.timelineBlocks;
-        expect(blocks.length).toBeGreaterThan(0);
-        expect(blocks[0].start).toBe(minutesToTime(config.openMinutes));
-        expect(blocks.at(-1)!.end).toBe(minutesToTime(config.closeMinutes));
-        blocks.slice(1).forEach((b, i) => expect(b.start).toBe(blocks[i].end));
-        blocks.forEach((b) => expect(b.minutes).toBe(timeToMinutes(b.end) - timeToMinutes(b.start)));
-      }),
-      RUNS
-    );
-  });
-
-  it('bounds efficiency, aligns capped gap alerts with orphan minutes, and scopes revenue to live same-day bookings', () => {
-    fc.assert(
-      fc.property(arbitraryDay, dateArb, ({ date, bookings }, otherDate) => {
-        fc.pre(otherDate !== date);
-        const { openMinutes } = getDayOperatingConfig(date);
-        const sameDay = bookings.map((b) =>
-          bk(date, minutesToTime(openMinutes + b.offset), b.duration, { totalIls: b.totalIls, status: b.status })
-        );
-        const elsewhere = sameDay.map((b) => ({ ...b, id: `${b.id}-x`, bookingDate: otherDate }));
-        const report = evaluateDailyEfficiency(date, [...sameDay, ...elsewhere]);
-
-        expect(report.efficiencyPercent).toBeGreaterThanOrEqual(0);
-        expect(report.efficiencyPercent).toBeLessThanOrEqual(100);
-        expect(report.orphanGapMinutes).toBeLessThanOrEqual(report.totalFundMinutes);
-        expect(report.isZeroWasteCompliant).toBe(report.orphanGapMinutes === 0);
-        expect(report.gapAlerts.length === 0).toBe(report.orphanGapMinutes === 0);
-        expect(report.gapAlerts.reduce((s, a) => s + a.gapMinutes, 0)).toBe(report.orphanGapMinutes);
-        expect(report.potentialLostRevenueIls).toBe(report.gapAlerts.reduce((s, a) => s + a.lostRevenueIls, 0));
-        expect(report.gapAlerts.filter((a) => a.lostRevenueIls > 450 || a.lostRevenueIls < 0)).toEqual([]);
-
-        const expectedRevenue = sameDay.filter((b) => b.status !== 'cancelled').reduce((s, b) => s + b.totalIls, 0);
-        expect(report.actualRevenueIls).toBe(expectedRevenue);
-        expect(report.projectedMaxRevenueIls).toBeGreaterThanOrEqual(report.actualRevenueIls);
-      }),
-      RUNS
-    );
-  });
-
-  it.each(Object.entries(WEEKDAY_DATES))('reports an empty %s as fully efficient and zero-waste', (_day, date) => {
-    const report = evaluateDailyEfficiency(date, []);
-    expect(report).toMatchObject({
-      efficiencyPercent: 100,
-      orphanGapMinutes: 0,
-      bookedMinutes: 0,
-      freeValidMinutes: report.totalFundMinutes,
-      isZeroWasteCompliant: true,
-      gapAlerts: [],
-    });
-  });
-
-  it('flags misaligned opening/closing dead windows and respects Sun–Tue 10:00–18:00 promo gap boundaries', () => {
-    const wed = WEEKDAY_DATES.wednesday;
-    const misaligned = bk(wed, '09:30', 60);
-    const wedReport = evaluateDailyEfficiency(wed, [misaligned]);
-    expect(wedReport).toMatchObject({ orphanGapMinutes: 30, efficiencyPercent: 97, isZeroWasteCompliant: false });
-    expect(wedReport.gapAlerts).toEqual([
-      expect.objectContaining({
-        gapStart: '09:00',
-        gapEnd: '09:30',
-        gapMinutes: 30,
-        lostRevenueIls: 300,
-        violatingBookingId: misaligned.id,
-        recommendedShiftTime: '09:00',
-      }),
-    ]);
-
-    // Sun–Tue 18:00–19:00 60m gap is valid (promo at 18:00 inclusive)
-    const monPromo = evaluateDailyEfficiency('2026-12-28', [
-      bk('2026-12-28', '09:00', 465, { totalIls: 690 }),
-      bk('2026-12-28', '19:00', 60, { totalIls: 690 }),
-    ]);
-    expect(monPromo.gapAlerts.some((g) => g.gapStart === '18:00' && g.gapEnd === '19:00')).toBe(false);
-
-    // Sun–Tue 09:00–10:00 is orphan (before promo window), 10:00–11:00 is valid (inside promo window)
-    const mon = WEEKDAY_DATES.monday;
-    const orphanBeforeTen = evaluateDailyEfficiency(mon, [bk(mon, '10:00', 60)]);
-    expect(orphanBeforeTen).toMatchObject({ isZeroWasteCompliant: false, orphanGapMinutes: 60 });
-    expect(orphanBeforeTen.gapAlerts).toEqual([expect.objectContaining({ gapStart: '09:00', gapEnd: '10:00', gapMinutes: 60 })]);
-
-    const validTenToEleven = evaluateDailyEfficiency(mon, [bk(mon, '09:00', 45), bk(mon, '11:00', 60)]);
-    expect(validTenToEleven).toMatchObject({ isZeroWasteCompliant: true, orphanGapMinutes: 0, gapAlerts: [] });
-
-    // Derived duration from endTime when durationMinutes is 0 + unfillable trailing tail
-    const derived = { ...bk(wed, '22:15', 60), durationMinutes: 0, endTime: '23:15' };
-    const tailReport = evaluateDailyEfficiency(wed, [derived]);
-    expect(tailReport).toMatchObject({ bookedMinutes: 75, orphanGapMinutes: 30 });
-    expect(tailReport.gapAlerts).toContainEqual(
-      expect.objectContaining({ gapStart: '23:30', gapEnd: '24:00', gapMinutes: 30, violatingBookingId: derived.id })
-    );
-  });
-
-  it('counts only paid non-cancelled bookings in actualRevenueIls while reserving pending-hold minutes', () => {
-    const date = '2026-12-06';
-    const report = evaluateDailyEfficiency(date, [
-      bk(date, '09:00', 60, { totalIls: 690, status: 'confirmed', paymentStatus: 'paid' }),
-      bk(date, '10:15', 60, { totalIls: 850, status: 'pending', paymentStatus: 'pending' }),
-    ]);
-    expect(report).toMatchObject({ actualRevenueIls: 690, bookedMinutes: 150 });
   });
 });

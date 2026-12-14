@@ -14,7 +14,7 @@ import {
   isWixLoyaltyFlagEnabled,
   type WixLoyaltyWebhookConfig,
 } from './loyalty-config';
-import { emptyToUndefined, parseNonNegativeIls } from './schemas';
+import { emptyToUndefined, isRecord, parseNonNegativeIls } from './schemas';
 
 type WixOrderWebhookEventType = 'order_paid' | 'order_canceled' | 'order_refunded' | 'unknown';
 
@@ -48,7 +48,6 @@ export interface WixOrderWebhookEvent {
   lineItems: WixOrderWebhookLineItem[];
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const nonEmpty = emptyToUndefined;
 
 function parseRecord(value: unknown): Record<string, unknown> | null {

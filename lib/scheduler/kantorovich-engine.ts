@@ -5,7 +5,6 @@ import { getKantorovichPricing } from './kantorovich-pricing';
 import { isWithin45MinutePromoWindow } from './promo-45-window';
 
 export { getKantorovichPricing } from './kantorovich-pricing';
-export { evaluateDailyEfficiency, toPublicCapacityReport } from './kantorovich-efficiency';
 
 export const TURNAROUND_MINUTES = 15;
 

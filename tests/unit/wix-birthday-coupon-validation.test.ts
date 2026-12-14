@@ -156,6 +156,34 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
     }
 
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    // Clean booking present in response -> allowed; omitted booking ID in HTTP 200 -> fail-closed
+    const CLEAN_BK = 'bbbbbbbb-cccc-4ddd-8eee-111111111111';
+    const MISSING_BK = 'bbbbbbbb-cccc-4ddd-8eee-222222222222';
+    createWixMockRouter({
+      extendedBookings: () => ({
+        extendedBookings: [makeExtendedBooking({ id: CLEAN_BK, serviceId: wixServiceIdFor('pkg-captain-60')! })],
+      }),
+    });
+    const cleanAllowed = await evaluateBirthdayCouponViolationsWithBookings(
+      { validationInfo: { lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: CLEAN_BK } }], appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }] } },
+      { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+    );
+    expect(cleanAllowed).toEqual({ violations: [] });
+
+    const missingOmitted = await evaluateBirthdayCouponViolationsWithBookings(
+      {
+        validationInfo: {
+          lineItems: [
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: CLEAN_BK } },
+            { catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: MISSING_BK } },
+          ],
+          appliedDiscounts: [{ discountType: 'COUPON', coupon: { code: 'SAVE15' } }],
+        },
+      },
+      { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
+    );
+    expect(missingOmitted).toEqual(EXPECTED_VIOLATION);
+
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('bookings reader down')));
     resetManagedWixAppAuthForTests();
     const failClosed = await evaluateBirthdayCouponViolationsWithBookings(

@@ -94,7 +94,7 @@ export async function paginateWixCursor<T>(options: PaginateWixCursorOptions<T>)
         const op = options.operation ?? 'Wix query';
         throw makePaginationError(options, 502, `${op} reported another page without a cursor.`);
       }
-      truncated = false;
+      truncated = true;
       break;
     }
     if (page === maxPages - 1) {

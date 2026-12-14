@@ -154,33 +154,44 @@ validations.provideHandlers({
       return { violations: [] };
     }
 
+    const uniqueBookingIds = [...new Set(bookingIds)];
     try {
       const elevatedQuery = auth.elevate(extendedBookings.queryExtendedBookings);
-      const result = await elevatedQuery({
-        filter: { 'booking._id': { $in: bookingIds.slice(0, 50) } },
-        cursorPaging: { limit: 50 },
-      });
+      const foundBookingIds = new Set<string>();
+      for (let i = 0; i < uniqueBookingIds.length; i += 50) {
+        const result = await elevatedQuery({
+          filter: { 'booking._id': { $in: uniqueBookingIds.slice(i, i + 50) } },
+          cursorPaging: { limit: 50 },
+        });
 
-      for (const entry of result.extendedBookings ?? []) {
-        const booking = entry.booking;
-        const bookingId = nonEmptyString((booking as { _id?: unknown; id?: unknown } | undefined)?._id) ??
-          nonEmptyString((booking as { _id?: unknown; id?: unknown } | undefined)?.id);
-        const lineItemId = bookingId ? lineItemIdByBookingId.get(bookingId) : undefined;
+        for (const entry of result.extendedBookings ?? []) {
+          const booking = entry.booking;
+          const bookingId = nonEmptyString((booking as { _id?: unknown; id?: unknown } | undefined)?._id) ??
+            nonEmptyString((booking as { _id?: unknown; id?: unknown } | undefined)?.id);
+          if (bookingId) foundBookingIds.add(bookingId);
+          const lineItemId = bookingId ? lineItemIdByBookingId.get(bookingId) : undefined;
 
-        // Daytime Promo 45m (pkg-promo-45) is already discounted — never combinable with promo coupons.
-        const serviceId = nonEmptyString(booking?.bookedEntity?.slot?.serviceId);
-        const spec = serviceId ? servicePricingFor(serviceId) : undefined;
-        if (spec?.packageId === 'pkg-promo-45') {
-          return blockingViolation(lineItemId);
+          // Daytime Promo 45m (pkg-promo-45) is already discounted — never combinable with promo coupons.
+          const serviceId = nonEmptyString(booking?.bookedEntity?.slot?.serviceId);
+          const spec = serviceId ? servicePricingFor(serviceId) : undefined;
+          if (spec?.packageId === 'pkg-promo-45') {
+            return blockingViolation(lineItemId);
+          }
+
+          if (!claimFieldId || !claimSecret) continue;
+          const token = findFieldValue(booking?.additionalFields, claimFieldId);
+          if (!token) continue;
+          const verified = await verifyClaimToken(token, claimSecret, { allowExpired: true });
+          if (verified && (verified.promoKind === 'birthday' || verified.promoKind === 'loyalty')) {
+            return blockingViolation(lineItemId);
+          }
         }
+      }
 
-        if (!claimFieldId || !claimSecret) continue;
-        const token = findFieldValue(booking?.additionalFields, claimFieldId);
-        if (!token) continue;
-        const verified = await verifyClaimToken(token, claimSecret, { allowExpired: true });
-        if (verified && (verified.promoKind === 'birthday' || verified.promoKind === 'loyalty')) {
-          return blockingViolation(lineItemId);
-        }
+      const missingBookingId = uniqueBookingIds.find((id) => !foundBookingIds.has(id));
+      if (missingBookingId) {
+        console.warn('[birthday-coupon-validation] booking lookup omitted requested booking ID:', missingBookingId);
+        return blockingViolation(lineItemIdByBookingId.get(missingBookingId));
       }
     } catch (err) {
       console.warn(
