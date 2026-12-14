@@ -425,6 +425,7 @@ describe('Promo & Referral Traceability end-to-end touchpoints', () => {
       giftCardSendEmail: { ok: true },
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-1', contactId: 'c-member-1', revision: 3, balance: 3000, earned: 3000 }),
       loyaltyTransactions: [],
+      loyaltyCouponsQuery: [],
       loyaltyRewards: {
         rewards: [{ id: 'rew-flight', active: true, type: 'COUPON_REWARD', couponReward: { scope: { namespace: 'bookings' }, fixedAmount: { amount: '100' }, pointsCost: '850' } }],
       },

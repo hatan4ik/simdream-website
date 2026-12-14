@@ -87,11 +87,16 @@ export function SubscriptionsView({
           </div>
 
           {/* Interactive filter toggle pills */}
-          <div className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 shrink-0">
+          <div
+            role="group"
+            aria-label={sectionCopy.title}
+            className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 shrink-0"
+          >
             <button
               type="button"
+              aria-pressed={selectedFilter === 'all'}
               onClick={() => setSelectedFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 selectedFilter === 'all'
                   ? 'bg-sky-700 text-white'
                   : 'text-slate-400 hover:text-white'
@@ -101,8 +106,9 @@ export function SubscriptionsView({
             </button>
             <button
               type="button"
+              aria-pressed={selectedFilter === '5'}
               onClick={() => setSelectedFilter('5')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 selectedFilter === '5'
                   ? 'bg-sky-700 text-white'
                   : 'text-slate-400 hover:text-white'
@@ -112,8 +118,9 @@ export function SubscriptionsView({
             </button>
             <button
               type="button"
+              aria-pressed={selectedFilter === '10'}
               onClick={() => setSelectedFilter('10')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                 selectedFilter === '10'
                   ? 'bg-sky-700 text-white'
                   : 'text-slate-400 hover:text-white'
@@ -164,6 +171,7 @@ export function SubscriptionsView({
         <div className="space-y-3">
           {pageCopy.faqs.map((faq, index) => {
             const isOpen = openFaqIndex === index;
+            const panelId = `subscriptions-faq-panel-${index}`;
             return (
               <div
                 key={index}
@@ -172,18 +180,20 @@ export function SubscriptionsView({
                 <button
                   type="button"
                   onClick={() => toggleFaq(index)}
-                  className="w-full flex items-center justify-between p-5 text-start font-semibold text-white hover:text-sky-300 transition-colors"
+                  className="w-full flex items-center justify-between p-5 text-start font-semibold text-white hover:text-sky-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-inset cursor-pointer"
                   aria-expanded={isOpen}
+                  aria-controls={panelId}
                 >
                   <span className="text-sm sm:text-base pe-4">{faq.question}</span>
                   <ChevronDown
                     className={`w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0 ${
                       isOpen ? 'rotate-180 text-sky-400' : ''
                     }`}
+                    aria-hidden="true"
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-3">
+                  <div id={panelId} className="px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed border-t border-slate-800/60 pt-3">
                     {faq.answer}
                   </div>
                 )}

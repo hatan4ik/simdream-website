@@ -641,6 +641,8 @@ describe('POST /api/loyalty/convert-coupon', () => {
     createWixMockRouter({
       loyaltyAccount: makeLoyaltyAccount({ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, balance: 1200 }),
       loyaltyTransactions: [],
+      loyaltyMyCoupons: { loyaltyCoupons: [] },
+      loyaltyCouponsQuery: [],
       extendedBookings: () => (snapshotFailFirst ? jsonResponse({ message: 'err' }, 500) : jsonResponse({ extendedBookings: [] })),
       pricingPlanOrders: [],
       loyaltyRewards: REWARDS_PAYLOAD,
@@ -656,6 +658,21 @@ describe('POST /api/loyalty/convert-coupon', () => {
     const rankFallback = await postJson(POST, '/api/loyalty/convert-coupon', { scope: 'flight', idempotencyKey: 'rank-res-key-02' }, bearer('tok-captain'));
     expect(rankFallback.status).toBe(200);
     expect(rankFallback.body).toMatchObject({ code: 'WIX-FLT50', amountIls: 50, pointsSpent: 600 });
+
+    // 1c. Transient /my-coupons + /coupons/query failure returns 503 without minting
+    const wixTransient = createWixMockRouter({
+      loyaltyAccount: makeLoyaltyAccount({ id: 'acc-c', contactId: 'contact-captain-1', revision: 3, balance: 1200 }),
+      loyaltyTransactions: [],
+      loyaltyMyCoupons: jsonResponse({ error: 'temporary outage' }, 503),
+      loyaltyCouponsQuery: jsonResponse({ error: 'temporary outage' }, 503),
+      loyaltyRewards: REWARDS_PAYLOAD,
+      loyaltyRedeemCoupon: () => { throw new Error('must not mint when recent-coupon lookup fails'); },
+      loyaltyCouponsCreate: () => { throw new Error('must not mint when recent-coupon lookup fails'); },
+    });
+    const transientFail = await postJson(POST, '/api/loyalty/convert-coupon', { scope: 'flight', idempotencyKey: 'transient-503-01' }, bearer('tok-captain'));
+    expect(transientFail.status).toBe(503);
+    expect(wixTransient.callsFor('/redeem-my-coupon', 'POST')).toHaveLength(0);
+    expect(wixTransient.callsFor(/\/loyalty-coupons\/v1\/coupons$/, 'POST')).toHaveLength(0);
 
     // 2. Plan voucher (₪800) falls back to managed POST /loyalty-coupons/v1/coupons on member 403
     const wixPlan = createWixMockRouter({

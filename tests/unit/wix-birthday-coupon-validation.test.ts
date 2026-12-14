@@ -299,11 +299,11 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
       ],
     });
 
-    // Fail-safe when Bookings Reader upstream fails -> returns zero violations without crashing checkout
+    // Fail-closed when Bookings Reader upstream fails -> returns blocking ERROR violation so stacked promos cannot slip through
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('bookings reader down')));
     resetManagedWixAppAuthForTests();
-    const failSafe = await evaluateBirthdayCouponViolationsWithBookings(
+    const failClosed = await evaluateBirthdayCouponViolationsWithBookings(
       {
         validationInfo: {
           lineItems: [{ catalogReference: { appId: WIX_BOOKINGS_APP_ID, catalogItemId: BOOKING_ID } }],
@@ -312,7 +312,15 @@ describe('Wix eCommerce Validations SPI: birthday + coupon stacking guard', () =
       },
       { claimFieldId: CLAIM_FIELD_ID, claimSecret: CLAIM_SECRET }
     );
-    expect(failSafe).toEqual({ violations: [] });
+    expect(failClosed).toEqual({
+      violations: [
+        {
+          severity: 'ERROR',
+          target: { other: { name: 'OTHER_DEFAULT' } },
+          description: BIRTHDAY_COUPON_STACKING_VIOLATION_DESCRIPTION,
+        },
+      ],
+    });
     expect(warnSpy).toHaveBeenCalled();
   });
 

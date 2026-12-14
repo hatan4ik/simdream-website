@@ -187,6 +187,7 @@ validations.provideHandlers({
         '[birthday-coupon-validation] booking lookup failed:',
         err instanceof Error ? err.message : String(err)
       );
+      return blockingViolation();
     }
 
     return { violations: [] };

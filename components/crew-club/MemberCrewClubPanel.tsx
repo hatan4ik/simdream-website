@@ -13,7 +13,7 @@ import { useNamespaceCopyForLanguage } from '@/lib/i18n/use-namespace-copy';
 import type { DashboardVouchersCopy } from '@/lib/loyalty/dashboard-vouchers-copy';
 import { DIRECT_REDEEM_POINTS_PER_ILS, REDEEM_MIN_POINTS } from '@/lib/loyalty/loyalty-rules';
 import { loadCrewClubMemberCopy } from '@/lib/loyalty/load-member-copy';
-import { CREW_CLUB_MEMBER_COPY_EN } from '@/lib/loyalty/member-copy/en';
+import { CREW_CLUB_MEMBER_COPY_HE } from '@/lib/loyalty/member-copy/he';
 import { getConverterShortLabels } from '@/lib/loyalty/points-unit';
 import { getWixMemberAuthHeaders } from '@/lib/wix/member-auth-headers';
 import { isWixBrowserClientConfigured } from '@/lib/wix/member-client-config';
@@ -58,7 +58,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
   const { user } = useAuth();
   const { language } = useLanguage();
   const localHref = useLocalizedInternalHref();
-  const copy = useLocalizedCopy(language, 'en', CREW_CLUB_MEMBER_COPY_EN, loadCrewClubMemberCopy).dashboard;
+  const copy = useLocalizedCopy(language, 'he', CREW_CLUB_MEMBER_COPY_HE, loadCrewClubMemberCopy).dashboard;
   const vCopy = useNamespaceCopyForLanguage('dashboard-vouchers', language, undefined, vouchersCopy);
   const shortLabels = getConverterShortLabels(language);
 
@@ -309,7 +309,7 @@ export function MemberCrewClubPanel({ vouchersCopy }: { vouchersCopy?: Dashboard
                 aria-controls={`crew-panel-${id}`}
                 onClick={() => setActiveTab(id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
-                className={`flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                className={`flex-1 min-w-[120px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
                   selected
                     ? 'bg-sky-500/15 text-sky-400 border border-sky-500/30'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/60 border border-transparent'

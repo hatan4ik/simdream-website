@@ -485,6 +485,8 @@ export const germanTranslations = {
     additionalNotesPlaceholder: 'Erzählen Sie uns von Ihrer Teamdynamik, Ihren Zielen oder Wunschterminen...',
     submitInquiry: 'Workshop-Anfrage senden',
     submitting: 'Anfrage wird gesendet...',
+    inquirySubmitError: 'Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.',
+    inquiryGenericError: 'Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.',
     honeypotLabel: 'Dieses Feld leer lassen',
   },
   vouchers: {
@@ -718,6 +720,7 @@ export const germanTranslations = {
       signInCta: 'Anmelden oder Mitgliederprofil erstellen',
       loadingFlightDeck: 'Ihr sicheres Flight Deck wird geladen…',
       secureBadge: 'Sicheres Mitglieder-Flight Deck',
+      pilotInCommandBadge: 'VERANTWORTLICHER PILOT',
       defaultPilotName: 'Kapitän',
       bookNextMission: 'Nächste Mission buchen',
       stats: {

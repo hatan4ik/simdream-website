@@ -100,7 +100,7 @@ export function AddonCard({
               </span>
             ) : (
               <span className="text-sm font-mono font-bold tabular-nums text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/20">
-                +{formatCurrency(addon.priceIls)}
+                <bdi dir="ltr">+{formatCurrency(addon.priceIls)}</bdi>
               </span>
             )}
           </div>
@@ -120,12 +120,12 @@ export function AddonCard({
                 : promoCopy.promoUpgradeBadge(promo.effectiveDurationMinutes)}
             </span>
             <span className="flex items-center gap-1.5 tabular-nums">
-              <span className="line-through text-slate-400 tabular-nums">
+              <bdi dir="ltr" className="line-through text-slate-400 tabular-nums">
                 {formatCurrency(promo.strikeOutAnchorSubtotalIls)}
-              </span>
-              <span className="font-bold text-emerald-400 tabular-nums">
+              </bdi>
+              <bdi dir="ltr" className="font-bold text-emerald-400 tabular-nums">
                 {formatCurrency(promo.promoSubtotalIls)}
-              </span>
+              </bdi>
             </span>
           </div>
         )}

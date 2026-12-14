@@ -368,7 +368,12 @@ async function fetchRawMemberLoyaltyCoupons(input: { accountId?: string | null; 
 
 /** Cross-isolate double-spend guard: detects an ACTIVE or PENDING coupon for the same reward minted within 60s. */
 async function hasRecentActiveCouponForReward(input: { accountId: string; memberAccessToken?: string | null; rewardId: string; spec: ResolvedVoucherSpec; nowMs: number }): Promise<boolean> {
-  const rawCoupons = await fetchRawMemberLoyaltyCoupons({ accountId: input.accountId, memberAccessToken: input.memberAccessToken }).catch(() => []);
+  let rawCoupons: Array<z.infer<typeof loyaltyCouponSchema>>;
+  try {
+    rawCoupons = await fetchRawMemberLoyaltyCoupons({ accountId: input.accountId, memberAccessToken: input.memberAccessToken });
+  } catch {
+    throw new WixLoyaltyConversionError('Unable to verify recent Crew Club voucher redemptions. Please try again shortly.', 503);
+  }
   for (const coupon of rawCoupons) {
     if (coupon.refundable === true || coupon.couponReference?.deleted) continue;
     const st = coupon.status?.trim().toUpperCase();

@@ -432,22 +432,48 @@ describe('lib/wix/loyalty-hold-reconcile', () => {
       { amount: 175, description: 'Crew Club expired hold release (pkg-ultimate-90 2026-11-25) [hold-release:hold-abandoned]', revision: 2 },
     ]);
 
-    // 2. Birthday booking never swallows loyalty hold (verified & unverified secret paths)
+    // 2. Birthday booking never swallows loyalty hold (verified secret path)
     const birthdayToken = await mkBirthdayClaim({ now: new Date(nineDaysEarlierIso), ttlSeconds: 600 });
-    for (const secretValue of [CLAIM_SECRET, '']) {
-      resetManagedWixAppAuthForTests();
-      stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID, WIX_BIRTHDAY_CLAIM_SECRET: secretValue });
-      const wb = createWixMockRouter({
-        extendedBookings: [
-          mkBooking({ startDate: '2026-11-20T10:00:00.000Z', createdDate: nineDaysEarlierIso, claimToken: birthdayToken }),
-          mkBooking({ startDate: '2026-11-20T12:00:00.000Z', createdDate: oneMinLaterIso, claimToken: birthdayToken }),
-        ],
-        adjustPoints: (c) => ({ account: { id: 'acc-bday', revision: 4, points: { balance: 200 + Number((c.body as { amount: number }).amount) } } }),
-      });
-      expect(await reconcileExpiredLoyaltyHolds(holdAccount('acc-bday', 200, [holdTx('tx-hb', 'pkg-captain-60', '2026-11-20', 'hold-after-bday', -150, holdCreatedIso)], { revision: '3' }), NOW))
-        .toEqual({ releasedCount: 1, releasedIls: 150, updatedBalanceIls: 350 });
-      expect(wb.bodiesFor('/adjust-points')[0]).toMatchObject({ amount: 150, revision: 3 });
-    }
+    resetManagedWixAppAuthForTests();
+    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID, WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET });
+    const wb = createWixMockRouter({
+      extendedBookings: [
+        mkBooking({ startDate: '2026-11-20T10:00:00.000Z', createdDate: nineDaysEarlierIso, claimToken: birthdayToken }),
+        mkBooking({ startDate: '2026-11-20T12:00:00.000Z', createdDate: oneMinLaterIso, claimToken: birthdayToken }),
+      ],
+      adjustPoints: (c) => ({ account: { id: 'acc-bday', revision: 4, points: { balance: 200 + Number((c.body as { amount: number }).amount) } } }),
+    });
+    expect(await reconcileExpiredLoyaltyHolds(holdAccount('acc-bday', 200, [holdTx('tx-hb', 'pkg-captain-60', '2026-11-20', 'hold-after-bday', -150, holdCreatedIso)], { revision: '3' }), NOW))
+      .toEqual({ releasedCount: 1, releasedIls: 150, updatedBalanceIls: 350 });
+    expect(wb.bodiesFor('/adjust-points')[0]).toMatchObject({ amount: 150, revision: 3 });
+
+    // 2b. Missing claim secret fails closed (never trusts unsigned base64 loyalty claims)
+    resetManagedWixAppAuthForTests();
+    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID, WIX_BIRTHDAY_CLAIM_SECRET: '' });
+    const unsignedLoyaltyClaim = await mkLoyaltyClaim({ holdId: 'hold-unsigned-only', packageId: 'pkg-ultimate-90', serviceId: ULTIMATE_90_SERVICE_ID });
+    const wu = createWixMockRouter({
+      extendedBookings: [
+        mkBooking({ serviceId: ULTIMATE_90_SERVICE_ID, startDate: '2026-11-28T10:00:00.000Z', createdDate: nineDaysEarlierIso, claimToken: unsignedLoyaltyClaim }),
+      ],
+      adjustPoints: (c) => ({ account: { id: 'acc-unsig', revision: 5, points: { balance: 200 + Number((c.body as { amount: number }).amount) } } }),
+    });
+    expect(await reconcileExpiredLoyaltyHolds(holdAccount('acc-unsig', 200, [holdTx('tx-hu', 'pkg-ultimate-90', '2026-11-20', 'hold-unsigned-only', -150, holdCreatedIso)], { revision: '4' }), NOW))
+      .toEqual({ releasedCount: 1, releasedIls: 150, updatedBalanceIls: 350 });
+    expect(wu.bodiesFor('/adjust-points')).toHaveLength(1);
+
+    // 2c. Active PENDING booking carrying a signed loyalty claim protects its hold from premature release
+    resetManagedWixAppAuthForTests();
+    stubManagedWixEnv({ WIX_BIRTHDAY_CLAIM_FIELD_ID: CLAIM_FIELD_ID, WIX_BIRTHDAY_CLAIM_SECRET: CLAIM_SECRET });
+    const pendingLoyaltyClaim = await mkLoyaltyClaim({ holdId: 'hold-pending-active', discountIls: 150, now: new Date(holdCreatedIso), ttlSeconds: 600 });
+    const wp = createWixMockRouter({
+      extendedBookings: [
+        mkBooking({ status: 'PENDING', startDate: '2026-11-20T10:00:00.000Z', createdDate: oneMinLaterIso, claimToken: pendingLoyaltyClaim }),
+      ],
+      adjustPoints: () => { throw new Error('must not release hold protected by PENDING booking'); },
+    });
+    expect(await reconcileExpiredLoyaltyHolds(holdAccount('acc-pend', 200, [holdTx('tx-hpnd', 'pkg-captain-60', '2026-11-20', 'hold-pending-active', -150, holdCreatedIso)], { revision: '6' }), NOW))
+      .toEqual({ releasedCount: 0, releasedIls: 0, updatedBalanceIls: 200 });
+    expect(wp.callsFor('/adjust-points')).toHaveLength(0);
 
     // 3. Timestamp causality on claimless legacy bookings (9d before, 2m before via _createdDate, 2h after)
     resetManagedWixAppAuthForTests();
@@ -961,7 +987,7 @@ describe('lib/wix/loyalty-settlement', () => {
     );
     expect(wSeq.callsFor('/loyalty-accounts/v1/accounts/acc-seq', 'GET')).toHaveLength(0);
     expect(wSeq.bodiesFor<{ query: { filter: unknown } }>('/extended-bookings/query')[0]?.query.filter).toEqual({
-      $and: [{ 'booking.contactDetails.contactId': { $eq: 'contact-seq' } }, { 'booking.status': { $eq: 'CONFIRMED' } }, { 'booking.startDate': { $gte: '2026-11-19T00:00:00.000Z' } }],
+      $and: [{ 'booking.contactDetails.contactId': { $eq: 'contact-seq' } }, { 'booking.status': { $in: ['CONFIRMED', 'PENDING'] } }, { 'booking.startDate': { $gte: '2026-11-19T00:00:00.000Z' } }],
     });
     expect(wSeq.bodiesFor<{ revision: number }>('/adjust-points').map((b) => b.revision)).toEqual([5, 6]);
 

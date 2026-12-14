@@ -463,6 +463,8 @@ const baseTranslations = {
       additionalNotesPlaceholder: 'Tell us about your team dynamics, leadership goals, or preferred schedule...',
       submitInquiry: 'Submit Workshop Inquiry',
       submitting: 'Submitting Inquiry...',
+      inquirySubmitError: 'Failed to submit inquiry. Please try again.',
+      inquiryGenericError: 'Something went wrong. Please try again.',
       honeypotLabel: 'Leave this field empty',
     },
     vouchers: {
@@ -676,6 +678,7 @@ const baseTranslations = {
         signInCta: 'Sign in or create a member profile',
         loadingFlightDeck: 'Loading your secure Flight Deck…',
         secureBadge: 'Secure member Flight Deck',
+        pilotInCommandBadge: 'PILOT IN COMMAND',
         defaultPilotName: 'Captain',
         bookNextMission: 'Book next mission',
         stats: {
@@ -1174,6 +1177,8 @@ const baseTranslations = {
       additionalNotesPlaceholder: 'ספרו לנו על הצוות, מטרות ההנהלה או העדפות לוחות זמנים...',
       submitInquiry: 'שליחת פנייה לתיאום סדנה',
       submitting: 'שולח פנייה...',
+      inquirySubmitError: 'לא הצלחנו לשלוח את הפנייה. נסו שוב.',
+      inquiryGenericError: 'אירעה שגיאה בלתי צפויה. נסו שוב.',
       honeypotLabel: 'יש להשאיר שדה זה ריק',
     },
     vouchers: {
@@ -1387,6 +1392,7 @@ const baseTranslations = {
         signInCta: 'התחברות או יצירת פרופיל אישי',
         loadingFlightDeck: 'טוענים את תא הטייס המאובטח שלכם…',
         secureBadge: 'תא טייס אישי ומאובטח',
+        pilotInCommandBadge: 'טייס מפקד',
         defaultPilotName: 'קפטן',
         bookNextMission: 'הזמינו את המשימה הבאה',
         stats: {
@@ -1885,6 +1891,8 @@ const baseTranslations = {
       additionalNotesPlaceholder: 'Расскажите о вашей команде, задачах выезда или удобном графике...',
       submitInquiry: 'Отправить заявку на тренинг',
       submitting: 'Отправка заявки...',
+      inquirySubmitError: 'Не удалось отправить заявку. Пожалуйста, попробуйте ещё раз.',
+      inquiryGenericError: 'Произошла ошибка. Пожалуйста, попробуйте ещё раз.',
       honeypotLabel: 'Оставьте это поле пустым',
     },
     vouchers: {
@@ -2098,6 +2106,7 @@ const baseTranslations = {
         signInCta: 'Войти или создать профиль',
         loadingFlightDeck: 'Загружаем ваш защищённый личный кабинет…',
         secureBadge: 'Защищённый личный кабинет',
+        pilotInCommandBadge: 'КОМАНДИР ВС',
         defaultPilotName: 'Командир',
         bookNextMission: 'Забронировать следующий полёт',
         stats: {
@@ -2597,6 +2606,8 @@ const baseTranslations = {
       additionalNotesPlaceholder: 'Partagez avec nous les enjeux de votre équipe ou vos contraintes d’agenda...',
       submitInquiry: 'Transmettre la demande de devis',
       submitting: 'Envoi en cours...',
+      inquirySubmitError: 'Impossible d’envoyer votre demande. Veuillez réessayer.',
+      inquiryGenericError: 'Une erreur est survenue. Veuillez réessayer.',
       honeypotLabel: 'Laissez ce champ vide',
     },
     vouchers: {
@@ -2810,6 +2821,7 @@ const baseTranslations = {
         signInCta: 'Se connecter ou créer un profil membre',
         loadingFlightDeck: 'Chargement de votre Espace Pilote sécurisé…',
         secureBadge: 'Espace Pilote membre sécurisé',
+        pilotInCommandBadge: 'COMMANDANT DE BORD',
         defaultPilotName: 'Commandant',
         bookNextMission: 'Réserver la prochaine mission',
         stats: {
@@ -3308,6 +3320,8 @@ const baseTranslations = {
       additionalNotesPlaceholder: 'حدثنا عن طبيعة فريقك وتطلعات الإدارة والمواعيد المفضلة...',
       submitInquiry: 'إرسال طلب ورشة العمل',
       submitting: 'جاري الإرسال...',
+      inquirySubmitError: 'تعذر إرسال الطلب. يرجى المحاولة مرة أخرى.',
+      inquiryGenericError: 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.',
       honeypotLabel: 'اتركوا هذا الحقل فارغًا',
     },
     vouchers: {
@@ -3521,6 +3535,7 @@ const baseTranslations = {
         signInCta: 'سجّل الدخول أو أنشئ ملف عضوية',
         loadingFlightDeck: 'جارٍ تحميل قمرة القيادة الآمنة الخاصة بك…',
         secureBadge: 'قمرة قيادة آمنة للأعضاء',
+        pilotInCommandBadge: 'قائد الطائرة',
         defaultPilotName: 'كابتن',
         bookNextMission: 'احجز مهمتك التالية',
         stats: {
@@ -4060,6 +4075,9 @@ const spanishTranslations = {
   },
   workshops: {
     ...baseTranslations.en.workshops,
+    pillar3Title: 'Gestión de Amenazas y Errores (TEM)',
+    inquirySubmitError: 'No pudimos enviar tu solicitud. Inténtalo de nuevo.',
+    inquiryGenericError: 'Algo salió mal. Inténtalo de nuevo.',
     honeypotLabel: 'Deje este campo vacío',
   },
   contact: {
@@ -4101,6 +4119,7 @@ const spanishTranslations = {
       ...baseTranslations.en.member.dashboard,
       signInTitle: 'Entra en tu cabina de vuelo',
       signInCta: 'Iniciar sesión o crear perfil de miembro',
+      pilotInCommandBadge: 'PILOTO AL MANDO',
       upcomingHeading: 'Próximas sesiones',
       historyHeading: 'Sesiones y compras anteriores',
       receiptNotice:

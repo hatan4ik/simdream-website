@@ -106,11 +106,15 @@ export function useNavbarMenus({ pathname, isRTL }: UseNavbarMenusOptions) {
     if (restoreFocus) requestAnimationFrame(() => userTriggerRef.current?.focus());
   };
 
-  const openUserMenu = (focusItem = false) => {
+  const openUserMenu = (focusEdge: 'first' | 'last' | false = false) => {
     setActiveDesktopMenu(null);
     setUserDropdownOpen(true);
-    if (focusItem) {
-      requestAnimationFrame(() => userMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus());
+    if (focusEdge) {
+      requestAnimationFrame(() => {
+        const items = userMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]');
+        if (!items || items.length === 0) return;
+        (focusEdge === 'last' ? items[items.length - 1] : items[0])?.focus();
+      });
     }
   };
 
@@ -122,6 +126,7 @@ export function useNavbarMenus({ pathname, isRTL }: UseNavbarMenusOptions) {
   }, [pathname]);
 
   useEffect(() => {
+    if (!mobileMenuOpen && !userDropdownOpen && !activeDesktopMenu) return;
     const onPointerDown = (event: PointerEvent) => {
       if (!navbarRef.current?.contains(event.target as Node)) {
         setMobileMenuOpen(false);
@@ -173,12 +178,12 @@ export function useNavbarMenus({ pathname, isRTL }: UseNavbarMenusOptions) {
     }
   };
 
-  const handleDesktopMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>, onEscape: () => void) => {
     const menuItems = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')];
     const currentIndex = menuItems.indexOf(document.activeElement as HTMLElement);
     if (event.key === 'Escape') {
       event.preventDefault();
-      closeDesktopMenu(true);
+      onEscape();
       return;
     }
     if (event.key === 'Home' || event.key === 'End') {
@@ -193,6 +198,12 @@ export function useNavbarMenus({ pathname, isRTL }: UseNavbarMenusOptions) {
     }
   };
 
+  const handleDesktopMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) =>
+    handleMenuKeyDown(event, () => closeDesktopMenu(true));
+
+  const handleUserMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) =>
+    handleMenuKeyDown(event, () => closeUserMenu(true));
+
   const closeDesktopMenuOnPointerExit = () => {
     // A keyboard-opened flyout must stay available even if a synthetic pointer-leave fires.
     // The document-level outside-pointer handler still closes pointer-only flyouts as expected.
@@ -205,7 +216,10 @@ export function useNavbarMenus({ pathname, isRTL }: UseNavbarMenusOptions) {
   const handleUserTriggerKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      openUserMenu(true);
+      openUserMenu('first');
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      openUserMenu('last');
     }
   };
 
@@ -245,6 +259,7 @@ export function useNavbarMenus({ pathname, isRTL }: UseNavbarMenusOptions) {
       triggerRef: userTriggerRef,
       toggle: () => (userDropdownOpen ? closeUserMenu() : openUserMenu()),
       onTriggerKeyDown: handleUserTriggerKeyDown,
+      onMenuKeyDown: handleUserMenuKeyDown,
       close: closeUserMenu,
     },
     mobile: {

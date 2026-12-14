@@ -71,12 +71,12 @@ export default function WorkshopsPage() {
 
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error || 'Failed to submit inquiry');
+        throw new Error(body?.error || t.workshops.inquirySubmitError);
       }
 
       setSubmitSuccess(true);
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setErrorMessage(err instanceof Error && err.message ? err.message : t.workshops.inquiryGenericError);
     } finally {
       setIsSubmitting(false);
     }
@@ -97,31 +97,31 @@ export default function WorkshopsPage() {
 
       {/* 3 Pillars of Aviation CRM */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <Card glow borderAccent="amber" className="space-y-4 sd-card-lift">
+        <Card borderAccent="amber" className="space-y-4 sd-card-lift">
           <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
-            <Users className="w-6 h-6" />
+            <Users className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h3 className="text-xl font-bold text-white">{t.workshops.pillar2Title}</h3>
+          <h2 className="text-xl font-bold text-white">{t.workshops.pillar2Title}</h2>
           <p className="text-slate-400 text-sm leading-relaxed">
             {t.workshops.pillar2Desc}
           </p>
         </Card>
 
-        <Card glow borderAccent="sky" className="space-y-4 sd-card-lift">
+        <Card borderAccent="sky" className="space-y-4 sd-card-lift">
           <div className="w-12 h-12 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-400">
-            <Shield className="w-6 h-6" />
+            <Shield className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h3 className="text-xl font-bold text-white">Threat & Error Management (TEM)</h3>
+          <h2 className="text-xl font-bold text-white">{t.workshops.pillar3Title}</h2>
           <p className="text-slate-400 text-sm leading-relaxed">
             {t.workshops.description}
           </p>
         </Card>
 
-        <Card glow borderAccent="emerald" className="space-y-4 sd-card-lift">
+        <Card borderAccent="emerald" className="space-y-4 sd-card-lift">
           <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-            <Compass className="w-6 h-6" />
+            <Compass className="w-6 h-6" aria-hidden="true" />
           </div>
-          <h3 className="text-xl font-bold text-white">{t.workshops.pillar1Title}</h3>
+          <h2 className="text-xl font-bold text-white">{t.workshops.pillar1Title}</h2>
           <p className="text-slate-400 text-sm leading-relaxed">
             {t.workshops.pillar1Desc}
           </p>
