@@ -47,7 +47,7 @@ export function UserMenu({ menu }: { menu: NavbarUserMenu }) {
           className="absolute right-0 rtl:right-auto rtl:left-0 mt-2 w-60 rounded-xl border border-slate-800 bg-slate-900 shadow-2xl py-2 z-50 text-xs"
         >
           <div className="px-3 py-2 border-b border-slate-800">
-            <p className="text-[10px] text-slate-400 uppercase font-mono">{user ? t.member.dashboard.secureBadge : t.nav.pilotLogin}</p>
+            <p className="text-xs text-slate-400 font-mono">{user ? t.member.dashboard.secureBadge : t.nav.pilotLogin}</p>
             <p data-member-name className="font-semibold text-white truncate">{user ? memberName : t.nav.pilotLogin}</p>
             {user?.email && user.email !== memberName && <p className="mt-0.5 truncate text-slate-400" dir="ltr">{user.email}</p>}
             {user && (

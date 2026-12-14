@@ -28,7 +28,7 @@ const variants: Record<ButtonVariant, string> = {
   // Neutral grey pill (apple.com `.button-neutral`) for tertiary actions.
   secondary: 'bg-slate-800 border-slate-800 text-slate-100 hover:bg-slate-700 hover:border-slate-700',
   danger: 'bg-red-600 border-red-600 text-white hover:bg-red-500 hover:border-red-500',
-  hud: 'bg-slate-900/80 text-emerald-400 border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-950/30 font-mono tracking-wider',
+  hud: 'bg-slate-900/80 text-emerald-400 border-emerald-500/40 hover:border-emerald-400 hover:bg-emerald-950/30 font-mono',
   // Text-only action in link blue.
   ghost: 'bg-transparent border-transparent text-sky-400 hover:text-sky-300 hover:bg-sky-500/10',
 };

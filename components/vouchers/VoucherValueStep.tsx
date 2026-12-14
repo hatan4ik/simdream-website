@@ -76,7 +76,7 @@ export function VoucherValueStep({
                 {preset === POPULAR_GIFT_CARD_AMOUNT && (
                   <span
                     data-gift-card-popular
-                    className="absolute -top-2.5 end-1.5 px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-sans font-bold text-xs leading-none tracking-wide uppercase"
+                    className="absolute -top-2.5 end-1.5 px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-sans font-bold text-xs leading-none"
                     dir={isRTL ? 'rtl' : 'ltr'}
                   >
                     {t.vouchers.popularBadge}
@@ -125,7 +125,7 @@ export function VoucherValueStep({
               }`}
             >
               {tier.popular && (
-                <span className="absolute -top-2.5 end-3 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-semibold text-[10px] uppercase tracking-wide">
+                <span className="absolute -top-2.5 end-3 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-semibold text-xs">
                   {t.vouchers.popularBadge}
                 </span>
               )}

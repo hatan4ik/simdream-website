@@ -209,7 +209,7 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
       <BlogCardIconSprite />
       {/* Header Hero */}
       <header className="text-center max-w-3xl mx-auto mb-12">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-mono uppercase tracking-wide mb-4">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-500/30 text-sky-400 text-xs font-mono mb-4">
           <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
           <span>{copy.heroBadge}</span>
         </div>
@@ -226,7 +226,7 @@ export function BlogIndexView({ initialPosts, initialLanguage }: BlogIndexViewPr
         {/* Featured Spotlight Article */}
       {showFeatured && featuredPost && (
         <section aria-label={copy.featuredBadge}>
-          <div className="flex items-center gap-2 mb-4 text-xs font-mono font-semibold text-sky-400 uppercase tracking-wide">
+          <div className="flex items-center gap-2 mb-4 text-xs font-mono font-semibold text-sky-400">
             <Compass className="w-4 h-4" />
             <span>{copy.featuredBadge}</span>
             {isLoadingLanguage && <Loader2 className="w-3.5 h-3.5 animate-spin ms-2 text-slate-500" />}

@@ -36,7 +36,7 @@ export function VoucherLivePreview({
   return (
     /* Live preview: beside the form on desktop (right column, sticky), between step 1 and step 2 on phones. */
     <div data-voucher-preview className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-6 lg:self-start lg:sticky lg:top-24">
-      <div className="text-xs font-mono uppercase tracking-wide text-slate-400 mb-3 flex items-center gap-2">
+      <div className="text-xs font-mono text-slate-400 mb-3 flex items-center gap-2">
         <Award className="w-4 h-4 text-amber-400" aria-hidden="true" />
         <span>
           {giftMode === 'certificate' ? t.vouchers.livePreviewTitle : t.vouchers.cardPreviewTitle}
@@ -53,7 +53,7 @@ export function VoucherLivePreview({
                 <BrandMark className="w-5 h-5" />
               </div>
               <div>
-                <div className="text-xs font-bold tracking-wide text-white uppercase">
+                <div className="text-xs font-bold text-white">
                   {t.vouchers.officialVoucher}
                 </div>
                 <div className="text-[10px] font-mono text-slate-400 font-semibold" dir="ltr">
@@ -62,7 +62,7 @@ export function VoucherLivePreview({
               </div>
             </div>
             <div className="text-end" dir="ltr">
-              <div className="text-[10px] font-mono uppercase text-slate-400 font-semibold">BOARDING PASS</div>
+              <div className="text-[10px] font-mono text-slate-400 font-semibold">BOARDING PASS</div>
               <div className="text-xs font-mono font-bold text-sky-400">SD-VOUCH-PREVIEW</div>
             </div>
           </div>
@@ -72,7 +72,7 @@ export function VoucherLivePreview({
             {/* Mission Package Banner */}
             <div className="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between gap-3">
               <div>
-                <div className="text-[10px] font-mono uppercase text-sky-400 tracking-wide">
+                <div className="text-xs font-mono text-sky-400">
                   {t.vouchers.missionPackageLabel}
                 </div>
                 <div className="text-sm font-bold text-white mt-0.5">
@@ -87,7 +87,7 @@ export function VoucherLivePreview({
 
             <div className="flex justify-between items-start border-b border-slate-800 pb-4">
               <div>
-                <div className="text-[10px] font-mono uppercase text-slate-400">{t.vouchers.passenger}</div>
+                <div className="text-xs font-mono text-slate-400">{t.vouchers.passenger}</div>
                 <div className="text-xl font-bold text-white mt-0.5">
                   {recipientName || t.vouchers.previewSampleRecipient}
                 </div>
@@ -101,7 +101,7 @@ export function VoucherLivePreview({
                 )}
               </div>
               <div className="text-end">
-                <div className="text-[10px] font-mono uppercase text-slate-400">{t.vouchers.voucherValue}</div>
+                <div className="text-xs font-mono text-slate-400">{t.vouchers.voucherValue}</div>
                 <div className="text-2xl font-bold text-sky-400 mt-0.5 tabular-nums" dir="ltr">
                   {formatCurrency(activeAmount)}
                 </div>
@@ -116,19 +116,19 @@ export function VoucherLivePreview({
             {/* Flight Specs Footer */}
             <div className="grid grid-cols-3 gap-2 pt-2 text-center">
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
-                <div className="text-[10px] font-mono text-slate-400 uppercase">{t.vouchers.aircraftModel}</div>
+                <div className="text-xs font-mono text-slate-400">{t.vouchers.aircraftModel}</div>
                 <div className="text-xs font-bold text-white mt-0.5" dir="ltr">
                   B737-8 MAX
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
-                <div className="text-[10px] font-mono text-slate-400 uppercase">SEAT</div>
+                <div className="text-xs font-mono text-slate-400">SEAT</div>
                 <div className="text-xs font-bold text-sky-400 mt-0.5" dir="ltr">
                   1A (CAPTAIN)
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60">
-                <div className="text-[10px] font-mono text-slate-400 uppercase">{t.vouchers.validity}</div>
+                <div className="text-xs font-mono text-slate-400">{t.vouchers.validity}</div>
                 <div className="text-xs font-bold text-emerald-400 mt-0.5">{t.vouchers.validityPeriod}</div>
               </div>
             </div>
@@ -158,7 +158,7 @@ export function VoucherLivePreview({
                   <BrandMark className="w-6 h-6" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold tracking-wide text-orange-400 uppercase font-mono">
+                  <div className="text-xs font-bold text-orange-400 font-mono">
                     {t.vouchers.officialGiftCard}
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono" dir="ltr">
@@ -174,7 +174,7 @@ export function VoucherLivePreview({
 
             <div className="p-5 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-between">
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-wide text-slate-300">
+                <div className="text-xs font-mono text-slate-300">
                   {t.vouchers.creditBalanceLabel}
                 </div>
                 <div data-gift-card-credit className="text-3xl sm:text-4xl font-bold text-white mt-1 tabular-nums" dir="ltr">
@@ -182,14 +182,14 @@ export function VoucherLivePreview({
                 </div>
               </div>
               <div className="text-end" dir="ltr">
-                <div className="text-[10px] font-mono uppercase text-sky-400">MULTI-USE CREDIT</div>
+                <div className="text-[10px] font-mono text-sky-400">MULTI-USE CREDIT</div>
                 <div className="text-xs font-mono font-bold text-slate-300 mt-1">SD-VOUCH-CARD</div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4 border-b border-slate-800 pb-4">
               <div>
-                <div className="text-[10px] font-mono uppercase text-slate-400">{t.vouchers.passenger}</div>
+                <div className="text-xs font-mono text-slate-400">{t.vouchers.passenger}</div>
                 <div className="text-base font-bold text-white mt-0.5">
                   {recipientName || t.vouchers.previewSampleRecipient}
                 </div>
@@ -200,7 +200,7 @@ export function VoucherLivePreview({
                 )}
               </div>
               <div className="text-end">
-                <div className="text-[10px] font-mono uppercase text-slate-400">{t.vouchers.giftFrom}</div>
+                <div className="text-xs font-mono text-slate-400">{t.vouchers.giftFrom}</div>
                 <div className="text-base font-bold text-slate-200 mt-0.5">{senderName || t.vouchers.previewSampleSender}</div>
               </div>
             </div>

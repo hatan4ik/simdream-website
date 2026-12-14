@@ -296,7 +296,7 @@ export function WixMemberSubscriptionPanel({ language, compact = false }: WixMem
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-sky-300">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-300">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>{copy.eyebrow}</span>
           </div>

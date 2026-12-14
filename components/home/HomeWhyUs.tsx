@@ -110,7 +110,7 @@ export function HomeWhyUs() {
                       <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${pillar.colorClass}`}>
                         <Icon className="w-7 h-7" />
                       </div>
-                      <span className={`text-xs font-medium tracking-wider rtl:tracking-normal border px-3 py-1 rounded-full ${pillar.colorClass}`}>
+                      <span className={`text-xs font-medium border px-3 py-1 rounded-full ${pillar.colorClass}`}>
                         {pillar.badge}
                       </span>
                     </div>
@@ -150,7 +150,7 @@ export function HomeWhyUs() {
                       <div className={`w-12 h-12 rounded-xl border flex items-center justify-center ${pillar.colorClass}`}>
                         <Icon className="w-6 h-6" />
                       </div>
-                      <span className={`text-xs font-medium tracking-wider rtl:tracking-normal border px-2.5 py-1 rounded-full ${pillar.colorClass}`}>
+                      <span className={`text-xs font-medium border px-2.5 py-1 rounded-full ${pillar.colorClass}`}>
                         {pillar.badge}
                       </span>
                     </div>
