@@ -1,4 +1,4 @@
-import type { FlightAddon, FlightSlot, PackageCategory, PublicCapacityReport } from '@/types';
+import type { FlightAddon, FlightSlot, PackageCategory } from '@/types';
 import { timeToMinutes } from '@/lib/scheduler/kantorovich-engine';
 import { computeEffectiveMissionDuration } from '@/lib/scheduler/mission-upgrade-promo';
 
@@ -16,7 +16,22 @@ export interface SlotsApiPayload {
   slots?: FlightSlot[];
   durationAvailability?: Record<number, { availableCount: number; minPriceIls: number }>;
   wixBookingsAuthoritative?: boolean;
-  efficiency?: PublicCapacityReport;
+}
+
+interface SlotsApiUrlInput {
+  date: string;
+  packageId: string;
+  duration: number;
+  addonIds?: readonly string[];
+  includeEfficiency: boolean;
+}
+
+/** Builds the package-specific availability request without interpolating untrusted query text. */
+export function buildSlotsApiUrl({ date, packageId, duration, addonIds, includeEfficiency }: SlotsApiUrlInput): string {
+  const params = new URLSearchParams({ date, packageId, duration: String(duration) });
+  if (addonIds?.length) params.set('addonIds', addonIds.join(','));
+  if (includeEfficiency) params.set('includeEfficiency', 'true');
+  return `/api/slots?${params.toString()}`;
 }
 
 /** The slot list of a `/api/slots` response, whichever shape it has. */

@@ -31,6 +31,7 @@ const WIX_COUPONS_QUERY_URL = 'https://www.wixapis.com/stores/v2/coupons/query';
 const WINGMAN_COUPON_NAME_MAX_LEN = 50;
 const WINGMAN_COUPON_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const WINGMAN_LOOKBACK_DAYS = 180;
+const MAX_SETTLEMENTS_PER_RUN = 10;
 const WINGMAN_READ_CACHE_TTL_MS = 60_000;
 const MAX_WINGMAN_READ_CACHE_ENTRIES = 4;
 const WINGMAN_GC_ORDER_TAG_RE = /\[wingman-gc:([^\]\s]+)\]/i;
@@ -61,6 +62,7 @@ export interface SettledWingmanReferralEntry { orderId: string; referrerContactI
 export interface FailedWingmanReferralEntry { orderId: string; referrerContactId: string; status: number; }
 export interface SettleWingmanReferralsResult {
   inspectedCount: number; issuedCount: number; skippedCount: number; failedCount: number;
+  hasMore: boolean;
   issued: SettledWingmanReferralEntry[]; failed: FailedWingmanReferralEntry[];
 }
 
@@ -306,10 +308,9 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
   const loyaltyCache = new Map<string, Awaited<ReturnType<typeof getWixLoyaltyAccountByContactId>>>();
   const contactCache = new Map<string, ParsedWixContact | null>();
   const issued: SettledWingmanReferralEntry[] = [], failed: FailedWingmanReferralEntry[] = [];
-  let inspectedCount = 0, skippedCount = 0;
+  let inspectedCount = 0, skippedCount = 0, attemptedCount = 0, hasMore = false;
 
   for (const order of wingmanOrders) {
-    inspectedCount += 1;
     const orderId = (order.id ?? order._id ?? '').trim();
     const referrerContactId = extractReferrerContactId(order);
     const completionMs = resolveReferralOrderCompletionMs(order, resolvedBookings);
@@ -317,7 +318,10 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
       !orderId || !referrerContactId || isIneligibleReferralOrderStatus(order) ||
       order.buyerInfo?.contactId?.trim() === referrerContactId || !meetsWingmanMinFlightDuration(order, resolvedBookings) ||
       !Number.isFinite(completionMs) || nowMs - completionMs < delayMs || issuedOrderIds.has(orderId)
-    ) { skippedCount += 1; continue; }
+    ) { inspectedCount += 1; skippedCount += 1; continue; }
+    if (attemptedCount >= MAX_SETTLEMENTS_PER_RUN) { hasMore = true; break; }
+    inspectedCount += 1;
+    attemptedCount += 1;
 
     try {
       if (!loyaltyCache.has(referrerContactId)) {
@@ -330,15 +334,17 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
       const effectiveAnnual = Math.max(annualCountByRefLower.get(refKeyLower) ?? 0, txAnnual);
       if (txAlreadyIssued || effectiveAnnual >= WINGMAN_ANNUAL_CAP) { skippedCount += 1; continue; }
 
-      if (!contactCache.has(referrerContactId)) {
-        contactCache.set(referrerContactId, await fetchWixReferralContact(referrerContactId, upstreamError));
-      }
-      const referrerContact = contactCache.get(referrerContactId);
       const buyerContactId = order.buyerInfo?.contactId?.trim();
-      if (buyerContactId && !contactCache.has(buyerContactId)) {
-        contactCache.set(buyerContactId, await fetchWixReferralContact(buyerContactId, upstreamError));
-      }
-      const buyerContact = buyerContactId ? contactCache.get(buyerContactId) : null;
+      const [referrerContact, buyerContact] = await Promise.all([
+        contactCache.has(referrerContactId)
+          ? Promise.resolve(contactCache.get(referrerContactId) ?? null)
+          : fetchWixReferralContact(referrerContactId, upstreamError).then((c) => { contactCache.set(referrerContactId, c); return c; }),
+        !buyerContactId
+          ? Promise.resolve(null)
+          : contactCache.has(buyerContactId)
+            ? Promise.resolve(contactCache.get(buyerContactId) ?? null)
+            : fetchWixReferralContact(buyerContactId, upstreamError).then((c) => { contactCache.set(buyerContactId, c); return c; }),
+      ]);
       if (
         buyerMatchesReferrerContact(order, referrerContact, buyerContact, resolvedBookings) ||
         (await hasBuyerPriorConfirmedBooking({ order, buyerContact, resolvedBookings, completionMs }))
@@ -378,5 +384,5 @@ export async function settleEligibleWingmanReferrals(options?: { now?: Date }): 
     }
   }
 
-  return { inspectedCount, issuedCount: issued.length, skippedCount, failedCount: failed.length, issued, failed };
+  return { inspectedCount, issuedCount: issued.length, skippedCount, failedCount: failed.length, hasMore, issued, failed };
 }

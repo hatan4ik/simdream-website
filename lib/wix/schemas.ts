@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export { emptyToUndefined } from './cart-v2-shared';
 
 /** Number or numeric string commonly returned by Wix REST APIs. */
 export const numericLike = z.union([z.number(), z.string()]);
@@ -96,9 +97,9 @@ export const extendedBookingWithOrderSchema = z
   })
   .loose();
 
-/** Returns a trimmed non-empty string, or `undefined`. */
-export function emptyToUndefined(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+/** Narrowing guard for non-null plain JSON objects (excludes arrays). */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** Extracts a finite numeric value from a `numericLike` or `{ amount }` wrapper, or `undefined`. */

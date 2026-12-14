@@ -43,6 +43,7 @@ import {
   WixLoyaltyTierMismatchError,
 } from '@/lib/wix/loyalty-coupon-convert';
 import { checkGuestLoyaltyBenefits } from '@/lib/wix/loyalty-guest-benefits';
+import { paginateWixCursor } from '@/lib/wix/pagination';
 import { resetManagedWixAppAuthForTests } from '@/lib/wix/managed-app-auth';
 import { collectStrings } from './_support/loyalty-fixtures';
 import {
@@ -376,6 +377,39 @@ describe('lib/wix/loyalty-coupon-convert', () => {
 
     createWixMockRouter({ loyaltyMyCoupons: jsonResponse({}, 401), loyaltyCouponsQuery: { coupons: [{ _id: 'lc-q1', status: 'UNKNOWN', couponReference: { code: 'CODE-Q1', name: '₪200 Flight' } }] } });
     expect(await listMemberWixLoyaltyCoupons({ accountId: 'acc-q1', memberAccessToken: 'expired' })).toEqual([{ id: 'lc-q1', code: 'CODE-Q1', name: '₪200 Flight', amountIls: 200, scope: 'flight', status: 'PENDING', createdAt: '' }]);
+    // Multi-page /my-coupons failure on page 2 falls back to managed-app POST /query instead of truncating
+    let myCouponsCalls = 0;
+    const wPage2Fail = createWixMockRouter({
+      loyaltyMyCoupons: () => {
+        myCouponsCalls += 1;
+        return myCouponsCalls === 1
+          ? {
+              loyaltyCoupons: [{ id: 'lc-p1', status: 'ACTIVE', createdDate: '2026-11-01T10:00:00Z', couponReference: { code: 'CODE-P1', name: '₪200 Flight' } }],
+              pagingMetadata: { hasNext: true, cursors: { next: 'cur-p2' } },
+            }
+          : jsonResponse({ error: 'transient page 2 failure' }, 502);
+      },
+      loyaltyCouponsQuery: {
+        loyaltyCoupons: [
+          { id: 'lc-full-2', status: 'ACTIVE', createdDate: '2026-11-02T10:00:00Z', couponReference: { code: 'CODE-FULL-2', name: '₪200 Flight' } },
+          { id: 'lc-full-1', status: 'ACTIVE', createdDate: '2026-11-01T10:00:00Z', couponReference: { code: 'CODE-FULL-1', name: '₪200 Flight' } },
+        ],
+      },
+    });
+    expect(await listMemberWixLoyaltyCoupons({ accountId: 'acc-p2', memberAccessToken: 'mem-tok' })).toEqual([
+      { id: 'lc-full-2', code: 'CODE-FULL-2', name: '₪200 Flight', amountIls: 200, scope: 'flight', status: 'ACTIVE', createdAt: '2026-11-02T10:00:00Z' },
+      { id: 'lc-full-1', code: 'CODE-FULL-1', name: '₪200 Flight', amountIls: 200, scope: 'flight', status: 'ACTIVE', createdAt: '2026-11-01T10:00:00Z' },
+    ]);
+    expect(wPage2Fail.callsFor('/my-coupons')).toHaveLength(2);
+    expect(wPage2Fail.callsFor('/loyalty-coupons/v1/coupons/query')).toHaveLength(1);
+
+    // paginateWixCursor marks truncated=true when hasNext=true but nextCursor is missing in non-strict mode
+    const missingCursorRes = await paginateWixCursor<string>({
+      maxPages: 3,
+      fetchPage: async () => ({ items: ['a', 'b'], hasNext: true, nextCursor: '   ' }),
+    });
+    expect(missingCursorRes).toEqual({ items: ['a', 'b'], truncated: true });
+
     createWixMockRouter({ loyaltyCouponsQuery: jsonResponse({ error: 'boom' }, 500) });
     await expect(listMemberWixLoyaltyCoupons({ accountId: 'acc-q1' })).rejects.toMatchObject({ status: 500 });
 

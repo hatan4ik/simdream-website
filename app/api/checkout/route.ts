@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
-import { CheckoutError } from '@/lib/booking/checkout-error';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { validationError, voucherCheckoutSchema } from '@/lib/validation';
 import { isWixConfigured } from '@/lib/wix/config';
-import { createWixGiftCardCheckout } from '@/lib/wix/gift-cards';
+import { CheckoutError, createWixGiftCardCheckout } from '@/lib/wix/gift-cards';
 import { throttleRequest } from '@/lib/security/throttle';
 
 export const runtime = 'nodejs';

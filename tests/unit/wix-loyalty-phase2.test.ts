@@ -502,7 +502,7 @@ describe('lib/wix/loyalty-referral (status, friend claim, anti-fraud & settlemen
       giftCardSendEmail: {}, routes: [{ match: 'api.sendgrid.com', handle: new Response(null, { status: 202 }) }],
     });
     expect(await settleEligibleWingmanReferrals({ now: NOW })).toEqual({
-      inspectedCount: 2, issuedCount: 1, skippedCount: 0, failedCount: 1,
+      inspectedCount: 2, issuedCount: 1, skippedCount: 0, failedCount: 1, hasMore: false,
       issued: [{ orderId: 'ord-gc-ok', referrerContactId: 'ref-ok', giftCardId: 'gc-masked-1', code: '****-9876', amountIls: 100 }],
       failed: [{ orderId: 'ord-gc-fail', referrerContactId: 'ref-x', status: 502 }],
     });
@@ -640,8 +640,33 @@ describe('lib/wix/loyalty-referral (status, friend claim, anti-fraud & settlemen
 
     resetLoyaltyTestCaches();
     const zeroWix = createWixMockRouter({ giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } }, couponsQuery: { coupons: [{ id: 'cpn-u1', numberOfUsages: 0 }], totalResults: 1 }, ordersSearch: { orders: [], metadata: { hasNext: false } } });
-    expect(await settleEligibleWingmanReferrals({ now: NOW })).toEqual({ inspectedCount: 0, issuedCount: 0, skippedCount: 0, failedCount: 0, issued: [], failed: [] });
+    expect(await settleEligibleWingmanReferrals({ now: NOW })).toEqual({ inspectedCount: 0, issuedCount: 0, skippedCount: 0, failedCount: 0, hasMore: false, issued: [], failed: [] });
     expect(zeroWix.callsFor('/ecom/v1/orders/search')).toHaveLength(0);
+
+    // Bounded settlement batching (MAX_SETTLEMENTS_PER_RUN = 10 -> hasMore: true) + parallel contact lookups
+    let capGcIdx = 0;
+    createWixMockRouter({
+      giftCardsQuery: { giftCards: [], pagingMetadata: { hasNext: false } },
+      couponsQuery: { coupons: [{ id: 'cpn-cap-batch', numberOfUsages: 12 }], totalResults: 1 },
+      ordersSearch: {
+        orders: Array.from({ length: 12 }, (_, idx) =>
+          wingmanOrder(`ord-batch-${idx + 1}`, {
+            contactId: `buyer-batch-${idx + 1}`,
+            ref: `ref-batch-${idx + 1}`,
+            purchasedDate: '2026-11-10T10:00:00.000Z',
+            endDate: '2026-11-12T11:00:00.000Z',
+          })
+        ),
+        metadata: { hasNext: false },
+      },
+      loyaltyAccount: null,
+      contactById: (c) => ({ contact: { primaryInfo: { email: `${c.pathname.split('/').pop()}@pilots.test` } } }),
+      extendedBookings: [],
+      giftCardsCreate: () => ({ giftCard: { id: `gc-batch-${++capGcIdx}`, code: `GC-BATCH-${capGcIdx}` } }),
+    });
+    const batchCapRes = await settleEligibleWingmanReferrals({ now: NOW });
+    expect(batchCapRes).toMatchObject({ inspectedCount: 10, issuedCount: 10, skippedCount: 0, failedCount: 0, hasMore: true });
+    expect(batchCapRes.issued).toHaveLength(10);
 
     const batchWix = createWixMockRouter({
       couponsQuery: { coupons: [...Array.from({ length: 52 }, (_, i) => ({ id: `cpn-u-${i + 1}`, numberOfUsages: 1 })), ...Array.from({ length: 10 }, (_, i) => ({ id: `cpn-i-${i + 1}`, numberOfUsages: 0 }))], totalResults: 62 },

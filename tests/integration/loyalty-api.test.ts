@@ -800,7 +800,7 @@ describe('Phase 2 Crew Club referral & health API routes', () => {
     });
     const settled = await readJson(await postSettle(apiRequest('/api/wix/loyalty/referrals/settle', { method: 'POST', headers: bearer(CRON_SECRET) })));
     expect(settled.status).toBe(200);
-    expect(settled.body).toEqual({ inspectedCount: 1, issuedCount: 1, skippedCount: 0, failedCount: 0, issued: [{ orderId: 'ord-settle-int-1', referrerContactId: 'ref-int-1', giftCardId: 'gc-int-1', code: 'GC-INT-0001', amountIls: 100 }], failed: [] });
+    expect(settled.body).toEqual({ inspectedCount: 1, issuedCount: 1, skippedCount: 0, failedCount: 0, hasMore: false, issued: [{ orderId: 'ord-settle-int-1', referrerContactId: 'ref-int-1', giftCardId: 'gc-int-1', code: 'GC-INT-0001', amountIls: 100 }], failed: [] });
 
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await resetLoyaltyTestCachesDynamic();

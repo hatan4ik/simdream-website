@@ -61,8 +61,7 @@ const [
   { unmappedPackageIds, WIX_SERVICE_IDS },
   { resolveWixPlanId },
   { listWixGiftCardProducts, reconcileGiftCardProduct },
-  { assessWixReadiness },
-  { wixGridEnforcement, wixGridEnforcementReport },
+  { assessWixReadiness, wixGridEnforcement, wixGridEnforcementReport },
   { getWixLoyaltyCronSecret, getWixLoyaltyWebhookConfig, isWixLoyaltyFlagEnabled },
 ] = await Promise.all([
   import('../lib/data/subscription-passes'),
@@ -72,7 +71,6 @@ const [
   import('../lib/wix/plans'),
   import('../lib/wix/gift-cards'),
   import('../lib/wix/readiness'),
-  import('../lib/wix/booking-grid-enforcement'),
   import('../lib/wix/loyalty-config'),
 ]);
 

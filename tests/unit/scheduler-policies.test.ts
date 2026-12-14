@@ -14,7 +14,6 @@ import {
 } from '@/lib/i18n/calendar-presentation';
 import { clampToBookingHorizon, isBeyondBookingHorizon, maxBookableDate } from '@/lib/scheduler/booking-horizon';
 import {
-  evaluateDailyEfficiency,
   generateKantorovichSlots,
   getDayOperatingConfig,
   getReservedMinutesForFlight,
@@ -27,6 +26,7 @@ import {
   WEEKDAY_DATES,
   bookEngineOfferedSlots,
   bookingStepsArb,
+  countOrphanGapMinutes,
   dateArb,
   liveIntervals,
   makeBooking,
@@ -240,7 +240,7 @@ describe('Wix pricing departure policy', () => {
 function safeStarts(date: string, duration: number, bookings: readonly Booking[]): number[] {
   const config = getDayOperatingConfig(date);
   const reserved = getReservedMinutesForFlight(duration);
-  const baseline = evaluateDailyEfficiency(date, [...bookings]).orphanGapMinutes;
+  const baseline = countOrphanGapMinutes(date, [...bookings]);
   const live = liveIntervals(bookings, date);
   const safe: number[] = [];
   for (let start = config.openMinutes; start + reserved <= config.closeMinutes; start += 15) {
@@ -251,7 +251,7 @@ function safeStarts(date: string, duration: number, bookings: readonly Booking[]
       continue;
     }
     const candidate = makeBooking({ bookingDate: date, startTime: minutesToTime(start), durationMinutes: duration });
-    if (evaluateDailyEfficiency(date, [...bookings, candidate]).orphanGapMinutes > baseline) continue;
+    if (countOrphanGapMinutes(date, [...bookings, candidate]) > baseline) continue;
     safe.push(start);
   }
   return safe;

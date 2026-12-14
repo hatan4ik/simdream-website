@@ -71,68 +71,6 @@ export interface FlightSlot {
   maxAvailableMinutes?: number; // Max pure flight minutes before next booking or closing
 }
 
-export interface GapCollisionAlert {
-  id: string;
-  gapStart: string;
-  gapEnd: string;
-  gapMinutes: number;
-  lostRevenueIls: number;
-  violatingBookingId?: string;
-  violatingBookingRef?: string;
-  recommendedShiftTime: string;
-  message: string;
-}
-
-export interface DailyScheduleBlock {
-  start: string;
-  end: string;
-  type: 'booked' | 'turnaround' | 'free_valid' | 'orphan_gap';
-  minutes: number;
-  booking?: Booking;
-  label: string;
-  recommendedShiftTime?: string;
-}
-
-export interface DailyEfficiencyReport {
-  date: string;
-  dayOfWeek: number;
-  operatingWindow: string; // e.g. "09:00 - 24:00"
-  totalFundMinutes: number; // 900 (Sun-Sat)
-  bookedMinutes: number; // Pure flight + 15m turnaround
-  pureFlightMinutes: number;
-  turnaroundMinutes: number;
-  freeValidMinutes: number;
-  orphanGapMinutes: number; // Dead windows («хвосты»)
-  efficiencyPercent: number;
-  actualRevenueIls: number;
-  projectedMaxRevenueIls: number;
-  potentialLostRevenueIls: number;
-  isZeroWasteCompliant: boolean;
-  gapAlerts: GapCollisionAlert[];
-  timelineBlocks: DailyScheduleBlock[];
-}
-
-/**
- * Capacity-only view of a day's schedule for the public booking page: no customer
- * identities, booking ids or revenue. The full report is admin-only.
- */
-export type PublicCapacityReport = Pick<
-  DailyEfficiencyReport,
-  | 'date'
-  | 'dayOfWeek'
-  | 'operatingWindow'
-  | 'totalFundMinutes'
-  | 'bookedMinutes'
-  | 'pureFlightMinutes'
-  | 'turnaroundMinutes'
-  | 'freeValidMinutes'
-  | 'orphanGapMinutes'
-  | 'efficiencyPercent'
-  | 'isZeroWasteCompliant'
-> & {
-  timelineBlocks: Pick<DailyScheduleBlock, 'start' | 'end' | 'type' | 'minutes'>[];
-};
-
 export interface FlightAddon {
   id: string;
   name: string;
