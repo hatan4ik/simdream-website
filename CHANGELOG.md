@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.73.0](https://github.com/hatan4ik/simdream-website/compare/v1.72.6...v1.73.0) (2026-12-14)
+
+
+### Features
+
+* **home:** sharpen 8 Hero Spotlight carousel hooks across 7 locales around buyer psychology ([#664](https://github.com/hatan4ik/simdream-website/issues/664)) ([eca8b09](https://github.com/hatan4ik/simdream-website/commit/eca8b09658932fdbeda1b9630a60848d554d8070))
+
 ## [1.72.6](https://github.com/hatan4ik/simdream-website/compare/v1.72.5...v1.72.6) (2026-12-14)
 
 
