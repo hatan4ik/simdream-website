@@ -65,8 +65,8 @@ The existing scheduling and payment boundaries remain unchanged:
 Calendar controls expose neutral attributes:
 
 - `data-calendar-date="YYYY-MM-DD"`
-- `data-calendar-previous-month` / `data-calendar-next-month` (`components/scheduler/BookingMonthPager.tsx`)
-- `data-calendar-previous-week` / `data-calendar-next-week` (`components/scheduler/BookingWeekPager.tsx`)
+- `data-calendar-previous-month` / `data-calendar-next-month` (`components/scheduler/BookingPeriodPager.tsx`)
+- `data-calendar-previous-week` / `data-calendar-next-week` (`components/scheduler/BookingPeriodPager.tsx`)
 - `data-calendar-today` (shown whenever the view has moved away from today)
 - `data-calendar-horizon-note` (shown at the one-year booking horizon enforced by `maxBookableDate()` in `lib/scheduler/booking-horizon.ts`)
 
@@ -77,7 +77,7 @@ Browser tests use those ISO identifiers rather than English accessible names. Th
 | File | Responsibility |
 | --- | --- |
 | `lib/i18n/calendar-presentation.ts` | Shared locale, grid, week, and date-formatting logic |
-| `components/scheduler/BookingCalendarPicker.tsx` | Shared localized week/month calendar picker (`BookingWeekPager` + `BookingMonthPager`) |
+| `components/scheduler/BookingCalendarPicker.tsx` | Shared localized week/month calendar picker (`BookingPeriodPager.tsx`) |
 | `components/scheduler/AmazonFlightStorefront.tsx` | Localized one-page booking storefront orchestrator (backed by `StorefrontPackagesSection.tsx`, `StorefrontDepartureSection.tsx`, `StorefrontAddonsSection.tsx`, `StorefrontBuyBox.tsx`) |
 | `components/scheduler/KantorovichCalendarScheduler.tsx` | Localized guided-wizard calendar |
 | `tests/unit/scheduler-policies.test.ts` | Locale week-start, 42-cell grid, Hebrew/Arabic script coverage, booking horizon & zero-waste completeness |
