@@ -3,7 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { normalizeMemberEmail } from '@/lib/auth/member-ownership';
 import { cancelResponseBody } from '@/lib/http/timeouts';
-import { fetchManagedWixApi, getManagedWixAppAuthEpoch } from './managed-app-auth';
+import { fetchManagedWixApi, fetchManagedWixJson, getManagedWixAppAuthEpoch } from './managed-app-auth';
 import { phoneDigitVariants } from './loyalty-referral-wix';
 
 const WIX_CONTACTS_URL = 'https://www.wixapis.com/contacts/v4/contacts';
@@ -88,26 +88,32 @@ async function findOrCreateWingmanLabelKey(): Promise<string | null> {
   }
 }
 
-async function findExistingContactIdByEmail(normalizedEmail: string): Promise<string | null> {
-  const res = await fetchManagedWixApi(WIX_CONTACTS_QUERY_URL, {
-    method: 'POST',
-    body: {
-      query: {
-        filter: { 'primaryInfo.email': { $eq: normalizedEmail } },
-        paging: { limit: 1 },
-      },
-    },
-    readOnly: true,
-  });
-  if (!res.ok) {
-    await cancelResponseBody(res);
+/** Builds a Wix filter predicate using `$eq` for 1 value or `$in` for multiple values. */
+export const eqOrIn = (field: string, vals: readonly string[]): Record<string, unknown> =>
+  vals.length === 1 ? { [field]: { $eq: vals[0] } } : { [field]: { $in: [...vals] } };
+
+/** Queries Wix Contacts V4 with `filter` and returns the first matching contact ID, or `null` (fails soft). */
+export async function queryFirstWixContactId(filter: Record<string, unknown>): Promise<string | null> {
+  try {
+    const parsed = await fetchManagedWixJson(WIX_CONTACTS_QUERY_URL, {
+      method: 'POST',
+      body: { query: { filter, paging: { limit: 1 } } },
+      readOnly: true,
+      operation: 'Wix Contacts query',
+      parse: queryContactsResponseSchema,
+    });
+    for (const contact of parsed.contacts) {
+      const id = (contact.id ?? contact._id ?? '').trim();
+      if (id) return id;
+    }
+    return null;
+  } catch {
     return null;
   }
-  const parsed = queryContactsResponseSchema.safeParse(await res.json());
-  if (!parsed.success || parsed.data.contacts.length === 0) return null;
-  const first = parsed.data.contacts[0]!;
-  return (first.id ?? first._id ?? '').trim() || null;
 }
+
+const findExistingContactIdByEmail = (normalizedEmail: string): Promise<string | null> =>
+  queryFirstWixContactId({ 'primaryInfo.email': { $eq: normalizedEmail } });
 
 async function attachLabelToContact(contactId: string, labelKey: string): Promise<boolean> {
   const res = await fetchManagedWixApi(`${WIX_CONTACTS_URL}/${encodeURIComponent(contactId)}/labels`, {
@@ -124,9 +130,6 @@ interface WixReferralPhoneContactsMatch {
   contactIds: string[];
   hasWingmanReferredLabel: boolean;
 }
-
-const eqOrIn = (field: string, vals: readonly string[]): Record<string, unknown> =>
-  vals.length === 1 ? { [field]: { $eq: vals[0] } } : { [field]: { $in: [...vals] } };
 
 /**
  * Resolves Wix Contacts V4 records matching candidate phone numbers (E.164 and/or local plain format).
@@ -151,23 +154,17 @@ export async function findWixReferralContactsByPhone(
         ? eqOrIn('info.phones.e164Phone', e164Phones)
         : eqOrIn('info.phones.phone', plainPhones);
 
-  const res = await fetchManagedWixApi(WIX_CONTACTS_QUERY_URL, {
+  const parsed = await fetchManagedWixJson(WIX_CONTACTS_QUERY_URL, {
     method: 'POST',
     body: { query: { filter, paging: { limit: 25 } } },
     readOnly: true,
+    operation: 'Wix Contacts phone query',
+    parse: queryContactsResponseSchema,
   });
-  if (!res.ok) {
-    await cancelResponseBody(res);
-    throw new Error(`Wix Contacts phone query returned HTTP ${res.status}.`);
-  }
-  const parsed = queryContactsResponseSchema.safeParse(await res.json());
-  if (!parsed.success) {
-    throw new Error('Wix Contacts phone query returned a malformed payload.');
-  }
 
   const contactIdSet = new Set<string>();
   let hasWingmanReferredLabel = false;
-  for (const contact of parsed.data.contacts) {
+  for (const contact of parsed.contacts) {
     const id = (contact.id ?? contact._id ?? '').trim();
     if (id) contactIdSet.add(id);
     if (

@@ -1,3 +1,4 @@
+import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { getBlogPostBySlug, loadBlogPosts, type BlogPost, type BlogContentNode } from '@/lib/data/blog-posts';
 import blogSlugMapData from '@/lib/data/blog-slug-map.json';
 import { resolveShortSlug } from '@/lib/data/blog-short-slugs';
@@ -7,13 +8,15 @@ import { isWixConfigured } from './config';
 import { AVAILABILITY_TOTAL_TIMEOUT_MS, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import { wixPost } from './client';
 import { queryBlogPostsResponseSchema, wixBlogPostSchema, type WixBlogPost } from './blog-schema';
-import {
-  FALLBACK_REASON_NO_POST,
-  FALLBACK_REASON_NO_SLUG,
-  FALLBACK_REASON_SHAPE,
-  describeWixFailure,
-  warnBlogFallback,
-} from './blog-fallback';
+import { paginateWixCursor } from './pagination';
+
+const FALLBACK_REASON_NO_POST = 'Wix returned no post in that language';
+const FALLBACK_REASON_NO_SLUG = 'Wix returned no post for that slug';
+const FALLBACK_REASON_SHAPE = 'the Wix response did not match the expected shape';
+const describeWixFailure = (error: unknown): string =>
+  `the request failed: ${error instanceof Error ? error.message.slice(0, 200) : 'unknown error'}`;
+const warnBlogFallback = (operation: 'list' | 'post', language: string, reason: string): void =>
+  console.warn(`Wix blog ${operation} for language "${language}" fell back to the local articles: ${reason}`);
 
 // Re-exported so `lib/wix/index.ts` and its callers keep one import path.
 export { wixBlogPostSchema };
@@ -114,13 +117,11 @@ function extractWixSeo(
 const WIX_BLOG_LIST_CACHE_TTL_MS = 5 * 60 * 1000;
 const WIX_BLOG_POST_MISS_TTL_MS = 2 * 60 * 1000;
 const WIX_BLOG_ERROR_BACKOFF_MS = 60 * 1000;
-const WIX_BLOG_POST_CACHE_MAX = 200;
-const MAX_NEGATIVE_BLOG_SLUGS = 500;
 const WIX_BLOG_PAGE_LIMIT = 50;
 const MAX_BLOG_PAGES = 10;
-const wixBlogListCache = new Map<string, { posts: readonly BlogPost[]; expiresAt: number }>();
-const wixBlogPostCache = new Map<string, { post: BlogPost; expiresAt: number }>();
-const wixBlogNegativeSlugs = new Map<string, number>();
+const wixBlogListCache = createTtlCache<string, readonly BlogPost[]>({ maxEntries: 16, ttlMs: WIX_BLOG_LIST_CACHE_TTL_MS });
+const wixBlogPostCache = createTtlCache<string, BlogPost>({ maxEntries: 200, ttlMs: WIX_BLOG_LIST_CACHE_TTL_MS });
+const wixBlogNegativeSlugs = createTtlCache<string, true>({ maxEntries: 500, ttlMs: WIX_BLOG_POST_MISS_TTL_MS });
 let wixBlogRetryAfterMs = 0;
 
 /** Test seam: clears the per-isolate Wix blog caches and error backoff timer. */
@@ -129,26 +130,6 @@ export function resetWixBlogListCacheForTests(): void {
   wixBlogPostCache.clear();
   wixBlogNegativeSlugs.clear();
   wixBlogRetryAfterMs = 0;
-}
-
-function evictIfAtCapacity<V>(cache: Map<string, V>, max: number, isExpired: (value: V) => boolean): void {
-  if (cache.size < max) return;
-  for (const [k, value] of cache) if (isExpired(value)) cache.delete(k);
-  const oldest = cache.size >= max ? cache.keys().next().value : undefined;
-  if (oldest !== undefined) cache.delete(oldest);
-}
-
-function cacheBlogPost(key: string, post: BlogPost, ttlMs: number): void {
-  const now = Date.now();
-  wixBlogNegativeSlugs.delete(key);
-  evictIfAtCapacity(wixBlogPostCache, WIX_BLOG_POST_CACHE_MAX, (entry) => entry.expiresAt <= now);
-  wixBlogPostCache.set(key, { post, expiresAt: now + ttlMs });
-}
-
-function cacheNegativeBlogSlug(key: string): void {
-  const now = Date.now();
-  evictIfAtCapacity(wixBlogNegativeSlugs, MAX_NEGATIVE_BLOG_SLUGS, (expiresAt) => expiresAt <= now);
-  wixBlogNegativeSlugs.set(key, now + WIX_BLOG_POST_MISS_TTL_MS);
 }
 
 /**
@@ -166,43 +147,46 @@ export async function listWixBlogPosts(
 
   if (isWixConfigured()) {
     const cached = wixBlogListCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) return cached.posts;
+    if (cached) return cached;
     let fallbackReason: string | undefined;
     if (Date.now() < wixBlogRetryAfterMs) {
       fallbackReason = 'Wix Blog API backoff active';
     } else try {
       const seenIds = new Set<string>();
-      const collected: WixBlogPost[] = [];
-      let cursor: string | undefined;
+      let collectedCount = 0;
       let parseFailed = false;
       let incomplete = false;
-      const startedAt = Date.now();
-      for (let page = 0; page < maxPages; page += 1) {
-        if (page > 0 && Date.now() - startedAt > AVAILABILITY_TOTAL_TIMEOUT_MS) { incomplete = true; break; }
-        let raw: unknown;
-        try {
-          raw = await wixPost<unknown>(
-            WIX_BLOG_QUERY_POSTS_URL,
-            { query: { filter: { language: { $eq: targetLang } }, cursorPaging: { limit: pageLimit, ...(cursor ? { cursor } : {}) } } },
-            { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
-          );
-        } catch (error) {
-          if (page > 0 && collected.length > 0) { incomplete = true; break; }
-          wixBlogRetryAfterMs = Date.now() + WIX_BLOG_ERROR_BACKOFF_MS;
-          throw error;
-        }
-        const parsed = queryBlogPostsResponseSchema.safeParse(raw);
-        if (!parsed.success) { parseFailed = true; incomplete = true; break; }
-        for (const post of parsed.data.posts) {
-          if (post.language === targetLang && !seenIds.has(post.id)) { seenIds.add(post.id); collected.push(post); }
-        }
-        if (explicitLimit !== undefined && collected.length >= explicitLimit) break;
-        const nextCursor = parsed.data.pagingMetadata?.cursors?.next ?? undefined;
-        if (!nextCursor || parsed.data.pagingMetadata?.hasNext === false || parsed.data.posts.length === 0) break;
-        if (page === maxPages - 1) { incomplete = true; break; }
-        cursor = nextCursor;
-      }
-      const posts = explicitLimit !== undefined ? collected.slice(0, explicitLimit) : collected;
+      const pageResult = await paginateWixCursor<WixBlogPost>({
+        maxPages,
+        timeoutMs: AVAILABILITY_TOTAL_TIMEOUT_MS,
+        stopOnTimeout: true,
+        fetchPage: async ({ page, cursor }) => {
+          let raw: unknown;
+          try {
+            raw = await wixPost<unknown>(
+              WIX_BLOG_QUERY_POSTS_URL,
+              { query: { filter: { language: { $eq: targetLang } }, cursorPaging: { limit: pageLimit, ...(cursor ? { cursor } : {}) } } },
+              { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
+            );
+          } catch (error) {
+            if (page > 0 && collectedCount > 0) { incomplete = true; return { items: [], hasNext: false, stop: true }; }
+            wixBlogRetryAfterMs = Date.now() + WIX_BLOG_ERROR_BACKOFF_MS;
+            throw error;
+          }
+          const parsed = queryBlogPostsResponseSchema.safeParse(raw);
+          if (!parsed.success) { parseFailed = true; incomplete = true; return { items: [], hasNext: false, stop: true }; }
+          const fresh: WixBlogPost[] = [];
+          for (const post of parsed.data.posts) {
+            if (post.language === targetLang && !seenIds.has(post.id)) { seenIds.add(post.id); fresh.push(post); }
+          }
+          collectedCount += fresh.length;
+          const nextCursor = parsed.data.pagingMetadata?.cursors?.next ?? undefined;
+          const stop = (explicitLimit !== undefined && collectedCount >= explicitLimit) || parsed.data.posts.length === 0;
+          return { items: fresh, hasNext: Boolean(nextCursor && parsed.data.pagingMetadata?.hasNext !== false), nextCursor, stop };
+        },
+      });
+      if (pageResult.truncated) incomplete = true;
+      const posts = explicitLimit !== undefined ? pageResult.items.slice(0, explicitLimit) : pageResult.items;
       if (posts.length > 0) {
         const needsLocalFallback = posts.some((p) => {
           const groupMeta = p.translationId ? blogSlugMap.byTranslationId[p.translationId] : undefined;
@@ -234,11 +218,7 @@ export async function listWixBlogPosts(
             hasTranslatedBody: true,
           };
         }).toSorted((a, b) => b.datePublished.localeCompare(a.datePublished));
-        if (!incomplete) {
-          const now = Date.now();
-          evictIfAtCapacity(wixBlogListCache, 16, (entry) => entry.expiresAt <= now);
-          wixBlogListCache.set(cacheKey, { posts: sortedPosts, expiresAt: now + WIX_BLOG_LIST_CACHE_TTL_MS });
-        }
+        if (!incomplete) wixBlogListCache.set(cacheKey, sortedPosts);
         return sortedPosts;
       }
       fallbackReason = parseFailed ? FALLBACK_REASON_SHAPE : FALLBACK_REASON_NO_POST;
@@ -283,13 +263,9 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
   }
   const postCacheKey = `${targetLang}:${decoded}`;
   const now = Date.now();
-  const cachedPost = wixBlogPostCache.get(postCacheKey);
-  if (cachedPost && cachedPost.expiresAt > now) return cachedPost.post;
-  const negativeExpiry = wixBlogNegativeSlugs.get(postCacheKey);
-  if (negativeExpiry !== undefined) {
-    if (negativeExpiry > now) return undefined;
-    wixBlogNegativeSlugs.delete(postCacheKey);
-  }
+  const cachedPost = wixBlogPostCache.get(postCacheKey, now);
+  if (cachedPost) return cachedPost;
+  if (wixBlogNegativeSlugs.get(postCacheKey, now)) return undefined;
   const wixQuerySlug =
     (matchedGroup && typeof matchedGroup[targetLang] === 'string' && matchedGroup[targetLang]) ||
     (targetLang === 'he' && matchedGroup?.localSlug) ||
@@ -350,7 +326,8 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
           ...(seo.seoDescription ? { seoDescription: seo.seoDescription } : {}),
           hasTranslatedBody: lang === 'he' || contentNodes.length > 0,
         };
-        cacheBlogPost(postCacheKey, resolved, WIX_BLOG_LIST_CACHE_TTL_MS);
+        wixBlogNegativeSlugs.delete(postCacheKey);
+        wixBlogPostCache.set(postCacheKey, resolved);
         return resolved;
       }
       wixFallbackReason = parsed.success ? FALLBACK_REASON_NO_SLUG : FALLBACK_REASON_SHAPE;
@@ -384,7 +361,7 @@ export async function resolveBlogPost(slug: string, requestedLang?: string): Pro
   }
 
   if (wixFallbackReason === FALLBACK_REASON_NO_SLUG) {
-    cacheNegativeBlogSlug(postCacheKey);
+    wixBlogNegativeSlugs.set(postCacheKey, true);
   }
   return undefined;
 }

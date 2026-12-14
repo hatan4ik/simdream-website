@@ -1,21 +1,15 @@
 /**
- * Public, client-safe entry of the refund module (`/refund`, `POST /api/refund-requests`):
- * the rules as pure functions, field validation, the reference format and copy helpers.
- * No I/O and no server-only code. Storage, email, the service, the request guards and the zod
- * request schemas live behind `@/lib/refund/server`.
+ * Public, client-safe entry of the refund module (`/refund`).
+ * Server-only service, schema, mail, and request guards live behind `@/lib/refund/server`.
  */
-export { REFUND_POLICY } from './refund-policy';
-export { evaluateRefundEligibility } from './refund-eligibility';
-export { computeSubscriptionRefund } from './subscription-refund';
-export { isBusinessDay, subtractBusinessDays } from './business-days';
 export {
-  calendarDaysBetween,
-  isCalendarDate,
-  israelDateOf,
-  israelLocalToInstant,
-  israelTimeOf,
-  shiftCalendarDate,
-} from './israel-time';
+  REFUND_POLICY,
+  REFUND_PRODUCT_KINDS,
+  type RefundEvaluation,
+  type RefundProductKind,
+  type RefundReason,
+} from './policy';
+export { evaluateRefundEligibility } from './eligibility';
 export {
   REFUND_FIELD_LIMITS,
   REFUND_REASONS_BY_KIND,
@@ -28,23 +22,6 @@ export {
   normalizeOrderReference,
   reasonFitsProduct,
   type FieldErrorCode,
-} from './refund-fields';
-export { generateRefundReference } from './refund-reference';
-export {
-  REFUND_PRODUCT_KINDS,
-  REFUND_REASONS,
-  type RefundBlocker,
-  type RefundCoverage,
-  type RefundEligibilityInput,
-  type RefundEvaluation,
-  type RefundFacts,
-  type RefundOutcome,
-  type RefundPriority,
-  type RefundProductKind,
-  type RefundReason,
-  type RefundStaffFlag,
-  type SubscriptionRefund,
-} from './refund-types';
-export { describeEvaluation, type PanelTone } from './refund-presenter';
-export { formatInstantInIsrael, formatSessionDate } from './refund-format';
+} from './validation';
+export { describeEvaluation, formatInstantInIsrael, formatSessionDate, type PanelTone } from './presenter';
 export type { RefundCopy } from './copy/refund-copy-types';

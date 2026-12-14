@@ -1,30 +1,36 @@
 import 'server-only';
 
-import { z } from 'zod';
-import { cancelResponseBody } from '@/lib/http/timeouts';
 import {
   FRIEND_GIFTCARD_CONVERSION_ILS,
   FRIEND_GIFTCARD_CONVERSION_POINTS,
 } from '@/lib/loyalty/loyalty-rules';
+import {
+  createWixGiftCardV1,
+  disableWixGiftCardV1,
+  listWixGiftCardsByEmail,
+  sendWixGiftCardEmail,
+} from './gift-cards-v1';
 import { adjustWixLoyaltyPoints, formatTaggedLoyaltyDescription, getWixLoyaltyAccountByContactId, WixLoyaltyUpstreamError } from './loyalty';
 import { WixLoyaltyInsufficientBalanceError } from './loyalty-coupon-convert';
 import { ensureWixLoyaltyAccountRevision } from './loyalty-hold-reconcile';
 import { sha256Hex12 } from './loyalty-referral-wix';
-import { fetchManagedWixApi } from './managed-app-auth';
+import { WixUpstreamError } from './managed-app-auth';
 import { maskGiftCardCode, upsertPromoLedgerEntry } from './promo-traceability-ledger';
+import { parseNonNegativeIls } from './schemas';
 
-const WIX_GIFT_CARDS_BASE_URL = 'https://www.wixapis.com/gift-cards/v1/gift-cards';
 const MAX_PERSONALIZED_MESSAGE_LENGTH = 500;
 const DEFAULT_GIFT_CARD_MESSAGE = 'SimDream Boeing 737 MAX Flight Gift Card';
 
 export class WixGiftCardDuplicateError extends Error {
   readonly code = 'duplicate-request' as const;
   readonly status = 409;
-  constructor(message = 'This friend gift card conversion request has already been processed.') { super(message); this.name = 'WixGiftCardDuplicateError'; }
+  constructor(message = 'This friend gift card conversion request has already been processed.') {
+    super(message);
+    this.name = 'WixGiftCardDuplicateError';
+  }
 }
-export class WixGiftCardConversionError extends Error {
-  constructor(message: string, readonly status?: number) { super(message); this.name = 'WixGiftCardConversionError'; }
-}
+
+export class WixGiftCardConversionError extends WixUpstreamError {}
 
 export interface ConvertLoyaltyGiftCardResult {
   giftCardId: string;
@@ -51,44 +57,10 @@ export interface MemberGiftCardRecord {
   disabled: boolean;
 }
 
-const amountSchema = z.object({ amount: z.union([z.string(), z.number()]).optional() }).loose();
-const partySchema = z.object({ email: z.string().optional(), name: z.string().optional() }).loose();
-const giftCardItemSchema = z.object({
-  id: z.string().optional(), _id: z.string().optional(), code: z.string().optional(), codeSuffix: z.string().optional(),
-  currency: z.string().optional(),
-  initialValue: amountSchema.optional(), balance: amountSchema.optional(),
-  createdDate: z.string().optional(), _createdDate: z.string().optional(),
-  expirationDate: z.string().nullable().optional(), disabledDate: z.string().nullable().optional(),
-  notificationInfo: z.object({ recipient: partySchema.optional(), sender: partySchema.optional() }).loose().optional(),
-}).loose();
-const createGiftCardResponseSchema = z.object({ giftCard: giftCardItemSchema.optional(), id: z.string().optional(), code: z.string().optional() }).loose();
-const listGiftCardsResponseSchema = z.object({ giftCards: z.array(giftCardItemSchema).default([]) }).loose();
+const onGiftCardConversionError = (status: number, message: string) => new WixGiftCardConversionError(message, status);
 
 async function giftCardIdempotencyTag(reqKey: string): Promise<string> {
   return `[gc-conv:${await sha256Hex12(reqKey)}]`;
-}
-
-function parseAmountIls(raw: string | number | undefined): number {
-  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-  return Number.isFinite(n) && n >= 0 ? Math.round(n) : 0;
-}
-
-const onGiftCardConversionError = (status: number, message: string) => new WixGiftCardConversionError(message, status);
-
-function callManagedGiftCardsApi(
-  method: 'GET' | 'POST',
-  url: string,
-  body: unknown | undefined,
-  readOnly: boolean,
-  onDispatchStateChange?: (dispatched: boolean) => void
-): Promise<Response> {
-  return fetchManagedWixApi(url, {
-    method,
-    body,
-    readOnly,
-    onError: onGiftCardConversionError,
-    ...(onDispatchStateChange ? { onDispatchStateChange } : {}),
-  });
 }
 
 /** Atomically converts 2,200 Flight Points into a never-expiring ₪200 Wix Friend Gift Card (unlimited conversions). */
@@ -144,46 +116,26 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
   let definiteHttpRejection = false;
   let requestDispatched = false;
   try {
-    const response = await callManagedGiftCardsApi('POST', WIX_GIFT_CARDS_BASE_URL, {
-      giftCard: {
-        initialValue: { amount: String(FRIEND_GIFTCARD_CONVERSION_ILS) },
-        currency: 'ILS',
-        source: 'MANUAL',
-        notificationInfo: {
-          ...(deliveryEmail ? { recipient: { email: deliveryEmail, ...(deliveryName ? { name: deliveryName } : {}) } } : {}),
-          ...(senderEmail ? { sender: { email: senderEmail, ...(senderName ? { name: senderName } : {}) } } : {}),
-          personalizedMessage,
-        },
-      },
+    const created = await createWixGiftCardV1({
+      amountIls: FRIEND_GIFTCARD_CONVERSION_ILS,
       idempotencyKey: `crew-gc:${input.memberId}:${reqKey}`,
-    }, false, (dispatched) => {
-      requestDispatched = dispatched;
+      notificationInfo: {
+        ...(deliveryEmail ? { recipient: { email: deliveryEmail, ...(deliveryName ? { name: deliveryName } : {}) } } : {}),
+        ...(senderEmail ? { sender: { email: senderEmail, ...(senderName ? { name: senderName } : {}) } } : {}),
+        personalizedMessage,
+      },
+      onError: onGiftCardConversionError,
+      onDispatchStateChange: (dispatched) => { requestDispatched = dispatched; },
+      onHttpStatus: (status) => { definiteHttpRejection = status >= 400 && status < 500 && status !== 408; },
+      onGiftCardId: (id) => { giftCardId = id; },
     });
-    if (!response.ok) {
-      definiteHttpRejection = response.status >= 400 && response.status < 500 && response.status !== 408;
-      await cancelResponseBody(response);
-      throw new WixGiftCardConversionError(`Wix Gift Card creation returned HTTP ${response.status}.`, response.status);
-    }
-    const parsed = createGiftCardResponseSchema.parse(await response.json());
-    giftCardId = (parsed.giftCard?.id ?? parsed.giftCard?._id ?? parsed.id ?? '').trim();
-    code = (parsed.giftCard?.code ?? parsed.code ?? '').trim();
-    codeSuffix = (parsed.giftCard?.codeSuffix ?? '').trim() || code.slice(-4);
-    if (!giftCardId || !code) throw new WixGiftCardConversionError('Wix Gift Card creation response missing id or code.', 502);
+    giftCardId = created.giftCardId;
+    code = created.code;
+    codeSuffix = created.codeSuffix;
   } catch (error) {
     let disabled = false;
     if (giftCardId) {
-      try {
-        const disableRes = await callManagedGiftCardsApi(
-          'POST',
-          `${WIX_GIFT_CARDS_BASE_URL}/${encodeURIComponent(giftCardId)}/disable`,
-          {},
-          false
-        );
-        disabled = disableRes.ok;
-        await cancelResponseBody(disableRes);
-      } catch (disableError) {
-        console.error('Crew Club friend gift card disable failed', disableError instanceof Error ? disableError.name : 'unknown');
-      }
+      disabled = await disableWixGiftCardV1(giftCardId, onGiftCardConversionError);
       if (!disabled) {
         console.error('Crew Club friend gift card disable unsuccessful; skipping points rollback');
         throw new WixGiftCardConversionError('Wix Gift Card could not be finalized or disabled.', 502);
@@ -220,16 +172,7 @@ export async function convertWixLoyaltyCreditsToGiftCard(input: {
     throw new WixGiftCardConversionError('Failed to mint Friend Gift Card.', 503);
   }
 
-  let emailSent = false;
-  if (deliveryEmail) {
-    try {
-      const emailRes = await callManagedGiftCardsApi('POST', `${WIX_GIFT_CARDS_BASE_URL}/${encodeURIComponent(giftCardId)}/send-email`, { recipientEmail: deliveryEmail }, false);
-      emailSent = emailRes.ok;
-      await cancelResponseBody(emailRes);
-    } catch {
-      emailSent = false;
-    }
-  }
+  const emailSent = deliveryEmail ? await sendWixGiftCardEmail(giftCardId, deliveryEmail) : false;
   const codeObfuscated = code.includes('*');
   const resolvedSuffix = codeSuffix || code.slice(-4);
   const maskedCode = maskGiftCardCode(code, resolvedSuffix);
@@ -263,13 +206,8 @@ export async function listMemberLoyaltyGiftCards(memberEmail: string, nowMs: num
   const trimmed = memberEmail.trim();
   if (!trimmed) return [];
   const normalizedEmail = trimmed.toLowerCase();
-  const response = await callManagedGiftCardsApi('GET', `${WIX_GIFT_CARDS_BASE_URL}?email=${encodeURIComponent(trimmed)}`, undefined, true);
-  if (!response.ok) {
-    await cancelResponseBody(response);
-    throw new WixGiftCardConversionError(`Wix Gift Cards list returned HTTP ${response.status}.`, response.status);
-  }
-  const parsed = listGiftCardsResponseSchema.parse(await response.json());
-  return parsed.giftCards
+  const giftCards = await listWixGiftCardsByEmail(trimmed, onGiftCardConversionError);
+  return giftCards
     .reduce<MemberGiftCardRecord[]>((acc, card) => {
       const id = (card.id ?? card._id ?? '').trim();
       if (!id) return acc;
@@ -287,8 +225,8 @@ export async function listMemberLoyaltyGiftCards(memberEmail: string, nowMs: num
       acc.push({
         id,
         codeSuffix: card.codeSuffix?.trim() || (card.code ? card.code.trim().slice(-4) : ''),
-        initialValueIls: parseAmountIls(card.initialValue?.amount),
-        balanceIls: parseAmountIls(card.balance?.amount),
+        initialValueIls: parseNonNegativeIls(card.initialValue?.amount) ?? 0,
+        balanceIls: parseNonNegativeIls(card.balance?.amount) ?? 0,
         ...(recipientEmail ? { recipientEmail } : {}),
         ...(recipientName ? { recipientName } : {}),
         ...(senderEmail ? { senderEmail } : {}),

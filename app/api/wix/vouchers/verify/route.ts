@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
-import { throttleWixCheckoutStart, wixCheckoutThrottledResponse } from '@/lib/wix/checkout-start-throttle';
+import { throttleRequest } from '@/lib/security/throttle';
 import { verifyWixVoucherOrCouponCode, WixVoucherVerifyUnavailableError } from '@/lib/wix/voucher-verify-server';
 
 export const dynamic = 'force-dynamic';
@@ -34,10 +34,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Enter a valid Gift Card or Coupon code.' }, { status: 400, headers: NO_STORE });
   }
 
-  const throttle = await throttleWixCheckoutStart(request, 'wix-voucher-verify-ip');
-  if (!throttle.allowed) {
-    return wixCheckoutThrottledResponse(throttle, 'Too many verification attempts. Please wait and try again.');
-  }
+  const limited = await throttleRequest(request, 'wix-voucher-verify-ip', {
+    tooManyMessage: 'Too many verification attempts. Please wait and try again.',
+  });
+  if (limited) return limited;
 
   try {
     const result = await verifyWixVoucherOrCouponCode(parsed.data.code);

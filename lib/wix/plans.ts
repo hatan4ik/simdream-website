@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createTtlCache } from '@/lib/cache/ttl-cache';
 import {
   findSubscriptionPass,
   subscriptionPassReturnPath,
@@ -53,12 +54,11 @@ const queryPlansResponseSchema = z
   })
   .loose();
 
-const WIX_PLANS_CACHE_TTL_MS = 5 * 60 * 1_000;
-let cachedWixPlans: { clientId: string; expiresAtMs: number; plans: WixPlan[] } | null = null;
+const wixPlansCache = createTtlCache<string, WixPlan[]>({ maxEntries: 4, ttlMs: 5 * 60 * 1_000 });
 
 /** Test seam: clears the per-isolate Wix pricing plans cache. */
 export function resetWixPlansCacheForTests(): void {
-  cachedWixPlans = null;
+  wixPlansCache.clear();
 }
 
 /**
@@ -68,21 +68,20 @@ export function resetWixPlansCacheForTests(): void {
 export async function listWixPlans(): Promise<WixPlan[]> {
   if (!isWixConfigured()) return [];
   const clientId = getWixClientId() ?? '';
-  if (cachedWixPlans && cachedWixPlans.clientId === clientId && Date.now() < cachedWixPlans.expiresAtMs) {
-    return cachedWixPlans.plans;
-  }
   try {
-    const raw = await wixPost<unknown>(
-      'https://www.wixapis.com/pricing-plans/v3/plans/query',
-      { filter: {} },
-      { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
+    return await wixPlansCache.getOrLoad(
+      clientId,
+      async () => {
+        const raw = await wixPost<unknown>(
+          'https://www.wixapis.com/pricing-plans/v3/plans/query',
+          { filter: {} },
+          { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
+        );
+        const parsed = queryPlansResponseSchema.safeParse(raw);
+        return parsed.success ? parsed.data.plans : [];
+      },
+      { shouldCache: (plans) => plans.length > 0 }
     );
-    const parsed = queryPlansResponseSchema.safeParse(raw);
-    const plans = parsed.success ? parsed.data.plans : [];
-    if (parsed.success && plans.length > 0) {
-      cachedWixPlans = { clientId, expiresAtMs: Date.now() + WIX_PLANS_CACHE_TTL_MS, plans };
-    }
-    return plans;
   } catch (err) {
     console.warn('[wix:plans] Failed to query Wix plans:', err);
     return [];

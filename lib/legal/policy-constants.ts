@@ -2,7 +2,7 @@
  * The refund and rescheduling terms of rules clauses 4.1 to 4.6, as numbers.
  *
  * These come from the owner's original rules text. They are legal terms, not list prices, so they
- * live here (and are pinned in `tests/unit/legal-content.test.ts`) instead of following the price
+ * live here (and are pinned in `tests/unit/legal.test.ts`) instead of following the price
  * registry silently. The refund request form and the checkout copy read them from here so that
  * every surface quotes the same terms.
  */

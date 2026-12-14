@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatBlockingCheckoutViolations, hasBlockingCheckoutViolations } from '@/lib/wix/booking-cart-create';
+import { formatBlockingCheckoutViolations, hasBlockingCheckoutViolations } from '@/lib/wix/cart-v2-client';
 import { resolveWixBookingCheckout, WixBookingUnavailableError } from '@/lib/wix/booking-checkout';
 
 const mocks = vi.hoisted(() => ({

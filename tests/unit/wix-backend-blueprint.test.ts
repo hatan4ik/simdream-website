@@ -9,13 +9,10 @@ import {
   evaluateWixProvisionSafetyGate,
   planWixBackendProvisioning,
 } from '@/scripts/wix-backend-blueprint';
-import {
-  WIX_GIFT_CARD_VARIANT_IDS,
-  reconcileGiftCardProduct,
-  type WixGiftCardProduct,
-  type WixPlan,
-  type WixService,
-} from '@/lib/wix';
+import type { WixService } from '@/lib/wix/bookings';
+import { WIX_GIFT_CARD_VARIANT_IDS } from '@/lib/wix/catalog';
+import { reconcileGiftCardProduct, type WixGiftCardProduct } from '@/lib/wix/gift-cards';
+import type { WixPlan } from '@/lib/wix/plans';
 
 function makeAlignedLiveState(): {
   services: WixService[];

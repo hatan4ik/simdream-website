@@ -33,7 +33,7 @@ import {
   queryWixGiftCardsSince,
   sendWixGiftCardEmail,
   WixGiftCardIssueError,
-} from '@/lib/wix/gift-card-issuer';
+} from '@/lib/wix/gift-cards-v1';
 import { getWixLoyaltyReferralSecret, WIX_LOYALTY_REFERRAL_SECRET_ENV } from '@/lib/wix/loyalty-config';
 import { runWixLoyaltyHealthCheck } from '@/lib/wix/loyalty-health';
 import {

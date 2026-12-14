@@ -44,7 +44,7 @@ export function israelWallClock(instant: Date): IsraelWallClock {
 }
 
 /** Israel's offset from UTC at an instant, in milliseconds (+2 h in winter, +3 h in summer). */
-export function israelOffsetMs(instantMs: number): number {
+function israelOffsetMs(instantMs: number): number {
   const c = israelWallClock(new Date(instantMs));
   const asUtc = Date.UTC(c.year, c.month - 1, c.day, c.hour, c.minute, c.second);
   return asUtc - Math.floor(instantMs / 1_000) * 1_000;
@@ -72,6 +72,42 @@ export function israelToday(now = new Date()): string {
 export function israelMinutesNow(now = new Date()): number {
   const c = israelWallClock(now);
   return c.hour * 60 + c.minute;
+}
+
+/** Israel wall-clock time of an instant, `HH:mm`. */
+export function israelTimeOf(instant: Date): string {
+  const { hour, minute } = israelWallClock(instant);
+  return `${pad2(hour)}:${pad2(minute)}`;
+}
+
+/** The instant at which the Israel wall clock reads `date` `time` (`YYYY-MM-DD`, `HH:mm` or `HH:mm:ss`, default `00:00`). */
+export function israelLocalToInstant(date: string, time = '00:00'): Date {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour = 0, minute = 0, second = 0] = time.split(':').map(Number);
+  const naive = Date.UTC(year, month - 1, day, hour, minute, second);
+  // Two passes settle DST transitions except inside a nonexistent spring-forward gap.
+  const firstGuess = naive - israelOffsetMs(naive);
+  return new Date(naive - israelOffsetMs(firstGuess));
+}
+
+const DAY_MS = 86_400_000;
+
+/** Whole calendar days from `from` to `to` (both `YYYY-MM-DD`); negative when `to` is earlier. */
+export function calendarDaysBetween(from: string, to: string): number {
+  const [fy, fm, fd] = from.split('-').map(Number);
+  const [ty, tm, td] = to.split('-').map(Number);
+  return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / DAY_MS);
+}
+
+/** Day of the week of a calendar date: 0 = Sunday ... 6 = Saturday. */
+export function weekdayOf(date: string): number {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
+/** True when an Israel date + start minute falls in Prime Time (Saturday all day, or 18:00 onward). */
+export function isPrimeTimeSlot(date: string, startMinutes: number): boolean {
+  return weekdayOf(date) === 6 || startMinutes >= 18 * 60;
 }
 
 /** True when a departure (Israel date and HH:mm) has already left. Earlier dates count as departed. */

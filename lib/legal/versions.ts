@@ -9,7 +9,7 @@
  * - `CONSENT_VERSION`: the checkout consent copy or the media release and waiver (clause 14)
  *   changed. `<date>.<n>` where `n` counts the revisions made on that date.
  *
- * `tests/unit/legal-versions.test.ts` pins a digest of the wording and fails when the text changes
+ * `tests/unit/legal.test.ts` pins a digest of the wording and fails when the text changes
  * without these constants being bumped.
  */
 export const LEGAL_DOCUMENT_VERSION = '2026-12-13';

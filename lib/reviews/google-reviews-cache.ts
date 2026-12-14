@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { createTtlCache, type TtlCache } from '@/lib/cache/ttl-cache';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { AVAILABILITY_TOTAL_TIMEOUT_MS } from '@/lib/http/timeouts';
 import {
@@ -85,7 +86,7 @@ interface GbpWindowState {
   totalReviewsCount: number;
   rawPages: RawGbpPage[];
   exhausted: boolean;
-  translatedPages: Map<string, TranslatedGbpPage>;
+  translatedPages: TtlCache<string, TranslatedGbpPage>;
   translationCooldownUntilMs: Map<string, number>;
 }
 
@@ -161,15 +162,6 @@ async function fetchNextNonEmptyGbpPage(
   return { overallRating, totalReviewsCount, page: { written: [], nextPageToken: token } };
 }
 
-function setTranslatedGbpPage(cache: Map<string, TranslatedGbpPage>, key: string, value: TranslatedGbpPage): void {
-  if (cache.has(key)) cache.delete(key);
-  else if (cache.size >= MAX_TRANSLATED_GBP_PAGES) {
-    const oldest = cache.keys().next().value;
-    if (oldest !== undefined) cache.delete(oldest);
-  }
-  cache.set(key, value);
-}
-
 async function ensureGbpPage(
   config: GoogleBusinessProfileConfig,
   windowId: string,
@@ -197,7 +189,7 @@ async function ensureGbpPage(
         totalReviewsCount: 0,
         rawPages: [],
         exhausted: false,
-        translatedPages: new Map(),
+        translatedPages: createTtlCache<string, TranslatedGbpPage>({ maxEntries: MAX_TRANSLATED_GBP_PAGES, ttlMs: Infinity }),
         translationCooldownUntilMs: new Map(),
       };
 
@@ -271,7 +263,6 @@ async function resolveGbpSnapshot(
   const cacheKey = `${language}:${page}`;
   let entry = state.translatedPages.get(cacheKey);
   if (entry && (entry.translationsComplete || entry.retryAfterMs > nowMs)) {
-    state.translatedPages.delete(cacheKey);
     state.translatedPages.set(cacheKey, entry);
   } else {
     const translationKey = configuredTranslationKey();
@@ -298,7 +289,7 @@ async function resolveGbpSnapshot(
         translationFailure: translated.translationFailure,
         retryAfterMs: translated.translationsComplete ? 0 : nowMs + LIVE_ERROR_RETRY_BACKOFF_MS,
       };
-      setTranslatedGbpPage(state.translatedPages, cacheKey, entry);
+      state.translatedPages.set(cacheKey, entry);
       state.translationCooldownUntilMs.delete(cacheKey);
     }
   }

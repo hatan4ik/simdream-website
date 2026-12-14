@@ -1,10 +1,9 @@
-import { isCalendarDate } from './israel-time';
-import { REFUND_REASONS, type RefundProductKind, type RefundReason } from './refund-types';
+import { isCalendarDate } from '@/lib/utils';
+import type { RefundProductKind, RefundReason } from './policy';
 
 /**
- * Field rules shared by the browser form (inline validation) and the server schema, so both
- * accept exactly the same input. Client-safe: no I/O and no server-only imports.
- * The form maps the error codes to translated messages; the server answers with the same codes.
+ * Field rules shared by the browser form (inline validation) and the server schema.
+ * Client-safe: zero I/O, zero Zod/server-only imports.
  */
 export const REFUND_FIELD_LIMITS = {
   referenceMin: 3,
@@ -16,7 +15,6 @@ export const REFUND_FIELD_LIMITS = {
   messageMax: 1_000,
 } as const;
 
-/** Booking references (SD-737-...), voucher codes (SD-VOUCH-...) and Wix order numbers. */
 const ORDER_REFERENCE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 _\-./#]*$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE_PATTERN = /^[0-9+()\-.\s]+$/;

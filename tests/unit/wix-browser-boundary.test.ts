@@ -36,12 +36,12 @@ const BIRTHDAY_PRICING_CONFIG = file('lib/wix/birthday-pricing-config.ts');
 const SERVER_ADAPTERS = [file('lib/wix/gift-cards.ts')];
 const BROWSER_ADAPTERS = [
   file('lib/wix/booking-checkout-client.ts'),
-  file('lib/wix/booking-cart-create.ts'),
+  file('lib/wix/cart-v2-client.ts'),
   ...sourceFiles('lib/booking/client'),
 ];
 
 /** Modules that never mention `process`: the shared Cart V2 mechanics and the browser adapters. */
-const ENVIRONMENT_FREE = [SHARED_MODULE, file('lib/wix/checkout-prefill.ts'), file('lib/wix/cart-note.ts'), ...BROWSER_ADAPTERS];
+const ENVIRONMENT_FREE = [SHARED_MODULE, file('lib/wix/checkout-prefill.ts'), ...BROWSER_ADAPTERS];
 
 /** Server modules without a `server-only` marker that browser code must still never reach, and why. */
 const SERVER_MODULES: Readonly<Record<string, string>> = {
@@ -217,9 +217,9 @@ describe('the Wix browser boundary', () => {
     );
   });
 
-  it('catches a planted browser import that reaches lib/wix/client.ts through the lib/wix barrel', () => {
-    expect(serverModulesReached(plantedClientReach("import { getWixClient } from '@/lib/wix';"))).toContain(
-      'components/planted/Planted.tsx -> lib/wix/index.ts -> lib/wix/client.ts'
+  it('catches a planted browser import that reaches lib/wix/client.ts through a server Wix module', () => {
+    expect(serverModulesReached(plantedClientReach("import { listWixServices } from '@/lib/wix/bookings';"))).toContain(
+      'components/planted/Planted.tsx -> lib/wix/bookings.ts -> lib/wix/client.ts'
     );
   });
 
@@ -234,14 +234,14 @@ describe('the Wix browser boundary', () => {
     expect(() => importEdgesOf(file(at), planted(at, "const late = () => import('../does-not-exist');"))).toThrow(
       "cannot resolve import '../does-not-exist'"
     );
-    expect(() => importEdgesOf(file(at), planted(at, "import { a } from '@/lib/wix';"))).not.toThrow();
+    expect(() => importEdgesOf(file(at), planted(at, "import { a } from '@/lib/wix/client';"))).not.toThrow();
     expect(
       importEdgesOf(file(at), planted(at, "import config from '../../wix.config.json';\nimport { z } from 'zod';"))
     ).toEqual([]);
   });
 
   it('keeps both Wix adapters on the one shared Cart V2 module', () => {
-    for (const adapter of [file('lib/wix/booking-checkout-client.ts'), file('lib/wix/booking-cart-create.ts'), ...SERVER_ADAPTERS]) {
+    for (const adapter of [file('lib/wix/booking-checkout-client.ts'), file('lib/wix/cart-v2-client.ts'), ...SERVER_ADAPTERS]) {
       expect(valueImports.get(adapter) ?? [], rel(adapter)).toContain(SHARED_MODULE);
     }
   });

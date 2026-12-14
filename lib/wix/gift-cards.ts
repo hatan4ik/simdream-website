@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createTtlCache } from '@/lib/cache/ttl-cache';
 import { CheckoutError } from '@/lib/booking/checkout-error';
 import { buildWixConsentNote } from '@/lib/booking/client/wix-consent-note';
 import type { VoucherCheckoutConsent } from '@/lib/validation';
@@ -90,12 +91,11 @@ const queryGiftCardProductsResponseSchema = z
   })
   .loose();
 
-const GIFT_CARD_PRODUCTS_CACHE_TTL_MS = 5 * 60_000;
-let giftCardProductsCache: { clientId: string; expiresAtMs: number; products: WixGiftCardProduct[] } | null = null;
+const giftCardProductsCache = createTtlCache<string, WixGiftCardProduct[]>({ maxEntries: 4, ttlMs: 5 * 60_000 });
 
 /** Test seam: clears the 5-minute Wix gift card products cache. */
 export function resetWixGiftCardProductsCacheForTests(): void {
-  giftCardProductsCache = null;
+  giftCardProductsCache.clear();
 }
 
 /**
@@ -106,20 +106,20 @@ export function resetWixGiftCardProductsCacheForTests(): void {
 export async function listWixGiftCardProducts(): Promise<WixGiftCardProduct[]> {
   if (!isWixConfigured()) return [];
   const clientId = getWixClientId() ?? '';
-  const now = Date.now();
-  if (giftCardProductsCache && giftCardProductsCache.clientId === clientId && giftCardProductsCache.expiresAtMs > now) {
-    return giftCardProductsCache.products;
-  }
   try {
-    const raw = await wixPost<unknown>(WIX_GIFT_CARD_PRODUCTS_QUERY_URL, {
-      query: { cursorPaging: { limit: 10 } },
-    }, { timeoutMs: UPSTREAM_READ_TIMEOUT_MS });
-    const parsed = queryGiftCardProductsResponseSchema.safeParse(raw);
-    const products = parsed.success ? parsed.data.giftCardProducts : [];
-    if (products.length > 0) {
-      giftCardProductsCache = { clientId, expiresAtMs: now + GIFT_CARD_PRODUCTS_CACHE_TTL_MS, products };
-    }
-    return products;
+    return await giftCardProductsCache.getOrLoad(
+      clientId,
+      async () => {
+        const raw = await wixPost<unknown>(
+          WIX_GIFT_CARD_PRODUCTS_QUERY_URL,
+          { query: { cursorPaging: { limit: 10 } } },
+          { timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
+        );
+        const parsed = queryGiftCardProductsResponseSchema.safeParse(raw);
+        return parsed.success ? parsed.data.giftCardProducts : [];
+      },
+      { shouldCache: (products) => products.length > 0 }
+    );
   } catch (err) {
     console.warn('[wix:gift-cards] Failed to query Wix gift card products:', err instanceof Error ? err.name : 'unknown');
     return [];
