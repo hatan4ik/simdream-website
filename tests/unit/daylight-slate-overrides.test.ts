@@ -143,3 +143,39 @@ describe('Brand Daylight covers every slate fill the application uses', () => {
     expect(GLOBALS_CSS).toMatch(/html\[data-ui="brand"\]\s+\.from-emerald-950\\\/40\s*\{\s*--tw-gradient-from:\s*#ecfdf5(?:\s*!important)?;/);
   });
 });
+
+describe('Typography & Hebrew/Arabic RTL legibility contracts', () => {
+  const buttonSource = readFileSync(path.join(REPO_ROOT, 'components/ui/Button.tsx'), 'utf8');
+  const languageContextSource = readFileSync(path.join(REPO_ROOT, 'lib/i18n/language-context.tsx'), 'utf8');
+
+  it('enforces Hebrew heading line-height, Arabic 17px root, Clean Studio Arabic/Hebrew overrides, and RTL button tracking reset in globals.css', () => {
+    expect(GLOBALS_CSS).toMatch(/html\[lang="he"\]\s+:is\(h1,\s*h2\)\s*\{\s*line-height:\s*1\.2;/);
+    expect(GLOBALS_CSS).toMatch(/html\[lang="ar"\]\s*\{\s*font-size:\s*17px;/);
+    expect(GLOBALS_CSS).toMatch(/html\[data-look="studio"\]\[lang="ar"\]\s+body\s*\{\s*line-height:\s*1\.7;/);
+    expect(GLOBALS_CSS).toMatch(/html\[data-look="studio"\]\[lang="ar"\]\s+:is\(h1,\s*h2,\s*h3\)\s*\{\s*line-height:\s*1\.35;/);
+    expect(GLOBALS_CSS).toMatch(/html\[data-look="studio"\]\[lang="he"\]\s+:is\(h1,\s*h2\)\s*\{\s*line-height:\s*1\.2;/);
+    expect(GLOBALS_CSS).toMatch(
+      /:dir\(rtl\)\s+:is\([^)]*\[data-ui-control="button"\][^)]*\):not\(\[dir="ltr"\]\):not\(\[dir="ltr"\]\s+\*\)\s*\{\s*letter-spacing:\s*normal;/
+    );
+    expect(GLOBALS_CSS).toMatch(
+      /html\[data-look="studio"\]\[dir="rtl"\]\s+:is\([^)]*\[data-ui-control="button"\][^)]*\):not\(\[dir="ltr"\]\):not\(\[dir="ltr"\]\s+\*\)/
+    );
+    expect(GLOBALS_CSS).toMatch(
+      /html\[data-look="studio"\]\s+\.font-mono:not[\s\S]*?'Noto Sans Hebrew',\s*'Noto Sans Arabic'/
+    );
+  });
+
+  it('uses rem font sizes and RTL tracking resets in Button.tsx', () => {
+    expect(buttonSource).toContain('rtl:tracking-normal');
+    expect(buttonSource).toContain('lg:rtl:tracking-normal');
+    expect(buttonSource).toContain('text-[1.0625rem]');
+    expect(buttonSource).toContain('lg:text-[1.25rem]');
+    expect(buttonSource).not.toContain('text-[17px]');
+    expect(buttonSource).not.toContain('text-[21px]');
+  });
+
+  it('removes the dead font-hebrew class from LanguageProvider', () => {
+    expect(languageContextSource).not.toContain('font-hebrew');
+    expect(languageContextSource).toContain('<div dir={dir}>');
+  });
+});

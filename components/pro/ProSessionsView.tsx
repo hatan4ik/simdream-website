@@ -77,7 +77,7 @@ export function ProSessionsView({
       <section className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6 sm:p-8 space-y-8">
         <div className="max-w-4xl space-y-3">
           <Badge variant="amber">{copy.interviewGuideBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-bold text-white">
+          <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">
             {copy.interviewGuideTitle}
           </h2>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
@@ -123,11 +123,11 @@ export function ProSessionsView({
                     </div>
                   </div>
 
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  <p className="text-sm text-slate-300 leading-relaxed">
                     {pkg.bestFor}
                   </p>
 
-                  <div className="border-t border-slate-800/80 pt-3 text-xs text-sky-200 leading-relaxed">
+                  <div className="border-t border-slate-800/80 pt-3 text-sm text-sky-200 leading-relaxed">
                     <span className="font-bold text-sky-300">
                       {copy.sessionFlowLabel}
                     </span>

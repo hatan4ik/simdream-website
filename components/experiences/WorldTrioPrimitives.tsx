@@ -48,7 +48,7 @@ export function RouteAirportList({
                   {airport.iata}
                 </bdi>
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed">{airportText.sight}</p>
+              <p className="text-sm text-slate-400 leading-relaxed">{airportText.sight}</p>
             </div>
           </li>
         );
@@ -119,7 +119,7 @@ export function WorldTrioPillarsExplainer({
   const badgeClass = compact ? 'h-5 w-5' : 'h-6 w-6';
   const checkClass = compact ? 'w-3 h-3' : 'w-3.5 h-3.5 shrink-0';
   const cardPad = compact ? 'p-3.5 space-y-1.5' : 'p-4 space-y-2';
-  const headingClass = compact ? 'text-xs sm:text-sm font-bold text-white' : 'text-sm font-bold text-white';
+  const headingClass = 'text-sm font-bold text-white';
 
   return (
     <div className={compact ? 'grid grid-cols-1 sm:grid-cols-2 gap-3' : 'grid grid-cols-1 md:grid-cols-2 gap-4 pt-1'}>
@@ -132,7 +132,7 @@ export function WorldTrioPillarsExplainer({
           </span>
           <h4 className={headingClass}>{copy.includedPillarTitle}</h4>
         </div>
-        <p className="text-xs text-slate-300 leading-relaxed">
+        <p className="text-sm text-slate-300 leading-relaxed">
           {copy.includedPillarDesc(INCLUDED_ROUTE_COUNT)}
         </p>
       </div>
@@ -152,7 +152,7 @@ export function WorldTrioPillarsExplainer({
             )}
           </h4>
         </div>
-        <p className="text-xs text-slate-300 leading-relaxed tabular-nums">
+        <p className="text-sm text-slate-300 leading-relaxed tabular-nums">
           {copy.extendedPillarDesc(
             sampleOffer.totalMinutes,
             formatCurrency(sampleOffer.savingsIls),

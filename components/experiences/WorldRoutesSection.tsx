@@ -80,7 +80,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
       {/* Header */}
       <div className="text-center max-w-3xl mx-auto space-y-4">
         <Badge variant="sky">{copy.badge}</Badge>
-        <h2 id="world-routes-title" className="text-3xl sm:text-5xl font-bold text-white tracking-tight">
+        <h2 id="world-routes-title" className="text-2xl sm:text-4xl font-bold text-white tracking-tight leading-[1.2]">
           {copy.title}
         </h2>
         <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{copy.subtitle}</p>
@@ -250,7 +250,7 @@ export function WorldRoutesSection({ initialLanguage, initialCopy }: WorldRoutes
       <div className="space-y-6 pt-4">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <Badge variant="amber">{copy.adventuresBadge}</Badge>
-          <h3 className="text-2xl sm:text-4xl font-bold text-white">{copy.adventuresTitle}</h3>
+          <h3 className="text-2xl sm:text-3xl font-bold text-white leading-[1.22]">{copy.adventuresTitle}</h3>
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{copy.adventuresSubtitle}</p>
         </div>
 

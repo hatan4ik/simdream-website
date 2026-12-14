@@ -103,7 +103,7 @@ export function SaluteHeroesSection({ language, offer }: SaluteHeroesSectionProp
             <BidiText text={badgeText} />
           </span>
         </div>
-        <h2 id="offers-heroes-title" className="text-xl sm:text-2xl font-bold text-white leading-snug">
+        <h2 id="offers-heroes-title" className="text-2xl sm:text-3xl font-bold text-white leading-[1.2]">
           <BidiText text={titleText} />
         </h2>
         <p className="text-sm sm:text-base text-slate-300 leading-relaxed">

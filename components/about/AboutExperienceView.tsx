@@ -61,7 +61,7 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
           <span>{copy.heroBadge}</span>
         </div>
 
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-tight">
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-[1.15]">
           {copy.heroTitle}
         </h1>
 
@@ -106,7 +106,7 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
       <section className="space-y-8">
         <div className="text-center max-w-3xl mx-auto space-y-2">
           <Badge variant="sky">{copy.stepsBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-bold text-white">
+          <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">
             {copy.stepsTitle}
           </h2>
           <p className="text-slate-400 text-sm sm:text-base">
@@ -136,7 +136,7 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
       <section className="space-y-8">
         <div className="text-center max-w-3xl mx-auto space-y-2">
           <Badge variant="emerald">{copy.audienceBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-bold text-white">
+          <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">
             {copy.audienceTitle}
           </h2>
         </div>
@@ -169,7 +169,7 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
               <span>{copy.hoursTitle}</span>
             </div>
             <p className="text-sm font-bold text-white">{copy.hoursVal}</p>
-            <p className="text-xs text-slate-400 leading-relaxed">{copy.hoursDesc}</p>
+            <p className="text-sm text-slate-400 leading-relaxed">{copy.hoursDesc}</p>
           </div>
 
           <div className="space-y-2">
@@ -178,7 +178,7 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
               <span>{copy.ageTitle}</span>
             </div>
             <p className="text-sm font-bold text-white">{copy.ageVal}</p>
-            <p className="text-xs text-slate-400 leading-relaxed">{copy.ageDesc}</p>
+            <p className="text-sm text-slate-400 leading-relaxed">{copy.ageDesc}</p>
           </div>
 
           <div className="space-y-2">
@@ -187,7 +187,7 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
               <span>{copy.locTitle}</span>
             </div>
             <p className="text-sm font-bold text-white">{copy.locVal}</p>
-            <p className="text-xs text-slate-400 leading-relaxed">{copy.locDesc}</p>
+            <p className="text-sm text-slate-400 leading-relaxed">{copy.locDesc}</p>
           </div>
         </div>
       </section>
@@ -195,7 +195,7 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
       {/* 5. Official Social Channels & External Reel Poster Teasers (no social iframes) */}
       <section aria-labelledby="official-socials" className="rounded-2xl border border-sky-500/30 bg-sky-950/20 p-6 sm:p-8 text-center space-y-6 sd-panel-lift">
         <div className="max-w-2xl mx-auto space-y-2">
-          <h2 id="official-socials" className="text-2xl sm:text-3xl font-bold text-white">
+          <h2 id="official-socials" className="text-2xl sm:text-3xl font-bold text-white leading-[1.2]">
             {copy.socialTitle}
           </h2>
           <p className="text-sm text-slate-300 leading-relaxed">{copy.socialSubtitle}</p>
@@ -269,8 +269,8 @@ export function AboutExperienceView({ initialLanguage, initialCopy }: AboutExper
 
       {/* 6. CTA BOX */}
       <section className="text-center bg-slate-900/80 border border-slate-800 rounded-2xl p-8 sm:p-10 space-y-6 sd-panel-lift">
-        <h2 className="text-2xl sm:text-3xl font-bold text-white">{t.cta.title}</h2>
-        <p className="text-slate-300 max-w-xl mx-auto text-sm">{t.cta.subtitle}</p>
+        <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">{t.cta.title}</h2>
+        <p className="text-slate-300 max-w-xl mx-auto text-base sm:text-lg leading-relaxed">{t.cta.subtitle}</p>
         <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
           <Link
             href={localHref('/book')}

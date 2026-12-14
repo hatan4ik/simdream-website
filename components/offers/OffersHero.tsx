@@ -12,7 +12,7 @@ export function OffersHero({ copy }: { copy: OffersCopy }) {
         <Gift className="w-3.5 h-3.5" aria-hidden="true" />
         <span>{copy.heroEyebrow}</span>
       </div>
-      <h1 className="text-3xl sm:text-5xl font-bold text-white tracking-tight leading-[1.15]">{copy.heroTitle}</h1>
+      <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-[1.15]">{copy.heroTitle}</h1>
       <p className="text-slate-300 text-base sm:text-lg leading-relaxed">{copy.heroLead}</p>
       <ul className="flex flex-wrap justify-center gap-2 pt-1">
         <li>

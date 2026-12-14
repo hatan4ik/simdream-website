@@ -32,13 +32,13 @@ export function HomeHero({ initialLanguage, initialHeroSpotlightCopy }: HomeHero
       <div className="relative z-10 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-center">
         <div className="lg:col-span-7 xl:col-span-6 text-center lg:text-start space-y-4 sm:space-y-5 short-desktop:space-y-4">
           {/* Telemetry pill */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-sky-500/30 text-[11px] sm:text-xs font-mono text-sky-400">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-sky-500/30 text-xs font-mono text-sky-400">
             <span className="w-2 h-2 rounded-full bg-sky-400 shrink-0" aria-hidden="true" />
             <span>{t.hero.badge}</span>
           </div>
 
           {/* Main Headline */}
-          <h1 className="text-3xl sm:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl short-desktop:lg:text-4xl short-desktop:xl:text-5xl font-bold tracking-tight text-white leading-[1.1]">
+          <h1 className="text-3xl sm:text-4xl xl:text-5xl 2xl:text-6xl short-desktop:lg:text-4xl short-desktop:xl:text-5xl font-bold tracking-tight text-white leading-[1.15]">
             {t.hero.titlePart1}{' '}
             <span className="text-sky-400">
               {t.hero.titleHighlight}

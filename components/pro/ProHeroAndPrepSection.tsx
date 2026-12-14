@@ -31,7 +31,7 @@ export function ProHeroAndPrepSection({
           <span>{copy.heroBadge}</span>
         </div>
 
-        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-tight">
+        <h1 className="text-3xl sm:text-5xl lg:text-6xl font-bold text-white tracking-tight leading-[1.15]">
           {copy.heroTitle}
         </h1>
 
@@ -92,7 +92,7 @@ export function ProHeroAndPrepSection({
       <section id="why-prep" className="space-y-10 scroll-mt-24">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <Badge variant="amber">{copy.whyBadge}</Badge>
-          <h2 className="text-2xl sm:text-4xl font-bold text-white">
+          <h2 className="text-2xl sm:text-4xl font-bold text-white leading-[1.2]">
             {copy.whyHeading}
           </h2>
           <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
@@ -109,7 +109,7 @@ export function ProHeroAndPrepSection({
             <h3 className="text-lg font-bold text-white">
               {copy.whyCalloutTitle}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-slate-300 leading-relaxed">
               {copy.whyCalloutDesc}
             </p>
           </div>
@@ -132,7 +132,7 @@ export function ProHeroAndPrepSection({
                   <h3 className="text-lg sm:text-xl font-bold text-white leading-snug">
                     {pillar.title}
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  <p className="text-sm text-slate-300 leading-relaxed">
                     {pillar.desc}
                   </p>
                 </div>
@@ -147,7 +147,7 @@ export function ProHeroAndPrepSection({
             <h3 className="text-xl sm:text-2xl font-bold text-white">
               {copy.bookDirectTitle}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300">
+            <p className="text-sm text-slate-300 leading-relaxed">
               {copy.bookDirectSubtitle}
             </p>
           </div>
