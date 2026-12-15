@@ -107,9 +107,7 @@ export const GROUND_SCHOOL_COPY_RU: GroundSchoolCopy = {
   syllabusWeekPrefix: 'Неделя',
   syllabusHoursUnit: 'ч',
   syllabusTotalLabel: 'Всего академических часов',
-  syllabusLessonCol: 'Занятие',
   syllabusTopicCol: 'Темы и содержание',
-  syllabusHoursCol: 'Акад. часы',
   syllabusRefsLabel: 'Ссылки FAA',
   materialsBadge: 'УЧЕБНЫЕ МАТЕРИАЛЫ И ЧТЕНИЕ',
   materialsTitle: 'Задания для чтения и библиотека руководств FAA',
@@ -132,6 +130,7 @@ export const GROUND_SCHOOL_COPY_RU: GroundSchoolCopy = {
   checkoutSubmitting: 'Открываем оплату…',
   checkoutRedirecting: 'Перенаправление к оплате…',
   checkoutError: 'Не удалось открыть страницу оплаты. Проверьте данные или отправьте запрос через форму ниже.',
+  invalidPhoneError: 'Введите номер телефона с кодом страны, например +972…',
   requestBadge: 'ЗАПРОС И ВОПРОСЫ ПО ПОТОКУ',
   requestTitle: 'Остались вопросы перед оплатой?',
   requestDescription:

@@ -3,7 +3,8 @@ import { readJsonBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { validationError, voucherCheckoutSchema } from '@/lib/validation';
 import { isWixConfigured } from '@/lib/wix/config';
-import { CheckoutError, createWixGiftCardCheckout } from '@/lib/wix/gift-cards';
+import { CheckoutError } from '@/lib/wix/cart-v2-server';
+import { createWixGiftCardCheckout } from '@/lib/wix/gift-cards';
 import { throttleRequest } from '@/lib/security/throttle';
 
 export const runtime = 'nodejs';
@@ -55,7 +56,10 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     if (error instanceof CheckoutError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      return NextResponse.json(
+        { error: error.message, ...(error.code ? { code: error.code } : {}) },
+        { status: error.status }
+      );
     }
     console.error('Wix gift card checkout initialization failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json({ error: 'Unable to start checkout. Please try again.' }, { status: 503 });

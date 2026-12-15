@@ -107,9 +107,7 @@ export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
   syllabusWeekPrefix: 'Semana',
   syllabusHoursUnit: 'h',
   syllabusTotalLabel: 'Total de horas académicas',
-  syllabusLessonCol: 'Lección',
   syllabusTopicCol: 'Temas y alcance',
-  syllabusHoursCol: 'Horas acad.',
   syllabusRefsLabel: 'Refs FAA',
   materialsBadge: 'MATERIALES Y LECTURAS ASIGNADAS',
   materialsTitle: 'Lecturas FAA y biblioteca de referencia',
@@ -132,6 +130,7 @@ export const GROUND_SCHOOL_COPY_ES: GroundSchoolCopy = {
   checkoutSubmitting: 'Abriendo pago…',
   checkoutRedirecting: 'Redirigiendo al pago seguro…',
   checkoutError: 'No pudimos abrir el pago en este momento. Revisa tus datos o utiliza el formulario de consulta.',
+  invalidPhoneError: 'Introduce un número de teléfono con prefijo internacional, por ejemplo +972…',
   requestBadge: 'CONSULTA DE COHORTE',
   requestTitle: '¿Tienes dudas antes de inscribirte?',
   requestDescription:

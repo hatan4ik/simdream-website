@@ -31,11 +31,10 @@ export function GroundSchoolMaterialsSection({ copy }: GroundSchoolMaterialsSect
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label={copy.materialsTitle}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={copy.materialsTitle}>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTrack === 'ppl'}
+          aria-pressed={activeTrack === 'ppl'}
           onClick={() => setActiveTrack('ppl')}
           className={`min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
             activeTrack === 'ppl'
@@ -47,8 +46,7 @@ export function GroundSchoolMaterialsSection({ copy }: GroundSchoolMaterialsSect
         </button>
         <button
           type="button"
-          role="tab"
-          aria-selected={activeTrack === 'cfi-foi'}
+          aria-pressed={activeTrack === 'cfi-foi'}
           onClick={() => setActiveTrack('cfi-foi')}
           className={`min-h-11 rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
             activeTrack === 'cfi-foi'

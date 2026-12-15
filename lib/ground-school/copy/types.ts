@@ -43,9 +43,7 @@ export interface GroundSchoolCopy {
   syllabusWeekPrefix: string;
   syllabusHoursUnit: string;
   syllabusTotalLabel: string;
-  syllabusLessonCol: string;
   syllabusTopicCol: string;
-  syllabusHoursCol: string;
   syllabusRefsLabel: string;
   materialsBadge: string;
   materialsTitle: string;
@@ -66,6 +64,7 @@ export interface GroundSchoolCopy {
   checkoutSubmitting: string;
   checkoutRedirecting: string;
   checkoutError: string;
+  invalidPhoneError: string;
   requestBadge: string;
   requestTitle: string;
   requestDescription: string;
