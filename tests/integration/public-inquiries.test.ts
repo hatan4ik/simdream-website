@@ -280,7 +280,7 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
       .mockResolvedValueOnce({ success: true, message: 'Delivered.' })
       .mockResolvedValueOnce({ success: false, message: 'Unavailable.' });
     let wixMode: 'ok' | 'fail' | 'no-contact' = 'ok';
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       if (url.includes('/oauth2/token')) {
         return new Response(JSON.stringify({ access_token: 'app-token', expires_in: 3600 }), { status: 200 });
@@ -293,9 +293,11 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
         );
       }
       if (url.endsWith('/contacts/v4/labels')) {
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
         return new Response(JSON.stringify({ label: { key: 'custom.ground-school' } }), { status: 200 });
       }
       if (url.includes('/contacts/v4/contacts/contact-1/labels')) {
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
         return new Response(JSON.stringify({}), { status: 200 });
       }
       return new Response('{}', { status: 404 });
@@ -305,11 +307,22 @@ describe('POST /api/ground-school/inquiries (public cohort-details request)', ()
       sendGroundSchoolInquiryEmail,
     }));
     try {
-      const bothOk = await postRaw(endpoint, app, { body: groundSchoolBody(), headers: { 'x-forwarded-for': '203.0.113.49' } });
+      const bothOk = await postRaw(endpoint, app, {
+        body: groundSchoolBody({ fullName: 'Dana' }),
+        headers: { 'x-forwarded-for': '203.0.113.49' },
+      });
       expect(bothOk.status).toBe(201);
       const calledUrls = fetchMock.mock.calls.map(([req]) => (typeof req === 'string' ? req : req.toString()));
       expect(calledUrls.some((u) => u.includes('/form-submission-service/v4/submissions'))).toBe(true);
       expect(calledUrls.some((u) => u.includes('/contacts/v4/contacts/contact-1/labels'))).toBe(true);
+      const submissionCall = fetchMock.mock.calls.find(([req]) =>
+        (typeof req === 'string' ? req : req.toString()).includes('/form-submission-service/v4/submissions')
+      );
+      const submissionPayload = JSON.parse(String((submissionCall?.[1] as RequestInit | undefined)?.body ?? '{}')) as {
+        submission?: { submissions?: Record<string, string> };
+      };
+      expect(submissionPayload.submission?.submissions?.first_name).toBe('Dana');
+      expect(submissionPayload.submission?.submissions?.last_name).toBeUndefined();
 
       wixMode = 'fail';
       const wixDegraded = await postRaw(endpoint, app, { body: groundSchoolBody(), headers: { 'x-forwarded-for': '203.0.113.50' } });
@@ -411,6 +424,10 @@ describe('POST /api/ground-school/checkout (Wix Cart V2 hosted registration paym
       const failedPatch = await submitCheckout(app, checkoutBody(), { 'x-forwarded-for': '203.0.113.12' });
       expect(failedPatch.status).toBe(503);
       expect(expectContract(errorBody, failedPatch.body).error).toMatch(/confirmation/i);
+
+      const invalidPhone = await submitCheckout(app, checkoutBody({ phone: '123456' }), { 'x-forwarded-for': '203.0.113.13' });
+      expect(invalidPhone.status).toBe(400);
+      expect(invalidPhone.body).toMatchObject({ code: 'invalid_phone' });
     } finally {
       fetchMock.mockRestore();
     }

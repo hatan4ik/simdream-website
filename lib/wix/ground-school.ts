@@ -1,27 +1,19 @@
 import 'server-only';
 
 import { z } from 'zod';
-import { CheckoutError } from './gift-cards';
 import { buildWixConsentNote } from '@/lib/booking/client/wix-consent-note';
 import { GROUND_SCHOOL_TUITION_ILS } from '@/lib/ground-school/constants';
 import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
 import type { GroundSchoolCheckoutCommand } from '@/lib/validation';
-import {
-  WIX_CART_V2_URL,
-  isHttpsCheckoutUrl,
-  wixCartUrl,
-  wixCatalogLineItem,
-  wixCreateCartBody,
-  type WixCartCreateResponse,
-  type WixCheckoutUrlResponse,
-} from './cart-v2-shared';
+import { createWixCartHostedCheckout } from './cart-v2-server';
+import { wixCatalogLineItem } from './cart-v2-shared';
 import {
   WIX_GROUND_SCHOOL_CONTACT_LABEL,
   WIX_STORES_APP_ID,
   wixGroundSchoolFormId,
   wixGroundSchoolProductId,
 } from './catalog';
-import { normalizeWixPhone, patchWixCartCustomerInfo, splitWixContactName } from './checkout-prefill';
+import { normalizeWixPhone } from './checkout-prefill';
 import { createWixClient, wixPost } from './client';
 import {
   fetchManagedWixApi,
@@ -80,6 +72,7 @@ async function findOrCreateGroundSchoolLabelKey(): Promise<string | null> {
       method: 'POST',
       body: { displayName: WIX_GROUND_SCHOOL_CONTACT_LABEL },
       readOnly: false,
+      timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
     });
     if (!res.ok) {
       await cancelResponseBody(res);
@@ -107,6 +100,7 @@ async function attachGroundSchoolLabel(contactId: string): Promise<boolean> {
         method: 'POST',
         body: { labelKeys: [labelKey] },
         readOnly: false,
+        timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
       }
     );
     const ok = res.ok;
@@ -117,8 +111,15 @@ async function attachGroundSchoolLabel(contactId: string): Promise<boolean> {
   }
 }
 
+function splitInquiryName(fullName: string): { firstName: string; lastName?: string } {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { firstName: 'SimDream' };
+  if (parts.length === 1) return { firstName: parts[0]!.slice(0, 100) };
+  return { firstName: parts[0]!.slice(0, 100), lastName: parts.slice(1).join(' ').slice(0, 100) };
+}
+
 function buildSubmissionPayload(input: GroundSchoolWixInquiryInput) {
-  const name = splitWixContactName(input.fullName) ?? { firstName: input.fullName.trim().slice(0, 100), lastName: '' };
+  const name = splitInquiryName(input.fullName);
   const phone = normalizeWixPhone(input.phone) ?? input.phone.trim();
   const submissions: Record<string, string> = {
     first_name: name.firstName,
@@ -206,25 +207,6 @@ interface GroundSchoolCheckoutResult {
 export async function createGroundSchoolWixCheckout(
   input: GroundSchoolCheckoutCommand
 ): Promise<GroundSchoolCheckoutResult> {
-  const normalizedPhone = normalizeWixPhone(input.phone);
-  if (!normalizedPhone) {
-    throw new CheckoutError('Enter a phone number with a country code, for example +972…');
-  }
-
-  const productId = wixGroundSchoolProductId();
-  const client = createWixClient();
-  const cartResponse = await wixPost<WixCartCreateResponse>(
-    WIX_CART_V2_URL,
-    wixCreateCartBody([wixCatalogLineItem(WIX_STORES_APP_ID, productId)]),
-    { client }
-  );
-
-  const cartId = cartResponse.cart?.id;
-  if (!cartId) {
-    throw new Error('Wix did not create a Ground School checkout cart.');
-  }
-
-  const student = splitWixContactName(input.fullName) ?? { firstName: 'SimDream', lastName: 'Student' };
   const consentNote = buildWixConsentNote({
     language: input.consent.language,
     confirmedAtIso: input.consent.acceptedAt,
@@ -235,50 +217,23 @@ export async function createGroundSchoolWixCheckout(
     1_000
   );
 
-  try {
-    const patchResponse = await patchWixCartCustomerInfo(
-      (req, init) => client.fetchWithAuth(req, init),
-      cartId,
-      {
-        firstName: student.firstName,
-        lastName: student.lastName,
-        email: input.email.trim(),
-        phone: normalizedPhone,
-        note: cartNote,
-      },
-      UPSTREAM_READ_TIMEOUT_MS
-    );
-    const patchOk = patchResponse.ok;
-    await cancelResponseBody(patchResponse);
-    if (!patchOk) {
-      throw new CheckoutError('Unable to record checkout confirmation. Please try again.', 503);
-    }
-  } catch (error) {
-    if (error instanceof CheckoutError) throw error;
-    throw new CheckoutError('Unable to record checkout confirmation. Please try again.', 503);
-  }
-
-  const checkoutResponse = await wixPost<WixCheckoutUrlResponse>(
-    wixCartUrl(cartId, 'get-checkout-url'),
-    {},
-    { client, timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
-  );
-  const checkoutUrl = checkoutResponse.checkoutUrl;
-  let secure = false;
-  if (checkoutUrl) {
-    try {
-      secure = isHttpsCheckoutUrl(checkoutUrl);
-    } catch {
-      secure = false;
-    }
-  }
-  if (!checkoutUrl || !secure) {
-    throw new Error('Wix did not return a secure Ground School checkout URL.');
-  }
+  const { cartId, url } = await createWixCartHostedCheckout({
+    catalogItems: [wixCatalogLineItem(WIX_STORES_APP_ID, wixGroundSchoolProductId())],
+    customer: {
+      fullName: input.fullName,
+      email: input.email,
+      phone: input.phone,
+      note: cartNote,
+    },
+    requireCustomerPatch: true,
+    logTag: '[wix:ground-school]',
+    cartCreateErrorMessage: 'Wix did not create a Ground School checkout cart.',
+    insecureUrlErrorMessage: 'Wix did not return a secure Ground School checkout URL.',
+  });
 
   return {
     kind: 'wix',
-    url: checkoutUrl,
+    url,
     cartId,
     amountIls: GROUND_SCHOOL_TUITION_ILS,
   };
