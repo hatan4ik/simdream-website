@@ -5,6 +5,10 @@ interface CloudflareAssetsBinding {
   fetch(input: string | URL | Request): Promise<Response>;
 }
 
+const TRUSTED_PROD_HOSTS = new Set(['simdream.co.il', 'www.simdream.co.il']);
+const WIX_PREVIEW_HOST_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.wix-site-host\.com$/;
+const LOCAL_DEV_HOST_RE = /^(?:localhost|127\.0\.0\.1)(?::(\d{1,5}))?$/;
+
 function getCloudflareAssetsBinding(): CloudflareAssetsBinding | null {
   const ctx = (globalThis as Record<symbol, unknown>)[Symbol.for('__cloudflare-context__')] as
     | { env?: { ASSETS?: CloudflareAssetsBinding } }
@@ -13,12 +17,62 @@ function getCloudflareAssetsBinding(): CloudflareAssetsBinding | null {
   return assets && typeof assets.fetch === 'function' ? assets : null;
 }
 
-function publicAssetsOrigin(): string {
-  for (const candidate of [process.env.NEXT_PUBLIC_APP_URL, process.env.OPEN_NEXT_ORIGIN]) {
-    const trimmed = candidate?.trim().replace(/\/$/, '');
-    if (trimmed && /^https?:\/\//i.test(trimmed)) return trimmed;
+/**
+ * Validates a request `Host` / `X-Forwarded-Host` header against our strict origin allowlist
+ * so SSR static-asset fetches work on Wix preview & staging hosts without SSRF risk.
+ */
+export function resolveTrustedRequestOrigin(rawHost: string | null, rawProto?: string | null): string | null {
+  if (!rawHost) return null;
+  const first = rawHost.split(',')[0]?.trim().toLowerCase() ?? '';
+  if (!first || /[\s/@\\]/.test(first)) return null;
+
+  const hostname = first.split(':', 1)[0] ?? '';
+  if (TRUSTED_PROD_HOSTS.has(hostname) || WIX_PREVIEW_HOST_RE.test(hostname)) {
+    return `https://${hostname}`;
   }
-  return FACILITY_INFO.primaryDomain;
+
+  if (process.env.NODE_ENV !== 'production') {
+    const localMatch = LOCAL_DEV_HOST_RE.exec(first);
+    if (localMatch) {
+      const port = localMatch[1] ? Number(localMatch[1]) : null;
+      if (port === null || (port >= 1 && port <= 65535)) {
+        const proto = rawProto?.split(',')[0]?.trim().toLowerCase() === 'https' ? 'https' : 'http';
+        return `${proto}://${first}`;
+      }
+    }
+  }
+
+  return null;
+}
+
+async function currentRequestOrigin(): Promise<string | null> {
+  try {
+    const { headers } = await import('next/headers');
+    const requestHeaders = await headers();
+    const proto = requestHeaders.get('x-forwarded-proto');
+    return (
+      resolveTrustedRequestOrigin(requestHeaders.get('x-forwarded-host'), proto) ??
+      resolveTrustedRequestOrigin(requestHeaders.get('host'), proto)
+    );
+  } catch {
+    // Outside a Next.js request context (build/SSG/unit tests).
+    return null;
+  }
+}
+
+async function candidateAssetOrigins(): Promise<string[]> {
+  const raw = [
+    await currentRequestOrigin(),
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.OPEN_NEXT_ORIGIN,
+    FACILITY_INFO.primaryDomain,
+  ];
+  const seen = new Set<string>();
+  for (const candidate of raw) {
+    const trimmed = candidate?.trim().replace(/\/$/, '');
+    if (trimmed && /^https?:\/\//i.test(trimmed)) seen.add(trimmed);
+  }
+  return [...seen];
 }
 
 /**
@@ -44,22 +98,24 @@ export async function fetchStaticJsonFallback<T>(assetPath: string, logTag: stri
     }
   }
 
-  try {
-    const res = await fetch(`${publicAssetsOrigin()}${normalizedPath}`, {
-      cache: 'force-cache',
-      signal: AbortSignal.timeout(3000),
-    });
-    if (!res.ok) {
+  // Try trusted current request origin first (Wix preview/staging hosts serve new assets
+  // before DNS cutover to primaryDomain), then configured env origins. Omit `cache: 'force-cache'`
+  // because Cloudflare workerd rejects unsupported RequestInit cache modes and callers cache in-isolate.
+  for (const origin of await candidateAssetOrigins()) {
+    try {
+      const res = await fetch(`${origin}${normalizedPath}`, {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (res.ok) return (await res.json()) as T;
       await cancelResponseBody(res);
-      console.warn(`[${logTag}] HTTP asset fallback returned HTTP ${res.status} for ${normalizedPath}`);
-      return null;
+      console.warn(`[${logTag}] HTTP asset fallback returned HTTP ${res.status} for ${origin}${normalizedPath}`);
+    } catch (error) {
+      console.warn(
+        `[${logTag}] HTTP asset fallback failed for ${origin}${normalizedPath}:`,
+        error instanceof Error ? error.message : 'unknown'
+      );
     }
-    return (await res.json()) as T;
-  } catch (error) {
-    console.warn(
-      `[${logTag}] HTTP asset fallback failed for ${normalizedPath}:`,
-      error instanceof Error ? error.message : 'unknown'
-    );
-    return null;
   }
+
+  return null;
 }
