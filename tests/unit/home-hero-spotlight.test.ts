@@ -236,7 +236,7 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
     }
   );
 
-  it('matches live blog-slug-map.json and canonical /post/... paths across all 7 locales', () => {
+  it('matches live blog-slug-map.json and canonical /post/... paths across all 7 locales', async () => {
     const byTid = (blogSlugMapData as { byTranslationId: Record<string, Record<string, string>> })
       .byTranslationId;
     const liveGroup = byTid[FEATURED_SPOTLIGHT_BLOG_TRANSLATION_ID];
@@ -249,7 +249,7 @@ describe('HomeHeroSpotlight 8-slide × 7-locale registry-derived copy & editoria
       const pinnedSlug = FEATURED_SPOTLIGHT_BLOG_SLUGS[language];
       expect(pinnedSlug).toBe(liveGroup[language]);
 
-      const match = getShortSlugMatch(pinnedSlug);
+      const match = await getShortSlugMatch(pinnedSlug);
       expect(match, `Missing short-slug mapping for ${language}: ${pinnedSlug}`).toBeDefined();
       expect(match?.shortSlug).toBe(FEATURED_SPOTLIGHT_BLOG_SHORT_SLUG);
 

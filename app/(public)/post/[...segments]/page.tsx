@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: PostCatchAllPageProps): Promi
 
   if (segments.length === 1) {
     const slug = segments[0]!;
-    const match = getShortSlugMatch(slug);
+    const match = await getShortSlugMatch(slug);
     const lang = match?.language ?? 'he';
     const post = await getCachedBlogPost(slug, lang);
     return buildBlogPostMetadata(post);
@@ -69,7 +69,7 @@ export default async function PostCatchAllPage({ params }: PostCatchAllPageProps
 
   if (segments.length === 1) {
     const slug = segments[0]!;
-    const match = getShortSlugMatch(slug);
+    const match = await getShortSlugMatch(slug);
 
     if (match) {
       const decoded = decodeSegment(slug);
@@ -93,7 +93,7 @@ export default async function PostCatchAllPage({ params }: PostCatchAllPageProps
       notFound();
     }
 
-    const match = getShortSlugMatch(slug!);
+    const match = await getShortSlugMatch(slug!);
     if (lang === 'he') {
       permanentRedirect(blogPostPath(match?.shortSlug ?? slug!, 'he'));
     }

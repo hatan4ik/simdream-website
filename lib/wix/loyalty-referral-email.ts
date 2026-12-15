@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
+import { defaultSenderEmail, escapeHtml, isSendgridConfiguredNow, sendSendgridMail } from '@/lib/sendgrid-transport';
 
 interface WingmanGiftCardEmailInput {
   recipientEmail: string;
@@ -11,11 +11,7 @@ interface WingmanGiftCardEmailInput {
 }
 
 function getSenderEmail(): string {
-  return (
-    process.env.SENDGRID_FROM_EMAIL?.trim() ||
-    process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() ||
-    'info@simdream.co.il'
-  );
+  return process.env.SENDGRID_FROM_EMAIL?.trim() || defaultSenderEmail();
 }
 
 /**

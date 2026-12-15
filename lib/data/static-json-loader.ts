@@ -6,7 +6,7 @@ interface CloudflareAssetsBinding {
 }
 
 const TRUSTED_PROD_HOSTS = new Set(['simdream.co.il', 'www.simdream.co.il']);
-const WIX_PREVIEW_HOST_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.wix-site-host\.com$/;
+const WIX_PREVIEW_HOST_RE = /^(?:[a-z0-9]+-)?headless-ciwstxzqhgf-hatan4ik-1408\.wix-site-host\.com$/;
 const LOCAL_DEV_HOST_RE = /^(?:localhost|127\.0\.0\.1)(?::(\d{1,5}))?$/;
 
 function getCloudflareAssetsBinding(): CloudflareAssetsBinding | null {
@@ -51,8 +51,8 @@ async function currentRequestOrigin(): Promise<string | null> {
     const requestHeaders = await headers();
     const proto = requestHeaders.get('x-forwarded-proto');
     return (
-      resolveTrustedRequestOrigin(requestHeaders.get('x-forwarded-host'), proto) ??
-      resolveTrustedRequestOrigin(requestHeaders.get('host'), proto)
+      resolveTrustedRequestOrigin(requestHeaders.get('host'), proto) ??
+      resolveTrustedRequestOrigin(requestHeaders.get('x-forwarded-host'), proto)
     );
   } catch {
     // Outside a Next.js request context (build/SSG/unit tests).
@@ -104,6 +104,7 @@ export async function fetchStaticJsonFallback<T>(assetPath: string, logTag: stri
   for (const origin of await candidateAssetOrigins()) {
     try {
       const res = await fetch(`${origin}${normalizedPath}`, {
+        redirect: 'error',
         signal: AbortSignal.timeout(3000),
       });
       if (res.ok) return (await res.json()) as T;

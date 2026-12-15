@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { getShortSlugMatch } from './blog-legacy-slugs';
+import { getShortSlugMatch, getShortSlugMatchSync, type ShortSlugMatch } from './blog-legacy-slugs';
 import {
   BLOG_SEO_LANGS,
   isBlogSeoLang,
@@ -78,12 +78,10 @@ export async function loadBlogSeoData(): Promise<CompactSeoByTid | null> {
 
 function pickLocalized(
   data: CompactSeoByTid | null,
-  slugOrId: string | undefined,
+  match: ShortSlugMatch | undefined,
   lang: string | undefined = 'he'
 ): LocalizedBlogSeo | undefined {
-  if (!data) return undefined;
-  const match = getShortSlugMatch(slugOrId);
-  if (!match) return undefined;
+  if (!data || !match) return undefined;
   const resolvedLang: BlogSeoLang = isBlogSeoLang(lang) ? lang : 'he';
   const entry = data[match.translationId]?.[resolvedLang];
   if (!entry) return undefined;
@@ -100,8 +98,8 @@ export async function getLocalizedBlogSeo(
   slugOrId: string | undefined,
   lang: string | undefined = 'he'
 ): Promise<LocalizedBlogSeo | undefined> {
-  const data = await loadBlogSeoData();
-  return pickLocalized(data, slugOrId, lang);
+  const [data, match] = await Promise.all([loadBlogSeoData(), getShortSlugMatch(slugOrId)]);
+  return pickLocalized(data, match, lang);
 }
 
 /** Synchronous Node-only helper for build-time generators (`llms-txt.ts`). */
@@ -109,5 +107,5 @@ export function getLocalizedBlogSeoSync(
   slugOrId: string | undefined,
   lang: string | undefined = 'he'
 ): LocalizedBlogSeo | undefined {
-  return pickLocalized(loadFromDiskSync(), slugOrId, lang);
+  return pickLocalized(loadFromDiskSync(), getShortSlugMatchSync(slugOrId), lang);
 }

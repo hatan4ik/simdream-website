@@ -13,6 +13,10 @@ export function isSendgridConfiguredNow(): boolean {
   return Boolean(configuredSendgridApiKey());
 }
 
+export function defaultSenderEmail(): string {
+  return process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || 'info@simdream.co.il';
+}
+
 export function escapeHtml(value: string | number): string {
   return String(value)
     .replace(/&/g, '&amp;')

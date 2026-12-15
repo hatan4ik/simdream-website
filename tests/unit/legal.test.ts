@@ -1,15 +1,22 @@
 import { createHash } from 'node:crypto';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PrivacyBodyHebrew } from '@/components/legal/privacy/PrivacyBodyHebrew';
 import { PrivacyHeader, PrivacySections } from '@/components/legal/privacy/PrivacySections';
+import { RulesBodyHebrew } from '@/components/legal/rules/RulesBodyHebrew';
 import { RulesHeader, RulesHighlights, RulesNotice, RulesSections, RulesToc } from '@/components/legal/rules/RulesSections';
 import { LegalContactBox } from '@/components/legal/shared/LegalPagePrimitives';
 import { FACILITY_INFO } from '@/lib/config/facility-info';
 import { LEGAL_PATHS, RULES_EXTRA_SECTION_IDS, RULES_SECTIONS } from '@/lib/legal/anchors';
 import { CONSENT_COPY, CONSENT_LINKS, splitConsentLabel } from '@/lib/legal/consent-copy';
-import { loadPrivacyHe, loadRulesCoreHe, loadRulesExtraHe, memoLoad } from '@/lib/legal/loaders';
-import { loadPrivacyIntl, loadRulesCoreIntl, loadRulesExtraIntl } from '@/lib/legal/loaders-intl';
+import {
+  loadPrivacyHe,
+  loadRulesCoreHe,
+  loadRulesExtraHe,
+  resetHebrewLegalCacheForTests,
+} from '@/lib/legal/loaders';
+import { loadPrivacyIntl, loadRulesCoreIntl, loadRulesExtraIntl, memoLoad } from '@/lib/legal/loaders-intl';
 import { PRIVACY_PAGE_COPY, RULES_PAGE_COPY } from '@/lib/legal/page-copy';
 import {
   CANCELLATION_FEE_CAP_ILS,
@@ -455,17 +462,33 @@ describe('privacy policy rendering', () => {
 
 const INTL: readonly LegalIntlLanguage[] = ['en', 'ru', 'fr', 'ar', 'es', 'de'];
 
-describe('Hebrew loaders (server-reachable)', () => {
-  it('resolve to the Hebrew bodies', async () => {
-    expect(await loadRulesCoreHe()).toBe(RULES_CORE.he);
-    expect(await loadRulesExtraHe()).toBe(RULES_EXTRA.he);
-    expect(await loadPrivacyHe()).toBe(PRIVACY.he);
+const CF_SYMBOL = Symbol.for('__cloudflare-context__');
+
+describe('Hebrew loaders (server-reachable static JSON)', () => {
+  afterEach(() => {
+    resetHebrewLegalCacheForTests();
+    vi.restoreAllMocks();
   });
 
-  it('share one promise per document, so React use() reads a stable thenable', () => {
-    expect(loadRulesCoreHe()).toBe(loadRulesCoreHe());
-    expect(loadRulesExtraHe()).toBe(loadRulesExtraHe());
-    expect(loadPrivacyHe()).toBe(loadPrivacyHe());
+  it('resolve to the Hebrew bodies, cache plain values in-isolate, and SSR complete Hebrew HTML on first paint', async () => {
+    resetHebrewLegalCacheForTests();
+    const [core, extra, privacy] = await Promise.all([loadRulesCoreHe(), loadRulesExtraHe(), loadPrivacyHe()]);
+    expect(core).toEqual(RULES_CORE.he);
+    expect(extra).toEqual(RULES_EXTRA.he);
+    expect(privacy).toEqual(PRIVACY.he);
+
+    expect(await loadRulesCoreHe()).toBe(core);
+    expect(await loadRulesExtraHe()).toBe(extra);
+    expect(await loadPrivacyHe()).toBe(privacy);
+
+    const rulesHtml = renderToStaticMarkup(await RulesBodyHebrew());
+    expect(rulesHtml).toContain('id="definitions"');
+    expect(rulesHtml).toContain('id="loyalty"');
+    expect(rulesHtml).toContain('24.1');
+
+    const privacyHtml = renderToStaticMarkup(await PrivacyBodyHebrew());
+    expect(privacyHtml).toContain('id="general"');
+    expect(privacyHtml).toContain(FACILITY_INFO.contact.email);
   });
 });
 
@@ -480,6 +503,46 @@ describe('client-only loaders (English, Russian, French, Arabic, Spanish, German
     expect(await loadPrivacyIntl(language)).toBe(PRIVACY[language]);
     expect(loadRulesExtraIntl(language)).toBe(loadRulesExtraIntl(language));
     expect(loadPrivacyIntl(language)).toBe(loadPrivacyIntl(language));
+  });
+});
+
+describe('Hebrew loaders disk-absent Cloudflare ASSETS failover', () => {
+  afterEach(() => {
+    delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
+    vi.doUnmock('node:fs/promises');
+    vi.resetModules();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('falls back to Cloudflare ASSETS when local public/ disk is absent and throws when all sources fail', async () => {
+    vi.resetModules();
+    vi.doMock('node:fs/promises', () => ({
+      readFile: vi.fn().mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })),
+    }));
+    const diskless = await import('@/lib/legal/loaders');
+    diskless.resetHebrewLegalCacheForTests();
+
+    const assetsFetch = vi.fn(async (url: string) => {
+      if (url === 'https://assets.local/data/legal/rules-core.he.json') return Response.json(RULES_CORE.he);
+      if (url === 'https://assets.local/data/legal/rules-extra.he.json') return Response.json(RULES_EXTRA.he);
+      if (url === 'https://assets.local/data/legal/privacy.he.json') return Response.json(PRIVACY.he);
+      return new Response('not found', { status: 404 });
+    });
+    (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
+    const httpFetch = vi.fn().mockResolvedValue(new Response('not found', { status: 404 }));
+    vi.stubGlobal('fetch', httpFetch);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(await diskless.loadRulesCoreHe()).toEqual(RULES_CORE.he);
+    expect(await diskless.loadRulesExtraHe()).toEqual(RULES_EXTRA.he);
+    expect(await diskless.loadPrivacyHe()).toEqual(PRIVACY.he);
+    expect(httpFetch).not.toHaveBeenCalled();
+
+    diskless.resetHebrewLegalCacheForTests();
+    delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
+    await expect(diskless.loadPrivacyHe()).rejects.toThrow('[legal-he] Failed to load static JSON');
   });
 });
 
