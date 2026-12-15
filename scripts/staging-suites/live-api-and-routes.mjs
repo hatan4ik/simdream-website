@@ -228,6 +228,7 @@ export async function checkLiveRoutes(base, context, browser, helpers) {
 
   // 4. Real Chromium smoke on key interactive pages (zero pageerrors, zero CSP violations, #8 & #18)
   const browserContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  if (helpers.attachStaticCache) await helpers.attachStaticCache(browserContext);
   const page = await browserContext.newPage();
   const pageErrors = [];
   const cspViolations = [];

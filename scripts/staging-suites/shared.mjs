@@ -71,3 +71,68 @@ export async function with429Retry(
     if (onRetry) await onRetry();
   }
 }
+
+/**
+ * In-memory cache for immutable Next.js chunks and i18n JSON bundles shared across fresh
+ * Playwright browser contexts in a single staging run. Prevents 20+ empty-cache contexts
+ * from re-fetching the same static bundles and tripping Wix Hosting's per-IP 429 burst limit.
+ * Non-200 responses (including 429) are never cached so retry logic sees them cleanly.
+ */
+export function createStaticAssetCache() {
+  return new Map();
+}
+
+export async function attachStaticAssetCache(context, base, cache) {
+  const handler = async (route) => {
+    try {
+      const request = route.request();
+      if (request.method() !== 'GET') return await route.continue();
+      const url = request.url();
+      const hit = cache.get(url);
+      if (hit) {
+        return await route.fulfill({ status: hit.status, headers: hit.headers, body: hit.body });
+      }
+      const response = await with429Retry(() => route.fetch());
+      const body = await response.body();
+      const headers = response.headers();
+      if (response.status() === 200) {
+        cache.set(url, { status: 200, headers, body });
+      }
+      return await route.fulfill({ status: response.status(), headers, body });
+    } catch {
+      // Context/page may close while a background Next.js prefetch chunk is still in flight.
+      await route.abort().catch(() => undefined);
+    }
+  };
+  await context.route(`${base}/_next/static/**`, handler);
+  await context.route(`${base}/data/i18n/**`, handler);
+}
+
+/** Opens a staging page with retry on both document and same-origin subresource HTTP 429s. */
+export async function openStagingPage(base, page, path, { onRetry } = {}) {
+  await with429Retry(
+    async () => {
+      let subresource429 = null;
+      const onResponse = (response) => {
+        if (response.status() === 429 && response.url().startsWith(base)) subresource429 = response;
+      };
+      page.on('response', onResponse);
+      try {
+        const response = await page.goto(`${base}${path}`, { waitUntil: 'domcontentloaded' });
+        if (response?.status() === 429) return response;
+        await page
+          .waitForFunction(() => !document.documentElement.hasAttribute('data-language-pending'), null, { timeout: 25_000 })
+          .catch(() => undefined);
+        return subresource429 ?? response;
+      } finally {
+        page.off('response', onResponse);
+      }
+    },
+    {
+      onRetry: async () => {
+        await page.goto('about:blank');
+        if (onRetry) await onRetry();
+      },
+    }
+  );
+}
