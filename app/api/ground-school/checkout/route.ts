@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { CheckoutError } from '@/lib/wix/gift-cards';
+import { CheckoutError } from '@/lib/wix/cart-v2-server';
 import { readJsonBody } from '@/lib/http/read-json-body';
 import { rejectCrossOrigin } from '@/lib/security/same-origin';
 import { throttleRequest } from '@/lib/security/throttle';
@@ -49,7 +49,10 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { status: 201, headers: PRIVATE_NO_STORE });
   } catch (error) {
     if (error instanceof CheckoutError) {
-      return NextResponse.json({ error: error.message }, { status: error.status, headers: PRIVATE_NO_STORE });
+      return NextResponse.json(
+        { error: error.message, ...(error.code ? { code: error.code } : {}) },
+        { status: error.status, headers: PRIVATE_NO_STORE }
+      );
     }
     console.error('Ground School checkout initialization failed', error instanceof Error ? error.name : 'unknown');
     return NextResponse.json(

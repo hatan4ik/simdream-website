@@ -13,18 +13,13 @@ import { useCustomerContactSeed } from '@/lib/customer/customer-draft';
 import type { GroundSchoolCopy } from '@/lib/ground-school/copy/types';
 import { useLanguage } from '@/lib/i18n/language-context';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
-import type { GroundSchoolModality, GroundSchoolPathway } from '@/types';
+import { GroundSchoolStudentFields, type GroundSchoolStudentValues } from './GroundSchoolStudentFields';
 
 interface GroundSchoolInquiryCardProps {
   copy: GroundSchoolCopy;
 }
 
-interface InquiryFormState {
-  fullName: string;
-  email: string;
-  phone: string;
-  pathway: GroundSchoolPathway;
-  modality: GroundSchoolModality;
+interface InquiryFormState extends GroundSchoolStudentValues {
   focusTopics: string;
   consent: boolean;
 }
@@ -58,7 +53,10 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
     }));
   });
 
-  const update = <Key extends keyof InquiryFormState>(key: Key, value: InquiryFormState[Key]) => {
+  const updateStudent = <Key extends keyof GroundSchoolStudentValues>(
+    key: Key,
+    value: GroundSchoolStudentValues[Key]
+  ) => {
     setForm((current) => ({ ...current, [key]: value }));
     if (key === 'fullName' || key === 'email' || key === 'phone') {
       updateCustomerDraft({ [key]: String(value) });
@@ -118,89 +116,7 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
         </div>
       ) : (
         <form onSubmit={submit} className="min-w-0 space-y-4" aria-describedby={`${fieldId}-privacy`}>
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-name`}>
-              {copy.formName}
-              <input
-                id={`${fieldId}-name`}
-                name="fullName"
-                value={form.fullName}
-                onChange={(event) => update('fullName', event.target.value)}
-                autoComplete="name"
-                required
-                maxLength={120}
-                className="min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
-              />
-            </label>
-            <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-email`}>
-              {copy.formEmail}
-              <input
-                id={`${fieldId}-email`}
-                name="email"
-                type="email"
-                value={form.email}
-                onChange={(event) => update('email', event.target.value)}
-                autoComplete="email"
-                required
-                maxLength={254}
-                dir="ltr"
-                className="min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
-              />
-            </label>
-          </div>
-
-          <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-phone`}>
-            {copy.formPhone}
-            <input
-              id={`${fieldId}-phone`}
-              name="phone"
-              type="tel"
-              value={form.phone}
-              onChange={(event) => update('phone', event.target.value)}
-              autoComplete="tel"
-              required
-              minLength={6}
-              maxLength={32}
-              dir="ltr"
-              placeholder="+972-50-000-0000"
-              className="min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors placeholder:text-slate-500 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
-            />
-          </label>
-
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-pathway`}>
-              {copy.formPathway}
-              <select
-                id={`${fieldId}-pathway`}
-                name="pathway"
-                value={form.pathway}
-                onChange={(event) => update('pathway', event.target.value as GroundSchoolPathway)}
-                className="min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
-              >
-                {(Object.keys(copy.pathwayOptions) as GroundSchoolPathway[]).map((pathway) => (
-                  <option key={pathway} value={pathway}>
-                    {copy.pathwayOptions[pathway]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-modality`}>
-              {copy.formModality}
-              <select
-                id={`${fieldId}-modality`}
-                name="modality"
-                value={form.modality}
-                onChange={(event) => update('modality', event.target.value as GroundSchoolModality)}
-                className="min-h-12 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 text-base text-white outline-none transition-colors focus:border-sky-400 focus:ring-2 focus:ring-sky-400/30"
-              >
-                {(Object.keys(copy.modalityOptions) as GroundSchoolModality[]).map((modality) => (
-                  <option key={modality} value={modality}>
-                    {copy.modalityOptions[modality]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <GroundSchoolStudentFields fieldId={fieldId} copy={copy} values={form} onChange={updateStudent} />
 
           <label className="grid min-w-0 gap-1.5 text-sm font-medium text-slate-100" htmlFor={`${fieldId}-focus`}>
             {copy.formFocus}
@@ -208,7 +124,7 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
               id={`${fieldId}-focus`}
               name="focusTopics"
               value={form.focusTopics}
-              onChange={(event) => update('focusTopics', event.target.value)}
+              onChange={(event) => setForm((current) => ({ ...current, focusTopics: event.target.value }))}
               maxLength={2_000}
               rows={4}
               placeholder={copy.formFocusPlaceholder}
@@ -222,7 +138,7 @@ export function GroundSchoolInquiryCard({ copy }: GroundSchoolInquiryCardProps) 
               name="consent"
               type="checkbox"
               checked={form.consent}
-              onChange={(event) => update('consent', event.target.checked)}
+              onChange={(event) => setForm((current) => ({ ...current, consent: event.target.checked }))}
               required
               className="mt-1 h-5 w-5 shrink-0 rounded border-slate-600 bg-slate-950 text-sky-500 focus:ring-2 focus:ring-sky-400"
             />

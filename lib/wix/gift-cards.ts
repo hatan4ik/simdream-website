@@ -9,17 +9,13 @@ import {
 } from '@/lib/catalog/gift-voucher-packages';
 import { GIFT_CARD_DESIGNS, getGiftCardDesign, type GiftCardDesignId } from '@/lib/catalog/gift-card-designs';
 import {
-  WIX_CART_V2_URL,
-  isHttpsCheckoutUrl,
-  wixCartUrl,
-  wixCatalogLineItem,
-  wixCreateCartBody,
-  type WixCartCreateResponse,
-  type WixCheckoutUrlResponse,
-} from './cart-v2-shared';
-import { normalizeWixPhone, patchWixCartCustomerInfo, splitWixContactName } from './checkout-prefill';
-import { cancelResponseBody, UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
-import { createWixClient, wixPost } from './client';
+  CheckoutError,
+  createWixCartHostedCheckout,
+  requireWixCheckoutPhone,
+} from './cart-v2-server';
+import { wixCatalogLineItem } from './cart-v2-shared';
+import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { wixPost } from './client';
 import { getWixClientId, isWixConfigured } from './config';
 import {
   WIX_GIFT_CARDS_APP_ID,
@@ -34,14 +30,6 @@ export {
   WIX_GIFT_CARD_VARIANT_IDS,
   wixGiftCardVariantIdFor,
 };
-
-/** Validation or business-rule error mapped to an HTTP client error status in `/api/checkout`. */
-export class CheckoutError extends Error {
-  constructor(message: string, public readonly status = 400) {
-    super(message);
-    this.name = 'CheckoutError';
-  }
-}
 
 const WIX_GIFT_CARD_PRODUCTS_QUERY_URL = 'https://www.wixapis.com/gift-cards/v1/gift-card-products/query';
 
@@ -201,10 +189,7 @@ export async function createWixGiftCardCheckout(
     throw new CheckoutError('Select a valid flight package for this gift certificate.');
   }
 
-  const senderPhone = normalizeWixPhone(input.senderPhone);
-  if (!senderPhone) {
-    throw new CheckoutError('Enter a phone number with a country code, for example +972…');
-  }
+  const senderPhone = requireWixCheckoutPhone(input.senderPhone);
 
   const resolvedAmountIls = matchedPkg ? giftCertificateAmount(matchedPkg) : input.amountIls;
   const { productId, variantId } = await resolveWixGiftCardVariant({
@@ -223,21 +208,6 @@ export async function createWixGiftCardCheckout(
     catalogOptions.message = input.personalMessage.trim();
   }
 
-  // Request-scoped visitor client: concurrent gift card buyers on the same isolate
-  // must never share a Wix visitor context or leak customerInfo across carts.
-  const client = createWixClient();
-  const cartResponse = await wixPost<WixCartCreateResponse>(
-    WIX_CART_V2_URL,
-    wixCreateCartBody([wixCatalogLineItem(WIX_GIFT_CARDS_APP_ID, productId, catalogOptions)]),
-    { client }
-  );
-
-  const cartId = cartResponse.cart?.id;
-  if (!cartId) {
-    throw new Error('Wix did not create a gift card checkout cart.');
-  }
-
-  const sender = splitWixContactName(input.senderName) ?? { firstName: 'SimDream', lastName: 'Guest' };
   const consentNote = input.consent
     ? buildWixConsentNote({
         language: input.consent.language,
@@ -245,52 +215,23 @@ export async function createWixGiftCardCheckout(
         birthday: null,
       })
     : undefined;
-  try {
-    const patchResponse = await patchWixCartCustomerInfo(
-      (req, init) => client.fetchWithAuth(req, init),
-      cartId,
-      {
-        firstName: sender.firstName,
-        lastName: sender.lastName,
-        email: input.senderEmail.trim(),
-        phone: senderPhone,
-        birthDate: input.senderBirthDate,
-        note: consentNote,
-      },
-      UPSTREAM_READ_TIMEOUT_MS
-    );
-    const patchOk = patchResponse.ok;
-    const patchStatus = patchResponse.status;
-    await cancelResponseBody(patchResponse);
-    if (!patchOk) {
-      if (consentNote) {
-        throw new CheckoutError('Unable to record checkout confirmation. Please try again.', 503);
-      }
-      console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', patchStatus);
-    }
-  } catch (err) {
-    if (err instanceof CheckoutError) throw err;
-    if (consentNote) {
-      throw new CheckoutError('Unable to record checkout confirmation. Please try again.', 503);
-    }
-    console.warn('[wix:gift-cards] Non-fatal customerInfo prefill error:', err instanceof Error ? err.name : 'unknown');
-  }
 
-  const checkoutResponse = await wixPost<WixCheckoutUrlResponse>(
-    wixCartUrl(cartId, 'get-checkout-url'),
-    {},
-    { client, timeoutMs: UPSTREAM_READ_TIMEOUT_MS }
-  );
-  const checkoutUrl = checkoutResponse.checkoutUrl;
-  let hasSecureCheckoutUrl = false;
-  if (checkoutUrl) {
-    try { hasSecureCheckoutUrl = isHttpsCheckoutUrl(checkoutUrl); } catch { hasSecureCheckoutUrl = false; }
-  }
-  if (!checkoutUrl || !hasSecureCheckoutUrl) {
-    throw new Error('Wix did not return a secure checkout URL for the gift card.');
-  }
+  const { cartId, url } = await createWixCartHostedCheckout({
+    catalogItems: [wixCatalogLineItem(WIX_GIFT_CARDS_APP_ID, productId, catalogOptions)],
+    customer: {
+      fullName: input.senderName,
+      email: input.senderEmail,
+      phone: senderPhone,
+      birthDate: input.senderBirthDate,
+      note: consentNote,
+    },
+    requireCustomerPatch: Boolean(consentNote),
+    logTag: '[wix:gift-cards]',
+    cartCreateErrorMessage: 'Wix did not create a gift card checkout cart.',
+    insecureUrlErrorMessage: 'Wix did not return a secure checkout URL for the gift card.',
+  });
 
-  return { kind: 'wix', url: checkoutUrl, cartId, variantId, amountIls: resolvedAmountIls };
+  return { kind: 'wix', url, cartId, variantId, amountIls: resolvedAmountIls };
 }
 
 export interface GiftCardVariantMismatch {

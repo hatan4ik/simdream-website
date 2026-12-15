@@ -107,9 +107,7 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
   syllabusWeekPrefix: 'Week',
   syllabusHoursUnit: 'h',
   syllabusTotalLabel: 'Total Programme Hours',
-  syllabusLessonCol: 'Lesson',
   syllabusTopicCol: 'Topics & Scope',
-  syllabusHoursCol: 'Academic Hours',
   syllabusRefsLabel: 'FAA Refs',
   materialsBadge: 'STUDY MATERIALS & READING ASSIGNMENTS',
   materialsTitle: 'FAA Reading Assignments & Reference Library',
@@ -132,6 +130,7 @@ export const GROUND_SCHOOL_COPY_EN: GroundSchoolCopy = {
   checkoutSubmitting: 'Opening Checkout…',
   checkoutRedirecting: 'Redirecting to secure payment…',
   checkoutError: 'We could not open checkout right now. Please check your details or use the inquiry form below.',
+  invalidPhoneError: 'Enter a phone number with a country code, for example +972…',
   requestBadge: 'COHORT INQUIRY & QUESTIONS',
   requestTitle: 'Have Questions Before Registering?',
   requestDescription:
