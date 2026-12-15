@@ -10,6 +10,14 @@
 
 ## Product changes by version
 
+### [v1.78.0](https://github.com/hatan4ik/simdream-website/releases/tag/v1.78.0) — 2026-12-15
+
+#### Features
+
+- **ground-school:** update tuition to 5,400 ILS across site and tests (#697) (a20d6d6)
+
+Deployment evidence: [GitHub Release](https://github.com/hatan4ik/simdream-website/releases/tag/v1.78.0).
+
 ### [v1.77.1](https://github.com/hatan4ik/simdream-website/releases/tag/v1.77.1) — 2026-12-15
 
 #### Bug Fixes
