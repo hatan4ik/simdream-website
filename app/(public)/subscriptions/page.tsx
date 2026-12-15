@@ -10,8 +10,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SubscriptionsPage() {
   const initialLanguage = await resolveRequestLanguage();
-  const initialCopy = getServerNamespaceCopy('subscriptions', initialLanguage);
-  const initialPassesCopy = getServerNamespaceCopy('subscription-passes', initialLanguage);
+  const [initialCopy, initialPassesCopy] = await Promise.all([
+    getServerNamespaceCopy('subscriptions', initialLanguage),
+    getServerNamespaceCopy('subscription-passes', initialLanguage),
+  ]);
   return (
     <SubscriptionsView
       initialLanguage={initialLanguage}

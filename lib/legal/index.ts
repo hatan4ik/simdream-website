@@ -17,7 +17,6 @@ export { CONSENT_VERSION, LEGAL_DOCUMENT_VERSION } from './versions';
 export {
   CONSENT_COPY,
   CONSENT_LINKS,
-  getConsentCopy,
   splitConsentLabel,
 } from './consent-copy';
 export type { ConsentCopy } from './consent-copy';

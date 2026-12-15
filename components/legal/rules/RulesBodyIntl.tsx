@@ -2,6 +2,7 @@
 
 import React, { use } from 'react';
 import { loadRulesCoreIntl, loadRulesExtraIntl } from '@/lib/legal/loaders-intl';
+import type { RulesHeadings } from '@/lib/legal/rules-headings-he';
 import type { LegalIntlLanguage } from '@/lib/legal/types';
 import { LegalHashScroll } from '../shared/LegalHashScroll';
 import { RulesSections } from './RulesSections';
@@ -13,7 +14,13 @@ import { RulesSections } from './RulesSections';
  * `LegalHashScroll` mounts with the text, so a deep link such as `/rules#definitions` scrolls once
  * the lazy body has arrived.
  */
-export default function RulesBodyIntl({ language }: { language: LegalIntlLanguage }) {
+export default function RulesBodyIntl({
+  language,
+  headings,
+}: {
+  language: LegalIntlLanguage;
+  headings: RulesHeadings;
+}) {
   // Start both loads before reading either, so they run in parallel.
   const corePromise = loadRulesCoreIntl(language);
   const extraPromise = loadRulesExtraIntl(language);
@@ -22,7 +29,7 @@ export default function RulesBodyIntl({ language }: { language: LegalIntlLanguag
 
   return (
     <>
-      <RulesSections language={language} core={core} coreLanguage={language} extra={extra} />
+      <RulesSections language={language} core={core} coreLanguage={language} extra={extra} headings={headings} />
       <LegalHashScroll />
     </>
   );

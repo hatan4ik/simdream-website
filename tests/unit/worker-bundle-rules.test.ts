@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getAllBlogPosts } from '@/lib/data/blog-posts';
 import blogSitemapEntries from '@/lib/data/blog-sitemap-entries.json';
 import { LANGUAGE_CODES } from '@/lib/i18n/language-preference';
@@ -352,15 +352,31 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
     }
   });
 
-  it('keeps client-hydrated copy namespaces out of server-namespace.ts, pages, and client UI', () => {
-    // server-namespace.ts must never import namespace-registry.ts as a value, so the 9 client-hydrated
-    // namespaces keep their 6 non-Hebrew locales completely out of .wix-worker/worker.js.
+  it('keeps client-hydrated and SSR 7-locale copy namespaces out of server-namespace.ts, pages, and client UI', () => {
+    // server-namespace.ts loads per-locale JSON assets from disk / Cloudflare ASSETS instead of
+    // importing namespace-registry.ts or any of the 7 7-locale TS registries into `.wix-worker/worker.js`.
+    const serverNamespaceFile = path.join(REPO_ROOT, 'lib/i18n/server-namespace.ts');
     expect(
-      importsValueFrom(
-        path.join(REPO_ROOT, 'lib/i18n/server-namespace.ts'),
-        (specifier) => /(^|\/)namespace-registry$/.test(specifier)
-      )
+      importsValueFrom(serverNamespaceFile, (specifier) => /(^|\/)namespace-registry$/.test(specifier))
     ).toBe(false);
+
+    const sevenLocaleSsrSources = new RegExp(
+      '^(' +
+        [
+          'components/about/about-copy\\.ts',
+          'components/fear-of-flying/fear-copy\\.ts',
+          'components/home/home-hero-spotlight-copy\\.ts',
+          'components/pro/pro-copy\\.ts',
+          'lib/data/experience-routes-namespace\\.ts',
+          'lib/data/subscription-page-copy\\.ts',
+          'lib/data/subscription-passes-namespace\\.ts',
+        ].join('|') +
+        ')$'
+    );
+    const serverNamespaceOffenders = importEdgesOf(serverNamespaceFile)
+      .filter((edge) => !edge.typeOnly && sevenLocaleSsrSources.test(relative(edge.to)))
+      .map((edge) => `${relative(edge.from)} -> ${relative(edge.to)}`);
+    expect(serverNamespaceOffenders).toEqual([]);
 
     const sevenLocaleClientHydratedSources = new RegExp(
       '^(' +
@@ -389,6 +405,10 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
           'components/contact/contact-copy\\.ts',
           'components/home/home-readouts-copy\\.ts',
           'lib/ground-school/copy/index\\.ts',
+          'lib/legal/index\\.ts',
+          'lib/legal/consent-copy\\.ts',
+          'lib/legal/page-copy\\.ts',
+          'lib/legal/rules-headings\\.ts',
         ].join('|') +
         ')$'
     );
@@ -404,5 +424,54 @@ describe('Lean bundle isolation guards (blog sitemap index, route index, lazy Wi
         .map((edge) => `${relative(edge.from)} -> ${relative(edge.to)}`)
     );
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('getServerNamespaceCopy static JSON asset loader', () => {
+  const CF_SYMBOL = Symbol.for('__cloudflare-context__');
+
+  afterEach(() => {
+    delete (globalThis as Record<symbol, unknown>)[CF_SYMBOL];
+    vi.doUnmock('node:fs/promises');
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('loads all 7 SSR namespaces from disk, caches resolved values, and falls back via ASSETS/HTTP/en/he when disk is absent', async () => {
+    const { getServerNamespaceCopy, resetServerNamespaceCacheForTests } = await import('@/lib/i18n/server-namespace');
+    resetServerNamespaceCacheForTests();
+
+    const enPro = await getServerNamespaceCopy('pro', 'en');
+    const enProCached = await getServerNamespaceCopy('pro', 'en');
+    expect(enProCached).toBe(enPro);
+    expect(enPro.heroTitle).toBeTruthy();
+
+    const deAbout = await getServerNamespaceCopy('about', 'de');
+    expect(deAbout.heroTitle).toBeTruthy();
+
+    vi.resetModules();
+    vi.doMock('node:fs/promises', () => ({
+      readFile: vi.fn().mockRejectedValue(Object.assign(new Error('ENOENT'), { code: 'ENOENT' })),
+    }));
+    const diskless = await import('@/lib/i18n/server-namespace');
+    diskless.resetServerNamespaceCacheForTests();
+
+    const assetsFetch = vi.fn(async (url: string) => {
+      if (url === 'https://assets.local/data/i18n/ns/about/fr.json') return Response.json({ heroTitle: 'FR ASSETS' });
+      if (url === 'https://assets.local/data/i18n/ns/about/en.json') return Response.json({ heroTitle: 'EN FALLBACK' });
+      if (url === 'https://assets.local/data/i18n/ns/pro/he.json') return Response.json({ heroTitle: 'HE FALLBACK' });
+      return new Response('not found', { status: 404 });
+    });
+    (globalThis as Record<symbol, unknown>)[CF_SYMBOL] = { env: { ASSETS: { fetch: assetsFetch } } };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('not found', { status: 404 })));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(await diskless.getServerNamespaceCopy('about', 'fr')).toEqual({ heroTitle: 'FR ASSETS' });
+    expect(await diskless.getServerNamespaceCopy('about', 'es')).toEqual({ heroTitle: 'EN FALLBACK' });
+    expect(await diskless.getServerNamespaceCopy('pro', 'en')).toEqual({ heroTitle: 'HE FALLBACK' });
+    await expect(diskless.getServerNamespaceCopy('fear-of-flying', 'he')).rejects.toThrow(
+      'Failed to load static JSON for namespace "fear-of-flying"'
+    );
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 
-import { CONSENT_LINKS, getConsentCopy, splitConsentLabel, type ConsentCopy } from '@/lib/legal';
-import { useLanguage } from '@/lib/i18n/language-context';
+import { CONSENT_COPY_HE, CONSENT_LINKS, splitConsentLabel, type ConsentCopy } from '@/lib/legal/consent-copy-he';
+import { useNamespaceCopy } from '@/lib/i18n/use-namespace-copy';
 import { useBookingSchedulerCopy } from '@/lib/i18n/use-booking-scheduler-copy';
 import { useLocalizedInternalHref } from '@/components/layout/navbar/use-localized-internal-href';
 import { ConsentAgreement } from './ConsentAgreement';
@@ -44,11 +44,10 @@ function ConsentRulesLabel({ copy, newTabHint }: { copy: ConsentCopy['rules']; n
 /**
  * The single mandatory checkout confirmation before payment (Chapter 21): links the terms,
  * the Chapter 4 cancellation & refund policy, and the privacy policy. Starts unchecked.
- * Copy comes from `CONSENT_COPY` in `lib/legal`.
+ * Copy hydrates on demand via the `legal-consent` JSON namespace (Hebrew inline default).
  */
 export function ConsentBlock({ consent }: ConsentBlockProps) {
-  const { language } = useLanguage();
-  const copy = getConsentCopy(language);
+  const copy = useNamespaceCopy('legal-consent', 'he', CONSENT_COPY_HE);
   const { opensInNewTab } = useBookingSchedulerCopy().extras;
 
   return (
