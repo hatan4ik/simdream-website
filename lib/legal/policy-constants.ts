@@ -12,6 +12,9 @@ export const REFUND_WINDOW_DAYS = 14;
 /** Clause 4.3 (§14C(d)(2)): leisure distance bookings require notice more than 7 non-rest days before the session. */
 export const REFUND_LEISURE_MIN_NON_REST_DAYS = 7;
 
+/** Clause 4.6 (Reg. 2(3)): on-premises leisure purchases require notice at least 14 non-rest days before the session. */
+export const REFUND_IN_PERSON_LEISURE_MIN_NON_REST_DAYS = 14;
+
 /** Clause 4.5 (§14C(c)(2)): non-leisure / PRO one-off services require at least 2 non-rest days notice. */
 export const REFUND_MIN_BUSINESS_DAYS_BEFORE_SESSION = 2;
 

@@ -8,12 +8,14 @@ interface ChoiceCardProps {
   onSelect: (value: string) => void;
   title: string;
   hint: string;
+  /** Optional `data-testid` applied directly to the native radio input. */
+  testId?: string;
   /** The first radio of an invalid group receives programmatic focus after a failed Continue. */
   invalid?: boolean;
 }
 
 /** A radio button presented as a card. The native input stays visible, so keyboard and screen readers behave natively. */
-export function ChoiceCard({ name, value, checked, onSelect, title, hint, invalid }: ChoiceCardProps) {
+export function ChoiceCard({ name, value, checked, onSelect, title, hint, testId, invalid }: ChoiceCardProps) {
   return (
     <label
       className={cn(
@@ -28,6 +30,7 @@ export function ChoiceCard({ name, value, checked, onSelect, title, hint, invali
         name={name}
         value={value}
         checked={checked}
+        data-testid={testId}
         data-invalid={invalid || undefined}
         onChange={() => onSelect(value)}
         className="mt-1 h-5 w-5 shrink-0 accent-sky-500"

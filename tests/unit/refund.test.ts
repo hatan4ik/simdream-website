@@ -57,11 +57,21 @@ const makeSubmission = (overrides: Partial<Parameters<typeof submitRefundRequest
 });
 
 describe('flight sessions: the timing rules (Chapter 4)', () => {
-  it('offers statutory cancellation (4.3, subject to 5% / ₪100 fee) with free reschedule alternative (4.12) when recent and > 7 non-rest days remain', () => {
-    const res = flight({ requestedAt: at('2026-12-07') });
+  it('offers statutory cancellation (4.3, 4.10, 4.23, subject to 5% / ₪100 fee) with free reschedule alternative (4.12) when recent and > 7 non-rest days remain', () => {
+    const res = flight({ requestedAt: at('2026-12-07'), paidIls: 690 });
     expect(res).toMatchObject({
-      outcome: 'full_refund_possible', alsoPossible: ['reschedule_free'], clauses: ['4.3', '4.12'],
-      amounts: { cancellationFeePercent: 5, cancellationFeeCapIls: 100 }, coverage: 'explicit', needsStaffConfirmation: true,
+      outcome: 'full_refund_possible',
+      alsoPossible: ['reschedule_free'],
+      clauses: ['4.3', '4.10', '4.23', '4.12'],
+      amounts: {
+        cancellationFeePercent: 5,
+        cancellationFeeCapIls: 100,
+        paidIls: 690,
+        cancellationFeeIls: 34.5,
+        estimatedNetRefundIls: 655.5,
+      },
+      coverage: 'explicit',
+      needsStaffConfirmation: true,
       facts: { daysSinceOrder: 6, orderWithinRefundWindow: true, meetsBusinessDayNotice: true, freeRescheduleUntil: '2026-12-16T08:00:00.000Z' },
     });
     expect(res.amounts.refundPercent).toBeUndefined();
@@ -98,7 +108,7 @@ describe('flight sessions: the timing rules (Chapter 4)', () => {
     }
     if (outcome === 'reschedule_fee') {
       expect(res.amounts).toEqual({ rescheduleFeeIls: 150 });
-      expect(res.refundBlockers).toEqual(['less_than_2_business_days']);
+      expect(res.refundBlockers).toEqual(['within_7_non_rest_days']);
       expect(res.facts.freeRescheduleUntil).toBeNull();
     }
   });
@@ -115,12 +125,12 @@ describe('flight sessions: the timing rules (Chapter 4)', () => {
   ] as const)('strict > 7 non-rest days leisure cutoff (Clause 4.3, %s)', (_label, sessionDateTime, inTime, tooLate, deadline) => {
     const ok = flight({ sessionDateTime, requestedAt: inTime });
     expect(ok.outcome).toBe('full_refund_possible');
-    expect(ok.clauses).toEqual(['4.3', '4.12']);
+    expect(ok.clauses).toEqual(['4.3', '4.10', '4.23', '4.12']);
     expect(ok.facts.fullRefundDeadline).toBe(deadline);
     const late = flight({ sessionDateTime, requestedAt: tooLate });
     expect(late.outcome).toBe('reschedule_free');
     expect(late.clauses).toEqual(['4.12', '4.3']);
-    expect(late.refundBlockers).toEqual(['less_than_2_business_days']);
+    expect(late.refundBlockers).toEqual(['within_7_non_rest_days']);
   });
 
   it.each([
@@ -131,12 +141,12 @@ describe('flight sessions: the timing rules (Chapter 4)', () => {
     // Sun Dec 13: Sat 12 skipped, Fri 11 (1), Thu 10 (2) -> Thu Dec 10 eligible, Fri Dec 11 blocked
     ['Sunday PRO session', '2026-12-13T10:00', at('2026-12-10', '20:00'), at('2026-12-11', '09:00'), '2026-12-10'],
   ] as const)('PRO 2 non-rest days cutoff (Clause 4.5, %s)', (_label, sessionDateTime, inTime, tooLate, deadline) => {
-    const ok = flight({ serviceTier: 'pro', orderDate: '2026-12-05', sessionDateTime, requestedAt: inTime });
+    const ok = flight({ productKind: 'pro_flight', orderDate: '2026-12-05', sessionDateTime, requestedAt: inTime });
     expect(ok.outcome).toBe('full_refund_possible');
-    expect(ok.clauses).toEqual(['4.5', '4.12']);
+    expect(ok.clauses).toEqual(['4.5', '4.10', '4.23', '4.12']);
     expect(ok.amounts).toEqual({ cancellationFeePercent: 5, cancellationFeeCapIls: 100 });
     expect(ok.facts.fullRefundDeadline).toBe(deadline);
-    const late = flight({ serviceTier: 'pro', orderDate: '2026-12-05', sessionDateTime, requestedAt: tooLate });
+    const late = flight({ productKind: 'pro_flight', orderDate: '2026-12-05', sessionDateTime, requestedAt: tooLate });
     expect(late.outcome).toBe('reschedule_free');
     expect(late.clauses).toEqual(['4.12', '4.5']);
     expect(late.refundBlockers).toEqual(['less_than_2_business_days']);
@@ -160,7 +170,7 @@ describe('flight sessions: the timing rules (Chapter 4)', () => {
 
   it('handles session day, exact start, no-show, past "other", bare/offset/Date inputs, missing dates, and illness', () => {
     expect(flight({ requestedAt: at('2026-12-09', '08:00'), sessionDateTime: '2026-12-09T18:00' })).toMatchObject({
-      outcome: 'no_refund_window', clauses: ['4.16', '4.13'], alsoPossible: ['reschedule_fee'],
+      outcome: 'no_refund_window', clauses: ['4.16', '4.7', '4.8', '4.13'], alsoPossible: ['reschedule_fee'],
       amounts: { rescheduleFeeIls: 150 }, facts: { sessionIsToday: true },
     });
 
@@ -173,7 +183,7 @@ describe('flight sessions: the timing rules (Chapter 4)', () => {
     });
 
     expect(flight({ requestedAt: at('2026-12-12'), sessionDateTime: '2026-12-09T18:00', reason: 'other' })).toMatchObject({
-      outcome: 'manual_review', clauses: ['4.16', '4.8'], coverage: 'partial',
+      outcome: 'manual_review', clauses: ['4.16', '4.7', '4.8'], coverage: 'partial',
     });
 
     const bare = flight({ requestedAt: at('2026-12-07'), sessionDateTime: '2026-12-17' });
@@ -214,19 +224,28 @@ describe('other products, staff priority, input handling & invariants', () => {
       productKind: 'subscription', reason: 'subscription', requestedAt: at('2026-12-07'),
       subscription: { paidIls: 4_000, usedSessions: { 60: 1, 90: 1 } },
     });
-    expect(subKnown).toMatchObject({ outcome: 'subscription_prorata', clauses: ['7.4'], amounts: { subscription: { usedValueIls: 1_540, refundIls: 2_460 } } });
+    expect(subKnown).toMatchObject({
+      outcome: 'subscription_prorata',
+      clauses: ['7.3', '7.4', '7.5', '7.7'],
+      amounts: { subscription: { usedValueIls: 1_540, refundIls: 2_460 } },
+    });
     expect(subKnown.staff.flags).not.toContain('subscription_check_used_sessions');
 
     const subUnknown = evaluateRefundEligibility({ productKind: 'subscription', reason: 'subscription', requestedAt: at('2026-12-07') });
-    expect(subUnknown).toMatchObject({ outcome: 'subscription_prorata', amounts: {} });
+    expect(subUnknown).toMatchObject({ outcome: 'subscription_prorata', clauses: ['7.3', '7.4', '7.5', '7.7'], amounts: {} });
     expect(subUnknown.staff.flags).toContain('subscription_check_used_sessions');
 
     const voucher = evaluateRefundEligibility({ productKind: 'voucher', reason: 'gift_voucher', orderDate: '2026-12-01', requestedAt: at('2026-12-20') });
-    expect(voucher).toMatchObject({ outcome: 'manual_review', coverage: 'partial', clauses: ['4.2', '6.3'], facts: { orderWithinRefundWindow: false } });
-    expect(voucher.staff.flags).toContain('voucher_not_covered_by_rules');
+    expect(voucher).toMatchObject({
+      outcome: 'voucher_valid_no_refund',
+      coverage: 'explicit',
+      clauses: ['4.2', '6.3', '6.7'],
+      refundBlockers: ['order_older_than_14_days'],
+      facts: { orderWithinRefundWindow: false },
+    });
 
     const dup = flight({ requestedAt: at('2026-12-07'), reason: 'duplicate_payment' });
-    expect(dup).toMatchObject({ outcome: 'manual_review', coverage: 'none', staff: { priority: 'high' } });
+    expect(dup).toMatchObject({ outcome: 'manual_review', clauses: ['4.24', '17.5'], coverage: 'explicit', staff: { priority: 'high' } });
     expect(dup.staff.flags).toContain('duplicate_charge');
   });
 

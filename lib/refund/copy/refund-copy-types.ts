@@ -1,12 +1,15 @@
-import type { RefundBlocker, RefundOutcome, RefundProductKind, RefundReason, RefundServiceTier } from '../refund-types';
+import type {
+  RefundBlocker,
+  RefundOutcome,
+  RefundProductKind,
+  RefundPurchaseChannel,
+  RefundReason,
+} from '../refund-types';
 
 /**
- * Every customer-visible string of the refund form. One object per language
- * (`copy/en.ts` ... `copy/es.ts`), resolved with `REFUND_COPY[language] || REFUND_COPY.en`.
+ * Every customer-visible string of the refund form. Resolved via `/data/i18n/ns/refund/<lang>.json`
+ * (Hebrew inline in `copy/he.ts`, non-Hebrew in `copy/locales-intl.json`).
  * Placeholders in `{braces}` are filled by `fillTemplate()`; every language uses the same ones.
- * The legal substance (clauses 4.1 to 4.6, 5.1, 12.1) is the owner's rules text; these strings only
- * explain it. Numbers (24 hours, 14 days, 2 business days, 150 ILS, the 4.6 prices) are never
- * written here: they arrive as placeholders from REFUND_POLICY.
  */
 export interface RefundCopy {
   header: { eyebrow: string; title: string; intro: string };
@@ -16,12 +19,35 @@ export interface RefundCopy {
   order: {
     title: string;
     intro: string;
+    intentLegend: string;
+    intents: {
+      cancel: { title: string; hint: string };
+      reschedule: { title: string; hint: string };
+    };
+    rescheduleGuide: {
+      title: string;
+      freeRule: string;
+      feeRule: string;
+      contactTitle: string;
+      switchToCancel: string;
+    };
     kindLegend: string;
     kinds: Record<RefundProductKind, { title: string; hint: string }>;
-    serviceTierLegend: string;
-    serviceTiers: Record<RefundServiceTier, { title: string; hint: string }>;
     referenceLabel: string;
     referenceHints: Record<RefundProductKind, string>;
+    orderDateLabel: string;
+    orderDateHint: string;
+    paidIlsLabel: string;
+    paidIlsHint: string;
+    checkButton: string;
+    checkingButton: string;
+    checkNeedBoth: string;
+    lookupMatched: string;
+    lookupAlreadyCanceled: string;
+    lookupNotFound: string;
+    lookupUnavailable: string;
+    channelLegend: string;
+    channels: Record<RefundPurchaseChannel, { title: string; hint: string }>;
     emailLabel: string;
     emailHint: string;
     nameLabel: string;
@@ -44,6 +70,8 @@ export interface RefundCopy {
     intro: string;
     legend: string;
     options: Record<RefundReason, { title: string; hint: string }>;
+    extendedRightLabel: string;
+    extendedRightHint: string;
     messageLabel: string;
     messageHint: string;
     messageCount: string;
@@ -52,6 +80,27 @@ export interface RefundCopy {
     title: string;
     badge: string;
     pending: string;
+    statusBadges: {
+      eligible: string;
+      rescheduleOnly: string;
+      notEligible: string;
+      alreadyRefunded: string;
+      teamReview: string;
+    };
+    amountBox: {
+      label: string;
+      ruleFallback: string;
+      faultFallback: string;
+      subscriptionFallback: string;
+      manualFallback: string;
+      paidLabel: string;
+      feeLabel: string;
+      zeroFeeLabel: string;
+      netLabel: string;
+      rescheduleFreeNote: string;
+      rescheduleFeeNote: string;
+      alreadyCanceledNote: string;
+    };
     outcomes: Record<RefundOutcome, { headline: string; body: string }>;
     blockers: Record<RefundBlocker, string>;
     manual: { voucher: string; duplicate: string; noDate: string; sessionOver: string };
@@ -63,7 +112,13 @@ export interface RefundCopy {
     title: string;
     intro: string;
     summary: {
+      productKind: string;
       order: string;
+      channel: string;
+      orderDate: string;
+      extendedRight: string;
+      extendedRightYes: string;
+      estimatedRefund: string;
       contact: string;
       session: string;
       reason: string;
@@ -103,6 +158,7 @@ export interface RefundCopy {
     reference: string;
     date: string;
     time: string;
+    paidIls: string;
     reason: string;
     declaration: string;
     network: string;

@@ -5,10 +5,11 @@ import { ChoiceCard } from './ChoiceCard';
 import { FormField, inputClassName } from './FormField';
 import type { RefundForm } from './use-refund-form';
 
-/** Step 2: why the customer asks, in a category and in their own words. */
+/** Step 2: why the customer asks, optional §14C1 protected-consumer check, and free-text details. */
 export function ReasonStep({ form, copy, idBase }: { form: RefundForm; copy: RefundCopy; idBase: string }) {
   const { values, setField, errors, reasons } = form;
   const reasonError = errors.reason ? copy.errors.reason : undefined;
+  const extendedRightHintId = `${idBase}-extended-right-hint`;
 
   return (
     <div className="space-y-6">
@@ -34,6 +35,27 @@ export function ReasonStep({ form, copy, idBase }: { form: RefundForm; copy: Ref
           </p>
         )}
       </fieldset>
+
+      {values.purchaseChannel === 'distance' && (
+        <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+          <label className="flex min-h-11 cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              data-testid="refund-extended-right"
+              checked={values.extendedConsumerRight}
+              aria-describedby={extendedRightHintId}
+              onChange={(event) => setField('extendedConsumerRight', event.target.checked)}
+              className="mt-1 h-5 w-5 shrink-0 accent-sky-500"
+            />
+            <span className="min-w-0 space-y-1">
+              <span className="block text-sm font-semibold text-white">{copy.reason.extendedRightLabel}</span>
+              <span id={extendedRightHintId} className="block text-xs leading-relaxed text-slate-400">
+                {copy.reason.extendedRightHint}
+              </span>
+            </span>
+          </label>
+        </div>
+      )}
 
       <FormField id={`${idBase}-message`} label={copy.reason.messageLabel} optional={copy.labels.optional} hint={copy.reason.messageHint}>
         {({ id, describedBy }) => (

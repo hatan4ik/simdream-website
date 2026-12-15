@@ -16,10 +16,11 @@ const future = () =>
 
 async function fillOrderStep(page: Page) {
   await page.getByTestId('refund-order-ref').fill('WIX-77231');
+  await page.getByTestId('refund-paid-ils').fill('690');
   await page.getByTestId('refund-email').fill('dana@example.com');
   await page.getByTestId('refund-name').fill('Dana Pilot');
   await page.getByTestId('refund-phone').fill('+972501234567');
-  await page.locator('[data-refund-form] input[type="date"]').fill(future());
+  await page.getByTestId('refund-session-date').fill(future());
 }
 
 async function toReasonStep(page: Page) {

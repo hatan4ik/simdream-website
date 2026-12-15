@@ -1,6 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
-import { REFUND_POLICY, formatSessionDate, type RefundCopy } from '@/lib/refund';
+import {
+  REFUND_POLICY,
+  formatRefundIls,
+  formatSessionDate,
+  hasSessionFields,
+  type RefundCopy,
+} from '@/lib/refund';
 import { HoneypotField } from '@/components/ui/HoneypotField';
 import type { Language } from '@/lib/i18n/translations';
 import { HONEYPOT_FIELD } from '@/lib/security/honeypot';
@@ -24,7 +30,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 /** Step 3: a summary to check, the two declarations, and the honeypot only a script fills. */
 export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
-  const { values, setField, errors } = form;
+  const { values, setField, errors, lookupState, evaluation } = form;
+  const isVerified = lookupState.status === 'matched';
+  const netRefund = evaluation?.amounts.estimatedNetRefundIls;
 
   const declaration = (field: 'acceptedTruth' | 'acceptedRules', label: React.ReactNode) => (
     <div className="space-y-1">
@@ -51,11 +59,26 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
   return (
     <div className="space-y-6">
       <dl className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/40 px-4">
+        <Row label={copy.review.summary.productKind}>{copy.order.kinds[values.productKind].title}</Row>
         <Row label={copy.review.summary.order}>
           <span dir="ltr" className="inline-block font-mono">
             {values.orderReference}
           </span>
         </Row>
+        <Row label={copy.review.summary.channel}>{copy.order.channels[values.purchaseChannel].title}</Row>
+        {values.orderDate && (
+          <Row label={copy.review.summary.orderDate}>{formatSessionDate(language, values.orderDate)}</Row>
+        )}
+        {values.extendedConsumerRight && values.purchaseChannel === 'distance' && (
+          <Row label={copy.review.summary.extendedRight}>{copy.review.summary.extendedRightYes}</Row>
+        )}
+        {netRefund !== undefined && (
+          <Row label={copy.review.summary.estimatedRefund}>
+            <bdi dir="ltr" className="font-mono font-semibold">
+              {formatRefundIls(netRefund)}
+            </bdi>
+          </Row>
+        )}
         <Row label={copy.review.summary.contact}>
           <span className="block">{values.name}</span>
           <span dir="ltr" className="block rtl:text-right">
@@ -65,23 +88,27 @@ export function ReviewStep({ form, copy, language, idBase }: ReviewStepProps) {
             {values.phone}
           </span>
         </Row>
-        <Row label={copy.review.summary.session}>
-          {values.sessionDate ? (
-            <>
-              <span>{formatSessionDate(language, values.sessionDate)}</span>
-              {values.sessionTime && (
-                <>
-                  {' '}
-                  <span dir="ltr">{values.sessionTime}</span>
-                </>
-              )}
-            </>
-          ) : (
-            copy.review.summary.sessionUnknown
-          )}
-        </Row>
+        {hasSessionFields(values.productKind) && (
+          <Row label={copy.review.summary.session}>
+            {values.sessionDate ? (
+              <>
+                <span>{formatSessionDate(language, values.sessionDate)}</span>
+                {values.sessionTime && (
+                  <>
+                    {' '}
+                    <span dir="ltr">{values.sessionTime}</span>
+                  </>
+                )}
+              </>
+            ) : (
+              copy.review.summary.sessionUnknown
+            )}
+          </Row>
+        )}
         <Row label={copy.review.summary.reason}>{values.reason ? copy.reason.options[values.reason].title : ''}</Row>
-        <Row label={copy.review.summary.check}>{copy.review.summary.checkUnverified}</Row>
+        <Row label={copy.review.summary.check}>
+          {isVerified ? copy.review.summary.checkVerified : copy.review.summary.checkUnverified}
+        </Row>
         {values.message && <Row label={copy.reason.messageLabel}>{values.message}</Row>}
       </dl>
 

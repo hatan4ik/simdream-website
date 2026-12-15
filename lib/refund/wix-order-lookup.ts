@@ -1,0 +1,222 @@
+import 'server-only';
+
+import { z } from 'zod';
+import { UPSTREAM_READ_TIMEOUT_MS } from '@/lib/http/timeouts';
+import { israelTimeOf, israelToday } from '@/lib/scheduler/israel-clock';
+import { queryWixExtendedBookings } from '@/lib/wix/bookings-reader';
+import {
+  packageIdForWixService,
+  subscriptionPassIdForWixPlan,
+  WIX_ADDON_PRODUCT_IDS,
+  WIX_GIFT_CARD_PRODUCT_ID,
+  WIX_GIFT_CARDS_APP_ID,
+  wixGroundSchoolProductId,
+} from '@/lib/wix/catalog';
+import { fetchManagedWixJson, getManagedWixAppCredentials } from '@/lib/wix/managed-app-auth';
+import type { RefundProductKind } from './policy';
+
+const WIX_ORDERS_SEARCH_URL = 'https://www.wixapis.com/ecom/v1/orders/search';
+const ORDER_NUMBER_PATTERN = /^#?\s*(\d{3,12})$/;
+const PRO_PACKAGE_IDS = new Set(['pkg-pro-60', 'pkg-pro-90', 'pkg-assessment-prep-120', 'pkg-corporate-crm']);
+const ADDON_PRODUCT_IDS = new Set(Object.values(WIX_ADDON_PRODUCT_IDS));
+
+const amountField = z.object({ amount: z.union([z.string(), z.number()]).optional() }).loose();
+const lineItemSchema = z
+  .object({
+    productName: z.object({ original: z.string().optional(), translated: z.string().optional() }).loose().optional(),
+    catalogReference: z
+      .object({
+        catalogItemId: z.string().optional(),
+        appId: z.string().optional(),
+        options: z.record(z.string(), z.unknown()).optional(),
+      })
+      .loose()
+      .optional(),
+    bookingId: z.string().optional(),
+    subscriptionInfo: z.unknown().optional(),
+  })
+  .loose();
+
+/** Non-PII order projection: buyer, billing, contact, and address fields are never parsed. */
+const orderProjectionSchema = z
+  .object({
+    number: z.union([z.string(), z.number()]).optional(),
+    status: z.string().optional(),
+    paymentStatus: z.string().optional(),
+    purchasedDate: z.string().optional(),
+    createdDate: z.string().optional(),
+    balanceSummary: z.object({ paid: amountField.optional(), refunded: amountField.optional() }).loose().optional(),
+    priceSummary: z.object({ total: amountField.optional() }).loose().optional(),
+    lineItems: z.array(lineItemSchema).default([]),
+  })
+  .loose();
+
+const ordersSearchResponseSchema = z.object({ orders: z.array(orderProjectionSchema).default([]) }).loose();
+
+type WixOrderProjection = z.infer<typeof orderProjectionSchema>;
+type WixLineItem = z.infer<typeof lineItemSchema>;
+
+export type DetectedLookupProductKind = Extract<RefundProductKind, 'flight' | 'pro_flight' | 'voucher' | 'subscription'>;
+
+export type WixRefundOrderLookupResult =
+  | { status: 'unavailable' }
+  | { status: 'not_found' }
+  | {
+      status: 'matched';
+      orderNumber: string;
+      orderDate: string;
+      paidIls: number;
+      alreadyRefundedIls: number;
+      alreadyCanceled: boolean;
+      detectedProductKind: DetectedLookupProductKind | null;
+      sessionDate: string | null;
+      sessionTime: string | null;
+    };
+
+/** Strips leading `#` and whitespace; returns numeric Wix order number or null if non-numeric. */
+export function parseWixOrderNumber(orderReference: string): string | null {
+  const match = ORDER_NUMBER_PATTERN.exec(orderReference.trim());
+  return match ? match[1] : null;
+}
+
+function parseMoney(value: string | number | undefined): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string' || !value.trim()) return null;
+  const parsed = Number(value.trim());
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function resolveOrderIsraelDate(order: WixOrderProjection): string | null {
+  const raw = order.purchasedDate ?? order.createdDate;
+  if (!raw) return null;
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? null : israelToday(parsed);
+}
+
+function kindFromServiceId(serviceId: string | undefined): 'flight' | 'pro_flight' | null {
+  const packageId = serviceId ? packageIdForWixService(serviceId.trim()) : null;
+  if (!packageId) return null;
+  return PRO_PACKAGE_IDS.has(packageId) ? 'pro_flight' : 'flight';
+}
+
+function detectProductKind(lineItems: WixLineItem[]): DetectedLookupProductKind | null {
+  const found = new Set<DetectedLookupProductKind>();
+  const groundSchoolId = wixGroundSchoolProductId();
+
+  for (const item of lineItems) {
+    const ref = item.catalogReference;
+    const itemId = ref?.catalogItemId?.trim() ?? '';
+    const appId = ref?.appId?.trim() ?? '';
+    const name = `${item.productName?.original ?? ''} ${item.productName?.translated ?? ''}`;
+    if (itemId && ADDON_PRODUCT_IDS.has(itemId)) continue;
+
+    if (appId === WIX_GIFT_CARDS_APP_ID || itemId === WIX_GIFT_CARD_PRODUCT_ID || /gift\s*card|voucher|שובר/i.test(name)) {
+      found.add('voucher');
+    } else if (
+      Boolean(item.subscriptionInfo) ||
+      (itemId && subscriptionPassIdForWixPlan(itemId) !== null) ||
+      /subscription|flight\s*track|מסלול|pricing\s*plan/i.test(name)
+    ) {
+      found.add('subscription');
+    } else if (itemId && itemId === groundSchoolId) {
+      found.add('pro_flight');
+    } else {
+      const optService = typeof ref?.options?.serviceId === 'string' ? ref.options.serviceId : undefined;
+      const serviceKind = kindFromServiceId(itemId) ?? kindFromServiceId(optService);
+      if (serviceKind) found.add(serviceKind);
+    }
+  }
+  return found.size === 1 ? [...found][0] : null;
+}
+
+async function resolveSessionFromOrder(
+  lineItems: WixLineItem[]
+): Promise<{ sessionDate: string | null; sessionTime: string | null; serviceId: string | null }> {
+  for (const item of lineItems) {
+    const slot = item.catalogReference?.options?.slot;
+    if (slot && typeof slot === 'object' && 'startDate' in slot && typeof slot.startDate === 'string') {
+      const instant = new Date(slot.startDate);
+      if (!Number.isNaN(instant.getTime())) {
+        return { sessionDate: israelToday(instant), sessionTime: israelTimeOf(instant), serviceId: null };
+      }
+    }
+  }
+  const bookingId = lineItems
+    .map((item) => item.bookingId ?? (typeof item.catalogReference?.options?.bookingId === 'string' ? item.catalogReference.options.bookingId : ''))
+    .find((id) => id.trim() !== '')
+    ?.trim();
+  if (!bookingId) return { sessionDate: null, sessionTime: null, serviceId: null };
+
+  try {
+    const { extendedBookings } = await queryWixExtendedBookings({ id: { $eq: bookingId } }, 5, 1, { allowTruncated: true });
+    const first = extendedBookings[0] as { booking?: { startDate?: string; bookedEntity?: { slot?: { serviceId?: string } } } } | undefined;
+    const startRaw = first?.booking?.startDate;
+    const serviceId = first?.booking?.bookedEntity?.slot?.serviceId ?? null;
+    const instant = startRaw ? new Date(startRaw) : null;
+    if (instant && !Number.isNaN(instant.getTime())) {
+      return { sessionDate: israelToday(instant), sessionTime: israelTimeOf(instant), serviceId };
+    }
+    return { sessionDate: null, sessionTime: null, serviceId };
+  } catch {
+    return { sessionDate: null, sessionTime: null, serviceId: null };
+  }
+}
+
+/**
+ * Looks up a Wix eCom order strictly by order number + Israel-calendar purchase date (`YYYY-MM-DD`).
+ * Returns ZERO PII and collapses unknown order vs. mismatched date into `{ status: 'not_found' }`.
+ */
+export async function lookupWixOrderForRefund(
+  orderReference: string,
+  expectedOrderDate: string
+): Promise<WixRefundOrderLookupResult> {
+  if (!getManagedWixAppCredentials()) return { status: 'unavailable' };
+  const orderNumber = parseWixOrderNumber(orderReference);
+  if (!orderNumber) return { status: 'not_found' };
+
+  try {
+    const parsed = await fetchManagedWixJson(WIX_ORDERS_SEARCH_URL, {
+      method: 'POST',
+      body: { search: { filter: { number: { $eq: orderNumber } }, cursorPaging: { limit: 5 } } },
+      readOnly: true,
+      timeoutMs: UPSTREAM_READ_TIMEOUT_MS,
+      operation: 'Wix refund order lookup',
+      parse: ordersSearchResponseSchema,
+    });
+
+    const match = parsed.orders.find(
+      (order) => String(order.number ?? '').trim() === orderNumber && resolveOrderIsraelDate(order) === expectedOrderDate
+    );
+    if (!match) return { status: 'not_found' };
+
+    const paymentStatus = match.paymentStatus?.trim().toUpperCase() ?? '';
+    const orderStatus = match.status?.trim().toUpperCase() ?? '';
+    const paidFromBalance = parseMoney(match.balanceSummary?.paid?.amount);
+    const fallbackTotal =
+      paymentStatus === 'PAID' || paymentStatus === 'PARTIALLY_REFUNDED' || paymentStatus === 'FULLY_REFUNDED'
+        ? parseMoney(match.priceSummary?.total?.amount)
+        : null;
+    const grossPaid = paidFromBalance ?? fallbackTotal ?? 0;
+    const refunded = Math.max(0, parseMoney(match.balanceSummary?.refunded?.amount) ?? 0);
+    const alreadyRefundedIls = Math.round(refunded * 100) / 100;
+    const paidIls = Math.max(0, Math.round((grossPaid - refunded) * 100) / 100);
+    const alreadyCanceled = orderStatus === 'CANCELED' || orderStatus === 'CANCELLED' || paymentStatus === 'FULLY_REFUNDED';
+
+    const sessionInfo = await resolveSessionFromOrder(match.lineItems);
+    const detectedProductKind = detectProductKind(match.lineItems) ?? kindFromServiceId(sessionInfo.serviceId ?? undefined);
+
+    return {
+      status: 'matched',
+      orderNumber,
+      orderDate: expectedOrderDate,
+      paidIls,
+      alreadyRefundedIls,
+      alreadyCanceled,
+      detectedProductKind,
+      sessionDate: sessionInfo.sessionDate,
+      sessionTime: sessionInfo.sessionTime,
+    };
+  } catch {
+    return { status: 'unavailable' };
+  }
+}
