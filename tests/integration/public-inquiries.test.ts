@@ -445,7 +445,7 @@ describe('POST /api/ground-school/checkout (Wix Cart V2 hosted registration paym
       kind: 'wix',
       url: 'https://checkout.wix.com/gs-1',
       cartId: 'cart-gs-1',
-      amountIls: 3_806,
+      amountIls: 5_400,
     });
 
     patchShouldFail = true;
